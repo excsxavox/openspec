@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- NOTA: Azure Functions Worker SDK 2.0.0 no soporta .NET 10
+         Según la documentación oficial de Microsoft, el SDK de Azure Functions Worker
+         versión 2.0.0 solo soporta hasta .NET 9.0. Por esta razón, este proyecto
+         debe mantenerse en .NET 9.0 hasta que Microsoft publique una versión del SDK
+         que soporte .NET 10.
+         
+         Referencia: https://github.com/Azure/azure-functions-dotnet-worker
+         -->
+    <AzureFunctionsVersion>v4</AzureFunctionsVersion>
+    <_FunctionsSkipCleanOutput>true</_FunctionsSkipCleanOutput>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.0.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" Version="2.0.0" />
+    <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.EventGrid" Version="3.6.0" />
+    <PackageReference Include="Microsoft.ApplicationInsights.WorkerService" Version="2.22.0" />
+    <PackageReference Include="Azure.Data.Tables" Version="12.9.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SaludSaLoggingFunction.Application\SaludSaLoggingFunction.Application.csproj" />
+    <ProjectReference Include="..\SaludSaLoggingFunction.Infrastructure\SaludSaLoggingFunction.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="host.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="local.settings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+</Project>
+

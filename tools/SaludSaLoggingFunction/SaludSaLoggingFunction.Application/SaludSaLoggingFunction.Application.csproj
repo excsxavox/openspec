@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- Cambiado a .NET 9 para compatibilidad con SaludSaLoggingFunction.Function
+         que requiere .NET 9 debido a limitaciones del Azure Functions Worker SDK -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ApplicationInsights.WorkerService" Version="2.22.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SaludSaLoggingFunction.Domain\SaludSaLoggingFunction.Domain.csproj" />
+    <ProjectReference Include="..\SaludSaLoggingFunction.Infrastructure\SaludSaLoggingFunction.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\SaludSaLoggingApi\SaludSaLoggingApi.EventGrid\SaludSaLoggingApi.EventGrid.csproj" />
+  </ItemGroup>
+
+</Project>
