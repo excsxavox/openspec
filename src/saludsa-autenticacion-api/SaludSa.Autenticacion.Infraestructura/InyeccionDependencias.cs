@@ -1,23 +1,58 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
 using StackExchange.Redis;
+using Grpc.Net.Client;
 using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Repositorios;
 using SaludSa.Autenticacion.Infraestructura.Servicios;
+using SaludSa.Autenticacion.Infraestructura.Repositorios;
+using SaludSa.Autenticacion.Infraestructura.Persistencia;
 using SaludSa.Usuarios.Api.Grpc;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 
 public static class InyeccionDependencias
 {
     /// <summary>
-    /// Registra servicios de la capa de Infraestructura.
-    /// La auditoría se maneja vía Event Grid → Azure Function → Table Storage.
+    /// Registra servicios de la capa de Infraestructura
     /// </summary>
     public static IServiceCollection AgregarInfraestructuraAutenticacion(
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Redis para estados OAuth y sesiones
+        // DbContext para Autenticación con interceptor de auditoría
+        var connectionString = configuration.GetConnectionString("AutenticacionDatabase")
+            ?? throw new InvalidOperationException("ConnectionStrings:AutenticacionDatabase no configurado");
+
+        var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Autenticacion.Api";
+
+        services.AddDbContext<AutenticacionContextoDb>((sp, options) =>
+        {
+            options.UseSqlServer(connectionString, sqlOptions =>
+            {
+                sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(5),
+                    errorNumbersToAdd: null);
+                sqlOptions.CommandTimeout(30);
+            });
+
+            // Agregar interceptor de auditoría automática para cambios críticos
+            var auditoria = sp.GetService<IAuditoriaPort>();
+            var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            
+            if (auditoria != null)
+            {
+                options.AddInterceptors(
+                    new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+            }
+        });
+
+        // Redis
         var redisConnectionString = configuration["Redis:Conexion"]
             ?? throw new InvalidOperationException("Redis:Conexion no configurado");
 
@@ -61,6 +96,10 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioClienteUsuarios, ServicioClienteUsuariosGrpc>();
         services.AddScoped<IServicioGeneradorToken, ServicioGeneradorTokenJwt>();
         services.AddScoped<IServicioIntercambioToken, ServicioIntercambioTokenMicrosoft>();
+
+        // Repositorios
+        services.AddScoped<IIntentoIncorrectoRepositorio, IntentoIncorrectoRepositorio>();
+        services.AddScoped<IEventoAuditoriaRepositorio, EventoAuditoriaRepositorio>();
 
         return services;
     }
