@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
 
 /// <summary>
 /// Clase base abstracta para implementar el patrón Chain of Responsibility

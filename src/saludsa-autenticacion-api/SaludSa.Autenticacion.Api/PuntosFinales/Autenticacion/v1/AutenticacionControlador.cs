@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
 

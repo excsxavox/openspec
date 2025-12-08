@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 /// <summary>
 /// Servicio cliente gRPC para comunicarse con Usuarios.Service

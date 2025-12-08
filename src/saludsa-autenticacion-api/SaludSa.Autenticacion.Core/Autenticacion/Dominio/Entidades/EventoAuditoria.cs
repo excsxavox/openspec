@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 
 /// <summary>
 /// Entidad para auditoría de eventos de autenticación

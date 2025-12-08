@@ -1,8 +1,8 @@
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
 
 /// <summary>
 /// Contexto compartido por todos los handlers del callback OAuth.

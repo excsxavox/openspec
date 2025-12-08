@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SaludSa.Perfil.Core\SaludSa.Perfil.Core.csproj" />
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
 </Project>

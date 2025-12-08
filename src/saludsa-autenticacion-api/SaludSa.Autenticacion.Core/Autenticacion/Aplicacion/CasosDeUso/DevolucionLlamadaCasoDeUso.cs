@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline.Handlers;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para procesar la devolución de llamada OAuth después de que el usuario se autentique con Microsoft.

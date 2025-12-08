@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 

@@ -1,8 +1,8 @@
 using StackExchange.Redis;
 using System.Text.Json;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
-using SaludSa.Compartido.Infraestructura.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;

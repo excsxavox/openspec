@@ -1,6 +1,6 @@
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 /// <summary>
 /// Servicio para gestionar estado OAuth en Redis

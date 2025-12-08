@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 
 /// <summary>
 /// Entidad que representa una sesión OAuth en Redis

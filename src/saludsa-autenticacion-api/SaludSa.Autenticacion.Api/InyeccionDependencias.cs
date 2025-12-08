@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Configuration;
-using SaludSa.Autenticacion.Nucleo;
+using SaludSa.Autenticacion.Core;
 using SaludSa.Autenticacion.Infraestructura;
 
 namespace SaludSa.Autenticacion.Api;

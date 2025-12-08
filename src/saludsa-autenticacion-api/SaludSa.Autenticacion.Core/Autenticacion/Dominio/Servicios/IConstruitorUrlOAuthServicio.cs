@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 /// <summary>
 /// Servicio para construir URLs de OAuth según el tipo de usuario
