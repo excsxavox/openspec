@@ -9,6 +9,7 @@ namespace SaludSa.LoggingFunction.Infrastructure.Adapters;
 /// <summary>
 /// Adaptador para Azure Table Storage.
 /// Implementa ITableStoragePort usando Azure.Data.Tables.
+/// Soporta configuración desde Key Vault o variables de entorno.
 /// </summary>
 public class TableStorageAdapter : ITableStoragePort
 {
@@ -20,10 +21,21 @@ public class TableStorageAdapter : ITableStoragePort
         _logger = logger;
         
         // Obtener connection string del Storage Account
-        var connectionString = configuration["AzureWebJobsStorage"] 
-            ?? throw new InvalidOperationException("AzureWebJobsStorage no configurado");
+        // Buscar en múltiples ubicaciones (Key Vault usa -- en lugar de :)
+        var connectionString = configuration["AzureWebJobsStorage"]           // Variable de entorno / local.settings
+            ?? configuration["AzureWebJobsStorage"]                            // Key Vault con nombre simple
+            ?? configuration["ConnectionStrings:AzureWebJobsStorage"]          // Formato ConnectionStrings
+            ?? configuration["Values:AzureWebJobsStorage"];                    // Formato local.settings.json
+        
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            throw new InvalidOperationException(
+                "AzureWebJobsStorage no configurado. " +
+                "Configure en Key Vault como 'AzureWebJobsStorage' o en local.settings.json");
+        }
         
         _tableServiceClient = new TableServiceClient(connectionString);
+        _logger?.LogInformation("[TableStorage] Conectado exitosamente a Table Storage");
     }
 
     public async Task<bool> UpsertEntityAsync(string tableName, ITableEntity entity, CancellationToken cancellationToken = default)

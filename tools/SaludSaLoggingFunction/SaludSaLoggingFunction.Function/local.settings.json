@@ -6,7 +6,8 @@
     "TableName": "AuditoriaEventos",
     "LogTableName": "LogsOperacionales",
     "PersistirLogsEnTableStorage": "true",
-    "APPLICATIONINSIGHTS_CONNECTION_STRING": ""
+    "APPLICATIONINSIGHTS_CONNECTION_STRING": "",
+    "KeyVault:VaultUri": "https://kv-saludsa-dev.vault.azure.net/"
   }
 }
 

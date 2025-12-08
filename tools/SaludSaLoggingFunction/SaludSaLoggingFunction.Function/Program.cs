@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Logging;
+using Azure.Identity;
 using SaludSa.LoggingFunction.Application.UseCases;
 using SaludSa.LoggingFunction.Domain.Ports;
 using SaludSa.LoggingFunction.Infrastructure.Adapters;
@@ -18,6 +19,32 @@ var host = new HostBuilder()
         if (context.HostingEnvironment.IsDevelopment())
         {
             config.AddJsonFile("local.settings.json", optional: true, reloadOnChange: true);
+        }
+        
+        // ============================================
+        // KEY VAULT - Cargar secrets si está configurado
+        // ============================================
+        var builtConfig = config.Build();
+        var keyVaultUri = builtConfig["KeyVault:VaultUri"];
+        
+        if (!string.IsNullOrEmpty(keyVaultUri))
+        {
+            try
+            {
+                config.AddAzureKeyVault(
+                    new Uri(keyVaultUri),
+                    new DefaultAzureCredential());
+                Console.WriteLine($"[KeyVault] Conectado exitosamente a: {keyVaultUri}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[KeyVault] Error al conectar: {ex.Message}");
+                Console.WriteLine("[KeyVault] Continuando con configuración local.");
+            }
+        }
+        else
+        {
+            Console.WriteLine("[KeyVault] VaultUri no configurado. Usando configuración local.");
         }
     })
     .ConfigureServices((context, services) =>
