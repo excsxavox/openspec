@@ -3,6 +3,7 @@ using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
 
@@ -15,17 +16,20 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
     private readonly IServicioGeneradorToken _servicioGeneradorToken;
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
     private readonly ILogger<RefrescarTokenCasoDeUso> _logger;
+    private readonly IAuditoriaPort _auditoria;
 
     public RefrescarTokenCasoDeUso(
         IServicioEstadoOAuth servicioEstadoOAuth,
         IServicioGeneradorToken servicioGeneradorToken,
         IServicioClienteUsuarios servicioClienteUsuarios,
-        ILogger<RefrescarTokenCasoDeUso> logger)
+        ILogger<RefrescarTokenCasoDeUso> logger,
+        IAuditoriaPort auditoria)
     {
         _servicioEstadoOAuth = servicioEstadoOAuth;
         _servicioGeneradorToken = servicioGeneradorToken;
         _servicioClienteUsuarios = servicioClienteUsuarios;
         _logger = logger;
+        _auditoria = auditoria;
     }
 
     public async Task<Resultado<TokenRespuesta>> EjecutarAsync(RefrescarTokenSolicitud solicitud, CancellationToken cancellationToken = default)
@@ -80,6 +84,12 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             );
 
             _logger.LogInformation("Nuevos tokens generados para usuario: {IdUsuario}", usuario.IdUsuario);
+
+            // Registrar evento de token refrescado en auditoría
+            var eventoRefresh = AutenticacionEvento.TokenRefrescado(
+                usuario.Correo,
+                "EntraID");
+            await _auditoria.RegistrarEventoAsync(eventoRefresh);
 
             // 6. Construir respuesta
             var respuesta = new TokenRespuesta(

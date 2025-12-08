@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\SaludSa.Compartido.Dominio\SaludSa.Compartido.Dominio.csproj" />
     <ProjectReference Include="..\SaludSa.Compartido.Aplicacion\SaludSa.Compartido.Aplicacion.csproj" />
+    <ProjectReference Include="..\SaludSa.Compartido.Logging.Abstractions\SaludSa.Compartido.Logging.Abstractions.csproj" />
+    <ProjectReference Include="..\SaludSa.Compartido.Logging.EventGrid\SaludSa.Compartido.Logging.EventGrid.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,6 +24,8 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.1" />
     <PackageReference Include="Azure.Identity" Version="1.14.2" />
     <PackageReference Include="Azure.Core" Version="1.47.1" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.4.0" />
+    <PackageReference Include="Azure.Security.KeyVault.Secrets" Version="4.7.0" />
     <PackageReference Include="StackExchange.Redis" Version="2.8.16" />
   </ItemGroup>
 

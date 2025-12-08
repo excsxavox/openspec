@@ -52,3 +52,10 @@ docker-compose.override.yml
 publish/
 dist/
 
+## Documentación local (no subir al repo)
+docs/
+*.md
+!README.md
+tools/SaludSaLoggingApi/*.md
+tools/scripts/
+

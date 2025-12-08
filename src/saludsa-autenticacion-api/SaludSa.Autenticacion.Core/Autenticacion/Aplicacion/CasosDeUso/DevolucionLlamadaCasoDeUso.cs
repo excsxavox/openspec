@@ -4,6 +4,7 @@ using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline;
 using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline.Handlers;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
 
@@ -19,6 +20,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     private readonly ObtenerUsuarioHandler _obtenerUsuarioHandler;
     private readonly GenerarTokenHandler _generarTokenHandler;
     private readonly ILogger<DevolucionLlamadaCasoDeUso> _logger;
+    private readonly IAuditoriaPort _auditoria;
 
     public DevolucionLlamadaCasoDeUso(
         ValidarStateHandler validarStateHandler,
@@ -26,7 +28,8 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         ValidarCorreoHashHandler validarCorreoHandler,
         ObtenerUsuarioHandler obtenerUsuarioHandler,
         GenerarTokenHandler generarTokenHandler,
-        ILogger<DevolucionLlamadaCasoDeUso> logger)
+        ILogger<DevolucionLlamadaCasoDeUso> logger,
+        IAuditoriaPort auditoria)
     {
         _validarStateHandler = validarStateHandler;
         _intercambiarTokenHandler = intercambiarTokenHandler;
@@ -34,6 +37,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         _obtenerUsuarioHandler = obtenerUsuarioHandler;
         _generarTokenHandler = generarTokenHandler;
         _logger = logger;
+        _auditoria = auditoria;
     }
 
     public async Task<Resultado<TokenRespuesta>> EjecutarAsync(
@@ -64,6 +68,14 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             if (contexto.TieneErrores)
             {
                 _logger.LogWarning("Callback falló con errores: {Errores}", string.Join(", ", contexto.Errores));
+                
+                // Registrar evento de autenticación fallida
+                var eventoFallido = AutenticacionEvento.LoginFallido(
+                    contexto.InfoUsuarioMicrosoft?.Correo,
+                    "EntraID",
+                    string.Join(", ", contexto.Errores));
+                await _auditoria.RegistrarEventoAsync(eventoFallido);
+                
                 return Resultado<TokenRespuesta>.Fallo(contexto.Errores);
             }
 
@@ -74,6 +86,14 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 contexto.InfoUsuarioMicrosoft == null)
             {
                 _logger.LogError("Flujo incompleto: faltan datos necesarios en el contexto");
+                
+                // Registrar evento de autenticación fallida
+                var eventoFallido = AutenticacionEvento.LoginFallido(
+                    null,
+                    "EntraID",
+                    "Flujo incompleto: faltan datos necesarios");
+                await _auditoria.RegistrarEventoAsync(eventoFallido);
+                
                 return Resultado<TokenRespuesta>.Fallo(new List<string> 
                 { 
                     "Error interno al procesar autenticación. Intente nuevamente." 
@@ -100,11 +120,25 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             _logger.LogInformation("Callback OAuth procesado exitosamente para usuario: {IdUsuario}", 
                 contexto.Usuario.IdUsuario);
 
+            // Registrar evento de autenticación exitosa
+            var eventoExitoso = AutenticacionEvento.LoginExitoso(
+                contexto.Usuario.Correo,
+                "EntraID");
+            await _auditoria.RegistrarEventoAsync(eventoExitoso);
+
             return Resultado<TokenRespuesta>.Exito(respuesta);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Excepción no controlada al procesar callback OAuth");
+            
+            // Registrar evento de autenticación fallida por excepción
+            var eventoFallido = AutenticacionEvento.LoginFallido(
+                null,
+                "EntraID",
+                $"Excepción: {ex.Message}");
+            await _auditoria.RegistrarEventoAsync(eventoFallido);
+            
             return Resultado<TokenRespuesta>.Fallo(new List<string> 
             { 
                 "Error al procesar autenticación. Intente nuevamente." 
