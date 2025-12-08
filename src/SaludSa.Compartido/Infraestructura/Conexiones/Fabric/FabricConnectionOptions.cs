@@ -41,11 +41,33 @@ public class FabricConnectionOptions
     public bool UseManagedIdentity { get; set; } = false;
 
     /// <summary>
+    /// Si es true, habilita el cifrado SSL/TLS (recomendado: true)
+    /// </summary>
+    public bool Encrypt { get; set; } = true;
+
+    /// <summary>
+    /// Si es true, confía en el certificado del servidor sin validarlo (solo para desarrollo)
+    /// </summary>
+    public bool TrustServerCertificate { get; set; } = false;
+
+    /// <summary>
     /// Construye la cadena de conexión base (sin autenticación)
     /// </summary>
     internal string BuildConnectionString()
     {
-        return $"Server={Server};Database={Database};";
+        var connectionString = $"Server={Server};Database={Database};";
+        
+        if (Encrypt)
+        {
+            connectionString += "Encrypt=True;";
+        }
+        
+        if (TrustServerCertificate)
+        {
+            connectionString += "TrustServerCertificate=True;";
+        }
+        
+        return connectionString;
     }
 }
 

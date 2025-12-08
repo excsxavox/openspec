@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Reportes.Aplicacion.CasosUso;
 
 namespace Reportes.Aplicacion;
 
@@ -6,8 +7,10 @@ public static class InyeccionDependencias
 {
     public static IServiceCollection AgregarAplicacion(this IServiceCollection services)
     {
-        // Configuración de la capa de aplicación
-        // Agregar servicios, mediadores, validadores, etc.
+        // Registrar casos de uso
+        services.AddScoped<ObtenerFiltrosVentasCasoDeUso>();
+        services.AddScoped<ConsultarVentasCasoDeUso>();
+        
         return services;
     }
 }

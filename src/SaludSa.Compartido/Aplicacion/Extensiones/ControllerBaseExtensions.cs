@@ -1,0 +1,132 @@
+using Microsoft.AspNetCore.Mvc;
+using SaludSa.Compartido.Aplicacion.Contratos;
+
+namespace SaludSa.Compartido.Aplicacion.Extensiones;
+
+/// <summary>
+/// Extensiones para ControllerBase para facilitar el uso de RespuestaApi
+/// </summary>
+public static class ControllerBaseExtensions
+{
+    /// <summary>
+    /// Retorna una respuesta exitosa con datos
+    /// </summary>
+    public static IActionResult Ok<T>(this ControllerBase controller, T data, string mensaje = "Operación exitosa")
+    {
+        var respuesta = RespuestaApi<T>.Exito(data, mensaje);
+        return new OkObjectResult(respuesta);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta exitosa sin datos
+    /// </summary>
+    public static IActionResult Ok(this ControllerBase controller, string mensaje = "Operación exitosa")
+    {
+        var respuesta = RespuestaApi.Exito(mensaje);
+        return new OkObjectResult(respuesta);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de error 400 (Bad Request)
+    /// </summary>
+    public static IActionResult BadRequest(this ControllerBase controller, string mensaje, List<string>? detalle = null)
+    {
+        var respuesta = RespuestaApi.Error(400, mensaje, detalle);
+        return new BadRequestObjectResult(respuesta);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de error 400 (Bad Request) con un solo detalle
+    /// </summary>
+    public static IActionResult BadRequest(this ControllerBase controller, string mensaje, string detalle)
+    {
+        var respuesta = RespuestaApi.Error(400, mensaje, detalle);
+        return new BadRequestObjectResult(respuesta);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de error 404 (Not Found)
+    /// </summary>
+    public static IActionResult NotFound(this ControllerBase controller, string mensaje = "Recurso no encontrado", List<string>? detalle = null)
+    {
+        var respuesta = RespuestaApi.Error(404, mensaje, detalle);
+        return new NotFoundObjectResult(respuesta);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de error 500 (Internal Server Error)
+    /// </summary>
+    public static IActionResult InternalServerError(this ControllerBase controller, string mensaje = "Error interno del servidor", List<string>? detalle = null)
+    {
+        var respuesta = RespuestaApi.Error(500, mensaje, detalle);
+        return new ObjectResult(respuesta)
+        {
+            StatusCode = 500
+        };
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de error 500 (Internal Server Error) con un solo detalle
+    /// </summary>
+    public static IActionResult InternalServerError(this ControllerBase controller, string mensaje, string detalle)
+    {
+        var respuesta = RespuestaApi.Error(500, mensaje, detalle);
+        return new ObjectResult(respuesta)
+        {
+            StatusCode = 500
+        };
+    }
+
+    /// <summary>
+    /// Retorna una respuesta con código de estado personalizado
+    /// </summary>
+    public static IActionResult Respuesta<T>(this ControllerBase controller, RespuestaApi<T> respuesta)
+    {
+        return respuesta.Resultado.Codigo switch
+        {
+            200 => new OkObjectResult(respuesta),
+            201 => new ObjectResult(respuesta) { StatusCode = 201 },
+            400 => new BadRequestObjectResult(respuesta),
+            404 => new NotFoundObjectResult(respuesta),
+            500 => new ObjectResult(respuesta) { StatusCode = 500 },
+            _ => new ObjectResult(respuesta) { StatusCode = respuesta.Resultado.Codigo }
+        };
+    }
+
+    /// <summary>
+    /// Retorna una respuesta con código de estado personalizado (sin datos)
+    /// </summary>
+    public static IActionResult Respuesta(this ControllerBase controller, RespuestaApi respuesta)
+    {
+        return respuesta.Resultado.Codigo switch
+        {
+            200 => new OkObjectResult(respuesta),
+            201 => new ObjectResult(respuesta) { StatusCode = 201 },
+            400 => new BadRequestObjectResult(respuesta),
+            404 => new NotFoundObjectResult(respuesta),
+            500 => new ObjectResult(respuesta) { StatusCode = 500 },
+            _ => new ObjectResult(respuesta) { StatusCode = respuesta.Resultado.Codigo }
+        };
+    }
+
+    /// <summary>
+    /// Retorna una respuesta de error desde una excepción
+    /// </summary>
+    public static IActionResult ErrorDesdeExcepcion(this ControllerBase controller, Exception ex, string mensaje = "Error al procesar la solicitud")
+    {
+        var detalles = new List<string> { ex.Message };
+        
+        if (ex.InnerException != null)
+        {
+            detalles.Add($"Error interno: {ex.InnerException.Message}");
+        }
+
+        // En desarrollo, incluir stack trace
+        #if DEBUG
+        detalles.Add($"Stack Trace: {ex.StackTrace}");
+        #endif
+
+        return controller.InternalServerError(mensaje, detalles);
+    }
+}
+

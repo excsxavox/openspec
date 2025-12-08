@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Reportes.Dominio.Repositorios;
+using Reportes.Infraestructura.Repositorios;
 
 namespace Reportes.Infraestructura;
 
@@ -6,8 +8,9 @@ public static class InyeccionDependencias
 {
     public static IServiceCollection AgregarInfraestructura(this IServiceCollection services)
     {
-        // Configuración de la capa de infraestructura
-        // Agregar repositorios, DbContext, servicios externos, etc.
+        // Registrar repositorios
+        services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+        
         return services;
     }
 }

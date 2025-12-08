@@ -2,6 +2,8 @@ using Azure.Core;
 using Azure.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
@@ -15,13 +17,16 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
     private readonly TokenCredential? _tokenCredential;
     private readonly Func<DbContextOptions<TContext>, TContext> _contextFactory;
     private readonly string _connectionString;
+    private readonly ILogger<FabricDbContextFactory<TContext>>? _logger;
 
     public FabricDbContextFactory(
         FabricConnectionOptions options,
-        Func<DbContextOptions<TContext>, TContext> contextFactory)
+        Func<DbContextOptions<TContext>, TContext> contextFactory,
+        ILogger<FabricDbContextFactory<TContext>>? logger = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _contextFactory = contextFactory ?? throw new ArgumentNullException(nameof(contextFactory));
+        _logger = logger;
         
         // Validar opciones requeridas
         if (string.IsNullOrWhiteSpace(_options.Server))
@@ -34,6 +39,7 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         if (_options.UseManagedIdentity)
         {
             _tokenCredential = new DefaultAzureCredential();
+            _logger?.LogInformation("Configurado FabricDbContextFactory con Managed Identity para {Database}", _options.Database);
         }
         else
         {
@@ -50,6 +56,7 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
                 _options.TenantId,
                 _options.ClientId,
                 _options.ClientSecret);
+            _logger?.LogInformation("Configurado FabricDbContextFactory con Service Principal para {Database}", _options.Database);
         }
 
         // Construir connection string base
@@ -62,23 +69,39 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         if (_tokenCredential == null)
             throw new InvalidOperationException("TokenCredential no está configurado");
 
-        // Obtener token de Azure AD (síncrono)
-        var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
-        var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
-
-        // Crear conexión con token de acceso
-        var connection = new SqlConnection(_connectionString)
+        try
         {
-            AccessToken = token.Token
-        };
+            _logger?.LogDebug("Obteniendo token de Azure AD para DbContext (síncrono)");
 
-        // Configurar DbContextOptions
-        var optionsBuilder = new DbContextOptionsBuilder<TContext>()
-            .UseSqlServer(
-                connection,
-                sqlOptions => sqlOptions.CommandTimeout(_options.CommandTimeout));
+            // Obtener token de Azure AD (síncrono)
+            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
+            var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
 
-        return _contextFactory(optionsBuilder.Options);
+            _logger?.LogDebug("Token obtenido exitosamente. Creando DbContext...");
+
+            // Crear conexión con token
+            var connection = new SqlConnection(_connectionString)
+            {
+                AccessToken = token.Token
+            };
+
+            // Configurar DbContextOptions usando la conexión
+            var optionsBuilder = new DbContextOptionsBuilder<TContext>()
+                .UseSqlServer(
+                    connection,
+                    sqlOptions => sqlOptions.CommandTimeout(_options.CommandTimeout))
+                .EnableSensitiveDataLogging(false);
+
+            var context = _contextFactory(optionsBuilder.Options);
+
+            _logger?.LogDebug("DbContext creado exitosamente");
+            return context;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Error al crear DbContext: {Mensaje}", ex.Message);
+            throw new InvalidOperationException($"Error al crear DbContext para Microsoft Fabric: {ex.Message}", ex);
+        }
     }
 
     /// <inheritdoc/>
@@ -87,23 +110,39 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         if (_tokenCredential == null)
             throw new InvalidOperationException("TokenCredential no está configurado");
 
-        // Obtener token de Azure AD
-        var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
-        var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
-
-        // Crear conexión con token de acceso
-        var connection = new SqlConnection(_connectionString)
+        try
         {
-            AccessToken = token.Token
-        };
+            _logger?.LogDebug("Obteniendo token de Azure AD para DbContext (async)");
 
-        // Configurar DbContextOptions
-        var optionsBuilder = new DbContextOptionsBuilder<TContext>()
-            .UseSqlServer(
-                connection,
-                sqlOptions => sqlOptions.CommandTimeout(_options.CommandTimeout));
+            // Obtener token de Azure AD
+            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
+            var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
 
-        return _contextFactory(optionsBuilder.Options);
+            _logger?.LogDebug("Token obtenido exitosamente. Creando DbContext...");
+
+            // Crear conexión con token
+            var connection = new SqlConnection(_connectionString)
+            {
+                AccessToken = token.Token
+            };
+
+            // Configurar DbContextOptions usando la conexión
+            var optionsBuilder = new DbContextOptionsBuilder<TContext>()
+                .UseSqlServer(
+                    connection,
+                    sqlOptions => sqlOptions.CommandTimeout(_options.CommandTimeout))
+                .EnableSensitiveDataLogging(false);
+
+            var context = _contextFactory(optionsBuilder.Options);
+
+            _logger?.LogDebug("DbContext creado exitosamente");
+            return context;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Error al crear DbContext: {Mensaje}", ex.Message);
+            throw new InvalidOperationException($"Error al crear DbContext para Microsoft Fabric: {ex.Message}", ex);
+        }
     }
 }
 

@@ -1,0 +1,536 @@
+{
+	"info": {
+		"_postman_id": "saludsa-reportes-api-collection",
+		"name": "SaludSa Reportes API",
+		"description": "Colección de endpoints para la API de Reportes de SaludSa",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "saludsa-dev"
+	},
+	"item": [
+		{
+			"name": "Utilidades",
+			"item": [
+				{
+					"name": "Root - Información del servicio",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Endpoint raíz que retorna información básica del servicio"
+					},
+					"response": []
+				},
+				{
+					"name": "Health Check - Verificar salud del servicio",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/salud",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"salud"
+							]
+						},
+						"description": "Endpoint de salud para verificar que el servicio está funcionando correctamente"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints de utilidad y verificación del servicio"
+		},
+		{
+			"name": "Reporte de Ventas",
+			"item": [
+				{
+					"name": "Obtener Filtros",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Ventas.\n\nEste endpoint prueba la conexión a Microsoft Fabric obteniendo los filtros disponibles (Sponsors, Tipos de Producto, Productos, Planes, Agencias, Ciudades, Provincias)."
+					},
+					"response": [
+						{
+							"name": "Respuesta Exitosa",
+							"originalRequest": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas/filtros",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"reportes",
+										"v1",
+										"ventas",
+										"filtros"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"sponsors\": [\n      {\n        \"id\": \"1\",\n        \"codigo\": \"SPO001\",\n        \"nombre\": \"Sponsor Ejemplo\"\n      }\n    ],\n    \"tiposProducto\": [],\n    \"productos\": [],\n    \"planes\": [],\n    \"agencias\": [],\n    \"ciudades\": [],\n    \"provincias\": []\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Filtros obtenidos exitosamente\",\n    \"detalle\": []\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas - Sin Filtros",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null,\n  \"pagina\": 1,\n  \"tamanoPagina\": 25\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas sin aplicar filtros (primera página).\n\nEste endpoint prueba la consulta de datos desde Microsoft Fabric con paginación básica."
+					},
+					"response": [
+						{
+							"name": "Respuesta Exitosa",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pagina\": 1,\n  \"tamanoPagina\": 25\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"reportes",
+										"v1",
+										"ventas",
+										"consultar"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"sucursalAgencia\": \"Agencia Centro\",\n        \"idVendedor\": \"VEN001\",\n        \"nombreVendedor\": \"Juan Pérez\",\n        \"idCliente\": \"CLI001\",\n        \"nombreCliente\": \"María García\",\n        \"numeroCertificado\": \"CERT-001\",\n        \"primerPago\": \"2024-11-01T00:00:00Z\",\n        \"formaPago\": \"Mensual\",\n        \"tipoCliente\": \"Individual\",\n        \"fechaVenta\": \"2024-10-01T00:00:00Z\",\n        \"tipoVenta\": \"Nueva\",\n        \"estado\": \"Activo\",\n        \"montoPago\": 150.00,\n        \"productoPlan\": \"Plan Básico\"\n      }\n    ],\n    \"totalRegistros\": 1,\n    \"paginaActual\": 1,\n    \"tamanoPagina\": 25,\n    \"totalPaginas\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontraron 1 registros\",\n    \"detalle\": []\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas - Con Filtros Completos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": [\"1\", \"2\"],\n  \"tipoProductoId\": \"1\",\n  \"productoId\": \"1\",\n  \"planId\": \"1\",\n  \"agenciaId\": \"1\",\n  \"ciudad\": \"Quito\",\n  \"provincia\": \"Pichincha\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\",\n  \"pagina\": 1,\n  \"tamanoPagina\": 50\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas aplicando todos los filtros disponibles.\n\nEjemplo de consulta completa con:\n- Sponsors específicos\n- Tipo de Producto\n- Producto\n- Plan\n- Agencia\n- Ciudad y Provincia\n- Rango de fechas\n- Paginación personalizada"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas - Solo Fechas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\",\n  \"pagina\": 1,\n  \"tamanoPagina\": 25\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas filtrando solo por rango de fechas.\n\nEjemplo útil para obtener todas las ventas de un período específico."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas - Segunda Página",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null,\n  \"pagina\": 2,\n  \"tamanoPagina\": 25\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta la segunda página de resultados.\n\nEjemplo de paginación para navegar entre páginas de resultados."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\nEl archivo se descarga automáticamente con el formato: ReporteVentas_YYYYMMDDHHMMSS.xlsx"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Ventas"
+		},
+		{
+			"name": "Reporte Total",
+			"item": [
+				{
+					"name": "Obtener Filtros",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/total/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"total",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte Total"
+					},
+					"response": []
+				},
+				{
+					"name": "Contar Registros",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"tipoFecha\": \"venta\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/total/contar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"total",
+								"contar"
+							]
+						},
+						"description": "Cuenta los registros del Reporte Total según los filtros especificados.\n\nEl tipoFecha puede ser \"venta\" o \"cobro\""
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte Total",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"tipoFecha\": \"venta\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/total/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"total",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte Total"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:7001",
+			"type": "string"
+		}
+	]
+}
+

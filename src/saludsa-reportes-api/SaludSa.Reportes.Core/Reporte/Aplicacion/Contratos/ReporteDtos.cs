@@ -118,23 +118,25 @@ public record ReporteVentasConsultaRequest(
 
 /// <summary>
 /// Item individual de resultado de Reporte de Ventas
+/// Según requerimientos: Sucursal/Agencia, ID Vendedor, Nombre Vendedor, ID Cliente, Nombre Cliente,
+/// Número de Certificado, Primer pago, Forma de pago, Tipo de cliente, Fecha venta, Tipo de venta,
+/// Estado, Monto de pago, Producto (Plan)
 /// </summary>
 public record ReporteVentasItemDto(
-    string Sponsor,
-    string TipoProducto,
-    string Producto,
-    string Plan,
-    string Agencia,
-    string Ciudad,
-    string Provincia,
-    string Ejecutivo,
-    string Identificacion,
-    string Titular,
+    string SucursalAgencia,
+    string IdVendedor,
+    string NombreVendedor,
+    string IdCliente,
+    string NombreCliente,
+    string NumeroCertificado,
+    DateTime? PrimerPago,
+    string FormaPago,
+    string TipoCliente,
     DateTime FechaVenta,
-    DateTime VigenciaDesde,
-    DateTime VigenciaHasta,
-    decimal Prima,
-    string FormaPago
+    string TipoVenta,
+    string Estado,
+    decimal MontoPago,
+    string ProductoPlan
 );
 
 /// <summary>

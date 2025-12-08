@@ -1,4 +1,6 @@
 using SaludSa.Compartido.Infraestructura;
+using Reportes.Aplicacion;
+using Reportes.Infraestructura;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +10,10 @@ builder.Services.AddControllers();
 
 // Configurar conexión a Microsoft Fabric
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
+
+// Registrar capas de la aplicación
+builder.Services.AgregarAplicacion();
+builder.Services.AgregarInfraestructura();
 
 // Configurar Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();

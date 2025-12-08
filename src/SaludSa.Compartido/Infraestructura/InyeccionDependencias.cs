@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 
@@ -36,12 +37,12 @@ public static class InyeccionDependencias
         });
 
         // Registrar factory de SqlClient
-        services.AddScoped<IFabricSqlConnectionFactory, FabricSqlConnectionFactory>(
-            serviceProvider =>
-            {
-                var options = serviceProvider.GetRequiredService<FabricConnectionOptions>();
-                return new FabricSqlConnectionFactory(options);
-            });
+        services.AddScoped<IFabricSqlConnectionFactory>(serviceProvider =>
+        {
+            var options = serviceProvider.GetRequiredService<FabricConnectionOptions>();
+            var logger = serviceProvider.GetService<Microsoft.Extensions.Logging.ILogger<FabricSqlConnectionFactory>>();
+            return new FabricSqlConnectionFactory(options, logger);
+        });
 
         return services;
     }
@@ -61,7 +62,8 @@ public static class InyeccionDependencias
         services.AddScoped<IFabricDbContextFactory<TContext>>(serviceProvider =>
         {
             var options = serviceProvider.GetRequiredService<FabricConnectionOptions>();
-            return new FabricDbContextFactory<TContext>(options, contextFactory);
+            var logger = serviceProvider.GetService<ILogger<FabricDbContextFactory<TContext>>>();
+            return new FabricDbContextFactory<TContext>(options, contextFactory, logger);
         });
 
         return services;

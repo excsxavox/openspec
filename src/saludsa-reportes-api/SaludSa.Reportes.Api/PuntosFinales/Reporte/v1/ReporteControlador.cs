@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
+using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.DTOs;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
 
 namespace Reportes.Api.PuntosFinales.Reporte.v1;
 
@@ -12,10 +15,17 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 public class ReporteControlador : ControllerBase
 {
     private readonly ILogger<ReporteControlador> _logger;
+    private readonly ObtenerFiltrosVentasCasoDeUso _obtenerFiltrosCasoDeUso;
+    private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
 
-    public ReporteControlador(ILogger<ReporteControlador> logger)
+    public ReporteControlador(
+        ILogger<ReporteControlador> logger,
+        ObtenerFiltrosVentasCasoDeUso obtenerFiltrosCasoDeUso,
+        ConsultarVentasCasoDeUso consultarVentasCasoDeUso)
     {
-        _logger = logger;
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _obtenerFiltrosCasoDeUso = obtenerFiltrosCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCasoDeUso));
+        _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
     }
 
     #region Endpoints - Reporte de Ventas
@@ -24,104 +34,55 @@ public class ReporteControlador : ControllerBase
     /// Obtiene las opciones disponibles para los filtros del Reporte de Ventas
     /// </summary>
     [HttpGet("ventas/filtros")]
-    [ProducesResponseType(typeof(ReporteVentasFiltrosDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaErrorDto), StatusCodes.Status500InternalServerError)]
-    public IActionResult ObtenerFiltrosVentas()
+    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasFiltrosDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasFiltrosDto>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerFiltrosVentas(CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
+        try
+        {
+            _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
 
-        var filtros = new ReporteVentasFiltrosDto(
-            Sponsors: new List<SponsorFiltroDto>
-            {
-                new("1", "SPO001", "Sponsor ABC"),
-                new("2", "SPO002", "Sponsor XYZ")
-            },
-            TiposProducto: new List<TipoProductoFiltroDto>
-            {
-                new("1", "Seguro Individual"),
-                new("2", "Seguro Colectivo")
-            },
-            Productos: new List<ProductoFiltroDto>
-            {
-                new("1", "PROD001", "Producto Salud Plus", "1"),
-                new("2", "PROD002", "Producto Salud Premium", "1")
-            },
-            Planes: new List<PlanFiltroDto>
-            {
-                new("1", "PLAN001", "Plan Básico", "1"),
-                new("2", "PLAN002", "Plan Premium", "1")
-            },
-            Agencias: new List<AgenciaFiltroDto>
-            {
-                new("1", "AGE001", "Agencia Centro", "Quito", "Pichincha"),
-                new("2", "AGE002", "Agencia Norte", "Guayaquil", "Guayas")
-            },
-            Ciudades: new List<CiudadFiltroDto>
-            {
-                new("Quito"),
-                new("Guayaquil"),
-                new("Cuenca")
-            },
-            Provincias: new List<ProvinciaFiltroDto>
-            {
-                new("Pichincha"),
-                new("Guayas"),
-                new("Azuay")
-            }
-        );
+            var filtros = await _obtenerFiltrosCasoDeUso.EjecutarAsync(cancellationToken);
 
-        return Ok(filtros);
+            return this.Ok(filtros, "Filtros obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Ventas");
+        }
     }
 
     /// <summary>
     /// Consulta el Reporte de Ventas con los filtros especificados (paginado)
     /// </summary>
     [HttpPost("ventas/consultar")]
-    [ProducesResponseType(typeof(ReporteVentasConsultaResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaErrorDto), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaErrorDto), StatusCodes.Status500InternalServerError)]
-    public IActionResult ConsultarReporteVentas([FromBody] ReporteVentasConsultaRequest request)
+    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasConsultaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasConsultaResponse>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasConsultaResponse>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteVentas(
+        [FromBody] ReporteVentasConsultaRequest request,
+        CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Consultando Reporte de Ventas - Página: {Pagina}, Tamaño: {TamanoPagina}", 
-            request.Pagina, request.TamanoPagina);
-
-        if (request.Pagina < 1)
-            return BadRequest(new RespuestaErrorDto("La página debe ser mayor a 0"));
-
-        if (request.TamanoPagina < 1 || request.TamanoPagina > 100)
-            return BadRequest(new RespuestaErrorDto("El tamaño de página debe estar entre 1 y 100"));
-
-        var datos = new List<ReporteVentasItemDto>
+        try
         {
-            new(
-                Sponsor: "Sponsor ABC",
-                TipoProducto: "Seguro Individual",
-                Producto: "Producto Salud Plus",
-                Plan: "Plan Básico",
-                Agencia: "Agencia Centro",
-                Ciudad: "Quito",
-                Provincia: "Pichincha",
-                Ejecutivo: "Juan Pérez",
-                Identificacion: "1234567890",
-                Titular: "María García",
-                FechaVenta: DateTime.Now.AddMonths(-2),
-                VigenciaDesde: DateTime.Now.AddMonths(-1),
-                VigenciaHasta: DateTime.Now.AddMonths(11),
-                Prima: 150.00m,
-                FormaPago: "Mensual"
-            )
-        };
+            _logger.LogInformation("Consultando Reporte de Ventas - Página: {Pagina}, Tamaño: {TamanoPagina}", 
+                request.Pagina, request.TamanoPagina);
 
-        var totalRegistros = 50;
-        var totalPaginas = (int)Math.Ceiling(totalRegistros / (double)request.TamanoPagina);
+            var resultado = await _consultarVentasCasoDeUso.EjecutarAsync(request, cancellationToken);
 
-        return Ok(new ReporteVentasConsultaResponse(
-            Datos: datos,
-            TotalRegistros: totalRegistros,
-            PaginaActual: request.Pagina,
-            TamanoPagina: request.TamanoPagina,
-            TotalPaginas: totalPaginas
-        ));
+            return this.Ok(resultado, $"Consulta completada. Se encontraron {resultado.TotalRegistros} registros");
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de validación", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas");
+        }
     }
 
     /// <summary>

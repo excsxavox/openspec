@@ -129,7 +129,72 @@ La conexión usa Azure AD Token automáticamente. Puedes usar:
 - **Service Principal**: Configura `ClientId`, `ClientSecret` y `TenantId`
 - **Managed Identity**: Configura `UseManagedIdentity: true` (para aplicaciones en Azure)
 
+## Estructura de Respuesta Estándar
+
+Todas las APIs del monorepo deben usar `RespuestaApi<T>` para mantener consistencia en las respuestas.
+
+### Uso Básico
+
+```csharp
+using SaludSa.Compartido.Aplicacion.Extensiones;
+
+[ApiController]
+public class MiControlador : ControllerBase
+{
+    // Respuesta exitosa con datos
+    [HttpGet]
+    public IActionResult Obtener()
+    {
+        var datos = new { Id = 1, Nombre = "Ejemplo" };
+        return this.Ok(datos, "Datos obtenidos exitosamente");
+    }
+
+    // Respuesta de error
+    [HttpPost]
+    public IActionResult Crear([FromBody] RequestDto request)
+    {
+        if (string.IsNullOrEmpty(request.Nombre))
+        {
+            return this.BadRequest("El nombre es requerido");
+        }
+        return this.Ok("Recurso creado exitosamente");
+    }
+}
+```
+
+### Estructura de Respuesta
+
+```json
+{
+  "data": { /* Datos procesados por el API */ },
+  "resultado": {
+    "codigo": 200,
+    "mensaje": "Operación exitosa",
+    "detalle": []
+  }
+}
+```
+
+Para más detalles, ver: [README_RespuestaApi.md](Aplicacion/README_RespuestaApi.md)
+
+## Mejoras Implementadas
+
+### Conexiones a Fabric
+
+- ✅ Logging mejorado en todas las operaciones de conexión
+- ✅ Manejo de errores mejorado con mensajes descriptivos
+- ✅ Soporte para Entity Framework Core y SqlClient directo
+- ✅ Configuración a nivel de API (dominio) mediante `appsettings.json`
+
+### Estructura de Respuesta
+
+- ✅ `RespuestaApi<T>` para respuestas estándar
+- ✅ Extensiones para `ControllerBase` para facilitar su uso
+- ✅ Soporte para respuestas exitosas y de error
+- ✅ Manejo automático de excepciones
+
 ## Referencia
 
-- Ver ejemplos en: `src/Servicios/Reportes/Reportes.Infraestructura/Ejemplos/`
+- Ver ejemplos en: `src/saludsa-reportes-api/SaludSa.Reportes.Infraestructura/Ejemplos/`
+- Documentación de RespuestaApi: `Aplicacion/README_RespuestaApi.md`
 
