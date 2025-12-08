@@ -26,6 +26,8 @@ var host = new HostBuilder()
         var configuration = context.Configuration;
         var keyVaultUri = configuration["KeyVault:VaultUri"] 
             ?? throw new InvalidOperationException("KeyVault:VaultUri no configurado");
+        var storageSecretName = configuration["KeyVault:StorageSecretName"] 
+            ?? "AzureWebJobsStorage";
         
         // 1. Application Insights
         services.AddApplicationInsightsTelemetryWorkerService();
@@ -35,7 +37,7 @@ var host = new HostBuilder()
         services.AddSingleton<ITableStoragePort>(sp =>
         {
             var logger = sp.GetService<ILogger<TableStorageAdapter>>();
-            return new TableStorageAdapter(keyVaultUri, "AzureWebJobsStorage", logger);
+            return new TableStorageAdapter(keyVaultUri, storageSecretName, logger);
         });
         
         // 3. Casos de uso
