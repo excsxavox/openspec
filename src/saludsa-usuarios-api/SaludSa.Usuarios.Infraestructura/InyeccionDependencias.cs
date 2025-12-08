@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Http;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
-using SaludSa.LoggingApi.Abstractions;
-using SaludSa.LoggingApi.EventGrid;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
 
 namespace SaludSa.Usuarios.Infraestructura;
 

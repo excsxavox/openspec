@@ -2,7 +2,7 @@ using Microsoft.ApplicationInsights;
 using Microsoft.ApplicationInsights.DataContracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using SaludSa.LoggingApi.EventGrid;
+using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.LoggingFunction.Domain.Ports;
 using Azure.Data.Tables;
 using System.Text.Json;

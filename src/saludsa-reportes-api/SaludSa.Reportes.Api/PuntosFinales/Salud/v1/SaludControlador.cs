@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.DTOs;
-using SaludSa.LoggingApi.Abstractions;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Api.PuntosFinales.Salud.v1;
 

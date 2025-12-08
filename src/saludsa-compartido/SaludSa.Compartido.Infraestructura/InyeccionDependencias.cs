@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Infraestructura.Servicios;
-using SaludSa.LoggingApi.EventGrid;
+using SaludSa.Compartido.Logging.EventGrid;
 
 namespace SaludSa.Compartido.Infraestructura;
 

@@ -7,7 +7,6 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
-  <!-- Usar FrameworkReference para acceso a ASP.NET Core -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
@@ -18,7 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SaludSaLoggingApi.Abstractions\SaludSaLoggingApi.Abstractions.csproj" />
+    <ProjectReference Include="..\SaludSa.Compartido.Logging.Abstractions\SaludSa.Compartido.Logging.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>
+

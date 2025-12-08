@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.LoggingApi.Abstractions;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Menu.Api.PuntosFinales.Salud.v1;
 

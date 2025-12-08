@@ -1,4 +1,4 @@
-namespace SaludSa.LoggingApi.Abstractions;
+namespace SaludSa.Compartido.Logging.Abstractions;
 
 /// <summary>
 /// Puerto para logging independiente. Permite diferentes implementaciones

@@ -10,8 +10,8 @@ using SaludSa.Autenticacion.Infraestructura.Servicios;
 using SaludSa.Autenticacion.Infraestructura.Repositorios;
 using SaludSa.Autenticacion.Infraestructura.Persistencia;
 using SaludSa.Usuarios.Api.Grpc;
-using SaludSa.LoggingApi.Abstractions;
-using SaludSa.LoggingApi.EventGrid;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 

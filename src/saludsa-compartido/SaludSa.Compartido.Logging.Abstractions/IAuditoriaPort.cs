@@ -1,9 +1,8 @@
-namespace SaludSa.LoggingApi.Abstractions;
+namespace SaludSa.Compartido.Logging.Abstractions;
 
 /// <summary>
 /// Puerto para auditoría independiente. Permite diferentes implementaciones
 /// sin acoplar el código de aplicación a una tecnología específica.
-/// Este puerto está en el NuGet para que sea reutilizable por todos los microservicios.
 /// </summary>
 public interface IAuditoriaPort
 {

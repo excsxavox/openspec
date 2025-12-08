@@ -1,6 +1,6 @@
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
-using SaludSa.LoggingApi.EventGrid;
+using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.LoggingFunction.Application.UseCases;
 using System.Text.Json;
 using Azure.Messaging.EventGrid;

@@ -3,7 +3,7 @@ using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
 using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.LoggingApi.Abstractions;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Api.PuntosFinales.Autenticacion.v1;
 

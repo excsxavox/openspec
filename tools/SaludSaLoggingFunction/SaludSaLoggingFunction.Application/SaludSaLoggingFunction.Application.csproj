@@ -19,7 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\SaludSaLoggingApi\SaludSaLoggingApi.EventGrid\SaludSaLoggingApi.EventGrid.csproj" />
+    <ProjectReference Include="..\..\..\src\saludsa-compartido\SaludSa.Compartido.Logging.Abstractions\SaludSa.Compartido.Logging.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\src\saludsa-compartido\SaludSa.Compartido.Logging.EventGrid\SaludSa.Compartido.Logging.EventGrid.csproj" />
   </ItemGroup>
 
 </Project>

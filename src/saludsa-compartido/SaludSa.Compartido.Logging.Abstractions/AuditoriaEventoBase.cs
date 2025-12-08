@@ -1,9 +1,8 @@
-namespace SaludSa.LoggingApi.Abstractions;
+namespace SaludSa.Compartido.Logging.Abstractions;
 
 /// <summary>
 /// Clase base para todos los eventos de auditoría.
 /// Contiene los campos comunes que todos los eventos de auditoría deben tener.
-/// Esta clase está en el NuGet para que sea reutilizable por todos los microservicios.
 /// </summary>
 public abstract class AuditoriaEventoBase
 {
