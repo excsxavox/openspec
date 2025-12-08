@@ -19,6 +19,10 @@ builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoUsuarios();
 builder.Services.AgregarInfraestructuraUsuarios(builder.Configuration);
 
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Usuarios.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+
 // CORS (para desarrollo)
 builder.Services.AddCors(options =>
 {

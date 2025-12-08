@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Infraestructura.Servicios;
+using SaludSa.LoggingApi.EventGrid;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -23,6 +24,45 @@ public static class InyeccionDependencias
 
         return services;
     }
+
+    /// <summary>
+    /// Registra servicios de logging y auditoría con Event Grid
+    /// </summary>
+    public static IServiceCollection AgregarLoggingEventGrid(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string servicioOrigen)
+    {
+        // Configurar Logging con Event Grid
+        services.AddEventGridLogging(configuration, servicioOrigen);
+
+        // Configurar Auditoría con Event Grid
+        services.AddEventGridAuditoria(configuration, servicioOrigen);
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra solo el servicio de logging con Event Grid (sin auditoría)
+    /// </summary>
+    public static IServiceCollection AgregarSoloLoggingEventGrid(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string servicioOrigen)
+    {
+        services.AddEventGridLogging(configuration, servicioOrigen);
+        return services;
+    }
+
+    /// <summary>
+    /// Registra solo el servicio de auditoría con Event Grid (sin logging)
+    /// </summary>
+    public static IServiceCollection AgregarSoloAuditoriaEventGrid(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string servicioOrigen)
+    {
+        services.AddEventGridAuditoria(configuration, servicioOrigen);
+        return services;
+    }
 }
-
-

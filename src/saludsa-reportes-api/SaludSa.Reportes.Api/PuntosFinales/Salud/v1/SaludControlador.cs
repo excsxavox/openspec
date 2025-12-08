@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.DTOs;
+using SaludSa.LoggingApi.Abstractions;
 
 namespace Reportes.Api.PuntosFinales.Salud.v1;
 
@@ -12,10 +13,14 @@ namespace Reportes.Api.PuntosFinales.Salud.v1;
 public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
-    public SaludControlador(ILogger<SaludControlador> logger)
+    public SaludControlador(
+        ILogger<SaludControlador> logger,
+        ILoggerPort loggerEventGrid)
     {
         _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
@@ -26,6 +31,12 @@ public class SaludControlador : ControllerBase
     public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Verificando salud del servicio de reportes");
+        
+        _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
+        {
+            { "Servicio", "SaludSa.Reportes.Api" },
+            { "Endpoint", "/api/reportes/v1/salud" }
+        });
         
         return Ok(new RespuestaExitosaDto(
             Mensaje: "API de Reportes SaludSa funcionando correctamente",

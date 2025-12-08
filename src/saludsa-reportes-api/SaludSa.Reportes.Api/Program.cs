@@ -1,4 +1,5 @@
 using Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,10 @@ builder.Services.AddControllers();
 
 // Configurar conexión a Microsoft Fabric
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
+
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Reportes.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
 // Configurar Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();

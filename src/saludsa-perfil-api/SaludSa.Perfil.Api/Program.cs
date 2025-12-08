@@ -1,4 +1,5 @@
 using Microsoft.OpenApi.Models;
+using SaludSa.Compartido.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,10 @@ builder.Services.AddSwaggerGen(options =>
         options.IncludeXmlComments(xmlPath);
     }
 });
+
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Perfil.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
 builder.Services.AddCors(options =>
 {

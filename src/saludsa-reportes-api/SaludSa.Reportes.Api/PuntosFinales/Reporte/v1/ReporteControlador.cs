@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.DTOs;
+using SaludSa.LoggingApi.Abstractions;
 
 namespace Reportes.Api.PuntosFinales.Reporte.v1;
 
@@ -12,10 +13,14 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 public class ReporteControlador : ControllerBase
 {
     private readonly ILogger<ReporteControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
-    public ReporteControlador(ILogger<ReporteControlador> logger)
+    public ReporteControlador(
+        ILogger<ReporteControlador> logger,
+        ILoggerPort loggerEventGrid)
     {
         _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     #region Endpoints - Reporte de Ventas
@@ -29,6 +34,12 @@ public class ReporteControlador : ControllerBase
     public IActionResult ObtenerFiltrosVentas()
     {
         _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
+
+        _loggerEventGrid.Info("Consulta de filtros de ventas", new Dictionary<string, string>
+        {
+            { "Reporte", "Ventas" },
+            { "Accion", "ObtenerFiltros" }
+        });
 
         var filtros = new ReporteVentasFiltrosDto(
             Sponsors: new List<SponsorFiltroDto>
@@ -85,11 +96,28 @@ public class ReporteControlador : ControllerBase
         _logger.LogInformation("Consultando Reporte de Ventas - Página: {Pagina}, Tamaño: {TamanoPagina}", 
             request.Pagina, request.TamanoPagina);
 
+        _loggerEventGrid.Info("Consulta de reporte de ventas", new Dictionary<string, string>
+        {
+            { "Reporte", "Ventas" },
+            { "Accion", "Consultar" },
+            { "Pagina", request.Pagina.ToString() },
+            { "TamanoPagina", request.TamanoPagina.ToString() }
+        });
+
         if (request.Pagina < 1)
+        {
+            _loggerEventGrid.Warning("Validación fallida: página inválida", new Dictionary<string, string>
+            {
+                { "Pagina", request.Pagina.ToString() }
+            });
             return BadRequest(new RespuestaErrorDto("La página debe ser mayor a 0"));
+        }
 
         if (request.TamanoPagina < 1 || request.TamanoPagina > 100)
+        {
+            _loggerEventGrid.Warning("Validación fallida: tamaño de página inválido");
             return BadRequest(new RespuestaErrorDto("El tamaño de página debe estar entre 1 y 100"));
+        }
 
         var datos = new List<ReporteVentasItemDto>
         {
@@ -134,6 +162,13 @@ public class ReporteControlador : ControllerBase
     {
         _logger.LogInformation("Exportando Reporte de Ventas");
 
+        _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
+        {
+            { "Reporte", "Ventas" },
+            { "Accion", "Exportar" },
+            { "Formato", "Excel" }
+        });
+
         var archivoBytes = System.Text.Encoding.UTF8.GetBytes("Datos dummy del reporte de ventas");
         var nombreArchivo = $"ReporteVentas_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
 
@@ -152,6 +187,12 @@ public class ReporteControlador : ControllerBase
     public IActionResult ObtenerFiltrosReporteTotal()
     {
         _logger.LogInformation("Obteniendo filtros para Reporte Total");
+
+        _loggerEventGrid.Info("Consulta de filtros de reporte total", new Dictionary<string, string>
+        {
+            { "Reporte", "Total" },
+            { "Accion", "ObtenerFiltros" }
+        });
 
         var filtros = new ReporteTotalFiltrosDto(
             Sponsors: new List<SponsorFiltroDto> { new("1", "SPO001", "Sponsor ABC") },
@@ -181,11 +222,27 @@ public class ReporteControlador : ControllerBase
     {
         _logger.LogInformation("Contando registros para Reporte Total");
 
+        _loggerEventGrid.Info("Conteo de registros reporte total", new Dictionary<string, string>
+        {
+            { "Reporte", "Total" },
+            { "Accion", "Contar" },
+            { "TipoFecha", request.TipoFecha ?? "no especificado" }
+        });
+
         if (string.IsNullOrWhiteSpace(request.TipoFecha))
+        {
+            _loggerEventGrid.Warning("Validación fallida: tipo de fecha requerido");
             return BadRequest(new RespuestaErrorDto("El tipo de fecha es requerido"));
+        }
 
         if (request.TipoFecha != "venta" && request.TipoFecha != "cobro")
+        {
+            _loggerEventGrid.Warning("Validación fallida: tipo de fecha inválido", new Dictionary<string, string>
+            {
+                { "TipoFechaRecibido", request.TipoFecha }
+            });
             return BadRequest(new RespuestaErrorDto("El tipo de fecha debe ser 'venta' o 'cobro'"));
+        }
 
         return Ok(new ReporteTotalContarResponse(
             TotalRegistros: 12345,
@@ -203,8 +260,18 @@ public class ReporteControlador : ControllerBase
     {
         _logger.LogInformation("Exportando Reporte Total");
 
+        _loggerEventGrid.Info("Exportación de reporte total iniciada", new Dictionary<string, string>
+        {
+            { "Reporte", "Total" },
+            { "Accion", "Exportar" },
+            { "TipoFecha", request.TipoFecha ?? "no especificado" }
+        });
+
         if (string.IsNullOrWhiteSpace(request.TipoFecha))
+        {
+            _loggerEventGrid.Warning("Validación fallida: tipo de fecha requerido para exportar");
             return BadRequest(new RespuestaErrorDto("El tipo de fecha es requerido"));
+        }
 
         var archivoBytes = System.Text.Encoding.UTF8.GetBytes("Datos dummy del reporte total");
         var nombreArchivo = $"ReporteTotal_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
