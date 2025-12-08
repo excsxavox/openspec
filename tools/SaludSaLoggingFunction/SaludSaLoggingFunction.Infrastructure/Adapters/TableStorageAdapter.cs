@@ -1,6 +1,7 @@
 using Azure;
 using Azure.Data.Tables;
-using Microsoft.Extensions.Configuration;
+using Azure.Identity;
+using Azure.Security.KeyVault.Secrets;
 using Microsoft.Extensions.Logging;
 using SaludSa.LoggingFunction.Domain.Ports;
 
@@ -9,33 +10,58 @@ namespace SaludSa.LoggingFunction.Infrastructure.Adapters;
 /// <summary>
 /// Adaptador para Azure Table Storage.
 /// Implementa ITableStoragePort usando Azure.Data.Tables.
-/// Soporta configuración desde Key Vault o variables de entorno.
+/// Obtiene el connection string directamente desde Azure Key Vault.
 /// </summary>
 public class TableStorageAdapter : ITableStoragePort
 {
     private readonly TableServiceClient _tableServiceClient;
     private readonly ILogger<TableStorageAdapter>? _logger;
 
-    public TableStorageAdapter(IConfiguration configuration, ILogger<TableStorageAdapter>? logger = null)
+    /// <summary>
+    /// Crea una instancia del adaptador usando Key Vault para obtener el connection string.
+    /// </summary>
+    /// <param name="keyVaultUri">URI del Key Vault (ej: https://kv-saludsa-dev.vault.azure.net/)</param>
+    /// <param name="secretName">Nombre del secret que contiene el connection string (default: AzureWebJobsStorage)</param>
+    /// <param name="logger">Logger opcional</param>
+    public TableStorageAdapter(
+        string keyVaultUri, 
+        string secretName = "AzureWebJobsStorage",
+        ILogger<TableStorageAdapter>? logger = null)
     {
         _logger = logger;
         
-        // Obtener connection string del Storage Account
-        // Buscar en múltiples ubicaciones (Key Vault usa -- en lugar de :)
-        var connectionString = configuration["AzureWebJobsStorage"]           // Variable de entorno / local.settings
-            ?? configuration["AzureWebJobsStorage"]                            // Key Vault con nombre simple
-            ?? configuration["ConnectionStrings:AzureWebJobsStorage"]          // Formato ConnectionStrings
-            ?? configuration["Values:AzureWebJobsStorage"];                    // Formato local.settings.json
-        
-        if (string.IsNullOrEmpty(connectionString))
+        if (string.IsNullOrEmpty(keyVaultUri))
         {
-            throw new InvalidOperationException(
-                "AzureWebJobsStorage no configurado. " +
-                "Configure en Key Vault como 'AzureWebJobsStorage' o en local.settings.json");
+            throw new ArgumentNullException(nameof(keyVaultUri), 
+                "KeyVault URI es requerido. Configure 'KeyVault:VaultUri'");
         }
-        
-        _tableServiceClient = new TableServiceClient(connectionString);
-        _logger?.LogInformation("[TableStorage] Conectado exitosamente a Table Storage");
+
+        try
+        {
+            // Conectar a Key Vault usando DefaultAzureCredential
+            var secretClient = new SecretClient(
+                new Uri(keyVaultUri), 
+                new DefaultAzureCredential());
+            
+            // Obtener el secret del connection string
+            KeyVaultSecret secret = secretClient.GetSecret(secretName);
+            var connectionString = secret.Value;
+            
+            if (string.IsNullOrEmpty(connectionString))
+            {
+                throw new InvalidOperationException(
+                    $"El secret '{secretName}' en Key Vault está vacío");
+            }
+            
+            _tableServiceClient = new TableServiceClient(connectionString);
+            _logger?.LogInformation("[TableStorage] Conectado usando Key Vault secret: {SecretName}", secretName);
+        }
+        catch (Exception ex) when (ex is not ArgumentNullException && ex is not InvalidOperationException)
+        {
+            _logger?.LogError(ex, "[TableStorage] Error al obtener secret desde Key Vault");
+            throw new InvalidOperationException(
+                $"No se pudo obtener el secret '{secretName}' desde Key Vault: {ex.Message}", ex);
+        }
     }
 
     public async Task<bool> UpsertEntityAsync(string tableName, ITableEntity entity, CancellationToken cancellationToken = default)
@@ -69,4 +95,3 @@ public class TableStorageAdapter : ITableStoragePort
         }
     }
 }
-

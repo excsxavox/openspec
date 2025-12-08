@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.ApplicationInsights;
 using Microsoft.Extensions.Logging;
-using Azure.Identity;
 using SaludSa.LoggingFunction.Application.UseCases;
 using SaludSa.LoggingFunction.Domain.Ports;
 using SaludSa.LoggingFunction.Infrastructure.Adapters;
@@ -20,46 +19,23 @@ var host = new HostBuilder()
         {
             config.AddJsonFile("local.settings.json", optional: true, reloadOnChange: true);
         }
-        
-        // ============================================
-        // KEY VAULT - Cargar secrets si está configurado
-        // ============================================
-        var builtConfig = config.Build();
-        var keyVaultUri = builtConfig["KeyVault:VaultUri"];
-        
-        if (!string.IsNullOrEmpty(keyVaultUri))
-        {
-            try
-            {
-                config.AddAzureKeyVault(
-                    new Uri(keyVaultUri),
-                    new DefaultAzureCredential());
-                Console.WriteLine($"[KeyVault] Conectado exitosamente a: {keyVaultUri}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[KeyVault] Error al conectar: {ex.Message}");
-                Console.WriteLine("[KeyVault] Continuando con configuración local.");
-            }
-        }
-        else
-        {
-            Console.WriteLine("[KeyVault] VaultUri no configurado. Usando configuración local.");
-        }
+        // Key Vault se accede directamente desde TableStorageAdapter
     })
     .ConfigureServices((context, services) =>
     {
         var configuration = context.Configuration;
+        var keyVaultUri = configuration["KeyVault:VaultUri"] 
+            ?? throw new InvalidOperationException("KeyVault:VaultUri no configurado");
         
         // 1. Application Insights
         services.AddApplicationInsightsTelemetryWorkerService();
         services.AddSingleton<TelemetryClient>();
         
-        // 2. Table Storage Adapter
+        // 2. Table Storage Adapter - usa Key Vault directamente
         services.AddSingleton<ITableStoragePort>(sp =>
         {
             var logger = sp.GetService<ILogger<TableStorageAdapter>>();
-            return new TableStorageAdapter(configuration, logger);
+            return new TableStorageAdapter(keyVaultUri, "AzureWebJobsStorage", logger);
         });
         
         // 3. Casos de uso
