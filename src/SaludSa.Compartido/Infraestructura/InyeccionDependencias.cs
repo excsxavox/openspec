@@ -24,15 +24,51 @@ public static class InyeccionDependencias
         IConfiguration configuration,
         string sectionName = "Fabric")
     {
-        // Registrar opciones de configuración
-        services.Configure<FabricConnectionOptions>(
-            configuration.GetSection(sectionName));
+        // Validar que la sección existe
+        var fabricSection = configuration.GetSection(sectionName);
+        if (!fabricSection.Exists())
+        {
+            throw new InvalidOperationException(
+                $"La sección de configuración '{sectionName}' no se encontró en appsettings.json. " +
+                "Asegúrate de que la sección 'Fabric' esté configurada correctamente.");
+        }
 
-        // Registrar opciones como singleton para acceso directo
+        // Registrar opciones de configuración usando IOptions pattern
+        services.Configure<FabricConnectionOptions>(fabricSection);
+
+        // Registrar opciones como singleton para acceso directo (validando que se lea correctamente)
         services.AddSingleton(serviceProvider =>
         {
             var options = new FabricConnectionOptions();
-            configuration.GetSection(sectionName).Bind(options);
+            
+            // Binding explícito con validación
+            fabricSection.Bind(options);
+            
+            // Validar que los valores críticos se leyeron correctamente
+            if (string.IsNullOrWhiteSpace(options.Server))
+            {
+                var serverValue = fabricSection["Server"];
+                throw new InvalidOperationException(
+                    $"La configuración '{sectionName}:Server' no se encontró o está vacía. " +
+                    $"Valor leído: '{serverValue}'. " +
+                    "Verifica que appsettings.json tenga la configuración correcta.");
+            }
+            
+            if (string.IsNullOrWhiteSpace(options.Database))
+            {
+                var databaseValue = fabricSection["Database"];
+                throw new InvalidOperationException(
+                    $"La configuración '{sectionName}:Database' no se encontró o está vacía. " +
+                    $"Valor leído: '{databaseValue}'. " +
+                    "Verifica que appsettings.json tenga la configuración correcta.");
+            }
+
+            // Logging para diagnóstico (solo en desarrollo)
+            var logger = serviceProvider.GetService<ILogger<FabricConnectionOptions>>();
+            logger?.LogInformation(
+                "Configuración de Fabric cargada - Server: {Server}, Database: {Database}, UseManagedIdentity: {UseManagedIdentity}",
+                options.Server, options.Database, options.UseManagedIdentity);
+
             return options;
         });
 

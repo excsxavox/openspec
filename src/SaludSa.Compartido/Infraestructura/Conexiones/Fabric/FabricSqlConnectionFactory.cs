@@ -23,12 +23,33 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger;
         
+        // Logging de diagnóstico para ver qué valores se recibieron
+        _logger?.LogInformation(
+            "FabricSqlConnectionFactory inicializado - Server: '{Server}', Database: '{Database}', UseManagedIdentity: {UseManagedIdentity}",
+            _options.Server ?? "NULL", 
+            _options.Database ?? "NULL", 
+            _options.UseManagedIdentity);
+        
         // Validar opciones requeridas
         if (string.IsNullOrWhiteSpace(_options.Server))
-            throw new ArgumentException("Server es requerido", nameof(options));
+        {
+            _logger?.LogError("Server no está configurado. Valor recibido: '{Server}'", _options.Server);
+            throw new ArgumentException(
+                $"Server es requerido pero está vacío o null. " +
+                $"Verifica que la configuración 'Fabric:Server' esté presente en appsettings.json. " +
+                $"Valor actual: '{_options.Server}'", 
+                nameof(options));
+        }
         
         if (string.IsNullOrWhiteSpace(_options.Database))
-            throw new ArgumentException("Database es requerido", nameof(options));
+        {
+            _logger?.LogError("Database no está configurado. Valor recibido: '{Database}'", _options.Database);
+            throw new ArgumentException(
+                $"Database es requerido pero está vacío o null. " +
+                $"Verifica que la configuración 'Fabric:Database' esté presente en appsettings.json. " +
+                $"Valor actual: '{_options.Database}'", 
+                nameof(options));
+        }
 
         // Configurar TokenCredential según el tipo de autenticación
         if (_options.UseManagedIdentity)

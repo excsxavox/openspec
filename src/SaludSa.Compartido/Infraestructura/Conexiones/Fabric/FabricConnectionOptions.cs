@@ -53,7 +53,7 @@ public class FabricConnectionOptions
     /// <summary>
     /// Construye la cadena de conexión base (sin autenticación)
     /// </summary>
-    internal string BuildConnectionString()
+    public string BuildConnectionString()
     {
         var connectionString = $"Server={Server};Database={Database};";
         
