@@ -1,13 +1,14 @@
-
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.3.11222.16 d18.3
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Reportes.Api", "SaludSa.Reportes.Api\SaludSa.Reportes.Api.csproj", "{D4E5F6A7-B8C9-0123-DEF1-234567890123}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Reportes.Core", "SaludSa.Reportes.Core\SaludSa.Reportes.Core.csproj", "{A1B2C3D4-E5F6-7890-ABCD-000000000001}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Reportes.Infraestructura", "SaludSa.Reportes.Infraestructura\SaludSa.Reportes.Infraestructura.csproj", "{C3D4E5F6-A7B8-9012-CDEF-123456789012}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Compartido", "..\SaludSa.Compartido\SaludSa.Compartido.csproj", "{622D3219-01ED-FD99-08F3-A15972D6C123}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -27,6 +28,10 @@ Global
 		{C3D4E5F6-A7B8-9012-CDEF-123456789012}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C3D4E5F6-A7B8-9012-CDEF-123456789012}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C3D4E5F6-A7B8-9012-CDEF-123456789012}.Release|Any CPU.Build.0 = Release|Any CPU
+		{622D3219-01ED-FD99-08F3-A15972D6C123}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{622D3219-01ED-FD99-08F3-A15972D6C123}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{622D3219-01ED-FD99-08F3-A15972D6C123}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{622D3219-01ED-FD99-08F3-A15972D6C123}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
