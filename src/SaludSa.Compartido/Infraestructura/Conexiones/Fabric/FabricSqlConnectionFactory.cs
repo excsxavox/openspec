@@ -1,27 +1,22 @@
+using System.Data;
 using Azure.Core;
 using Azure.Identity;
 using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
 
-namespace Compartido.Infraestructura.Conexiones;
+namespace SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 /// <summary>
-/// Factory para crear DbContext de Entity Framework Core conectado a Microsoft Fabric
+/// Implementación de factory para crear conexiones SqlClient a Microsoft Fabric usando Azure AD Token
 /// </summary>
-/// <typeparam name="TContext">Tipo del DbContext</typeparam>
-public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext> where TContext : DbContext
+public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
 {
     private readonly FabricConnectionOptions _options;
     private readonly TokenCredential? _tokenCredential;
-    private readonly Func<DbContextOptions<TContext>, TContext> _contextFactory;
     private readonly string _connectionString;
 
-    public FabricDbContextFactory(
-        FabricConnectionOptions options,
-        Func<DbContextOptions<TContext>, TContext> contextFactory)
+    public FabricSqlConnectionFactory(FabricConnectionOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _contextFactory = contextFactory ?? throw new ArgumentNullException(nameof(contextFactory));
         
         // Validar opciones requeridas
         if (string.IsNullOrWhiteSpace(_options.Server))
@@ -57,32 +52,7 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
     }
 
     /// <inheritdoc/>
-    public TContext CreateDbContext()
-    {
-        if (_tokenCredential == null)
-            throw new InvalidOperationException("TokenCredential no está configurado");
-
-        // Obtener token de Azure AD (síncrono)
-        var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
-        var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
-
-        // Crear conexión con token de acceso
-        var connection = new SqlConnection(_connectionString)
-        {
-            AccessToken = token.Token
-        };
-
-        // Configurar DbContextOptions
-        var optionsBuilder = new DbContextOptionsBuilder<TContext>()
-            .UseSqlServer(
-                connection,
-                sqlOptions => sqlOptions.CommandTimeout(_options.CommandTimeout));
-
-        return _contextFactory(optionsBuilder.Options);
-    }
-
-    /// <inheritdoc/>
-    public async Task<TContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+    public async Task<IDbConnection> CreateConnectionAsync(CancellationToken cancellationToken = default)
     {
         if (_tokenCredential == null)
             throw new InvalidOperationException("TokenCredential no está configurado");
@@ -91,19 +61,32 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
         var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
 
-        // Crear conexión con token de acceso
-        var connection = new SqlConnection(_connectionString)
-        {
-            AccessToken = token.Token
-        };
+        // Crear conexión con el token
+        var connection = new SqlConnection(_connectionString);
+        connection.AccessToken = token.Token;
 
-        // Configurar DbContextOptions
-        var optionsBuilder = new DbContextOptionsBuilder<TContext>()
-            .UseSqlServer(
-                connection,
-                sqlOptions => sqlOptions.CommandTimeout(_options.CommandTimeout));
+        await connection.OpenAsync(cancellationToken);
+        
+        return connection;
+    }
 
-        return _contextFactory(optionsBuilder.Options);
+    /// <inheritdoc/>
+    public IDbConnection CreateConnection()
+    {
+        if (_tokenCredential == null)
+            throw new InvalidOperationException("TokenCredential no está configurado");
+
+        // Obtener token de Azure AD (síncrono)
+        var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
+        var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
+
+        // Crear conexión con el token
+        var connection = new SqlConnection(_connectionString);
+        connection.AccessToken = token.Token;
+
+        connection.Open();
+        
+        return connection;
     }
 }
 

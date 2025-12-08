@@ -1,9 +1,10 @@
-using Compartido.Infraestructura.Conexiones;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 
-namespace Compartido.Infraestructura;
+namespace SaludSa.Compartido.Infraestructura;
 
 /// <summary>
 /// Métodos de extensión para registrar servicios compartidos de infraestructura
@@ -62,6 +63,21 @@ public static class InyeccionDependencias
             var options = serviceProvider.GetRequiredService<FabricConnectionOptions>();
             return new FabricDbContextFactory<TContext>(options, contextFactory);
         });
+
+        return services;
+    }
+
+    public static IServiceCollection AgregarInfraestructuraCompartida(
+       this IServiceCollection services,
+       IConfiguration configuration)
+    {
+        // Servicios de Hash
+        services.AddSingleton<IServicioHash, ServicioHash>();
+
+        // Servicios de Encriptación
+        var claveEncriptacion = configuration["Seguridad:ClaveEncriptacion"]
+            ?? throw new InvalidOperationException("La clave de encriptación no está configurada");
+        services.AddSingleton<IServicioEncriptacion>(sp => new ServicioEncriptacion(claveEncriptacion));
 
         return services;
     }

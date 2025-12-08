@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Compartido.Infraestructura.Conexiones;
+namespace SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 /// <summary>
 /// Factory para crear DbContext de Entity Framework Core conectado a Microsoft Fabric

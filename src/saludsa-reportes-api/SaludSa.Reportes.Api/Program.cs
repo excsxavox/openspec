@@ -1,4 +1,4 @@
-using Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);

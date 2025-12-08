@@ -1,5 +1,5 @@
 using System.Data;
-using Compartido.Infraestructura.Conexiones;
+using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using Microsoft.Data.SqlClient;
 
 namespace Reportes.Infraestructura.Ejemplos;

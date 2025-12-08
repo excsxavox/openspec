@@ -1,6 +1,6 @@
 using System.Data;
 
-namespace Compartido.Infraestructura.Conexiones;
+namespace SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 /// <summary>
 /// Factory para crear conexiones SqlClient directas a Microsoft Fabric

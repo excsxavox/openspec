@@ -1,4 +1,4 @@
-using Compartido.Infraestructura.Conexiones;
+using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using Microsoft.EntityFrameworkCore;
 
 namespace Reportes.Infraestructura.Ejemplos;

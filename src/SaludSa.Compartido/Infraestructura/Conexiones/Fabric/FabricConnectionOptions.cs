@@ -1,4 +1,4 @@
-namespace Compartido.Infraestructura.Conexiones;
+namespace SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 
 /// <summary>
 /// Opciones de configuración para la conexión a Microsoft Fabric
