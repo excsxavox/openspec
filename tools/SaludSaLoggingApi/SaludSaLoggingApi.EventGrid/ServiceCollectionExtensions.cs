@@ -72,10 +72,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILoggerPort>(sp =>
         {
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<EventGridLoggerAdapter>>();
             return new EventGridLoggerAdapter(
                 logEventGridClient,
                 servicioOrigen,
-                httpContextAccessor);
+                httpContextAccessor,
+                logger);
         });
 
         return services;
@@ -108,10 +110,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILoggerPort>(sp =>
         {
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<EventGridLoggerAdapter>>();
             return new EventGridLoggerAdapter(
                 eventGridClient,
                 servicioOrigen,
-                httpContextAccessor);
+                httpContextAccessor,
+                logger);
         });
 
         return services;

@@ -58,4 +58,3 @@ public class TableStorageAdapter : ITableStoragePort
     }
 }
 
-

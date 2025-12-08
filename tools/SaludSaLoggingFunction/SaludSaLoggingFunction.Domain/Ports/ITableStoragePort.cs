@@ -18,4 +18,3 @@ public interface ITableStoragePort
     Task<bool> UpsertEntityAsync(string tableName, ITableEntity entity, CancellationToken cancellationToken = default);
 }
 
-

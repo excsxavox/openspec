@@ -8,7 +8,7 @@
     
     <!-- Metadatos del paquete NuGet -->
     <PackageId>SaludSaLoggingApi</PackageId>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>SaludSa</Authors>
     <Company>SaludSa</Company>
     <Description>Paquete de logging independiente usando Azure Event Grid. Permite logging asíncrono y desacoplado.</Description>

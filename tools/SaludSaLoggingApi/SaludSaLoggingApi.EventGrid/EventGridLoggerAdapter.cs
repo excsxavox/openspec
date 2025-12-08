@@ -1,5 +1,6 @@
 using Azure.Messaging.EventGrid;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using SaludSa.LoggingApi.Abstractions;
 using System.Text.Json;
 
@@ -14,15 +15,18 @@ public class EventGridLoggerAdapter : ILoggerPort
     private readonly EventGridPublisherClient _eventGridClient;
     private readonly string _servicioOrigen;
     private readonly IHttpContextAccessor? _httpContextAccessor;
+    private readonly ILogger<EventGridLoggerAdapter>? _logger;
 
     public EventGridLoggerAdapter(
         EventGridPublisherClient eventGridClient,
         string servicioOrigen,
-        IHttpContextAccessor? httpContextAccessor = null)
+        IHttpContextAccessor? httpContextAccessor = null,
+        ILogger<EventGridLoggerAdapter>? logger = null)
     {
         _eventGridClient = eventGridClient ?? throw new ArgumentNullException(nameof(eventGridClient));
         _servicioOrigen = servicioOrigen ?? throw new ArgumentNullException(nameof(servicioOrigen));
         _httpContextAccessor = httpContextAccessor;
+        _logger = logger;
     }
 
     public void Info(string message) => Info(message, null);
@@ -33,8 +37,8 @@ public class EventGridLoggerAdapter : ILoggerPort
         {
             if (t.IsFaulted)
             {
-                // Log silencioso del error - no queremos bloquear la aplicación
-                // En producción, considerar enviar a un log de errores alternativo
+                _logger?.LogError(t.Exception, "Error publicando log INFO a Event Grid");
+                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
             }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
@@ -47,7 +51,8 @@ public class EventGridLoggerAdapter : ILoggerPort
         {
             if (t.IsFaulted)
             {
-                // Log silencioso del error
+                _logger?.LogError(t.Exception, "Error publicando log ERROR a Event Grid");
+                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
             }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
@@ -56,7 +61,11 @@ public class EventGridLoggerAdapter : ILoggerPort
     {
         _ = PublicarLogAsync("WARNING", message, null, propiedades).ContinueWith(t =>
         {
-            if (t.IsFaulted) { }
+            if (t.IsFaulted)
+            {
+                _logger?.LogError(t.Exception, "Error publicando log WARNING a Event Grid");
+                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
+            }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
 
@@ -64,7 +73,11 @@ public class EventGridLoggerAdapter : ILoggerPort
     {
         _ = PublicarLogAsync("DEBUG", message, null, propiedades).ContinueWith(t =>
         {
-            if (t.IsFaulted) { }
+            if (t.IsFaulted)
+            {
+                _logger?.LogError(t.Exception, "Error publicando log DEBUG a Event Grid");
+                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
+            }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
 
@@ -109,11 +122,15 @@ public class EventGridLoggerAdapter : ILoggerPort
             );
 
             await _eventGridClient.SendEventAsync(cloudEvent);
+            
+            _logger?.LogDebug("Log publicado a Event Grid: {Nivel} - {Mensaje}", nivel, mensaje);
+            Console.WriteLine($"[EventGrid OK] Log publicado: {nivel} - {mensaje.Substring(0, Math.Min(50, mensaje.Length))}...");
         }
-        catch
+        catch (Exception ex)
         {
-            // Fallo silencioso - no queremos que un error en logging afecte la aplicación
-            // En producción, considerar un mecanismo de fallback
+            _logger?.LogError(ex, "Error al publicar log a Event Grid");
+            Console.WriteLine($"[EventGrid ERROR] {ex.Message}");
+            throw; // Re-throw para que el ContinueWith lo capture
         }
     }
 
