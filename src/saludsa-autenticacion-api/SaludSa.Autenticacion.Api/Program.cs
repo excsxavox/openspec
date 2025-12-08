@@ -5,6 +5,11 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ============================================
+// KEY VAULT - Cargar secrets si está configurado
+// ============================================
+builder.Configuration.AddKeyVaultIfConfigured();
+
 // Servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

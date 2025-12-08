@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.LoggingFunction.Application.UseCases;
 using SaludSa.LoggingFunction.Domain.Ports;
 using SaludSa.LoggingFunction.Infrastructure.Adapters;
+using SaludSa.LoggingFunction.Function;
 
 var host = new HostBuilder()
     .ConfigureFunctionsWorkerDefaults()

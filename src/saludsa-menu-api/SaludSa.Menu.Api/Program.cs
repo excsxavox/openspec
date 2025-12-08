@@ -3,6 +3,11 @@ using SaludSa.Compartido.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ============================================
+// KEY VAULT - Cargar secrets si está configurado
+// ============================================
+builder.Configuration.AddKeyVaultIfConfigured();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
