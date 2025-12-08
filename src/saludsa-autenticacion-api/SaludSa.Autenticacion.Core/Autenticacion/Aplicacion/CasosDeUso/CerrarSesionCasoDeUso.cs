@@ -3,6 +3,7 @@ using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.LoggingApi.Abstractions;
 
 namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
 
@@ -14,15 +15,18 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<CerrarSesionSolicitud, Resultado
     private readonly IServicioGeneradorToken _servicioGeneradorToken;
     private readonly IServicioEstadoOAuth _servicioEstadoOAuth;
     private readonly ILogger<CerrarSesionCasoDeUso> _logger;
+    private readonly IAuditoriaPort _auditoria;
 
     public CerrarSesionCasoDeUso(
         IServicioGeneradorToken servicioGeneradorToken,
         IServicioEstadoOAuth servicioEstadoOAuth,
-        ILogger<CerrarSesionCasoDeUso> logger)
+        ILogger<CerrarSesionCasoDeUso> logger,
+        IAuditoriaPort auditoria)
     {
         _servicioGeneradorToken = servicioGeneradorToken;
         _servicioEstadoOAuth = servicioEstadoOAuth;
         _logger = logger;
+        _auditoria = auditoria;
     }
 
     public async Task<Resultado<bool>> EjecutarAsync(CerrarSesionSolicitud solicitud, CancellationToken cancellationToken = default)
@@ -50,6 +54,12 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<CerrarSesionSolicitud, Resultado
             // Por ahora, simplemente registramos el cierre de sesión
             
             _logger.LogInformation("Sesión cerrada exitosamente para usuario: {IdUsuario}", idUsuario.Value);
+
+            // Registrar evento de logout en auditoría
+            var eventoLogout = AutenticacionEvento.Logout(
+                idUsuario.Value.ToString(),
+                "EntraID");
+            await _auditoria.RegistrarEventoAsync(eventoLogout);
 
             // TODO: Si tienes una lista de refresh tokens por usuario en Redis, elimínalos aquí
             // await _servicioEstadoOAuth.InvalidarTodosRefreshTokensUsuarioAsync(idUsuario.Value);

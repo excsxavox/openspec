@@ -1,9 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
+using SaludSa.LoggingApi.Abstractions;
+using SaludSa.LoggingApi.EventGrid;
 
 namespace SaludSa.Usuarios.Infraestructura;
 
@@ -16,11 +19,13 @@ public static class InyeccionDependencias
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // DbContext
+        // DbContext con interceptor de auditoría
         var cadenaConexion = configuration.GetConnectionString("UsuariosDatabase")
             ?? throw new InvalidOperationException("La cadena de conexión 'UsuariosDatabase' no está configurada");
 
-        services.AddDbContext<UsuarioContextoDb>(options =>
+        var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Usuarios.Api";
+
+        services.AddDbContext<UsuarioContextoDb>((sp, options) =>
         {
             options.UseSqlServer(cadenaConexion, sqlOptions =>
             {
@@ -28,6 +33,16 @@ public static class InyeccionDependencias
                 sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
                 sqlOptions.MigrationsAssembly(typeof(UsuarioContextoDb).Assembly.FullName);
             });
+
+            // Agregar interceptor de auditoría automática para cambios críticos
+            var auditoria = sp.GetService<IAuditoriaPort>();
+            var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            
+            if (auditoria != null)
+            {
+                options.AddInterceptors(
+                    new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+            }
         });
 
         // Repositorios
