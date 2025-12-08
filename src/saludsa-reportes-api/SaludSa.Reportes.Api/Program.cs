@@ -1,0 +1,86 @@
+using Compartido.Infraestructura;
+using Microsoft.OpenApi.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Agregar servicios al contenedor
+builder.Services.AddControllers();
+
+// Configurar conexión a Microsoft Fabric
+builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
+
+// Configurar Swagger/OpenAPI
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "API de Reportes - SaludSa",
+        Version = "v1",
+        Description = "API para generación de reportes de ventas y reportes totales",
+        Contact = new OpenApiContact
+        {
+            Name = "Equipo de Desarrollo SaludSa",
+            Email = "desarrollo@saludsa.com"
+        }
+    });
+
+    // Incluir comentarios XML si están disponibles
+    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
+});
+
+// Configurar CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirTodo", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+// Configurar logging
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
+
+var app = builder.Build();
+
+// Configurar el pipeline de HTTP request
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "API Reportes SaludSa v1");
+        options.RoutePrefix = string.Empty; // Swagger en la raíz
+    });
+}
+
+app.UseHttpsRedirection();
+
+app.UseCors("PermitirTodo");
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+// Endpoint de bienvenida
+app.MapGet("/", () => Results.Ok(new
+{
+    Mensaje = "API de Reportes SaludSa",
+    Version = "1.0.0",
+    Documentacion = "/swagger",
+    Timestamp = DateTime.Now
+}))
+.WithName("Root")
+.WithTags("Info")
+.ExcludeFromDescription();
+
+app.Run();

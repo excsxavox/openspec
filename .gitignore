@@ -1,0 +1,54 @@
+## Ignorar archivos binarios y de compilación de .NET
+bin/
+obj/
+out/
+*.dll
+*.exe
+*.pdb
+
+## Archivos de usuario de Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Archivos de usuario de JetBrains Rider
+.idea/
+*.sln.iml
+
+## Archivos de dependencias de NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+## Archivos de pruebas
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+## Archivos de sistema
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+## Archivos de entorno
+.env
+.env.local
+.env.*.local
+
+## Logs
+logs/
+*.log
+
+## Docker
+docker-compose.override.yml
+
+## Build artifacts
+publish/
+dist/
+

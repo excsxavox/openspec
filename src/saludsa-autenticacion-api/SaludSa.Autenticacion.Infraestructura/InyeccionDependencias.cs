@@ -1,0 +1,91 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
+using Grpc.Net.Client;
+using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Repositorios;
+using SaludSa.Autenticacion.Infraestructura.Servicios;
+using SaludSa.Autenticacion.Infraestructura.Repositorios;
+using SaludSa.Autenticacion.Infraestructura.Persistencia;
+using SaludSa.Usuarios.Api.Grpc;
+
+namespace SaludSa.Autenticacion.Infraestructura;
+
+public static class InyeccionDependencias
+{
+    /// <summary>
+    /// Registra servicios de la capa de Infraestructura
+    /// </summary>
+    public static IServiceCollection AgregarInfraestructuraAutenticacion(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // DbContext para Autenticación (Auditoría)
+        var connectionString = configuration.GetConnectionString("AutenticacionDatabase")
+            ?? throw new InvalidOperationException("ConnectionStrings:AutenticacionDatabase no configurado");
+
+        services.AddDbContext<AutenticacionContextoDb>(options =>
+        {
+            options.UseSqlServer(connectionString, sqlOptions =>
+            {
+                sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(5),
+                    errorNumbersToAdd: null);
+                sqlOptions.CommandTimeout(30);
+            });
+        });
+
+        // Redis
+        var redisConnectionString = configuration["Redis:Conexion"]
+            ?? throw new InvalidOperationException("Redis:Conexion no configurado");
+
+        services.AddSingleton<IConnectionMultiplexer>(sp =>
+        {
+            var config = ConfigurationOptions.Parse(redisConnectionString);
+            config.AbortOnConnectFail = false;
+            config.ConnectRetry = 3;
+            config.ConnectTimeout = 5000;
+            return ConnectionMultiplexer.Connect(config);
+        });
+
+        // HttpClient para OAuth
+        services.AddHttpClient("MicrosoftOAuth", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
+        // Cliente gRPC para Usuarios.Service
+        var usuariosGrpcUrl = configuration["gRPC:ServicioUsuariosUrl"]
+            ?? "http://localhost:5012";
+
+        services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
+        {
+            options.Address = new Uri(usuariosGrpcUrl);
+        })
+        .ConfigureChannel(channel =>
+        {
+            channel.HttpHandler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+        });
+
+        // Servicios de dominio
+        services.AddScoped<IValidadorCorreoServicio, ValidadorCorreoServicio>();
+        services.AddScoped<IConstruitorUrlOAuthServicio, ConstruitorUrlOAuthServicio>();
+        services.AddScoped<IServicioEstadoOAuth, ServicioEstadoOAuthRedis>();
+        services.AddScoped<IServicioClienteUsuarios, ServicioClienteUsuariosGrpc>();
+        services.AddScoped<IServicioGeneradorToken, ServicioGeneradorTokenJwt>();
+        services.AddScoped<IServicioIntercambioToken, ServicioIntercambioTokenMicrosoft>();
+
+        // Repositorios
+        services.AddScoped<IIntentoIncorrectoRepositorio, IntentoIncorrectoRepositorio>();
+        services.AddScoped<IEventoAuditoriaRepositorio, EventoAuditoriaRepositorio>();
+
+        return services;
+    }
+}

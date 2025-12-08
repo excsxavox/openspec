@@ -1,0 +1,243 @@
+using StackExchange.Redis;
+using System.Text.Json;
+using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Compartido.Infraestructura.Servicios;
+using Microsoft.Extensions.Logging;
+
+namespace SaludSa.Autenticacion.Infraestructura.Servicios;
+
+/// <summary>
+/// Servicio para gestionar estado OAuth en Redis
+/// </summary>
+public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
+{
+    private readonly IConnectionMultiplexer _redis;
+    private readonly IServicioEncriptacion _servicioEncriptacion;
+    private readonly ILogger<ServicioEstadoOAuthRedis> _logger;
+    private const string PREFIJO_CLAVE = "oauth_state:";
+    private const string PREFIJO_REFRESH_TOKEN = "refresh_token:";
+
+    public ServicioEstadoOAuthRedis(
+        IConnectionMultiplexer redis,
+        IServicioEncriptacion servicioEncriptacion,
+        ILogger<ServicioEstadoOAuthRedis> logger)
+    {
+        _redis = redis;
+        _servicioEncriptacion = servicioEncriptacion;
+        _logger = logger;
+    }
+
+    public async Task GuardarSesionAsync(SesionOAuth sesion, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            var clave = $"{PREFIJO_CLAVE}{sesion.State}";
+
+            // Serializar sesión a JSON
+            var json = JsonSerializer.Serialize(new
+            {
+                sesion.State,
+                sesion.Nonce,
+                sesion.HashCorreo,
+                sesion.IdUsuario,
+                sesion.Tipo,
+                sesion.IdEmpresa,
+                sesion.RedirectUri,
+                sesion.Timestamp,
+                sesion.TtlSegundos
+            });
+
+            // Guardar en Redis con TTL
+            await db.StringSetAsync(clave, json, TimeSpan.FromSeconds(sesion.TtlSegundos));
+
+            _logger.LogInformation("Sesión OAuth guardada en Redis con state: {State}, TTL: {TTL}s", sesion.State, sesion.TtlSegundos);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al guardar sesión OAuth en Redis");
+            throw;
+        }
+    }
+
+    public async Task<SesionOAuth?> ObtenerSesionAsync(string state, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            var clave = $"{PREFIJO_CLAVE}{state}";
+
+            var json = await db.StringGetAsync(clave);
+
+            if (json.IsNullOrEmpty)
+            {
+                _logger.LogWarning("Sesión OAuth no encontrada en Redis para state: {State}", state);
+                return null;
+            }
+
+            var datos = JsonSerializer.Deserialize<SesionOAuthJson>((string)json!);
+
+            if (datos == null)
+            {
+                _logger.LogError("Error al deserializar sesión OAuth desde Redis");
+                return null;
+            }
+
+            var sesion = new SesionOAuth(
+                datos.State,
+                datos.Nonce,
+                datos.HashCorreo,
+                datos.IdUsuario,
+                datos.Tipo,
+                datos.IdEmpresa,
+                datos.RedirectUri,
+                datos.TtlSegundos
+            );
+
+            if (sesion.EstaExpirada())
+            {
+                _logger.LogWarning("Sesión OAuth expirada para state: {State}", state);
+                await EliminarSesionAsync(state, cancellationToken);
+                return null;
+            }
+
+            _logger.LogInformation("Sesión OAuth obtenida desde Redis: {State}", state);
+            return sesion;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener sesión OAuth desde Redis");
+            throw;
+        }
+    }
+
+    public async Task EliminarSesionAsync(string state, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            var clave = $"{PREFIJO_CLAVE}{state}";
+
+            await db.KeyDeleteAsync(clave);
+
+            _logger.LogInformation("Sesión OAuth eliminada de Redis: {State}", state);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al eliminar sesión OAuth de Redis");
+            throw;
+        }
+    }
+
+    public (string State, string Nonce) GenerarStateYNonce()
+    {
+        var state = _servicioEncriptacion.GenerarTokenSeguro(32);
+        var nonce = _servicioEncriptacion.GenerarTokenSeguro(32);
+
+        _logger.LogDebug("State y Nonce generados para nueva sesión OAuth");
+
+        return (state, nonce);
+    }
+
+    public async Task<SesionOAuth?> ObtenerYEliminarEstadoAsync(string state, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var sesion = await ObtenerSesionAsync(state, cancellationToken);
+            if (sesion != null)
+            {
+                await EliminarSesionAsync(state, cancellationToken);
+            }
+            return sesion;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener y eliminar estado OAuth");
+            throw;
+        }
+    }
+
+    public async Task GuardarRefreshTokenAsync(string refreshToken, Guid idUsuario, TimeSpan expiracion, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            var clave = $"{PREFIJO_REFRESH_TOKEN}{refreshToken}";
+
+            await db.StringSetAsync(clave, idUsuario.ToString(), expiracion);
+
+            _logger.LogInformation("Refresh token guardado en Redis para usuario: {IdUsuario}, TTL: {TTL}", idUsuario, expiracion);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al guardar refresh token en Redis");
+            throw;
+        }
+    }
+
+    public async Task<Guid?> ObtenerYEliminarRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            var clave = $"{PREFIJO_REFRESH_TOKEN}{refreshToken}";
+
+            var idUsuarioStr = await db.StringGetAsync(clave);
+
+            if (idUsuarioStr.IsNullOrEmpty)
+            {
+                _logger.LogWarning("Refresh token no encontrado en Redis: {RefreshToken}", refreshToken);
+                return null;
+            }
+
+            await db.KeyDeleteAsync(clave);
+
+            if (Guid.TryParse((string)idUsuarioStr!, out var idUsuario))
+            {
+                _logger.LogInformation("Refresh token validado y eliminado para usuario: {IdUsuario}", idUsuario);
+                return idUsuario;
+            }
+
+            _logger.LogError("Error al parsear ID de usuario desde refresh token");
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener y eliminar refresh token");
+            throw;
+        }
+    }
+
+    public async Task InvalidarRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            var clave = $"{PREFIJO_REFRESH_TOKEN}{refreshToken}";
+
+            await db.KeyDeleteAsync(clave);
+
+            _logger.LogInformation("Refresh token invalidado: {RefreshToken}", refreshToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al invalidar refresh token");
+            throw;
+        }
+    }
+
+    // Clase auxiliar para deserialización
+    private class SesionOAuthJson
+    {
+        public string State { get; set; } = string.Empty;
+        public string Nonce { get; set; } = string.Empty;
+        public string HashCorreo { get; set; } = string.Empty;
+        public Guid IdUsuario { get; set; }
+        public int Tipo { get; set; }
+        public Guid IdEmpresa { get; set; }
+        public string RedirectUri { get; set; } = string.Empty;
+        public long Timestamp { get; set; }
+        public int TtlSegundos { get; set; }
+    }
+}

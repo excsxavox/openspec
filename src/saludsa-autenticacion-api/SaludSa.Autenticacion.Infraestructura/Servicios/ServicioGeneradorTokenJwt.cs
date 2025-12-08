@@ -1,0 +1,132 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+
+namespace SaludSa.Autenticacion.Infraestructura.Servicios;
+
+/// <summary>
+/// Implementación del servicio de generación de tokens JWT usando System.IdentityModel.Tokens.Jwt.
+/// </summary>
+public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
+{
+    private readonly IConfiguration _configuration;
+    private readonly JwtSecurityTokenHandler _tokenHandler;
+
+    public ServicioGeneradorTokenJwt(IConfiguration configuration)
+    {
+        _configuration = configuration;
+        _tokenHandler = new JwtSecurityTokenHandler();
+    }
+
+    public string GenerarAccessToken(
+        Guid idUsuario,
+        string correo,
+        string tipoUsuario,
+        Guid? idEmpresa = null,
+        string? nombreCompleto = null)
+    {
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, idUsuario.ToString()),
+            new(JwtRegisteredClaimNames.Email, correo),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new("tipo_usuario", tipoUsuario)
+        };
+
+        if (idEmpresa.HasValue)
+        {
+            claims.Add(new Claim("id_empresa", idEmpresa.Value.ToString()));
+        }
+
+        if (!string.IsNullOrEmpty(nombreCompleto))
+        {
+            claims.Add(new Claim(JwtRegisteredClaimNames.Name, nombreCompleto));
+        }
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey no configurado"))
+        );
+
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var expiresMinutes = int.Parse(_configuration["Jwt:AccessTokenExpirationMinutes"] ?? "60");
+
+        var token = new JwtSecurityToken(
+            issuer: _configuration["Jwt:Issuer"],
+            audience: _configuration["Jwt:Audience"],
+            claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(expiresMinutes),
+            signingCredentials: credentials
+        );
+
+        return _tokenHandler.WriteToken(token);
+    }
+
+    public string GenerarRefreshToken()
+    {
+        var randomNumber = new byte[64];
+        using var rng = RandomNumberGenerator.Create();
+        rng.GetBytes(randomNumber);
+        return Convert.ToBase64String(randomNumber);
+    }
+
+    public IDictionary<string, string>? ValidarAccessToken(string accessToken)
+    {
+        try
+        {
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey no configurado"))
+            );
+
+            var validationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = _configuration["Jwt:Issuer"],
+                ValidAudience = _configuration["Jwt:Audience"],
+                IssuerSigningKey = key,
+                ClockSkew = TimeSpan.Zero
+            };
+
+            var principal = _tokenHandler.ValidateToken(accessToken, validationParameters, out _);
+
+            var claims = new Dictionary<string, string>();
+            foreach (var claim in principal.Claims)
+            {
+                claims[claim.Type] = claim.Value;
+            }
+
+            return claims;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public Guid? ExtraerIdUsuario(string accessToken)
+    {
+        try
+        {
+            var token = _tokenHandler.ReadJwtToken(accessToken);
+            var subClaim = token.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub);
+            
+            if (subClaim != null && Guid.TryParse(subClaim.Value, out var idUsuario))
+            {
+                return idUsuario;
+            }
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}

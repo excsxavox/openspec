@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Perfil.Api", "SaludSa.Perfil.Api\SaludSa.Perfil.Api.csproj", "{12C730E5-6F13-485B-B890-254412E1780A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Perfil.Core", "SaludSa.Perfil.Core\SaludSa.Perfil.Core.csproj", "{726ECA79-36F9-4BB2-8D4B-80637383274E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Perfil.Infraestructura", "SaludSa.Perfil.Infraestructura\SaludSa.Perfil.Infraestructura.csproj", "{BDAA062B-C990-4D8E-BE6D-1109A293D5B2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{12C730E5-6F13-485B-B890-254412E1780A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{12C730E5-6F13-485B-B890-254412E1780A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{12C730E5-6F13-485B-B890-254412E1780A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{12C730E5-6F13-485B-B890-254412E1780A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{726ECA79-36F9-4BB2-8D4B-80637383274E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{726ECA79-36F9-4BB2-8D4B-80637383274E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{726ECA79-36F9-4BB2-8D4B-80637383274E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{726ECA79-36F9-4BB2-8D4B-80637383274E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BDAA062B-C990-4D8E-BE6D-1109A293D5B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BDAA062B-C990-4D8E-BE6D-1109A293D5B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BDAA062B-C990-4D8E-BE6D-1109A293D5B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BDAA062B-C990-4D8E-BE6D-1109A293D5B2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

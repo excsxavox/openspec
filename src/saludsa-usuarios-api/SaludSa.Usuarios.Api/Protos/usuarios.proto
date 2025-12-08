@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Usuarios.Api.Grpc";
+
+package usuarios;
+
+// Servicio gRPC de Usuarios
+service UsuariosGrpc {
+  // Obtiene un usuario por el hash de su correo
+  rpc ObtenerPorHashCorreo (ObtenerPorHashCorreoSolicitud) returns (UsuarioRespuestaGrpc);
+  
+  // Obtiene un usuario por su ID
+  rpc ObtenerPorId (ObtenerPorIdSolicitud) returns (UsuarioRespuestaGrpc);
+}
+
+// Solicitud para obtener usuario por hash de correo
+message ObtenerPorHashCorreoSolicitud {
+  string hash_correo = 1;
+}
+
+// Solicitud para obtener usuario por ID
+message ObtenerPorIdSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con datos de usuario
+message UsuarioRespuestaGrpc {
+  string id_usuario = 1;
+  string correo = 2;
+  string hash_correo = 3;
+  string nombre = 4;
+  string apellido = 5;
+  int32 tipo = 6; // 1=INTERNO, 2=EXTERNO
+  string id_empresa = 7;
+  bool es_activo = 8;
+  string fecha_creacion = 9;
+  string fecha_modificacion = 10;
+}
