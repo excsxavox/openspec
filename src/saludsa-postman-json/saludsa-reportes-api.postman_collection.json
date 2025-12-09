@@ -128,7 +128,7 @@
 					]
 				},
 				{
-					"name": "Consultar Ventas - Sin Filtros",
+					"name": "Consultar Ventas - Con Paginación (Primera Página)",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -145,7 +145,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null,\n  \"pagina\": 1,\n  \"tamanoPagina\": 25\n}",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -153,7 +153,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -163,9 +163,21 @@
 								"v1",
 								"ventas",
 								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
 							]
 						},
-						"description": "Consulta el Reporte de Ventas sin aplicar filtros (primera página).\n\nEste endpoint prueba la consulta de datos desde Microsoft Fabric con paginación básica."
+						"description": "Consulta el Reporte de Ventas sin aplicar filtros con paginación (primera página).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
 					},
 					"response": [
 						{
@@ -211,12 +223,12 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"sucursalAgencia\": \"Agencia Centro\",\n        \"idVendedor\": \"VEN001\",\n        \"nombreVendedor\": \"Juan Pérez\",\n        \"idCliente\": \"CLI001\",\n        \"nombreCliente\": \"María García\",\n        \"numeroCertificado\": \"CERT-001\",\n        \"primerPago\": \"2024-11-01T00:00:00Z\",\n        \"formaPago\": \"Mensual\",\n        \"tipoCliente\": \"Individual\",\n        \"fechaVenta\": \"2024-10-01T00:00:00Z\",\n        \"tipoVenta\": \"Nueva\",\n        \"estado\": \"Activo\",\n        \"montoPago\": 150.00,\n        \"productoPlan\": \"Plan Básico\"\n      }\n    ],\n    \"totalRegistros\": 1,\n    \"paginaActual\": 1,\n    \"tamanoPagina\": 25,\n    \"totalPaginas\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontraron 1 registros\",\n    \"detalle\": []\n  }\n}"
+							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"sucursalAgencia\": \"Agencia Centro\",\n        \"idVendedor\": \"VEN001\",\n        \"nombreVendedor\": \"Juan Pérez\",\n        \"idCliente\": \"CLI001\",\n        \"nombreCliente\": \"María García\",\n        \"numeroCertificado\": \"CERT-001\",\n        \"primerPago\": \"2024-11-01T00:00:00Z\",\n        \"formaPago\": \"Mensual\",\n        \"tipoCliente\": \"Individual\",\n        \"fechaVenta\": \"2024-10-01T00:00:00Z\",\n        \"tipoVenta\": \"Nueva\",\n        \"estado\": \"Activo\",\n        \"montoPago\": 150.00,\n        \"productoPlan\": \"Plan Básico\"\n      }\n    ],\n    \"paginado\": {\n      \"totalRegistros\": 1,\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalPaginas\": 1\n    }\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
 						}
 					]
 				},
 				{
-					"name": "Consultar Ventas - Con Filtros Completos",
+					"name": "Consultar Ventas - Con Filtros y Paginación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -233,7 +245,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": [\"1\", \"2\"],\n  \"tipoProductoId\": \"1\",\n  \"productoId\": \"1\",\n  \"planId\": \"1\",\n  \"agenciaId\": \"1\",\n  \"ciudad\": \"Quito\",\n  \"provincia\": \"Pichincha\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\",\n  \"pagina\": 1,\n  \"tamanoPagina\": 50\n}",
+							"raw": "{\n  \"sponsorIds\": [\"1\", \"2\"],\n  \"tipoProductoId\": \"1\",\n  \"productoId\": \"1\",\n  \"planId\": \"1\",\n  \"agenciaId\": \"1\",\n  \"ciudad\": \"Quito\",\n  \"provincia\": \"Pichincha\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -241,7 +253,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=1&tamanoPagina=50",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -251,14 +263,24 @@
 								"v1",
 								"ventas",
 								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "50"
+								}
 							]
 						},
-						"description": "Consulta el Reporte de Ventas aplicando todos los filtros disponibles.\n\nEjemplo de consulta completa con:\n- Sponsors específicos\n- Tipo de Producto\n- Producto\n- Plan\n- Agencia\n- Ciudad y Provincia\n- Rango de fechas\n- Paginación personalizada"
+						"description": "Consulta el Reporte de Ventas aplicando todos los filtros disponibles con paginación.\n\nEjemplo de consulta completa con:\n- Sponsors específicos\n- Tipo de Producto\n- Producto\n- Plan\n- Agencia\n- Ciudad y Provincia\n- Rango de fechas\n- Paginación personalizada (50 registros por página)\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
 					},
 					"response": []
 				},
 				{
-					"name": "Consultar Ventas - Solo Fechas",
+					"name": "Consultar Ventas - Sin Paginación (Todos los Datos)",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -275,7 +297,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\",\n  \"pagina\": 1,\n  \"tamanoPagina\": 25\n}",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -295,7 +317,105 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Ventas filtrando solo por rango de fechas.\n\nEjemplo útil para obtener todas las ventas de un período específico."
+						"description": "Consulta el Reporte de Ventas SIN paginación (retorna todos los datos).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+					},
+					"response": [
+						{
+							"name": "Respuesta Sin Paginación",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"reportes",
+										"v1",
+										"ventas",
+										"consultar"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"data\": [\n    {\n      \"sucursalAgencia\": \"Agencia Centro\",\n      \"idVendedor\": \"VEN001\",\n      \"nombreVendedor\": \"Juan Pérez\",\n      \"idCliente\": \"CLI001\",\n      \"nombreCliente\": \"María García\",\n      \"numeroCertificado\": \"CERT-001\",\n      \"primerPago\": \"2024-11-01T00:00:00Z\",\n      \"formaPago\": \"Mensual\",\n      \"tipoCliente\": \"Individual\",\n      \"fechaVenta\": \"2024-10-01T00:00:00Z\",\n      \"tipoVenta\": \"Nueva\",\n      \"estado\": \"Activo\",\n      \"montoPago\": 150.00,\n      \"productoPlan\": \"Plan Básico\"\n    }\n  ],\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas - Solo Fechas (Con Paginación)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas filtrando solo por rango de fechas con paginación.\n\nEjemplo útil para obtener las ventas de un período específico de forma paginada.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=25"
 					},
 					"response": []
 				},
@@ -317,7 +437,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null,\n  \"pagina\": 2,\n  \"tamanoPagina\": 25\n}",
+							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -325,7 +445,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar?pagina=2&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -335,9 +455,20 @@
 								"v1",
 								"ventas",
 								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "2",
+									"description": "Segunda página de resultados"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
 							]
 						},
-						"description": "Consulta la segunda página de resultados.\n\nEjemplo de paginación para navegar entre páginas de resultados."
+						"description": "Consulta la segunda página de resultados.\n\nEjemplo de paginación para navegar entre páginas de resultados.\n\nLos parámetros de paginación se envían como query params: ?pagina=2&tamanoPagina=25"
 					},
 					"response": []
 				},
@@ -528,7 +659,7 @@
 	"variable": [
 		{
 			"key": "baseUrl",
-			"value": "https://localhost:7001",
+			"value": "https://localhost:7002",
 			"type": "string"
 		}
 	]

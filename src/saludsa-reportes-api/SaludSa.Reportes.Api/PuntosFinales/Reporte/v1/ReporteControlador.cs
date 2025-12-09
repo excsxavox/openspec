@@ -3,6 +3,7 @@ using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Aplicacion.Filtros;
 
 namespace Reportes.Api.PuntosFinales.Reporte.v1;
 
@@ -54,25 +55,33 @@ public class ReporteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Consulta el Reporte de Ventas con los filtros especificados (paginado)
+    /// Consulta el Reporte de Ventas con los filtros especificados.
+    /// Si se proporcionan query params ?pagina=1&tamanoPagina=25, la respuesta será paginada.
+    /// Si NO se proporcionan, se retornan todos los datos sin paginación.
     /// </summary>
     [HttpPost("ventas/consultar")]
+    [ValidarPaginacion] // Valida automáticamente los parámetros de paginación antes de ejecutar la acción
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteVentasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteVentasItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarReporteVentas(
         [FromBody] ReporteVentasConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Consultando Reporte de Ventas - Página: {Pagina}, Tamaño: {TamanoPagina}", 
-                request.Pagina, request.TamanoPagina);
+            // Un solo método que determina automáticamente si debe paginar o no
+            var respuestaRepositorio = await _consultarVentasCasoDeUso.EjecutarAsync(
+                request,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
 
-            var respuesta = await _consultarVentasCasoDeUso.EjecutarAsync(request, cancellationToken);
-
-            // Retornar la respuesta directamente (ya viene con la estructura completa)
-            return this.Respuesta(respuesta);
+            // El método de extensión recibe solo la respuesta del repositorio y construye todo automáticamente
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (ArgumentException ex)
         {

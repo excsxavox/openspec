@@ -100,7 +100,8 @@ public record ReporteVentasFiltrosDto(
 );
 
 /// <summary>
-/// Request para consultar Reporte de Ventas
+/// Request para consultar Reporte de Ventas (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteVentasConsultaRequest(
     List<string>? SponsorIds,
@@ -111,9 +112,7 @@ public record ReporteVentasConsultaRequest(
     string? Ciudad,
     string? Provincia,
     DateTime? FechaDesde,
-    DateTime? FechaHasta,
-    int Pagina = 1,
-    int TamanoPagina = 25
+    DateTime? FechaHasta
 );
 
 /// <summary>

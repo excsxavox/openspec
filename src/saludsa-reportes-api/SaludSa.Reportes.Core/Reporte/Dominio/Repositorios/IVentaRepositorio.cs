@@ -17,6 +17,8 @@ public interface IVentaRepositorio
     /// </summary>
     Task<(List<ReporteVentasItemDto> Datos, int TotalRegistros)> ConsultarVentasAsync(
         ReporteVentasConsultaRequest request,
+        int pagina,
+        int tamanoPagina,
         CancellationToken cancellationToken = default);
 
     /// <summary>

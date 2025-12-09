@@ -181,5 +181,37 @@ public static class ControllerBaseExtensions
 
         return new OkObjectResult(respuesta);
     }
+
+    /// <summary>
+    /// Retorna una respuesta API basada en la respuesta del repositorio.
+    /// Determina automáticamente si debe ser paginada o no y construye la respuesta apropiada.
+    /// </summary>
+    /// <typeparam name="T">Tipo de elementos en la lista de datos</typeparam>
+    /// <param name="controller">Instancia del controlador</param>
+    /// <param name="respuestaRepositorio">Respuesta del repositorio que encapsula todos los datos necesarios</param>
+    /// <param name="mensaje">Mensaje opcional de la respuesta</param>
+    /// <returns>Respuesta API paginada o sin paginación según corresponda</returns>
+    public static IActionResult RespuestaDesdeRepositorio<T>(
+        this ControllerBase controller,
+        RespuestaConsultaRepositorio<T> respuestaRepositorio,
+        string? mensaje = null)
+    {
+        var respuesta = RespuestaPaginadaHelper.CrearRespuestaDesdeRepositorio(
+            respuestaRepositorio,
+            mensaje);
+
+        // Retornar según el tipo de respuesta
+        if (respuesta is RespuestaApi<DatosPaginados<T>> respuestaPaginada)
+        {
+            return controller.Respuesta(respuestaPaginada);
+        }
+        else if (respuesta is RespuestaApi<List<T>> respuestaSinPaginacion)
+        {
+            return controller.Respuesta(respuestaSinPaginacion);
+        }
+
+        // Fallback (no debería llegar aquí)
+        return controller.InternalServerError("Error inesperado al construir la respuesta");
+    }
 }
 
