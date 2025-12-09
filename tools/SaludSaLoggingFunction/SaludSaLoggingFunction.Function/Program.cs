@@ -25,9 +25,9 @@ var host = new HostBuilder()
     {
         var configuration = context.Configuration;
         var keyVaultUri = configuration["KeyVault:VaultUri"] 
-            ?? throw new InvalidOperationException("KeyVault:VaultUri no configurado. Agregue en configuración o Key Vault.");
+            ?? throw new InvalidOperationException("KeyVault:VaultUri no configurado.");
         var storageSecretName = configuration["KeyVault:StorageSecretName"] 
-            ?? throw new InvalidOperationException("KeyVault:StorageSecretName no configurado. Agregue en configuración (ej: 'AzureWebJobsStorage').");
+            ?? throw new InvalidOperationException("KeyVault:StorageSecretName no configurado.");
         
         // 1. Application Insights
         services.AddApplicationInsightsTelemetryWorkerService();
