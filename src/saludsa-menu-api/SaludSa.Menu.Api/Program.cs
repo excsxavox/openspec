@@ -7,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
 builder.Configuration.AddJsonFile(
-    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "..", "shared-settings.json"),
+    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "saludsa-compartido", "shared-settings.json"),
     optional: true,
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();

@@ -25,7 +25,7 @@ public class TableStorageAdapter : ITableStoragePort
     /// <param name="logger">Logger opcional</param>
     public TableStorageAdapter(
         string keyVaultUri, 
-        string secretName = "AzureWebJobsStorage",
+        string secretName ,
         ILogger<TableStorageAdapter>? logger = null)
     {
         _logger = logger;
