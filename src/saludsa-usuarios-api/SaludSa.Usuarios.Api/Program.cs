@@ -5,6 +5,15 @@ using SaludSa.Compartido.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ============================================
+// CONFIGURACIÓN COMPARTIDA + KEY VAULT
+// ============================================
+builder.Configuration.AddJsonFile(
+    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "compartido", "shared-settings.json"),
+    optional: true,
+    reloadOnChange: true);
+builder.Configuration.AddKeyVaultIfConfigured();
+
 // Configurar servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -18,6 +27,10 @@ builder.Services.AddGrpcReflection();
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoUsuarios();
 builder.Services.AgregarInfraestructuraUsuarios(builder.Configuration);
+
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Usuarios.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
 // CORS (para desarrollo)
 builder.Services.AddCors(options =>

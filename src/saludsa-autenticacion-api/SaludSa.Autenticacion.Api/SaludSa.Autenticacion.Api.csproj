@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <!-- ✅ Solo referencias internas del microservicio y compartido -->
-    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
+    <ProjectReference Include="..\..\compartido\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\SaludSa.Autenticacion.Core\SaludSa.Autenticacion.Core.csproj" />
     <ProjectReference Include="..\SaludSa.Autenticacion.Infraestructura\SaludSa.Autenticacion.Infraestructura.csproj" />
   </ItemGroup>

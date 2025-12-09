@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
 using StackExchange.Redis;
 using Grpc.Net.Client;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
@@ -9,6 +10,8 @@ using SaludSa.Autenticacion.Infraestructura.Servicios;
 using SaludSa.Autenticacion.Infraestructura.Repositorios;
 using SaludSa.Autenticacion.Infraestructura.Persistencia;
 using SaludSa.Usuarios.Api.Grpc;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 
@@ -21,11 +24,13 @@ public static class InyeccionDependencias
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // DbContext para Autenticación (Auditoría)
+        // DbContext para Autenticación con interceptor de auditoría
         var connectionString = configuration.GetConnectionString("AutenticacionDatabase")
             ?? throw new InvalidOperationException("ConnectionStrings:AutenticacionDatabase no configurado");
 
-        services.AddDbContext<AutenticacionContextoDb>(options =>
+        var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Autenticacion.Api";
+
+        services.AddDbContext<AutenticacionContextoDb>((sp, options) =>
         {
             options.UseSqlServer(connectionString, sqlOptions =>
             {
@@ -35,6 +40,16 @@ public static class InyeccionDependencias
                     errorNumbersToAdd: null);
                 sqlOptions.CommandTimeout(30);
             });
+
+            // Agregar interceptor de auditoría automática para cambios críticos
+            var auditoria = sp.GetService<IAuditoriaPort>();
+            var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
+            
+            if (auditoria != null)
+            {
+                options.AddInterceptors(
+                    new AuditoriaInterceptor(auditoria, httpContextAccessor, servicioOrigen));
+            }
         });
 
         // Redis

@@ -1,9 +1,11 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Api.PuntosFinales.Salud.v1;
 
@@ -16,13 +18,19 @@ namespace Reportes.Api.PuntosFinales.Salud.v1;
 public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IAuditoriaPort _auditoria;
     private readonly FabricConnectionOptions _fabricOptions;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort auditoria,
         FabricConnectionOptions fabricOptions)
     {
         _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
+        _auditoria = auditoria;
         _fabricOptions = fabricOptions;
     }
 
@@ -34,12 +42,21 @@ public class SaludControlador : ControllerBase
     public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Verificando salud del servicio de reportes");
-        
+
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = HttpContext.Request.Path.Value ?? "/";
+
+        _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
+        {
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
+        });
+
         return this.Ok(new
         {
             Timestamp = DateTime.Now,
             Version = "1.0.0",
-            Servicio = "Reportes.Api"
+            Servicio = servicioNombre
         }, "API de Reportes SaludSa funcionando correctamente");
     }
 
@@ -51,7 +68,16 @@ public class SaludControlador : ControllerBase
     public IActionResult VerificarConfiguracionFabric()
     {
         _logger.LogInformation("Verificando configuración de Fabric");
-        
+
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = HttpContext.Request.Path.Value ?? "/";
+
+        _loggerEventGrid.Info("Verificación de configuración Fabric", new Dictionary<string, string>
+        {
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
+        });
+
         var configInfo = new
         {
             Server = _fabricOptions.Server ?? "NO CONFIGURADO",
@@ -65,7 +91,7 @@ public class SaludControlador : ControllerBase
             TrustServerCertificate = _fabricOptions.TrustServerCertificate,
             ConnectionString = _fabricOptions.BuildConnectionString()
         };
-        
+
         return this.Ok(configInfo, "Configuración de Fabric obtenida correctamente");
     }
 }

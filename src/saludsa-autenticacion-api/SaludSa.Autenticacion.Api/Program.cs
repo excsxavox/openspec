@@ -5,6 +5,15 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ============================================
+// CONFIGURACIÓN COMPARTIDA + KEY VAULT
+// ============================================
+builder.Configuration.AddJsonFile(
+    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "compartido", "shared-settings.json"),
+    optional: true,
+    reloadOnChange: true);
+builder.Configuration.AddKeyVaultIfConfigured();
+
 // Servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -22,6 +31,10 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoAutenticacion();
 builder.Services.AgregarInfraestructuraAutenticacion(builder.Configuration);
+
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Autenticacion.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
 // CORS
 builder.Services.AddCors(options =>

@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
+using SaludSa.Compartido.Logging.EventGrid;
+using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Compartido.Infraestructura;
 
