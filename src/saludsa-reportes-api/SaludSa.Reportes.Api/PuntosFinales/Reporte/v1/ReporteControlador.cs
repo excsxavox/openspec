@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Logging.Abstractions;
-using System.Text.Json;
 
 namespace Reportes.Api.PuntosFinales.Reporte.v1;
 
@@ -281,112 +280,6 @@ public class ReporteControlador : ControllerBase
         var nombreArchivo = $"ReporteTotal_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
 
         return File(archivoBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
-    }
-
-    #endregion
-
-    #region Endpoints - Ejemplo API Externa (Auditoría)
-
-    /// <summary>
-    /// Endpoint de ejemplo que simula una llamada a API externa y registra auditoría.
-    /// Demuestra el uso de ApiExternaEvento según el documento de auditoría.
-    /// </summary>
-    [HttpGet("ejemplo-api-externa")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> EjemploApiExterna()
-    {
-        _logger.LogInformation("Ejecutando ejemplo de llamada a API externa");
-
-        // Simular request a API externa
-        var requestPayload = new { cuenta = "****9044", monto = 150.50m };
-        var fechaRequest = DateTime.UtcNow;
-
-        // Simular tiempo de respuesta (en producción sería la llamada real)
-        await Task.Delay(100); // Simular latencia de red
-
-        // Simular response de API externa
-        var responsePayload = new { codigo = "00", mensaje = "Aprobado", transaccionId = Guid.NewGuid().ToString() };
-        var fechaResponse = DateTime.UtcNow;
-
-        // Crear evento de auditoría para API externa
-        var eventoApiExterna = new ApiExternaEvento
-        {
-            NombreApiExterna = "ServicioBancario",
-            UrlRequest = "https://api.banco-ejemplo.com/transferencias",
-            MetodoHttp = "POST",
-            PayloadRequest = JsonSerializer.Serialize(requestPayload),
-            PayloadResponse = JsonSerializer.Serialize(responsePayload),
-            ResultadoHttp = 200,
-            FechaHoraRequest = fechaRequest,
-            FechaHoraResponse = fechaResponse,
-            Exito = true
-        };
-
-        // Registrar el evento de auditoría
-        await _auditoria.RegistrarEventoAsync(eventoApiExterna);
-
-        _loggerEventGrid.Info("Llamada a API externa completada", new Dictionary<string, string>
-        {
-            { "ApiExterna", "ServicioBancario" },
-            { "TiempoRespuestaMs", eventoApiExterna.TiempoRespuestaMs.ToString() },
-            { "Exito", "true" }
-        });
-
-        return Ok(new
-        {
-            mensaje = "Ejemplo de API externa ejecutado exitosamente",
-            tiempoRespuestaMs = eventoApiExterna.TiempoRespuestaMs,
-            auditoriaRegistrada = true,
-            nota = "Revisa la tabla AuditoriaEventos en Azure Table Storage"
-        });
-    }
-
-    /// <summary>
-    /// Endpoint de ejemplo que simula una llamada fallida a API externa.
-    /// </summary>
-    [HttpGet("ejemplo-api-externa-fallida")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> EjemploApiExternaFallida()
-    {
-        _logger.LogInformation("Ejecutando ejemplo de llamada fallida a API externa");
-
-        var requestPayload = new { cuenta = "****1234", monto = 50000.00m };
-        var fechaRequest = DateTime.UtcNow;
-
-        await Task.Delay(200); // Simular latencia
-
-        var responsePayload = new { codigo = "51", mensaje = "Fondos insuficientes" };
-        var fechaResponse = DateTime.UtcNow;
-
-        var eventoApiExterna = new ApiExternaEvento
-        {
-            NombreApiExterna = "ServicioBancario",
-            UrlRequest = "https://api.banco-ejemplo.com/transferencias",
-            MetodoHttp = "POST",
-            PayloadRequest = JsonSerializer.Serialize(requestPayload),
-            PayloadResponse = JsonSerializer.Serialize(responsePayload),
-            ResultadoHttp = 400,
-            FechaHoraRequest = fechaRequest,
-            FechaHoraResponse = fechaResponse,
-            Exito = false
-        };
-
-        await _auditoria.RegistrarEventoAsync(eventoApiExterna);
-
-        _loggerEventGrid.Warning("Llamada a API externa fallida", new Dictionary<string, string>
-        {
-            { "ApiExterna", "ServicioBancario" },
-            { "CodigoError", "51" },
-            { "Mensaje", "Fondos insuficientes" }
-        });
-
-        return Ok(new
-        {
-            mensaje = "Ejemplo de API externa fallida ejecutado",
-            tiempoRespuestaMs = eventoApiExterna.TiempoRespuestaMs,
-            exito = false,
-            auditoriaRegistrada = true
-        });
     }
 
     #endregion
