@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\compartido\SaludSa.Compartido\SaludSa.Compartido.csproj" />
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\SaludSa.Reportes.Core\SaludSa.Reportes.Core.csproj" />
   </ItemGroup>
 

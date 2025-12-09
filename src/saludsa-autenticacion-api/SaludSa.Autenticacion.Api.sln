@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.3.11222.16 d18.3
+VisualStudioVersion = 18.3.11222.16
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Autenticacion.Api", "SaludSa.Autenticacion.Api\SaludSa.Autenticacion.Api.csproj", "{53B8AAAB-B51F-4FC3-8520-2A4688F53A89}"
 EndProject
@@ -8,7 +8,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Autenticacion.Core"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Autenticacion.Infraestructura", "SaludSa.Autenticacion.Infraestructura\SaludSa.Autenticacion.Infraestructura.csproj", "{D4F72C25-AC40-43B0-9EFD-5E1CA3F2F7E3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Compartido", "..\compartido\SaludSa.Compartido\SaludSa.Compartido.csproj", "{622D3219-01ED-FD99-08F3-A15972D6C123}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Compartido", "..\SaludSa.Compartido\SaludSa.Compartido.csproj", "{622D3219-01ED-FD99-08F3-A15972D6C123}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

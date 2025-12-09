@@ -7,15 +7,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- ✅ Solo referencias internas del microservicio y compartido -->
-    <ProjectReference Include="..\..\compartido\SaludSa.Compartido\SaludSa.Compartido.csproj" />
-    <ProjectReference Include="..\SaludSa.Autenticacion.Core\SaludSa.Autenticacion.Core.csproj" />
-    <ProjectReference Include="..\SaludSa.Autenticacion.Infraestructura\SaludSa.Autenticacion.Infraestructura.csproj" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.7.3" />
+    <PackageReference Include="Microsoft.OpenApi" Version="1.6.14" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.7.3" />
-    <PackageReference Include="Microsoft.OpenApi" Version="1.6.14" />
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
+    <ProjectReference Include="..\SaludSa.Autenticacion.Core\SaludSa.Autenticacion.Core.csproj" />
+    <ProjectReference Include="..\SaludSa.Autenticacion.Infraestructura\SaludSa.Autenticacion.Infraestructura.csproj" />
   </ItemGroup>
 
 </Project>

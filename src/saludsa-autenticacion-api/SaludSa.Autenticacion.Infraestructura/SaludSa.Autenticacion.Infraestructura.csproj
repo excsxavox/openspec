@@ -7,13 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- ✅ Solo referencias internas del microservicio y compartido -->
-    <ProjectReference Include="..\SaludSa.Autenticacion.Core\SaludSa.Autenticacion.Core.csproj" />
-    <ProjectReference Include="..\..\compartido\SaludSa.Compartido\SaludSa.Compartido.csproj" />
-    <!-- ❌ NO referenciar SaludSa.Usuarios.Api - Los microservicios deben ser independientes -->
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
@@ -34,6 +27,11 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
+    <ProjectReference Include="..\SaludSa.Autenticacion.Core\SaludSa.Autenticacion.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
