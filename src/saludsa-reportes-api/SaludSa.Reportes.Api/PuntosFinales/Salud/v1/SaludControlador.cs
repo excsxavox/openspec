@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Reportes.Aplicacion.DTOs;
@@ -42,17 +43,20 @@ public class SaludControlador : ControllerBase
     {
         _logger.LogInformation("Verificando salud del servicio de reportes");
 
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = HttpContext.Request.Path.Value ?? "/";
+
         _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
         {
-            { "Servicio", "SaludSa.Reportes.Api" },
-            { "Endpoint", "/api/reportes/v1/salud" }
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
         });
 
         return this.Ok(new
         {
             Timestamp = DateTime.Now,
             Version = "1.0.0",
-            Servicio = "Reportes.Api"
+            Servicio = servicioNombre
         }, "API de Reportes SaludSa funcionando correctamente");
     }
 
@@ -65,10 +69,13 @@ public class SaludControlador : ControllerBase
     {
         _logger.LogInformation("Verificando configuración de Fabric");
 
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = HttpContext.Request.Path.Value ?? "/";
+
         _loggerEventGrid.Info("Verificación de configuración Fabric", new Dictionary<string, string>
         {
-            { "Servicio", "SaludSa.Reportes.Api" },
-            { "Endpoint", "/api/reportes/v1/salud/configuracion-fabric" }
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
         });
 
         var configInfo = new

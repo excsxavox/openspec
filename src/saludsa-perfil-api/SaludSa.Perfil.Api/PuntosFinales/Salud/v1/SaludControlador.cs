@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -27,10 +28,13 @@ public class SaludControlador : ControllerBase
     {
         _logger.LogInformation("Endpoint /salud llamado");
         
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = HttpContext.Request.Path.Value ?? "/";
+
         _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
         {
-            { "Servicio", "SaludSa.Perfil.Api" },
-            { "Endpoint", "/api/perfil/v1/salud" }
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
         });
 
         return Ok(new
@@ -38,7 +42,7 @@ public class SaludControlador : ControllerBase
             mensaje = "API Perfil SaludSa funcionando correctamente",
             timestamp = DateTime.UtcNow,
             version = "1.0.0",
-            servicio = "SaludSa.Perfil.Api"
+            servicio = servicioNombre
         });
     }
 }

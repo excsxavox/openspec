@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
@@ -147,15 +148,18 @@ public class AutenticacionControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult Health()
     {
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = HttpContext.Request.Path.Value ?? "/";
+
         _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
         {
-            { "Servicio", "SaludSa.Autenticacion.Api" },
-            { "Endpoint", "/api/v1/autenticacion/health" }
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
         });
 
         return Ok(new
         {
-            servicio = "Autenticacion API",
+            servicio = servicioNombre,
             estado = "operativo",
             timestamp = DateTime.UtcNow
         });

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -33,10 +34,13 @@ public class SaludControlador : ControllerBase
     {
         _logger.LogInformation("Verificando salud del servicio de autenticación");
         
+        var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
+        var endpoint = HttpContext.Request.Path.Value ?? "/";
+
         _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
         {
-            { "Servicio", "SaludSa.Autenticacion.Api" },
-            { "Endpoint", "/api/autenticacion/v1/salud" }
+            { "Servicio", servicioNombre },
+            { "Endpoint", endpoint }
         });
 
         return Ok(new 
@@ -44,7 +48,7 @@ public class SaludControlador : ControllerBase
             mensaje = "Servicio de Autenticación funcionando correctamente", 
             timestamp = DateTime.UtcNow,
             version = "1.0.0",
-            servicio = "Autenticacion.Api"
+            servicio = servicioNombre
         });
     }
 }
