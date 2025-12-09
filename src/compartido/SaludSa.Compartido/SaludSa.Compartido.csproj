@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\saludsa-compartido\SaludSa.Compartido.Logging\SaludSa.Compartido.Logging.csproj" />
+    <ProjectReference Include="..\SaludSa.Compartido.Logging\SaludSa.Compartido.Logging.csproj" />
   </ItemGroup>
 
   <ItemGroup>

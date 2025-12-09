@@ -8,7 +8,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Perfil.Core", "Salu
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Perfil.Infraestructura", "SaludSa.Perfil.Infraestructura\SaludSa.Perfil.Infraestructura.csproj", "{BDAA062B-C990-4D8E-BE6D-1109A293D5B2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Compartido", "..\SaludSa.Compartido\SaludSa.Compartido.csproj", "{622D3219-01ED-FD99-08F3-A15972D6C123}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Compartido", "..\compartido\SaludSa.Compartido\SaludSa.Compartido.csproj", "{622D3219-01ED-FD99-08F3-A15972D6C123}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
