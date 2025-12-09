@@ -16,9 +16,5 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\SaludSa.Compartido.Logging.Abstractions\SaludSa.Compartido.Logging.Abstractions.csproj" />
-  </ItemGroup>
-
 </Project>
 

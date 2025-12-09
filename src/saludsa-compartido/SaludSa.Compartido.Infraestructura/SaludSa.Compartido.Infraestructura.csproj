@@ -9,8 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SaludSa.Compartido.Dominio\SaludSa.Compartido.Dominio.csproj" />
     <ProjectReference Include="..\SaludSa.Compartido.Aplicacion\SaludSa.Compartido.Aplicacion.csproj" />
-    <ProjectReference Include="..\SaludSa.Compartido.Logging.Abstractions\SaludSa.Compartido.Logging.Abstractions.csproj" />
-    <ProjectReference Include="..\SaludSa.Compartido.Logging.EventGrid\SaludSa.Compartido.Logging.EventGrid.csproj" />
+    <ProjectReference Include="..\SaludSa.Compartido.Logging\SaludSa.Compartido.Logging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
