@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Autenticacion.Api.PuntosFinales.Salud.v1;
 
@@ -10,12 +11,34 @@ namespace Autenticacion.Api.PuntosFinales.Salud.v1;
 [Produces("application/json")]
 public class SaludControlador : ControllerBase
 {
+    private readonly ILogger<SaludControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IAuditoriaPort _auditoria;
+
+    public SaludControlador(
+        ILogger<SaludControlador> logger,
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort auditoria)
+    {
+        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
+        _auditoria = auditoria;
+    }
+
     /// <summary>
     /// Endpoint de salud para verificar que el servicio está funcionando
     /// </summary>
     [HttpGet("salud")]
     public IActionResult VerificarSalud()
     {
+        _logger.LogInformation("Verificando salud del servicio de autenticación");
+        
+        _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
+        {
+            { "Servicio", "SaludSa.Autenticacion.Api" },
+            { "Endpoint", "/api/autenticacion/v1/salud" }
+        });
+
         return Ok(new 
         { 
             mensaje = "Servicio de Autenticación funcionando correctamente", 

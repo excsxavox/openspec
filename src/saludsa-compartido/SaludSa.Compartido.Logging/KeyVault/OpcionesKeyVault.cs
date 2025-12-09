@@ -1,4 +1,4 @@
-namespace SaludSa.Compartido.Infraestructura.Servicios;
+namespace SaludSa.Compartido.Logging.KeyVault;
 
 /// <summary>
 /// Opciones de configuración para Azure Key Vault

@@ -93,8 +93,7 @@ public class ReporteControlador : ControllerBase
 
             var resultado = await _consultarVentasCasoDeUso.EjecutarAsync(request, cancellationToken);
 
-            // Retornar la respuesta directamente (ya viene con la estructura completa)
-            return this.Respuesta(respuesta);
+            return this.Ok(resultado, $"Consulta completada. Se encontraron {resultado.Data?.Paginado?.TotalRegistros ?? 0} registros");
         }
         catch (ArgumentException ex)
         {

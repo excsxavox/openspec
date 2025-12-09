@@ -4,8 +4,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Logging.EventGrid;
 
-namespace SaludSa.Compartido.Logging.EventGrid;
+namespace SaludSa.Compartido.Infraestructura;
 
 /// <summary>
 /// Extension methods para configurar el sistema de logging con Event Grid.
@@ -43,6 +44,20 @@ public static class ServiceCollectionExtensions
             return new EventGridLoggerAdapter(client, servicioOrigen, httpContextAccessor, logger);
         });
 
+        return services;
+    }
+
+    /// <summary>
+    /// Registra tanto el sistema de logging como auditoría con Event Grid.
+    /// Este es el método principal que deben usar los microservicios.
+    /// </summary>
+    public static IServiceCollection AgregarLoggingEventGrid(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string servicioOrigen)
+    {
+        services.AddEventGridLogging(configuration, servicioOrigen);
+        services.AddEventGridAuditoria(configuration, servicioOrigen);
         return services;
     }
 

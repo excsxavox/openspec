@@ -1,4 +1,4 @@
-namespace SaludSa.Compartido.Infraestructura.Servicios;
+namespace SaludSa.Compartido.Logging.KeyVault;
 
 /// <summary>
 /// Servicio para obtener secretos de Azure Key Vault.

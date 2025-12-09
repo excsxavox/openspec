@@ -4,7 +4,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace SaludSa.Compartido.Infraestructura.Servicios;
+namespace SaludSa.Compartido.Logging.KeyVault;
 
 /// <summary>
 /// Implementación del servicio de Azure Key Vault con soporte para caché y múltiples métodos de autenticación

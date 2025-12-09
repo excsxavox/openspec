@@ -21,6 +21,7 @@ public class AutenticacionControlador : ControllerBase
     private readonly CerrarSesionCasoDeUso _cerrarSesionCasoDeUso;
     private readonly ILogger<AutenticacionControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IAuditoriaPort _auditoria;
 
     public AutenticacionControlador(
         ValidarCorreoCasoDeUso validarCorreoCasoDeUso,
@@ -28,7 +29,8 @@ public class AutenticacionControlador : ControllerBase
         RefrescarTokenCasoDeUso refrescarTokenCasoDeUso,
         CerrarSesionCasoDeUso cerrarSesionCasoDeUso,
         ILogger<AutenticacionControlador> logger,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort auditoria)
     {
         _validarCorreoCasoDeUso = validarCorreoCasoDeUso;
         _devolucionLlamadaCasoDeUso = devolucionLlamadaCasoDeUso;
@@ -36,6 +38,7 @@ public class AutenticacionControlador : ControllerBase
         _cerrarSesionCasoDeUso = cerrarSesionCasoDeUso;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
+        _auditoria = auditoria;
     }
 
     /// <summary>

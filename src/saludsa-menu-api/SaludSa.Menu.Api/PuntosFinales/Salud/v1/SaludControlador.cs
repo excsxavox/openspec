@@ -9,13 +9,16 @@ public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IAuditoriaPort _auditoria;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort auditoria)
     {
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
+        _auditoria = auditoria;
     }
 
     [HttpGet("salud")]

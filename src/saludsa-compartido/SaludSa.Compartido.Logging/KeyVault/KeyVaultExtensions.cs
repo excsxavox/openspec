@@ -1,4 +1,5 @@
 using Azure.Identity;
+using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Microsoft.Extensions.Configuration;
 
 namespace SaludSa.Compartido.Infraestructura;
