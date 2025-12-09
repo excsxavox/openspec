@@ -140,14 +140,21 @@ public record ReporteVentasItemDto(
 );
 
 /// <summary>
-/// Respuesta paginada de Reporte de Ventas
+/// Información de paginación
 /// </summary>
-public record ReporteVentasConsultaResponse(
-    List<ReporteVentasItemDto> Datos,
+public record PaginacionDto(
     int TotalRegistros,
     int PaginaActual,
     int TamanoPagina,
     int TotalPaginas
+);
+
+/// <summary>
+/// Respuesta paginada de Reporte de Ventas
+/// </summary>
+public record ReporteVentasConsultaResponse(
+    List<ReporteVentasItemDto> Datos,
+    PaginacionDto Paginado
 );
 
 /// <summary>
