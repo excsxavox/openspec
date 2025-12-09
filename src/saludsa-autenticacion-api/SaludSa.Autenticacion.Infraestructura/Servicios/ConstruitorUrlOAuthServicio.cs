@@ -1,4 +1,4 @@
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 

@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 
 /// <summary>
 /// Solicitud para validar un correo electrónico

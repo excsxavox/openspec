@@ -1,6 +1,6 @@
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Repositorios;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 
 /// <summary>
 /// Repositorio para gestionar eventos de auditoría de autenticación.

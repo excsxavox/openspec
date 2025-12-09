@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline.Handlers;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
 /// <summary>
 /// Handler que genera los tokens JWT internos (access y refresh)

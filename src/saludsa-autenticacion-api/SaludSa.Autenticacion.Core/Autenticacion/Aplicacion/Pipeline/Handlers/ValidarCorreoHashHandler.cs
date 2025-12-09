@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using SaludSa.Compartido.Infraestructura.Servicios;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline.Handlers;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
 /// <summary>
 /// Handler que valida que el correo de Microsoft coincida con el hash original

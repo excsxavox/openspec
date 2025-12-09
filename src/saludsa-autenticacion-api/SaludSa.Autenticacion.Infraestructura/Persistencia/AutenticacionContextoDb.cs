@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 
 namespace SaludSa.Autenticacion.Infraestructura.Persistencia;
 

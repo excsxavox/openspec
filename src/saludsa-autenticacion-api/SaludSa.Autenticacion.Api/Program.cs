@@ -1,4 +1,4 @@
-using SaludSa.Autenticacion.Nucleo;
+using SaludSa.Autenticacion.Core;
 using SaludSa.Autenticacion.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using Microsoft.OpenApi.Models;

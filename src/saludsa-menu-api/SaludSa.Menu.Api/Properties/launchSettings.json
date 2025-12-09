@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "SaludSa.Menu.Api": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:61332;http://localhost:61333"
+    }
+  }
+}
