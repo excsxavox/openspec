@@ -5,8 +5,12 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 // ============================================
-// KEY VAULT - Cargar secrets si está configurado
+// CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
+builder.Configuration.AddJsonFile(
+    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "..", "shared-settings.json"),
+    optional: true,
+    reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
 
 // Agregar servicios al contenedor
