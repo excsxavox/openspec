@@ -4,6 +4,7 @@ using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Api.PuntosFinales.Salud.v1;
 
@@ -16,13 +17,16 @@ namespace Reportes.Api.PuntosFinales.Salud.v1;
 public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly FabricConnectionOptions _fabricOptions;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
+        ILoggerPort loggerEventGrid,
         FabricConnectionOptions fabricOptions)
     {
         _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
         _fabricOptions = fabricOptions;
     }
 
@@ -34,7 +38,13 @@ public class SaludControlador : ControllerBase
     public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Verificando salud del servicio de reportes");
-        
+
+        _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
+        {
+            { "Servicio", "SaludSa.Reportes.Api" },
+            { "Endpoint", "/api/reportes/v1/salud" }
+        });
+
         return this.Ok(new
         {
             Timestamp = DateTime.Now,
@@ -51,7 +61,13 @@ public class SaludControlador : ControllerBase
     public IActionResult VerificarConfiguracionFabric()
     {
         _logger.LogInformation("Verificando configuración de Fabric");
-        
+
+        _loggerEventGrid.Info("Verificación de configuración Fabric", new Dictionary<string, string>
+        {
+            { "Servicio", "SaludSa.Reportes.Api" },
+            { "Endpoint", "/api/reportes/v1/salud/configuracion-fabric" }
+        });
+
         var configInfo = new
         {
             Server = _fabricOptions.Server ?? "NO CONFIGURADO",
@@ -65,7 +81,7 @@ public class SaludControlador : ControllerBase
             TrustServerCertificate = _fabricOptions.TrustServerCertificate,
             ConnectionString = _fabricOptions.BuildConnectionString()
         };
-        
+
         return this.Ok(configInfo, "Configuración de Fabric obtenida correctamente");
     }
 }

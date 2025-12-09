@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Actualizado a .NET 10 para compatibilidad con Azure Functions Worker SDK 2.1.0 -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ApplicationInsights.WorkerService" Version="2.23.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="System.Text.Json" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SaludSaLoggingFunction.Domain\SaludSaLoggingFunction.Domain.csproj" />
+    <ProjectReference Include="..\SaludSaLoggingFunction.Infrastructure\SaludSaLoggingFunction.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\saludsa-compartido\SaludSa.Compartido.Logging\SaludSa.Compartido.Logging.csproj" />
+  </ItemGroup>
+
+</Project>

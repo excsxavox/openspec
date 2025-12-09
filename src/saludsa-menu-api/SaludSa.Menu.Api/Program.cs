@@ -1,6 +1,16 @@
 using Microsoft.OpenApi.Models;
+using SaludSa.Compartido.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ============================================
+// CONFIGURACIÓN COMPARTIDA + KEY VAULT
+// ============================================
+builder.Configuration.AddJsonFile(
+    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "saludsa-compartido", "shared-settings.json"),
+    optional: true,
+    reloadOnChange: true);
+builder.Configuration.AddKeyVaultIfConfigured();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -20,6 +30,10 @@ builder.Services.AddSwaggerGen(options =>
         options.IncludeXmlComments(xmlPath);
     }
 });
+
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Menu.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
 builder.Services.AddCors(options =>
 {

@@ -3,6 +3,7 @@ using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Api.PuntosFinales.Reporte.v1;
 
@@ -15,15 +16,21 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 public class ReporteControlador : ControllerBase
 {
     private readonly ILogger<ReporteControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IAuditoriaPort _auditoria;
     private readonly ObtenerFiltrosVentasCasoDeUso _obtenerFiltrosCasoDeUso;
     private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
 
     public ReporteControlador(
         ILogger<ReporteControlador> logger,
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort auditoria,
         ObtenerFiltrosVentasCasoDeUso obtenerFiltrosCasoDeUso,
         ConsultarVentasCasoDeUso consultarVentasCasoDeUso)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid;
+        _auditoria = auditoria;
         _obtenerFiltrosCasoDeUso = obtenerFiltrosCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCasoDeUso));
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
     }
@@ -42,12 +49,19 @@ public class ReporteControlador : ControllerBase
         {
             _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
 
+            _loggerEventGrid.Info("Consulta de filtros de ventas", new Dictionary<string, string>
+            {
+                { "Reporte", "Ventas" },
+                { "Accion", "ObtenerFiltros" }
+            });
+
             var filtros = await _obtenerFiltrosCasoDeUso.EjecutarAsync(cancellationToken);
 
             return this.Ok(filtros, "Filtros obtenidos exitosamente");
         }
         catch (Exception ex)
         {
+            _loggerEventGrid.Error("Error al obtener filtros de ventas", ex);
             _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Ventas");
         }
@@ -69,17 +83,30 @@ public class ReporteControlador : ControllerBase
             _logger.LogInformation("Consultando Reporte de Ventas - Página: {Pagina}, Tamaño: {TamanoPagina}", 
                 request.Pagina, request.TamanoPagina);
 
+            _loggerEventGrid.Info("Consulta de reporte de ventas", new Dictionary<string, string>
+            {
+                { "Reporte", "Ventas" },
+                { "Accion", "Consultar" },
+                { "Pagina", request.Pagina.ToString() },
+                { "TamanoPagina", request.TamanoPagina.ToString() }
+            });
+
             var resultado = await _consultarVentasCasoDeUso.EjecutarAsync(request, cancellationToken);
 
             return this.Ok(resultado, $"Consulta completada. Se encontraron {resultado.TotalRegistros} registros");
         }
         catch (ArgumentException ex)
         {
+            _loggerEventGrid.Warning("Validación fallida en consulta de ventas", new Dictionary<string, string>
+            {
+                { "Error", ex.Message }
+            });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
+            _loggerEventGrid.Error("Error al consultar ventas", ex);
             _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas");
         }
@@ -94,6 +121,13 @@ public class ReporteControlador : ControllerBase
     public IActionResult ExportarReporteVentas([FromBody] ReporteVentasExportarRequest request)
     {
         _logger.LogInformation("Exportando Reporte de Ventas");
+
+        _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
+        {
+            { "Reporte", "Ventas" },
+            { "Accion", "Exportar" },
+            { "Formato", "Excel" }
+        });
 
         var archivoBytes = System.Text.Encoding.UTF8.GetBytes("Datos dummy del reporte de ventas");
         var nombreArchivo = $"ReporteVentas_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
@@ -113,6 +147,12 @@ public class ReporteControlador : ControllerBase
     public IActionResult ObtenerFiltrosReporteTotal()
     {
         _logger.LogInformation("Obteniendo filtros para Reporte Total");
+
+        _loggerEventGrid.Info("Consulta de filtros de reporte total", new Dictionary<string, string>
+        {
+            { "Reporte", "Total" },
+            { "Accion", "ObtenerFiltros" }
+        });
 
         var filtros = new ReporteTotalFiltrosDto(
             Sponsors: new List<SponsorFiltroDto> { new("1", "SPO001", "Sponsor ABC") },
@@ -142,11 +182,27 @@ public class ReporteControlador : ControllerBase
     {
         _logger.LogInformation("Contando registros para Reporte Total");
 
+        _loggerEventGrid.Info("Conteo de registros reporte total", new Dictionary<string, string>
+        {
+            { "Reporte", "Total" },
+            { "Accion", "Contar" },
+            { "TipoFecha", request.TipoFecha ?? "no especificado" }
+        });
+
         if (string.IsNullOrWhiteSpace(request.TipoFecha))
+        {
+            _loggerEventGrid.Warning("Validación fallida: tipo de fecha requerido");
             return BadRequest(new RespuestaErrorDto("El tipo de fecha es requerido"));
+        }
 
         if (request.TipoFecha != "venta" && request.TipoFecha != "cobro")
+        {
+            _loggerEventGrid.Warning("Validación fallida: tipo de fecha inválido", new Dictionary<string, string>
+            {
+                { "TipoFechaRecibido", request.TipoFecha }
+            });
             return BadRequest(new RespuestaErrorDto("El tipo de fecha debe ser 'venta' o 'cobro'"));
+        }
 
         return Ok(new ReporteTotalContarResponse(
             TotalRegistros: 12345,
@@ -164,8 +220,18 @@ public class ReporteControlador : ControllerBase
     {
         _logger.LogInformation("Exportando Reporte Total");
 
+        _loggerEventGrid.Info("Exportación de reporte total iniciada", new Dictionary<string, string>
+        {
+            { "Reporte", "Total" },
+            { "Accion", "Exportar" },
+            { "TipoFecha", request.TipoFecha ?? "no especificado" }
+        });
+
         if (string.IsNullOrWhiteSpace(request.TipoFecha))
+        {
+            _loggerEventGrid.Warning("Validación fallida: tipo de fecha requerido para exportar");
             return BadRequest(new RespuestaErrorDto("El tipo de fecha es requerido"));
+        }
 
         var archivoBytes = System.Text.Encoding.UTF8.GetBytes("Datos dummy del reporte total");
         var nombreArchivo = $"ReporteTotal_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
