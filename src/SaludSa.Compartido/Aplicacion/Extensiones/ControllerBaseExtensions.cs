@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Helpers;
 
 namespace SaludSa.Compartido.Aplicacion.Extensiones;
 
@@ -127,6 +128,58 @@ public static class ControllerBaseExtensions
         #endif
 
         return controller.InternalServerError(mensaje, detalles);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta exitosa con datos paginados usando el helper centralizado
+    /// </summary>
+    /// <typeparam name="T">Tipo de elementos en la lista de datos</typeparam>
+    /// <param name="controller">Instancia del controlador</param>
+    /// <param name="datos">Lista de datos de la página actual</param>
+    /// <param name="totalRegistros">Total de registros encontrados</param>
+    /// <param name="paginaActual">Página actual (inicia en 1)</param>
+    /// <param name="tamanoPagina">Tamaño de página (cantidad de registros por página)</param>
+    /// <param name="mensaje">Mensaje opcional de la respuesta</param>
+    /// <returns>Respuesta API con estructura estándar de datos paginados</returns>
+    public static IActionResult OkPaginado<T>(
+        this ControllerBase controller,
+        List<T> datos,
+        int totalRegistros,
+        int paginaActual,
+        int tamanoPagina,
+        string? mensaje = null)
+    {
+        var respuesta = RespuestaPaginadaHelper.CrearRespuestaExito(
+            datos,
+            totalRegistros,
+            paginaActual,
+            tamanoPagina,
+            mensaje);
+
+        return new OkObjectResult(respuesta);
+    }
+
+    /// <summary>
+    /// Retorna una respuesta exitosa con datos paginados usando información de paginación precalculada
+    /// </summary>
+    /// <typeparam name="T">Tipo de elementos en la lista de datos</typeparam>
+    /// <param name="controller">Instancia del controlador</param>
+    /// <param name="datos">Lista de datos de la página actual</param>
+    /// <param name="informacionPaginacion">Información de paginación precalculada</param>
+    /// <param name="mensaje">Mensaje opcional de la respuesta</param>
+    /// <returns>Respuesta API con estructura estándar de datos paginados</returns>
+    public static IActionResult OkPaginado<T>(
+        this ControllerBase controller,
+        List<T> datos,
+        InformacionPaginacion informacionPaginacion,
+        string? mensaje = null)
+    {
+        var respuesta = RespuestaPaginadaHelper.CrearRespuestaExito(
+            datos,
+            informacionPaginacion,
+            mensaje);
+
+        return new OkObjectResult(respuesta);
     }
 }
 

@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 

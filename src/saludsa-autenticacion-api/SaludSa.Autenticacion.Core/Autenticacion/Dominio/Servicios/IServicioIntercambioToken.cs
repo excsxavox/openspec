@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 /// <summary>
 /// Servicio del dominio para intercambiar código de autorización OAuth por tokens con el proveedor externo.

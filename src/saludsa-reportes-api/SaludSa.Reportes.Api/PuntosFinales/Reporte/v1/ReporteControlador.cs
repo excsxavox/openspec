@@ -71,9 +71,9 @@ public class ReporteControlador : ControllerBase
     /// Consulta el Reporte de Ventas con los filtros especificados (paginado)
     /// </summary>
     [HttpPost("ventas/consultar")]
-    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasConsultaResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasConsultaResponse>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasConsultaResponse>), StatusCodes.Status500InternalServerError)]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteVentasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarReporteVentas(
         [FromBody] ReporteVentasConsultaRequest request,
         CancellationToken cancellationToken = default)
@@ -93,7 +93,8 @@ public class ReporteControlador : ControllerBase
 
             var resultado = await _consultarVentasCasoDeUso.EjecutarAsync(request, cancellationToken);
 
-            return this.Ok(resultado, $"Consulta completada. Se encontraron {resultado.TotalRegistros} registros");
+            // Retornar la respuesta directamente (ya viene con la estructura completa)
+            return this.Respuesta(respuesta);
         }
         catch (ArgumentException ex)
         {

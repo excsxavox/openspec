@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 

@@ -89,17 +89,18 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         {
             _logger?.LogDebug("Obteniendo token de Azure AD para conexión SQL (async)");
 
-            // Obtener token de Azure AD
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
+            // Obtener token de Azure AD con el scope correcto para Fabric/SQL
+            // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
+            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
 
             _logger?.LogDebug("Token obtenido exitosamente. Creando conexión SQL...");
 
-            // Crear conexión con el token
-            var connection = new SqlConnection(_connectionString)
-            {
-                AccessToken = token.Token
-            };
+            // Crear conexión SQL
+            var connection = new SqlConnection(_connectionString);
+            
+            // Asignar el token ANTES de abrir la conexión (según recomendación del especialista)
+            connection.AccessToken = token.Token;
 
             await connection.OpenAsync(cancellationToken);
             
@@ -123,17 +124,18 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         {
             _logger?.LogDebug("Obteniendo token de Azure AD para conexión SQL (síncrono)");
 
-            // Obtener token de Azure AD (síncrono)
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
+            // Obtener token de Azure AD con el scope correcto para Fabric/SQL
+            // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
+            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
 
             _logger?.LogDebug("Token obtenido exitosamente. Creando conexión SQL...");
 
-            // Crear conexión con el token
-            var connection = new SqlConnection(_connectionString)
-            {
-                AccessToken = token.Token
-            };
+            // Crear conexión SQL
+            var connection = new SqlConnection(_connectionString);
+            
+            // Asignar el token ANTES de abrir la conexión (según recomendación del especialista)
+            connection.AccessToken = token.Token;
 
             connection.Open();
             

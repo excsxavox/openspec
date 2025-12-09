@@ -73,8 +73,9 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         {
             _logger?.LogDebug("Obteniendo token de Azure AD para DbContext (síncrono)");
 
-            // Obtener token de Azure AD (síncrono)
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
+            // Obtener token de Azure AD con el scope correcto para Fabric/SQL
+            // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
+            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
 
             _logger?.LogDebug("Token obtenido exitosamente. Creando DbContext...");
@@ -114,8 +115,9 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         {
             _logger?.LogDebug("Obteniendo token de Azure AD para DbContext (async)");
 
-            // Obtener token de Azure AD
-            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net//.default" });
+            // Obtener token de Azure AD con el scope correcto para Fabric/SQL
+            // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
+            var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
 
             _logger?.LogDebug("Token obtenido exitosamente. Creando DbContext...");

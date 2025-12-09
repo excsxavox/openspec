@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Helpers;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -20,7 +22,7 @@ public class ConsultarVentasCasoDeUso
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<ReporteVentasConsultaResponse> EjecutarAsync(
+    public async Task<RespuestaApi<DatosPaginados<ReporteVentasItemDto>>> EjecutarAsync(
         ReporteVentasConsultaRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -48,20 +50,21 @@ public class ConsultarVentasCasoDeUso
         try
         {
             var (datos, totalRegistros) = await _repositorio.ConsultarVentasAsync(request, cancellationToken);
-            
-            var totalPaginas = (int)Math.Ceiling(totalRegistros / (double)request.TamanoPagina);
 
             _logger.LogInformation(
-                "Consulta completada - Total registros: {Total}, Página: {Pagina}, Total páginas: {TotalPaginas}",
-                totalRegistros, request.Pagina, totalPaginas);
+                "Consulta completada - Total registros: {Total}, Página: {Pagina}",
+                totalRegistros, request.Pagina);
 
-            return new ReporteVentasConsultaResponse(
-                Datos: datos,
-                TotalRegistros: totalRegistros,
-                PaginaActual: request.Pagina,
-                TamanoPagina: request.TamanoPagina,
-                TotalPaginas: totalPaginas
+            // Usar el helper centralizado para construir la respuesta
+            var respuesta = RespuestaPaginadaHelper.CrearRespuestaExito(
+                datos: datos,
+                totalRegistros: totalRegistros,
+                paginaActual: request.Pagina,
+                tamanoPagina: request.TamanoPagina,
+                mensaje: null // El helper generará el mensaje automáticamente
             );
+
+            return respuesta;
         }
         catch (Exception ex)
         {

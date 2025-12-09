@@ -1,4 +1,4 @@
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 
 /// <summary>
 /// Entidad que representa un intento de autenticación fallido

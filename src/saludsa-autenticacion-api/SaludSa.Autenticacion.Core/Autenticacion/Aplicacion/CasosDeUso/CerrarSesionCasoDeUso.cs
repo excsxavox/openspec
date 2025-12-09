@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para cerrar sesión invalidando el refresh token.

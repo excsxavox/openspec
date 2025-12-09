@@ -52,10 +52,18 @@ public class FabricConnectionOptions
 
     /// <summary>
     /// Construye la cadena de conexión base (sin autenticación)
+    /// Incluye el puerto 1433 según las recomendaciones de Microsoft Fabric
     /// </summary>
     public string BuildConnectionString()
     {
-        var connectionString = $"Server={Server};Database={Database};";
+        // Agregar puerto 1433 al servidor si no está presente
+        var serverWithPort = Server;
+        if (!serverWithPort.Contains(",") && !serverWithPort.Contains(":"))
+        {
+            serverWithPort = $"{Server},1433";
+        }
+        
+        var connectionString = $"Server={serverWithPort};Database={Database};";
         
         if (Encrypt)
         {
@@ -66,6 +74,9 @@ public class FabricConnectionOptions
         {
             connectionString += "TrustServerCertificate=True;";
         }
+        
+        // Agregar timeout de conexión
+        connectionString += $"Connection Timeout={CommandTimeout};";
         
         return connectionString;
     }

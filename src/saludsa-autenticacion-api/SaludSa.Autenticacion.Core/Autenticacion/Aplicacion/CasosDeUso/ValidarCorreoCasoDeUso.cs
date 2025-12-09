@@ -1,12 +1,12 @@
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Contratos;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
-using SaludSa.Compartido.Infraestructura.Servicios;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 
-namespace SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
+namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso principal para validar correo y generar URL OAuth

@@ -1,5 +1,5 @@
 using Grpc.Net.Client;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Servicios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Usuarios.Api.Grpc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;

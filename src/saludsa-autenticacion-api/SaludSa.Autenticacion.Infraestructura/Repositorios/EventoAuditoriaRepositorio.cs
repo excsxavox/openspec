@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Autenticacion.Infraestructura.Persistencia;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Entidades;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Dominio.Repositorios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 
 namespace SaludSa.Autenticacion.Infraestructura.Repositorios;
 

@@ -14,13 +14,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\SaludSa.Perfil.Core\SaludSa.Perfil.Core.csproj" />
     <ProjectReference Include="..\SaludSa.Perfil.Infraestructura\SaludSa.Perfil.Infraestructura.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\saludsa-compartido\SaludSa.Compartido\SaludSa.Compartido.csproj" />
-    <ProjectReference Include="..\..\saludsa-compartido\SaludSa.Compartido.Infraestructura\SaludSa.Compartido.Infraestructura.csproj" />
   </ItemGroup>
 
 </Project>

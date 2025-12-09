@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.CasosDeUso;
-using SaludSa.Autenticacion.Nucleo.Autenticacion.Aplicacion.Pipeline.Handlers;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
-namespace SaludSa.Autenticacion.Nucleo;
+namespace SaludSa.Autenticacion.Core;
 
 public static class InyeccionDependencias
 {
