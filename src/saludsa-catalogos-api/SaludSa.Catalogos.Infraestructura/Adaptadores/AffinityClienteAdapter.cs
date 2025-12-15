@@ -38,8 +38,6 @@ public class AffinityClienteAdapter : IAffinityClientePort
         try
         {
             _logger.LogInformation("Autenticando en Affinity API");
-            _logger.LogInformation("BaseUrl configurada: {BaseUrl}", _httpClient.BaseAddress);
-            _logger.LogInformation("Endpoint de autenticación: /user/authenticate");
 
             var credenciales = new
             {
@@ -47,24 +45,15 @@ public class AffinityClienteAdapter : IAffinityClientePort
                 Password = _configuration["Affinity:Password"] 
             };
 
-            _logger.LogInformation("Username: {Username}", credenciales.Username);
-            _logger.LogInformation("URL completa: {FullUrl}", $"{_httpClient.BaseAddress}/user/authenticate");
-
             var content = new StringContent(
                 JsonSerializer.Serialize(credenciales),
                 Encoding.UTF8,
                 "application/json");
 
-            _logger.LogInformation("Enviando request POST a /user/authenticate");
-            // URL completa porque BaseAddress no incluye el path completo
             var response = await _httpClient.PostAsync($"{_httpClient.BaseAddress}/user/authenticate", content, cancellationToken);
-            
-            _logger.LogInformation("Status Code recibido: {StatusCode}", response.StatusCode);
-            
             response.EnsureSuccessStatusCode();
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-            _logger.LogInformation("Respuesta de autenticación: {Response}", responseContent);
             
             // Affinity devuelve directamente: {"token":"...", "expiration":3600}
             var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(responseContent, 
@@ -96,7 +85,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
 
     public async Task<List<Ciudad>> ObtenerCiudadesAsync(long provinciaId, CancellationToken cancellationToken = default)
     {
-        return await ObtenerCatalogoAsync<Ciudad>($"/catalogues/city?province_id={provinciaId}", cancellationToken);
+        return await ObtenerCatalogoAsync<Ciudad>($"/catalogues/city?id={provinciaId}", cancellationToken);
     }
 
     public async Task<List<Genero>> ObtenerGenerosAsync(CancellationToken cancellationToken = default)
@@ -146,7 +135,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
 
     public async Task<List<Zona>> ObtenerZonificacionAsync(long empresaId, CancellationToken cancellationToken = default)
     {
-        return await ObtenerCatalogoAsync<Zona>($"/companies/zoning?company_id={empresaId}", cancellationToken);
+        return await ObtenerCatalogoAsync<Zona>($"/companies/zoning?id_company={empresaId}", cancellationToken);
     }
 
     public async Task<List<Empresa>> ObtenerEmpresasAsync(CancellationToken cancellationToken = default)
@@ -158,18 +147,13 @@ public class AffinityClienteAdapter : IAffinityClientePort
     {
         try
         {
-            _logger.LogInformation("Obteniendo catálogo desde: {Endpoint}", endpoint);
-
             // Asegurar autenticación
             if (_token == null)
             {
                 await AutenticarAsync(cancellationToken);
             }
 
-            // URL completa igual que en autenticación
             var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
-            _logger.LogInformation("URL completa: {FullUrl}", fullUrl);
-            
             var response = await _httpClient.GetAsync(fullUrl, cancellationToken);
             
             // Si falla por autenticación, reintentar

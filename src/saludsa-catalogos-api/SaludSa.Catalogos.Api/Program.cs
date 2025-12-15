@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 
@@ -21,6 +23,10 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new() { Title = "SaludSa Catálogos API", Version = "v1" });
 });
 
+// Configurar opciones de caché
+builder.Services.Configure<CacheOptions>(
+    builder.Configuration.GetSection(CacheOptions.SectionName));
+
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoCatalogos();
@@ -42,6 +48,32 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// ============================================
+// VALIDAR CONFIGURACIÓN CRÍTICA
+// ============================================
+var cacheOptions = app.Services.GetRequiredService<IOptions<CacheOptions>>().Value;
+
+if (!cacheOptions.ExpiracionCatalogosHoras.HasValue || cacheOptions.ExpiracionCatalogosHoras.Value <= 0)
+{
+    throw new InvalidOperationException(
+        "Cache:ExpiracionCatalogosHoras no está configurado o es inválido. " +
+        "Verifica la sección 'Cache' en appsettings.json");
+}
+
+if (!cacheOptions.ExpiracionPlanesHoras.HasValue || cacheOptions.ExpiracionPlanesHoras.Value <= 0)
+{
+    throw new InvalidOperationException(
+        "Cache:ExpiracionPlanesHoras no está configurado o es inválido. " +
+        "Verifica la sección 'Cache' en appsettings.json");
+}
+
+// Log de confirmación
+var logger = app.Services.GetRequiredService<ILogger<Program>>();
+logger.LogInformation(
+    "✅ Configuración de caché validada - Catálogos: {CatalogosHoras}h, Planes: {PlanesHoras}h",
+    cacheOptions.ExpiracionCatalogosHoras.Value,
+    cacheOptions.ExpiracionPlanesHoras.Value);
 
 // Configurar pipeline HTTP
 if (app.Environment.IsDevelopment())

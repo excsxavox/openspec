@@ -4,7 +4,7 @@ GET http://localhost:5013/api/salud/v1
 ###
 
 ### 2. Precargar TODOS los Catálogos (OBLIGATORIO PRIMERO)
-# ⏱️ Duración: 2-3 minutos (precarga TODOS los sponsors y empresas)
+# ⏱️ Duración: 1-2 minutos (precarga TODOS los sponsors y empresas)
 # Precarga automáticamente:
 # - Todos los catálogos básicos (provincias, géneros, etc.)
 # - Planes para TODOS los sponsors activos (~20-25)
@@ -14,41 +14,92 @@ POST http://localhost:5013/api/catalogos/v1/precargar
 
 ###
 
+#######################################
+# ENDPOINT GENÉRICO DINÁMICO
+# Ruta: /api/catalogos/v1/catalogo/{tipoCatalogo}/{id?}
+#######################################
+
 ### 3. Obtener Provincias
-GET http://localhost:5013/api/catalogos/v1/provincias
+GET http://localhost:5013/api/catalogos/v1/catalogo/provincias
 
 ###
 
 ### 4. Obtener Géneros
-GET http://localhost:5013/api/catalogos/v1/generos
+GET http://localhost:5013/api/catalogos/v1/catalogo/generos
 
 ###
 
 ### 5. Obtener Tipos de Identificación
-GET http://localhost:5013/api/catalogos/v1/tipos-identificacion
+GET http://localhost:5013/api/catalogos/v1/catalogo/tiposIdentificacion
 
 ###
 
 ### 6. Obtener Empresas
-GET http://localhost:5013/api/catalogos/v1/empresas
+GET http://localhost:5013/api/catalogos/v1/catalogo/empresas
 
 ###
 
-### 7. Obtener Ciudades por Provincia
+### 7. Obtener Estructuras PYME
+GET http://localhost:5013/api/catalogos/v1/catalogo/estructurasPyme
+
+###
+
+### 8. Obtener Partes PYME
+GET http://localhost:5013/api/catalogos/v1/catalogo/partesPyme
+
+###
+
+### 9. Obtener Materiales PYME
+GET http://localhost:5013/api/catalogos/v1/catalogo/materialesPyme
+
+###
+
+### 10. Obtener Aceptaciones PYME
+GET http://localhost:5013/api/catalogos/v1/catalogo/aceptacionesPyme
+
+###
+
+### 11. Obtener Tipos de Cuenta
+GET http://localhost:5013/api/catalogos/v1/catalogo/tiposCuenta
+
+###
+
+### 12. Obtener Periodicidades de Pago
+GET http://localhost:5013/api/catalogos/v1/catalogo/periodicidadesPago
+
+###
+
+### 13. Obtener Ciudades por Provincia (requiere ID)
 # Ejemplos: provinciaId=1 (Azuay), 7 (Guayas), 11 (Pichincha)
-GET http://localhost:5013/api/catalogos/v1/ciudades/11
+GET http://localhost:5013/api/catalogos/v1/catalogo/ciudades/11
 
 ###
 
-### 8. Obtener Planes por Sponsor
+### 14. Obtener Planes por Sponsor (requiere ID)
 # Valor: sponsorId=9
-GET http://localhost:5013/api/catalogos/v1/planes/9
+GET http://localhost:5013/api/catalogos/v1/catalogo/planes/9
 
 ###
 
-### 9. Obtener Zonificación por Empresa
+### 15. Obtener Zonificación por Empresa (requiere ID)
 # Valor: empresaId=9
-GET http://localhost:5013/api/catalogos/v1/zonificacion/9
+GET http://localhost:5013/api/catalogos/v1/catalogo/zonificacion/9
+
+###
+
+#######################################
+# CASOS DE ERROR - VALIDACIONES
+#######################################
+
+### 16. Error: Catálogo sin ID cuando lo requiere
+# Esto debería devolver un error 400 con mensaje explicativo
+GET http://localhost:5013/api/catalogos/v1/catalogo/ciudades
+
+###
+
+### 17. Error: Tipo de catálogo inválido
+# Esto debería devolver un error 400 con lista de catálogos válidos
+GET http://localhost:5013/api/catalogos/v1/catalogo/catalogoInexistente
 
 ###
 
