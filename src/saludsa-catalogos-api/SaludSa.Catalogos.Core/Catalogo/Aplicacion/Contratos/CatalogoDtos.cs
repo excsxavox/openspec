@@ -1,23 +1,12 @@
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 
 /// <summary>
-/// Respuesta de precarga de catálogos
+/// Datos de precarga de catálogos (para usar dentro de RespuestaApi)
 /// </summary>
-public record PrecargarCatalogosRespuesta(
-    bool Exitoso,
+public record PrecargarCatalogosDto(
     int CatalogosActualizados,
-    List<string> CatalogosActualizadosLista,
-    List<string> Errores,
+    List<string> Catalogos,
     DateTime FechaPrecarga
-);
-
-/// <summary>
-/// Respuesta de obtención de catálogo desde caché
-/// </summary>
-public record ObtenerCatalogoRespuesta<T>(
-    bool Encontrado,
-    T? Datos,
-    DateTime? FechaCache
 );
 
 

@@ -20,7 +20,7 @@ public class ObtenerCatalogoCasoDeUso
         _logger = logger;
     }
 
-    public async Task<ObtenerCatalogoRespuesta<T>> EjecutarAsync<T>(
+    public async Task<T?> EjecutarAsync<T>(
         string nombreCatalogo,
         CancellationToken cancellationToken = default)
     {
@@ -32,11 +32,13 @@ public class ObtenerCatalogoCasoDeUso
         if (datos == null)
         {
             _logger.LogWarning("Catálogo no encontrado en caché: {Catalogo}", nombreCatalogo);
-            return new ObtenerCatalogoRespuesta<T>(false, default, null);
+        }
+        else
+        {
+            _logger.LogInformation("Catálogo obtenido exitosamente desde caché: {Catalogo}", nombreCatalogo);
         }
 
-        _logger.LogInformation("Catálogo obtenido exitosamente desde caché: {Catalogo}", nombreCatalogo);
-        return new ObtenerCatalogoRespuesta<T>(true, datos, DateTime.UtcNow);
+        return datos;
     }
 }
 
