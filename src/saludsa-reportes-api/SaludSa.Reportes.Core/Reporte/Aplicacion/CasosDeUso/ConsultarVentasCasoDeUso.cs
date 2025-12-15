@@ -3,6 +3,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -32,17 +33,62 @@ public class ConsultarVentasCasoDeUso
     /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>RespuestaConsultaRepositorio que encapsula todos los datos necesarios para construir la respuesta API</returns>
+    /// <exception cref="ArgumentException">Si las fechas son inválidas o están fuera de rango</exception>
     public async Task<RespuestaConsultaRepositorio<ReporteVentasItemDto>> EjecutarAsync(
         ReporteVentasConsultaRequest request,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validación de fechas (lógica de negocio)
-        if (request.FechaDesde.HasValue && request.FechaHasta.HasValue && 
-            request.FechaDesde > request.FechaHasta)
+        // Validar y convertir fechas obligatorias
+        if (string.IsNullOrWhiteSpace(request.FechaDesde))
         {
-            throw new ArgumentException("La fecha Desde no puede ser mayor que la fecha Hasta", nameof(request));
+            throw new ArgumentException("El campo 'FechaDesde' es obligatorio y no puede estar vacío.", nameof(request));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.FechaHasta))
+        {
+            throw new ArgumentException("El campo 'FechaHasta' es obligatorio y no puede estar vacío.", nameof(request));
+        }
+
+        // Convertir strings a DateTime (valida formato, rango y fechas inválidas)
+        DateTime fechaDesde;
+        DateTime fechaHasta;
+
+        try
+        {
+            var fechaDesdeNullable = Formato.StringToDateTime(request.FechaDesde);
+            if (!fechaDesdeNullable.HasValue)
+            {
+                throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
+            }
+            fechaDesde = fechaDesdeNullable.Value;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ArgumentException($"Error en el campo 'FechaDesde': {ex.Message}", nameof(request), ex);
+        }
+
+        try
+        {
+            var fechaHastaNullable = Formato.StringToDateTime(request.FechaHasta);
+            if (!fechaHastaNullable.HasValue)
+            {
+                throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.", nameof(request));
+            }
+            fechaHasta = fechaHastaNullable.Value;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ArgumentException($"Error en el campo 'FechaHasta': {ex.Message}", nameof(request), ex);
+        }
+
+        // Validar lógica de negocio: FechaDesde no puede ser mayor que FechaHasta
+        if (fechaDesde > fechaHasta)
+        {
+            throw new ArgumentException(
+                $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que la fecha 'Hasta' ({request.FechaHasta}).",
+                nameof(request));
         }
 
         // Nota: Las validaciones de paginación se realizan automáticamente mediante el atributo [ValidarPaginacion]
@@ -59,6 +105,7 @@ public class ConsultarVentasCasoDeUso
                     "Ejecutando consulta CON paginación - Página: {Pagina}, Tamaño: {TamanoPagina}",
                     pagina.Value, tamanoPagina.Value);
 
+                // El repositorio recibe el request con string y lo convierte internamente
                 var (datos, totalRegistros) = await _repositorio.ConsultarVentasAsync(
                     request,
                     pagina.Value,
@@ -80,18 +127,18 @@ public class ConsultarVentasCasoDeUso
             {
                 _logger.LogInformation("Ejecutando consulta SIN paginación");
 
+                // Crear request de exportación con las fechas originales (string)
+                var requestExportar = new ReporteVentasExportarRequest(
+                    FechaDesde: request.FechaDesde,
+                    FechaHasta: request.FechaHasta,
+                    Productos: request.Productos,
+                    Planes: request.Planes,
+                    Sponsors: request.Sponsors,
+                    Vendedores: request.Vendedores
+                );
+
                 var datos = await _repositorio.ConsultarVentasParaExportarAsync(
-                    new ReporteVentasExportarRequest(
-                        request.SponsorIds,
-                        request.TipoProductoId,
-                        request.ProductoId,
-                        request.PlanId,
-                        request.AgenciaId,
-                        request.Ciudad,
-                        request.Provincia,
-                        request.FechaDesde,
-                        request.FechaHasta
-                    ),
+                    requestExportar,
                     cancellationToken
                 );
 

@@ -104,38 +104,34 @@ public record ReporteVentasFiltrosDto(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteVentasConsultaRequest(
-    List<string>? SponsorIds,
-    string? TipoProductoId,
-    string? ProductoId,
-    string? PlanId,
-    string? AgenciaId,
-    string? Ciudad,
-    string? Provincia,
-    DateTime? FechaDesde,
-    DateTime? FechaHasta
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 );
 
 /// <summary>
 /// Item individual de resultado de Reporte de Ventas
-/// Según requerimientos: Sucursal/Agencia, ID Vendedor, Nombre Vendedor, ID Cliente, Nombre Cliente,
-/// Número de Certificado, Primer pago, Forma de pago, Tipo de cliente, Fecha venta, Tipo de venta,
-/// Estado, Monto de pago, Producto (Plan)
+/// Contiene solo los campos necesarios para el reporte en el orden especificado
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteVentasItemDto(
-    string SucursalAgencia,
-    string IdVendedor,
-    string NombreVendedor,
-    string IdCliente,
-    string NombreCliente,
-    string NumeroCertificado,
-    DateTime? PrimerPago,
-    string FormaPago,
-    string TipoCliente,
-    DateTime FechaVenta,
-    string TipoVenta,
-    string Estado,
-    decimal MontoPago,
-    string ProductoPlan
+    string? Sucursal,                    // 1. SUCURSAL
+    string? IdentificacionVendedor,     // 2. ID. VENDEDOR
+    string? Vendedor,                   // 3. VENDEDOR
+    string? IdentificacionCliente,      // 4. ID. CLIENTE
+    string? Cliente,                     // 5. CLIENTE
+    string? Certificado,                 // 6. CERTIFICADO
+    string? PrimerPago,                  // 7. PRIMER PAGO (Formato: dd/MM/yyyy HH:mm:ss)
+    string? FormaPago,                   // 8. FORMA PAGO
+    string? Cuenta,                      // 9. CUENTA
+    string? CmpFechaVenta,               // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    string? TipoVenta,                   // 11. TIPO VENTA
+    string? Estado,                       // 12. ESTADO
+    decimal? MontoPago,                  // 13. MONTO PAGO
+    string? Producto                     // 14. PRODUCTO
 );
 
 /// <summary>
@@ -160,15 +156,12 @@ public record ReporteVentasConsultaResponse(
 /// Request para exportar Reporte de Ventas
 /// </summary>
 public record ReporteVentasExportarRequest(
-    List<string>? SponsorIds,
-    string? TipoProductoId,
-    string? ProductoId,
-    string? PlanId,
-    string? AgenciaId,
-    string? Ciudad,
-    string? Provincia,
-    DateTime? FechaDesde,
-    DateTime? FechaHasta
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 );
 
 #endregion
