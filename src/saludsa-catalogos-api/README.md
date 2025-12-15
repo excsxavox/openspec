@@ -1,0 +1,383 @@
+# 🗂️ SaludSa Catálogos API
+
+Microservicio para autenticación, consumo y caché de catálogos de Affinity.
+
+---
+
+## 📋 Descripción
+
+Este microservicio implementa el patrón de **caché de catálogos** descrito en la estrategia del módulo de ventas:
+
+1. **Autentica** en la API de Affinity usando OAuth2
+2. **Consume** 14+ endpoints de catálogos
+3. **Almacena** los datos en **Redis** con tiempos de expiración configurados
+4. **Expone endpoints** para que otros servicios lean desde el caché (respuestas <10ms)
+
+---
+
+## 🏗️ Arquitectura
+
+### Clean Architecture (Hexagonal)
+
+```
+SaludSa.Catalogos.Api/
+├── PuntosFinales/              ← Controladores (HTTP REST)
+│   ├── Catalogo/v1/
+│   └── Salud/v1/
+└── Program.cs
+
+SaludSa.Catalogos.Core/
+├── Dominio/
+│   ├── Entidades/              ← Modelos de catálogos
+│   └── Puertos/                ← Interfaces (IAffinityClientePort, ICachePort)
+└── Aplicacion/
+    ├── Contratos/              ← DTOs
+    └── CasosDeUso/             ← Lógica de negocio
+
+SaludSa.Catalogos.Infraestructura/
+└── Adaptadores/
+    ├── AffinityClienteAdapter  ← Cliente HTTP para Affinity
+    └── RedisCacheAdapter       ← Adaptador de Redis
+```
+
+---
+
+## ✅ Lo que se Implementó
+
+### 1️⃣ **Autenticación OAuth2 con Affinity**
+- Endpoint de autenticación: `POST /user/authenticate`
+- Credenciales: `Affinity2` / `ZZ&Uh+q8AK_dPU`
+- Manejo automático de tokens (guarda y reutiliza)
+- Reautenticación automática si el token expira (401)
+
+### 2️⃣ **Cliente HTTP para Consumir Catálogos**
+Implementado en `AffinityClienteAdapter` con soporte para:
+- ✅ Provincias (`/catalogues/province`)
+- ✅ Ciudades por provincia (`/catalogues/city?province_id={id}`)
+- ✅ Géneros (`/catalogues/gender`)
+- ✅ Tipos de identificación (`/catalogues/typeIdentification`)
+- ✅ Estructuras PYMES (`/catalogues/structurePymes`)
+- ✅ Partes PYMES (`/catalogues/partPymes`)
+- ✅ Materiales PYMES (`/catalogues/materialPymes`)
+- ✅ Aceptaciones PYMES (`/catalogues/acceptancePymes`)
+- ✅ Tipos de cuenta (`/catalogues/accountTypeCategories`)
+- ✅ Periodicidades de pago (`/catalogues/paymentPeriodicity`)
+- ✅ Planes por sponsor (`/planProduct/all?sponsor_id={id}`)
+- ✅ Empresas (`/companies`)
+- ✅ Zonificación por empresa (`/companies/zoning?company_id={id}`)
+
+### 3️⃣ **Caché en Redis**
+Implementado en `RedisCacheAdapter` con:
+- Serialización JSON automática
+- Tiempos de expiración configurables:
+  - **24 horas** para catálogos estáticos
+  - **1 hora** para planes (precios cambian frecuentemente)
+- Operaciones: `ObtenerAsync`, `GuardarAsync`, `ExisteAsync`, `EliminarAsync`
+
+### 4️⃣ **Caso de Uso: Precarga de Catálogos**
+`PrecargarCatalogosCasoDeUso`:
+- Autentica en Affinity
+- Consume todos los catálogos en paralelo
+- Almacena en Redis con claves estructuradas (`affinity:catalogos:{nombre}`)
+- Retorna resumen de éxito/errores
+
+### 5️⃣ **Endpoints REST**
+
+| Endpoint | Método | Descripción |
+|----------|--------|-------------|
+| `/api/catalogos/v1/precargar` | POST | **Precarga todos los catálogos** |
+| `/api/catalogos/v1/provincias` | GET | Obtener provincias desde caché |
+| `/api/catalogos/v1/ciudades/{provinciaId}` | GET | Obtener ciudades por provincia |
+| `/api/catalogos/v1/generos` | GET | Obtener géneros |
+| `/api/catalogos/v1/tipos-identificacion` | GET | Obtener tipos de identificación |
+| `/api/catalogos/v1/planes/{sponsorId}` | GET | Obtener planes por sponsor |
+| `/api/catalogos/v1/empresas` | GET | Obtener empresas |
+| `/api/catalogos/v1/zonificacion/{empresaId}` | GET | Obtener zonificación |
+| `/api/salud/v1` | GET | Health check |
+
+### 6️⃣ **Logging y Auditoría**
+- Integrado con `SaludSa.Compartido`
+- Usa `ILoggerPort` para logs operacionales
+- Publica eventos a Azure Event Grid
+- Logs automáticos en cada operación
+
+---
+
+## 🚀 Cómo Probarlo
+
+### **Requisitos Previos**
+
+1. **.NET 10.0 SDK** instalado
+2. **Redis** corriendo (local o Docker)
+3. Acceso a la API de Affinity (ya configurada)
+
+### **Paso 1: Iniciar Redis**
+
+#### Opción A: Docker (Recomendado)
+```bash
+docker run -d --name redis-catalogos -p 6379:6379 redis:latest
+```
+
+#### Opción B: Redis local
+Si tienes Redis instalado localmente, solo asegúrate de que esté corriendo en `localhost:6379`
+
+### **Paso 2: Compilar el Proyecto**
+
+```bash
+cd src/saludsa-catalogos-api
+dotnet build SaludSa.Catalogos.Api.sln
+```
+
+**Resultado esperado:** "Compilación correcto"
+
+### **Paso 3: Ejecutar la API**
+
+```bash
+cd SaludSa.Catalogos.Api
+dotnet run
+```
+
+**Resultado esperado:**
+```
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5013
+info: Microsoft.Hosting.Lifetime[0]
+      Application started.
+```
+
+### **Paso 4: Verificar Health Check**
+
+```bash
+curl http://localhost:5013/api/salud/v1
+```
+
+**Respuesta esperada:**
+```json
+{
+  "servicio": "SaludSa.Catalogos.Api",
+  "estado": "saludable",
+  "fecha": "2025-12-12T...",
+  "version": "1.0.0"
+}
+```
+
+### **Paso 5: Precargar Catálogos** ⭐ **Este es el endpoint principal**
+
+```bash
+curl -X POST "http://localhost:5013/api/catalogos/v1/precargar?sponsorId=9&empresaId=9"
+```
+
+**Respuesta esperada:**
+```json
+{
+  "exitoso": true,
+  "catalogosActualizados": 12,
+  "catalogosActualizadosLista": [
+    "provincias",
+    "generos",
+    "tiposIdentificacion",
+    "estructurasPyme",
+    "partesPyme",
+    "materialesPyme",
+    "aceptacionesPyme",
+    "tiposCuenta",
+    "periodicidadesPago",
+    "empresas",
+    "zonificacion:empresa:9",
+    "planes:sponsor:9"
+  ],
+  "errores": [],
+  "fechaPrecarga": "2025-12-12T..."
+}
+```
+
+**¿Qué hace este endpoint?**
+1. Autentica en Affinity con las credenciales configuradas
+2. Consume los 14 catálogos de la API externa
+3. Almacena cada uno en Redis con su tiempo de expiración
+4. Retorna un resumen de qué se cargó y si hubo errores
+
+**⏱️ Tiempo esperado:** 3-5 segundos (solo la primera vez)
+
+### **Paso 6: Leer Catálogos desde el Caché**
+
+Ahora los catálogos están en Redis y se pueden obtener en <10ms:
+
+```bash
+# Provincias
+curl http://localhost:5013/api/catalogos/v1/provincias
+
+# Géneros
+curl http://localhost:5013/api/catalogos/v1/generos
+
+# Planes del sponsor 9
+curl http://localhost:5013/api/catalogos/v1/planes/9
+```
+
+**Respuesta esperada:**
+```json
+{
+  "encontrado": true,
+  "datos": [
+    {
+      "id": 1,
+      "name": "AZUAY",
+      "code": "AZU"
+    },
+    ...
+  ],
+  "fechaCache": "2025-12-12T..."
+}
+```
+
+---
+
+## 🧪 Testing con archivo .http
+
+El proyecto incluye `Catalogos.Api.http` con todos los endpoints:
+
+1. Abre el archivo en Visual Studio / Rider / VS Code (con extensión REST Client)
+2. Click en "Send Request" junto a cada endpoint
+3. Verifica las respuestas
+
+---
+
+## ⚙️ Configuración
+
+### **appsettings.json**
+
+```json
+{
+  "ConnectionStrings": {
+    "Redis": "localhost:6379"
+  },
+  "Affinity": {
+    "BaseUrl": "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007/api",
+    "Username": "Affinity2",
+    "Password": "ZZ&Uh+q8AK_dPU"
+  },
+  "Auditoria": {
+    "ServicioOrigen": "SaludSa.Catalogos.Api"
+  }
+}
+```
+
+**Para producción:**
+- Cambiar la conexión de Redis a un servidor remoto
+- Almacenar credenciales de Affinity en Azure Key Vault
+- Configurar Event Grid para logging/auditoría
+
+---
+
+## 🔑 Estructura de Claves en Redis
+
+| Clave | Ejemplo | Expiración |
+|-------|---------|------------|
+| `affinity:catalogos:provincias` | Lista de provincias | 24h |
+| `affinity:catalogos:generos` | Lista de géneros | 24h |
+| `affinity:catalogos:ciudades:{id}` | `affinity:catalogos:ciudades:1` | 24h |
+| `affinity:catalogos:planes:{id}` | `affinity:catalogos:planes:9` | 1h |
+| `affinity:catalogos:zonificacion:{id}` | `affinity:catalogos:zonificacion:9` | 24h |
+
+---
+
+## 🐛 Troubleshooting
+
+### ❌ Error: "Could not connect to Redis"
+**Solución:** Iniciar Redis con Docker:
+```bash
+docker run -d --name redis-catalogos -p 6379:6379 redis:latest
+```
+
+### ❌ Error al autenticar en Affinity
+**Causa posible:** Credenciales incorrectas o API de Affinity no disponible  
+**Solución:** Verificar que la URL y credenciales en `appsettings.json` sean correctas
+
+### ❌ Catálogo retorna `"encontrado": false`
+**Causa:** El caché está vacío  
+**Solución:** Ejecutar primero `POST /api/catalogos/v1/precargar`
+
+### ❌ Puerto 5013 ya en uso
+**Solución:** Cambiar el puerto en `launchSettings.json` o detener el proceso que lo está usando
+
+---
+
+## 📊 Flujo Completo
+
+```
+Usuario → Módulo de Ventas
+              │
+              ▼
+         ┌────────────────────┐
+         │ Catalogos API      │
+         │ (Este servicio)    │
+         └────────┬───────────┘
+                  │
+     ┌────────────┼────────────┐
+     ▼            ▼            ▼
+┌─────────┐  ┌─────────┐  ┌──────────┐
+│ Redis   │  │ Affinity│  │ Event    │
+│ (caché) │  │ API     │  │ Grid     │
+└─────────┘  └─────────┘  └──────────┘
+   <10ms       300-500ms     Logs
+```
+
+1. **Primera vez:** API autentica en Affinity, consume catálogos, guarda en Redis (3-5s)
+2. **Subsecuentes:** API lee de Redis directamente (<10ms)
+3. **Refresh:** Automático cada 24h (catálogos) o 1h (planes)
+4. **Manual:** Llamar `POST /precargar` cuando se necesite actualizar
+
+---
+
+## 🎯 Siguientes Pasos
+
+Para integrar con el **Módulo de Ventas**:
+
+1. **Desde tu frontend/backend de ventas:**
+   ```javascript
+   // Obtener provincias
+   const response = await fetch('http://localhost:5013/api/catalogos/v1/provincias');
+   const { datos } = await response.json();
+   ```
+
+2. **Configurar job de precarga automática:**
+   - Usar un **Hosted Service** en .NET para precargar al iniciar la app
+   - Configurar un job de Azure Functions para refrescar cada 24h
+
+3. **Agregar endpoints para catálogos faltantes** (si es necesario):
+   - Giros de negocio por código de industria
+   - Direcciones de bienes asegurados
+
+---
+
+## 📝 Documentación Técnica
+
+### **Patrones Implementados**
+- ✅ Clean Architecture (Hexagonal)
+- ✅ Ports & Adapters
+- ✅ Repository Pattern (para caché)
+- ✅ Dependency Injection
+- ✅ DTO Pattern
+- ✅ Use Case Pattern
+
+### **Principios SOLID**
+- ✅ Single Responsibility
+- ✅ Open/Closed
+- ✅ Liskov Substitution
+- ✅ Interface Segregation
+- ✅ Dependency Inversion
+
+---
+
+## 📞 Contacto
+
+- **Puerto:** 5013 (HTTP) / 7013 (HTTPS)
+- **Swagger:** `http://localhost:5013/swagger`
+- **Health:** `http://localhost:5013/api/salud/v1`
+
+---
+
+**Creado:** 12 de Diciembre de 2025  
+**Versión:** 1.0.0
+
+
