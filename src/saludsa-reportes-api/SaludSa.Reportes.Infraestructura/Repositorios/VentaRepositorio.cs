@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
@@ -16,13 +17,16 @@ public class VentaRepositorio : IVentaRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILogger<VentaRepositorio> _logger;
+    private readonly IMapper _mapper;
 
     public VentaRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<VentaRepositorio> logger)
+        ILogger<VentaRepositorio> logger,
+        IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     public async Task<ReporteVentasFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default)
@@ -133,23 +137,8 @@ public class VentaRepositorio : IVentaRepositorio
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO (solo los campos necesarios en el orden especificado)
-            var datos = resultados.Select(r => new ReporteVentasItemDto(
-                Sucursal: r.Sucursal,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                Vendedor: r.Vendedor,
-                IdentificacionCliente: r.IdentificacionCliente,
-                Cliente: r.Cliente,
-                Certificado: r.Certificado,
-                PrimerPago: r.PrimerPago, // Ya es string en la BD
-                FormaPago: r.FormaPago,
-                Cuenta: r.Cuenta,
-                CmpFechaVenta: Formato.DateTimeToString(r.CmpFechaVenta),
-                TipoVenta: r.TipoVenta,
-                Estado: r.Estado,
-                MontoPago: r.MontoPago,
-                Producto: r.Producto
-            )).ToList();
+            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
+            var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
 
             _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
 
@@ -228,23 +217,8 @@ public class VentaRepositorio : IVentaRepositorio
                 .OrderByDescending(dv => dv.CmpFechaVenta)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO (solo los campos necesarios en el orden especificado)
-            var datos = resultados.Select(r => new ReporteVentasItemDto(
-                Sucursal: r.Sucursal,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                Vendedor: r.Vendedor,
-                IdentificacionCliente: r.IdentificacionCliente,
-                Cliente: r.Cliente,
-                Certificado: r.Certificado,
-                PrimerPago: r.PrimerPago, // Ya es string en la BD
-                FormaPago: r.FormaPago,
-                Cuenta: r.Cuenta,
-                CmpFechaVenta: Formato.DateTimeToString(r.CmpFechaVenta),
-                TipoVenta: r.TipoVenta,
-                Estado: r.Estado,
-                MontoPago: r.MontoPago,
-                Producto: r.Producto
-            )).ToList();
+            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
+            var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
 
             _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
 
