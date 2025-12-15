@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 
@@ -12,21 +14,27 @@ public class PrecargarCatalogosCasoDeUso
     private readonly IAffinityClientePort _affinityCliente;
     private readonly ICachePort _cache;
     private readonly ILogger<PrecargarCatalogosCasoDeUso> _logger;
+    private readonly CacheOptions _cacheOptions;
 
     public PrecargarCatalogosCasoDeUso(
         IAffinityClientePort affinityCliente,
         ICachePort cache,
-        ILogger<PrecargarCatalogosCasoDeUso> logger)
+        ILogger<PrecargarCatalogosCasoDeUso> logger,
+        IOptions<CacheOptions> cacheOptions)
     {
         _affinityCliente = affinityCliente;
         _cache = cache;
         _logger = logger;
+        _cacheOptions = cacheOptions.Value;
     }
 
     public async Task<PrecargarCatalogosDto> EjecutarAsync(
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Iniciando precarga COMPLETA de catálogos de Affinity");
+        _logger.LogInformation("Configuración de caché - Catálogos: {CatalogosHoras}h, Planes: {PlanesHoras}h", 
+            _cacheOptions.ExpiracionCatalogosHoras, 
+            _cacheOptions.ExpiracionPlanesHoras);
 
         var catalogosActualizados = new List<string>();
 
@@ -35,67 +43,67 @@ public class PrecargarCatalogosCasoDeUso
         await _affinityCliente.AutenticarAsync(cancellationToken);
         _logger.LogInformation("Autenticación exitosa");
 
-        // 2. Precargar catálogos básicos (24 horas de expiración)
-        var expiracion24h = TimeSpan.FromHours(24);
+        // 2. Precargar catálogos básicos (configurado desde appsettings)
+        var expiracionCatalogos = _cacheOptions.ExpiracionCatalogos;
 
         await PrecargarCatalogoAsync("provincias", async () =>
         {
             var datos = await _affinityCliente.ObtenerProvinciasAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:provincias", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:provincias", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("generos", async () =>
         {
             var datos = await _affinityCliente.ObtenerGenerosAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:generos", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:generos", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("tiposIdentificacion", async () =>
         {
             var datos = await _affinityCliente.ObtenerTiposIdentificacionAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:tiposIdentificacion", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:tiposIdentificacion", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("estructurasPyme", async () =>
         {
             var datos = await _affinityCliente.ObtenerEstructurasPymeAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:estructurasPyme", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:estructurasPyme", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("partesPyme", async () =>
         {
             var datos = await _affinityCliente.ObtenerPartesPymeAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:partesPyme", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:partesPyme", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("materialesPyme", async () =>
         {
             var datos = await _affinityCliente.ObtenerMaterialesPymeAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:materialesPyme", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:materialesPyme", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("aceptacionesPyme", async () =>
         {
             var datos = await _affinityCliente.ObtenerAceptacionesPymeAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:aceptacionesPyme", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:aceptacionesPyme", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("tiposCuenta", async () =>
         {
             var datos = await _affinityCliente.ObtenerTiposCuentaAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:tiposCuenta", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:tiposCuenta", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("periodicidadesPago", async () =>
         {
             var datos = await _affinityCliente.ObtenerPeriodicidadesPagoAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:periodicidadesPago", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:periodicidadesPago", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         await PrecargarCatalogoAsync("empresas", async () =>
         {
             var datos = await _affinityCliente.ObtenerEmpresasAsync(cancellationToken);
-            await _cache.GuardarAsync("affinity:catalogos:empresas", datos, expiracion24h, cancellationToken);
+            await _cache.GuardarAsync("affinity:catalogos:empresas", datos, expiracionCatalogos, cancellationToken);
         }, catalogosActualizados);
 
         // 3. Precargar ciudades para TODAS las provincias
@@ -112,7 +120,7 @@ public class PrecargarCatalogosCasoDeUso
                     await PrecargarCatalogoAsync($"ciudades:provincia:{provincia.Id}", async () =>
                     {
                         var ciudades = await _affinityCliente.ObtenerCiudadesAsync(provincia.Id, cancellationToken);
-                        await _cache.GuardarAsync($"affinity:catalogos:ciudades:{provincia.Id}", ciudades, expiracion24h, cancellationToken);
+                        await _cache.GuardarAsync($"affinity:catalogos:ciudades:{provincia.Id}", ciudades, expiracionCatalogos, cancellationToken);
                     }, catalogosActualizados);
                 }
             }
@@ -136,13 +144,13 @@ public class PrecargarCatalogosCasoDeUso
 
                 _logger.LogInformation("Precargando planes para {Cantidad} sponsors activos", sponsors.Count);
 
-                var expiracion1h = TimeSpan.FromHours(1);
+                var expiracionPlanes = _cacheOptions.ExpiracionPlanes;
                 foreach (var sponsor in sponsors)
                 {
                     await PrecargarCatalogoAsync($"planes:sponsor:{sponsor.CompanyId}", async () =>
                     {
                         var planes = await _affinityCliente.ObtenerPlanesProductoAsync(sponsor.CompanyId, cancellationToken);
-                        await _cache.GuardarAsync($"affinity:catalogos:planes:{sponsor.CompanyId}", planes, expiracion1h, cancellationToken);
+                        await _cache.GuardarAsync($"affinity:catalogos:planes:{sponsor.CompanyId}", planes, expiracionPlanes, cancellationToken);
                     }, catalogosActualizados);
                 }
             }
@@ -171,7 +179,7 @@ public class PrecargarCatalogosCasoDeUso
                     await PrecargarCatalogoAsync($"zonificacion:empresa:{empresa.CompanyId}", async () =>
                     {
                         var zonas = await _affinityCliente.ObtenerZonificacionAsync(empresa.CompanyId, cancellationToken);
-                        await _cache.GuardarAsync($"affinity:catalogos:zonificacion:{empresa.CompanyId}", zonas, expiracion24h, cancellationToken);
+                        await _cache.GuardarAsync($"affinity:catalogos:zonificacion:{empresa.CompanyId}", zonas, expiracionCatalogos, cancellationToken);
                     }, catalogosActualizados);
                 }
             }
