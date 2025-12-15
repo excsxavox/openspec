@@ -1,0 +1,55 @@
+### 1. Health Check
+GET http://localhost:5013/api/salud/v1
+
+###
+
+### 2. Precargar TODOS los Catálogos (OBLIGATORIO PRIMERO)
+# ⏱️ Duración: 2-3 minutos (precarga TODOS los sponsors y empresas)
+# Precarga automáticamente:
+# - Todos los catálogos básicos (provincias, géneros, etc.)
+# - Planes para TODOS los sponsors activos (~20-25)
+# - Zonificación para TODAS las empresas activas (~40-50)
+# - Ciudades para TODAS las provincias (~24)
+POST http://localhost:5013/api/catalogos/v1/precargar
+
+###
+
+### 3. Obtener Provincias
+GET http://localhost:5013/api/catalogos/v1/provincias
+
+###
+
+### 4. Obtener Géneros
+GET http://localhost:5013/api/catalogos/v1/generos
+
+###
+
+### 5. Obtener Tipos de Identificación
+GET http://localhost:5013/api/catalogos/v1/tipos-identificacion
+
+###
+
+### 6. Obtener Empresas
+GET http://localhost:5013/api/catalogos/v1/empresas
+
+###
+
+### 7. Obtener Ciudades por Provincia
+# Ejemplos: provinciaId=1 (Azuay), 7 (Guayas), 11 (Pichincha)
+GET http://localhost:5013/api/catalogos/v1/ciudades/11
+
+###
+
+### 8. Obtener Planes por Sponsor
+# Valor: sponsorId=9
+GET http://localhost:5013/api/catalogos/v1/planes/9
+
+###
+
+### 9. Obtener Zonificación por Empresa
+# Valor: empresaId=9
+GET http://localhost:5013/api/catalogos/v1/zonificacion/9
+
+###
+
+
