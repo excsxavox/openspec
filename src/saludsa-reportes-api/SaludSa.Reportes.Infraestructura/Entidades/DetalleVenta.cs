@@ -9,7 +9,7 @@ namespace Reportes.Infraestructura.Entidades;
 public class DetalleVenta
 {
     [Column("ID_CLIENTE_PLAN_PRODUCTO")]
-    public string? IdClientePlanProducto { get; set; }
+    public int? IdClientePlanProducto { get; set; }
 
     [Column("SUCURSAL")]
     public string? Sucursal { get; set; }
@@ -69,7 +69,7 @@ public class DetalleVenta
     public string? Impreso { get; set; }
 
     [Column("PRIMER_PAGO")]
-    public DateTime? PrimerPago { get; set; }
+    public string? PrimerPago { get; set; }
 
     [Column("FORMA_PAGO")]
     public string? FormaPago { get; set; }

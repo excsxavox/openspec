@@ -1,3 +1,4 @@
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
@@ -16,13 +17,16 @@ public class VentaRepositorio : IVentaRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILogger<VentaRepositorio> _logger;
+    private readonly IMapper _mapper;
 
     public VentaRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<VentaRepositorio> logger)
+        ILogger<VentaRepositorio> logger,
+        IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     public async Task<ReporteVentasFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default)
@@ -71,7 +75,7 @@ public class VentaRepositorio : IVentaRepositorio
                 "Consultando ventas - Página: {Pagina}, Tamaño: {TamanoPagina}, FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
                 pagina, tamanoPagina, request.FechaDesde, request.FechaHasta);
 
-            // Convertir fechas string a DateTime para la consulta SQL
+            // Convertir fechas string a DateTime
             var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
             var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
@@ -79,77 +83,62 @@ public class VentaRepositorio : IVentaRepositorio
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var offset = (pagina - 1) * tamanoPagina;
+            // Construir consulta base con Entity Framework LINQ
+            var query = context.DetalleVentas.AsQueryable();
 
-            // Construir condiciones WHERE dinámicamente para filtros opcionales
-            var condicionesWhere = ConstruirCondicionesWhere(
-                request.Productos,
-                request.Planes,
-                request.Sponsors,
-                request.Vendedores);
-
-            // Construir SQL con filtros opcionales
-            var sqlCount = $@"
-                SELECT COUNT(*)
-                FROM sl_rp_detalle_ventas DV
-                WHERE TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) >= {{0}} 
-                  AND TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) < {{1}}
-                  {condicionesWhere}";
-
-            var sqlData = $@"
-                SELECT 
-                    CAST(DV.SUCURSAL AS VARCHAR(50)) AS SUCURSAL,
-                    CAST(DV.IDENTIFICACION_VENDEDOR AS VARCHAR(50)) AS IDENTIFICACION_VENDEDOR,
-                    DV.VENDEDOR,
-                    CAST(DV.IDENTIFICACION_CLIENTE AS VARCHAR(50)) AS IDENTIFICACION_CLIENTE,
-                    DV.CLIENTE,
-                    DV.CERTIFICADO,
-                    TRY_CAST(DV.PRIMER_PAGO AS DATETIME) AS PRIMER_PAGO,
-                    DV.FORMA_PAGO,
-                    CAST(DV.CUENTA AS VARCHAR(50)) AS CUENTA,
-                    TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) AS CMP_FECHA_VENTA,
-                    DV.TIPO_VENTA,
-                    DV.ESTADO,
-                    DV.MONTO_PAGO,
-                    DV.PRODUCTO
-                FROM sl_rp_detalle_ventas DV
-                WHERE TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) >= {{0}} 
-                  AND TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) < {{1}}
-                  {condicionesWhere}
-                ORDER BY TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) DESC
-                OFFSET {{2}} ROWS
-                FETCH NEXT {{3}} ROWS ONLY";
-
-            // Obtener parámetros para las fechas (FechaHasta es exclusiva, se suma 1 día)
+            // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día)
             var fechaHastaExclusiva = fechaHasta.AddDays(1);
+            query = query.Where(dv => dv.CmpFechaVenta >= fechaDesde && dv.CmpFechaVenta < fechaHastaExclusiva);
 
-            // Contar total
-            var totalRegistros = await context.Database
-                .SqlQueryRaw<int>(sqlCount, fechaDesde, fechaHastaExclusiva)
-                .FirstOrDefaultAsync(cancellationToken);
+            // Filtros opcionales
+            if (request.Productos != null && request.Productos.Count > 0)
+            {
+                var productosValidos = request.Productos.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+                if (productosValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.Producto != null && productosValidos.Contains(dv.Producto));
+                }
+            }
 
-            // Obtener datos
-            var resultados = await context.DetalleVentasConsulta
-                .FromSqlRaw(sqlData, fechaDesde, fechaHastaExclusiva, offset, tamanoPagina)
+            if (request.Planes != null && request.Planes.Count > 0)
+            {
+                var planesValidos = request.Planes.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+                if (planesValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.PlanProducto != null && planesValidos.Contains(dv.PlanProducto));
+                }
+            }
+
+            if (request.Sponsors != null && request.Sponsors.Count > 0)
+            {
+                var sponsorsValidos = request.Sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                if (sponsorsValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.Sponsor != null && sponsorsValidos.Contains(dv.Sponsor));
+                }
+            }
+
+            if (request.Vendedores != null && request.Vendedores.Count > 0)
+            {
+                var vendedoresValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+                if (vendedoresValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.IdentificacionVendedor != null && vendedoresValidos.Contains(dv.IdentificacionVendedor));
+                }
+            }
+
+            // Contar total antes de paginación
+            var totalRegistros = await query.CountAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación
+            var resultados = await query
+                .OrderByDescending(dv => dv.CmpFechaVenta)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO (solo los campos necesarios en el orden especificado)
-            var datos = resultados.Select(r => new ReporteVentasItemDto(
-                Sucursal: r.Sucursal,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                Vendedor: r.Vendedor,
-                IdentificacionCliente: r.IdentificacionCliente,
-                Cliente: r.Cliente,
-                Certificado: r.Certificado,
-                PrimerPago: Formato.DateTimeToString(r.PrimerPago),
-                FormaPago: r.FormaPago,
-                Cuenta: r.Cuenta,
-                CmpFechaVenta: Formato.DateTimeToString(r.CmpFechaVenta),
-                TipoVenta: r.TipoVenta,
-                Estado: r.Estado,
-                MontoPago: r.MontoPago,
-                Producto: r.Producto
-            )).ToList();
+            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
+            var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
 
             _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
 
@@ -171,7 +160,7 @@ public class VentaRepositorio : IVentaRepositorio
             _logger.LogInformation("Consultando ventas para exportar - FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
                 request.FechaDesde, request.FechaHasta);
 
-            // Convertir fechas string a DateTime para la consulta SQL
+            // Convertir fechas string a DateTime
             var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
             var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
@@ -179,58 +168,57 @@ public class VentaRepositorio : IVentaRepositorio
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Construir condiciones WHERE dinámicamente para filtros opcionales
-            var condicionesWhere = ConstruirCondicionesWhere(
-                request.Productos,
-                request.Planes,
-                request.Sponsors,
-                request.Vendedores);
+            // Construir consulta base con Entity Framework LINQ
+            var query = context.DetalleVentas.AsQueryable();
 
-            var sql = $@"
-                SELECT 
-                    CAST(DV.SUCURSAL AS VARCHAR(50)) AS SUCURSAL,
-                    CAST(DV.IDENTIFICACION_VENDEDOR AS VARCHAR(50)) AS IDENTIFICACION_VENDEDOR,
-                    DV.VENDEDOR,
-                    CAST(DV.IDENTIFICACION_CLIENTE AS VARCHAR(50)) AS IDENTIFICACION_CLIENTE,
-                    DV.CLIENTE,
-                    DV.CERTIFICADO,
-                    TRY_CAST(DV.PRIMER_PAGO AS DATETIME) AS PRIMER_PAGO,
-                    DV.FORMA_PAGO,
-                    CAST(DV.CUENTA AS VARCHAR(50)) AS CUENTA,
-                    TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) AS CMP_FECHA_VENTA,
-                    DV.TIPO_VENTA,
-                    DV.ESTADO,
-                    DV.MONTO_PAGO,
-                    DV.PRODUCTO
-                FROM sl_rp_detalle_ventas DV
-                WHERE TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) >= {{0}} 
-                  AND TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) < {{1}}
-                  {condicionesWhere}
-                ORDER BY TRY_CAST(DV.CMP_FECHA_VENTA AS DATETIME) DESC";
-
+            // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día)
             var fechaHastaExclusiva = fechaHasta.AddDays(1);
+            query = query.Where(dv => dv.CmpFechaVenta >= fechaDesde && dv.CmpFechaVenta < fechaHastaExclusiva);
 
-            var resultados = await context.DetalleVentasConsulta
-                .FromSqlRaw(sql, fechaDesde, fechaHastaExclusiva)
+            // Filtros opcionales
+            if (request.Productos != null && request.Productos.Count > 0)
+            {
+                var productosValidos = request.Productos.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+                if (productosValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.Producto != null && productosValidos.Contains(dv.Producto));
+                }
+            }
+
+            if (request.Planes != null && request.Planes.Count > 0)
+            {
+                var planesValidos = request.Planes.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+                if (planesValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.PlanProducto != null && planesValidos.Contains(dv.PlanProducto));
+                }
+            }
+
+            if (request.Sponsors != null && request.Sponsors.Count > 0)
+            {
+                var sponsorsValidos = request.Sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                if (sponsorsValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.Sponsor != null && sponsorsValidos.Contains(dv.Sponsor));
+                }
+            }
+
+            if (request.Vendedores != null && request.Vendedores.Count > 0)
+            {
+                var vendedoresValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+                if (vendedoresValidos.Count > 0)
+                {
+                    query = query.Where(dv => dv.IdentificacionVendedor != null && vendedoresValidos.Contains(dv.IdentificacionVendedor));
+                }
+            }
+
+            // Obtener todos los datos (sin paginación para exportación)
+            var resultados = await query
+                .OrderByDescending(dv => dv.CmpFechaVenta)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO (solo los campos necesarios en el orden especificado)
-            var datos = resultados.Select(r => new ReporteVentasItemDto(
-                Sucursal: r.Sucursal,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                Vendedor: r.Vendedor,
-                IdentificacionCliente: r.IdentificacionCliente,
-                Cliente: r.Cliente,
-                Certificado: r.Certificado,
-                PrimerPago: Formato.DateTimeToString(r.PrimerPago),
-                FormaPago: r.FormaPago,
-                Cuenta: r.Cuenta,
-                CmpFechaVenta: Formato.DateTimeToString(r.CmpFechaVenta),
-                TipoVenta: r.TipoVenta,
-                Estado: r.Estado,
-                MontoPago: r.MontoPago,
-                Producto: r.Producto
-            )).ToList();
+            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
+            var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
 
             _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
 
@@ -243,75 +231,4 @@ public class VentaRepositorio : IVentaRepositorio
         }
     }
 
-    /// <summary>
-    /// Construye las condiciones WHERE para filtros opcionales de listas.
-    /// Si la lista es null o vacía, no se aplica el filtro.
-    /// Si tiene valores, se construye una condición IN con los valores escapados.
-    /// </summary>
-    private static string ConstruirCondicionesWhere(
-        List<string>? productos,
-        List<string>? planes,
-        List<string>? sponsors,
-        List<string>? vendedores)
-    {
-        var condiciones = new List<string>();
-
-        // Filtro de productos
-        if (productos != null && productos.Count > 0)
-        {
-            var valoresValidos = productos
-                .Where(v => !string.IsNullOrWhiteSpace(v))
-                .Select(v => $"'{v.Replace("'", "''")}'")
-                .ToList();
-
-            if (valoresValidos.Count > 0)
-            {
-                condiciones.Add($"AND DV.PRODUCTO IN ({string.Join(",", valoresValidos)})");
-            }
-        }
-
-        // Filtro de planes
-        if (planes != null && planes.Count > 0)
-        {
-            var valoresValidos = planes
-                .Where(v => !string.IsNullOrWhiteSpace(v))
-                .Select(v => $"'{v.Replace("'", "''")}'")
-                .ToList();
-
-            if (valoresValidos.Count > 0)
-            {
-                condiciones.Add($"AND DV.PLAN_PRODUCTO IN ({string.Join(",", valoresValidos)})");
-            }
-        }
-
-        // Filtro de sponsors
-        if (sponsors != null && sponsors.Count > 0)
-        {
-            var valoresValidos = sponsors
-                .Where(v => !string.IsNullOrWhiteSpace(v))
-                .Select(v => $"'{v.Replace("'", "''")}'")
-                .ToList();
-
-            if (valoresValidos.Count > 0)
-            {
-                condiciones.Add($"AND DV.SPONSOR IN ({string.Join(",", valoresValidos)})");
-            }
-        }
-
-        // Filtro de vendedores
-        if (vendedores != null && vendedores.Count > 0)
-        {
-            var valoresValidos = vendedores
-                .Where(v => !string.IsNullOrWhiteSpace(v))
-                .Select(v => $"'{v.Replace("'", "''")}'")
-                .ToList();
-
-            if (valoresValidos.Count > 0)
-            {
-                condiciones.Add($"AND DV.IDENTIFICACION_VENDEDOR IN ({string.Join(",", valoresValidos)})");
-            }
-        }
-
-        return string.Join(" ", condiciones);
-    }
 }

@@ -10,7 +10,6 @@ namespace Reportes.Infraestructura.Data;
 public class ReportesDbContext : DbContext
 {
     public DbSet<DetalleVenta> DetalleVentas { get; set; }
-    public DbSet<DetalleVentaConsulta> DetalleVentasConsulta { get; set; }
 
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
@@ -21,15 +20,8 @@ public class ReportesDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Configurar la entidad DetalleVenta (completa, para referencia)
+        // Configurar la entidad DetalleVenta
         modelBuilder.Entity<DetalleVenta>(entity =>
-        {
-            entity.ToTable("sl_rp_detalle_ventas");
-            entity.HasNoKey(); // La tabla no tiene clave primaria definida
-        });
-
-        // Configurar la entidad DetalleVentaConsulta (solo campos necesarios)
-        modelBuilder.Entity<DetalleVentaConsulta>(entity =>
         {
             entity.ToTable("sl_rp_detalle_ventas");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
