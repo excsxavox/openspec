@@ -633,7 +633,7 @@
 					"response": []
 				},
 				{
-					"name": "Contar Registros",
+					"name": "Consultar Totales - Con Paginación (Primera Página)",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -650,7 +650,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"tipoFecha\": \"venta\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -658,7 +658,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/total/contar",
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -666,16 +666,70 @@
 								"api",
 								"reportes",
 								"v1",
-								"total",
-								"contar"
+								"totales",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
 							]
 						},
-						"description": "Cuenta los registros del Reporte Total según los filtros especificados.\n\nEl tipoFecha puede ser \"venta\" o \"cobro\""
+						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) se implementarán en el futuro."
 					},
 					"response": []
 				},
 				{
-					"name": "Exportar Reporte Total",
+					"name": "Consultar Totales - Sin Paginación (Todos los Datos)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte Total - Básico",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -692,7 +746,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"tipoFecha\": \"venta\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -700,7 +754,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/total/exportar",
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/exportar",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -708,16 +762,58 @@
 								"api",
 								"reportes",
 								"v1",
-								"total",
+								"totales",
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados"
+						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Por ahora solo se implementa el filtro de fechas. Los filtros adicionales se implementarán en el futuro.\n\nEl archivo se descarga automáticamente con el nombre especificado.\n\n**Campos del Reporte Total:**\n- Datos Identificación: TipoIdentificacion, Identificacion, NombresApellidos, NumeroCertificado, Nacionalidad\n- Datos Comerciales: Agencia, CedulaEjecutivo, EjecutivoSponsor, CargoEjecutivo\n- Métricas Financieras: CuotasCobradas, CuotasDevueltas, FechaCoberturaDesde, FechaRealPrimerPago, FechaRealUltimoPago\n- Estados y Fechas: Estado, Citas, Quejas, FechaCoberturaHasta, FechaCancelacion, MotivoCancelacion\n- Información Adicional: TipoVenta, CedulaTitularPagador, TitularPagador, Producto, PlanProducto, FechaActivacionPlan\n- Otros: FechaDigitalizacion, ValoresDevueltos, UltimaFechaDevolucion"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte Total - Con Logo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\"\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte Total con logo del Sponsor.\n\n**Características:**\n- Logo del Sponsor (si existe en la ruta configurada: C:\\Logos\\{SponsorId}.png)\n- Nombre de archivo personalizado\n\n**Nota:** Si el logo no existe, el reporte se generará sin logo pero se registrará una alerta en los logs."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte Total"
+			"description": "Endpoints relacionados con el Reporte Total.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas usando CMP_FECHA_VENTA. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) y el TipoFecha (\"venta\" vs \"cobro\") se implementarán en el futuro."
 		}
 	],
 	"event": [
