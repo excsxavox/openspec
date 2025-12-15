@@ -38,11 +38,11 @@ public class ExportService
             Converters = { new JsonStringEnumConverter() }
         };
 
-        // Registrar tipos de providers (preparado para futuros reportes)
+        // Registrar tipos de providers
         _providerTypes = new Dictionary<TipoReporte, Type>
         {
-            { TipoReporte.Ventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>) }
-            // Futuro: { TipoReporte.Totales, typeof(IReporteDataProvider<ReporteTotalExportarRequest, ReporteTotalItemDto>) }
+            { TipoReporte.Ventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>) },
+            { TipoReporte.Totales, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>) }
         };
     }
 
@@ -202,6 +202,12 @@ public class ExportService
                 logo,
                 fechaDesde,
                 fechaHasta),
+            TipoReporte.Totales => new ReporteTotal(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteTotalItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
             _ => throw new NotSupportedException($"No se puede crear reporte para el tipo '{tipoReporte}'")
         };
     }
@@ -213,6 +219,14 @@ public class ExportService
         if (propiedad != null)
         {
             var valor = propiedad.GetValue(filtros);
+            
+            // Si es string, convertir a DateTime usando Formato.StringToDateTime
+            if (valor is string fechaStr)
+            {
+                return SaludSa.Compartido.Utilities.Fecha.Formato.StringToDateTime(fechaStr);
+            }
+            
+            // Si es DateTime?, retornarlo directamente
             return valor as DateTime?;
         }
         return null;
@@ -225,6 +239,14 @@ public class ExportService
         if (propiedad != null)
         {
             var valor = propiedad.GetValue(filtros);
+            
+            // Si es string, convertir a DateTime usando Formato.StringToDateTime
+            if (valor is string fechaStr)
+            {
+                return SaludSa.Compartido.Utilities.Fecha.Formato.StringToDateTime(fechaStr);
+            }
+            
+            // Si es DateTime?, retornarlo directamente
             return valor as DateTime?;
         }
         return null;

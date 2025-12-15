@@ -21,6 +21,7 @@ public static class InyeccionDependencias
         
         // Registrar repositorios
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+        services.AddScoped<ITotalRepositorio, TotalRepositorio>();
         
         // Registrar implementaciones de exportación
         services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();
