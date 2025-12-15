@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosUso;
+using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -22,19 +24,22 @@ public class ReporteControlador : ControllerBase
     private readonly IAuditoriaPort _auditoria;
     private readonly ObtenerFiltrosVentasCasoDeUso _obtenerFiltrosCasoDeUso;
     private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
+    private readonly ExportService _exportService;
 
     public ReporteControlador(
         ILogger<ReporteControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         ObtenerFiltrosVentasCasoDeUso obtenerFiltrosCasoDeUso,
-        ConsultarVentasCasoDeUso consultarVentasCasoDeUso)
+        ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
+        ExportService exportService)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
         _obtenerFiltrosCasoDeUso = obtenerFiltrosCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCasoDeUso));
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
+        _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
     }
 
     #region Endpoints - Reporte de Ventas
@@ -119,22 +124,81 @@ public class ReporteControlador : ControllerBase
     /// </summary>
     [HttpPost("ventas/exportar")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaErrorDto), StatusCodes.Status400BadRequest)]
-    public IActionResult ExportarReporteVentas([FromBody] ReporteVentasExportarRequest request)
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteVentas(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Exportando Reporte de Ventas");
-
-        _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
+        try
         {
-            { "Reporte", "Ventas" },
-            { "Accion", "Exportar" },
-            { "Formato", "Excel" }
-        });
+            _logger.LogInformation("Exportando Reporte de Ventas");
 
-        var archivoBytes = System.Text.Encoding.UTF8.GetBytes("Datos dummy del reporte de ventas");
-        var nombreArchivo = $"ReporteVentas_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
+            _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
+            {
+                { "Reporte", "Ventas" },
+                { "Accion", "Exportar" },
+                { "Formato", request.TipoExportacion.ToString() },
+                { "NombreArchivo", request.NombreArchivo }
+            });
 
-        return File(archivoBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
+            // Validar que el tipo de exportación sea Excel (por ahora)
+            if (request.TipoExportacion != ExportType.Excel)
+            {
+                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                {
+                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                });
+                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+            }
+
+            // Validar nombre de archivo
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+            {
+                return this.BadRequest("El nombre del archivo es requerido");
+            }
+
+            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            {
+                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+            }
+
+            // El TipoReporte es implícito por el endpoint (ventas/exportar = Ventas)
+            var tipoReporte = TipoReporte.Ventas;
+
+            // Exportar
+            var archivoBytes = await _exportService.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
+                tipoReporte,
+                request,
+                cancellationToken);
+
+            _loggerEventGrid.Info("Exportación de reporte de ventas completada", new Dictionary<string, string>
+            {
+                { "Reporte", "Ventas" },
+                { "NombreArchivo", request.NombreArchivo },
+                { "TamañoBytes", archivoBytes.Length.ToString() }
+            });
+
+            return File(
+                archivoBytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                request.NombreArchivo);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            {
+                { "Error", ex.Message }
+            });
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de validación", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al exportar reporte de ventas", ex);
+            _logger.LogError(ex, "Error al exportar reporte de ventas: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Ventas");
+        }
     }
 
     #endregion

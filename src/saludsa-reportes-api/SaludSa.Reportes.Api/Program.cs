@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
 using Reportes.Aplicacion;
 using Reportes.Infraestructura;
@@ -15,7 +17,14 @@ builder.Configuration.AddJsonFile(
 builder.Configuration.AddKeyVaultIfConfigured();
 
 // Agregar servicios al contenedor
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Configurar serialización de enums como strings
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        // Permitir nombres de propiedades en camelCase
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    });
 
 // Configurar conexión a Microsoft Fabric
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
