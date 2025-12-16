@@ -16,7 +16,9 @@ POST http://localhost:5013/api/catalogos/v1/precargar
 
 #######################################
 # ENDPOINT GENÉRICO DINÁMICO
-# Ruta: /api/catalogos/v1/catalogo/{tipoCatalogo}/{id?}
+# Ruta: GET /api/catalogos/v1/catalogo/{tipoCatalogo}?id={opcional}
+# - tipoCatalogo: nombre del catálogo (requerido)
+# - id: query param opcional (requerido para ciudades, planes, zonificacion)
 #######################################
 
 ### 3. Obtener Provincias
@@ -69,21 +71,21 @@ GET http://localhost:5013/api/catalogos/v1/catalogo/periodicidadesPago
 
 ###
 
-### 13. Obtener Ciudades por Provincia (requiere ID)
-# Ejemplos: provinciaId=1 (Azuay), 7 (Guayas), 11 (Pichincha)
-GET http://localhost:5013/api/catalogos/v1/catalogo/ciudades/11
+### 13. Obtener Ciudades por Provincia (requiere ID como query param)
+# Ejemplos: id=1 (Azuay), id=7 (Guayas), id=11 (Pichincha)
+GET http://localhost:5013/api/catalogos/v1/catalogo/ciudades?id=11
 
 ###
 
-### 14. Obtener Planes por Sponsor (requiere ID)
-# Valor: sponsorId=9
-GET http://localhost:5013/api/catalogos/v1/catalogo/planes/9
+### 14. Obtener Planes por Sponsor (requiere ID como query param)
+# Ejemplo: id=9
+GET http://localhost:5013/api/catalogos/v1/catalogo/planes?id=9
 
 ###
 
-### 15. Obtener Zonificación por Empresa (requiere ID)
-# Valor: empresaId=9
-GET http://localhost:5013/api/catalogos/v1/catalogo/zonificacion/9
+### 15. Obtener Zonificación por Empresa (requiere ID como query param)
+# Ejemplo: id=9
+GET http://localhost:5013/api/catalogos/v1/catalogo/zonificacion?id=9
 
 ###
 
@@ -102,5 +104,3 @@ GET http://localhost:5013/api/catalogos/v1/catalogo/ciudades
 GET http://localhost:5013/api/catalogos/v1/catalogo/catalogoInexistente
 
 ###
-
-
