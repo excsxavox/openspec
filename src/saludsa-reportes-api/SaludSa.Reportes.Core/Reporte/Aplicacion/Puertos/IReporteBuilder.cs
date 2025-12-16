@@ -1,0 +1,44 @@
+namespace Reportes.Aplicacion.Puertos;
+
+/// <summary>
+/// Builder para construir documentos de reporte (patrón Builder)
+/// Permite construir documentos de forma flexible y extensible
+/// </summary>
+public interface IReporteBuilder
+{
+    /// <summary>
+    /// Agrega el encabezado del reporte con título y rango de fechas
+    /// </summary>
+    /// <param name="titulo">Título del reporte</param>
+    /// <param name="fechaDesde">Fecha desde (opcional)</param>
+    /// <param name="fechaHasta">Fecha hasta (opcional)</param>
+    void AddHeader(string titulo, DateTime? fechaDesde = null, DateTime? fechaHasta = null);
+
+    /// <summary>
+    /// Agrega el logo del reporte
+    /// </summary>
+    /// <param name="logo">Logo en bytes (opcional)</param>
+    void AddLogo(byte[]? logo);
+
+    /// <summary>
+    /// Agrega la tabla con los datos del reporte
+    /// </summary>
+    /// <typeparam name="T">Tipo de los items de datos</typeparam>
+    /// <param name="data">Lista de datos a incluir en la tabla</param>
+    /// <param name="columnMappings">Mapeo personalizado de nombres de columnas (opcional)</param>
+    void AddTable<T>(List<T> data, Dictionary<string, string>? columnMappings = null);
+
+    /// <summary>
+    /// Agrega un mensaje cuando no hay datos
+    /// </summary>
+    /// <param name="mensaje">Mensaje a mostrar</param>
+    void AddMensajeSinDatos(string mensaje);
+
+    /// <summary>
+    /// Construye y retorna el documento final
+    /// </summary>
+    /// <returns>Documento en bytes</returns>
+    byte[] Build();
+}
+
+

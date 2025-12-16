@@ -104,38 +104,34 @@ public record ReporteVentasFiltrosDto(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteVentasConsultaRequest(
-    List<string>? SponsorIds,
-    string? TipoProductoId,
-    string? ProductoId,
-    string? PlanId,
-    string? AgenciaId,
-    string? Ciudad,
-    string? Provincia,
-    DateTime? FechaDesde,
-    DateTime? FechaHasta
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 );
 
 /// <summary>
 /// Item individual de resultado de Reporte de Ventas
-/// Según requerimientos: Sucursal/Agencia, ID Vendedor, Nombre Vendedor, ID Cliente, Nombre Cliente,
-/// Número de Certificado, Primer pago, Forma de pago, Tipo de cliente, Fecha venta, Tipo de venta,
-/// Estado, Monto de pago, Producto (Plan)
+/// Contiene solo los campos necesarios para el reporte en el orden especificado
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteVentasItemDto(
-    string SucursalAgencia,
-    string IdVendedor,
-    string NombreVendedor,
-    string IdCliente,
-    string NombreCliente,
-    string NumeroCertificado,
-    DateTime? PrimerPago,
-    string FormaPago,
-    string TipoCliente,
-    DateTime FechaVenta,
-    string TipoVenta,
-    string Estado,
-    decimal MontoPago,
-    string ProductoPlan
+    string? Sucursal,                    // 1. SUCURSAL
+    string? IdentificacionVendedor,     // 2. ID. VENDEDOR
+    string? Vendedor,                   // 3. VENDEDOR
+    string? IdentificacionCliente,      // 4. ID. CLIENTE
+    string? Cliente,                     // 5. CLIENTE
+    string? Certificado,                 // 6. CERTIFICADO
+    string? PrimerPago,                  // 7. PRIMER PAGO (Formato: dd/MM/yyyy HH:mm:ss)
+    string? FormaPago,                   // 8. FORMA PAGO
+    string? Cuenta,                      // 9. CUENTA
+    string? CmpFechaVenta,               // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    string? TipoVenta,                   // 11. TIPO VENTA
+    string? Estado,                       // 12. ESTADO
+    decimal? MontoPago,                  // 13. MONTO PAGO
+    string? Producto                     // 14. PRODUCTO
 );
 
 /// <summary>
@@ -160,15 +156,12 @@ public record ReporteVentasConsultaResponse(
 /// Request para exportar Reporte de Ventas
 /// </summary>
 public record ReporteVentasExportarRequest(
-    List<string>? SponsorIds,
-    string? TipoProductoId,
-    string? ProductoId,
-    string? PlanId,
-    string? AgenciaId,
-    string? Ciudad,
-    string? Provincia,
-    DateTime? FechaDesde,
-    DateTime? FechaHasta
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
 );
 
 #endregion
@@ -198,83 +191,76 @@ public record TipoFechaDto(
 );
 
 /// <summary>
-/// Request para contar registros de Reporte Total
+/// Request para consultar Reporte Total (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
-public record ReporteTotalContarRequest(
-    List<string>? SponsorIds,
-    string? TipoProductoId,
-    string? ProductoId,
-    string? PlanId,
-    string? AgenciaId,
-    string? Ciudad,
-    string? Provincia,
-    string TipoFecha, // "venta" o "cobro"
-    DateTime? FechaDesde,
-    DateTime? FechaHasta
-);
-
-/// <summary>
-/// Respuesta con conteo de registros
-/// </summary>
-public record ReporteTotalContarResponse(
-    int TotalRegistros,
-    string Mensaje
+public record ReporteTotalConsultaRequest(
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta   // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 );
 
 /// <summary>
 /// Request para exportar Reporte Total
 /// </summary>
 public record ReporteTotalExportarRequest(
-    List<string>? SponsorIds,
-    string? TipoProductoId,
-    string? ProductoId,
-    string? PlanId,
-    string? AgenciaId,
-    string? Ciudad,
-    string? Provincia,
-    string TipoFecha, // "venta" o "cobro"
-    DateTime? FechaDesde,
-    DateTime? FechaHasta
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta   // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 );
 
 /// <summary>
-/// Item individual de resultado de Reporte Total (27 campos)
+/// Item individual de resultado de Reporte Total
+/// Campos basados en el SQL proporcionado, respetando los nombres de la BDD
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteTotalItemDto(
-    // Información Básica del Contrato (13 campos)
-    string Sponsor,
-    string TipoProducto,
-    string Producto,
-    string Plan,
-    string Agencia,
-    string Ciudad,
-    string Provincia,
-    string Ejecutivo,
-    string Identificacion,
-    string Titular,
-    DateTime FechaVenta,
-    DateTime VigenciaDesde,
-    DateTime VigenciaHasta,
+    // Datos Identificación (5 campos)
+    string? TipoIdentificacion,        // CLI.CMP_TIPO_IDENTIFICACION
+    string? Identificacion,            // CLI.CMP_IDENTIFICACION
+    string? NombresApellidos,          // CLI.CMP_NOMBRE_COMPLETO
+    string? NumeroCertificado,         // HECHOS.CMP_N_CERTIFICADO
+    string? Nacionalidad,             // CLI.PAIS
     
-    // Información Financiera (5 campos)
-    decimal Prima,
-    string FormaPago,
-    decimal TotalPagado,
-    decimal ValoresDevueltos,
-    DateTime? FechaUltimoCobro,
+    // Datos Comerciales (3 campos)
+    string? Agencia,                   // AGE.NOMBRE_AGENCIA
+    string? CedulaEjecutivo,           // EJE.CMP_IDENTIFICACION_USUARIO
+    string? EjecutivoSponsor,          // EJE.CMP_NICK_USUARIO
+    string? CargoEjecutivo,            // EJE.CMP_PERFIL
     
-    // Información Operacional (5 campos)
-    DateTime? FechaDigitalizacion,
-    string EstadoContrato,
-    DateTime? UltimaFechaDevolucion,
-    int NumeroPagos,
-    int NumeroDevoluciones,
+    // Métricas Financieras (5 campos)
+    long? CuotasCobradas,              // PAGOS.CUOTAS_COBRADAS
+    long? CuotasDevueltas,             // PAGOS.CUOTAS_DEVUELTAS
+    string? FechaCoberturaDesde,       // HECHOS.FECHA_VIGENCIA
+    string? FechaRealPrimerPago,       // PAGOS.FECHA_PRIMER_PAGO
+    string? FechaRealUltimoPago,       // PAGOS.FECHA_ULTIMO_PAGO
     
-    // Información Adicional (4 campos)
-    string Aseguradora,
-    string Broker,
-    string TipoCliente,
-    string MetodoPagoFrecuente
+    // Estados y Fechas (6 campos)
+    string? Estado,                     // HECHOS.ESTADO_DESCRIPCION
+    long? Citas,                        // SERV.TOTAL_CITAS
+    long? Quejas,                       // SERV.TOTAL_QUEJAS
+    string? FechaCoberturaHasta,       // HECHOS.FECHA_HASTA
+    string? FechaCancelacion,          // HECHOS.CMP_FECHA_CANCELACION
+    string? MotivoCancelacion,         // HECHOS.MOTIVO_CANCELACION
+    
+    // Información Adicional (5 campos)
+    string? TipoVenta,                  // HECHOS.TIPO_VENTA
+    string? CedulaTitularPagador,       // TIT.TITULAR_IDENTIFICACION
+    string? TitularPagador,            // TIT.TITULAR_NOMBRE
+    string? Producto,                   // PRO.CMP_PRODUCTO
+    string? PlanProducto,               // PRO.CMP_PLAN_PRODUCTO
+    string? FechaActivacionPlan,        // PRO.CMP_FECHA_INICIO_VENTAS
+    
+    // Otros (3 campos)
+    string? FechaDigitalizacion,        // HECHOS.FECHA_DIGITALIZACION
+    decimal? ValoresDevueltos,         // DEV.VALORES_DEVUELTOS
+    string? UltimaFechaDevolucion      // DEV.ULTIMA_FECHA_DEVOLUCION
+);
+
+/// <summary>
+/// Respuesta paginada de Reporte Total
+/// </summary>
+public record ReporteTotalConsultaResponse(
+    List<ReporteTotalItemDto> Datos,
+    PaginacionDto Paginado
 );
 
 #endregion

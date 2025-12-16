@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Reportes.Aplicacion.CasosUso;
+using Reportes.Aplicacion.CasosDeUso;
+using Reportes.Aplicacion.CasosDeUso.Providers;
+using Reportes.Aplicacion.Puertos;
 
 namespace Reportes.Aplicacion;
 
@@ -10,6 +13,15 @@ public static class InyeccionDependencias
         // Registrar casos de uso
         services.AddScoped<ObtenerFiltrosVentasCasoDeUso>();
         services.AddScoped<ConsultarVentasCasoDeUso>();
+        services.AddScoped<ConsultarTotalesCasoDeUso>();
+        
+        // Registrar servicios de exportación
+        services.AddScoped<ExportService>();
+        services.AddScoped<ExportStrategyFactory>();
+        
+        // Registrar providers de datos
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>, ReporteVentasDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>, ReporteTotalDataProvider>();
         
         return services;
     }

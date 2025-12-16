@@ -1,0 +1,98 @@
+using Microsoft.EntityFrameworkCore;
+using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+
+namespace Reportes.Infraestructura.Data;
+
+/// <summary>
+/// DbContext para consultas a Microsoft Fabric usando Entity Framework Core
+/// </summary>
+public class ReportesDbContext : DbContext
+{
+    // Entidades para Reporte de Ventas
+    public DbSet<DetalleVenta> DetalleVentas { get; set; }
+
+    // Entidades para Reporte Total
+    public DbSet<HechoContrato> HechosContratos { get; set; }
+    public DbSet<DimCliente> DimClientes { get; set; }
+    public DbSet<DimEjecutivo> DimEjecutivos { get; set; }
+    public DbSet<DimAgencia> DimAgencias { get; set; }
+    public DbSet<DimProducto> DimProductos { get; set; }
+    public DbSet<DimTitular> DimTitulares { get; set; }
+    public DbSet<MetricaPago> MetricasPagos { get; set; }
+    public DbSet<MetricaServicio> MetricasServicio { get; set; }
+    public DbSet<MetricaDevolucion> MetricasDevolucion { get; set; }
+
+    public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
+        : base(options)
+    {
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Configurar la entidad DetalleVenta (Reporte de Ventas)
+        modelBuilder.Entity<DetalleVenta>(entity =>
+        {
+            entity.ToTable("sl_rp_detalle_ventas");
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+        });
+
+        // Configurar entidades para Reporte Total (todas sin clave primaria)
+        modelBuilder.Entity<HechoContrato>(entity =>
+        {
+            entity.ToTable("sl_rp_hechos_contratos");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<DimCliente>(entity =>
+        {
+            entity.ToTable("sl_rp_dim_clientes");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<DimEjecutivo>(entity =>
+        {
+            entity.ToTable("sl_rp_dim_ejecutivos");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<DimAgencia>(entity =>
+        {
+            entity.ToTable("sl_rp_dim_agencias");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<DimProducto>(entity =>
+        {
+            entity.ToTable("sl_rp_dim_productos");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<DimTitular>(entity =>
+        {
+            entity.ToTable("sl_rp_dim_titulares");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<MetricaPago>(entity =>
+        {
+            entity.ToTable("sl_rp_metricas_pagos");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<MetricaServicio>(entity =>
+        {
+            entity.ToTable("sl_rp_metricas_servicio");
+            entity.HasNoKey();
+        });
+
+        modelBuilder.Entity<MetricaDevolucion>(entity =>
+        {
+            entity.ToTable("sl_rp_metricas_devolucion");
+            entity.HasNoKey();
+        });
+    }
+}
+

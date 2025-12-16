@@ -145,7 +145,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -177,7 +177,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Ventas sin aplicar filtros con paginación (primera página).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
+						"description": "Consulta el Reporte de Ventas con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de códigos de productos\n- `planes`: Lista de códigos de planes\n- `sponsors`: Lista de códigos de sponsors\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si un filtro es `null` o una lista vacía, no se aplica ese filtro.\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
 					},
 					"response": [
 						{
@@ -223,7 +223,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"sucursalAgencia\": \"Agencia Centro\",\n        \"idVendedor\": \"VEN001\",\n        \"nombreVendedor\": \"Juan Pérez\",\n        \"idCliente\": \"CLI001\",\n        \"nombreCliente\": \"María García\",\n        \"numeroCertificado\": \"CERT-001\",\n        \"primerPago\": \"2024-11-01T00:00:00Z\",\n        \"formaPago\": \"Mensual\",\n        \"tipoCliente\": \"Individual\",\n        \"fechaVenta\": \"2024-10-01T00:00:00Z\",\n        \"tipoVenta\": \"Nueva\",\n        \"estado\": \"Activo\",\n        \"montoPago\": 150.00,\n        \"productoPlan\": \"Plan Básico\"\n      }\n    ],\n    \"paginado\": {\n      \"totalRegistros\": 1,\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalPaginas\": 1\n    }\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
+							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"idClientePlanProducto\": \"CLI001-PLAN001-PROD001\",\n        \"sucursal\": \"Agencia Centro\",\n        \"identificacionVendedor\": \"VEN001\",\n        \"vendedor\": \"Juan Pérez\",\n        \"cargoVendedor\": \"Ejecutivo de Ventas\",\n        \"identificacionCliente\": \"CLI001\",\n        \"cliente\": \"María García\",\n        \"producto\": \"Producto A\",\n        \"planProducto\": \"Plan Básico\",\n        \"certificado\": \"CERT-001\",\n        \"fechaActivacionPlan\": \"01/11/2024 10:30:00\",\n        \"montoPago\": 150.00,\n        \"sponsor\": \"SPO001\",\n        \"estado\": \"Activo\",\n        \"fechaDigitalizacion\": \"02/11/2024 14:20:00\",\n        \"fechaVigencia\": \"01/11/2025 23:59:59\",\n        \"cmpFechaVenta\": \"01/10/2024 14:30:00\",\n        \"tipoVenta\": \"Nueva\",\n        \"cuenta\": \"1234567890\",\n        \"impreso\": \"Sí\",\n        \"primerPago\": \"01/11/2024 23:59:59\",\n        \"formaPago\": \"Mensual\",\n        \"fechaCarga\": \"01/10/2024 15:00:00\"\n      }\n    ],\n    \"paginado\": {\n      \"totalRegistros\": 1,\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalPaginas\": 1\n    }\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
 						}
 					]
 				},
@@ -245,7 +245,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": [\"1\", \"2\"],\n  \"tipoProductoId\": \"1\",\n  \"productoId\": \"1\",\n  \"planId\": \"1\",\n  \"agenciaId\": \"1\",\n  \"ciudad\": \"Quito\",\n  \"provincia\": \"Pichincha\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": [\"PROD001\", \"PROD002\"],\n  \"planes\": [\"PLAN001\", \"PLAN002\"],\n  \"sponsors\": [\"SPO001\", \"SPO002\"],\n  \"vendedores\": [\"VEN001\", \"VEN002\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -275,7 +275,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Ventas aplicando todos los filtros disponibles con paginación.\n\nEjemplo de consulta completa con:\n- Sponsors específicos\n- Tipo de Producto\n- Producto\n- Plan\n- Agencia\n- Ciudad y Provincia\n- Rango de fechas\n- Paginación personalizada (50 registros por página)\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
+						"description": "Consulta el Reporte de Ventas aplicando filtros con paginación.\n\n**Ejemplo de consulta con filtros:**\n- `fechaDesde` y `fechaHasta`: Rango de fechas obligatorio (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos`: Lista de productos a filtrar\n- `planes`: Lista de planes a filtrar\n- `sponsors`: Lista de sponsors a filtrar\n- `vendedores`: Lista de vendedores a filtrar\n- Paginación personalizada (50 registros por página)\n\n**Nota:** Los filtros opcionales se aplican como listas. Si una lista tiene valores, se filtra por esos valores. Si es `null` o vacía, no se aplica ese filtro.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
 					},
 					"response": []
 				},
@@ -297,7 +297,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -317,7 +317,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Ventas SIN paginación (retorna todos los datos).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+						"description": "Consulta el Reporte de Ventas SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de códigos de productos\n- `planes`: Lista de códigos de planes\n- `sponsors`: Lista de códigos de sponsors\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
 					},
 					"response": [
 						{
@@ -363,7 +363,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"data\": [\n    {\n      \"sucursalAgencia\": \"Agencia Centro\",\n      \"idVendedor\": \"VEN001\",\n      \"nombreVendedor\": \"Juan Pérez\",\n      \"idCliente\": \"CLI001\",\n      \"nombreCliente\": \"María García\",\n      \"numeroCertificado\": \"CERT-001\",\n      \"primerPago\": \"2024-11-01T00:00:00Z\",\n      \"formaPago\": \"Mensual\",\n      \"tipoCliente\": \"Individual\",\n      \"fechaVenta\": \"2024-10-01T00:00:00Z\",\n      \"tipoVenta\": \"Nueva\",\n      \"estado\": \"Activo\",\n      \"montoPago\": 150.00,\n      \"productoPlan\": \"Plan Básico\"\n    }\n  ],\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
+							"body": "{\n  \"data\": [\n    {\n      \"idClientePlanProducto\": \"CLI001-PLAN001-PROD001\",\n      \"sucursal\": \"Agencia Centro\",\n      \"identificacionVendedor\": \"VEN001\",\n      \"vendedor\": \"Juan Pérez\",\n      \"cargoVendedor\": \"Ejecutivo de Ventas\",\n      \"identificacionCliente\": \"CLI001\",\n      \"cliente\": \"María García\",\n      \"producto\": \"Producto A\",\n      \"planProducto\": \"Plan Básico\",\n      \"certificado\": \"CERT-001\",\n      \"fechaActivacionPlan\": \"01/11/2024 10:30:00\",\n      \"montoPago\": 150.00,\n      \"sponsor\": \"SPO001\",\n      \"estado\": \"Activo\",\n      \"fechaDigitalizacion\": \"02/11/2024 14:20:00\",\n      \"fechaVigencia\": \"01/11/2025 23:59:59\",\n      \"cmpFechaVenta\": \"01/10/2024 14:30:00\",\n      \"tipoVenta\": \"Nueva\",\n      \"cuenta\": \"1234567890\",\n      \"impreso\": \"Sí\",\n      \"primerPago\": \"01/11/2024 23:59:59\",\n      \"formaPago\": \"Mensual\",\n      \"fechaCarga\": \"01/10/2024 15:00:00\"\n    }\n  ],\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
 						}
 					]
 				},
@@ -385,7 +385,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -437,7 +437,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": null,\n  \"fechaHasta\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -473,7 +473,7 @@
 					"response": []
 				},
 				{
-					"name": "Exportar Reporte de Ventas",
+					"name": "Exportar Reporte de Ventas - Básico",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -490,7 +490,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -510,7 +510,91 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\nEl archivo se descarga automáticamente con el formato: ReporteVentas_YYYYMMDDHHMMSS.xlsx"
+						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n  - `productos` (opcional): Lista de códigos de productos\n  - `planes` (opcional): Lista de códigos de planes\n  - `sponsors` (opcional): Lista de códigos de sponsors\n  - `vendedores` (opcional): Lista de identificaciones de vendedores\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Los filtros opcionales se aplican como listas.\n\nEl archivo se descarga automáticamente con el nombre especificado."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas - Con Filtros y Logo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_ConFiltros_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\",\n    \"productos\": [\"PROD001\", \"PROD002\"],\n    \"planes\": [\"PLAN001\"],\n    \"sponsors\": [\"SPO001\", \"SPO002\"],\n    \"vendedores\": [\"VEN001\"]\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas con filtros aplicados y logo del Sponsor.\n\n**Características:**\n- Filtros aplicados (productos, planes, sponsors, vendedores)\n- Logo del Sponsor (si existe en la ruta configurada: C:\\Logos\\{SponsorId}.png)\n- Nombre de archivo personalizado\n\n**Filtros aplicados:**\n- `fechaDesde` y `fechaHasta`: Obligatorios\n- `productos`: Lista de productos\n- `planes`: Lista de planes\n- `sponsors`: Lista de sponsors\n- `vendedores`: Lista de vendedores\n\n**Nota:** Si el logo no existe, el reporte se generará sin logo pero se registrará una alerta en los logs."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas - Con Mapeo de Columnas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_Personalizado_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": {\n    \"Sucursal\": \"SUCURSAL\",\n    \"IdentificacionVendedor\": \"ID VENDEDOR\",\n    \"Vendedor\": \"VENDEDOR\",\n    \"Cliente\": \"CLIENTE\",\n    \"CmpFechaVenta\": \"FECHA VENTA\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas con mapeo personalizado de nombres de columnas.\n\n**Mapeo de Columnas:**\n- Si se proporciona `columnMappings`, se fusionará con el mapeo automático\n- Las columnas especificadas en `columnMappings` tendrán prioridad sobre el mapeo automático\n- Las columnas no especificadas usarán el mapeo automático (ej: \"SucursalAgencia\" → \"SUCURSAL AGENCIA\")\n\n**Ejemplo:**\n- `SucursalAgencia` → \"SUCURSAL\" (personalizado)\n- `IdVendedor` → \"ID. VENDEDOR\" (automático, ya que no está en el mapeo)\n- `NombreVendedor` → \"VENDEDOR\" (personalizado)"
 					},
 					"response": []
 				}
@@ -549,7 +633,7 @@
 					"response": []
 				},
 				{
-					"name": "Contar Registros",
+					"name": "Consultar Totales - Con Paginación (Primera Página)",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -566,7 +650,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"tipoFecha\": \"venta\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -574,7 +658,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/total/contar",
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -582,16 +666,70 @@
 								"api",
 								"reportes",
 								"v1",
-								"total",
-								"contar"
+								"totales",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
 							]
 						},
-						"description": "Cuenta los registros del Reporte Total según los filtros especificados.\n\nEl tipoFecha puede ser \"venta\" o \"cobro\""
+						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) se implementarán en el futuro."
 					},
 					"response": []
 				},
 				{
-					"name": "Exportar Reporte Total",
+					"name": "Consultar Totales - Sin Paginación (Todos los Datos)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte Total - Básico",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -608,7 +746,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorIds\": null,\n  \"tipoProductoId\": null,\n  \"productoId\": null,\n  \"planId\": null,\n  \"agenciaId\": null,\n  \"ciudad\": null,\n  \"provincia\": null,\n  \"tipoFecha\": \"venta\",\n  \"fechaDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaHasta\": \"2024-12-31T23:59:59Z\"\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -616,7 +754,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/total/exportar",
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/exportar",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -624,16 +762,58 @@
 								"api",
 								"reportes",
 								"v1",
-								"total",
+								"totales",
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados"
+						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Por ahora solo se implementa el filtro de fechas. Los filtros adicionales se implementarán en el futuro.\n\nEl archivo se descarga automáticamente con el nombre especificado.\n\n**Campos del Reporte Total:**\n- Datos Identificación: TipoIdentificacion, Identificacion, NombresApellidos, NumeroCertificado, Nacionalidad\n- Datos Comerciales: Agencia, CedulaEjecutivo, EjecutivoSponsor, CargoEjecutivo\n- Métricas Financieras: CuotasCobradas, CuotasDevueltas, FechaCoberturaDesde, FechaRealPrimerPago, FechaRealUltimoPago\n- Estados y Fechas: Estado, Citas, Quejas, FechaCoberturaHasta, FechaCancelacion, MotivoCancelacion\n- Información Adicional: TipoVenta, CedulaTitularPagador, TitularPagador, Producto, PlanProducto, FechaActivacionPlan\n- Otros: FechaDigitalizacion, ValoresDevueltos, UltimaFechaDevolucion"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte Total - Con Logo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\"\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/totales/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"totales",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte Total con logo del Sponsor.\n\n**Características:**\n- Logo del Sponsor (si existe en la ruta configurada: C:\\Logos\\{SponsorId}.png)\n- Nombre de archivo personalizado\n\n**Nota:** Si el logo no existe, el reporte se generará sin logo pero se registrará una alerta en los logs."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte Total"
+			"description": "Endpoints relacionados con el Reporte Total.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas usando CMP_FECHA_VENTA. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) y el TipoFecha (\"venta\" vs \"cobro\") se implementarán en el futuro."
 		}
 	],
 	"event": [
