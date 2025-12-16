@@ -18,3 +18,18 @@ If you want to learn more about creating good readme files then refer the follow
 - [ASP.NET Core](https://github.com/aspnet/Home)
 - [Visual Studio Code](https://github.com/Microsoft/vscode)
 - [Chakra Core](https://github.com/Microsoft/ChakraCore)
+
+DEFINICION DE PUERTOS POR DOMINIO
+----------------------------------
+
+GRPC: 5000
+HTTP: 7000
+
+DEFINICION DE DOMINIOS  GRPC            HTTP
+-----------------------------------------------
+1. AUTENTICACION:       5001            7001
+2. PERFILES:            5002            7002
+3. USUARIOS:            5003            7003
+4. MENU:                5004            7004
+5. REPORTES:            5005            7005
+6. CATALOGOS:           5006            7006
