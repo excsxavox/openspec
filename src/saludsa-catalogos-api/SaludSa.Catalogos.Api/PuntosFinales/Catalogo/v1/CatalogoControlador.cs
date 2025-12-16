@@ -79,14 +79,14 @@ public class CatalogoControlador : ControllerBase
     /// Obtener cualquier catálogo desde caché de forma dinámica
     /// </summary>
     /// <param name="tipoCatalogo">Tipo: provincias, generos, tiposIdentificacion, empresas, estructurasPyme, partesPyme, materialesPyme, aceptacionesPyme, tiposCuenta, periodicidadesPago, ciudades, planes, zonificacion</param>
-    /// <param name="id">ID opcional para catálogos que requieren filtro (ciudades por provincia, planes por sponsor, zonificacion por empresa)</param>
-    [HttpGet("catalogo/{tipoCatalogo}/{id?}")]
+    /// <param name="id">ID opcional, requerido solo para: ciudades (provinciaId), planes (sponsorId), zonificacion (empresaId)</param>
+    [HttpGet("catalogo/{tipoCatalogo}")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
     [ProducesResponseType(typeof(RespuestaApi), 400)]
     [ProducesResponseType(typeof(RespuestaApi), 404)]
-    public async Task<IActionResult> ObtenerCatalogoDinamico(
-        string tipoCatalogo,
-        long? id = null,
+    public async Task<IActionResult> ObtenerCatalogo(
+        [FromRoute] string tipoCatalogo,
+        [FromQuery] long? id = null,
         CancellationToken cancellationToken = default)
     {
         try
