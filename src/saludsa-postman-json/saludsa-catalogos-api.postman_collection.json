@@ -1,0 +1,466 @@
+{
+	"info": {
+		"_postman_id": "saludsa-catalogos-api-collection",
+		"name": "SaludSa Catalogos API",
+		"description": "Coleccion de endpoints para la API de Catalogos de SaludSa.\n\nPRECARGA AUTOMATICA:\n- Al iniciar la API espera 15s y precarga todo automaticamente\n- Cada 24 horas renueva el cache\n- Los datos expiran a las 25 horas (margen de seguridad)\n- No necesitas ejecutar precarga manualmente\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "saludsa-dev"
+	},
+	"item": [
+		{
+			"name": "Utilidades",
+			"item": [
+				{
+					"name": "Verificacion de Salud",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/salud/v1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"salud",
+								"v1"
+							]
+						},
+						"description": "Endpoint de salud para verificar que el servicio esta funcionando correctamente"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints de utilidad y verificacion del servicio"
+		},
+		{
+			"name": "Catalogos",
+			"item": [
+				{
+					"name": "Obtener Provincias",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/provincias",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"provincias"
+							]
+						},
+						"description": "Obtiene la lista de provincias desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Generos",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/generos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"generos"
+							]
+						},
+						"description": "Obtiene la lista de generos desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Tipos de Identificacion",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposIdentificacion",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"tiposIdentificacion"
+							]
+						},
+						"description": "Obtiene la lista de tipos de identificacion desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Empresas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/empresas",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"empresas"
+							]
+						},
+						"description": "Obtiene la lista de empresas desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Tipos de Cuenta",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposCuenta",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"tiposCuenta"
+							]
+						},
+						"description": "Obtiene la lista de tipos de cuenta desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Periodicidades de Pago",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/periodicidadesPago",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"periodicidadesPago"
+							]
+						},
+						"description": "Obtiene la lista de periodicidades de pago desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Estructuras PYME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/estructurasPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"estructurasPyme"
+							]
+						},
+						"description": "Obtiene la lista de estructuras PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Partes PYME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/partesPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"partesPyme"
+							]
+						},
+						"description": "Obtiene la lista de partes PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Materiales PYME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/materialesPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"materialesPyme"
+							]
+						},
+						"description": "Obtiene la lista de materiales PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Aceptaciones PYME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/aceptacionesPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"aceptacionesPyme"
+							]
+						},
+						"description": "Obtiene la lista de aceptaciones PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Ciudades por Provincia",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades?id=11",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"ciudades"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "11",
+									"description": "ID de la provincia. Ejemplos: 1 (Azuay), 7 (Guayas), 11 (Pichincha)"
+								}
+							]
+						},
+						"description": "Obtiene la lista de ciudades de una provincia especifica.\n\nRequiere parametro id (ID de la provincia)\n\nEjemplos de ID:\n- 1 = Azuay\n- 7 = Guayas\n- 11 = Pichincha\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Planes por Sponsor",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?id=9",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"planes"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "9",
+									"description": "ID del Sponsor (CompanyId)"
+								}
+							]
+						},
+						"description": "Obtiene la lista de planes de producto de un sponsor especifico.\n\nRequiere parametro id (CompanyId del Sponsor)\n\nNota: Solo se precargan planes para sponsors activos.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Zonificacion por Empresa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?id=9",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"zonificacion"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "9",
+									"description": "ID de la Empresa (CompanyId)"
+								}
+							]
+						},
+						"description": "Obtiene la zonificacion de una empresa especifica.\n\nRequiere parametro id (CompanyId de la Empresa)\n\nNota: Solo se precarga zonificacion para empresas activas.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para consulta de catalogos de Affinity.\n\nLa precarga se ejecuta automaticamente:\n- Al iniciar la API (espera 15s)\n- Cada 24 horas\n\nPuertos disponibles:\n- HTTP: 7006\n- gRPC: 5006"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:7006",
+			"type": "string"
+		},
+		{
+			"key": "grpcUrl",
+			"value": "localhost:5006",
+			"type": "string"
+		}
+	]
+}

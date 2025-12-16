@@ -3,6 +3,8 @@ using SaludSa.Catalogos.Nucleo;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Catalogos.Api.Grpc;
+using SaludSa.Catalogos.Api.Servicios;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +29,10 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.Configure<CacheOptions>(
     builder.Configuration.GetSection(CacheOptions.SectionName));
 
+// Configurar opciones de precarga automática
+builder.Services.Configure<PrecargaOptions>(
+    builder.Configuration.GetSection(PrecargaOptions.SectionName));
+
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoCatalogos();
@@ -36,56 +42,106 @@ builder.Services.AgregarInfraestructuraCatalogos(builder.Configuration);
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Catalogos.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
-// CORS (para desarrollo)
+// gRPC
+builder.Services.AddGrpc();
+builder.Services.AddGrpcReflection();
+
+// Servicio de precarga automática en background
+builder.Services.AddHostedService<PrecargaCatalogosHostedService>();
+
+// CORS (para desarrollo y gRPC)
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("PermitirTodo", policy =>
     {
         policy.AllowAnyOrigin()
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
     });
 });
 
 var app = builder.Build();
 
 // ============================================
-// VALIDAR CONFIGURACIÓN CRÍTICA
+// VALIDAR CONFIGURACION CRITICA
 // ============================================
 var cacheOptions = app.Services.GetRequiredService<IOptions<CacheOptions>>().Value;
+var precargaOptions = app.Services.GetRequiredService<IOptions<PrecargaOptions>>().Value;
 
+// Validar Cache
 if (!cacheOptions.ExpiracionCatalogosHoras.HasValue || cacheOptions.ExpiracionCatalogosHoras.Value <= 0)
 {
     throw new InvalidOperationException(
-        "Cache:ExpiracionCatalogosHoras no está configurado o es inválido. " +
-        "Verifica la sección 'Cache' en appsettings.json");
+        "Cache:ExpiracionCatalogosHoras no esta configurado o es invalido. " +
+        "Verifica la seccion 'Cache' en appsettings.json o Key Vault");
 }
 
 if (!cacheOptions.ExpiracionPlanesHoras.HasValue || cacheOptions.ExpiracionPlanesHoras.Value <= 0)
 {
     throw new InvalidOperationException(
-        "Cache:ExpiracionPlanesHoras no está configurado o es inválido. " +
-        "Verifica la sección 'Cache' en appsettings.json");
+        "Cache:ExpiracionPlanesHoras no esta configurado o es invalido. " +
+        "Verifica la seccion 'Cache' en appsettings.json o Key Vault");
 }
 
-// Log de confirmación
+// Validar Precarga
+if (!precargaOptions.HabilitarPrecargaAutomatica.HasValue)
+{
+    throw new InvalidOperationException(
+        "Precarga:HabilitarPrecargaAutomatica no esta configurado. " +
+        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+}
+
+if (!precargaOptions.DelayInicialSegundos.HasValue || precargaOptions.DelayInicialSegundos.Value < 0)
+{
+    throw new InvalidOperationException(
+        "Precarga:DelayInicialSegundos no esta configurado o es invalido. " +
+        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+}
+
+if (!precargaOptions.IntervaloRenovacionHoras.HasValue || precargaOptions.IntervaloRenovacionHoras.Value <= 0)
+{
+    throw new InvalidOperationException(
+        "Precarga:IntervaloRenovacionHoras no esta configurado o es invalido. " +
+        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+}
+
+if (!precargaOptions.LimpiarCacheAntesDePrecarga.HasValue)
+{
+    throw new InvalidOperationException(
+        "Precarga:LimpiarCacheAntesDePrecarga no esta configurado. " +
+        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+}
+
+// Log de confirmacion
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
 logger.LogInformation(
-    "✅ Configuración de caché validada - Catálogos: {CatalogosHoras}h, Planes: {PlanesHoras}h",
+    "Configuracion de cache validada - Catalogos: {CatalogosHoras}h, Planes: {PlanesHoras}h",
     cacheOptions.ExpiracionCatalogosHoras.Value,
     cacheOptions.ExpiracionPlanesHoras.Value);
+
+logger.LogInformation(
+    "Configuracion de precarga validada - Habilitada: {Habilitada}, Delay: {Delay}s, Intervalo: {Intervalo}h, LimpiarCache: {Limpiar}",
+    precargaOptions.HabilitarPrecargaAutomatica.Value,
+    precargaOptions.DelayInicialSegundos.Value,
+    precargaOptions.IntervaloRenovacionHoras.Value,
+    precargaOptions.LimpiarCacheAntesDePrecarga.Value);
 
 // Configurar pipeline HTTP
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.MapGrpcReflectionService(); // Para testing con grpcurl/grpcui
 }
 
-app.UseCors("AllowAll");
+app.UseCors("PermitirTodo");
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+
+// Mapear servicio gRPC
+app.MapGrpcService<CatalogosServicioGrpc>();
 
 app.Run();
 

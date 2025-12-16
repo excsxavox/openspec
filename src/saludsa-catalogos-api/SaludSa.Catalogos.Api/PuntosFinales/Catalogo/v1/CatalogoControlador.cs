@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -9,70 +8,26 @@ using System.Reflection;
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 
 /// <summary>
-/// Controlador para gestión de catálogos de Affinity
+/// Controlador para gestión de catálogos de Affinity.
+/// La precarga se ejecuta automaticamente al iniciar la API y cada 24 horas.
 /// </summary>
 [ApiController]
 [Route("api/catalogos/v1")]
 [Produces("application/json")]
 public class CatalogoControlador : ControllerBase
 {
-    private readonly PrecargarCatalogosCasoDeUso _precargarCatalogos;
     private readonly ObtenerCatalogoCasoDeUso _obtenerCatalogo;
     private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogoControlador(
-        PrecargarCatalogosCasoDeUso precargarCatalogos,
         ObtenerCatalogoCasoDeUso obtenerCatalogo,
         ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid)
     {
-        _precargarCatalogos = precargarCatalogos;
         _obtenerCatalogo = obtenerCatalogo;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-    }
-
-    /// <summary>
-    /// Precargar TODOS los catálogos de Affinity en Redis de forma automática.
-    /// Precarga planes para todos los sponsors activos y zonificación para todas las empresas activas.
-    /// </summary>
-    [HttpPost("precargar")]
-    [ProducesResponseType(typeof(RespuestaApi<PrecargarCatalogosDto>), 200)]
-    [ProducesResponseType(typeof(RespuestaApi), 500)]
-    public async Task<IActionResult> PrecargarCatalogos(
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogInformation("Iniciando precarga COMPLETA de catálogos");
-
-            _loggerEventGrid.Info("Iniciando precarga COMPLETA de catálogos de Affinity", new Dictionary<string, string>
-            {
-                { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
-                { "Endpoint", HttpContext.Request.Path.Value ?? "" }
-            });
-
-            var resultado = await _precargarCatalogos.EjecutarAsync(cancellationToken);
-
-            _loggerEventGrid.Info($"Catálogos precargados exitosamente: {resultado.CatalogosActualizados}");
-
-            return Ok(RespuestaApi<PrecargarCatalogosDto>.Exito(
-                resultado,
-                $"Precarga completada: {resultado.CatalogosActualizados} catálogos actualizados"
-            ));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al precargar catálogos");
-            _loggerEventGrid.Error($"Error en precarga: {ex.Message}", ex);
-
-            return StatusCode(500, RespuestaApi.Error(
-                500,
-                "Error al precargar catálogos de Affinity",
-                ex.Message
-            ));
-        }
     }
 
     /// <summary>
@@ -201,7 +156,7 @@ public class CatalogoControlador : ControllerBase
                     { "ID", id?.ToString() ?? "N/A" }
                 });
 
-                return NotFound(RespuestaApi.Error(404, mensaje, "Ejecuta POST /precargar primero"));
+                return NotFound(RespuestaApi.Error(404, mensaje, "Espera a que la precarga automatica termine o reinicia la API"));
             }
 
             var mensajeExito = id.HasValue
