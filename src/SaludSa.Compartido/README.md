@@ -6,13 +6,25 @@ Esta biblioteca contiene funcionalidades genéricas y reutilizables para todos l
 
 ```
 Compartido/
+├── Aplicacion/                 # Contratos y abstracciones de aplicación
+│   ├── Abstracciones/         # ICasoDeUso, IComando, IConsulta
+│   ├── Contratos/             # RespuestaApi, DTOs compartidos
+│   └── Extensiones/           # Extensiones para ControllerBase
 ├── Dominio/                    # Abstracciones base del dominio
 │   ├── Eventos/               # Eventos de dominio
 │   ├── Excepciones/           # Excepciones del dominio
 │   └── Resultados/            # Clases Resultado<T> para operaciones
-└── Infraestructura/           # Utilidades técnicas compartidas
-    ├── Conexiones/            # Factories de conexión a Microsoft Fabric
-    └── InyeccionDependencias.cs
+├── Grpc/                       # Clientes gRPC para comunicación entre servicios
+│   ├── Clientes/              # ICatalogosGrpcClient, implementaciones
+│   ├── Contratos/             # DTOs de respuesta gRPC
+│   └── Protos/                # Archivos .proto
+├── Infraestructura/           # Utilidades técnicas compartidas
+│   ├── Conexiones/            # Factories de conexión a Microsoft Fabric
+│   └── InyeccionDependencias.cs
+└── Logging/                    # Sistema de logging y auditoría
+    ├── Abstractions/          # ILoggerPort, IAuditoriaPort
+    ├── EventGrid/             # Adaptadores para Azure Event Grid
+    └── KeyVault/              # Integración con Azure Key Vault
 ```
 
 ## Conexión a Microsoft Fabric
@@ -176,6 +188,68 @@ public class MiControlador : ControllerBase
 ```
 
 Para más detalles, ver: [README_RespuestaApi.md](Aplicacion/README_RespuestaApi.md)
+
+## Cliente gRPC de Catálogos
+
+El módulo incluye un cliente gRPC para consumir el servicio de Catálogos desde otros microservicios.
+
+### Configuración
+
+Agregar en `appsettings.json`:
+
+```json
+{
+  "gRPC": {
+    "CatalogosUrl": "http://localhost:5006"
+  }
+}
+```
+
+### Registro en DI
+
+En `Program.cs`:
+
+```csharp
+using SaludSa.Compartido.Infraestructura;
+
+builder.Services.AgregarClienteGrpcCatalogos(builder.Configuration);
+```
+
+### Uso en Servicios
+
+```csharp
+using SaludSa.Compartido.Grpc.Clientes;
+
+public class MiServicio
+{
+    private readonly ICatalogosGrpcClient _catalogos;
+
+    public MiServicio(ICatalogosGrpcClient catalogos)
+    {
+        _catalogos = catalogos;
+    }
+
+    public async Task<string> ObtenerProvincias()
+    {
+        var respuesta = await _catalogos.ObtenerCatalogoAsync("provincias");
+        return respuesta.DatosJson;
+    }
+}
+```
+
+### Métodos Disponibles
+
+| Método | Descripción |
+|--------|-------------|
+| `PrecargarCatalogosAsync()` | Ejecuta precarga de catálogos |
+| `ObtenerCatalogoAsync(tipo, id?)` | Obtiene catálogo como JSON |
+| `ObtenerProvinciasAsync<T>()` | Obtiene provincias tipadas |
+| `ObtenerCiudadesAsync<T>(provinciaId)` | Obtiene ciudades por provincia |
+| `ObtenerPlanesAsync<T>(sponsorId)` | Obtiene planes por sponsor |
+
+Para más detalles, ver: [guia-uso-grpc-catalogos.md](../../docs/guia-uso-grpc-catalogos.md)
+
+---
 
 ## Mejoras Implementadas
 
