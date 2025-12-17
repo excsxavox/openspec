@@ -36,37 +36,22 @@ public class PrecargaCatalogosHostedService : BackgroundService
         }
 
         _logger.LogInformation(
-            "Servicio de precarga automatica iniciado. " +
-            "Delay inicial: {DelaySegundos}s, " +
-            "Intervalo renovacion: {IntervaloHoras}h, " +
-            "Limpiar cache: {LimpiarCache}",
-            _options.DelayInicialSegundos!.Value,
+            "Servicio de renovacion automatica iniciado. " +
+            "Intervalo: {IntervaloHoras}h, " +
+            "Limpiar cache antes: {LimpiarCache}",
             _options.IntervaloRenovacionHoras!.Value,
             _options.LimpiarCacheAntesDePrecarga!.Value);
 
-        // Esperar a que la aplicacion este lista
-        _logger.LogInformation("Esperando {Segundos} segundos antes de iniciar precarga...", 
-            _options.DelayInicialSegundos!.Value);
-        
-        try
-        {
-            await Task.Delay(_options.DelayInicial, stoppingToken);
-        }
-        catch (TaskCanceledException)
-        {
-            return;
-        }
+        _logger.LogInformation(
+            "NOTA: La precarga inicial ya se ejecuto en Program.cs. " +
+            "Este servicio solo renovara el cache cada {Horas} horas.",
+            _options.IntervaloRenovacionHoras!.Value);
 
-        // Loop infinito de precarga y renovacion
+        // Loop infinito de renovacion (sin delay inicial)
         while (!stoppingToken.IsCancellationRequested)
         {
-            await EjecutarCicloPrecargaAsync(stoppingToken);
-
-            if (stoppingToken.IsCancellationRequested)
-                break;
-
             _logger.LogInformation(
-                "Proxima renovacion de catalogos en {Horas} horas (a las {Hora})",
+                "Proxima renovacion de catalogos en {Horas} horas (aproximadamente a las {Hora})",
                 _options.IntervaloRenovacionHoras!.Value,
                 DateTime.Now.Add(_options.IntervaloRenovacion).ToString("HH:mm:ss"));
 
@@ -78,15 +63,21 @@ public class PrecargaCatalogosHostedService : BackgroundService
             {
                 break;
             }
+
+            if (stoppingToken.IsCancellationRequested)
+                break;
+
+            // Ejecutar renovacion (limpiar + precargar)
+            await EjecutarCicloPrecargaAsync(stoppingToken);
         }
 
-        _logger.LogInformation("Servicio de precarga automatica detenido");
+        _logger.LogInformation("Servicio de renovacion automatica detenido");
     }
 
     private async Task EjecutarCicloPrecargaAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("========================================");
-        _logger.LogInformation("Iniciando ciclo de precarga automatica...");
+        _logger.LogInformation("Iniciando ciclo de renovacion automatica...");
         _logger.LogInformation("========================================");
 
         using var scope = _serviceProvider.CreateScope();
@@ -107,17 +98,17 @@ public class PrecargaCatalogosHostedService : BackgroundService
             var resultado = await precargaCasoDeUso.EjecutarAsync(stoppingToken);
 
             _logger.LogInformation(
-                "Precarga automatica completada exitosamente: {Cantidad} catalogos actualizados",
+                "Renovacion automatica completada exitosamente: {Cantidad} catalogos actualizados",
                 resultado.CatalogosActualizados);
 
-            _logger.LogInformation("Catalogos precargados: {Catalogos}", 
+            _logger.LogInformation("Catalogos renovados: {Catalogos}", 
                 string.Join(", ", resultado.Catalogos.Take(10)) + 
                 (resultado.Catalogos.Count > 10 ? $"... y {resultado.Catalogos.Count - 10} mas" : ""));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error en precarga automatica. Se reintentara en el proximo ciclo ({Horas}h)",
+                "Error en renovacion automatica. Se reintentara en el proximo ciclo ({Horas}h)",
                 _options.IntervaloRenovacionHoras!.Value);
         }
     }

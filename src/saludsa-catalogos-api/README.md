@@ -93,7 +93,8 @@ Implementado en `RedisCacheAdapter` con:
 | `/api/catalogos/v1/planes/{sponsorId}` | GET | Obtener planes por sponsor |
 | `/api/catalogos/v1/empresas` | GET | Obtener empresas |
 | `/api/catalogos/v1/zonificacion/{empresaId}` | GET | Obtener zonificación |
-| `/api/salud/v1` | GET | Health check |
+| `/api/salud/v1` | GET | Health check (Liveness) |
+| `/api/salud/v1/ready` | GET | Readiness check (oculto de Swagger, solo K8s/Azure) |
 
 ### 6️⃣ **Logging y Auditoría**
 - Integrado con `SaludSa.Compartido`
@@ -322,10 +323,11 @@ Usuario → Módulo de Ventas
    <10ms       300-500ms     Logs
 ```
 
-1. **Primera vez:** API autentica en Affinity, consume catálogos, guarda en Redis (3-5s)
-2. **Subsecuentes:** API lee de Redis directamente (<10ms)
-3. **Refresh:** Automático cada 24h (catálogos) o 1h (planes)
-4. **Manual:** Llamar `POST /precargar` cuando se necesite actualizar
+1. **Primera ejecución:** API verifica Redis → Vacío → Precarga automática (1-2 min) → Swagger disponible
+2. **Reinicios:** API verifica Redis → Con datos → Inicia inmediatamente (<1s)
+3. **Consultas:** API lee de Redis directamente (<10ms)
+4. **Refresh:** Automático cada 24h en background (sin afectar usuarios)
+5. **Manual:** Llamar `POST /precargar` cuando se necesite actualizar forzosamente
 
 ---
 
@@ -340,9 +342,11 @@ Para integrar con el **Módulo de Ventas**:
    const { datos } = await response.json();
    ```
 
-2. **Configurar job de precarga automática:**
-   - Usar un **Hosted Service** en .NET para precargar al iniciar la app
-   - Configurar un job de Azure Functions para refrescar cada 24h
+2. **✅ Precarga automática configurada:**
+   - ✅ Ya implementado con verificación condicional de Redis
+   - ✅ Lock distribuido para ambientes con múltiples pods
+   - ✅ Renovación automática cada 24h en background
+   - Ver: `docs/guia-precarga-readiness.md`
 
 3. **Agregar endpoints para catálogos faltantes** (si es necesario):
    - Giros de negocio por código de industria

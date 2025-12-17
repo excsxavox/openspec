@@ -3,15 +3,22 @@
 # HTTP --> 7006
 # GRPC --> 5006
 #######################################
-# PRECARGA AUTOMATICA:
-# - Al iniciar la API, espera 15s y precarga todo
-# - Cada 24 horas renueva automaticamente
+# PRECARGA AUTOMATICA INTELIGENTE:
+# - Al iniciar: verifica Redis, si esta vacio precarga (1-2 min)
+# - Reinicios: si Redis tiene datos, inicia inmediato
+# - Renovacion: cada 24 horas en background
 # - Cache expira a las 25 horas (margen de seguridad)
-# - No necesitas ejecutar precarga manualmente
+# - Produccion: lock distribuido evita precarga duplicada
 #######################################
 
-### 1. Health Check
+### 1. Health Check (Liveness)
 GET http://localhost:7006/api/salud/v1
+
+###
+
+### 2. Readiness Check (para Kubernetes/Azure)
+# Retorna 200 solo si la precarga ya termino
+GET http://localhost:7006/api/salud/v1/ready
 
 ###
 
@@ -22,12 +29,12 @@ GET http://localhost:7006/api/salud/v1
 # - id: query param opcional (requerido para ciudades, planes, zonificacion)
 #######################################
 
-### 2. Obtener Provincias
+### 3. Obtener Provincias
 GET http://localhost:7006/api/catalogos/v1/catalogo/provincias
 
 ###
 
-### 3. Obtener Generos
+### 4. Obtener Generos
 GET http://localhost:7006/api/catalogos/v1/catalogo/generos
 
 ###
