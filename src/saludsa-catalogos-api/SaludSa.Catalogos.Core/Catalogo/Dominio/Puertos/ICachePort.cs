@@ -27,6 +27,15 @@ public interface ICachePort
     /// <param name="valor">Valor que se usó al obtener el lock</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     Task LiberarLockAsync(string clave, string valor, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Obtiene el valor raw (sin deserializar) desde el cache
+    /// Útil para operaciones donde se necesita el JSON string directamente
+    /// </summary>
+    /// <param name="clave">Clave del valor</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>JSON string sin procesar, o null si no existe</returns>
+    Task<string?> ObtenerRawAsync(string clave, CancellationToken cancellationToken = default);
 }
 
 

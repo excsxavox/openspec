@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para obtener un catálogo desde Redis
+/// 100% dinámico - retorna JsonElement para máxima flexibilidad
 /// </summary>
 public class ObtenerCatalogoCasoDeUso
 {
@@ -20,6 +22,10 @@ public class ObtenerCatalogoCasoDeUso
         _logger = logger;
     }
 
+    /// <summary>
+    /// Obtiene un catálogo desde caché de forma dinámica
+    /// Mantiene firma genérica para compatibilidad pero internamente usa JsonElement
+    /// </summary>
     public async Task<T?> EjecutarAsync<T>(
         string nombreCatalogo,
         CancellationToken cancellationToken = default)

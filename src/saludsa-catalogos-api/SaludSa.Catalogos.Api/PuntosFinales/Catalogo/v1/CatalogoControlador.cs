@@ -1,44 +1,62 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
+using Microsoft.Extensions.Options;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Diagnostics;
 using System.Reflection;
+using System.Text.Json;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 
 /// <summary>
 /// Controlador para gestión de catálogos de Affinity.
 /// La precarga se ejecuta automaticamente al iniciar la API y cada 24 horas.
+/// Sistema 100% dinámico: retorna JSON raw sin pérdida de datos por mapeos incorrectos.
 /// </summary>
 [ApiController]
 [Route("api/catalogos/v1")]
 [Produces("application/json")]
 public class CatalogoControlador : ControllerBase
 {
-    private readonly ObtenerCatalogoCasoDeUso _obtenerCatalogo;
+    private readonly ICachePort _cache;
     private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
 
     public CatalogoControlador(
-        ObtenerCatalogoCasoDeUso obtenerCatalogo,
+        ICachePort cache,
         ILogger<CatalogoControlador> logger,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IOptions<AffinityEndpointsOptions> catalogosOptions)
     {
-        _obtenerCatalogo = obtenerCatalogo;
+        _cache = cache;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
+        _catalogosConfig = catalogosOptions.Value.Catalogos;
     }
 
     /// <summary>
-    /// Obtener cualquier catálogo desde caché de forma dinámica
+    /// Obtener cualquier catálogo desde caché de forma 100% dinámica.
+    /// Retorna el JSON raw de Affinity sin deserializar a clases específicas,
+    /// garantizando que NUNCA se pierdan campos por mapeos incorrectos.
     /// </summary>
-    /// <param name="tipoCatalogo">Tipo: provincias, generos, tiposIdentificacion, empresas, estructurasPyme, partesPyme, materialesPyme, aceptacionesPyme, tiposCuenta, periodicidadesPago, ciudades, planes, zonificacion</param>
-    /// <param name="id">ID opcional, requerido solo para: ciudades (provinciaId), planes (sponsorId), zonificacion (empresaId)</param>
+    /// <param name="tipoCatalogo">Nombre del catálogo (debe existir en appsettings.json)</param>
+    /// <param name="id">ID opcional, requerido solo para catálogos con RequiereId=true</param>
+    /// <remarks>
+    /// Códigos de error:
+    /// - CATALOGO_NO_CONFIGURADO: El catálogo solicitado no existe en appsettings.json
+    /// - PARAMETRO_REQUERIDO: El catálogo requiere un ID pero no se proporcionó
+    /// - CATALOGO_NO_ENCONTRADO: El catálogo no está en caché (precarga pendiente)
+    /// - ERROR_DESERIALIZACION: Error al procesar datos desde Redis
+    /// - ERROR_INTERNO: Error inesperado del servidor
+    /// </remarks>
     [HttpGet("catalogo/{tipoCatalogo}")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
-    [ProducesResponseType(typeof(RespuestaApi), 400)]
-    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaError), 400)]
+    [ProducesResponseType(typeof(RespuestaError), 404)]
+    [ProducesResponseType(typeof(RespuestaError), 500)]
     public async Task<IActionResult> ObtenerCatalogo(
         [FromRoute] string tipoCatalogo,
         [FromQuery] long? id = null,
@@ -46,77 +64,59 @@ public class CatalogoControlador : ControllerBase
     {
         try
         {
-            // Diccionario de catálogos válidos y sus tipos
-            var catalogosValidos = new Dictionary<string, Type>
+            // Validar que el catálogo esté configurado en appsettings.json
+            if (!_catalogosConfig.ContainsKey(tipoCatalogo))
             {
-                { "provincias", typeof(List<Provincia>) },
-                { "generos", typeof(List<Genero>) },
-                { "tiposIdentificacion", typeof(List<TipoIdentificacion>) },
-                { "empresas", typeof(List<Empresa>) },
-                { "estructurasPyme", typeof(List<EstructuraPyme>) },
-                { "partesPyme", typeof(List<PartePyme>) },
-                { "materialesPyme", typeof(List<MaterialPyme>) },
-                { "aceptacionesPyme", typeof(List<AceptacionPyme>) },
-                { "tiposCuenta", typeof(List<TipoCuenta>) },
-                { "periodicidadesPago", typeof(List<PeriodicidadPago>) },
-                { "ciudades", typeof(List<Ciudad>) },
-                { "planes", typeof(List<PlanProducto>) },
-                { "zonificacion", typeof(List<Zona>) }
-            };
-
-            // Validar tipo de catálogo
-            if (!catalogosValidos.ContainsKey(tipoCatalogo))
-            {
-                _loggerEventGrid.Warning($"Intento de acceso a catálogo inválido: {tipoCatalogo}", new Dictionary<string, string>
+                _loggerEventGrid.Warning($"Intento de acceso a catálogo no configurado: {tipoCatalogo}", new Dictionary<string, string>
                 {
                     { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
                     { "Endpoint", HttpContext.Request.Path.Value ?? "" },
                     { "TipoCatalogo", tipoCatalogo }
                 });
 
-                return BadRequest(RespuestaApi.Error(
-                    400,
-                    "Tipo de catálogo no válido",
-                    $"Los catálogos válidos son: {string.Join(", ", catalogosValidos.Keys)}"
+                var respuesta = new RespuestaError(
+                    mensaje: $"Tipo de catálogo no válido: {tipoCatalogo}",
+                    codigoError: "CATALOGO_NO_CONFIGURADO"
+                );
+                respuesta.Errores.Add(new ErrorDetalle(
+                    mensaje: $"Los catálogos configurados son: {string.Join(", ", _catalogosConfig.Keys)}",
+                    campo: "tipoCatalogo",
+                    codigo: "VALOR_INVALIDO"
                 ));
+                return BadRequest(respuesta);
             }
 
-            // Construir clave según si tiene ID o no
-            string clave;
-            if (id.HasValue)
-            {
-                // Catálogos que requieren ID
-                clave = tipoCatalogo switch
-                {
-                    "ciudades" => $"ciudades:{id.Value}",
-                    "planes" => $"planes:{id.Value}",
-                    "zonificacion" => $"zonificacion:{id.Value}",
-                    _ => tipoCatalogo
-                };
-            }
-            else
-            {
-                // Validar que catálogos específicos tengan ID
-                if (tipoCatalogo is "ciudades" or "planes" or "zonificacion")
-                {
-                    _loggerEventGrid.Warning($"Catálogo {tipoCatalogo} requiere ID pero no se proporcionó", new Dictionary<string, string>
-                    {
-                        { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
-                        { "Endpoint", HttpContext.Request.Path.Value ?? "" },
-                        { "TipoCatalogo", tipoCatalogo }
-                    });
+            var config = _catalogosConfig[tipoCatalogo];
 
-                    return BadRequest(RespuestaApi.Error(
-                        400,
-                        "Este catálogo requiere un ID",
-                        $"Uso correcto: GET /api/catalogos/v1/catalogo/{tipoCatalogo}/{{id}}"
-                    ));
-                }
-                clave = tipoCatalogo;
+            // Validar si el catálogo requiere ID
+            if (config.RequiereId && !id.HasValue)
+            {
+                _loggerEventGrid.Warning($"Catálogo {tipoCatalogo} requiere ID pero no se proporcionó", new Dictionary<string, string>
+                {
+                    { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
+                    { "Endpoint", HttpContext.Request.Path.Value ?? "" },
+                    { "TipoCatalogo", tipoCatalogo }
+                });
+
+                var respuesta = new RespuestaError(
+                    mensaje: $"El catálogo '{tipoCatalogo}' requiere un parámetro ID",
+                    codigoError: "PARAMETRO_REQUERIDO"
+                );
+                respuesta.Errores.Add(new ErrorDetalle(
+                    mensaje: $"Uso correcto: GET /api/catalogos/v1/catalogo/{tipoCatalogo}?id={{valor}}",
+                    campo: "id",
+                    codigo: "PARAMETRO_FALTANTE"
+                ));
+                return BadRequest(respuesta);
             }
+
+            // Construir clave de Redis
+            string claveRedis = config.RequiereId && id.HasValue
+                ? $"affinity:catalogos:{tipoCatalogo}:{id.Value}"
+                : $"affinity:catalogos:{tipoCatalogo}";
 
             _logger.LogInformation("Obteniendo catálogo dinámico: {TipoCatalogo}, ID: {Id}, Clave: {Clave}",
-                tipoCatalogo, id, clave);
+                tipoCatalogo, id, claveRedis);
 
             _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo}" + (id.HasValue ? $" (ID: {id})" : ""), new Dictionary<string, string>
             {
@@ -126,29 +126,14 @@ public class CatalogoControlador : ControllerBase
                 { "ID", id?.ToString() ?? "N/A" }
             });
 
-            // Obtener datos usando reflexión para el tipo genérico
-            var tipo = catalogosValidos[tipoCatalogo];
-            var metodo = typeof(ObtenerCatalogoCasoDeUso)
-                .GetMethod(nameof(ObtenerCatalogoCasoDeUso.EjecutarAsync))
-                ?.MakeGenericMethod(tipo);
+            // Obtener JSON raw desde Redis (sin deserialización)
+            var jsonRaw = await _cache.ObtenerRawAsync(claveRedis, cancellationToken);
 
-            if (metodo == null)
-            {
-                _loggerEventGrid.Error("Error al obtener método genérico por reflexión", null, new Dictionary<string, string>
-                {
-                    { "TipoCatalogo", tipoCatalogo }
-                });
-                return StatusCode(500, RespuestaApi.Error(500, "Error interno al procesar solicitud"));
-            }
-
-            var tarea = metodo.Invoke(_obtenerCatalogo, new object[] { clave, cancellationToken });
-            var datos = await (dynamic)tarea!;
-
-            if (datos == null)
+            if (string.IsNullOrEmpty(jsonRaw))
             {
                 var mensaje = id.HasValue
-                    ? $"{tipoCatalogo} con ID {id} no encontrado en caché"
-                    : $"{tipoCatalogo} no encontrado en caché";
+                    ? $"Catálogo '{tipoCatalogo}' con ID {id} no encontrado en caché"
+                    : $"Catálogo '{tipoCatalogo}' no encontrado en caché";
 
                 _loggerEventGrid.Warning($"Catálogo no encontrado en caché: {tipoCatalogo}" + (id.HasValue ? $" (ID: {id})" : ""), new Dictionary<string, string>
                 {
@@ -156,7 +141,35 @@ public class CatalogoControlador : ControllerBase
                     { "ID", id?.ToString() ?? "N/A" }
                 });
 
-                return NotFound(RespuestaApi.Error(404, mensaje, "Espera a que la precarga automatica termine o reinicia la API"));
+                var respuesta = new RespuestaError(
+                    mensaje: mensaje,
+                    codigoError: "CATALOGO_NO_ENCONTRADO"
+                );
+                respuesta.Errores.Add(new ErrorDetalle(
+                    mensaje: "El catálogo no ha sido precargado. Espera a que la precarga automática termine o reinicia la API",
+                    codigo: "CACHE_VACIO"
+                ));
+                return NotFound(respuesta);
+            }
+
+            // Parsear JSON y convertir floats a ints (1.0 → 1)
+            var jsonElement = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
+            
+            // Convertir floats a ints antes de retornar
+            var opciones = new JsonSerializerOptions 
+            { 
+                Converters = { new SaludSa.Catalogos.Infraestructura.Adaptadores.JsonFloatToIntConverter() }
+            };
+            var jsonLimpio = JsonSerializer.Serialize(jsonElement, opciones);
+            var datos = JsonSerializer.Deserialize<object>(jsonLimpio);
+
+            if (datos == null)
+            {
+                var respuesta = new RespuestaError(
+                    mensaje: "Error al procesar datos desde caché",
+                    codigoError: "ERROR_DESERIALIZACION"
+                );
+                return StatusCode(500, respuesta);
             }
 
             var mensajeExito = id.HasValue
@@ -178,11 +191,16 @@ public class CatalogoControlador : ControllerBase
                 { "ID", id?.ToString() ?? "N/A" }
             });
 
-            return StatusCode(500, RespuestaApi.Error(
-                500,
-                "Error al obtener catálogo",
-                ex.Message
+            var respuesta = new RespuestaError(
+                mensaje: "Error interno al obtener catálogo",
+                codigoError: "ERROR_INTERNO"
+            );
+            respuesta.IdTraza = Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier;
+            respuesta.Errores.Add(new ErrorDetalle(
+                mensaje: ex.Message,
+                codigo: "EXCEPCION"
             ));
+            return StatusCode(500, respuesta);
         }
     }
 }

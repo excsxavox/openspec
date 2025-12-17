@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 
@@ -14,35 +16,58 @@ namespace SaludSa.Catalogos.Infraestructura.Adaptadores;
 public class AffinityClienteAdapter : IAffinityClientePort
 {
     private readonly HttpClient _httpClient;
-    private readonly IConfiguration _configuration;
     private readonly ILogger<AffinityClienteAdapter> _logger;
+    private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
+    private readonly AffinityCredencialesOptions _credenciales;
     private string? _token;
 
     public AffinityClienteAdapter(
         HttpClient httpClient,
-        IConfiguration configuration,
-        ILogger<AffinityClienteAdapter> logger)
+        ILogger<AffinityClienteAdapter> logger,
+        IOptions<AffinityEndpointsOptions> catalogosOptions,
+        IOptions<AffinityCredencialesOptions> credencialesOptions)
     {
         _httpClient = httpClient;
-        _configuration = configuration;
         _logger = logger;
+        _catalogosConfig = catalogosOptions.Value.Catalogos;
+        _credenciales = credencialesOptions.Value;
 
-        // Configurar URL base
-        var baseUrl = _configuration["Affinity:BaseUrl"] ?? 
-            "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007/api";
+        // Configurar URL base (desde Key Vault)
+        var baseUrl = !string.IsNullOrEmpty(_credenciales.BaseUrl) 
+            ? _credenciales.BaseUrl 
+            : "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007/api";
         _httpClient.BaseAddress = new Uri(baseUrl);
+        
+        _logger.LogInformation("AffinityClienteAdapter inicializado con {Cantidad} catálogos configurados. BaseUrl: {BaseUrl}", 
+            _catalogosConfig.Count, baseUrl);
+    }
+    
+    /// <summary>
+    /// Obtiene la configuración de un catálogo de forma segura
+    /// </summary>
+    private CatalogoConfig ObtenerConfigCatalogo(string nombreCatalogo)
+    {
+        if (_catalogosConfig.TryGetValue(nombreCatalogo, out var config))
+        {
+            return config;
+        }
+        
+        _logger.LogError("Catálogo '{NombreCatalogo}' no encontrado en configuración", nombreCatalogo);
+        throw new InvalidOperationException(
+            $"Catálogo '{nombreCatalogo}' no está configurado en Affinity:Catalogos. " +
+            $"Catálogos disponibles: {string.Join(", ", _catalogosConfig.Keys)}");
     }
 
     public async Task<string> AutenticarAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Autenticando en Affinity API");
+            _logger.LogInformation("Autenticando en Affinity API con usuario: {Username}", _credenciales.Username);
 
             var credenciales = new
             {
-                Username = _configuration["Affinity:Username"] ,
-                Password = _configuration["Affinity:Password"] 
+                username = _credenciales.Username,  // Lowercase como requiere Affinity
+                password = _credenciales.Password   // Lowercase como requiere Affinity
             };
 
             var content = new StringContent(
@@ -50,7 +75,9 @@ public class AffinityClienteAdapter : IAffinityClientePort
                 Encoding.UTF8,
                 "application/json");
 
-            var response = await _httpClient.PostAsync($"{_httpClient.BaseAddress}/user/authenticate", content, cancellationToken);
+            // Endpoint de autenticación (hardcoded ya que no es un catálogo)
+            var authenticateEndpoint = "/user/authenticate";
+            var response = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{authenticateEndpoint}", content, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -78,72 +105,45 @@ public class AffinityClienteAdapter : IAffinityClientePort
         }
     }
 
-    public async Task<List<Provincia>> ObtenerProvinciasAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Obtiene un catálogo de Affinity de forma completamente dinámica
+    /// Lee la configuración, construye la URL y realiza la petición
+    /// Retorna JSON string directamente (más eficiente, sin doble serialización)
+    /// </summary>
+    public async Task<string> ObtenerCatalogoAsync(
+        string nombreCatalogo, 
+        long? id = null,
+        CancellationToken cancellationToken = default)
     {
-        return await ObtenerCatalogoAsync<Provincia>("/catalogues/province", cancellationToken);
+        // Obtener configuración del catálogo
+        var config = ObtenerConfigCatalogo(nombreCatalogo);
+        
+        // Validar si requiere ID
+        if (config.RequiereId && !id.HasValue)
+        {
+            throw new ArgumentException(
+                $"El catálogo '{nombreCatalogo}' requiere un parámetro ID", 
+                nameof(id));
+        }
+        
+        // Construir URL con parámetros si es necesario
+        var endpoint = config.Ruta;
+        if (config.RequiereId && id.HasValue && !string.IsNullOrEmpty(config.ParametroId))
+        {
+            endpoint = $"{endpoint}?{config.ParametroId}={id.Value}";
+        }
+        
+        return await EjecutarPeticionCatalogoAsync(endpoint, nombreCatalogo, cancellationToken);
     }
 
-    public async Task<List<Ciudad>> ObtenerCiudadesAsync(long provinciaId, CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<Ciudad>($"/catalogues/city?id={provinciaId}", cancellationToken);
-    }
-
-    public async Task<List<Genero>> ObtenerGenerosAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<Genero>("/catalogues/gender", cancellationToken);
-    }
-
-    public async Task<List<TipoIdentificacion>> ObtenerTiposIdentificacionAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<TipoIdentificacion>("/catalogues/typeIdentification", cancellationToken);
-    }
-
-    public async Task<List<EstructuraPyme>> ObtenerEstructurasPymeAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<EstructuraPyme>("/catalogues/structurePymes", cancellationToken);
-    }
-
-    public async Task<List<PartePyme>> ObtenerPartesPymeAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<PartePyme>("/catalogues/partPymes", cancellationToken);
-    }
-
-    public async Task<List<MaterialPyme>> ObtenerMaterialesPymeAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<MaterialPyme>("/catalogues/materialPymes", cancellationToken);
-    }
-
-    public async Task<List<AceptacionPyme>> ObtenerAceptacionesPymeAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<AceptacionPyme>("/catalogues/acceptancePymes", cancellationToken);
-    }
-
-    public async Task<List<TipoCuenta>> ObtenerTiposCuentaAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<TipoCuenta>("/catalogues/accountTypeCategories", cancellationToken);
-    }
-
-    public async Task<List<PeriodicidadPago>> ObtenerPeriodicidadesPagoAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<PeriodicidadPago>("/catalogues/paymentPeriodicity", cancellationToken);
-    }
-
-    public async Task<List<PlanProducto>> ObtenerPlanesProductoAsync(long sponsorId, CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<PlanProducto>($"/planProduct/all?sponsor_id={sponsorId}", cancellationToken);
-    }
-
-    public async Task<List<Zona>> ObtenerZonificacionAsync(long empresaId, CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<Zona>($"/companies/zoning?id_company={empresaId}", cancellationToken);
-    }
-
-    public async Task<List<Empresa>> ObtenerEmpresasAsync(CancellationToken cancellationToken = default)
-    {
-        return await ObtenerCatalogoAsync<Empresa>("/companies", cancellationToken);
-    }
-
-    private async Task<List<T>> ObtenerCatalogoAsync<T>(string endpoint, CancellationToken cancellationToken)
+    /// <summary>
+    /// Ejecuta la petición HTTP al endpoint de Affinity
+    /// Retorna el JSON string directamente para máxima eficiencia
+    /// </summary>
+    private async Task<string> EjecutarPeticionCatalogoAsync(
+        string endpoint, 
+        string nombreCatalogo,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -167,32 +167,43 @@ public class AffinityClienteAdapter : IAffinityClientePort
             response.EnsureSuccessStatusCode();
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-            var resultado = JsonSerializer.Deserialize<AffinityRespuesta<List<T>>>(responseContent,
+            
+            // Deserializar solo para validar y extraer el Data
+            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(responseContent,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
-            if (resultado?.Status == true && resultado.Data != null)
+            if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)
             {
-                _logger.LogInformation("Catálogo obtenido exitosamente: {Endpoint}, registros: {Cantidad}",
-                    endpoint, resultado.Data.Count);
-                return resultado.Data;
+                // Retornar el JSON raw del Data (más eficiente, evita doble serialización)
+                return resultado.Data.GetRawText();
             }
 
-            _logger.LogWarning("Respuesta vacía o error desde: {Endpoint}", endpoint);
-            return new List<T>();
+            _logger.LogWarning(
+                "Respuesta vacía o error para catálogo '{NombreCatalogo}' desde: {Endpoint}", 
+                nombreCatalogo, endpoint);
+            
+            // Retornar array vacío como JSON
+            return "[]";
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo desde: {Endpoint}", endpoint);
+            _logger.LogError(ex, 
+                "Error al obtener catálogo '{NombreCatalogo}' desde: {Endpoint}", 
+                nombreCatalogo, endpoint);
             throw;
         }
     }
 
     // Clases auxiliares para deserialización
-    private class AffinityRespuesta<T>
+    
+    /// <summary>
+    /// Respuesta dinámica de Affinity usando JsonElement para máxima flexibilidad
+    /// </summary>
+    private class AffinityRespuestaDinamica
     {
         public bool Status { get; set; }
-        public T? Data { get; set; }
-        public object? Error { get; set; }
+        public System.Text.Json.JsonElement Data { get; set; }
+        public System.Text.Json.JsonElement? Error { get; set; }
         public string? Message { get; set; }
     }
 

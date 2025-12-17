@@ -1,17 +1,18 @@
 # 🗂️ SaludSa Catálogos API
 
-Microservicio para autenticación, consumo y caché de catálogos de Affinity.
+Microservicio 100% dinámico para autenticación, consumo y caché de catálogos de Affinity.
 
 ---
 
 ## 📋 Descripción
 
-Este microservicio implementa el patrón de **caché de catálogos** descrito en la estrategia del módulo de ventas:
+Este microservicio implementa el patrón de **caché de catálogos** con arquitectura 100% dinámica:
 
 1. **Autentica** en la API de Affinity usando OAuth2
-2. **Consume** 14+ endpoints de catálogos
-3. **Almacena** los datos en **Redis** con tiempos de expiración configurados
-4. **Expone endpoints** para que otros servicios lean desde el caché (respuestas <10ms)
+2. **Consume** 13+ endpoints de catálogos (configurables en `appsettings.json`)
+3. **Almacena** JSON raw en **Redis** (sin pérdida de datos)
+4. **Expone endpoints** genéricos (respuestas <10ms)
+5. **Sistema dinámico**: Agregar catálogos sin recompilar código
 
 ---
 
@@ -101,6 +102,20 @@ Implementado en `RedisCacheAdapter` con:
 - Usa `ILoggerPort` para logs operacionales
 - Publica eventos a Azure Event Grid
 - Logs automáticos en cada operación
+- Códigos de error estandarizados (ver `CODIGOS-ERROR-AUDITORIA.md`)
+
+### 7️⃣ **Códigos de Error Alineados**
+Respuestas de error con formato `RespuestaError`:
+
+| Código HTTP | Código de Error | Descripción |
+|-------------|-----------------|-------------|
+| 400 | `CATALOGO_NO_CONFIGURADO` | Catálogo no existe en `appsettings.json` |
+| 400 | `PARAMETRO_REQUERIDO` | Falta parámetro ID requerido |
+| 404 | `CATALOGO_NO_ENCONTRADO` | Catálogo no está en caché |
+| 500 | `ERROR_DESERIALIZACION` | Error al procesar datos de Redis |
+| 500 | `ERROR_INTERNO` | Error inesperado (incluye `idTraza`) |
+
+**Ver documentación completa:** `src/saludsa-catalogos-api/CODIGOS-ERROR-AUDITORIA.md`
 
 ---
 
