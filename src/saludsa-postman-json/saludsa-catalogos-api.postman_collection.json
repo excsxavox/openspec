@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "saludsa-catalogos-api-collection",
 		"name": "SaludSa Catalogos API",
-		"description": "Coleccion de endpoints para la API de Catalogos de SaludSa.\n\nPRECARGA AUTOMATICA:\n- Al iniciar la API espera 15s y precarga todo automaticamente\n- Cada 24 horas renueva el cache\n- Los datos expiran a las 25 horas (margen de seguridad)\n- No necesitas ejecutar precarga manualmente\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
+		"description": "Coleccion de endpoints para la API de Catalogos de SaludSa.\n\nSISTEMA 100% DINAMICO:\n- Agregar nuevos catalogos solo requiere editar appsettings.json\n- No se pierde ningun campo de Affinity (JSON raw)\n- Respuestas de error estandarizadas con codigos de auditoria\n\nPRECARGA AUTOMATICA:\n- Al iniciar verifica Redis, si esta vacio precarga (1-2 min)\n- Reinicios: si Redis tiene datos, inicia inmediato\n- Renovacion: cada 24 horas en background\n- Cache expira a las 25 horas (margen de seguridad)\n- Produccion: lock distribuido evita precarga duplicada\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "saludsa-dev"
 	},
@@ -428,7 +428,97 @@
 					"response": []
 				}
 			],
-			"description": "Endpoints para consulta de catalogos de Affinity.\n\nLa precarga se ejecuta automaticamente:\n- Al iniciar la API (espera 15s)\n- Cada 24 horas\n\nPuertos disponibles:\n- HTTP: 7006\n- gRPC: 5006"
+			"description": "Endpoints para consulta de catalogos de Affinity.\n\nLa precarga se ejecuta automaticamente:\n- Al iniciar la API (verifica Redis primero)\n- Cada 24 horas\n\nPuertos disponibles:\n- HTTP: 7006\n- gRPC: 5006"
+		},
+		{
+			"name": "Casos de Error",
+			"item": [
+				{
+					"name": "Error 400 - Catalogo No Configurado",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/catalogoInvalido",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"catalogoInvalido"
+							]
+						},
+						"description": "Ejemplo de error cuando se solicita un catalogo que no existe en appsettings.json.\n\nCodigo de Error: CATALOGO_NO_CONFIGURADO\n\nRespuesta esperada (400):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"Tipo de catalogo no valido: catalogoInvalido\",\n  \"codigoError\": \"CATALOGO_NO_CONFIGURADO\",\n  \"errores\": [\n    {\n      \"campo\": \"tipoCatalogo\",\n      \"mensaje\": \"Los catalogos configurados son: provincias, generos, ...\",\n      \"codigo\": \"VALOR_INVALIDO\"\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Error 400 - Parametro ID Faltante",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"ciudades"
+							]
+						},
+						"description": "Ejemplo de error cuando se solicita un catalogo que requiere ID pero no se proporciona.\n\nCodigo de Error: PARAMETRO_REQUERIDO\n\nRespuesta esperada (400):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"El catalogo 'ciudades' requiere un parametro ID\",\n  \"codigoError\": \"PARAMETRO_REQUERIDO\",\n  \"errores\": [\n    {\n      \"campo\": \"id\",\n      \"mensaje\": \"Uso correcto: GET /api/catalogos/v1/catalogo/ciudades?id={valor}\",\n      \"codigo\": \"PARAMETRO_FALTANTE\"\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Error 404 - Catalogo No en Cache",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/provincias",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"provincias"
+							]
+						},
+						"description": "Ejemplo de error cuando Redis esta vacio o la precarga no ha terminado.\n\nCodigo de Error: CATALOGO_NO_ENCONTRADO\n\nNota: Este error solo ocurre si Redis esta limpio o durante la precarga inicial.\n\nRespuesta esperada (404):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"Catalogo 'provincias' no encontrado en cache\",\n  \"codigoError\": \"CATALOGO_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El catalogo no ha sido precargado. Espera a que la precarga automatica termine o reinicia la API\",\n      \"codigo\": \"CACHE_VACIO\"\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				}
+			],
+			"description": "Ejemplos de respuestas de error con codigos de auditoria.\n\nCodigos implementados:\n- CATALOGO_NO_CONFIGURADO (400)\n- PARAMETRO_REQUERIDO (400)\n- CATALOGO_NO_ENCONTRADO (404)\n- ERROR_DESERIALIZACION (500)\n- ERROR_INTERNO (500)\n\nVer: src/saludsa-catalogos-api/CODIGOS-ERROR-AUDITORIA.md"
 		}
 	],
 	"event": [

@@ -1,26 +1,30 @@
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
-
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 
 /// <summary>
 /// Puerto para cliente HTTP de Affinity
+/// Implementa patrón 100% dinámico - sin entidades tipadas
+/// Los catálogos se manejan como objetos dinámicos para máxima flexibilidad
 /// </summary>
 public interface IAffinityClientePort
 {
+    /// <summary>
+    /// Autentica con Affinity API y obtiene token JWT
+    /// </summary>
+    /// <returns>Token de autenticación</returns>
     Task<string> AutenticarAsync(CancellationToken cancellationToken = default);
-    Task<List<Provincia>> ObtenerProvinciasAsync(CancellationToken cancellationToken = default);
-    Task<List<Ciudad>> ObtenerCiudadesAsync(long provinciaId, CancellationToken cancellationToken = default);
-    Task<List<Genero>> ObtenerGenerosAsync(CancellationToken cancellationToken = default);
-    Task<List<TipoIdentificacion>> ObtenerTiposIdentificacionAsync(CancellationToken cancellationToken = default);
-    Task<List<EstructuraPyme>> ObtenerEstructurasPymeAsync(CancellationToken cancellationToken = default);
-    Task<List<PartePyme>> ObtenerPartesPymeAsync(CancellationToken cancellationToken = default);
-    Task<List<MaterialPyme>> ObtenerMaterialesPymeAsync(CancellationToken cancellationToken = default);
-    Task<List<AceptacionPyme>> ObtenerAceptacionesPymeAsync(CancellationToken cancellationToken = default);
-    Task<List<TipoCuenta>> ObtenerTiposCuentaAsync(CancellationToken cancellationToken = default);
-    Task<List<PeriodicidadPago>> ObtenerPeriodicidadesPagoAsync(CancellationToken cancellationToken = default);
-    Task<List<PlanProducto>> ObtenerPlanesProductoAsync(long sponsorId, CancellationToken cancellationToken = default);
-    Task<List<Zona>> ObtenerZonificacionAsync(long empresaId, CancellationToken cancellationToken = default);
-    Task<List<Empresa>> ObtenerEmpresasAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un catálogo de Affinity de forma completamente dinámica
+    /// Retorna JSON string para máxima eficiencia y evitar doble serialización
+    /// </summary>
+    /// <param name="nombreCatalogo">Nombre del catálogo en configuración (ej: "provincias", "generos")</param>
+    /// <param name="id">ID opcional requerido por algunos catálogos (ciudades, planes, zonificacion)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>JSON array como string (data de la respuesta de Affinity)</returns>
+    Task<string> ObtenerCatalogoAsync(
+        string nombreCatalogo, 
+        long? id = null,
+        CancellationToken cancellationToken = default);
 }
 
 

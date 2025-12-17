@@ -33,6 +33,22 @@ builder.Services.Configure<CacheOptions>(
 builder.Services.Configure<PrecargaOptions>(
     builder.Configuration.GetSection(PrecargaOptions.SectionName));
 
+// Configurar opciones de catálogos de Affinity (Dictionary dinámico con CatalogoConfig)
+builder.Services.Configure<AffinityEndpointsOptions>(options =>
+{
+    options.Catalogos = builder.Configuration
+        .GetSection(AffinityEndpointsOptions.SectionName)
+        .Get<Dictionary<string, CatalogoConfig>>() ?? new Dictionary<string, CatalogoConfig>();
+});
+
+// Configurar credenciales de Affinity desde Key Vault
+builder.Services.Configure<AffinityCredencialesOptions>(options =>
+{
+    options.Username = builder.Configuration["Affinity:Username"] ?? "";
+    options.Password = builder.Configuration["Affinity:Password"] ?? "";
+    options.BaseUrl = builder.Configuration["Affinity:BaseUrl"] ?? "";
+});
+
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoCatalogos();

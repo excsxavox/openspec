@@ -37,7 +37,13 @@ public class RedisCacheAdapter : ICachePort
                 return default;
             }
 
-            var resultado = JsonSerializer.Deserialize<T>(valor.ToString());
+            // Deserializar con case-insensitive para compatibilidad con JSON de Affinity
+            var opciones = new JsonSerializerOptions 
+            { 
+                PropertyNameCaseInsensitive = true 
+            };
+            
+            var resultado = JsonSerializer.Deserialize<T>(valor.ToString(), opciones);
             _logger.LogDebug("Valor obtenido de Redis: {Clave}", clave);
             
             return resultado;
@@ -60,10 +66,23 @@ public class RedisCacheAdapter : ICachePort
             _logger.LogDebug("Guardando en Redis: {Clave}, expiración: {Expiracion}", 
                 clave, expiracion?.ToString() ?? "sin expiración");
 
-            var json = JsonSerializer.Serialize(valor);
+            string json;
+            
+            // Si ya es un string (JSON raw), guardarlo directamente
+            if (valor is string strValor)
+            {
+                json = strValor;
+            }
+            else
+            {
+                // Serializar otros tipos
+                json = JsonSerializer.Serialize(valor);
+            }
+            
             await _database.StringSetAsync(clave, json, expiracion);
 
-            _logger.LogDebug("Valor guardado en Redis: {Clave}", clave);
+            _logger.LogDebug("Valor guardado en Redis: {Clave}, tamaño: {Tamano} bytes", 
+                clave, json.Length);
         }
         catch (Exception ex)
         {
@@ -171,6 +190,30 @@ public class RedisCacheAdapter : ICachePort
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al liberar lock: {Clave}", clave);
+            throw;
+        }
+    }
+
+    public async Task<string?> ObtenerRawAsync(string clave, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogDebug("Obteniendo valor raw de Redis: {Clave}", clave);
+
+            var valor = await _database.StringGetAsync(clave);
+            
+            if (!valor.HasValue)
+            {
+                _logger.LogDebug("Clave no encontrada en Redis: {Clave}", clave);
+                return null;
+            }
+
+            _logger.LogDebug("Valor raw obtenido de Redis: {Clave}", clave);
+            return valor.ToString();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener valor raw de Redis: {Clave}", clave);
             throw;
         }
     }
