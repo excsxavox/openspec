@@ -101,6 +101,79 @@ public class RedisCacheAdapter : ICachePort
             throw;
         }
     }
+
+    public async Task<bool> IntentarObtenerLockAsync(
+        string clave, 
+        string valor, 
+        TimeSpan expiracion, 
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogDebug("Intentando obtener lock distribuido: {Clave}", clave);
+            
+            // SET clave valor NX EX segundos
+            // NX = Solo si NO existe (Not eXists)
+            var obtuvoLock = await _database.StringSetAsync(
+                clave, 
+                valor, 
+                expiracion, 
+                when: When.NotExists);
+            
+            if (obtuvoLock)
+            {
+                _logger.LogInformation("Lock distribuido obtenido: {Clave}, expira en {Segundos}s", 
+                    clave, expiracion.TotalSeconds);
+            }
+            else
+            {
+                _logger.LogDebug("Lock distribuido ya existe: {Clave}", clave);
+            }
+            
+            return obtuvoLock;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al intentar obtener lock: {Clave}", clave);
+            throw;
+        }
+    }
+
+    public async Task LiberarLockAsync(string clave, string valor, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogDebug("Liberando lock distribuido: {Clave}", clave);
+            
+            // Script Lua para liberar el lock de forma atómica
+            // Solo elimina si el valor coincide (para no eliminar el lock de otro pod)
+            var script = @"
+                if redis.call('get', KEYS[1]) == ARGV[1] then
+                    return redis.call('del', KEYS[1])
+                else
+                    return 0
+                end";
+            
+            var resultado = await _database.ScriptEvaluateAsync(
+                script, 
+                new RedisKey[] { clave }, 
+                new RedisValue[] { valor });
+            
+            if ((int)resultado == 1)
+            {
+                _logger.LogInformation("Lock distribuido liberado: {Clave}", clave);
+            }
+            else
+            {
+                _logger.LogWarning("Lock distribuido no se pudo liberar (valor no coincide o ya expiró): {Clave}", clave);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al liberar lock: {Clave}", clave);
+            throw;
+        }
+    }
 }
 
 
