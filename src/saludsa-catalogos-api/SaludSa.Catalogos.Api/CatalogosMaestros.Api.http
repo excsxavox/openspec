@@ -18,8 +18,8 @@ Accept: application/json
 
 ###
 
-### Obtener catálogo completo con detalles por código
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/completo/{{codigoCatalogo}}/empresa/{{idEmpresa}}
+### Obtener catálogo con detalles por código
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/detalles/{{codigoCatalogo}}
 Accept: application/json
 
 ###

@@ -10,7 +10,6 @@ public interface ICatalogosApiClient
     /// </summary>
     Task<CatalogoCompletoResponse?> ObtenerCatalogoCompletoAsync(
         string codigo, 
-        Guid idEmpresa, 
         CancellationToken cancellationToken = default);
 
     /// <summary>

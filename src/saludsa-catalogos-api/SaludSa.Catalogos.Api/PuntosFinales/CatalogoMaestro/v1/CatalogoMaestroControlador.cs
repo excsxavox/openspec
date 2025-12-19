@@ -14,7 +14,7 @@ public class CatalogoMaestroControlador : ControllerBase
     private readonly CrearCatalogoMaestroCasoDeUso _crearCasoDeUso;
     private readonly ActualizarCatalogoMaestroCasoDeUso _actualizarCasoDeUso;
     private readonly EliminarCatalogoMaestroCasoDeUso _eliminarCasoDeUso;
-    private readonly ObtenerCatalogoCompletoConDetallesCasoDeUso _obtenerCompletoCasoDeUso;
+    private readonly ObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
     private readonly ICatalogoMaestroRepositoryPort _repository;
     private readonly ILogger<CatalogoMaestroControlador> _logger;
 
@@ -23,7 +23,7 @@ public class CatalogoMaestroControlador : ControllerBase
         CrearCatalogoMaestroCasoDeUso crearCasoDeUso,
         ActualizarCatalogoMaestroCasoDeUso actualizarCasoDeUso,
         EliminarCatalogoMaestroCasoDeUso eliminarCasoDeUso,
-        ObtenerCatalogoCompletoConDetallesCasoDeUso obtenerCompletoCasoDeUso,
+        ObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
         ICatalogoMaestroRepositoryPort repository,
         ILogger<CatalogoMaestroControlador> logger)
     {
@@ -31,7 +31,7 @@ public class CatalogoMaestroControlador : ControllerBase
         _crearCasoDeUso = crearCasoDeUso;
         _actualizarCasoDeUso = actualizarCasoDeUso;
         _eliminarCasoDeUso = eliminarCasoDeUso;
-        _obtenerCompletoCasoDeUso = obtenerCompletoCasoDeUso;
+        _obtenerCatalogoDetallesCasoDeUso = obtenerCatalogoDetallesCasoDeUso;
         _repository = repository;
         _logger = logger;
     }
@@ -81,16 +81,19 @@ public class CatalogoMaestroControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene un catálogo maestro completo con todos sus detalles por código
+    /// Obtiene un catálogo maestro con todos sus detalles por código
     /// </summary>
-    [HttpGet("completo/{codigo}/empresa/{idEmpresa}")]
+    [HttpGet("detalles/{codigo}")]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCompleto(string codigo, Guid idEmpresa)
+    public async Task<IActionResult> ObtenerCatalogoDetalles(string codigo)
     {
-        _logger.LogInformation("Obteniendo catálogo completo: {Codigo} para empresa: {IdEmpresa}", codigo, idEmpresa);
+        _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}", codigo);
 
-        var resultado = await _obtenerCompletoCasoDeUso.EjecutarAsync(codigo, idEmpresa);
+        // Por defecto usa la empresa principal (puedes cambiarlo según tu lógica de negocio)
+        var idEmpresa = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        
+        var resultado = await _obtenerCatalogoDetallesCasoDeUso.EjecutarAsync(codigo, idEmpresa);
 
         if (!resultado.EsExitoso)
         {

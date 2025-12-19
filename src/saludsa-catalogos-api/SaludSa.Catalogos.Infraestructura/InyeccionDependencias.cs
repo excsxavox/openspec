@@ -33,7 +33,8 @@ public static class InyeccionDependencias
         services.AddSingleton<ICachePort, RedisCacheAdapter>();
 
         // Entity Framework - DbContext para Catálogos
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        // La cadena de conexión viene de Key Vault con la clave AZURE-SQ--CONS
+        var connectionString = configuration["AZURE-SQ:CONS"];
         if (!string.IsNullOrEmpty(connectionString))
         {
             services.AddDbContext<CatalogosDbContext>(options =>
