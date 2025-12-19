@@ -106,31 +106,25 @@ public class AffinityClienteAdapter : IAffinityClientePort
     }
 
     /// <summary>
-    /// Obtiene un catálogo de Affinity de forma completamente dinámica
+    /// Obtiene un catálogo de Affinity con soporte para múltiples parámetros
     /// Lee la configuración, construye la URL y realiza la petición
     /// Retorna JSON string directamente (más eficiente, sin doble serialización)
     /// </summary>
     public async Task<string> ObtenerCatalogoAsync(
         string nombreCatalogo, 
-        long? id = null,
+        Dictionary<string, string>? parametros = null,
         CancellationToken cancellationToken = default)
     {
         // Obtener configuración del catálogo
         var config = ObtenerConfigCatalogo(nombreCatalogo);
-        
-        // Validar si requiere ID
-        if (config.RequiereId && !id.HasValue)
-        {
-            throw new ArgumentException(
-                $"El catálogo '{nombreCatalogo}' requiere un parámetro ID", 
-                nameof(id));
-        }
-        
-        // Construir URL con parámetros si es necesario
         var endpoint = config.Ruta;
-        if (config.RequiereId && id.HasValue && !string.IsNullOrEmpty(config.ParametroId))
+        
+        // Construir query string con todos los parámetros si existen
+        if (parametros != null && parametros.Any())
         {
-            endpoint = $"{endpoint}?{config.ParametroId}={id.Value}";
+            var queryString = string.Join("&", 
+                parametros.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+            endpoint = $"{endpoint}?{queryString}";
         }
         
         return await EjecutarPeticionCatalogoAsync(endpoint, nombreCatalogo, cancellationToken);

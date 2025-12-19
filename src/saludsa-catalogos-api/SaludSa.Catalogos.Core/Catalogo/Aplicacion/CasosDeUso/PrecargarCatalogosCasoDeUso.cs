@@ -56,14 +56,16 @@ public class PrecargarCatalogosCasoDeUso
         var expiracionCatalogos = _cacheOptions.ExpiracionCatalogos;
         var expiracionPlanes = _cacheOptions.ExpiracionPlanes;
 
-        // 2. Precargar catálogos simples (los que no requieren ID)
-        var catalogosSimples = _catalogosConfig
-            .Where(c => c.Value.Precargable && !c.Value.RequiereId)
+        // 2. Precargar catálogos base (sin dependencias ni parámetros múltiples)
+        var catalogosBase = _catalogosConfig
+            .Where(c => c.Value.Precargable 
+                && string.IsNullOrEmpty(c.Value.UsarDataDe) 
+                && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
             .ToList();
 
-        _logger.LogInformation("Precargando {Cantidad} catálogos simples", catalogosSimples.Count);
+        _logger.LogInformation("Precargando {Cantidad} catálogos base", catalogosBase.Count);
 
-        foreach (var (nombreCatalogo, config) in catalogosSimples)
+        foreach (var (nombreCatalogo, config) in catalogosBase)
         {
             await PrecargarCatalogoSimpleAsync(
                 nombreCatalogo, 
@@ -73,21 +75,45 @@ public class PrecargarCatalogosCasoDeUso
                 cancellationToken);
         }
 
-        // 3. Precargar catálogos que requieren ID (ciudades, planes, zonificación)
-        var catalogosConId = _catalogosConfig
-            .Where(c => c.Value.Precargable && c.Value.RequiereId && !string.IsNullOrEmpty(c.Value.CatalogoOrigen))
+        // 3. Precargar catálogos con 1 parámetro dependiente (legacy)
+        var catalogosDependientes = _catalogosConfig
+            .Where(c => c.Value.Precargable 
+                && !string.IsNullOrEmpty(c.Value.UsarDataDe)
+                && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
             .ToList();
 
-        _logger.LogInformation("Precargando {Cantidad} catálogos con dependencias", catalogosConId.Count);
+        _logger.LogInformation("Precargando {Cantidad} catálogos con 1 dependencia", catalogosDependientes.Count);
 
-        foreach (var (nombreCatalogo, config) in catalogosConId)
+        foreach (var (nombreCatalogo, config) in catalogosDependientes)
         {
-            await PrecargarCatalogoConIdAsync(
+            await PrecargarCatalogoDependienteAsync(
                 nombreCatalogo, 
                 config, 
                 nombreCatalogo == "planes" ? expiracionPlanes : expiracionCatalogos,
                 catalogosActualizados, 
                 cancellationToken);
+        }
+
+        // 4. Precargar catálogos con múltiples parámetros (NUEVO)
+        var catalogosMultiParametro = _catalogosConfig
+            .Where(c => c.Value.Precargable 
+                && c.Value.Parametros != null 
+                && c.Value.Parametros.Any())
+            .ToList();
+
+        if (catalogosMultiParametro.Any())
+        {
+            _logger.LogInformation("Precargando {Cantidad} catálogos con múltiples parámetros", catalogosMultiParametro.Count);
+
+            foreach (var (nombreCatalogo, config) in catalogosMultiParametro)
+            {
+                await PrecargarCatalogoMultiParametroAsync(
+                    nombreCatalogo, 
+                    config, 
+                    expiracionCatalogos,
+                    catalogosActualizados, 
+                    cancellationToken);
+            }
         }
 
         _logger.LogInformation("Precarga finalizada. Catálogos actualizados: {Cantidad}",
@@ -132,7 +158,7 @@ public class PrecargarCatalogosCasoDeUso
     /// Ejemplo: ciudades requiere IDs de provincias, planes requiere IDs de empresas
     /// 100% dinámico - trabaja con JsonElement
     /// </summary>
-    private async Task PrecargarCatalogoConIdAsync(
+    private async Task PrecargarCatalogoDependienteAsync(
         string nombreCatalogo,
         CatalogoConfig config,
         TimeSpan expiracion,
@@ -141,19 +167,19 @@ public class PrecargarCatalogosCasoDeUso
     {
         try
         {
-            if (string.IsNullOrEmpty(config.CatalogoOrigen))
+            if (string.IsNullOrEmpty(config.UsarDataDe))
             {
                 _logger.LogWarning("Catálogo {Catalogo} requiere origen pero no está configurado", nombreCatalogo);
                 return;
             }
 
             // Obtener catálogo origen desde cache (JSON raw sin deserializar)
-            var claveOrigen = $"affinity:catalogos:{config.CatalogoOrigen}";
+            var claveOrigen = $"affinity:catalogos:{config.UsarDataDe}";
             var jsonOrigen = await _cache.ObtenerRawAsync(claveOrigen, cancellationToken);
 
             if (string.IsNullOrEmpty(jsonOrigen))
             {
-                _logger.LogWarning("No hay datos en catálogo origen: {CatalogoOrigen}", config.CatalogoOrigen);
+                _logger.LogWarning("No hay datos en catálogo origen: {CatalogoOrigen}", config.UsarDataDe);
                 return;
             }
 
@@ -165,29 +191,30 @@ public class PrecargarCatalogosCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al parsear JSON de catálogo origen: {CatalogoOrigen}", config.CatalogoOrigen);
+                _logger.LogError(ex, "Error al parsear JSON de catálogo origen: {CatalogoOrigen}", config.UsarDataDe);
                 return;
             }
 
             if (datosOrigen.ValueKind != JsonValueKind.Array)
             {
                 _logger.LogWarning("Catálogo origen {CatalogoOrigen} no es un array, tipo: {TipoValor}", 
-                    config.CatalogoOrigen, datosOrigen.ValueKind);
+                    config.UsarDataDe, datosOrigen.ValueKind);
                 return;
             }
 
             var totalItemsOrigen = datosOrigen.GetArrayLength();
 
-            // Filtrar según tipo de catálogo y extraer IDs
-            var propiedadBuscar = config.PropiedadIdOrigen ?? "id";
-            var idsAPrecargar = ExtraerIdsDeJsonElement(nombreCatalogo, datosOrigen, propiedadBuscar);
+            // Extraer valores de la propiedad especificada
+            var propiedadExtraer = config.ExtraerPropiedad ?? "id";
+            var valoresAPrecargar = ExtraerIdsDeJsonElement(nombreCatalogo, datosOrigen, propiedadExtraer);
 
-            // Precargar para cada ID
-            foreach (var id in idsAPrecargar)
+            // Precargar para cada valor usando el parámetro especificado
+            foreach (var valor in valoresAPrecargar)
             {
-                await PrecargarCatalogoConIdIndividualAsync(
+                await PrecargarConParametroAsync(
                     nombreCatalogo,
-                    id,
+                    config,
+                    valor,
                     expiracion,
                     catalogosActualizados,
                     cancellationToken);
@@ -265,44 +292,267 @@ public class PrecargarCatalogosCasoDeUso
     {
         return nombreCatalogo switch
         {
-            "planes" => // Solo sponsors activos (classification_id == 4, status == "ACTIVO")
+            // Planes y zonificación usan el catálogo de empresas como origen
+            // Solo precargar para sponsors activos (classification_id == 4, status == "ACTIVO")
+            "planes" or "zonificacion" =>
                 item.TryGetProperty("classification_id", out var classificationId) &&
                 classificationId.TryGetInt32(out var classId) && classId == 4 &&
                 item.TryGetProperty("status", out var status) &&
                 status.GetString() == "ACTIVO",
-
-            "zonificacion" => // Solo empresas activas
-                item.TryGetProperty("status", out var statusZon) &&
-                statusZon.GetString() == "ACTIVO",
 
             _ => true // Por defecto, incluir todos
         };
     }
 
     /// <summary>
-    /// Precarga un catálogo individual con un ID específico
+    /// Precarga un catálogo usando un parámetro específico
     /// 100% dinámico - guarda JSON string directamente
     /// </summary>
-    private async Task PrecargarCatalogoConIdIndividualAsync(
+    private async Task PrecargarConParametroAsync(
         string nombreCatalogo,
-        long id,
+        CatalogoConfig config,
+        long valor,
         TimeSpan expiracion,
         List<string> catalogosActualizados,
         CancellationToken cancellationToken)
     {
         try
         {
-            // Obtener datos como JSON string
-            var jsonDatos = await _affinityCliente.ObtenerCatalogoAsync(nombreCatalogo, id, cancellationToken);
+            // Construir diccionario de parámetros usando el nombre configurado
+            var nombreParametro = config.EnviarComo ?? "id";
+            var parametros = new Dictionary<string, string>
+            {
+                { nombreParametro, valor.ToString() }
+            };
 
-            var claveCatalogo = $"affinity:catalogos:{nombreCatalogo}:{id}";
+            // Obtener datos con el parámetro especificado
+            var jsonDatos = await _affinityCliente.ObtenerCatalogoAsync(nombreCatalogo, parametros, cancellationToken);
+
+            var claveCatalogo = $"affinity:catalogos:{nombreCatalogo}:{nombreParametro}={valor}";
             await _cache.GuardarAsync(claveCatalogo, jsonDatos, expiracion, cancellationToken);
 
-            catalogosActualizados.Add($"{nombreCatalogo}:{id}");
+            catalogosActualizados.Add($"{nombreCatalogo}:{nombreParametro}={valor}");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al precargar {Catalogo} con ID {Id}", nombreCatalogo, id);
+            _logger.LogError(ex, "Error al precargar {Catalogo} con parámetro {Parametro}={Valor}", 
+                nombreCatalogo, config.EnviarComo, valor);
+        }
+    }
+
+    /// <summary>
+    /// Precarga un catálogo con múltiples parámetros
+    /// Genera producto cartesiano de todas las combinaciones posibles
+    /// </summary>
+    private async Task PrecargarCatalogoMultiParametroAsync(
+        string nombreCatalogo,
+        CatalogoConfig config,
+        TimeSpan expiracion,
+        List<string> catalogosActualizados,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            _logger.LogInformation("Precargando catálogo multi-parámetro: {Catalogo} con {Cantidad} parámetros", 
+                nombreCatalogo, config.Parametros!.Count);
+
+            // 1. Obtener valores de cada parámetro desde sus catálogos origen
+            var listaDeValores = new List<List<(string parametro, string valor)>>();
+
+            foreach (var parametro in config.Parametros!)
+            {
+                var valores = await ObtenerValoresDeParametroAsync(parametro, cancellationToken);
+                
+                if (!valores.Any())
+                {
+                    _logger.LogWarning("Catálogo origen {Origen} no tiene datos para parámetro {Parametro}", 
+                        parametro.UsarDataDe, parametro.EnviarComo);
+                    return; // No hay datos, no precargar
+                }
+
+                listaDeValores.Add(valores);
+                _logger.LogDebug("Parámetro {Parametro}: {Cantidad} valores desde {Origen}", 
+                    parametro.EnviarComo, valores.Count, parametro.UsarDataDe);
+            }
+
+            // 2. Generar producto cartesiano (todas las combinaciones)
+            var combinaciones = GenerarCombinaciones(listaDeValores);
+            
+            _logger.LogInformation("Generadas {Cantidad} combinaciones para {Catalogo}. Iniciando precarga...", 
+                combinaciones.Count, nombreCatalogo);
+
+            // 3. Precargar cada combinación
+            var contador = 0;
+            foreach (var combo in combinaciones)
+            {
+                await PrecargarConCombinacionAsync(
+                    nombreCatalogo,
+                    combo,
+                    expiracion,
+                    catalogosActualizados,
+                    cancellationToken);
+                
+                contador++;
+                if (contador % 50 == 0)
+                {
+                    _logger.LogInformation("Progreso {Catalogo}: {Actual}/{Total} combinaciones precargadas", 
+                        nombreCatalogo, contador, combinaciones.Count);
+                }
+            }
+
+            _logger.LogInformation("Catálogo {Catalogo} precargado: {Total} combinaciones", 
+                nombreCatalogo, combinaciones.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al precargar catálogo multi-parámetro: {Catalogo}", nombreCatalogo);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene valores de un parámetro desde su catálogo origen
+    /// </summary>
+    private async Task<List<(string parametro, string valor)>> ObtenerValoresDeParametroAsync(
+        ParametroConfig parametro,
+        CancellationToken cancellationToken)
+    {
+        var valores = new List<(string parametro, string valor)>();
+
+        try
+        {
+            // Obtener catálogo origen desde Redis
+            var claveOrigen = $"affinity:catalogos:{parametro.UsarDataDe}";
+            var jsonOrigen = await _cache.ObtenerRawAsync(claveOrigen, cancellationToken);
+
+            if (string.IsNullOrEmpty(jsonOrigen))
+            {
+                _logger.LogWarning("No hay datos en catálogo origen: {Origen}", parametro.UsarDataDe);
+                return valores;
+            }
+
+            // Parsear JSON
+            var datosOrigen = JsonSerializer.Deserialize<JsonElement>(jsonOrigen);
+
+            if (datosOrigen.ValueKind != JsonValueKind.Array)
+            {
+                _logger.LogWarning("Catálogo origen {Origen} no es un array", parametro.UsarDataDe);
+                return valores;
+            }
+
+            // Extraer valores de la propiedad especificada
+            foreach (var item in datosOrigen.EnumerateArray())
+            {
+                // Aplicar filtros si es necesario (por ejemplo, solo ACTIVOS)
+                if (!DebeIncluirItemEnPrecarga(parametro.UsarDataDe, item))
+                {
+                    continue;
+                }
+
+                if (item.TryGetProperty(parametro.ExtraerPropiedad, out var valorProperty))
+                {
+                    string valor;
+                    if (valorProperty.TryGetInt64(out var valorInt))
+                    {
+                        valor = valorInt.ToString();
+                    }
+                    else if (valorProperty.TryGetDouble(out var valorDouble))
+                    {
+                        valor = ((long)valorDouble).ToString();
+                    }
+                    else if (valorProperty.ValueKind == JsonValueKind.String)
+                    {
+                        valor = valorProperty.GetString() ?? string.Empty;
+                    }
+                    else
+                    {
+                        continue; // No es un tipo válido
+                    }
+
+                    valores.Add((parametro.EnviarComo, valor));
+                }
+            }
+
+            return valores;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener valores de parámetro desde {Origen}", parametro.UsarDataDe);
+            return valores;
+        }
+    }
+
+    /// <summary>
+    /// Genera producto cartesiano de listas de valores
+    /// Ejemplo: [[A,B], [1,2]] → [[A,1], [A,2], [B,1], [B,2]]
+    /// </summary>
+    private List<Dictionary<string, string>> GenerarCombinaciones(
+        List<List<(string parametro, string valor)>> listaDeValores)
+    {
+        var resultado = new List<Dictionary<string, string>>();
+
+        if (!listaDeValores.Any())
+        {
+            return resultado;
+        }
+
+        // Inicializar con la primera lista
+        foreach (var (parametro, valor) in listaDeValores[0])
+        {
+            resultado.Add(new Dictionary<string, string> { { parametro, valor } });
+        }
+
+        // Combinar con las demás listas
+        for (int i = 1; i < listaDeValores.Count; i++)
+        {
+            var nuevasCombinaciones = new List<Dictionary<string, string>>();
+
+            foreach (var combinacionActual in resultado)
+            {
+                foreach (var (parametro, valor) in listaDeValores[i])
+                {
+                    var nuevaCombinacion = new Dictionary<string, string>(combinacionActual)
+                    {
+                        { parametro, valor }
+                    };
+                    nuevasCombinaciones.Add(nuevaCombinacion);
+                }
+            }
+
+            resultado = nuevasCombinaciones;
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Precarga una combinación específica de parámetros
+    /// </summary>
+    private async Task PrecargarConCombinacionAsync(
+        string nombreCatalogo,
+        Dictionary<string, string> parametros,
+        TimeSpan expiracion,
+        List<string> catalogosActualizados,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Obtener datos con la combinación de parámetros
+            var jsonDatos = await _affinityCliente.ObtenerCatalogoAsync(nombreCatalogo, parametros, cancellationToken);
+
+            // Construir clave de Redis con parámetros ordenados
+            var paramsOrdenados = string.Join("&", 
+                parametros.OrderBy(p => p.Key)
+                         .Select(p => $"{p.Key}={p.Value}"));
+            var claveCatalogo = $"affinity:catalogos:{nombreCatalogo}:{paramsOrdenados}";
+
+            await _cache.GuardarAsync(claveCatalogo, jsonDatos, expiracion, cancellationToken);
+            catalogosActualizados.Add($"{nombreCatalogo}:{paramsOrdenados}");
+        }
+        catch (Exception ex)
+        {
+            var paramsInfo = string.Join(", ", parametros.Select(p => $"{p.Key}={p.Value}"));
+            _logger.LogError(ex, "Error al precargar {Catalogo} con parámetros: {Parametros}", 
+                nombreCatalogo, paramsInfo);
         }
     }
 

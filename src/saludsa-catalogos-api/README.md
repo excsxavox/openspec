@@ -43,6 +43,73 @@ SaludSa.Catalogos.Infraestructura/
 
 ---
 
+## 🚀 Sistema 100% Dinámico y Unificado
+
+El sistema permite agregar catálogos sin recompilar código, solo modificando `appsettings.json`.
+
+### Tipos de Catálogos
+
+#### 1. Catálogos Base (sin parámetros)
+```json
+{
+  "provincias": {
+    "Ruta": "/catalogues/province",
+    "Precargable": true
+  }
+}
+```
+
+#### 2. Catálogos Dependientes (con precarga automática)
+```json
+{
+  "ciudades": {
+    "Ruta": "/catalogues/city",
+    "Precargable": true,
+    "UsarDataDe": "provincias",
+    "ExtraerPropiedad": "id",
+    "EnviarComo": "id"
+  }
+}
+```
+
+**Propiedades:**
+- `UsarDataDe`: Catálogo del cual obtener los valores para precargar
+- `ExtraerPropiedad`: Campo a extraer del catálogo origen
+- `EnviarComo`: Nombre del query parameter al llamar a Affinity
+
+#### 3. Catálogos On-Demand (no precargados)
+```json
+{
+  "ventas": {
+    "Ruta": "/sales/all",
+    "Precargable": false
+  }
+}
+```
+
+### Uso Consistente desde Frontend
+
+**Todos los catálogos se llaman igual (query params):**
+
+```javascript
+// Sin parámetros
+fetch('/api/catalogos/v1/catalogo/provincias')
+
+// Con un parámetro
+fetch('/api/catalogos/v1/catalogo/ciudades?id=3')
+
+// Con múltiples parámetros
+fetch('/api/catalogos/v1/catalogo/ventas?SponsorId=9&StartDate=2025-01-01&EndDate=2025-12-31')
+```
+
+**Ventajas:**
+- Agregar catálogos sin recompilar código
+- CERO pérdida de datos (JSON raw)
+- Uso consistente desde frontend
+- Nomenclatura clara en español
+
+---
+
 ## ✅ Lo que se Implementó
 
 ### 1️⃣ **Autenticación OAuth2 con Affinity**
@@ -82,18 +149,23 @@ Implementado en `RedisCacheAdapter` con:
 - Almacena en Redis con claves estructuradas (`affinity:catalogos:{nombre}`)
 - Retorna resumen de éxito/errores
 
-### 5️⃣ **Endpoints REST**
+### 5️⃣ **Endpoint REST Unificado**
 
+Todos los catálogos se consultan mediante un endpoint genérico:
+
+```http
+GET /api/catalogos/v1/catalogo/{tipoCatalogo}?{parametros}
+```
+
+**Ejemplos:**
+- `GET /api/catalogos/v1/catalogo/provincias`
+- `GET /api/catalogos/v1/catalogo/ciudades?id=3`
+- `GET /api/catalogos/v1/catalogo/planes?sponsor_id=9`
+- `GET /api/catalogos/v1/catalogo/ventas?SponsorId=9&StartDate=2025-01-01`
+
+**Endpoints de Salud:**
 | Endpoint | Método | Descripción |
 |----------|--------|-------------|
-| `/api/catalogos/v1/precargar` | POST | **Precarga todos los catálogos** |
-| `/api/catalogos/v1/provincias` | GET | Obtener provincias desde caché |
-| `/api/catalogos/v1/ciudades/{provinciaId}` | GET | Obtener ciudades por provincia |
-| `/api/catalogos/v1/generos` | GET | Obtener géneros |
-| `/api/catalogos/v1/tipos-identificacion` | GET | Obtener tipos de identificación |
-| `/api/catalogos/v1/planes/{sponsorId}` | GET | Obtener planes por sponsor |
-| `/api/catalogos/v1/empresas` | GET | Obtener empresas |
-| `/api/catalogos/v1/zonificacion/{empresaId}` | GET | Obtener zonificación |
 | `/api/salud/v1` | GET | Health check (Liveness) |
 | `/api/salud/v1/ready` | GET | Readiness check (oculto de Swagger, solo K8s/Azure) |
 
@@ -110,10 +182,12 @@ Respuestas de error con formato `RespuestaError`:
 | Código HTTP | Código de Error | Descripción |
 |-------------|-----------------|-------------|
 | 400 | `CATALOGO_NO_CONFIGURADO` | Catálogo no existe en `appsettings.json` |
-| 400 | `PARAMETRO_REQUERIDO` | Falta parámetro ID requerido |
-| 404 | `CATALOGO_NO_ENCONTRADO` | Catálogo no está en caché |
+| 404 | `CATALOGO_NO_ENCONTRADO` | Catálogo no está en caché ni disponible en Affinity |
 | 500 | `ERROR_DESERIALIZACION` | Error al procesar datos de Redis |
+| 500 | `ERROR_AFFINITY` | Error al consultar Affinity API |
 | 500 | `ERROR_INTERNO` | Error inesperado (incluye `idTraza`) |
+
+**Nota:** Ya no hay validación de parámetros requeridos. Si un catálogo no está en caché, se obtiene automáticamente desde Affinity.
 
 **Ver documentación completa:** `src/saludsa-catalogos-api/CODIGOS-ERROR-AUDITORIA.md`
 
@@ -370,6 +444,24 @@ Para integrar con el **Módulo de Ventas**:
 ---
 
 ## 📝 Documentación Técnica
+
+### **📚 Guías Disponibles**
+
+- 📘 **[Configuración de Catálogos Multi-Parámetro](../../docs/configuracion-catalogos-multi-parametro.md)**
+  - Sistema 100% dinámico para catálogos con 0, 1 o N parámetros
+  - Ejemplos prácticos con 2, 3, 4, 5+ parámetros
+  - Cálculo de combinaciones y consideraciones de rendimiento
+  - Troubleshooting y mejores prácticas
+
+- 📗 **[Ejemplos de Consultas](../../docs/ejemplos-consultas-catalogos.md)**
+  - Casos de uso reales con Postman
+  - Respuestas esperadas
+  - Códigos de error
+
+- 📙 **[Guía de Instalación](../../docs/guia-instalacion-catalogos-api.md)**
+  - Setup completo paso a paso
+  - Configuración de Redis
+  - Configuración de Azure Key Vault
 
 ### **Patrones Implementados**
 - ✅ Clean Architecture (Hexagonal)
