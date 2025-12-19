@@ -32,8 +32,14 @@ public class DetalleVenta
     [Column("PRODUCTO")]
     public string? Producto { get; set; }
 
+    [Column("ID_PRODUCTO")]
+    public int? IdProducto { get; set; }
+
     [Column("PLAN_PRODUCTO")]
     public string? PlanProducto { get; set; }
+
+    [Column("ID_PLAN_PRODUCTO")]
+    public int? IdPlanProducto { get; set; }
 
     [Column("CERTIFICADO")]
     public string? Certificado { get; set; }
@@ -76,5 +82,17 @@ public class DetalleVenta
 
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }
+
+    /// <summary>
+    /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.)
+    /// </summary>
+    [Column("ID_JSON")]
+    public string? IdJson { get; set; }
+
+    /// <summary>
+    /// Propiedad mapeada del JSON para uso en lógica de negocio (no mapeada directamente por EF como columna)
+    /// </summary>
+    [NotMapped]
+    public Dictionary<string, object>? jsonDictionary { get; set; }
 }
 
