@@ -1,6 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Catalogos.Infraestructura.Adaptadores;
+using SaludSa.Catalogos.Infraestructura.Persistencia;
+using SaludSa.Catalogos.Infraestructura.Repositorios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 using StackExchange.Redis;
 
@@ -28,6 +31,22 @@ public static class InyeccionDependencias
         });
 
         services.AddSingleton<ICachePort, RedisCacheAdapter>();
+
+        // Entity Framework - DbContext para Catálogos
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (!string.IsNullOrEmpty(connectionString))
+        {
+            services.AddDbContext<CatalogosDbContext>(options =>
+                options.UseSqlServer(connectionString,
+                    sqlOptions => sqlOptions.EnableRetryOnFailure(
+                        maxRetryCount: 3,
+                        maxRetryDelay: TimeSpan.FromSeconds(5),
+                        errorNumbersToAdd: null)));
+        }
+
+        // Repositorios
+        services.AddScoped<ICatalogoMaestroRepositoryPort, CatalogoMaestroRepository>();
+        services.AddScoped<ICatalogoDetalleRepositoryPort, CatalogoDetalleRepository>();
 
         return services;
     }

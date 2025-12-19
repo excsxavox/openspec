@@ -1,0 +1,30 @@
+@SaludSa.Ventas.Api_HostAddress = http://localhost:7008
+@idEmpresa = 00000000-0000-0000-0000-000000000001
+@codigoCatalogo = TIPO_DOCUMENTO
+
+###
+
+### Health Check
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/salud
+Accept: application/json
+
+###
+
+### Obtener catálogos maestros desde API de Catálogos
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogos-maestros/empresa/{{idEmpresa}}
+Accept: application/json
+
+###
+
+### Obtener catálogo completo (maestro + detalles) desde API de Catálogos
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogo-completo/{{codigoCatalogo}}/empresa/{{idEmpresa}}
+Accept: application/json
+
+###
+
+### Obtener detalles de un catálogo desde API de Catálogos
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogos-detalles/maestro/{{idCatalogoMaestro}}
+Accept: application/json
+
+###
+
