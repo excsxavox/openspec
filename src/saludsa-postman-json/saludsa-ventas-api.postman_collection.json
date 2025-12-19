@@ -1,0 +1,193 @@
+{
+	"info": {
+		"_postman_id": "ventas-api-collection",
+		"name": "SaludSa Ventas API",
+		"description": "Colección de endpoints para el microservicio de Ventas de SaludSa",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/salud",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"salud"
+					]
+				},
+				"description": "Verifica que el servicio esté funcionando correctamente"
+			},
+			"response": []
+		},
+		{
+			"name": "Obtener todas las ventas",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/venta",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"venta"
+					]
+				},
+				"description": "Obtiene todas las ventas registradas en el sistema"
+			},
+			"response": []
+		},
+		{
+			"name": "Obtener venta por ID",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/venta/1",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"venta",
+						"1"
+					]
+				},
+				"description": "Obtiene una venta específica por su ID"
+			},
+			"response": []
+		},
+		{
+			"name": "Crear nueva venta",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"clienteId\": \"CLI-004\",\n  \"montoTotal\": 1250.75,\n  \"fechaVenta\": \"2025-12-19T10:30:00Z\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/venta",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"venta"
+					]
+				},
+				"description": "Crea una nueva venta en el sistema"
+			},
+			"response": []
+		},
+		{
+			"name": "Crear venta (Error - Cliente vacío)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"clienteId\": \"\",\n  \"montoTotal\": 500.00,\n  \"fechaVenta\": \"2025-12-19T10:30:00Z\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/venta",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"venta"
+					]
+				},
+				"description": "Intenta crear una venta sin cliente (debe fallar)"
+			},
+			"response": []
+		},
+		{
+			"name": "Crear venta (Error - Monto negativo)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"clienteId\": \"CLI-005\",\n  \"montoTotal\": -100.00,\n  \"fechaVenta\": \"2025-12-19T10:30:00Z\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/venta",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"venta"
+					]
+				},
+				"description": "Intenta crear una venta con monto negativo (debe fallar)"
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:7008",
+			"type": "string"
+		}
+	]
+}
+

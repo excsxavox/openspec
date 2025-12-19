@@ -1,0 +1,85 @@
+@SaludSa.Catalogos.Api_HostAddress = http://localhost:7006
+
+### Variables
+@idEmpresa = 00000000-0000-0000-0000-000000000001
+@codigoCatalogo = TIPO_DOCUMENTO
+
+###
+
+### Obtener todos los catálogos maestros de una empresa
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/empresa/{{idEmpresa}}
+Accept: application/json
+
+###
+
+### Obtener catálogo maestro por ID
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/{{idCatalogoMaestro}}
+Accept: application/json
+
+###
+
+### Obtener catálogo completo con detalles por código
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/completo/{{codigoCatalogo}}/empresa/{{idEmpresa}}
+Accept: application/json
+
+###
+
+### Crear catálogo maestro
+POST {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros
+Content-Type: application/json
+
+{
+  "idEmpresa": "{{idEmpresa}}",
+  "codigo": "TIPO_DOCUMENTO",
+  "valor": "Tipos de Documento de Identidad",
+  "ordenNivel": 1
+}
+
+###
+
+### Actualizar catálogo maestro
+PUT {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/{{idCatalogoMaestro}}
+Content-Type: application/json
+
+{
+  "idCatalogoMaestro": "{{idCatalogoMaestro}}",
+  "valor": "Tipos de Documento de Identidad (Actualizado)",
+  "ordenNivel": 1,
+  "estaActivo": true
+}
+
+###
+
+### Eliminar catálogo maestro
+DELETE {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/{{idCatalogoMaestro}}
+
+###
+
+### Crear catálogo detalle
+POST {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-detalles
+Content-Type: application/json
+
+{
+  "idCatalogoMaestro": "{{idCatalogoMaestro}}",
+  "idEmpresa": "{{idEmpresa}}",
+  "nivel": 1,
+  "codigoDetalle": "CI",
+  "valor": "Cédula de Identidad",
+  "ordenNivel": 1,
+  "ordenRelacion": 1
+}
+
+###
+
+### Obtener detalles por maestro
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-detalles/maestro/{{idCatalogoMaestro}}
+Accept: application/json
+
+###
+
+### Obtener detalles por nivel
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-detalles/maestro/{{idCatalogoMaestro}}/nivel/1
+Accept: application/json
+
+###
+
