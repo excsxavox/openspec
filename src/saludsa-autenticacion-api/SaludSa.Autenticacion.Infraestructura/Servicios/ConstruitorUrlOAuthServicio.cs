@@ -20,17 +20,17 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         _logger = logger;
     }
 
-    public string ConstruirUrl(int tipoUsuario, string state, string nonce)
+    public string ConstruirUrl(int tipoUsuario, string state, string nonce, string? codeChallenge = null)
     {
         try
         {
             if (tipoUsuario == 1) // INTERNO - Entra ID (Azure AD)
             {
-                return ConstruirUrlEntraId(state, nonce);
+                return ConstruirUrlEntraId(state, nonce, codeChallenge);
             }
             else if (tipoUsuario == 2) // EXTERNO - Entra External ID (B2C)
             {
-                return ConstruirUrlEntraB2c(state, nonce);
+                return ConstruirUrlEntraB2c(state, nonce, codeChallenge);
             }
             else
             {
@@ -44,7 +44,7 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         }
     }
 
-    private string ConstruirUrlEntraId(string state, string nonce)
+    private string ConstruirUrlEntraId(string state, string nonce, string? codeChallenge = null)
     {
         var tenantId = _configuration["OAuth:Interno:TenantId"]
             ?? throw new InvalidOperationException("OAuth:Interno:TenantId no configurado");
@@ -68,11 +68,18 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
                   $"state={Uri.EscapeDataString(state)}&" +
                   $"nonce={Uri.EscapeDataString(nonce)}";
 
+        // Agregar PKCE si está disponible
+        if (!string.IsNullOrEmpty(codeChallenge))
+        {
+            url += $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256";
+            _logger.LogInformation("PKCE habilitado para Entra ID (code_challenge agregado)");
+        }
+
         _logger.LogInformation("URL de Entra ID construida para usuario INTERNO");
         return url;
     }
 
-    private string ConstruirUrlEntraB2c(string state, string nonce)
+    private string ConstruirUrlEntraB2c(string state, string nonce, string? codeChallenge = null)
     {
         var tenantName = _configuration["OAuth:Externo:TenantName"]
             ?? throw new InvalidOperationException("OAuth:Externo:TenantName no configurado");
@@ -96,6 +103,13 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
                   $"scope={Uri.EscapeDataString(scope)}&" +
                   $"state={Uri.EscapeDataString(state)}&" +
                   $"nonce={Uri.EscapeDataString(nonce)}";
+
+        // Agregar PKCE si está disponible
+        if (!string.IsNullOrEmpty(codeChallenge))
+        {
+            url += $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256";
+            _logger.LogInformation("PKCE habilitado para Entra B2C (code_challenge agregado)");
+        }
 
         _logger.LogInformation("URL de Entra B2C construida para usuario EXTERNO");
         return url;

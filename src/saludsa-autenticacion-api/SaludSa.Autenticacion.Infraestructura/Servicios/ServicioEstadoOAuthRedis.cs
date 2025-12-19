@@ -45,6 +45,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 sesion.Tipo,
                 sesion.IdEmpresa,
                 sesion.RedirectUri,
+                sesion.CodeVerifier,
                 sesion.Timestamp,
                 sesion.TtlSegundos
             });
@@ -92,7 +93,8 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 datos.Tipo,
                 datos.IdEmpresa,
                 datos.RedirectUri,
-                datos.TtlSegundos
+                datos.TtlSegundos,
+                datos.CodeVerifier
             );
 
             if (sesion.EstaExpirada())
@@ -130,14 +132,31 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
     }
 
-    public (string State, string Nonce) GenerarStateYNonce()
+    public (string State, string Nonce, string CodeVerifier, string CodeChallenge) GenerarParametrosOAuth()
     {
         var state = _servicioEncriptacion.GenerarTokenSeguro(32);
         var nonce = _servicioEncriptacion.GenerarTokenSeguro(32);
+        
+        // Generar code_verifier para PKCE (43-128 caracteres)
+        var codeVerifier = _servicioEncriptacion.GenerarTokenSeguro(64); // 64 bytes = ~86 caracteres en base64url
+        
+        // Generar code_challenge = BASE64URL(SHA256(code_verifier))
+        var codeChallenge = GenerarCodeChallenge(codeVerifier);
 
-        _logger.LogDebug("State y Nonce generados para nueva sesión OAuth");
+        _logger.LogDebug("State, Nonce, CodeVerifier y CodeChallenge generados para nueva sesión OAuth con PKCE");
 
-        return (state, nonce);
+        return (state, nonce, codeVerifier, codeChallenge);
+    }
+
+    private string GenerarCodeChallenge(string codeVerifier)
+    {
+        using (var sha256 = System.Security.Cryptography.SHA256.Create())
+        {
+            var hash = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(codeVerifier));
+            // Convertir a base64url (reemplazar caracteres especiales)
+            var base64 = Convert.ToBase64String(hash);
+            return base64.Replace('+', '-').Replace('/', '_').Replace("=", "");
+        }
     }
 
     public async Task<SesionOAuth?> ObtenerYEliminarEstadoAsync(string state, CancellationToken cancellationToken = default)
@@ -237,6 +256,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         public int Tipo { get; set; }
         public Guid IdEmpresa { get; set; }
         public string RedirectUri { get; set; } = string.Empty;
+        public string? CodeVerifier { get; set; }
         public long Timestamp { get; set; }
         public int TtlSegundos { get; set; }
     }

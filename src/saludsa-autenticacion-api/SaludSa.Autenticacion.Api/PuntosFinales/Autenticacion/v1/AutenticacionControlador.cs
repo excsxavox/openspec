@@ -173,7 +173,7 @@ public class AutenticacionControlador : ControllerBase
     /// <response code="200">Autenticación exitosa, retorna tokens</response>
     /// <response code="400">State inválido o código incorrecto</response>
     /// <response code="500">Error interno del servidor</response>
-    [HttpPost("devolucion-llamada")]
+    [HttpPost("callback")]
     [ProducesResponseType(typeof(RespuestaBase<TokenRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]

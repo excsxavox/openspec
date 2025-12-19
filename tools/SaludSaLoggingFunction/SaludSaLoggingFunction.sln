@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.3.11222.16 d18.3
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSaLoggingFunction.Domain", "SaludSaLoggingFunction.Domain\SaludSaLoggingFunction.Domain.csproj", "{8A8373B6-19A9-4B4A-ACBC-E723D60DD06A}"
 EndProject
@@ -9,10 +9,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSaLoggingFunction.Appl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSaLoggingFunction.Infrastructure", "SaludSaLoggingFunction.Infrastructure\SaludSaLoggingFunction.Infrastructure.csproj", "{1A26BC33-3EB6-4952-9713-EFA31F8CB00C}"
 EndProject
-# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSaLoggingFunction.Function", "SaludSaLoggingFunction.Function\SaludSaLoggingFunction.Function.csproj", "{09811C56-3E00-4F02-862F-9D039F322E45}"
-# EndProject
-# NOTA: Azure Functions Worker SDK 2.0.0 aún no soporta .NET 10 completamente
-# Se comenta temporalmente hasta que haya soporte oficial
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSa.Compartido", "..\..\src\SaludSa.Compartido\SaludSa.Compartido.csproj", "{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaludSaLoggingFunction.Function", "SaludSaLoggingFunction.Function\SaludSaLoggingFunction.Function.csproj", "{23093847-6084-5192-0901-733F8F18FDEC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -59,20 +59,35 @@ Global
 		{1A26BC33-3EB6-4952-9713-EFA31F8CB00C}.Release|x64.Build.0 = Release|Any CPU
 		{1A26BC33-3EB6-4952-9713-EFA31F8CB00C}.Release|x86.ActiveCfg = Release|Any CPU
 		{1A26BC33-3EB6-4952-9713-EFA31F8CB00C}.Release|x86.Build.0 = Release|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Debug|Any CPU.Build.0 = Debug|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Debug|x64.ActiveCfg = Debug|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Debug|x64.Build.0 = Debug|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Debug|x86.ActiveCfg = Debug|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Debug|x86.Build.0 = Debug|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Release|Any CPU.ActiveCfg = Release|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Release|Any CPU.Build.0 = Release|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Release|x64.ActiveCfg = Release|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Release|x64.Build.0 = Release|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Release|x86.ActiveCfg = Release|Any CPU
-#		{09811C56-3E00-4F02-862F-9D039F322E45}.Release|x86.Build.0 = Release|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Debug|x64.Build.0 = Debug|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Debug|x86.Build.0 = Debug|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Release|x64.ActiveCfg = Release|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Release|x64.Build.0 = Release|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Release|x86.ActiveCfg = Release|Any CPU
+		{F2DAFF04-0B97-54C8-6BFA-98FDC4959DAB}.Release|x86.Build.0 = Release|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Debug|x64.Build.0 = Debug|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Debug|x86.Build.0 = Debug|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Release|x64.ActiveCfg = Release|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Release|x64.Build.0 = Release|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Release|x86.ActiveCfg = Release|Any CPU
+		{23093847-6084-5192-0901-733F8F18FDEC}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {CE9F5232-14D8-4F9B-8580-67AB8FB478EA}
 	EndGlobalSection
 EndGlobal

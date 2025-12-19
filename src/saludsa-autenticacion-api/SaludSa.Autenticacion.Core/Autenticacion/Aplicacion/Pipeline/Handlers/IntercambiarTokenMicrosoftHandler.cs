@@ -32,14 +32,15 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
 
         try
         {
-            // 1. Intercambiar código por token
+            // 1. Intercambiar código por token con PKCE
             var tokenMicrosoft = await _servicioIntercambioToken.IntercambiarCodigoPorTokenAsync(
                 contexto.Solicitud.Code,
                 contexto.SesionOAuth.EsInterno,
-                contexto.SesionOAuth.RedirectUri);
+                contexto.SesionOAuth.RedirectUri,
+                contexto.SesionOAuth.CodeVerifier);
 
             contexto.TokenMicrosoft = tokenMicrosoft;
-            _logger.LogInformation("Token de Microsoft obtenido exitosamente");
+            _logger.LogInformation("Token de Microsoft obtenido exitosamente con PKCE");
 
             // 2. Obtener información del usuario desde Microsoft
             var infoUsuario = await _servicioIntercambioToken.ObtenerInfoUsuarioAsync(

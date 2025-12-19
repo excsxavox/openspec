@@ -28,7 +28,8 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
     public async Task<TokenMicrosoftRespuesta> IntercambiarCodigoPorTokenAsync(
         string codigo,
         bool esInterno,
-        string redirectUri)
+        string redirectUri,
+        string? codeVerifier = null)
     {
         var configPrefix = esInterno ? "OAuth:Interno" : "OAuth:Externo";
 
@@ -53,6 +54,13 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
             ["redirect_uri"] = redirectUri,
             ["scope"] = esInterno ? "openid profile email" : "openid profile"
         };
+
+        // Agregar code_verifier para PKCE si está disponible
+        if (!string.IsNullOrEmpty(codeVerifier))
+        {
+            requestBody["code_verifier"] = codeVerifier;
+            _logger.LogInformation("PKCE: code_verifier incluido en el intercambio de código");
+        }
 
         var content = new FormUrlEncodedContent(requestBody);
 

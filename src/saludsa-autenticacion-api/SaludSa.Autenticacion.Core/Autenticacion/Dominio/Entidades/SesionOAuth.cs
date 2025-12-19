@@ -55,6 +55,11 @@ public class SesionOAuth
     /// </summary>
     public string RedirectUri { get; private set; }
 
+    /// <summary>
+    /// Code Verifier para PKCE (Proof Key for Code Exchange)
+    /// </summary>
+    public string? CodeVerifier { get; private set; }
+
     private SesionOAuth()
     {
         State = string.Empty;
@@ -71,7 +76,8 @@ public class SesionOAuth
         int tipo,
         Guid idEmpresa,
         string redirectUri,
-        int ttlSegundos = 300)
+        int ttlSegundos = 300,
+        string? codeVerifier = null)
     {
         if (string.IsNullOrWhiteSpace(state))
             throw new ArgumentException("El state es requerido", nameof(state));
@@ -92,6 +98,7 @@ public class SesionOAuth
         Tipo = tipo;
         IdEmpresa = idEmpresa;
         RedirectUri = redirectUri;
+        CodeVerifier = codeVerifier;
         Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         TtlSegundos = ttlSegundos;
     }

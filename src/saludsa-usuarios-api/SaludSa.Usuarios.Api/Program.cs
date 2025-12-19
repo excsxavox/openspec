@@ -2,6 +2,7 @@ using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Usuarios.Nucleo;
 using SaludSa.Usuarios.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,7 +18,15 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // Configurar servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "SaludSa Usuarios API",
+        Version = "v1",
+        Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
+    });
+});
 
 // gRPC
 builder.Services.AddGrpc();
@@ -50,7 +59,11 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Usuarios API v1");
+        c.RoutePrefix = string.Empty; // Swagger en la raíz
+    });
     app.MapGrpcReflectionService();
 }
 
