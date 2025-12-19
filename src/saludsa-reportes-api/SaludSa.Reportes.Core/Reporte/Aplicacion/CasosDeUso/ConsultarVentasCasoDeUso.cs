@@ -135,7 +135,10 @@ public class ConsultarVentasCasoDeUso
                     Planes: request.Planes,
                     Sponsors: request.Sponsors,
                     Vendedores: request.Vendedores
-                );
+                )
+                {
+                    FiltrosDinamicos = request.FiltrosDinamicos
+                };
 
                 var datos = await _repositorio.ConsultarVentasParaExportarAsync(
                     requestExportar,

@@ -128,6 +128,48 @@
 					]
 				},
 				{
+					"name": "Consultar Ventas - Con Filtros Dinámicos (JSON)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": [\"1\"],\n  \"planes\": [\"1\", \"37\"],\n  \"idAgencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas usando filtros dinámicos (JSON).\n\n**Filtros Estáticos:**\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n\n**Filtros Dinámicos:**\nCualquier campo adicional enviado en el JSON que no sea uno de los campos fijos (`fechaDesde`, `fechaHasta`, `productos`, `planes`, `sponsors`, `vendedores`) será capturado automáticamente y aplicado como un filtro sobre la columna `ID_JSON` en Microsoft Fabric.\n\n**Ejemplo:**\n- `idAgencia`: \"108\" -> Aplicará un filtro LIKE sobre ID_JSON buscando el patrón `\"idAgencia\":\"108\"`"
+					},
+					"response": []
+				},
+				{
 					"name": "Consultar Ventas - Con Paginación (Primera Página)",
 					"request": {
 						"method": "POST",
@@ -145,7 +187,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -245,7 +287,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": [\"PROD001\", \"PROD002\"],\n  \"planes\": [\"PLAN001\", \"PLAN002\"],\n  \"sponsors\": [\"SPO001\", \"SPO002\"],\n  \"vendedores\": [\"VEN001\", \"VEN002\"]\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": [\"1\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": null,\n  \"vendedores\": null,\n  \"idAgencia\": \"108\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -275,7 +317,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Ventas aplicando filtros con paginación.\n\n**Ejemplo de consulta con filtros:**\n- `fechaDesde` y `fechaHasta`: Rango de fechas obligatorio (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos`: Lista de productos a filtrar\n- `planes`: Lista de planes a filtrar\n- `sponsors`: Lista de sponsors a filtrar\n- `vendedores`: Lista de vendedores a filtrar\n- Paginación personalizada (50 registros por página)\n\n**Nota:** Los filtros opcionales se aplican como listas. Si una lista tiene valores, se filtra por esos valores. Si es `null` o vacía, no se aplica ese filtro.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
+						"description": "Consulta el Reporte de Ventas aplicando filtros con paginación.\n\n**Ejemplo de consulta con filtros:**\n- `fechaDesde` y `fechaHasta`: Rango de fechas obligatorio (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n- `sponsors`: Lista de sponsors a filtrar\n- `vendedores`: Lista de vendedores a filtrar\n- Paginación personalizada (50 registros por página)\n\n**Nota:** Los filtros opcionales se aplican como listas. Si una lista tiene valores, se filtra por esos valores. Si es `null` o vacía, no se aplica ese filtro.\n\n**Filtros Dinámicos (JSON):**\nCualquier campo adicional (ej: `idAgencia`) se aplicará automáticamente como un filtro sobre la columna `ID_JSON` de la base de datos usando LIKE.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
 					},
 					"response": []
 				},
@@ -297,7 +339,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -385,7 +427,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -437,7 +479,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -490,7 +532,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"productos\": [\"1\"],\n    \"planes\": [\"1\", \"37\"],\n    \"sponsors\": null,\n    \"vendedores\": null,\n    \"idAgencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -510,7 +552,7 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n  - `productos` (opcional): Lista de códigos de productos\n  - `planes` (opcional): Lista de códigos de planes\n  - `sponsors` (opcional): Lista de códigos de sponsors\n  - `vendedores` (opcional): Lista de identificaciones de vendedores\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Los filtros opcionales se aplican como listas.\n\nEl archivo se descarga automáticamente con el nombre especificado."
+						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `productos` (opcional): Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n  - `planes` (opcional): Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n  - `sponsors` (opcional): Lista de códigos de sponsors\n  - `vendedores` (opcional): Lista de identificaciones de vendedores\n  - **Cualquier otro campo**: Se aplicará como filtro dinámico sobre la columna `ID_JSON` (ej: `idAgencia`).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Los filtros opcionales se aplican como listas.\n\nEl archivo se descarga automáticamente con el nombre especificado."
 					},
 					"response": []
 				},
@@ -532,7 +574,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_ConFiltros_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\",\n    \"productos\": [\"PROD001\", \"PROD002\"],\n    \"planes\": [\"PLAN001\"],\n    \"sponsors\": [\"SPO001\", \"SPO002\"],\n    \"vendedores\": [\"VEN001\"]\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_ConFiltros_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"productos\": [\"1\"],\n    \"planes\": [\"1\", \"37\"],\n    \"sponsors\": null,\n    \"vendedores\": null,\n    \"idAgencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -552,7 +594,7 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Ventas con filtros aplicados y logo del Sponsor.\n\n**Características:**\n- Filtros aplicados (productos, planes, sponsors, vendedores)\n- Logo del Sponsor (si existe en la ruta configurada: C:\\Logos\\{SponsorId}.png)\n- Nombre de archivo personalizado\n\n**Filtros aplicados:**\n- `fechaDesde` y `fechaHasta`: Obligatorios\n- `productos`: Lista de productos\n- `planes`: Lista de planes\n- `sponsors`: Lista de sponsors\n- `vendedores`: Lista de vendedores\n\n**Nota:** Si el logo no existe, el reporte se generará sin logo pero se registrará una alerta en los logs."
+						"description": "Exporta el Reporte de Ventas con filtros aplicados y logo del Sponsor.\n\n**Características:**\n- Filtros aplicados (productos, planes, filtros dinámicos JSON)\n- Logo del Sponsor (si existe en la ruta configurada: C:\\Logos\\{SponsorId}.png)\n- Nombre de archivo personalizado\n\n**Filtros aplicados:**\n- `fechaDesde` y `fechaHasta`: Obligatorios\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n- `idAgencia`: Filtro dinámico sobre ID_JSON\n\n**Nota:** Si el logo no existe, el reporte se generará sin logo pero se registrará una alerta en los logs."
 					},
 					"response": []
 				},
@@ -574,7 +616,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_Personalizado_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": {\n    \"Sucursal\": \"SUCURSAL\",\n    \"IdentificacionVendedor\": \"ID VENDEDOR\",\n    \"Vendedor\": \"VENDEDOR\",\n    \"Cliente\": \"CLIENTE\",\n    \"CmpFechaVenta\": \"FECHA VENTA\"\n  }\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE VENTAS\",\n  \"nombreArchivo\": \"ReporteVentas_Personalizado_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": {\n    \"Sucursal\": \"SUCURSAL\",\n    \"IdentificacionVendedor\": \"ID VENDEDOR\",\n    \"Vendedor\": \"VENDEDOR\",\n    \"Cliente\": \"CLIENTE\",\n    \"CmpFechaVenta\": \"FECHA VENTA\"\n  }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -650,7 +692,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -704,7 +746,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2024\",\n  \"fechaHasta\": \"31/12/2024\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -746,7 +788,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -788,7 +830,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2024\",\n    \"fechaHasta\": \"31/12/2024\"\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\"\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
