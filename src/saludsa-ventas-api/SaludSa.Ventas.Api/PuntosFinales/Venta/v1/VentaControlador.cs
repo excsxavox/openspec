@@ -39,17 +39,16 @@ public class VentaControlador : ControllerBase
     }
 
     /// <summary>
-    /// Ejemplo: Obtiene catálogo completo (maestro + detalles) desde el microservicio de Catálogos
+    /// Ejemplo: Obtiene catálogo con detalles (maestro + detalles) desde el microservicio de Catálogos
     /// </summary>
-    [HttpGet("catalogo-completo/{codigo}/empresa/{idEmpresa}")]
+    [HttpGet("catalogo-detalles/{codigo}")]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCatalogoCompleto(string codigo, Guid idEmpresa)
+    public async Task<IActionResult> ObtenerCatalogoDetalles(string codigo)
     {
-        _logger.LogInformation("Consumiendo catálogo completo: {Codigo} para empresa: {IdEmpresa}", 
-            codigo, idEmpresa);
+        _logger.LogInformation("Consumiendo catálogo con detalles: {Codigo}", codigo);
         
-        var catalogo = await _catalogosClient.ObtenerCatalogoCompletoAsync(codigo, idEmpresa);
+        var catalogo = await _catalogosClient.ObtenerCatalogoCompletoAsync(codigo);
         
         if (catalogo == null)
         {

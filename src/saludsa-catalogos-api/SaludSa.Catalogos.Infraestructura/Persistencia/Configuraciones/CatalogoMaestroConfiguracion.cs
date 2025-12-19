@@ -12,47 +12,47 @@ public class CatalogoMaestroConfiguracion : IEntityTypeConfiguration<CatalogoMae
     public void Configure(EntityTypeBuilder<CatalogoMaestro> builder)
     {
         // Nombre de tabla y esquema
-        builder.ToTable("MASTER_CATALOGS", "CATALOG");
+        builder.ToTable("MAESTROS", "CATALOGOS");
 
         // Clave primaria
         builder.HasKey(cm => cm.IdCatalogoMaestro);
         builder.Property(cm => cm.IdCatalogoMaestro)
-            .HasColumnName("idMasterCatalog")
+            .HasColumnName("IdCatalogoMaestro")
             .IsRequired();
 
         // Propiedades
         builder.Property(cm => cm.IdEmpresa)
-            .HasColumnName("idEnterprise")
+            .HasColumnName("IdEmpresa")
             .IsRequired();
 
         builder.Property(cm => cm.Codigo)
-            .HasColumnName("name")
+            .HasColumnName("Codigo")
             .HasMaxLength(32)
             .IsRequired();
 
         builder.Property(cm => cm.Valor)
-            .HasColumnName("value")
+            .HasColumnName("Valor")
             .HasMaxLength(int.MaxValue)
             .IsRequired();
 
         builder.Property(cm => cm.OrdenNivel)
-            .HasColumnName("orderLevel")
+            .HasColumnName("OrdenNivel")
             .IsRequired();
 
         builder.Property(cm => cm.EstaActivo)
-            .HasColumnName("isActive")
+            .HasColumnName("Activo")
             .IsRequired();
 
         builder.Property(cm => cm.FechaCreacion)
-            .HasColumnName("createdAt")
+            .HasColumnName("FechaCreacion")
             .IsRequired();
 
         builder.Property(cm => cm.FechaActualizacion)
-            .HasColumnName("updateAt")
+            .HasColumnName("FechaActualizacion")
             .IsRequired();
 
         builder.Property(cm => cm.FechaEliminacion)
-            .HasColumnName("deleteAt")
+            .HasColumnName("FechaEliminacion")
             .IsRequired();
 
         // Relaciones

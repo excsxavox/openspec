@@ -6,18 +6,18 @@ using SaludSa.Compartido.Dominio.Resultados;
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso especializado para obtener un catálogo maestro con todos sus detalles por código
+/// Caso de uso para obtener un catálogo maestro con todos sus detalles por código
 /// </summary>
-public class ObtenerCatalogoCompletoConDetallesCasoDeUso
+public class ObtenerCatalogoDetallesCasoDeUso
 {
     private readonly ICatalogoMaestroRepositoryPort _maestroRepository;
     private readonly ICatalogoDetalleRepositoryPort _detalleRepository;
-    private readonly ILogger<ObtenerCatalogoCompletoConDetallesCasoDeUso> _logger;
+    private readonly ILogger<ObtenerCatalogoDetallesCasoDeUso> _logger;
 
-    public ObtenerCatalogoCompletoConDetallesCasoDeUso(
+    public ObtenerCatalogoDetallesCasoDeUso(
         ICatalogoMaestroRepositoryPort maestroRepository,
         ICatalogoDetalleRepositoryPort detalleRepository,
-        ILogger<ObtenerCatalogoCompletoConDetallesCasoDeUso> logger)
+        ILogger<ObtenerCatalogoDetallesCasoDeUso> logger)
     {
         _maestroRepository = maestroRepository;
         _detalleRepository = detalleRepository;

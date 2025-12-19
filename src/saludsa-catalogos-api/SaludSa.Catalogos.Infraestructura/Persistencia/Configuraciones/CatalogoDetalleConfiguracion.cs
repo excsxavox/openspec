@@ -12,59 +12,59 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<CatalogoDet
     public void Configure(EntityTypeBuilder<CatalogoDetalle> builder)
     {
         // Nombre de tabla y esquema
-        builder.ToTable("DETAIL_CATALOGS", "CATALOG");
+        builder.ToTable("DETALLES", "CATALOGOS");
 
         // Clave primaria
         builder.HasKey(cd => cd.IdCatalogoDetalle);
         builder.Property(cd => cd.IdCatalogoDetalle)
-            .HasColumnName("idDetailCatalog")
+            .HasColumnName("IdCatalogoDetalle")
             .IsRequired();
 
         // Propiedades
         builder.Property(cd => cd.IdCatalogoMaestro)
-            .HasColumnName("idMasterCatalog")
+            .HasColumnName("IdCatalogoMaestro")
             .IsRequired();
 
         builder.Property(cd => cd.IdEmpresa)
-            .HasColumnName("idEnterprise")
+            .HasColumnName("IdEmpresa")
             .IsRequired();
 
         builder.Property(cd => cd.Nivel)
-            .HasColumnName("level")
+            .HasColumnName("Nivel")
             .IsRequired();
 
         builder.Property(cd => cd.CodigoDetalle)
-            .HasColumnName("name")
+            .HasColumnName("CodigoDetalle")
             .HasMaxLength(32)
             .IsRequired();
 
         builder.Property(cd => cd.Valor)
-            .HasColumnName("value")
+            .HasColumnName("Valor")
             .HasMaxLength(int.MaxValue)
             .IsRequired();
 
         builder.Property(cd => cd.OrdenNivel)
-            .HasColumnName("orderLevel")
+            .HasColumnName("OrdenNivel")
             .IsRequired();
 
         builder.Property(cd => cd.OrdenRelacion)
-            .HasColumnName("relationOrder")
+            .HasColumnName("OrdenRelacion")
             .IsRequired();
 
         builder.Property(cd => cd.EstaActivo)
-            .HasColumnName("isActive")
+            .HasColumnName("Activo")
             .IsRequired();
 
         builder.Property(cd => cd.FechaCreacion)
-            .HasColumnName("createdAt")
+            .HasColumnName("FechaCreacion")
             .IsRequired();
 
         builder.Property(cd => cd.FechaActualizacion)
-            .HasColumnName("updateAt")
+            .HasColumnName("FechaActualizacion")
             .IsRequired();
 
         builder.Property(cd => cd.FechaEliminacion)
-            .HasColumnName("deleteAt")
+            .HasColumnName("FechaEliminacion")
             .IsRequired();
 
         // Relaciones (ya configurada en CatalogoMaestro)

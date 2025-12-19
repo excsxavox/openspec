@@ -20,16 +20,13 @@ public class CatalogosApiClient : ICatalogosApiClient
 
     public async Task<CatalogoCompletoResponse?> ObtenerCatalogoCompletoAsync(
         string codigo, 
-        Guid idEmpresa, 
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando catálogo completo: {Codigo} para empresa: {IdEmpresa}", 
-                codigo, idEmpresa);
+            _logger.LogInformation("Consultando catálogo completo: {Codigo}", codigo);
 
-            var url = $"/api/v1/catalogos-maestros/completo/{codigo}/empresa/{idEmpresa}";
+            var url = $"/api/v1/catalogos-maestros/detalles/{codigo}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<CatalogoCompletoResponse>>(
                 url, cancellationToken);
 

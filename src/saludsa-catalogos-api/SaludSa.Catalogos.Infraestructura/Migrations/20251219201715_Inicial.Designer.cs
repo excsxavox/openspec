@@ -12,8 +12,8 @@ using SaludSa.Catalogos.Infraestructura.Persistencia;
 namespace SaludSa.Catalogos.Infraestructura.Migrations
 {
     [DbContext(typeof(CatalogosDbContext))]
-    [Migration("20251219164522_InicialCatalogos")]
-    partial class InicialCatalogos
+    [Migration("20251219201715_Inicial")]
+    partial class Inicial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -30,55 +30,55 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                     b.Property<Guid>("IdCatalogoDetalle")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("idDetailCatalog");
+                        .HasColumnName("IdCatalogoDetalle");
 
                     b.Property<string>("CodigoDetalle")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)")
-                        .HasColumnName("name");
+                        .HasColumnName("CodigoDetalle");
 
                     b.Property<bool>("EstaActivo")
                         .HasColumnType("bit")
-                        .HasColumnName("isActive");
+                        .HasColumnName("Activo");
 
                     b.Property<DateTime>("FechaActualizacion")
                         .HasColumnType("datetime2")
-                        .HasColumnName("updateAt");
+                        .HasColumnName("FechaActualizacion");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2")
-                        .HasColumnName("createdAt");
+                        .HasColumnName("FechaCreacion");
 
                     b.Property<DateTime>("FechaEliminacion")
                         .HasColumnType("datetime2")
-                        .HasColumnName("deleteAt");
+                        .HasColumnName("FechaEliminacion");
 
                     b.Property<Guid>("IdCatalogoMaestro")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("idMasterCatalog");
+                        .HasColumnName("IdCatalogoMaestro");
 
                     b.Property<Guid>("IdEmpresa")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("idEnterprise");
+                        .HasColumnName("IdEmpresa");
 
                     b.Property<int>("Nivel")
                         .HasColumnType("int")
-                        .HasColumnName("level");
+                        .HasColumnName("Nivel");
 
                     b.Property<int>("OrdenNivel")
                         .HasColumnType("int")
-                        .HasColumnName("orderLevel");
+                        .HasColumnName("OrdenNivel");
 
                     b.Property<int>("OrdenRelacion")
                         .HasColumnType("int")
-                        .HasColumnName("relationOrder");
+                        .HasColumnName("OrdenRelacion");
 
                     b.Property<string>("Valor")
                         .IsRequired()
                         .HasMaxLength(2147483647)
                         .HasColumnType("nvarchar(max)")
-                        .HasColumnName("value");
+                        .HasColumnName("Valor");
 
                     b.HasKey("IdCatalogoDetalle");
 
@@ -91,7 +91,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                     b.HasIndex("IdCatalogoMaestro", "Nivel")
                         .HasDatabaseName("IX_DetailCatalogs_IdCatalogoMaestro_Nivel");
 
-                    b.ToTable("DETAIL_CATALOGS", "CATALOG");
+                    b.ToTable("DETALLES", "CATALOGOS");
                 });
 
             modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoMaestro", b =>
@@ -99,43 +99,43 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                     b.Property<Guid>("IdCatalogoMaestro")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("idMasterCatalog");
+                        .HasColumnName("IdCatalogoMaestro");
 
                     b.Property<string>("Codigo")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)")
-                        .HasColumnName("name");
+                        .HasColumnName("Codigo");
 
                     b.Property<bool>("EstaActivo")
                         .HasColumnType("bit")
-                        .HasColumnName("isActive");
+                        .HasColumnName("Activo");
 
                     b.Property<DateTime>("FechaActualizacion")
                         .HasColumnType("datetime2")
-                        .HasColumnName("updateAt");
+                        .HasColumnName("FechaActualizacion");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2")
-                        .HasColumnName("createdAt");
+                        .HasColumnName("FechaCreacion");
 
                     b.Property<DateTime>("FechaEliminacion")
                         .HasColumnType("datetime2")
-                        .HasColumnName("deleteAt");
+                        .HasColumnName("FechaEliminacion");
 
                     b.Property<Guid>("IdEmpresa")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("idEnterprise");
+                        .HasColumnName("IdEmpresa");
 
                     b.Property<int>("OrdenNivel")
                         .HasColumnType("int")
-                        .HasColumnName("orderLevel");
+                        .HasColumnName("OrdenNivel");
 
                     b.Property<string>("Valor")
                         .IsRequired()
                         .HasMaxLength(2147483647)
                         .HasColumnType("nvarchar(max)")
-                        .HasColumnName("value");
+                        .HasColumnName("Valor");
 
                     b.HasKey("IdCatalogoMaestro");
 
@@ -145,7 +145,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                     b.HasIndex("Codigo", "IdEmpresa")
                         .HasDatabaseName("IX_MasterCatalogs_Codigo_IdEmpresa");
 
-                    b.ToTable("MASTER_CATALOGS", "CATALOG");
+                    b.ToTable("MAESTROS", "CATALOGOS");
                 });
 
             modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoDetalle", b =>

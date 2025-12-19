@@ -16,8 +16,8 @@ Accept: application/json
 
 ###
 
-### Obtener catálogo completo (maestro + detalles) desde API de Catálogos
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogo-completo/{{codigoCatalogo}}/empresa/{{idEmpresa}}
+### Obtener catálogo con detalles (maestro + detalles) desde API de Catálogos
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogo-detalles/{{codigoCatalogo}}
 Accept: application/json
 
 ###
