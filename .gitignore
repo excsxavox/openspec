@@ -59,3 +59,10 @@ docs/
 tools/SaludSaLoggingApi/*.md
 tools/scripts/
 
+## Archivos temporales y de análisis (no subir)
+temp-analisis/
+
+## Configuración personal de IDE (no subir)
+.cursorignore
+.vscode/settings.json
+
