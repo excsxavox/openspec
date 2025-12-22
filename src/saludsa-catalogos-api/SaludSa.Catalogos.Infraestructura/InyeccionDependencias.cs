@@ -21,12 +21,19 @@ public static class InyeccionDependencias
         // Cliente HTTP para Affinity
         services.AddHttpClient<IAffinityClientePort, AffinityClienteAdapter>();
 
-        // Redis
-        var redisConnection = configuration.GetConnectionString("Redis") ?? "localhost:6379";
+        // Redis - Obtener conexión desde Key Vault (Affinity:Redis)
+        var redisConnection = configuration["Affinity:Redis"] 
+            ?? configuration.GetConnectionString("Redis") 
+            ?? throw new InvalidOperationException(
+                "Redis connection string not found. " +
+                "Add 'Affinity--Redis' to Key Vault or 'ConnectionStrings:Redis' to appsettings.json");
+        
         services.AddSingleton<IConnectionMultiplexer>(sp =>
         {
             var config = ConfigurationOptions.Parse(redisConnection);
             config.AbortOnConnectFail = false;
+            config.ConnectTimeout = 10000; // 10 segundos
+            config.SyncTimeout = 5000;     // 5 segundos
             return ConnectionMultiplexer.Connect(config);
         });
 

@@ -1,3 +1,5 @@
+using System.IO;
+using System.Reflection;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
@@ -73,6 +75,10 @@ public class GenerarCertificadoCasoDeUso
 
             foreach (var htmlTemplate in htmlTemplates)
             {
+                // LOG: Ver los primeros 200 caracteres del HTML original
+                _logger.LogWarning("🔍 HTML ORIGINAL (200 chars): {Html}", 
+                    htmlTemplate.Length > 200 ? htmlTemplate.Substring(0, 200) : htmlTemplate);
+
                 // Reemplazar variables dinámicamente usando el catálogo
                 var htmlProcesado = ReemplazarVariablesDinamicamente(
                     htmlTemplate, 
@@ -81,6 +87,25 @@ public class GenerarCertificadoCasoDeUso
 
                 // Limpiar el HTML para que se renderice correctamente en navegadores
                 var htmlLimpio = LimpiarHtml(htmlProcesado);
+
+                // LOG: Ver los primeros 200 caracteres del HTML limpio
+                _logger.LogWarning("🔍 HTML LIMPIO (200 chars): {Html}", 
+                    htmlLimpio.Length > 200 ? htmlLimpio.Substring(0, 200) : htmlLimpio);
+
+                // 🔥 TEMPORAL: Guardar el HTML en un archivo para verificación visual
+                try
+                {
+                    var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                    var fileName = $"certificado_{plantillasHtml.Count + 1}_{timestamp}.html";
+                    var filePath = Path.Combine(Path.GetTempPath(), fileName);
+                    File.WriteAllText(filePath, htmlLimpio);
+                    _logger.LogWarning("✅ HTML guardado en: {FilePath}", filePath);
+                    _logger.LogWarning("🌐 Abre este archivo en tu navegador para verificar el renderizado");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error al guardar HTML temporal");
+                }
 
                 // Agregar el HTML limpio a la lista
                 plantillasHtml.Add(htmlLimpio);
@@ -318,21 +343,23 @@ public class GenerarCertificadoCasoDeUso
     }
 
     /// <summary>
-    /// Limpia el HTML de caracteres escapados para que se renderice correctamente en navegadores.
-    /// Convierte \r\n, \t y otros caracteres escapados a sus equivalentes reales.
+    /// Limpia el HTML de caracteres escapados literales que vienen de Affinity.
+    /// Reemplaza las secuencias de caracteres literales \r\n, \t, etc. por sus equivalentes reales.
     /// </summary>
     private string LimpiarHtml(string html)
     {
         if (string.IsNullOrEmpty(html))
             return html;
 
+        // El HTML viene con secuencias de escape como TEXTO LITERAL (ej: "\r\n" = 4 caracteres)
+        // Necesitamos reemplazarlos por los caracteres reales
         return html
-            .Replace("\\r\\n", "\r\n")  // Saltos de línea Windows
-            .Replace("\\n", "\n")        // Saltos de línea Unix
-            .Replace("\\r", "\r")        // Retorno de carro
-            .Replace("\\t", "\t")        // Tabulaciones
-            .Replace("\\\"", "\"")       // Comillas dobles escapadas
-            .Replace("\\'", "'");        // Comillas simples escapadas
+            .Replace("\\r\\n", "\n")      // \r\n literal → salto de línea real
+            .Replace("\\r", "\n")          // \r literal → salto de línea real
+            .Replace("\\n", "\n")          // \n literal → salto de línea real
+            .Replace("\\t", "\t")          // \t literal → tab real
+            .Replace("\\\"", "\"")         // \" literal → comilla real
+            .Replace("\\'", "'");          // \' literal → comilla simple real
     }
 
     /// <summary>
