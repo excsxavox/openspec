@@ -157,7 +157,7 @@ public class VentaRepositorio : IVentaRepositorio
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         // ====================================================================================
-        // 1. FILTROS ESTÁTICOS (Agregar nuevos campos fijos aquí)
+        // 1. FILTROS ESTÁTICOS
         // ====================================================================================
         
         // Convertir fechas string a DateTime
@@ -171,7 +171,7 @@ public class VentaRepositorio : IVentaRepositorio
 
         // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día para incluir todo el día hasta las 23:59:59)
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        query = query.Where(dv => dv.CmpFechaVenta >= fechaDesde && dv.CmpFechaVenta < fechaHastaExclusiva);
+        query = query.Where(dv => dv.FechaActivacionPlan >= fechaDesde && dv.FechaActivacionPlan < fechaHastaExclusiva);
 
         // Filtros opcionales de lista
         if (productos != null && productos.Any())
@@ -221,7 +221,7 @@ public class VentaRepositorio : IVentaRepositorio
         }
 
         // ====================================================================================
-        // 2. FILTROS DINÁMICOS (Atrapados por [JsonExtensionData] desde el ID_JSON en Fabric)
+        // 2. FILTROS DINÁMICOS
         // ====================================================================================
         if (filtrosDinamicos != null && filtrosDinamicos.Any())
         {
@@ -234,8 +234,6 @@ public class VentaRepositorio : IVentaRepositorio
 
                 if (string.IsNullOrWhiteSpace(key) || value == null) continue;
 
-                // CORRECCIÓN ESTABLE: Utilizamos EF.Functions.Like con un patrón JSON para filtrar.
-                // Esto es 100% compatible con Microsoft Fabric y evita problemas de compilación.
                 var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
                 query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
             }
