@@ -27,7 +27,7 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<CatalogoDet
 
         builder.Property(cd => cd.IdEmpresa)
             .HasColumnName("IdEmpresa")
-            .IsRequired();
+            .IsRequired(false); // Nullable para catálogos globales
 
         builder.Property(cd => cd.Nivel)
             .HasColumnName("Nivel")

@@ -7,25 +7,25 @@
 ###
 
 ### Obtener todos los catálogos maestros de una empresa
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/empresa/{{idEmpresa}}
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros/empresa/{{idEmpresa}}
 Accept: application/json
 
 ###
 
 ### Obtener catálogo maestro por ID
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/{{idCatalogoMaestro}}
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}
 Accept: application/json
 
 ###
 
 ### Obtener catálogo con detalles por código
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/detalles/{{codigoCatalogo}}
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros/detalles/{{codigoCatalogo}}
 Accept: application/json
 
 ###
 
 ### Crear catálogo maestro
-POST {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros
+POST {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros
 Content-Type: application/json
 
 {
@@ -38,7 +38,7 @@ Content-Type: application/json
 ###
 
 ### Actualizar catálogo maestro
-PUT {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/{{idCatalogoMaestro}}
+PUT {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}
 Content-Type: application/json
 
 {
@@ -51,12 +51,12 @@ Content-Type: application/json
 ###
 
 ### Eliminar catálogo maestro
-DELETE {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-maestros/{{idCatalogoMaestro}}
+DELETE {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}
 
 ###
 
 ### Crear catálogo detalle
-POST {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-detalles
+POST {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles
 Content-Type: application/json
 
 {
@@ -72,13 +72,13 @@ Content-Type: application/json
 ###
 
 ### Obtener detalles por maestro
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-detalles/maestro/{{idCatalogoMaestro}}
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}
 Accept: application/json
 
 ###
 
 ### Obtener detalles por nivel
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/v1/catalogos-detalles/maestro/{{idCatalogoMaestro}}/nivel/1
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}/nivel/1
 Accept: application/json
 
 ###

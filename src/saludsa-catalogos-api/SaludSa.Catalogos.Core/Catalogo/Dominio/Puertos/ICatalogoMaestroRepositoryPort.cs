@@ -8,7 +8,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 public interface ICatalogoMaestroRepositoryPort
 {
     Task<CatalogoMaestro?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken = default);
-    Task<CatalogoMaestro?> ObtenerPorCodigoAsync(string codigo, Guid idEmpresa, CancellationToken cancellationToken = default);
+    Task<CatalogoMaestro?> ObtenerPorCodigoAsync(string codigo, Guid? idEmpresa, CancellationToken cancellationToken = default);
     Task<IEnumerable<CatalogoMaestro>> ObtenerTodosAsync(Guid idEmpresa, CancellationToken cancellationToken = default);
     Task<IEnumerable<CatalogoMaestro>> ObtenerActivosAsync(Guid idEmpresa, CancellationToken cancellationToken = default);
     Task<CatalogoMaestro> CrearAsync(CatalogoMaestro catalogo, CancellationToken cancellationToken = default);

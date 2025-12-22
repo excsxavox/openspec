@@ -7,7 +7,7 @@ public record CatalogoDetalleDto
 {
     public Guid IdCatalogoDetalle { get; init; }
     public Guid IdCatalogoMaestro { get; init; }
-    public Guid IdEmpresa { get; init; }
+    public Guid? IdEmpresa { get; init; }
     public int Nivel { get; init; }
     public string CodigoDetalle { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
@@ -25,7 +25,7 @@ public record CatalogoDetalleDto
 public record CrearCatalogoDetalleDto
 {
     public Guid IdCatalogoMaestro { get; init; }
-    public Guid IdEmpresa { get; init; }
+    public Guid? IdEmpresa { get; init; }
     public int Nivel { get; init; }
     public string CodigoDetalle { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;

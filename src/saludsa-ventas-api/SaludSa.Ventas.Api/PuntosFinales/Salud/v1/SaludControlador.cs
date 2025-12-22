@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Salud.v1;
 
+/// <summary>
+/// Controlador para health checks
+/// </summary>
 [ApiController]
-[Route("api/v1/[controller]")]
+[Route("api/salud/v1")]
 public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
@@ -15,14 +17,22 @@ public class SaludControlador : ControllerBase
     }
 
     /// <summary>
-    /// Endpoint de health check
+    /// Health check del servicio (Liveness probe)
+    /// Verifica que el proceso esté vivo
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status200OK)]
-    public IActionResult Get()
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Health check ejecutado en Ventas API");
-        return Ok(Resultado<string>.Exito("Servicio de Ventas funcionando correctamente"));
+        
+        return Ok(new
+        {
+            servicio = "SaludSa.Ventas.Api",
+            estado = "saludable",
+            fecha = DateTime.UtcNow,
+            version = "1.0.0"
+        });
     }
 }
 

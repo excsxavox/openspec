@@ -7,7 +7,7 @@ using SaludSa.Compartido.Dominio.Resultados;
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 
 [ApiController]
-[Route("api/v1/catalogos-maestros")]
+[Route("api/catalogos/v1/maestros")]
 public class CatalogoMaestroControlador : ControllerBase
 {
     private readonly ObtenerCatalogoMaestroCasoDeUso _obtenerCasoDeUso;
@@ -86,12 +86,9 @@ public class CatalogoMaestroControlador : ControllerBase
     [HttpGet("detalles/{codigo}")]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCatalogoDetalles(string codigo)
+    public async Task<IActionResult> ObtenerCatalogoDetalles(string codigo, [FromQuery] Guid? idEmpresa = null)
     {
-        _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}", codigo);
-
-        // Por defecto usa la empresa principal (puedes cambiarlo según tu lógica de negocio)
-        var idEmpresa = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}, IdEmpresa: {IdEmpresa}", codigo, idEmpresa);
         
         var resultado = await _obtenerCatalogoDetallesCasoDeUso.EjecutarAsync(codigo, idEmpresa);
 

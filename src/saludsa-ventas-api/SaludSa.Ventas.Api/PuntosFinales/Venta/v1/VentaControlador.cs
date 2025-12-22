@@ -5,7 +5,7 @@ using SaludSa.Ventas.Infraestructura.Clientes;
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
 [ApiController]
-[Route("api/v1/[controller]")]
+[Route("api/ventas/v1")]
 public class VentaControlador : ControllerBase
 {
     private readonly ICatalogosApiClient _catalogosClient;

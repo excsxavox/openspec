@@ -539,6 +539,283 @@
 					""
 				]
 			}
+		},
+		{
+			"name": "Catálogos Maestros y Detalles",
+			"item": [
+				{
+					"name": "Obtener Catálogo con Detalles por Código",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/detalles/CERTIFICADOS",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros",
+								"detalles",
+								"CERTIFICADOS"
+							]
+						},
+						"description": "Obtiene un catálogo maestro y todos sus detalles por código. Ejemplo: CERTIFICADOS"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Catálogos Maestros por Empresa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/empresa/{{idEmpresa}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros",
+								"empresa",
+								"{{idEmpresa}}"
+							]
+						},
+						"description": "Obtiene todos los catálogos maestros de una empresa específica"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Catálogo Maestro por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros",
+								"{{idCatalogoMaestro}}"
+							]
+						},
+						"description": "Obtiene un catálogo maestro por su ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Catálogo Maestro",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idEmpresa\": \"{{idEmpresa}}\",\n  \"codigo\": \"TIPO_DOCUMENTO\",\n  \"valor\": \"Tipos de Documento de Identidad\",\n  \"ordenNivel\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros"
+							]
+						},
+						"description": "Crea un nuevo catálogo maestro"
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Catálogo Maestro",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCatalogoMaestro\": \"{{idCatalogoMaestro}}\",\n  \"valor\": \"Tipos de Documento de Identidad (Actualizado)\",\n  \"ordenNivel\": 1,\n  \"estaActivo\": true\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros",
+								"{{idCatalogoMaestro}}"
+							]
+						},
+						"description": "Actualiza un catálogo maestro existente"
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Catálogo Maestro",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros",
+								"{{idCatalogoMaestro}}"
+							]
+						},
+						"description": "Elimina un catálogo maestro"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Detalles por Maestro",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles",
+								"maestro",
+								"{{idCatalogoMaestro}}"
+							]
+						},
+						"description": "Obtiene todos los detalles de un catálogo maestro"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Detalles por Nivel",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}/nivel/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles",
+								"maestro",
+								"{{idCatalogoMaestro}}",
+								"nivel",
+								"1"
+							]
+						},
+						"description": "Obtiene los detalles de un catálogo maestro filtrados por nivel"
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Catálogo Detalle",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCatalogoMaestro\": \"{{idCatalogoMaestro}}\",\n  \"idEmpresa\": \"{{idEmpresa}}\",\n  \"nivel\": 1,\n  \"codigoDetalle\": \"CI\",\n  \"valor\": \"Cédula de Identidad\",\n  \"ordenNivel\": 1,\n  \"ordenRelacion\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles"
+							]
+						},
+						"description": "Crea un nuevo detalle para un catálogo maestro"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints CRUD para gestionar catálogos maestros y detalles en la base de datos SQL"
 		}
 	],
 	"variable": [
@@ -551,6 +828,17 @@
 			"key": "grpcUrl",
 			"value": "localhost:5006",
 			"type": "string"
+		},
+		{
+			"key": "idEmpresa",
+			"value": "00000000-0000-0000-0000-000000000001",
+			"type": "string"
+		},
+		{
+			"key": "idCatalogoMaestro",
+			"value": "",
+			"type": "string",
+			"description": "ID del catálogo maestro (se obtiene al crear o listar)"
 		}
 	]
 }

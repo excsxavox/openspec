@@ -29,11 +29,13 @@ public class CatalogoMaestroRepository : ICatalogoMaestroRepositoryPort
             .FirstOrDefaultAsync(cm => cm.IdCatalogoMaestro == id, cancellationToken);
     }
 
-    public async Task<CatalogoMaestro?> ObtenerPorCodigoAsync(string codigo, Guid idEmpresa, CancellationToken cancellationToken = default)
+    public async Task<CatalogoMaestro?> ObtenerPorCodigoAsync(string codigo, Guid? idEmpresa, CancellationToken cancellationToken = default)
     {
         return await _context.CatalogosMaestros
             .Include(cm => cm.Detalles)
-            .FirstOrDefaultAsync(cm => cm.Codigo == codigo && cm.IdEmpresa == idEmpresa, cancellationToken);
+            .FirstOrDefaultAsync(cm => cm.Codigo == codigo && 
+                (idEmpresa.HasValue ? cm.IdEmpresa == idEmpresa.Value : cm.IdEmpresa == null), 
+                cancellationToken);
     }
 
     public async Task<IEnumerable<CatalogoMaestro>> ObtenerTodosAsync(Guid idEmpresa, CancellationToken cancellationToken = default)

@@ -5,25 +5,25 @@
 ###
 
 ### Health Check
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/salud
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/salud/v1
 Accept: application/json
 
 ###
 
 ### Obtener catálogos maestros desde API de Catálogos
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogos-maestros/empresa/{{idEmpresa}}
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/catalogos-maestros/empresa/{{idEmpresa}}
 Accept: application/json
 
 ###
 
 ### Obtener catálogo con detalles (maestro + detalles) desde API de Catálogos
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogo-detalles/{{codigoCatalogo}}
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/catalogo-detalles/{{codigoCatalogo}}
 Accept: application/json
 
 ###
 
 ### Obtener detalles de un catálogo desde API de Catálogos
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/v1/venta/catalogos-detalles/maestro/{{idCatalogoMaestro}}
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/catalogos-detalles/maestro/{{idCatalogoMaestro}}
 Accept: application/json
 
 ###

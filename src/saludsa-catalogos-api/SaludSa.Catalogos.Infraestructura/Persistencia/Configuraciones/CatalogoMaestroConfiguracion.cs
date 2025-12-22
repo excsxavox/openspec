@@ -23,7 +23,7 @@ public class CatalogoMaestroConfiguracion : IEntityTypeConfiguration<CatalogoMae
         // Propiedades
         builder.Property(cm => cm.IdEmpresa)
             .HasColumnName("IdEmpresa")
-            .IsRequired();
+            .IsRequired(false); // Nullable para catálogos globales
 
         builder.Property(cm => cm.Codigo)
             .HasColumnName("Codigo")

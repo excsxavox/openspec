@@ -32,5 +32,15 @@ public interface ICatalogosApiClient
     Task<List<CatalogoDetalleResponse>?> ObtenerDetallesPorMaestroAsync(
         Guid idCatalogoMaestro, 
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene TODAS las plantillas HTML del certificado desde Affinity.
+    /// Affinity puede retornar múltiples plantillas en el array html_content[].
+    /// </summary>
+    Task<List<string>?> ObtenerCertificadoAffinityAsync(
+        int clientTypeId, 
+        int planId, 
+        int paymentTypeId, 
+        CancellationToken cancellationToken = default);
 }
 
