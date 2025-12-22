@@ -6,7 +6,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 public class CatalogoMaestro
 {
     public Guid IdCatalogoMaestro { get; set; }
-    public Guid IdEmpresa { get; set; }
+    public Guid? IdEmpresa { get; set; } // Nullable para catálogos globales
     public string Codigo { get; set; } = string.Empty;
     public string Valor { get; set; } = string.Empty;
     public int OrdenNivel { get; set; }

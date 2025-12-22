@@ -26,7 +26,7 @@ public record CatalogoCompletoResponse
 public record CatalogoMaestroResponse
 {
     public Guid IdCatalogoMaestro { get; init; }
-    public Guid IdEmpresa { get; init; }
+    public Guid? IdEmpresa { get; init; }
     public string Codigo { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
     public int OrdenNivel { get; init; }
@@ -42,7 +42,7 @@ public record CatalogoDetalleResponse
 {
     public Guid IdCatalogoDetalle { get; init; }
     public Guid IdCatalogoMaestro { get; init; }
-    public Guid IdEmpresa { get; init; }
+    public Guid? IdEmpresa { get; init; }
     public int Nivel { get; init; }
     public string CodigoDetalle { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;

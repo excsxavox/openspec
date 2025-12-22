@@ -26,19 +26,19 @@ public class ObtenerCatalogoDetallesCasoDeUso
 
     public async Task<Resultado<CatalogoCompletoDto>> EjecutarAsync(
         string codigo, 
-        Guid idEmpresa, 
+        Guid? idEmpresa, 
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Obteniendo catálogo completo con código: {Codigo} para empresa: {IdEmpresa}", codigo, idEmpresa);
+            _logger.LogInformation("Obteniendo catálogo completo con código: {Codigo} para empresa: {IdEmpresa}", codigo, idEmpresa?.ToString() ?? "NULL");
 
             // Obtener el catálogo maestro
             var maestro = await _maestroRepository.ObtenerPorCodigoAsync(codigo, idEmpresa, cancellationToken);
 
             if (maestro == null)
             {
-                _logger.LogWarning("Catálogo maestro con código {Codigo} no encontrado para empresa {IdEmpresa}", codigo, idEmpresa);
+                _logger.LogWarning("Catálogo maestro con código {Codigo} no encontrado para empresa {IdEmpresa}", codigo, idEmpresa?.ToString() ?? "NULL");
                 return Resultado<CatalogoCompletoDto>.Fallo($"Catálogo maestro con código '{codigo}' no encontrado");
             }
 

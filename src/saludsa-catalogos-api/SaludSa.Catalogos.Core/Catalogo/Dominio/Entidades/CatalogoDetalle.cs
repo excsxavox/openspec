@@ -7,7 +7,7 @@ public class CatalogoDetalle
 {
     public Guid IdCatalogoDetalle { get; set; }
     public Guid IdCatalogoMaestro { get; set; }
-    public Guid IdEmpresa { get; set; }
+    public Guid? IdEmpresa { get; set; } // Nullable para catálogos globales
     public int Nivel { get; set; }
     public string CodigoDetalle { get; set; } = string.Empty;
     public string Valor { get; set; } = string.Empty;

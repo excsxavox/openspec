@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
 namespace SaludSa.Ventas.Nucleo;
 
@@ -9,8 +10,8 @@ public static class InyeccionDependencias
     /// </summary>
     public static IServiceCollection AgregarNucleoVentas(this IServiceCollection services)
     {
-        // Aquí se registrarán los casos de uso cuando se implementen
-        // Por ahora el microservicio solo consume catálogos del API de Catálogos
+        // Casos de uso de Certificado
+        services.AddScoped<GenerarCertificadoCasoDeUso>();
 
         return services;
     }

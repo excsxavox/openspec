@@ -6,7 +6,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 public record CatalogoMaestroDto
 {
     public Guid IdCatalogoMaestro { get; init; }
-    public Guid IdEmpresa { get; init; }
+    public Guid? IdEmpresa { get; init; }
     public string Codigo { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
     public int OrdenNivel { get; init; }
@@ -20,7 +20,7 @@ public record CatalogoMaestroDto
 /// </summary>
 public record CrearCatalogoMaestroDto
 {
-    public Guid IdEmpresa { get; init; }
+    public Guid? IdEmpresa { get; init; }
     public string Codigo { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
     public int OrdenNivel { get; init; }

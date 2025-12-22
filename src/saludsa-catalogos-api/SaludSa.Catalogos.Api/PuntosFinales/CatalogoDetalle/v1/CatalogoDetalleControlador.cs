@@ -7,7 +7,7 @@ using SaludSa.Compartido.Dominio.Resultados;
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoDetalle.v1;
 
 [ApiController]
-[Route("api/v1/catalogos-detalles")]
+[Route("api/catalogos/v1/detalles")]
 public class CatalogoDetalleControlador : ControllerBase
 {
     private readonly CrearCatalogoDetalleCasoDeUso _crearCasoDeUso;
