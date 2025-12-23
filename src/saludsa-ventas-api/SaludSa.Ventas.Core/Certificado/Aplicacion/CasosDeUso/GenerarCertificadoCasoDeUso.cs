@@ -1,10 +1,9 @@
-using System.IO;
 using System.Reflection;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -14,13 +13,13 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 /// </summary>
 public class GenerarCertificadoCasoDeUso
 {
-    private readonly IAffinityApiPort _affinityApiPort;
-    private readonly ICatalogosPort _catalogosPort;
+    private readonly IServicioAffinityApi _affinityApiPort;
+    private readonly IServicioCatalogos _catalogosPort;
     private readonly ILogger<GenerarCertificadoCasoDeUso> _logger;
 
     public GenerarCertificadoCasoDeUso(
-        IAffinityApiPort affinityApiPort,
-        ICatalogosPort catalogosPort,
+        IServicioAffinityApi affinityApiPort,
+        IServicioCatalogos catalogosPort,
         ILogger<GenerarCertificadoCasoDeUso> logger)
     {
         _affinityApiPort = affinityApiPort;
@@ -69,16 +68,36 @@ public class GenerarCertificadoCasoDeUso
                 "Catálogo CERTIFICADOS obtenido con {Count} variables",
                 catalogoVariables.Variables.Count);
 
+            // 2.5 Si no hay HTML de coberturas en el request, obtenerlo automáticamente
+            if (string.IsNullOrWhiteSpace(request.HtmlCoberturas))
+            {
+                _logger.LogInformation(
+                    "HtmlCoberturas no proporcionado. Obteniendo automáticamente desde catálogo de planes...");
+
+                var coberturasHtml = await ObtenerCoberturasAutomaticamenteAsync(
+                    request.PlanId,
+                    request.EmpresaId,
+                    cancellationToken);
+
+                if (!string.IsNullOrWhiteSpace(coberturasHtml))
+                {
+                    request.HtmlCoberturas = coberturasHtml;
+                    _logger.LogInformation(
+                        "Coberturas obtenidas automáticamente del catálogo de planes");
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "No se pudieron obtener las coberturas automáticamente");
+                }
+            }
+
             // 3. Procesar CADA plantilla del array
             var plantillasHtml = new List<string>();
             List<string>? variablesEncontradas = null;
 
             foreach (var htmlTemplate in htmlTemplates)
             {
-                // LOG: Ver los primeros 200 caracteres del HTML original
-                _logger.LogWarning("🔍 HTML ORIGINAL (200 chars): {Html}", 
-                    htmlTemplate.Length > 200 ? htmlTemplate.Substring(0, 200) : htmlTemplate);
-
                 // Reemplazar variables dinámicamente usando el catálogo
                 var htmlProcesado = ReemplazarVariablesDinamicamente(
                     htmlTemplate, 
@@ -87,25 +106,6 @@ public class GenerarCertificadoCasoDeUso
 
                 // Limpiar el HTML para que se renderice correctamente en navegadores
                 var htmlLimpio = LimpiarHtml(htmlProcesado);
-
-                // LOG: Ver los primeros 200 caracteres del HTML limpio
-                _logger.LogWarning("🔍 HTML LIMPIO (200 chars): {Html}", 
-                    htmlLimpio.Length > 200 ? htmlLimpio.Substring(0, 200) : htmlLimpio);
-
-                // 🔥 TEMPORAL: Guardar el HTML en un archivo para verificación visual
-                try
-                {
-                    var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                    var fileName = $"certificado_{plantillasHtml.Count + 1}_{timestamp}.html";
-                    var filePath = Path.Combine(Path.GetTempPath(), fileName);
-                    File.WriteAllText(filePath, htmlLimpio);
-                    _logger.LogWarning("✅ HTML guardado en: {FilePath}", filePath);
-                    _logger.LogWarning("🌐 Abre este archivo en tu navegador para verificar el renderizado");
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error al guardar HTML temporal");
-                }
 
                 // Agregar el HTML limpio a la lista
                 plantillasHtml.Add(htmlLimpio);
@@ -193,6 +193,92 @@ public class GenerarCertificadoCasoDeUso
     }
 
     /// <summary>
+    /// Obtiene automáticamente el HTML de coberturas desde el catálogo de planes
+    /// </summary>
+    private async Task<string?> ObtenerCoberturasAutomaticamenteAsync(
+        int planId,
+        int empresaId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "Obteniendo plan {PlanId} para empresa {EmpresaId} desde catálogo de planes...",
+                planId, empresaId);
+
+            // Obtener el plan desde el catálogo (Redis)
+            var plan = await _catalogosPort.ObtenerPlanPorIdAsync(
+                planId,
+                empresaId,
+                cancellationToken);
+
+            if (plan == null)
+            {
+                _logger.LogWarning(
+                    "Plan {PlanId} no encontrado en el catálogo de planes",
+                    planId);
+                return null;
+            }
+
+            if (plan.Coberturas == null || !plan.Coberturas.Any())
+            {
+                _logger.LogWarning(
+                    "Plan {PlanId} no tiene coberturas definidas",
+                    planId);
+                return null;
+            }
+
+            // Convertir las coberturas a HTML (formato de tabla)
+            var htmlCoberturas = ConvertirCoberturasAHtml(plan.Coberturas);
+
+            _logger.LogInformation(
+                "Coberturas convertidas a HTML. Total: {Total}",
+                plan.Coberturas.Count);
+
+            return htmlCoberturas;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error al obtener coberturas automáticamente para plan {PlanId}",
+                planId);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Convierte una lista de coberturas a HTML en formato de tabla
+    /// que coincide con la estructura esperada en el certificado
+    /// </summary>
+    private string ConvertirCoberturasAHtml(List<Cobertura> coberturas)
+    {
+        var sb = new StringBuilder();
+
+        foreach (var cobertura in coberturas)
+        {
+            // Formato: <tr><td>Nombre</td><td>Límite</td><td>Asegurado</td></tr>
+            sb.Append("<tr>");
+            
+            // Columna 1: Nombre de la cobertura
+            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; \">{cobertura.Nombre}</td>");
+            
+            // Columna 2: Límite
+            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center; \">{cobertura.Limite}</td>");
+            
+            // Columna 3: Asegurado Cubierto (solo si existe)
+            if (!string.IsNullOrWhiteSpace(cobertura.AseguradoCubierto))
+            {
+                sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center; \">{cobertura.AseguradoCubierto}</td>");
+            }
+            
+            sb.Append("</tr>\r\n\t\t");
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>
     /// Reemplaza las variables en el HTML dinámicamente usando el catálogo.
     /// Las variables se obtienen del catálogo y los valores del request.
     /// </summary>
@@ -213,10 +299,6 @@ public class GenerarCertificadoCasoDeUso
             if (!string.IsNullOrWhiteSpace(valorVariable))
             {
                 htmlProcesado = htmlProcesado.Replace(codigoVariable, valorVariable);
-                
-                _logger.LogDebug(
-                    "Variable {Variable} reemplazada con valor: {Valor}",
-                    codigoVariable, valorVariable.Length > 50 ? valorVariable.Substring(0, 50) + "..." : valorVariable);
             }
         }
 

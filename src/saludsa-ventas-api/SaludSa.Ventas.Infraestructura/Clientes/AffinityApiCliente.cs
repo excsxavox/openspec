@@ -11,18 +11,18 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// Cliente HTTP para consumir directamente la API de Affinity
 /// Usa las credenciales de Key Vault (Affinity:Username, Affinity:Password, Affinity:BaseUrl)
 /// </summary>
-public class AffinityApiClient : IAffinityApiClient
+public class AffinityApiCliente : IAffinityApiCliente
 {
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<AffinityApiClient> _logger;
+    private readonly ILogger<AffinityApiCliente> _logger;
     private readonly JsonSerializerOptions _jsonOptions;
     private string? _token;
 
-    public AffinityApiClient(
+    public AffinityApiCliente(
         HttpClient httpClient,
         IConfiguration configuration,
-        ILogger<AffinityApiClient> logger)
+        ILogger<AffinityApiCliente> logger)
     {
         _httpClient = httpClient;
         _configuration = configuration;
@@ -31,11 +31,6 @@ public class AffinityApiClient : IAffinityApiClient
         {
             PropertyNameCaseInsensitive = true
         };
-        
-        // LOG PARA DEBUG: Verificar qué BaseUrl está usando
-        var baseUrl = _configuration["Affinity:BaseUrl"];
-        _logger.LogWarning("🔍 DEBUG: AffinityApiClient inicializado con BaseUrl desde config: '{BaseUrl}'", baseUrl ?? "NULL");
-        _logger.LogWarning("🔍 DEBUG: HttpClient.BaseAddress actual: '{BaseAddress}'", _httpClient.BaseAddress?.ToString() ?? "NULL");
     }
 
     /// <summary>
@@ -197,4 +192,5 @@ public class AffinityApiClient : IAffinityApiClient
         public List<string> HtmlContent { get; set; } = new();
     }
 }
+
 

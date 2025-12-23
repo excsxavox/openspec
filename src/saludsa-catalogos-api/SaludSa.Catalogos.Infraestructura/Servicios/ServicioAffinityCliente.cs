@@ -6,24 +6,24 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 
-namespace SaludSa.Catalogos.Infraestructura.Adaptadores;
+namespace SaludSa.Catalogos.Infraestructura.Servicios;
 
 /// <summary>
-/// Adaptador para comunicación HTTP con API de Affinity
+/// Servicio para comunicación HTTP con API de Affinity
 /// </summary>
-public class AffinityClienteAdapter : IAffinityClientePort
+public class ServicioAffinityCliente : IServicioAffinityCliente
 {
     private readonly HttpClient _httpClient;
-    private readonly ILogger<AffinityClienteAdapter> _logger;
+    private readonly ILogger<ServicioAffinityCliente> _logger;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
     private readonly AffinityCredencialesOptions _credenciales;
     private string? _token;
 
-    public AffinityClienteAdapter(
+    public ServicioAffinityCliente(
         HttpClient httpClient,
-        ILogger<AffinityClienteAdapter> logger,
+        ILogger<ServicioAffinityCliente> logger,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
         IOptions<AffinityCredencialesOptions> credencialesOptions)
     {
@@ -38,7 +38,7 @@ public class AffinityClienteAdapter : IAffinityClientePort
             : "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007/api";
         _httpClient.BaseAddress = new Uri(baseUrl);
         
-        _logger.LogInformation("AffinityClienteAdapter inicializado con {Cantidad} catálogos configurados. BaseUrl: {BaseUrl}", 
+        _logger.LogInformation("ServicioAffinityCliente inicializado con {Cantidad} catálogos configurados. BaseUrl: {BaseUrl}", 
             _catalogosConfig.Count, baseUrl);
     }
     

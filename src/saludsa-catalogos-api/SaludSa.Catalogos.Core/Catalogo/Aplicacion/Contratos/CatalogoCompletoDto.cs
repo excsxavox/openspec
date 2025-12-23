@@ -10,3 +10,4 @@ public record CatalogoCompletoDto
     public int TotalDetalles { get; init; }
 }
 
+

@@ -1,11 +1,11 @@
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 
-namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 
 /// <summary>
-/// Puerto (interfaz) para el repositorio de catálogos detalles
+/// Repositorio para gestionar detalles de catálogos
 /// </summary>
-public interface ICatalogoDetalleRepositoryPort
+public interface ICatalogoDetalleRepositorio
 {
     Task<CatalogoDetalle?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IEnumerable<CatalogoDetalle>> ObtenerPorMaestroAsync(Guid idCatalogoMaestro, CancellationToken cancellationToken = default);

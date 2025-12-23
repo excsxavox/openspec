@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 
 namespace SaludSa.Catalogos.Api.Servicios;
 
@@ -11,15 +11,15 @@ namespace SaludSa.Catalogos.Api.Servicios;
 /// Servicio en background que precarga los catalogos automaticamente
 /// al iniciar la aplicacion y los renueva periodicamente
 /// </summary>
-public class PrecargaCatalogosHostedService : BackgroundService
+public class ServicioPrecargaCatalogos : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
-    private readonly ILogger<PrecargaCatalogosHostedService> _logger;
+    private readonly ILogger<ServicioPrecargaCatalogos> _logger;
     private readonly PrecargaOptions _options;
 
-    public PrecargaCatalogosHostedService(
+    public ServicioPrecargaCatalogos(
         IServiceProvider serviceProvider,
-        ILogger<PrecargaCatalogosHostedService> logger,
+        ILogger<ServicioPrecargaCatalogos> logger,
         IOptions<PrecargaOptions> options)
     {
         _serviceProvider = serviceProvider;
@@ -87,7 +87,7 @@ public class PrecargaCatalogosHostedService : BackgroundService
             // 1. Limpiar cache si esta configurado
             if (_options.LimpiarCacheAntesDePrecarga!.Value)
             {
-                var cache = scope.ServiceProvider.GetRequiredService<ICachePort>();
+                var cache = scope.ServiceProvider.GetRequiredService<IServicioCache>();
                 await LimpiarCacheAsync(cache, stoppingToken);
             }
 
@@ -113,7 +113,7 @@ public class PrecargaCatalogosHostedService : BackgroundService
         }
     }
 
-    private async Task LimpiarCacheAsync(ICachePort cache, CancellationToken stoppingToken)
+    private async Task LimpiarCacheAsync(IServicioCache cache, CancellationToken stoppingToken)
     {
         _logger.LogInformation("Limpiando cache de catalogos antes de precarga...");
 
@@ -167,4 +167,5 @@ public class PrecargaCatalogosHostedService : BackgroundService
         }
     }
 }
+
 

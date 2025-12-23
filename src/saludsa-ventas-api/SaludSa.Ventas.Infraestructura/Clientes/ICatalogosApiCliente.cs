@@ -3,7 +3,7 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// <summary>
 /// Interface para cliente HTTP que consume el API de Catálogos Maestros/Detalles
 /// </summary>
-public interface ICatalogosApiClient
+public interface ICatalogosApiCliente
 {
     /// <summary>
     /// Obtiene un catálogo completo (maestro + detalles) por código
@@ -42,5 +42,15 @@ public interface ICatalogosApiClient
         int planId, 
         int paymentTypeId, 
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un catálogo de Affinity precargado en Redis/Catalogos
+    /// (ej: planes, empresas, etc.)
+    /// </summary>
+    Task<string?> ObtenerCatalogoAffinityAsync(
+        string nombreCatalogo,
+        Dictionary<string, string>? parametros = null,
+        CancellationToken cancellationToken = default);
 }
+
 

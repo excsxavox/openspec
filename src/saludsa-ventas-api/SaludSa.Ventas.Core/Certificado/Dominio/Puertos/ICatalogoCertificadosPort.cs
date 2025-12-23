@@ -29,3 +29,4 @@ public class VariableCertificadoDto
     public string Descripcion { get; set; } = string.Empty;
 }
 
+

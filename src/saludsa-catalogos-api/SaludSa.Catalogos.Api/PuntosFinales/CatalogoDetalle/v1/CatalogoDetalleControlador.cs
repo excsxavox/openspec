@@ -1,22 +1,22 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoDetalle.v1;
 
 [ApiController]
-[Route("api/catalogos/v1/detalles")]
+[Route("api/catalogos/v1")]
 public class CatalogoDetalleControlador : ControllerBase
 {
     private readonly CrearCatalogoDetalleCasoDeUso _crearCasoDeUso;
-    private readonly ICatalogoDetalleRepositoryPort _repository;
+    private readonly ICatalogoDetalleRepositorio _repository;
     private readonly ILogger<CatalogoDetalleControlador> _logger;
 
     public CatalogoDetalleControlador(
         CrearCatalogoDetalleCasoDeUso crearCasoDeUso,
-        ICatalogoDetalleRepositoryPort repository,
+        ICatalogoDetalleRepositorio repository,
         ILogger<CatalogoDetalleControlador> logger)
     {
         _crearCasoDeUso = crearCasoDeUso;
@@ -27,7 +27,7 @@ public class CatalogoDetalleControlador : ControllerBase
     /// <summary>
     /// Obtiene todos los detalles de un catálogo maestro
     /// </summary>
-    [HttpGet("maestro/{idCatalogoMaestro}")]
+    [HttpGet("detalles-maestro/{idCatalogoMaestro}")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerPorMaestro(Guid idCatalogoMaestro)
     {
@@ -56,7 +56,7 @@ public class CatalogoDetalleControlador : ControllerBase
     /// <summary>
     /// Obtiene detalles por nivel de un catálogo maestro
     /// </summary>
-    [HttpGet("maestro/{idCatalogoMaestro}/nivel/{nivel}")]
+    [HttpGet("detalles-maestro-nivel/{idCatalogoMaestro}/{nivel}")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerPorNivel(Guid idCatalogoMaestro, int nivel)
     {
@@ -86,7 +86,7 @@ public class CatalogoDetalleControlador : ControllerBase
     /// <summary>
     /// Crea un nuevo catálogo detalle
     /// </summary>
-    [HttpPost]
+    [HttpPost("detalles")]
     [ProducesResponseType(typeof(Resultado<CatalogoDetalleDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Resultado<CatalogoDetalleDto>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Crear([FromBody] CrearCatalogoDetalleDto dto)

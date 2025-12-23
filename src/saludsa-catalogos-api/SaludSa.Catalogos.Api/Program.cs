@@ -70,7 +70,7 @@ builder.Services.AddGrpcReflection();
 builder.Services.AddSingleton<IServicioEstadoPrecarga, ServicioEstadoPrecarga>();
 
 // Servicio de precarga automática en background (renovación cada 24h)
-builder.Services.AddHostedService<PrecargaCatalogosHostedService>();
+builder.Services.AddHostedService<ServicioPrecargaCatalogos>();
 
 // CORS (para desarrollo y gRPC)
 builder.Services.AddCors(options =>
@@ -156,7 +156,7 @@ logger.LogInformation(
 if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
 {
     using var scope = app.Services.CreateScope();
-    var cache = scope.ServiceProvider.GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos.ICachePort>();
+    var cache = scope.ServiceProvider.GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache>();
     var precargaEstado = app.Services.GetRequiredService<IServicioEstadoPrecarga>();
     
     // Verificar si Redis ya tiene datos (clave de referencia)

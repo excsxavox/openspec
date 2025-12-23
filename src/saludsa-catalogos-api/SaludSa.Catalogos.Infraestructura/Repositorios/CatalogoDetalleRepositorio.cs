@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
 
 namespace SaludSa.Catalogos.Infraestructura.Repositorios;
@@ -9,14 +9,14 @@ namespace SaludSa.Catalogos.Infraestructura.Repositorios;
 /// <summary>
 /// Implementación del repositorio de catálogos detalles usando Entity Framework
 /// </summary>
-public class CatalogoDetalleRepository : ICatalogoDetalleRepositoryPort
+public class CatalogoDetalleRepositorio : ICatalogoDetalleRepositorio
 {
     private readonly CatalogosDbContext _context;
-    private readonly ILogger<CatalogoDetalleRepository> _logger;
+    private readonly ILogger<CatalogoDetalleRepositorio> _logger;
 
-    public CatalogoDetalleRepository(
+    public CatalogoDetalleRepositorio(
         CatalogosDbContext context,
-        ILogger<CatalogoDetalleRepository> logger)
+        ILogger<CatalogoDetalleRepositorio> logger)
     {
         _context = context;
         _logger = logger;
@@ -112,4 +112,5 @@ public class CatalogoDetalleRepository : ICatalogoDetalleRepositoryPort
         return true;
     }
 }
+
 

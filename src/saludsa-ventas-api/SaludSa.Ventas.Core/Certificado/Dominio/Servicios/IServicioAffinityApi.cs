@@ -1,9 +1,9 @@
-namespace SaludSa.Ventas.Infraestructura.Clientes;
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 /// <summary>
-/// Interface para cliente HTTP que consume directamente la API de Affinity
+/// Servicio para obtener plantillas de certificados desde Affinity
 /// </summary>
-public interface IAffinityApiClient
+public interface IServicioAffinityApi
 {
     /// <summary>
     /// Obtiene las plantillas HTML del certificado desde Affinity
@@ -14,4 +14,5 @@ public interface IAffinityApiClient
         int paymentTypeId,
         CancellationToken cancellationToken = default);
 }
+
 

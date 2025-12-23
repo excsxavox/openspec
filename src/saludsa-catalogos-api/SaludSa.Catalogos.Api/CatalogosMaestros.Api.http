@@ -2,12 +2,13 @@
 
 ### Variables
 @idEmpresa = 00000000-0000-0000-0000-000000000001
-@codigoCatalogo = TIPO_DOCUMENTO
+@codigoCatalogo = CERTIFICADOS
+@idCatalogoMaestro = 00000000-0000-0000-0000-000000000001
 
 ###
 
 ### Obtener todos los catálogos maestros de una empresa
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros/empresa/{{idEmpresa}}
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros-empresa/{{idEmpresa}}
 Accept: application/json
 
 ###
@@ -19,7 +20,7 @@ Accept: application/json
 ###
 
 ### Obtener catálogo con detalles por código
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros/detalles/{{codigoCatalogo}}
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestro-detalles/{{codigoCatalogo}}
 Accept: application/json
 
 ###
@@ -72,14 +73,13 @@ Content-Type: application/json
 ###
 
 ### Obtener detalles por maestro
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles-maestro/{{idCatalogoMaestro}}
 Accept: application/json
 
 ###
 
 ### Obtener detalles por nivel
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}/nivel/1
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles-maestro-nivel/{{idCatalogoMaestro}}/1
 Accept: application/json
 
 ###
-

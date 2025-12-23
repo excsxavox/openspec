@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
 
 namespace SaludSa.Catalogos.Infraestructura.Repositorios;
@@ -9,14 +9,14 @@ namespace SaludSa.Catalogos.Infraestructura.Repositorios;
 /// <summary>
 /// Implementación del repositorio de catálogos maestros usando Entity Framework
 /// </summary>
-public class CatalogoMaestroRepository : ICatalogoMaestroRepositoryPort
+public class CatalogoMaestroRepositorio : ICatalogoMaestroRepositorio
 {
     private readonly CatalogosDbContext _context;
-    private readonly ILogger<CatalogoMaestroRepository> _logger;
+    private readonly ILogger<CatalogoMaestroRepositorio> _logger;
 
-    public CatalogoMaestroRepository(
+    public CatalogoMaestroRepositorio(
         CatalogosDbContext context,
-        ILogger<CatalogoMaestroRepository> logger)
+        ILogger<CatalogoMaestroRepositorio> logger)
     {
         _context = context;
         _logger = logger;
@@ -103,4 +103,5 @@ public class CatalogoMaestroRepository : ICatalogoMaestroRepositoryPort
         return true;
     }
 }
+
 

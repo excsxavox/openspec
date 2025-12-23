@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -11,11 +11,11 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerCatalogoCasoDeUso
 {
-    private readonly ICachePort _cache;
+    private readonly IServicioCache _cache;
     private readonly ILogger<ObtenerCatalogoCasoDeUso> _logger;
 
     public ObtenerCatalogoCasoDeUso(
-        ICachePort cache,
+        IServicioCache cache,
         ILogger<ObtenerCatalogoCasoDeUso> logger)
     {
         _cache = cache;

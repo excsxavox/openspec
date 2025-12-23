@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 
 [ApiController]
-[Route("api/catalogos/v1/maestros")]
+[Route("api/catalogos/v1")]
 public class CatalogoMaestroControlador : ControllerBase
 {
     private readonly ObtenerCatalogoMaestroCasoDeUso _obtenerCasoDeUso;
@@ -15,7 +15,7 @@ public class CatalogoMaestroControlador : ControllerBase
     private readonly ActualizarCatalogoMaestroCasoDeUso _actualizarCasoDeUso;
     private readonly EliminarCatalogoMaestroCasoDeUso _eliminarCasoDeUso;
     private readonly ObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
-    private readonly ICatalogoMaestroRepositoryPort _repository;
+    private readonly ICatalogoMaestroRepositorio _repository;
     private readonly ILogger<CatalogoMaestroControlador> _logger;
 
     public CatalogoMaestroControlador(
@@ -24,7 +24,7 @@ public class CatalogoMaestroControlador : ControllerBase
         ActualizarCatalogoMaestroCasoDeUso actualizarCasoDeUso,
         EliminarCatalogoMaestroCasoDeUso eliminarCasoDeUso,
         ObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
-        ICatalogoMaestroRepositoryPort repository,
+        ICatalogoMaestroRepositorio repository,
         ILogger<CatalogoMaestroControlador> logger)
     {
         _obtenerCasoDeUso = obtenerCasoDeUso;
@@ -39,7 +39,7 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Obtiene todos los catálogos maestros de una empresa
     /// </summary>
-    [HttpGet("empresa/{idEmpresa}")]
+    [HttpGet("maestros-empresa/{idEmpresa}")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerTodos(Guid idEmpresa)
     {
@@ -65,7 +65,7 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Obtiene un catálogo maestro por ID
     /// </summary>
-    [HttpGet("{id}")]
+    [HttpGet("maestros/{id}")]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObtenerPorId(Guid id)
@@ -83,7 +83,7 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Obtiene un catálogo maestro con todos sus detalles por código
     /// </summary>
-    [HttpGet("detalles/{codigo}")]
+    [HttpGet("maestro-detalles/{codigo}")]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObtenerCatalogoDetalles(string codigo, [FromQuery] Guid? idEmpresa = null)
@@ -103,7 +103,7 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Crea un nuevo catálogo maestro
     /// </summary>
-    [HttpPost]
+    [HttpPost("maestros")]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Crear([FromBody] CrearCatalogoMaestroDto dto)
@@ -124,7 +124,7 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Actualiza un catálogo maestro existente
     /// </summary>
-    [HttpPut("{id}")]
+    [HttpPut("maestros/{id}")]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status400BadRequest)]
@@ -148,7 +148,7 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Elimina (lógicamente) un catálogo maestro
     /// </summary>
-    [HttpDelete("{id}")]
+    [HttpDelete("maestros/{id}")]
     [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Eliminar(Guid id)

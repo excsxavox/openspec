@@ -1,11 +1,11 @@
-namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 
 /// <summary>
-/// Puerto para cliente HTTP de Affinity
+/// Servicio para cliente HTTP de Affinity
 /// Implementa patrón 100% dinámico - sin entidades tipadas
 /// Los catálogos se manejan como objetos dinámicos para máxima flexibilidad
 /// </summary>
-public interface IAffinityClientePort
+public interface IServicioAffinityCliente
 {
     /// <summary>
     /// Autentica con Affinity API y obtiene token JWT

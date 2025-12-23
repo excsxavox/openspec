@@ -1,22 +1,22 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using StackExchange.Redis;
 
-namespace SaludSa.Catalogos.Infraestructura.Adaptadores;
+namespace SaludSa.Catalogos.Infraestructura.Servicios;
 
 /// <summary>
-/// Adaptador para almacenamiento en Redis
+/// Servicio para almacenamiento en Redis
 /// </summary>
-public class RedisCacheAdapter : ICachePort
+public class ServicioCacheRedis : IServicioCache
 {
     private readonly IConnectionMultiplexer _redis;
     private readonly IDatabase _database;
-    private readonly ILogger<RedisCacheAdapter> _logger;
+    private readonly ILogger<ServicioCacheRedis> _logger;
 
-    public RedisCacheAdapter(
+    public ServicioCacheRedis(
         IConnectionMultiplexer redis,
-        ILogger<RedisCacheAdapter> logger)
+        ILogger<ServicioCacheRedis> logger)
     {
         _redis = redis;
         _database = redis.GetDatabase();

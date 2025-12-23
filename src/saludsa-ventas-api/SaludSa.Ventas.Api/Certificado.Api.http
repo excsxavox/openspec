@@ -4,12 +4,14 @@
 # Este endpoint:
 # 1. Consulta Affinity para obtener las plantillas HTML del certificado
 # 2. Consulta Catalogos para obtener el catálogo "CERTIFICADOS" con las variables dinámicamente
-# 3. Reemplaza las variables en TODAS las plantillas y las retorna como HTML puro
+# 3. Obtiene automáticamente las coberturas del plan desde el catálogo de planes en Redis (si no se proporcionan)
+# 4. Reemplaza las variables en TODAS las plantillas y las retorna como HTML puro
 # ⚠️ Requiere: Catalogos (7006) y acceso a Affinity corriendo
 POST {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/certificado/generar
 Content-Type: application/json
 
 {
+  "empresaId": 123,
   "clientTypeId": 1,
   "planId": 169,
   "paymentTypeId": 1,
@@ -22,7 +24,6 @@ Content-Type: application/json
   "nombrePlan": "Plan Familiar Plus",
   "numeroPoliza": "POL-2025-001234",
   "precioMensual": 25.00,
-  "htmlCoberturas": "<table><tr><th>Cobertura</th><th>Límite</th></tr><tr><td>Consultas médicas</td><td>Ilimitadas</td></tr></table>",
   "codigoImagenPlan": "plan_familiar_plus",
   "tipoCuenta": "AHORROS",
   "numeroCuenta": "1234567890",
@@ -33,12 +34,14 @@ Content-Type: application/json
 ###
 
 ### Generar Certificado - Solo campos requeridos (MÍNIMO)
-# Solo se envían los parámetros obligatorios para Affinity
-# Las variables opcionales no se reemplazan en el HTML
+# Solo se envían los parámetros obligatorios (empresaId, clientTypeId, planId, paymentTypeId)
+# Las coberturas se obtienen automáticamente del catálogo de planes en Redis
+# Las demás variables opcionales no se reemplazan en el HTML
 POST {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/certificado/generar
 Content-Type: application/json
 
 {
+  "empresaId": 123,
   "clientTypeId": 1,
   "planId": 169,
   "paymentTypeId": 1
@@ -48,10 +51,12 @@ Content-Type: application/json
 
 ### Generar Certificado - Campos parciales
 # Solo se envían algunas variables, las demás quedan sin reemplazar
+# Las coberturas se obtienen automáticamente del catálogo de planes en Redis
 POST {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/certificado/generar
 Content-Type: application/json
 
 {
+  "empresaId": 123,
   "clientTypeId": 1,
   "planId": 169,
   "paymentTypeId": 1,

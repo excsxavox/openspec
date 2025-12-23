@@ -171,3 +171,4 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         => ObtenerCatalogoAsync<List<T>>("zonificacion", empresaId, cancellationToken);
 }
 
+

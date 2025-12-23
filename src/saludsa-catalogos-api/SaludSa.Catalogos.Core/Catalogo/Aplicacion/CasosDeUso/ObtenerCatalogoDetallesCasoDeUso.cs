@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -10,13 +10,13 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerCatalogoDetallesCasoDeUso
 {
-    private readonly ICatalogoMaestroRepositoryPort _maestroRepository;
-    private readonly ICatalogoDetalleRepositoryPort _detalleRepository;
+    private readonly ICatalogoMaestroRepositorio _maestroRepository;
+    private readonly ICatalogoDetalleRepositorio _detalleRepository;
     private readonly ILogger<ObtenerCatalogoDetallesCasoDeUso> _logger;
 
     public ObtenerCatalogoDetallesCasoDeUso(
-        ICatalogoMaestroRepositoryPort maestroRepository,
-        ICatalogoDetalleRepositoryPort detalleRepository,
+        ICatalogoMaestroRepositorio maestroRepository,
+        ICatalogoDetalleRepositorio detalleRepository,
         ILogger<ObtenerCatalogoDetallesCasoDeUso> logger)
     {
         _maestroRepository = maestroRepository;

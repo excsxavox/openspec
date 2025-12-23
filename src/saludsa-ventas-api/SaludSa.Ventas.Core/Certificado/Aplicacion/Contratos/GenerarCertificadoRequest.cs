@@ -9,6 +9,9 @@ public class GenerarCertificadoRequest
 {
     // ===== PARÁMETROS PARA CONSULTAR AFFINITY (REQUERIDOS) =====
     
+    [Required(ErrorMessage = "El ID de la empresa es requerido")]
+    public int EmpresaId { get; set; }
+
     [Required(ErrorMessage = "El tipo de cliente es requerido")]
     public int ClientTypeId { get; set; }
 
