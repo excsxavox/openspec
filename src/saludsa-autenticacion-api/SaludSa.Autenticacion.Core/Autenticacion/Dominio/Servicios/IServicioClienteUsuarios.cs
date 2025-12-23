@@ -6,9 +6,9 @@ namespace SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 public interface IServicioClienteUsuarios
 {
     /// <summary>
-    /// Obtiene un usuario por el hash de su correo
+    /// Obtiene un usuario por su correo electrónico
     /// </summary>
-    Task<UsuarioDto?> ObtenerPorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default);
+    Task<UsuarioDto?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene un usuario por su ID

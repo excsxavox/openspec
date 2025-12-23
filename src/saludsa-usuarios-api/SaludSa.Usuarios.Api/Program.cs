@@ -15,6 +15,15 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
 
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<SaludSa.Compartido.Logging.KeyVault.OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+builder.Services.AddSingleton<SaludSa.Compartido.Logging.KeyVault.IServicioKeyVault, 
+    SaludSa.Compartido.Logging.KeyVault.ServicioKeyVault>();
+
 // Configurar servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -68,7 +77,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
-app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
 

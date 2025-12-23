@@ -1,5 +1,4 @@
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
@@ -9,14 +8,14 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 /// </summary>
 public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
 {
-    private readonly IConfiguration _configuration;
+    private readonly IProveedorConfiguracionOAuth _proveedorConfig;
     private readonly ILogger<ConstruitorUrlOAuthServicio> _logger;
 
     public ConstruitorUrlOAuthServicio(
-        IConfiguration configuration,
+        IProveedorConfiguracionOAuth proveedorConfig,
         ILogger<ConstruitorUrlOAuthServicio> logger)
     {
-        _configuration = configuration;
+        _proveedorConfig = proveedorConfig;
         _logger = logger;
     }
 
@@ -26,11 +25,11 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         {
             if (tipoUsuario == 1) // INTERNO - Entra ID (Azure AD)
             {
-                return ConstruirUrlEntraId(state, nonce, codeChallenge);
+                return ConstruirUrlEntraId(state, nonce, codeChallenge).GetAwaiter().GetResult();
             }
             else if (tipoUsuario == 2) // EXTERNO - Entra External ID (B2C)
             {
-                return ConstruirUrlEntraB2c(state, nonce, codeChallenge);
+                return ConstruirUrlEntraB2c(state, nonce, codeChallenge).GetAwaiter().GetResult();
             }
             else
             {
@@ -44,25 +43,23 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         }
     }
 
-    private string ConstruirUrlEntraId(string state, string nonce, string? codeChallenge = null)
+    private async Task<string> ConstruirUrlEntraId(string state, string nonce, string? codeChallenge = null)
     {
-        var tenantId = _configuration["OAuth:Interno:TenantId"]
-            ?? throw new InvalidOperationException("OAuth:Interno:TenantId no configurado");
-        
-        var clientId = _configuration["OAuth:Interno:ClientId"]
-            ?? throw new InvalidOperationException("OAuth:Interno:ClientId no configurado");
-        
-        var redirectUri = _configuration["OAuth:Interno:RedirectUri"]
-            ?? throw new InvalidOperationException("OAuth:Interno:RedirectUri no configurado");
+        var config = await _proveedorConfig.ObtenerConfiguracionInternaAsync();
+
+        if (string.IsNullOrEmpty(config.TenantId) || string.IsNullOrEmpty(config.ClientId) || string.IsNullOrEmpty(config.RedirectUri))
+        {
+            throw new InvalidOperationException("Configuración OAuth Interno incompleta");
+        }
 
         var scope = "openid profile email";
         var responseType = "code";
         var responseMode = "query";
 
-        var url = $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/authorize?" +
-                  $"client_id={Uri.EscapeDataString(clientId)}&" +
+        var url = $"https://login.microsoftonline.com/{config.TenantId}/oauth2/v2.0/authorize?" +
+                  $"client_id={Uri.EscapeDataString(config.ClientId)}&" +
                   $"response_type={responseType}&" +
-                  $"redirect_uri={Uri.EscapeDataString(redirectUri)}&" +
+                  $"redirect_uri={Uri.EscapeDataString(config.RedirectUri)}&" +
                   $"response_mode={responseMode}&" +
                   $"scope={Uri.EscapeDataString(scope)}&" +
                   $"state={Uri.EscapeDataString(state)}&" +
@@ -79,39 +76,38 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         return url;
     }
 
-    private string ConstruirUrlEntraB2c(string state, string nonce, string? codeChallenge = null)
+    private async Task<string> ConstruirUrlEntraB2c(string state, string nonce, string? codeChallenge = null)
     {
-        var tenantName = _configuration["OAuth:Externo:TenantName"]
-            ?? throw new InvalidOperationException("OAuth:Externo:TenantName no configurado");
-        
-        var policyName = _configuration["OAuth:Externo:PolicyName"]
-            ?? throw new InvalidOperationException("OAuth:Externo:PolicyName no configurado");
-        
-        var clientId = _configuration["OAuth:Externo:ClientId"]
-            ?? throw new InvalidOperationException("OAuth:Externo:ClientId no configurado");
-        
-        var redirectUri = _configuration["OAuth:Externo:RedirectUri"]
-            ?? throw new InvalidOperationException("OAuth:Externo:RedirectUri no configurado");
+        var config = await _proveedorConfig.ObtenerConfiguracionExternaAsync();
 
-        var scope = "openid profile email";
+        if (string.IsNullOrEmpty(config.TenantName) || string.IsNullOrEmpty(config.TenantId) || 
+            string.IsNullOrEmpty(config.ClientId) || string.IsNullOrEmpty(config.RedirectUri))
+        {
+            throw new InvalidOperationException("Configuración OAuth Externo incompleta");
+        }
+
+        var scope = "openid";
         var responseType = "code";
 
-        var url = $"https://{tenantName}.b2clogin.com/{tenantName}.onmicrosoft.com/{policyName}/oauth2/v2.0/authorize?" +
-                  $"client_id={Uri.EscapeDataString(clientId)}&" +
+        // URL para Microsoft Entra External ID (CIAM)
+        // Formato: https://{tenantName}.ciamlogin.com/{tenantId}/oauth2/v2.0/authorize
+        var url = $"https://{config.TenantName}.ciamlogin.com/{config.TenantId}/oauth2/v2.0/authorize?" +
+                  $"client_id={Uri.EscapeDataString(config.ClientId)}&" +
                   $"response_type={responseType}&" +
-                  $"redirect_uri={Uri.EscapeDataString(redirectUri)}&" +
+                  $"redirect_uri={Uri.EscapeDataString(config.RedirectUri)}&" +
                   $"scope={Uri.EscapeDataString(scope)}&" +
                   $"state={Uri.EscapeDataString(state)}&" +
-                  $"nonce={Uri.EscapeDataString(nonce)}";
+                  $"nonce={Uri.EscapeDataString(nonce)}&" +
+                  $"prompt=login";
 
         // Agregar PKCE si está disponible
         if (!string.IsNullOrEmpty(codeChallenge))
         {
             url += $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256";
-            _logger.LogInformation("PKCE habilitado para Entra B2C (code_challenge agregado)");
+            _logger.LogInformation("PKCE habilitado para Entra External ID (code_challenge agregado)");
         }
 
-        _logger.LogInformation("URL de Entra B2C construida para usuario EXTERNO");
+        _logger.LogInformation("URL de Entra External ID (CIAM) construida para usuario EXTERNO");
         return url;
     }
 }

@@ -47,12 +47,26 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
             .IsRequired()
             .HasConversion<int>();
 
-        builder.Property(u => u.IdEmpresa)
-            .HasColumnName("IdEmpresa")
+        builder.Property(u => u.IdCompania)
+            .HasColumnName("IdCompania")
             .IsRequired();
 
-        builder.Property(u => u.EsActivo)
-            .HasColumnName("EsActivo")
+        builder.Property(u => u.Documento)
+            .HasColumnName("Documento")
+            .HasMaxLength(50);
+
+        builder.Property(u => u.NombreUsuario)
+            .HasColumnName("NombreUsuario")
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(u => u.IntentosLoginFallidos)
+            .HasColumnName("IntentosLoginFallidos")
+            .IsRequired();
+
+        // Campos de auditoría (heredados de EntidadAuditable)
+        builder.Property(u => u.Activo)
+            .HasColumnName("Activo")
             .IsRequired();
 
         builder.Property(u => u.FechaCreacion)
@@ -63,6 +77,23 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
             .HasColumnName("FechaModificacion")
             .IsRequired();
 
+        builder.Property(u => u.FechaEliminacion)
+            .HasColumnName("FechaEliminacion");
+
+        builder.Property(u => u.UsuarioCreacion)
+            .HasColumnName("UsuarioCreacion")
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(u => u.UsuarioModificacion)
+            .HasColumnName("UsuarioModificacion")
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(u => u.UsuarioEliminacion)
+            .HasColumnName("UsuarioEliminacion")
+            .HasMaxLength(100);
+
         // Propiedades calculadas (ignorar)
         builder.Ignore(u => u.NombreCompleto);
 
@@ -71,10 +102,10 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
             .IsUnique()
             .HasDatabaseName("IX_Usuarios_HashCorreo");
 
-        builder.HasIndex(u => u.IdEmpresa)
-            .HasDatabaseName("IX_Usuarios_IdEmpresa");
+        builder.HasIndex(u => u.IdCompania)
+            .HasDatabaseName("IX_Usuarios_IdCompania");
 
-        builder.HasIndex(u => u.EsActivo)
-            .HasDatabaseName("IX_Usuarios_EsActivo");
+        builder.HasIndex(u => u.Activo)
+            .HasDatabaseName("IX_Usuarios_Activo");
     }
 }

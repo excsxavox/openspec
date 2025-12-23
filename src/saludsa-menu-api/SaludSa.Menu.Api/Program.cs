@@ -1,5 +1,8 @@
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Menu.Api.Grpc;
+using SaludSa.Menu.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,8 +15,27 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
 
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+
+// ============================================
+// SERVICIOS
+// ============================================
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+
+// gRPC
+builder.Services.AddGrpc();
+
+// Capas de la aplicación
+builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
+builder.Services.AgregarInfraestructuraMenu(builder.Configuration);
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -57,9 +79,13 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+
 app.UseCors("PermitirTodo");
 app.UseAuthorization();
+
+// Mapear servicio gRPC
+app.MapGrpcService<MenuServicioGrpc>();
+
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new
@@ -67,6 +93,7 @@ app.MapGet("/", () => Results.Ok(new
     Mensaje = "API Menu SaludSa",
     Version = "1.0.0",
     Documentacion = "/swagger",
+    GrpcEndpoint = "http://localhost:5004",
     Timestamp = DateTime.Now
 }))
 .WithName("Root")

@@ -1,0 +1,73 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SaludSa.Perfil.Core.Dominio.Entidades;
+
+namespace SaludSa.Perfil.Infraestructura.Persistencia.Mapeos;
+
+/// <summary>
+/// Configuración de mapeo para la entidad Perfil
+/// </summary>
+public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Entidades.Perfil>
+{
+    public void Configure(EntityTypeBuilder<Core.Dominio.Entidades.Perfil> builder)
+    {
+        builder.ToTable("Perfil");
+
+        // Clave primaria
+        builder.HasKey(p => p.IdPerfil);
+
+        // Propiedades
+        builder.Property(p => p.IdPerfil)
+            .HasColumnName("IdPerfil")
+            .IsRequired();
+
+        builder.Property(p => p.CodigoPerfil)
+            .HasColumnName("CodigoPerfil")
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(p => p.NombrePerfil)
+            .HasColumnName("NombrePerfil")
+            .HasMaxLength(255)
+            .IsRequired();
+
+        // Campos de auditoría
+        builder.Property(p => p.Activo)
+            .HasColumnName("Activo")
+            .IsRequired();
+
+        builder.Property(p => p.FechaCreacion)
+            .HasColumnName("FechaCreacion")
+            .IsRequired();
+
+        builder.Property(p => p.FechaModificacion)
+            .HasColumnName("FechaModificacion")
+            .IsRequired();
+
+        builder.Property(p => p.FechaEliminacion)
+            .HasColumnName("FechaEliminacion");
+
+        builder.Property(p => p.UsuarioCreacion)
+            .HasColumnName("UsuarioCreacion")
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(p => p.UsuarioModificacion)
+            .HasColumnName("UsuarioModificacion")
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(p => p.UsuarioEliminacion)
+            .HasColumnName("UsuarioEliminacion")
+            .HasMaxLength(100);
+
+        // Índices
+        builder.HasIndex(p => p.CodigoPerfil)
+            .HasDatabaseName("IX_Perfil_CodigoPerfil")
+            .IsUnique();
+
+        builder.HasIndex(p => p.Activo)
+            .HasDatabaseName("IX_Perfil_Activo");
+    }
+}
+

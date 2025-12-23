@@ -39,7 +39,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     public async Task<List<UsuarioEntidad>> ObtenerPorEmpresaAsync(Guid idEmpresa, CancellationToken cancellationToken = default)
     {
         return await _contexto.Usuarios
-            .Where(u => u.IdEmpresa == idEmpresa && u.EsActivo)
+            .Where(u => u.IdCompania == idEmpresa && u.Activo)
             .ToListAsync(cancellationToken);
     }
 
@@ -71,7 +71,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         // Filtrar por activos
         if (soloActivos.HasValue)
         {
-            consulta = consulta.Where(u => u.EsActivo == soloActivos.Value);
+            consulta = consulta.Where(u => u.Activo == soloActivos.Value);
         }
 
         // Obtener total

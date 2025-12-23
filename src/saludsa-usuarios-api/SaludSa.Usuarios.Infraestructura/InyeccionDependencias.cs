@@ -7,6 +7,7 @@ using SaludSa.Usuarios.Infraestructura.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
+using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Usuarios.Infraestructura;
 
@@ -19,14 +20,17 @@ public static class InyeccionDependencias
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // DbContext con interceptor de auditoría
-        var cadenaConexion = configuration.GetConnectionString("UsuariosDatabase")
-            ?? throw new InvalidOperationException("La cadena de conexión 'UsuariosDatabase' no está configurada");
-
+        // DbContext con interceptor de auditoría y cadena obtenida desde Key Vault
         var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Usuarios.Api";
 
         services.AddDbContext<UsuarioContextoDb>((sp, options) =>
         {
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"] ?? "UsuariosDatabase";
+            var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+                .GetAwaiter()
+                .GetResult();
+
             options.UseSqlServer(cadenaConexion, sqlOptions =>
             {
                 sqlOptions.CommandTimeout(30);

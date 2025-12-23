@@ -14,11 +14,15 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
 {
     private readonly IConfiguration _configuration;
+    private readonly ProveedorConfiguracionJwt _proveedorJwt;
     private readonly JwtSecurityTokenHandler _tokenHandler;
 
-    public ServicioGeneradorTokenJwt(IConfiguration configuration)
+    public ServicioGeneradorTokenJwt(
+        IConfiguration configuration,
+        ProveedorConfiguracionJwt proveedorJwt)
     {
         _configuration = configuration;
+        _proveedorJwt = proveedorJwt;
         _tokenHandler = new JwtSecurityTokenHandler();
     }
 
@@ -47,9 +51,8 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
             claims.Add(new Claim(JwtRegisteredClaimNames.Name, nombreCompleto));
         }
 
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey no configurado"))
-        );
+        var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
 
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
@@ -78,9 +81,8 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
     {
         try
         {
-            var key = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(_configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey no configurado"))
-            );
+            var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
 
             var validationParameters = new TokenValidationParameters
             {

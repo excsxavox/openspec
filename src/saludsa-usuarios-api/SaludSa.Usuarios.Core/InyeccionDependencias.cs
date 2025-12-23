@@ -13,7 +13,7 @@ public static class InyeccionDependencias
         // Casos de uso
         services.AddScoped<CrearUsuarioCasoDeUso>();
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
-        services.AddScoped<ObtenerPorHashCorreoCasoDeUso>();
+        services.AddScoped<ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<ActualizarUsuarioCasoDeUso>();
         services.AddScoped<EliminarUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();

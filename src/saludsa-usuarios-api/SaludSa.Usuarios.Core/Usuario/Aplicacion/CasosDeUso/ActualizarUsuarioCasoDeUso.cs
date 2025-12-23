@@ -38,14 +38,14 @@ public class ActualizarUsuarioCasoDeUso
         }
 
         // Validar que la empresa existe
-        var empresa = await _empresaRepositorio.ObtenerPorIdAsync(solicitud.IdEmpresa, cancellationToken);
+        var empresa = await _empresaRepositorio.ObtenerPorIdAsync(solicitud.IdCompania, cancellationToken);
         if (empresa == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Empresa", solicitud.IdEmpresa);
+            throw new EntidadNoEncontradaExcepcion("Empresa", solicitud.IdCompania);
         }
 
         // Actualizar usuario
-        usuario.Actualizar(solicitud.Nombre, solicitud.Apellido, solicitud.IdEmpresa);
+        usuario.Actualizar(solicitud.Nombre, solicitud.Apellido, solicitud.IdCompania);
 
         // Persistir cambios
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
@@ -62,8 +62,8 @@ public class ActualizarUsuarioCasoDeUso
             usuario.NombreCompleto,
             usuario.Tipo,
             usuario.Tipo.ToString(),
-            usuario.IdEmpresa,
-            usuario.EsActivo,
+            usuario.IdCompania,
+            usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion
         );

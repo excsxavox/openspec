@@ -1,0 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+using SaludSa.Perfil.Core.Dominio.Entidades;
+
+namespace SaludSa.Perfil.Infraestructura.Persistencia;
+
+/// <summary>
+/// Contexto de base de datos para el microservicio de Perfil
+/// </summary>
+public class PerfilContextoDb : DbContext
+{
+    public PerfilContextoDb(DbContextOptions<PerfilContextoDb> options) : base(options)
+    {
+    }
+
+    public DbSet<Core.Dominio.Entidades.Perfil> Perfiles { get; set; }
+    public DbSet<Permiso> Permisos { get; set; }
+    public DbSet<PerfilComponenteUI> PerfilComponentesUI { get; set; }
+    public DbSet<PerfilPermiso> PerfilPermisos { get; set; }
+    public DbSet<PerfilUsuario> UsuarioPerfiles { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Aplicar todas las configuraciones de mapeo del ensamblado
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(PerfilContextoDb).Assembly);
+    }
+}
+

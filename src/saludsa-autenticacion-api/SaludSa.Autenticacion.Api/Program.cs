@@ -1,6 +1,8 @@
 using SaludSa.Autenticacion.Core;
 using SaludSa.Autenticacion.Infraestructura;
+using SaludSa.Autenticacion.Api.Middleware;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +15,12 @@ builder.Configuration.AddJsonFile(
     optional: true,
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
+
+// Configuración de Key Vault para IServicioKeyVault
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
 // Servicios
 builder.Services.AddControllers();
@@ -69,7 +77,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAngular");
-app.UseHttpsRedirection();
+
+// Middleware de seguridad para tokens encriptados
+app.UseSeguridadTokenEncriptado();
+
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");

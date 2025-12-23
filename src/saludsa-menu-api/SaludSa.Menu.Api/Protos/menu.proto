@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Menu.Api.Grpc";
+
+package menu;
+
+// Servicio gRPC para obtener componentes de UI
+service MenuGrpc {
+  rpc ObtenerComponentes (ObtenerComponentesSolicitud) returns (ObtenerComponentesRespuesta);
+}
+
+message ObtenerComponentesSolicitud {
+  repeated string ids = 1;  // Lista de GUIDs de componentes
+}
+
+message ObtenerComponentesRespuesta {
+  repeated ComponenteUIGrpc componentes = 1;
+}
+
+message ComponenteUIGrpc {
+  string id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  string icono = 4;
+  string ruta = 5;
+  int32 orden = 6;
+  bool es_visible = 7;
+  bool activo = 8;
+  string id_padre = 9;
+}
+

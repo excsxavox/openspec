@@ -39,10 +39,10 @@ public class CrearUsuarioCasoDeUso
         _logger.LogInformation("Creando usuario con correo: {Correo}", solicitud.Correo);
 
         // Validar que la empresa existe
-        var empresa = await _empresaRepositorio.ObtenerPorIdAsync(solicitud.IdEmpresa, cancellationToken);
+        var empresa = await _empresaRepositorio.ObtenerPorIdAsync(solicitud.IdCompania, cancellationToken);
         if (empresa == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Empresa", solicitud.IdEmpresa);
+            throw new EntidadNoEncontradaExcepcion("Empresa", solicitud.IdCompania);
         }
 
         if (!empresa.EsActiva)
@@ -59,17 +59,17 @@ public class CrearUsuarioCasoDeUso
             throw new EntidadYaExisteExcepcion("Usuario", solicitud.Correo);
         }
 
-        // Encriptar correo para almacenamiento
-        var correoEncriptado = _servicioEncriptacion.Encriptar(solicitud.Correo);
-
         // Crear entidad de usuario
         var usuario = new UsuarioEntidad(
-            correoEncriptado,
+            solicitud.Correo,
             hashCorreo,
             solicitud.Nombre,
             solicitud.Apellido,
             solicitud.Tipo,
-            solicitud.IdEmpresa
+            solicitud.IdCompania,
+            documento: string.Empty,
+            nombreUsuario: solicitud.Correo,
+            usuarioAuditoria: "sistema"
         );
 
         // Persistir
@@ -88,8 +88,8 @@ public class CrearUsuarioCasoDeUso
             usuario.NombreCompleto,
             usuario.Tipo,
             usuario.Tipo.ToString(),
-            usuario.IdEmpresa,
-            usuario.EsActivo,
+            usuario.IdCompania,
+            usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion
         );
