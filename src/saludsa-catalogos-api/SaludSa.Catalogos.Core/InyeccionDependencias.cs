@@ -26,6 +26,9 @@ public static class InyeccionDependencias
         // Caso de uso especializado
         services.AddScoped<ObtenerCatalogoDetallesCasoDeUso>();
 
+        // Caso de uso - Grupos de Producto
+        services.AddScoped<ObtenerGruposProductoCasoDeUso>();
+
         return services;
     }
 }
