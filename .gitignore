@@ -66,3 +66,6 @@ temp-analisis/
 .cursorignore
 .vscode/settings.json
 
+## Herramientas locales (no subir)
+LimpiarRedis/
+

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -25,19 +27,22 @@ public class CatalogoControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IServicioAffinityCliente _affinityCliente;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
+    private readonly ObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
 
     public CatalogoControlador(
         IServicioCache cache,
         ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid,
         IServicioAffinityCliente affinityCliente,
-        IOptions<AffinityEndpointsOptions> catalogosOptions)
+        IOptions<AffinityEndpointsOptions> catalogosOptions,
+        ObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso)
     {
         _cache = cache;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
         _affinityCliente = affinityCliente;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
+        _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
     }
 
     /// <summary>
@@ -322,6 +327,322 @@ public class CatalogoControlador : ControllerBase
         }
 
         return parametrosParaAffinity;
+    }
+
+    /// <summary>
+    /// Obtiene los grupos de productos disponibles según sponsor y tipo de documento del cliente
+    /// </summary>
+    /// <param name="request">Datos del sponsor y tipo de documento</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de grupos de productos filtrados y ordenados</returns>
+    /// <remarks>
+    /// Este endpoint permite obtener los grupos de productos configurados para un sponsor específico,
+    /// aplicando filtros según el tipo de cliente (persona natural o jurídica).
+    /// 
+    /// **Origen de datos:**
+    /// - Los datos se obtienen de Affinity API `/planProduct/all?sponsor_id=X`
+    /// - Están precargados en Redis al iniciar la API
+    /// - Se procesan y agrupan los planes por `product_group_id`
+    /// 
+    /// **Validaciones:**
+    /// - El sponsor debe existir y estar activo en el sistema
+    /// - El sponsor debe ser de tipo 4 (Sponsor/Empresa activa)
+    /// - El tipo de documento debe ser válido (ID > 0)
+    /// 
+    /// **Tipo de Documento:**
+    /// - Se envía el ID numérico del catálogo tiposIdentificacion
+    /// - Ejemplos: 1 = Cédula, 2 = Pasaporte, 3 = RUC
+    /// - El sistema determina automáticamente si es persona Natural o Jurídica
+    /// - Consultar catálogo: GET /api/catalogos/v1/catalogo/tiposIdentificacion
+    /// 
+    /// **Lógica de determinación de tipo de cliente:**
+    /// 1. Busca el tipo de documento por ID en el catálogo tiposIdentificacion
+    /// 2. Determina el tipo según campos: client_type, code o name
+    /// 3. Si no se encuentra, asume NATURAL por defecto
+    /// 
+    /// **Filtros aplicados:**
+    /// - Solo planes con `is_available_for_form = true`
+    /// - Filtro por tipo de cliente:
+    ///   - NATURAL: planes con `plan_product_type_code = "P"` (PERSONA)
+    ///   - JURIDICO: planes con `plan_product_type_code = "B"` (BIENES)
+    /// - Agrupación por `product_group_id`
+    /// - Ordenamiento por ID de grupo (menor a mayor)
+    /// 
+    /// **Estructura de respuesta:**
+    /// - `id`: ID del grupo de producto (`product_group_id` de Affinity)
+    /// - `codigo`: Código de producto (si existe)
+    /// - `nombre`: Nombre del grupo (`product_group_name` de Affinity)
+    /// - `descripcion`: Siempre null (no viene en Affinity)
+    /// - `orden`: ID del grupo (usado como orden por defecto)
+    /// - `activo`: Siempre true (solo se incluyen grupos con planes disponibles)
+    /// - `tipoCliente`: "NATURAL" o "JURIDICO" según el plan
+    /// - `cantidadProductos`: Número de planes en el grupo
+    /// - `metadata`: Información adicional como tipo de producto, digitalización requerida
+    /// 
+    /// **Códigos de error:**
+    /// - SPONSOR_NO_ENCONTRADO: El sponsor no existe en el sistema
+    /// - SPONSOR_INACTIVO: El sponsor no está activo
+    /// - SPONSOR_INVALIDO: La empresa no es un sponsor válido (classification_id != 4)
+    /// - TIPO_DOCUMENTO_NO_ENCONTRADO: El tipo de documento no existe en el catálogo
+    /// - CATALOGO_NO_DISPONIBLE: El catálogo de tipos de identificación no está disponible
+    /// - PLANES_NO_DISPONIBLES: No se encontraron planes para el sponsor
+    /// - VALIDACION_FALLIDA: Error en validación de parámetros de entrada
+    /// - ERROR_INTERNO: Error inesperado del servidor
+    /// 
+    /// **Ejemplo de request:**
+    /// ```json
+    /// {
+    ///   "sponsorId": 9,
+    ///   "tipoDocumentoId": 1
+    /// }
+    /// ```
+    /// 
+    /// **Ejemplo de response exitosa:**
+    /// ```json
+    /// {
+    ///   "exitoso": true,
+    ///   "mensaje": "Grupos de productos obtenidos exitosamente",
+    ///   "data": {
+    ///     "sponsorId": 9,
+    ///     "nombreSponsor": "GRUPO NEXSA",
+    ///     "tipoCliente": "NATURAL",
+    ///     "grupos": [
+    ///       {
+    ///         "id": 3,
+    ///         "codigo": "INT0001",
+    ///         "nombre": "Familia Protegida",
+    ///         "descripcion": null,
+    ///         "orden": 3,
+    ///         "activo": true,
+    ///         "tipoCliente": "NATURAL",
+    ///         "cantidadProductos": 2,
+    ///         "metadata": {
+    ///           "tipoProducto": "PERSONA",
+    ///           "requiereDigitalizacion": true
+    ///         }
+    ///       },
+    ///       {
+    ///         "id": 39,
+    ///         "codigo": "FPEMP",
+    ///         "nombre": "FAMILIA PROTEGIDA NOMINA",
+    ///         "descripcion": null,
+    ///         "orden": 39,
+    ///         "activo": true,
+    ///         "tipoCliente": "NATURAL",
+    ///         "cantidadProductos": 1,
+    ///         "metadata": {
+    ///           "tipoProducto": "PERSONA",
+    ///           "requiereDigitalizacion": false
+    ///         }
+    ///       }
+    ///     ],
+    ///     "totalGrupos": 2
+    ///   },
+    ///   "fecha": "2025-12-23T15:30:00Z"
+    /// }
+    /// ```
+    /// </remarks>
+    [HttpPost("catalogo/grupos-producto")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaError), 400)]
+    [ProducesResponseType(typeof(RespuestaError), 404)]
+    [ProducesResponseType(typeof(RespuestaError), 500)]
+    public async Task<IActionResult> ObtenerGruposProducto(
+        [FromBody] ObtenerGruposProductoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Validar modelo
+            if (!ModelState.IsValid)
+            {
+                var errores = ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage)
+                    .ToList();
+
+                _loggerEventGrid.Warning(
+                    $"Validación fallida al obtener grupos de producto. Errores: {string.Join(", ", errores)}",
+                    new Dictionary<string, string>
+                    {
+                        { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
+                        { "Endpoint", HttpContext.Request.Path.Value ?? "" },
+                        { "SponsorId", request.SponsorId.ToString() }
+                    });
+
+                var respuestaValidacion = new RespuestaError(
+                    mensaje: "Error de validación en los datos de entrada",
+                    codigoError: "VALIDACION_FALLIDA"
+                );
+
+                foreach (var error in errores)
+                {
+                    respuestaValidacion.Errores.Add(new ErrorDetalle(
+                        mensaje: error,
+                        codigo: "CAMPO_INVALIDO"
+                    ));
+                }
+
+                return BadRequest(respuestaValidacion);
+            }
+
+            _loggerEventGrid.Info(
+                $"Obteniendo grupos de producto para Sponsor {request.SponsorId}, TipoDocId: {request.TipoDocumentoId}",
+                new Dictionary<string, string>
+                {
+                    { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
+                    { "Endpoint", HttpContext.Request.Path.Value ?? "" },
+                    { "SponsorId", request.SponsorId.ToString() },
+                    { "TipoDocumentoId", request.TipoDocumentoId.ToString() }
+                });
+
+            // Ejecutar caso de uso
+            var resultado = await _obtenerGruposProductoCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+            // Manejar resultado
+            if (!resultado.Exitoso)
+            {
+                var codigoError = DeterminarCodigoError(resultado.MensajeError);
+                var statusCode = DeterminarStatusCode(codigoError);
+
+                _loggerEventGrid.Warning(
+                    $"Error al obtener grupos de producto: {resultado.MensajeError}",
+                    new Dictionary<string, string>
+                    {
+                        { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
+                        { "SponsorId", request.SponsorId.ToString() },
+                        { "CodigoError", codigoError }
+                    });
+
+                var respuestaError = new RespuestaError(
+                    mensaje: resultado.MensajeError ?? "Error al procesar la solicitud",
+                    codigoError: codigoError
+                );
+
+                if (resultado.Errores != null && resultado.Errores.Any())
+                {
+                    foreach (var error in resultado.Errores)
+                    {
+                        respuestaError.Errores.Add(new ErrorDetalle(
+                            mensaje: error,
+                            codigo: "ERROR_NEGOCIO"
+                        ));
+                    }
+                }
+
+                return StatusCode(statusCode, respuestaError);
+            }
+
+            _loggerEventGrid.Info(
+                $"Grupos de producto obtenidos exitosamente para Sponsor {request.SponsorId}. Total: {resultado.Data?.TotalGrupos ?? 0}",
+                new Dictionary<string, string>
+                {
+                    { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
+                    { "SponsorId", request.SponsorId.ToString() },
+                    { "TotalGrupos", resultado.Data?.TotalGrupos.ToString() ?? "0" }
+                });
+
+            return Ok(RespuestaApi<ObtenerGruposProductoResponse>.Exito(
+                resultado.Data!,
+                "Grupos de productos obtenidos exitosamente"
+            ));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "Error inesperado al obtener grupos de producto para Sponsor {SponsorId}",
+                request.SponsorId);
+
+            _loggerEventGrid.Error(
+                $"Error interno al obtener grupos de producto: {ex.Message}",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
+                    { "SponsorId", request.SponsorId.ToString() }
+                });
+
+            var respuestaError = new RespuestaError(
+                mensaje: "Error interno al procesar la solicitud",
+                codigoError: "ERROR_INTERNO"
+            );
+            respuestaError.IdTraza = Activity.Current?.TraceId.ToString() ?? HttpContext.TraceIdentifier;
+            respuestaError.Errores.Add(new ErrorDetalle(
+                mensaje: ex.Message,
+                codigo: "EXCEPCION"
+            ));
+
+            return StatusCode(500, respuestaError);
+        }
+    }
+
+    /// <summary>
+    /// Determina el código de error apropiado según el mensaje
+    /// </summary>
+    private string DeterminarCodigoError(string? mensajeError)
+    {
+        if (string.IsNullOrWhiteSpace(mensajeError))
+        {
+            return "ERROR_DESCONOCIDO";
+        }
+
+        var mensaje = mensajeError.ToLowerInvariant();
+
+        if (mensaje.Contains("tipo de documento") && (mensaje.Contains("no existe") || mensaje.Contains("not found")))
+        {
+            return "TIPO_DOCUMENTO_NO_ENCONTRADO";
+        }
+
+        if (mensaje.Contains("catálogo") && mensaje.Contains("no está disponible"))
+        {
+            return "CATALOGO_NO_DISPONIBLE";
+        }
+
+        if (mensaje.Contains("sponsor") && (mensaje.Contains("no existe") || mensaje.Contains("not found")))
+        {
+            return "SPONSOR_NO_ENCONTRADO";
+        }
+
+        if (mensaje.Contains("no está activo") || mensaje.Contains("inactivo"))
+        {
+            return "SPONSOR_INACTIVO";
+        }
+
+        if (mensaje.Contains("no es un sponsor") || mensaje.Contains("no es válido"))
+        {
+            return "SPONSOR_INVALIDO";
+        }
+
+        if (mensaje.Contains("no se encontraron planes") || mensaje.Contains("planes no disponibles"))
+        {
+            return "PLANES_NO_DISPONIBLES";
+        }
+
+        if (mensaje.Contains("temporalmente no disponible") || mensaje.Contains("temporarily unavailable"))
+        {
+            return "SERVICIO_NO_DISPONIBLE";
+        }
+
+        return "ERROR_NEGOCIO";
+    }
+
+    /// <summary>
+    /// Determina el status code HTTP apropiado según el código de error
+    /// </summary>
+    private int DeterminarStatusCode(string codigoError)
+    {
+        return codigoError switch
+        {
+            "SPONSOR_NO_ENCONTRADO" => 404,
+            "TIPO_DOCUMENTO_NO_ENCONTRADO" => 404,
+            "PLANES_NO_DISPONIBLES" => 404,
+            "SPONSOR_INACTIVO" => 400,
+            "SPONSOR_INVALIDO" => 400,
+            "VALIDACION_FALLIDA" => 400,
+            "CATALOGO_NO_DISPONIBLE" => 503,
+            "SERVICIO_NO_DISPONIBLE" => 503,
+            _ => 500
+        };
     }
 }
 

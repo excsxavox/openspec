@@ -47,7 +47,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 169,\n  \"paymentTypeId\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"directorioBase\": \"https://cdn.saludsa.com\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 3,\n  \"paymentTypeId\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"directorioBase\": \"https://cdn.saludsa.com\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -82,7 +82,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 169,\n  \"paymentTypeId\": 1\n}"
+					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 3,\n  \"paymentTypeId\": 1\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -117,7 +117,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 169,\n  \"paymentTypeId\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
+					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 3,\n  \"paymentTypeId\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",

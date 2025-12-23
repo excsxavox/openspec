@@ -431,6 +431,284 @@
 			"description": "Endpoints para consulta de catalogos de Affinity.\n\nLa precarga se ejecuta automaticamente:\n- Al iniciar la API (verifica Redis primero)\n- Cada 24 horas\n\nPuertos disponibles:\n- HTTP: 7006\n- gRPC: 5006"
 		},
 		{
+			"name": "Grupos de Producto",
+			"description": "Endpoints para obtener grupos de productos filtrados por sponsor y tipo de cliente.\n\n**⚠️ IMPORTANTE - FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Ejecutar \"[PASO 1] Consultar Empresas Disponibles\"\n   - Obtener un `company_id` real que tenga `classification_id = 4` y `status = ACTIVO`\n\n2. **PASO 2:** Ejecutar \"[PASO 2] Consultar Planes de un Sponsor\"\n   - Usar el `company_id` del PASO 1 como `sponsor_id`\n   - Verificar que el sponsor tiene planes disponibles\n\n3. **PASO 3:** Ahora sí, ejecutar los requests POST\n   - Reemplazar el `sponsorId` en el body con el ID real obtenido\n   - El sistema filtrará los grupos según el tipo de cliente (Natural/Jurídico)\n\n**Nota:** Los IDs de ejemplo (como 9) pueden no existir en tu ambiente.",
+			"item": [
+				{
+					"name": "[PASO 1] Consultar Empresas Disponibles",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/empresas",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"empresas"
+							]
+						},
+						"description": "**⚠️ EJECUTAR ESTE REQUEST PRIMERO**\n\nConsulta las empresas/sponsors disponibles en el sistema.\n\n**Objetivo:**\n- Ver qué sponsors existen realmente en Redis (precargados desde Affinity)\n- Identificar el `id` de un sponsor activo\n- Verificar que tenga `classification_id = 4` (sponsor) y `status = ACTIVO`\n\n**Respuesta esperada:**\n```json\n{\n  \"exitoso\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Empresa A\",\n      \"status\": \"ACTIVO\",\n      \"classification_id\": 4\n    },\n    {\n      \"id\": 9,\n      \"name\": \"GRUPO NEXSA\",\n      \"status\": \"ACTIVO\",\n      \"classification_id\": 4\n    }\n  ]\n}\n```\n\n**Siguiente paso:**\nUsa un `id` real (ej: 9) en los requests de \"Obtener Grupos de Producto\""
+					},
+					"response": []
+				},
+				{
+					"name": "[PASO 2] Consultar Planes de un Sponsor",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?sponsor_id=1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"planes"
+							],
+							"query": [
+								{
+									"key": "sponsor_id",
+									"value": "1",
+									"description": "Cambiar por un company_id real del PASO 1"
+								}
+							]
+						},
+						"description": "**⚠️ EJECUTAR DESPUÉS DEL PASO 1**\n\nConsulta los planes disponibles para un sponsor específico (datos raw de Affinity).\n\n**Objetivo:**\n- Verificar que el sponsor tiene planes configurados\n- Ver qué grupos de productos existen\n- Confirmar que los datos están en Redis\n\n**Parámetros:**\n- `sponsor_id`: Usar un `id` real obtenido en el PASO 1 (ej: 9)\n\n**Respuesta esperada (estructura real de Affinity):**\n```json\n{\n  \"exitoso\": true,\n  \"data\": [\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 16,\n      \"product_name\": \"Familia Protegida Plus\",\n      \"plan_id\": 26,\n      \"plan_name\": \"Familia Protegida Plus\",\n      \"plan_product_type_id\": 1,\n      \"plan_product_type_name\": \"PERSONA\",\n      \"plan_product_type_code\": \"P\",\n      \"product_group_id\": 3,\n      \"product_group_name\": \"Familia Protegida\"\n    },\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 25,\n      \"product_name\": \"EMPRESA PROTEGIDA 1\",\n      \"plan_id\": 42,\n      \"plan_name\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n      \"plan_product_type_id\": 2,\n      \"plan_product_type_name\": \"BIENES\",\n      \"plan_product_type_code\": \"B\",\n      \"product_group_id\": 13,\n      \"product_group_name\": \"EMPRESA PROTEGIDA\"\n    }\n  ]\n}\n```\n\n**Campos importantes:**\n- `plan_product_type_code`: \"P\" = Persona Natural, \"B\" = Persona Jurídica (Bienes)\n- `is_available_for_form`: Solo planes con `true` son retornados\n- `product_group_id` y `product_group_name`: Agrupación de planes\n\n**Siguiente paso:**\nAhora puedes usar este `sponsor_id` en los requests POST de \"Obtener Grupos de Producto\""
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Grupos de Producto - Persona Natural",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorId\": 9,\n  \"tipoDocumentoId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"grupos-producto"
+							]
+						},
+						"description": "**⚠️ Antes de usar este request, ejecuta PASO 1 y PASO 2 para obtener un sponsor_id real**\n\nObtiene los grupos de productos disponibles para un cliente persona natural.\n\n**Parámetros:**\n- sponsorId: ID del sponsor (empresa) - **Obtener del PASO 1**\n- tipoDocumentoId: ID del catálogo tiposIdentificacion (1=CEDULA, 2=PASAPORTE, 3=RUC)\n- numeroDocumento: 10 dígitos para cédula ecuatoriana\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n- Tipo de documento debe ser válido\n\n**Tipos de documento para Persona Natural:**\n- CEDULA / CED\n- PASAPORTE / PAS\n- IDENTIFICACION\n- Cualquier documento de 10 dígitos\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"exitoso\": true,\n  \"mensaje\": \"Grupos de productos obtenidos exitosamente\",\n  \"data\": {\n    \"sponsorId\": 9,\n    \"nombreSponsor\": \"Empresa XYZ\",\n    \"tipoCliente\": \"NATURAL\",\n    \"grupos\": [\n      {\n        \"id\": 1,\n        \"codigo\": \"GRP001\",\n        \"nombre\": \"Planes Individuales\",\n        \"descripcion\": \"Planes de salud individuales\",\n        \"orden\": 1,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 5\n      }\n    ],\n    \"totalGrupos\": 1\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Grupos de Producto - Persona Jurídica",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorId\": 9,\n  \"tipoDocumentoId\": 3\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"grupos-producto"
+							]
+						},
+						"description": "Obtiene los grupos de productos disponibles para un cliente persona jurídica (empresa).\n\n**Parámetros:**\n- sponsorId: ID del sponsor (empresa)\n- tipoDocumentoId: ID del catálogo tiposIdentificacion (3=RUC, 4=NIT)\n- numeroDocumento: 13 dígitos para RUC ecuatoriano\n\n**Tipos de documento para Persona Jurídica:**\n- RUC\n- NIT\n- TAX_ID\n- Cualquier documento de 13 dígitos\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"exitoso\": true,\n  \"mensaje\": \"Grupos de productos obtenidos exitosamente\",\n  \"data\": {\n    \"sponsorId\": 9,\n    \"nombreSponsor\": \"Empresa XYZ\",\n    \"tipoCliente\": \"JURIDICO\",\n    \"grupos\": [\n      {\n        \"id\": 2,\n        \"codigo\": \"GRP002\",\n        \"nombre\": \"Planes Corporativos\",\n        \"descripcion\": \"Planes para empresas\",\n        \"orden\": 1,\n        \"activo\": true,\n        \"tipoCliente\": \"JURIDICO\",\n        \"cantidadProductos\": 3\n      }\n    ],\n    \"totalGrupos\": 1\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Error 404 - Sponsor No Encontrado",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorId\": 999999,\n  \"tipoDocumentoId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"grupos-producto"
+							]
+						},
+						"description": "Ejemplo de error cuando el sponsor no existe en el sistema.\n\n**Código de Error:** SPONSOR_NO_ENCONTRADO\n\n**Respuesta esperada (404):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El sponsor 999999 no existe en el sistema\",\n  \"codigoError\": \"SPONSOR_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El sponsor 999999 no existe en el sistema\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Error 400 - Sponsor Inactivo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorId\": 5,\n  \"tipoDocumentoId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"grupos-producto"
+							]
+						},
+						"description": "Ejemplo de error cuando el sponsor existe pero no está activo.\n\n**Código de Error:** SPONSOR_INACTIVO\n\n**Respuesta esperada (400):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El sponsor 5 no está activo\",\n  \"codigoError\": \"SPONSOR_INACTIVO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El sponsor 5 no está activo\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Error 400 - Validación Fallida",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorId\": 0,\n  \"tipoDocumentoId\": 0\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"grupos-producto"
+							]
+						},
+						"description": "Ejemplo de error de validación con datos inválidos.\n\n**Código de Error:** VALIDACION_FALLIDA\n\n**Respuesta esperada (400):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"Error de validación en los datos de entrada\",\n  \"codigoError\": \"VALIDACION_FALLIDA\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El identificador del sponsor debe ser mayor a 0\",\n      \"codigo\": \"CAMPO_INVALIDO\"\n    },\n    {\n      \"mensaje\": \"El tipo de documento debe ser mayor a 0\",\n      \"codigo\": \"CAMPO_INVALIDO\"\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Error 404 - Tipo Documento No Encontrado",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sponsorId\": 9,\n  \"tipoDocumentoId\": 999\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"grupos-producto"
+							]
+						},
+						"description": "Ejemplo de error cuando el tipo de documento NO EXISTE en el catálogo.\n\n**Código de Error:** TIPO_DOCUMENTO_NO_ENCONTRADO\n\n**Respuesta esperada (404):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El tipo de documento con ID 999 no existe en el catálogo\",\n  \"codigoError\": \"TIPO_DOCUMENTO_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El tipo de documento con ID 999 no existe en el catálogo\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```\n\n**Nota:** El sistema NO asume ningún tipo por defecto. Si el tipo de documento no existe, retorna error 404."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para obtener grupos de productos filtrados por sponsor y tipo de cliente.\n\n**Características:**\n- Determina automáticamente el tipo de cliente (Natural/Jurídico)\n- Filtra grupos según el tipo de cliente\n- Ordena grupos por ID de grupo (menor a mayor)\n- Solo muestra grupos con planes activos (is_available_for_form = true)\n- Usa datos precargados de Redis para máximo rendimiento\n\n**Códigos de Error:**\n- SPONSOR_NO_ENCONTRADO (404): Sponsor no existe\n- TIPO_DOCUMENTO_NO_ENCONTRADO (404): Tipo de documento no existe en el catálogo\n- SPONSOR_INACTIVO (400): Sponsor inactivo\n- SPONSOR_INVALIDO (400): No es un sponsor válido\n- CATALOGO_NO_DISPONIBLE (503): Catálogo de tipos de identificación no disponible\n- PLANES_NO_DISPONIBLES (404): Sin planes configurados\n- VALIDACION_FALLIDA (400): Datos de entrada inválidos\n- ERROR_INTERNO (500): Error inesperado\n\n**Lógica de Tipo de Cliente:**\n- Busca el tipo de documento por ID en el catálogo tiposIdentificacion\n- Determina según campos: client_type, code (CED/RUC), o name\n- Si el tipo NO EXISTE → retorna error 404 (NO asume ningún tipo por defecto)\n- Tipos comunes: 1=Cédula (NATURAL), 2=Pasaporte (NATURAL), 3=RUC (JURIDICO)"
+		},
+		{
 			"name": "Casos de Error",
 			"item": [
 				{
