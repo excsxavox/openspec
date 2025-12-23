@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
@@ -10,7 +11,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para generar certificados con datos reales
 /// </summary>
-public class GenerarCertificadoCasoDeUso
+public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 {
     private readonly IServicioAffinityApi _affinityApiPort;
     private readonly IServicioCatalogos _catalogosPort;

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using System.Text.Json;
 
@@ -8,7 +9,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para obtener grupos de productos disponibles según sponsor y tipo de cliente
 /// </summary>
-public class ObtenerGruposProductoCasoDeUso
+public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
 {
     private readonly IServicioCache _cache;
     private readonly ILogger<ObtenerGruposProductoCasoDeUso> _logger;
@@ -121,7 +122,7 @@ public class ObtenerGruposProductoCasoDeUso
                 grupos.Count, request.SponsorId, tipoCliente);
 
             // 6. Construir respuesta
-            var response = new ObtenerGruposProductoResponse
+            var respuesta = new ObtenerGruposProductoResponse
             {
                 SponsorId = request.SponsorId,
                 NombreSponsor = validacionSponsor.nombreSponsor,
@@ -132,7 +133,7 @@ public class ObtenerGruposProductoCasoDeUso
 
             return new ObtenerGruposProductoResultado(
                 Exitoso: true,
-                Data: response
+                Data: respuesta
             );
         }
         catch (Exception ex)
@@ -201,9 +202,9 @@ public class ObtenerGruposProductoCasoDeUso
 
                         // Obtener nombre del sponsor
                         string? nombreSponsor = null;
-                        if (empresa.TryGetProperty("name", out var name))
+                        if (empresa.TryGetProperty("name", out var nombre))
                         {
-                            nombreSponsor = name.GetString();
+                            nombreSponsor = nombre.GetString();
                         }
 
                         return (true, "Sponsor válido", nombreSponsor);
@@ -280,14 +281,14 @@ public class ObtenerGruposProductoCasoDeUso
                         }
                         
                         // Determinar por nombre del tipo de documento
-                        if (tipo.TryGetProperty("name", out var name))
+                        if (tipo.TryGetProperty("name", out var nombre))
                         {
-                            var nameStr = name.GetString()?.ToUpperInvariant();
-                            if (nameStr != null)
+                            var nombreStr = nombre.GetString()?.ToUpperInvariant();
+                            if (nombreStr != null)
                             {
-                                if (TiposDocumentoPersonaJuridica.Contains(nameStr))
+                                if (TiposDocumentoPersonaJuridica.Contains(nombreStr))
                                     return (true, "JURIDICO", null);
-                                if (TiposDocumentoPersonaNatural.Contains(nameStr))
+                                if (TiposDocumentoPersonaNatural.Contains(nombreStr))
                                     return (true, "NATURAL", null);
                             }
                         }
@@ -426,14 +427,14 @@ public class ObtenerGruposProductoCasoDeUso
         // Si no tiene el campo, revisar por nombre
         if (plan.TryGetProperty("plan_product_type_name", out var productTypeName))
         {
-            var name = productTypeName.GetString()?.ToUpperInvariant();
+            var nombre = productTypeName.GetString()?.ToUpperInvariant();
             
-            if (name == "PERSONA" && tipoCliente == "NATURAL")
+            if (nombre == "PERSONA" && tipoCliente == "NATURAL")
             {
                 return true;
             }
             
-            if (name == "BIENES" && tipoCliente == "JURIDICO")
+            if (nombre == "BIENES" && tipoCliente == "JURIDICO")
             {
                 return true;
             }

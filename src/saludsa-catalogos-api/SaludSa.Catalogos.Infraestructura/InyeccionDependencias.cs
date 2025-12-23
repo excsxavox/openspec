@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Catalogos.Infraestructura.Adaptadores;
+using SaludSa.Catalogos.Infraestructura.Mapping;
 using SaludSa.Catalogos.Infraestructura.Servicios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
 using SaludSa.Catalogos.Infraestructura.Repositorios;
@@ -16,12 +17,14 @@ namespace SaludSa.Catalogos.Infraestructura;
 public static class InyeccionDependencias
 {
     /// <summary>
-    /// Registra servicios de la capa de Infraestructura
+    /// Registra servicios de la capa de Infraestructura (Adaptadores, AutoMapper)
     /// </summary>
     public static IServiceCollection AgregarInfraestructuraCatalogos(
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        // ==================== AUTOMAPPER ====================
+        services.AddAutoMapper(typeof(CatalogoMappingProfile));
         // Cliente HTTP para Affinity
         services.AddHttpClient<IServicioAffinityCliente, ServicioAffinityCliente>();
 

@@ -77,13 +77,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             // Endpoint de autenticación (hardcoded ya que no es un catálogo)
             var authenticateEndpoint = "/user/authenticate";
-            var response = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{authenticateEndpoint}", content, cancellationToken);
-            response.EnsureSuccessStatusCode();
+            var respuesta = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{authenticateEndpoint}", content, cancellationToken);
+            respuesta.EnsureSuccessStatusCode();
 
-            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
             // Affinity devuelve directamente: {"token":"...", "expiration":3600}
-            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(responseContent, 
+            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, 
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
             if (!string.IsNullOrEmpty(tokenResponse?.Token))
@@ -148,22 +148,22 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             }
 
             var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
-            var response = await _httpClient.GetAsync(fullUrl, cancellationToken);
+            var respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
             
             // Si falla por autenticación, reintentar
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 _logger.LogWarning("Token expirado, reautenticando...");
                 await AutenticarAsync(cancellationToken);
-                response = await _httpClient.GetAsync(fullUrl, cancellationToken);
+                respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
             }
 
-            response.EnsureSuccessStatusCode();
+            respuesta.EnsureSuccessStatusCode();
 
-            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
             // Deserializar solo para validar y extraer el Data
-            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(responseContent,
+            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
             if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)

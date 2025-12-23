@@ -1,5 +1,7 @@
+using AutoMapper;
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -7,16 +9,19 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para obtener todos los catálogos maestros activos de una empresa
 /// </summary>
-public class ObtenerTodosCatalogosMaestrosCasoDeUso
+public class ObtenerTodosCatalogosMaestrosCasoDeUso : IObtenerTodosCatalogosMaestrosCasoDeUso
 {
     private readonly ICatalogoMaestroRepositorio _repositorio;
+    private readonly IMapper _mapper;
     private readonly ILogger<ObtenerTodosCatalogosMaestrosCasoDeUso> _logger;
 
     public ObtenerTodosCatalogosMaestrosCasoDeUso(
         ICatalogoMaestroRepositorio repositorio,
+        IMapper mapper,
         ILogger<ObtenerTodosCatalogosMaestrosCasoDeUso> logger)
     {
         _repositorio = repositorio;
+        _mapper = mapper;
         _logger = logger;
     }
 
@@ -28,17 +33,7 @@ public class ObtenerTodosCatalogosMaestrosCasoDeUso
 
             var entidades = await _repositorio.ObtenerActivosAsync(idEmpresa, cancellationToken);
 
-            var catalogosDto = entidades.Select(e => new CatalogoMaestroDto
-            {
-                IdCatalogoMaestro = e.IdCatalogoMaestro,
-                IdEmpresa = e.IdEmpresa,
-                Codigo = e.Codigo,
-                Valor = e.Valor,
-                OrdenNivel = e.OrdenNivel,
-                EstaActivo = e.EstaActivo,
-                FechaCreacion = e.FechaCreacion,
-                FechaActualizacion = e.FechaActualizacion
-            }).ToList();
+            var catalogosDto = _mapper.Map<List<CatalogoMaestroDto>>(entidades);
 
             _logger.LogInformation("Se obtuvieron {Cantidad} catálogos maestros activos", catalogosDto.Count);
 

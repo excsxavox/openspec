@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Certificado.v1;
 
@@ -8,11 +8,11 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Certificado.v1;
 [Route("api/ventas/v1/certificado")]
 public class CertificadoControlador : ControllerBase
 {
-    private readonly GenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
+    private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
     private readonly ILogger<CertificadoControlador> _logger;
 
     public CertificadoControlador(
-        GenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
+        IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
         ILogger<CertificadoControlador> logger)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using System.Text.Json;
 
@@ -10,7 +11,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para obtener catálogos dinámicos desde Redis/Affinity
 /// </summary>
-public class ObtenerCatalogoDinamicoCasoDeUso
+public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUso
 {
     private readonly IServicioCache _cache;
     private readonly IServicioAffinityCliente _affinityCliente;
