@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SaludSa.Catalogos.Infraestructura.Adaptadores;
 using SaludSa.Catalogos.Nucleo;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Infraestructura;
@@ -22,6 +23,8 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        // Convertir floats a ints automáticamente (ej: 1.0 → 1, 13.0 → 13)
+        options.JsonSerializerOptions.Converters.Add(new ConvertidorJsonFlotanteAEntero());
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

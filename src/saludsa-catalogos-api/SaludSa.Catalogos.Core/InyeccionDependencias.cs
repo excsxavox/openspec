@@ -1,23 +1,25 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 
 namespace SaludSa.Catalogos.Nucleo;
 
 public static class InyeccionDependencias
 {
     /// <summary>
-    /// Registra servicios de la capa Core (Casos de Uso)
+    /// Registra servicios de la capa Core (Casos de Uso con sus puertos de entrada)
     /// </summary>
     public static IServiceCollection AgregarNucleoCatalogos(this IServiceCollection services)
     {
-        // Casos de uso existentes (Affinity/Redis)
-        services.AddScoped<PrecargarCatalogosCasoDeUso>();
+        // Casos de uso - Affinity/Redis (con puertos de entrada)
+        services.AddScoped<IPrecargarCatalogosCasoDeUso, PrecargarCatalogosCasoDeUso>();
         services.AddScoped<ObtenerCatalogoCasoDeUso>();
-        services.AddScoped<ObtenerCatalogoDinamicoCasoDeUso>();
+        services.AddScoped<IObtenerCatalogoDinamicoCasoDeUso, ObtenerCatalogoDinamicoCasoDeUso>();
+        services.AddScoped<IObtenerCatalogoPorClaveGrpcCasoDeUso, ObtenerCatalogoPorClaveGrpcCasoDeUso>();
 
-        // Casos de uso CRUD - Catálogos Maestros
+        // Casos de uso CRUD - Catálogos Maestros (con puertos de entrada)
         services.AddScoped<ObtenerCatalogoMaestroCasoDeUso>();
-        services.AddScoped<ObtenerTodosCatalogosMaestrosCasoDeUso>();
+        services.AddScoped<IObtenerTodosCatalogosMaestrosCasoDeUso, ObtenerTodosCatalogosMaestrosCasoDeUso>();
         services.AddScoped<CrearCatalogoMaestroCasoDeUso>();
         services.AddScoped<ActualizarCatalogoMaestroCasoDeUso>();
         services.AddScoped<EliminarCatalogoMaestroCasoDeUso>();
@@ -25,11 +27,9 @@ public static class InyeccionDependencias
         // Casos de uso CRUD - Catálogos Detalles
         services.AddScoped<CrearCatalogoDetalleCasoDeUso>();
 
-        // Caso de uso especializado
+        // Casos de uso especializados (con puertos de entrada)
         services.AddScoped<ObtenerCatalogoDetallesCasoDeUso>();
-
-        // Caso de uso - Grupos de Producto
-        services.AddScoped<ObtenerGruposProductoCasoDeUso>();
+        services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
 
         return services;
     }

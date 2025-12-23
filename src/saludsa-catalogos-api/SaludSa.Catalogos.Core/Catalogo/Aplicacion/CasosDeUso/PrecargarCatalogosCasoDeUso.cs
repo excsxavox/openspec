@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using System.Text.Json;
 
@@ -12,7 +13,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// 100% dinámico - agregar catálogos solo editando appsettings.json
 /// No requiere crear entidades tipadas ni modificar código
 /// </summary>
-public class PrecargarCatalogosCasoDeUso
+public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 {
     private readonly IServicioAffinityCliente _affinityCliente;
     private readonly IServicioCache _cache;
@@ -39,6 +40,7 @@ public class PrecargarCatalogosCasoDeUso
     }
 
     public async Task<PrecargarCatalogosDto> EjecutarAsync(
+        object solicitud,
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Iniciando precarga DINÁMICA de catálogos de Affinity");
@@ -239,19 +241,19 @@ public class PrecargarCatalogosCasoDeUso
 
         try
         {
-            foreach (var item in arrayData.EnumerateArray())
+            foreach (var elemento in arrayData.EnumerateArray())
             {
                 itemsProcesados++;
                 
                 // Aplicar filtros según el catálogo
-                if (!DebeIncluirItemEnPrecarga(nombreCatalogo, item))
+                if (!DebeIncluirItemEnPrecarga(nombreCatalogo, elemento))
                 {
                     itemsFiltrados++;
                     continue;
                 }
 
                 // Extraer el ID (puede venir como int o como float desde Affinity)
-                if (item.TryGetProperty(propiedadId, out var idProperty))
+                if (elemento.TryGetProperty(propiedadId, out var idProperty))
                 {
                     long id;
                     if (idProperty.TryGetInt64(out id))
@@ -440,15 +442,15 @@ public class PrecargarCatalogosCasoDeUso
             }
 
             // Extraer valores de la propiedad especificada
-            foreach (var item in datosOrigen.EnumerateArray())
+            foreach (var elemento in datosOrigen.EnumerateArray())
             {
                 // Aplicar filtros si es necesario (por ejemplo, solo ACTIVOS)
-                if (!DebeIncluirItemEnPrecarga(parametro.UsarDataDe, item))
+                if (!DebeIncluirItemEnPrecarga(parametro.UsarDataDe, elemento))
                 {
                     continue;
                 }
 
-                if (item.TryGetProperty(parametro.ExtraerPropiedad, out var valorProperty))
+                if (elemento.TryGetProperty(parametro.ExtraerPropiedad, out var valorProperty))
                 {
                     string valor;
                     if (valorProperty.TryGetInt64(out var valorInt))

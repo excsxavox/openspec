@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -17,16 +17,16 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 [Produces("application/json")]
 public class CatalogoControlador : ControllerBase
 {
-    private readonly ObtenerCatalogoDinamicoCasoDeUso _obtenerCatalogoCasoDeUso;
-    private readonly ObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
+    private readonly IObtenerCatalogoDinamicoCasoDeUso _obtenerCatalogoCasoDeUso;
+    private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
     private readonly IDeterminadorErrorServicio _determinadorError;
     private readonly IProveedorIdTrace _proveedorIdTrace;
     private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogoControlador(
-        ObtenerCatalogoDinamicoCasoDeUso obtenerCatalogoCasoDeUso,
-        ObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
+        IObtenerCatalogoDinamicoCasoDeUso obtenerCatalogoCasoDeUso,
+        IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
         IDeterminadorErrorServicio determinadorError,
         IProveedorIdTrace proveedorIdTrace,
         ILogger<CatalogoControlador> logger,

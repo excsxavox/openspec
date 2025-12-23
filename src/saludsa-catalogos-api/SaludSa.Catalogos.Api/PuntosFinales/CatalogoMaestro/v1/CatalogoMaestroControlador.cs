@@ -1,17 +1,20 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 
+/// <summary>
+/// Gestión de catálogos maestros
+/// </summary>
 [ApiController]
 [Route("api/catalogos/v1")]
 public class CatalogoMaestroControlador : ControllerBase
 {
     private readonly ObtenerCatalogoMaestroCasoDeUso _obtenerCasoDeUso;
-    private readonly ObtenerTodosCatalogosMaestrosCasoDeUso _obtenerTodosCasoDeUso;
+    private readonly IObtenerTodosCatalogosMaestrosCasoDeUso _obtenerTodosCasoDeUso;
     private readonly CrearCatalogoMaestroCasoDeUso _crearCasoDeUso;
     private readonly ActualizarCatalogoMaestroCasoDeUso _actualizarCasoDeUso;
     private readonly EliminarCatalogoMaestroCasoDeUso _eliminarCasoDeUso;
@@ -20,7 +23,7 @@ public class CatalogoMaestroControlador : ControllerBase
 
     public CatalogoMaestroControlador(
         ObtenerCatalogoMaestroCasoDeUso obtenerCasoDeUso,
-        ObtenerTodosCatalogosMaestrosCasoDeUso obtenerTodosCasoDeUso,
+        IObtenerTodosCatalogosMaestrosCasoDeUso obtenerTodosCasoDeUso,
         CrearCatalogoMaestroCasoDeUso crearCasoDeUso,
         ActualizarCatalogoMaestroCasoDeUso actualizarCasoDeUso,
         EliminarCatalogoMaestroCasoDeUso eliminarCasoDeUso,
