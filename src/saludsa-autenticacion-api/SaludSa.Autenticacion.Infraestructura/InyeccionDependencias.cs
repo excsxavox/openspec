@@ -25,14 +25,16 @@ public static class InyeccionDependencias
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // DbContext para Autenticación con interceptor de auditoría
-        var connectionString = configuration.GetConnectionString("AutenticacionDatabase")
-            ?? throw new InvalidOperationException("ConnectionStrings:AutenticacionDatabase no configurado");
-
+        // DbContext para Autenticación usando KeyVault (igual que Menu)
         var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Autenticacion.Api";
 
         services.AddDbContext<AutenticacionContextoDb>((sp, options) =>
         {
+            // Obtener conexión desde KeyVault
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var secretName = configuration["KeyVault:ConnectionSecret"] ?? "AZURE-SQ--CONS";
+            var connectionString = keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
+
             options.UseSqlServer(connectionString, sqlOptions =>
             {
                 sqlOptions.EnableRetryOnFailure(
@@ -104,6 +106,9 @@ public static class InyeccionDependencias
         // Repositorios
         services.AddScoped<IIntentoIncorrectoRepositorio, IntentoIncorrectoRepositorio>();
         services.AddScoped<IEventoAuditoriaRepositorio, EventoAuditoriaRepositorio>();
+        services.AddScoped<ISesionRepositorio, SesionRepositorio>();
+        services.AddScoped<IRefreshTokenRepositorio, RefreshTokenRepositorio>();
+        services.AddScoped<IUsuarioHistorialAccesoRepositorio, UsuarioHistorialAccesoRepositorio>();
 
         return services;
     }

@@ -19,6 +19,8 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
     private readonly ValidarCorreoHashHandler _validarCorreoHandler;
     private readonly ObtenerUsuarioHandler _obtenerUsuarioHandler;
     private readonly GenerarTokenHandler _generarTokenHandler;
+    private readonly AlmacenarSesionHandler _almacenarSesionHandler;
+    private readonly RegistrarAuditoriaHandler _registrarAuditoriaHandler;
     private readonly ILogger<DevolucionLlamadaCasoDeUso> _logger;
     private readonly IAuditoriaPort _auditoria;
 
@@ -28,6 +30,8 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         ValidarCorreoHashHandler validarCorreoHandler,
         ObtenerUsuarioHandler obtenerUsuarioHandler,
         GenerarTokenHandler generarTokenHandler,
+        AlmacenarSesionHandler almacenarSesionHandler,
+        RegistrarAuditoriaHandler registrarAuditoriaHandler,
         ILogger<DevolucionLlamadaCasoDeUso> logger,
         IAuditoriaPort auditoria)
     {
@@ -36,30 +40,46 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         _validarCorreoHandler = validarCorreoHandler;
         _obtenerUsuarioHandler = obtenerUsuarioHandler;
         _generarTokenHandler = generarTokenHandler;
+        _almacenarSesionHandler = almacenarSesionHandler;
+        _registrarAuditoriaHandler = registrarAuditoriaHandler;
         _logger = logger;
         _auditoria = auditoria;
     }
 
+    /// <summary>
+    /// Ejecuta el callback OAuth con datos HTTP capturados
+    /// </summary>
     public async Task<Resultado<TokenRespuesta>> EjecutarAsync(
-        DevolucionLlamadaSolicitud solicitud, 
+        DevolucionLlamadaSolicitud solicitud,
+        string ipOrigen,
+        string userAgent,
+        string correlationId,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Iniciando procesamiento de callback OAuth para state: {State}", solicitud.State);
+        _logger.LogInformation(
+            "Iniciando procesamiento de callback OAuth para state: {State} desde IP: {IP}",
+            solicitud.State,
+            ipOrigen);
 
         try
         {
-            // 1. Crear el contexto compartido
+            // 1. Crear el contexto compartido con datos HTTP
             var contexto = new CallbackContexto
             {
-                Solicitud = solicitud
+                Solicitud = solicitud,
+                IpOrigen = ipOrigen,
+                UserAgent = userAgent,
+                CorrelationId = correlationId
             };
 
-            // 2. Construir la cadena de responsabilidad
+            // 2. Construir la cadena de responsabilidad (7 handlers)
             _validarStateHandler
                 .EstablecerSiguiente(_intercambiarTokenHandler)
                 .EstablecerSiguiente(_validarCorreoHandler)
                 .EstablecerSiguiente(_obtenerUsuarioHandler)
-                .EstablecerSiguiente(_generarTokenHandler);
+                .EstablecerSiguiente(_generarTokenHandler)        // Genera + guarda RefreshToken en BD
+                .EstablecerSiguiente(_almacenarSesionHandler)     // Crea sesión + vincula RefreshToken
+                .EstablecerSiguiente(_registrarAuditoriaHandler); // Auditoría
 
             // 3. Ejecutar la cadena
             await _validarStateHandler.ManejarAsync(contexto, cancellationToken);
@@ -117,8 +137,10 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 )
             );
 
-            _logger.LogInformation("Callback OAuth procesado exitosamente para usuario: {IdUsuario}", 
-                contexto.Usuario.IdUsuario);
+            _logger.LogInformation(
+                "Callback OAuth procesado exitosamente para usuario: {IdUsuario} con sesión: {IdSesion}", 
+                contexto.Usuario.IdUsuario,
+                contexto.IdSesion);
 
             // Registrar evento de autenticación exitosa
             var eventoExitoso = AutenticacionEvento.LoginExitoso(
@@ -144,5 +166,15 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 "Error al procesar autenticación. Intente nuevamente." 
             });
         }
+    }
+
+    /// <summary>
+    /// Método de la interfaz ICasoDeUso - llama a la sobrecarga con datos HTTP por defecto
+    /// </summary>
+    public Task<Resultado<TokenRespuesta>> EjecutarAsync(
+        DevolucionLlamadaSolicitud solicitud, 
+        CancellationToken cancellationToken = default)
+    {
+        return EjecutarAsync(solicitud, "unknown", "unknown", "unknown", cancellationToken);
     }
 }

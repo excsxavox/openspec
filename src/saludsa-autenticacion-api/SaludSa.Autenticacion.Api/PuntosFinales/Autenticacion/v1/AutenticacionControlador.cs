@@ -182,16 +182,31 @@ public class AutenticacionControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Callback OAuth recibido desde: {IP}", HttpContext.Connection.RemoteIpAddress);
+            // ===== CAPTURAR DATOS HTTP =====
+            var ipOrigen = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
+            var correlationId = HttpContext.TraceIdentifier;
+
+            _logger.LogInformation(
+                "Callback OAuth recibido desde: {IP} - UserAgent: {UserAgent}",
+                ipOrigen,
+                userAgent);
 
             _loggerEventGrid.Info("Callback OAuth recibido", new Dictionary<string, string>
             {
                 { "Accion", "DevolucionLlamada" },
                 { "TieneCode", (!string.IsNullOrEmpty(solicitud.Code)).ToString() },
-                { "TieneState", (!string.IsNullOrEmpty(solicitud.State)).ToString() }
+                { "TieneState", (!string.IsNullOrEmpty(solicitud.State)).ToString() },
+                { "IpOrigen", ipOrigen },
+                { "CorrelationId", correlationId }
             });
 
-            var resultado = await _devolucionLlamadaCasoDeUso.EjecutarAsync(solicitud);
+            // ===== EJECUTAR CASO DE USO CON DATOS HTTP =====
+            var resultado = await _devolucionLlamadaCasoDeUso.EjecutarAsync(
+                solicitud,
+                ipOrigen,
+                userAgent,
+                correlationId);
 
             if (!resultado.EsExitoso)
             {

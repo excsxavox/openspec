@@ -23,6 +23,8 @@ public static class InyeccionDependencias
         services.AddScoped<ValidarCorreoHashHandler>();
         services.AddScoped<ObtenerUsuarioHandler>();
         services.AddScoped<GenerarTokenHandler>();
+        services.AddScoped<AlmacenarSesionHandler>();
+        services.AddScoped<RegistrarAuditoriaHandler>();
 
         return services;
     }
