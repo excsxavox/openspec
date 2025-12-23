@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
-using SaludSa.Ventas.Infraestructura.Adaptadores;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 
 namespace SaludSa.Ventas.Infraestructura;
@@ -19,7 +19,7 @@ public static class InyeccionDependencias
         // Solo se usa para obtener el catálogo "CERTIFICADOS" con las variables
         var catalogosApiUrl = configuration["CatalogosApi:BaseUrl"] ?? "http://localhost:7006";
         
-        services.AddHttpClient<ICatalogosApiClient, CatalogosApiClient>(client =>
+        services.AddHttpClient<ICatalogosApiCliente, CatalogosApiCliente>(client =>
         {
             client.BaseAddress = new Uri(catalogosApiUrl);
             client.Timeout = TimeSpan.FromSeconds(30);
@@ -30,13 +30,6 @@ public static class InyeccionDependencias
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];
         
-        // Log para debugging - verificar qué URL se está usando
-        Console.WriteLine($"============================================");
-        Console.WriteLine($"🔍 CONFIGURACIÓN AFFINITY:");
-        Console.WriteLine($"   BaseUrl: {affinityBaseUrl ?? "❌ NULL"}");
-        Console.WriteLine($"   Username: {configuration["Affinity:Username"] ?? "❌ NULL"}");
-        Console.WriteLine($"============================================");
-        
         if (string.IsNullOrEmpty(affinityBaseUrl))
         {
             throw new InvalidOperationException(
@@ -44,7 +37,7 @@ public static class InyeccionDependencias
                 "Debe agregarse al Key Vault como 'Affinity--BaseUrl'");
         }
         
-        services.AddHttpClient<IAffinityApiClient, AffinityApiClient>(client =>
+        services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
         {
             // IMPORTANTE: BaseAddress DEBE terminar con '/' para que las rutas relativas funcionen correctamente
             var baseUri = affinityBaseUrl.EndsWith("/") ? affinityBaseUrl : affinityBaseUrl + "/";
@@ -53,9 +46,9 @@ public static class InyeccionDependencias
             client.DefaultRequestHeaders.Add("Accept", "application/json");
         });
 
-        // Registrar adaptadores (Puertos -> Implementaciones)
-        services.AddScoped<IAffinityApiPort, AffinityApiAdapter>();
-        services.AddScoped<ICatalogosPort, CatalogosAdapter>();
+        // Registrar servicios (Servicios -> Implementaciones)
+        services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
+        services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
 
         return services;
     }

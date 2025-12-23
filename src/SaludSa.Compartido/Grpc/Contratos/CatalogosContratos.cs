@@ -31,3 +31,4 @@ public record CatalogoRespuestaDto<T>(
     int TotalRegistros
 );
 
+

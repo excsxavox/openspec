@@ -9,12 +9,12 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// Cliente HTTP para consumir el API de Catálogos Maestros/Detalles
 /// Permite al microservicio de Ventas consultar catálogos desde el microservicio de Catálogos
 /// </summary>
-public class CatalogosApiClient : ICatalogosApiClient
+public class CatalogosApiCliente : ICatalogosApiCliente
 {
     private readonly HttpClient _httpClient;
-    private readonly ILogger<CatalogosApiClient> _logger;
+    private readonly ILogger<CatalogosApiCliente> _logger;
 
-    public CatalogosApiClient(HttpClient httpClient, ILogger<CatalogosApiClient> logger)
+    public CatalogosApiCliente(HttpClient httpClient, ILogger<CatalogosApiCliente> logger)
     {
         _httpClient = httpClient;
         _logger = logger;
@@ -28,7 +28,7 @@ public class CatalogosApiClient : ICatalogosApiClient
         {
             _logger.LogInformation("Consultando catálogo completo: {Codigo}", codigo);
 
-            var url = $"/api/catalogos/v1/maestros/detalles/{codigo}";
+            var url = $"/api/catalogos/v1/maestro-detalles/{codigo}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<CatalogoCompletoResponse>>(
                 url, cancellationToken);
 
@@ -63,7 +63,7 @@ public class CatalogosApiClient : ICatalogosApiClient
         {
             _logger.LogInformation("Consultando catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
 
-            var url = $"/api/catalogos/v1/maestros/empresa/{idEmpresa}";
+            var url = $"/api/catalogos/v1/maestros-empresa/{idEmpresa}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<List<CatalogoMaestroResponse>>>(
                 url, cancellationToken);
 
@@ -114,7 +114,7 @@ public class CatalogosApiClient : ICatalogosApiClient
         {
             _logger.LogInformation("Consultando detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
 
-            var url = $"/api/catalogos/v1/detalles/maestro/{idCatalogoMaestro}";
+            var url = $"/api/catalogos/v1/detalles-maestro/{idCatalogoMaestro}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<List<CatalogoDetalleResponse>>>(
                 url, cancellationToken);
 
@@ -184,6 +184,63 @@ public class CatalogosApiClient : ICatalogosApiClient
         }
     }
 
+    public async Task<string?> ObtenerCatalogoAffinityAsync(
+        string nombreCatalogo,
+        Dictionary<string, string>? parametros = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "Consultando catálogo de Affinity: {Catalogo} con parámetros: {Parametros}",
+                nombreCatalogo, 
+                parametros != null ? string.Join(", ", parametros.Select(p => $"{p.Key}={p.Value}")) : "ninguno");
+
+            // Construir la URL con parámetros
+            var queryString = parametros != null && parametros.Any()
+                ? "?" + string.Join("&", parametros.Select(p => $"{p.Key}={p.Value}"))
+                : string.Empty;
+
+            var url = $"/api/catalogos/v1/catalogo/{nombreCatalogo}{queryString}";
+            
+            var response = await _httpClient.GetFromJsonAsync<AffinityCatalogoResponse>(
+                url, cancellationToken);
+
+            if (response?.Encontrado == true && response.Datos != null)
+            {
+                // Convertir el objeto "datos" a JSON string
+                var jsonDatos = JsonSerializer.Serialize(response.Datos);
+                
+                _logger.LogInformation(
+                    "Catálogo Affinity {Catalogo} obtenido exitosamente. Tamaño: {Size} bytes",
+                    nombreCatalogo, jsonDatos.Length);
+
+                return jsonDatos;
+            }
+
+            _logger.LogWarning(
+                "Catálogo Affinity {Catalogo} no encontrado o sin datos",
+                nombreCatalogo);
+            return null;
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(
+                ex, 
+                "Error HTTP al consultar catálogo Affinity: {Catalogo}", 
+                nombreCatalogo);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex, 
+                "Error inesperado al consultar catálogo Affinity: {Catalogo}", 
+                nombreCatalogo);
+            return null;
+        }
+    }
+
     // DTOs para parsear la respuesta de Affinity
     private class AffinityCatalogoResponse
     {
@@ -209,4 +266,5 @@ public class CatalogosApiClient : ICatalogosApiClient
         public List<string> HtmlContent { get; set; } = new();
     }
 }
+
 

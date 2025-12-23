@@ -1,21 +1,21 @@
 using Microsoft.Extensions.Logging;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 
-namespace SaludSa.Ventas.Infraestructura.Adaptadores;
+namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
-/// Adaptador que implementa el puerto IAffinityApiPort
+/// Servicio que implementa IServicioAffinityApi
 /// Conecta la lógica de negocio con el cliente HTTP de Affinity
 /// </summary>
-public class AffinityApiAdapter : IAffinityApiPort
+public class ServicioAffinityApi : IServicioAffinityApi
 {
-    private readonly IAffinityApiClient _affinityApiClient;
-    private readonly ILogger<AffinityApiAdapter> _logger;
+    private readonly IAffinityApiCliente _affinityApiClient;
+    private readonly ILogger<ServicioAffinityApi> _logger;
 
-    public AffinityApiAdapter(
-        IAffinityApiClient affinityApiClient,
-        ILogger<AffinityApiAdapter> logger)
+    public ServicioAffinityApi(
+        IAffinityApiCliente affinityApiClient,
+        ILogger<ServicioAffinityApi> logger)
     {
         _affinityApiClient = affinityApiClient;
         _logger = logger;
@@ -28,7 +28,7 @@ public class AffinityApiAdapter : IAffinityApiPort
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
-            "Adaptador Affinity: Solicitando plantillas - ClientType: {ClientTypeId}, Plan: {PlanId}, PaymentType: {PaymentTypeId}",
+            "Servicio Affinity: Solicitando plantillas - ClientType: {ClientTypeId}, Plan: {PlanId}, PaymentType: {PaymentTypeId}",
             clientTypeId, planId, paymentTypeId);
 
         var plantillas = await _affinityApiClient.ObtenerPlantillasCertificadoAsync(
@@ -39,12 +39,13 @@ public class AffinityApiAdapter : IAffinityApiPort
 
         if (plantillas == null || plantillas.Count == 0)
         {
-            _logger.LogWarning("Adaptador Affinity: No se pudieron obtener las plantillas");
+            _logger.LogWarning("Servicio Affinity: No se pudieron obtener las plantillas");
             return null;
         }
 
-        _logger.LogInformation("Adaptador Affinity: {Count} plantillas obtenidas correctamente", plantillas.Count);
+        _logger.LogInformation("Servicio Affinity: {Count} plantillas obtenidas correctamente", plantillas.Count);
         return plantillas;
     }
 }
+
 

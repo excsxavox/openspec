@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SaludSa.Catalogos.Infraestructura.Adaptadores;
+using SaludSa.Catalogos.Infraestructura.Servicios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
 using SaludSa.Catalogos.Infraestructura.Repositorios;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using StackExchange.Redis;
 
 namespace SaludSa.Catalogos.Infraestructura;
@@ -19,7 +20,7 @@ public static class InyeccionDependencias
         IConfiguration configuration)
     {
         // Cliente HTTP para Affinity
-        services.AddHttpClient<IAffinityClientePort, AffinityClienteAdapter>();
+        services.AddHttpClient<IServicioAffinityCliente, ServicioAffinityCliente>();
 
         // Redis - Obtener conexión desde Key Vault (Affinity:Redis)
         var redisConnection = configuration["Affinity:Redis"] 
@@ -37,7 +38,7 @@ public static class InyeccionDependencias
             return ConnectionMultiplexer.Connect(config);
         });
 
-        services.AddSingleton<ICachePort, RedisCacheAdapter>();
+        services.AddSingleton<IServicioCache, ServicioCacheRedis>();
 
         // Entity Framework - DbContext para Catálogos
         // La cadena de conexión viene de Key Vault con la clave AZURE-SQ--CONS
@@ -53,8 +54,8 @@ public static class InyeccionDependencias
         }
 
         // Repositorios
-        services.AddScoped<ICatalogoMaestroRepositoryPort, CatalogoMaestroRepository>();
-        services.AddScoped<ICatalogoDetalleRepositoryPort, CatalogoDetalleRepository>();
+        services.AddScoped<ICatalogoMaestroRepositorio, CatalogoMaestroRepositorio>();
+        services.AddScoped<ICatalogoDetalleRepositorio, CatalogoDetalleRepositorio>();
 
         return services;
     }

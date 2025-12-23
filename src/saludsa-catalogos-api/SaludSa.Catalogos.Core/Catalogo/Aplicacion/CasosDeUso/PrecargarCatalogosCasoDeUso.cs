@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -14,15 +14,15 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// </summary>
 public class PrecargarCatalogosCasoDeUso
 {
-    private readonly IAffinityClientePort _affinityCliente;
-    private readonly ICachePort _cache;
+    private readonly IServicioAffinityCliente _affinityCliente;
+    private readonly IServicioCache _cache;
     private readonly ILogger<PrecargarCatalogosCasoDeUso> _logger;
     private readonly CacheOptions _cacheOptions;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
 
     public PrecargarCatalogosCasoDeUso(
-        IAffinityClientePort affinityCliente,
-        ICachePort cache,
+        IServicioAffinityCliente affinityCliente,
+        IServicioCache cache,
         ILogger<PrecargarCatalogosCasoDeUso> logger,
         IOptions<CacheOptions> cacheOptions,
         IOptions<AffinityEndpointsOptions> catalogosOptions)

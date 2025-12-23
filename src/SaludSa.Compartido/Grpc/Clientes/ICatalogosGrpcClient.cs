@@ -68,3 +68,4 @@ public interface ICatalogosGrpcClient
     Task<CatalogoRespuestaDto<List<T>>> ObtenerZonificacionAsync<T>(long empresaId, CancellationToken cancellationToken = default);
 }
 
+

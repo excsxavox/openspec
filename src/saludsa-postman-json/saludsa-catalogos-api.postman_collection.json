@@ -519,26 +519,6 @@
 				}
 			],
 			"description": "Ejemplos de respuestas de error con codigos de auditoria.\n\nCodigos implementados:\n- CATALOGO_NO_CONFIGURADO (400)\n- PARAMETRO_REQUERIDO (400)\n- CATALOGO_NO_ENCONTRADO (404)\n- ERROR_DESERIALIZACION (500)\n- ERROR_INTERNO (500)\n\nVer: src/saludsa-catalogos-api/CODIGOS-ERROR-AUDITORIA.md"
-		}
-	],
-	"event": [
-		{
-			"listen": "prerequest",
-			"script": {
-				"type": "text/javascript",
-				"exec": [
-					""
-				]
-			}
-		},
-		{
-			"listen": "test",
-			"script": {
-				"type": "text/javascript",
-				"exec": [
-					""
-				]
-			}
 		},
 		{
 			"name": "Catálogos Maestros y Detalles",
@@ -553,20 +533,19 @@
 								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/detalles/CERTIFICADOS",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"maestros",
-								"detalles",
-								"CERTIFICADOS"
-							]
-						},
+					"url": {
+						"raw": "{{baseUrl}}/api/catalogos/v1/maestro-detalles/CERTIFICADOS",
+						"host": [
+							"{{baseUrl}}"
+						],
+						"path": [
+							"api",
+							"catalogos",
+							"v1",
+							"maestro-detalles",
+							"CERTIFICADOS"
+						]
+					},
 						"description": "Obtiene un catálogo maestro y todos sus detalles por código. Ejemplo: CERTIFICADOS"
 					},
 					"response": []
@@ -582,7 +561,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/empresa/{{idEmpresa}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros-empresa/{{idEmpresa}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -590,8 +569,7 @@
 								"api",
 								"catalogos",
 								"v1",
-								"maestros",
-								"empresa",
+								"maestros-empresa",
 								"{{idEmpresa}}"
 							]
 						},
@@ -733,7 +711,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro/{{idCatalogoMaestro}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -741,8 +719,7 @@
 								"api",
 								"catalogos",
 								"v1",
-								"detalles",
-								"maestro",
+								"detalles-maestro",
 								"{{idCatalogoMaestro}}"
 							]
 						},
@@ -760,22 +737,20 @@
 								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/maestro/{{idCatalogoMaestro}}/nivel/1",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"detalles",
-								"maestro",
-								"{{idCatalogoMaestro}}",
-								"nivel",
-								"1"
-							]
-						},
+					"url": {
+						"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro-nivel/{{idCatalogoMaestro}}/1",
+						"host": [
+							"{{baseUrl}}"
+						],
+						"path": [
+							"api",
+							"catalogos",
+							"v1",
+							"detalles-maestro-nivel",
+							"{{idCatalogoMaestro}}",
+							"1"
+						]
+					},
 						"description": "Obtiene los detalles de un catálogo maestro filtrados por nivel"
 					},
 					"response": []
@@ -816,6 +791,26 @@
 				}
 			],
 			"description": "Endpoints CRUD para gestionar catálogos maestros y detalles en la base de datos SQL"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
 		}
 	],
 	"variable": [

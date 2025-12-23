@@ -1,30 +1,20 @@
 @SaludSa.Ventas.Api_HostAddress = http://localhost:7008
-@idEmpresa = 00000000-0000-0000-0000-000000000001
-@codigoCatalogo = TIPO_DOCUMENTO
 
 ###
 
-### Health Check
+### Health Check - Ventas API
+# Verifica que el servicio de Ventas esté funcionando correctamente
 GET {{SaludSa.Ventas.Api_HostAddress}}/api/salud/v1
 Accept: application/json
 
 ###
 
-### Obtener catálogos maestros desde API de Catálogos
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/catalogos-maestros/empresa/{{idEmpresa}}
-Accept: application/json
-
-###
-
-### Obtener catálogo con detalles (maestro + detalles) desde API de Catálogos
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/catalogo-detalles/{{codigoCatalogo}}
-Accept: application/json
-
-###
-
-### Obtener detalles de un catálogo desde API de Catálogos
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/catalogos-detalles/maestro/{{idCatalogoMaestro}}
-Accept: application/json
-
-###
+# ℹ️ NOTA:
+# El microservicio de Ventas se enfoca en:
+# - Generación de certificados (ver Certificado.Api.http)
+#
+# Para consultas de catálogos, usa directamente el microservicio de Catalogos:
+# - http://localhost:7006/api/catalogos/v1/...
+#
+# Ver: src/saludsa-catalogos-api/SaludSa.Catalogos.Api/CatalogosMaestros.Api.http
 

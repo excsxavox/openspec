@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Diagnostics;
@@ -20,17 +20,17 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 [Produces("application/json")]
 public class CatalogoControlador : ControllerBase
 {
-    private readonly ICachePort _cache;
+    private readonly IServicioCache _cache;
     private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAffinityClientePort _affinityCliente;
+    private readonly IServicioAffinityCliente _affinityCliente;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
 
     public CatalogoControlador(
-        ICachePort cache,
+        IServicioCache cache,
         ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid,
-        IAffinityClientePort affinityCliente,
+        IServicioAffinityCliente affinityCliente,
         IOptions<AffinityEndpointsOptions> catalogosOptions)
     {
         _cache = cache;

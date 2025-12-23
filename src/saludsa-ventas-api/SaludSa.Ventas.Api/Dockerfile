@@ -32,3 +32,4 @@ EXPOSE 7008
 
 ENTRYPOINT ["dotnet", "SaludSa.Ventas.Api.dll"]
 
+
