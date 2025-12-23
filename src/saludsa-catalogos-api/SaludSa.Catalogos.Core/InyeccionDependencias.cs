@@ -13,9 +13,11 @@ public static class InyeccionDependencias
         // Casos de uso existentes (Affinity/Redis)
         services.AddScoped<PrecargarCatalogosCasoDeUso>();
         services.AddScoped<ObtenerCatalogoCasoDeUso>();
+        services.AddScoped<ObtenerCatalogoDinamicoCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Maestros
         services.AddScoped<ObtenerCatalogoMaestroCasoDeUso>();
+        services.AddScoped<ObtenerTodosCatalogosMaestrosCasoDeUso>();
         services.AddScoped<CrearCatalogoMaestroCasoDeUso>();
         services.AddScoped<ActualizarCatalogoMaestroCasoDeUso>();
         services.AddScoped<EliminarCatalogoMaestroCasoDeUso>();
