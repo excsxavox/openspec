@@ -22,9 +22,6 @@ public class CertificadoControlador : ControllerBase
     /// <summary>
     /// Genera un certificado con datos reales del cliente
     /// </summary>
-    /// <param name="request">Datos del cliente, plan y cuenta bancaria</param>
-    /// <param name="cancellationToken"></param>
-    /// <returns>HTML del certificado con variables reemplazadas</returns>
     [HttpPost("generar")]
     [ProducesResponseType(typeof(GenerarCertificadoResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

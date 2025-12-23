@@ -8,8 +8,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para generar certificados con datos reales.
-/// Consulta Affinity para obtener plantillas HTML y Catalogos para obtener las variables dinámicamente.
+/// Caso de uso para generar certificados con datos reales
 /// </summary>
 public class GenerarCertificadoCasoDeUso
 {
@@ -141,9 +140,6 @@ public class GenerarCertificadoCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Obtiene todas las plantillas HTML del certificado DIRECTAMENTE desde Affinity
-    /// </summary>
     private async Task<Resultado<List<string>>> ObtenerPlantillasDesdeAffinityAsync(
         int clientTypeId,
         int planId,
@@ -165,9 +161,6 @@ public class GenerarCertificadoCasoDeUso
         return Resultado<List<string>>.Exito(plantillas);
     }
 
-    /// <summary>
-    /// Obtiene el catálogo de variables CERTIFICADOS desde el microservicio de Catalogos
-    /// </summary>
     private async Task<CatalogoCompleto?> ObtenerCatalogoVariablesAsync(
         CancellationToken cancellationToken)
     {
@@ -192,9 +185,6 @@ public class GenerarCertificadoCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Obtiene automáticamente el HTML de coberturas desde el catálogo de planes
-    /// </summary>
     private async Task<string?> ObtenerCoberturasAutomaticamenteAsync(
         int planId,
         int empresaId,
@@ -247,10 +237,6 @@ public class GenerarCertificadoCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Convierte una lista de coberturas a HTML en formato de tabla
-    /// que coincide con la estructura esperada en el certificado
-    /// </summary>
     private string ConvertirCoberturasAHtml(List<Cobertura> coberturas)
     {
         var sb = new StringBuilder();
@@ -278,10 +264,6 @@ public class GenerarCertificadoCasoDeUso
         return sb.ToString();
     }
 
-    /// <summary>
-    /// Reemplaza las variables en el HTML dinámicamente usando el catálogo.
-    /// Las variables se obtienen del catálogo y los valores del request.
-    /// </summary>
     private string ReemplazarVariablesDinamicamente(
         string htmlTemplate, 
         CatalogoCompleto catalogo,
@@ -305,11 +287,6 @@ public class GenerarCertificadoCasoDeUso
         return htmlProcesado;
     }
 
-    /// <summary>
-    /// Obtiene el valor de una variable desde el request según el código de la variable.
-    /// Usa reflexión 100% dinámica para mapear códigos del catálogo a propiedades del request.
-    /// Ejemplo: [@prmNombresCompletos] → busca propiedad "NombresCompletos"
-    /// </summary>
     private string? ObtenerValorDeRequest(string codigoVariable, GenerarCertificadoRequest datos)
     {
         try
@@ -373,9 +350,6 @@ public class GenerarCertificadoCasoDeUso
         }
     }
 
-    /// <summary>
-    /// Obtiene el valor de una propiedad usando reflexión y formatea según el tipo
-    /// </summary>
     private string? ObtenerValorPropiedad(System.Reflection.PropertyInfo propiedad, GenerarCertificadoRequest datos)
     {
         var valor = propiedad.GetValue(datos);
@@ -394,10 +368,6 @@ public class GenerarCertificadoCasoDeUso
         };
     }
 
-    /// <summary>
-    /// Separa un string en palabras basándose en mayúsculas
-    /// Ejemplo: "NombresCompletos" → ["Nombres", "Completos"]
-    /// </summary>
     private List<string> SepararPorMayusculas(string texto)
     {
         if (string.IsNullOrWhiteSpace(texto))
@@ -424,10 +394,6 @@ public class GenerarCertificadoCasoDeUso
         return palabras;
     }
 
-    /// <summary>
-    /// Limpia el HTML de caracteres escapados literales que vienen de Affinity.
-    /// Reemplaza las secuencias de caracteres literales \r\n, \t, etc. por sus equivalentes reales.
-    /// </summary>
     private string LimpiarHtml(string html)
     {
         if (string.IsNullOrEmpty(html))
@@ -444,9 +410,6 @@ public class GenerarCertificadoCasoDeUso
             .Replace("\\'", "'");          // \' literal → comilla simple real
     }
 
-    /// <summary>
-    /// Convierte el HTML procesado a Base64
-    /// </summary>
     private string ConvertirHtmlABase64(string html)
     {
         var bytes = Encoding.UTF8.GetBytes(html);

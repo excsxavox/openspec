@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Catalogos.Infraestructura.Adaptadores;
 using SaludSa.Catalogos.Infraestructura.Servicios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
 using SaludSa.Catalogos.Infraestructura.Repositorios;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using StackExchange.Redis;
@@ -56,6 +59,15 @@ public static class InyeccionDependencias
         // Repositorios
         services.AddScoped<ICatalogoMaestroRepositorio, CatalogoMaestroRepositorio>();
         services.AddScoped<ICatalogoDetalleRepositorio, CatalogoDetalleRepositorio>();
+
+        // Servicios de dominio (Arquitectura Hexagonal)
+        services.AddSingleton<ITransformadorParametrosServicio, TransformadorParametrosServicio>();
+        services.AddSingleton<IConstruccionClaveCacheServicio, ConstruccionClaveCacheServicio>();
+        services.AddSingleton<IDeterminadorErrorServicio, DeterminadorErrorServicio>();
+
+        // Puertos (Adaptadores)
+        services.AddHttpContextAccessor();
+        services.AddScoped<IProveedorIdTrace, ProveedorIdTrace>();
 
         return services;
     }

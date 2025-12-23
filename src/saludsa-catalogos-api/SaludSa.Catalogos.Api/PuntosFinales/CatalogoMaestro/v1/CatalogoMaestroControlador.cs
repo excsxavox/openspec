@@ -11,28 +11,28 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 public class CatalogoMaestroControlador : ControllerBase
 {
     private readonly ObtenerCatalogoMaestroCasoDeUso _obtenerCasoDeUso;
+    private readonly ObtenerTodosCatalogosMaestrosCasoDeUso _obtenerTodosCasoDeUso;
     private readonly CrearCatalogoMaestroCasoDeUso _crearCasoDeUso;
     private readonly ActualizarCatalogoMaestroCasoDeUso _actualizarCasoDeUso;
     private readonly EliminarCatalogoMaestroCasoDeUso _eliminarCasoDeUso;
     private readonly ObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
-    private readonly ICatalogoMaestroRepositorio _repository;
     private readonly ILogger<CatalogoMaestroControlador> _logger;
 
     public CatalogoMaestroControlador(
         ObtenerCatalogoMaestroCasoDeUso obtenerCasoDeUso,
+        ObtenerTodosCatalogosMaestrosCasoDeUso obtenerTodosCasoDeUso,
         CrearCatalogoMaestroCasoDeUso crearCasoDeUso,
         ActualizarCatalogoMaestroCasoDeUso actualizarCasoDeUso,
         EliminarCatalogoMaestroCasoDeUso eliminarCasoDeUso,
         ObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
-        ICatalogoMaestroRepositorio repository,
         ILogger<CatalogoMaestroControlador> logger)
     {
         _obtenerCasoDeUso = obtenerCasoDeUso;
+        _obtenerTodosCasoDeUso = obtenerTodosCasoDeUso;
         _crearCasoDeUso = crearCasoDeUso;
         _actualizarCasoDeUso = actualizarCasoDeUso;
         _eliminarCasoDeUso = eliminarCasoDeUso;
         _obtenerCatalogoDetallesCasoDeUso = obtenerCatalogoDetallesCasoDeUso;
-        _repository = repository;
         _logger = logger;
     }
 
@@ -41,25 +41,19 @@ public class CatalogoMaestroControlador : ControllerBase
     /// </summary>
     [HttpGet("maestros-empresa/{idEmpresa}")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroDto>>), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerTodos(Guid idEmpresa)
     {
         _logger.LogInformation("Obteniendo todos los catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
 
-        var catalogos = await _repository.ObtenerActivosAsync(idEmpresa);
+        var resultado = await _obtenerTodosCasoDeUso.EjecutarAsync(idEmpresa);
 
-        var catalogosDto = catalogos.Select(c => new CatalogoMaestroDto
+        if (!resultado.Exitoso)
         {
-            IdCatalogoMaestro = c.IdCatalogoMaestro,
-            IdEmpresa = c.IdEmpresa,
-            Codigo = c.Codigo,
-            Valor = c.Valor,
-            OrdenNivel = c.OrdenNivel,
-            EstaActivo = c.EstaActivo,
-            FechaCreacion = c.FechaCreacion,
-            FechaActualizacion = c.FechaActualizacion
-        }).ToList();
+            return StatusCode(resultado.CodigoHttp, Resultado<List<CatalogoMaestroDto>>.Fallo(resultado.MensajeError ?? "Error"));
+        }
 
-        return Ok(Resultado<List<CatalogoMaestroDto>>.Exito(catalogosDto));
+        return Ok(Resultado<List<CatalogoMaestroDto>>.Exito(resultado.Catalogos));
     }
 
     /// <summary>
