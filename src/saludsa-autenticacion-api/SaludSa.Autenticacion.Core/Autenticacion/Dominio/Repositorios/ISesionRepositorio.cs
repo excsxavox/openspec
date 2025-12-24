@@ -18,6 +18,11 @@ public interface ISesionRepositorio
     Task<Sesion?> ObtenerSesionActivaPorUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default);
     
     /// <summary>
+    /// Obtiene una sesión por su ID
+    /// </summary>
+    Task<Sesion?> ObtenerSesionPorIdAsync(Guid idSesion, CancellationToken cancellationToken = default);
+    
+    /// <summary>
     /// Actualiza la fecha de última actividad de una sesión
     /// </summary>
     Task ActualizarUltimaActividadAsync(Guid idSesion, CancellationToken cancellationToken = default);

@@ -48,5 +48,43 @@ public class RefreshTokenRepositorio : IRefreshTokenRepositorio
             await _contexto.SaveChangesAsync(cancellationToken);
         }
     }
+
+    public async Task<RefreshToken?> ObtenerTokenActivoPorHashAsync(
+        string tokenHash, 
+        CancellationToken cancellationToken = default)
+    {
+        return await _contexto.RefreshTokens
+            .FirstOrDefaultAsync(
+                t => t.TokenHash == tokenHash && !t.EstaRevocado,
+                cancellationToken);
+    }
+
+    public async Task<List<RefreshToken>> ObtenerTokensPorSesionAsync(
+        Guid idSesion, 
+        CancellationToken cancellationToken = default)
+    {
+        return await _contexto.RefreshTokens
+            .Where(t => t.IdSesion == idSesion && !t.EstaRevocado)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task RevocarTokensDeSesionAsync(
+        Guid idSesion, 
+        string motivo, 
+        CancellationToken cancellationToken = default)
+    {
+        var tokens = await _contexto.RefreshTokens
+            .Where(t => t.IdSesion == idSesion && !t.EstaRevocado)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in tokens)
+        {
+            token.EstaRevocado = true;
+            token.FechaRevocacion = DateTime.UtcNow;
+            token.MotivoRevocacion = motivo;
+        }
+
+        await _contexto.SaveChangesAsync(cancellationToken);
+    }
 }
 

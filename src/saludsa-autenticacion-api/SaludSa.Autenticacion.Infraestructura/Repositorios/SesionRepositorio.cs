@@ -29,6 +29,12 @@ public class SesionRepositorio : ISesionRepositorio
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<Sesion?> ObtenerSesionPorIdAsync(Guid idSesion, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Sesiones
+            .FirstOrDefaultAsync(s => s.IdSesion == idSesion, cancellationToken);
+    }
+
     public async Task ActualizarUltimaActividadAsync(Guid idSesion, CancellationToken cancellationToken = default)
     {
         var sesion = await _contexto.Sesiones.FindAsync(new object[] { idSesion }, cancellationToken);

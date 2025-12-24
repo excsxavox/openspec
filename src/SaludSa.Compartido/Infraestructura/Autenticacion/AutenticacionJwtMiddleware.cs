@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
 
 namespace SaludSa.Compartido.Infraestructura.Autenticacion;
 
@@ -45,10 +48,11 @@ public class AutenticacionJwtMiddleware
         {
             _logger.LogWarning("Token no proporcionado en la petición a: {Path}", path);
             context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(new
+            await context.Response.WriteAsJsonAsync(new RespuestaError(
+                mensaje: "Token de autenticación requerido",
+                codigoError: "TOKEN_REQUERIDO")
             {
-                mensaje = "Token de autenticación requerido",
-                codigoError = "TOKEN_REQUERIDO"
+                IdTraza = context.TraceIdentifier
             });
             return;
         }
@@ -64,10 +68,11 @@ public class AutenticacionJwtMiddleware
         {
             _logger.LogWarning("Token inválido o expirado en petición a: {Path}", path);
             context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(new
+            await context.Response.WriteAsJsonAsync(new RespuestaError(
+                mensaje: "Token inválido o expirado",
+                codigoError: "TOKEN_INVALIDO")
             {
-                mensaje = "Token inválido o expirado",
-                codigoError = "TOKEN_INVALIDO"
+                IdTraza = context.TraceIdentifier
             });
             return;
         }
@@ -82,6 +87,55 @@ public class AutenticacionJwtMiddleware
         
         _logger.LogDebug("Claims extraídos del token: {Claims}", 
             string.Join(", ", principal.Claims.Select(c => $"{c.Type}={c.Value}")));
+
+        // NUEVA VALIDACIÓN: Verificar si el usuario tiene sesión activa
+        var servicioValidacionSesion = context.RequestServices.GetService<IServicioValidacionSesion>();
+        if (servicioValidacionSesion != null)
+        {
+            try
+            {
+                var idUsuario = principal.ObtenerIdUsuario();
+                var idSesion = principal.ObtenerIdSesion(); // Obtener IdSesion del token
+                var tieneSesionActiva = await servicioValidacionSesion.TieneSesionActivaAsync(idUsuario, idSesion);
+                
+                if (!tieneSesionActiva)
+                {
+                    _logger.LogWarning("Usuario {IdUsuario} con sesión {IdSesion} no tiene sesión activa en petición a: {Path}", idUsuario, idSesion, path);
+                    context.Response.StatusCode = 401;
+                    await context.Response.WriteAsJsonAsync(new RespuestaError(
+                        mensaje: "Sesión cerrada o inválida. Por favor, inicie sesión nuevamente.",
+                        codigoError: "SESION_INACTIVA")
+                    {
+                        IdTraza = context.TraceIdentifier
+                    });
+                    return;
+                }
+                
+                _logger.LogDebug("Usuario {IdUsuario} con sesión {IdSesion} tiene sesión activa", idUsuario, idSesion);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "Error al extraer ID de usuario del token en petición a: {Path}", path);
+                context.Response.StatusCode = 401;
+                await context.Response.WriteAsJsonAsync(new RespuestaError(
+                    mensaje: "Token inválido",
+                    codigoError: "TOKEN_INVALIDO")
+                {
+                    IdTraza = context.TraceIdentifier
+                });
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al validar sesión activa para petición a: {Path}", path);
+                // En caso de error, permitimos continuar para no bloquear la aplicación
+                // pero logueamos el error para investigación
+            }
+        }
+        else
+        {
+            _logger.LogDebug("IServicioValidacionSesion no está registrado, omitiendo validación de sesión activa");
+        }
 
         // Asignar el usuario autenticado al contexto
         context.User = principal;
@@ -131,6 +185,7 @@ public class AutenticacionJwtMiddleware
             "/swagger.json",      // Swagger JSON
             "/_framework",
             "/_vs",
+            "/autenticacion.autenticaciongrpc", // Servicio gRPC de autenticación (case insensitive)
             "/api/v1/autenticacion/validar-correo",
             "/api/v1/autenticacion/callback",
             "/api/v1/autenticacion/refrescar-token",

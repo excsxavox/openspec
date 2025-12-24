@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
@@ -272,14 +273,26 @@ public class AutenticacionControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Solicitud de refresco de token desde: {IP}", HttpContext.Connection.RemoteIpAddress);
+            // ===== CAPTURAR DATOS HTTP =====
+            var ipOrigen = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
+            var correlationId = HttpContext.TraceIdentifier;
+
+            _logger.LogInformation("Solicitud de refresco de token desde IP: {IP}", ipOrigen);
 
             _loggerEventGrid.Info("Intento de refresco de token", new Dictionary<string, string>
             {
-                { "Accion", "RefrescarToken" }
+                { "Accion", "RefrescarToken" },
+                { "IpOrigen", ipOrigen },
+                { "CorrelationId", correlationId }
             });
 
-            var resultado = await _refrescarTokenCasoDeUso.EjecutarAsync(solicitud);
+            // ===== EJECUTAR CASO DE USO CON DATOS HTTP =====
+            var resultado = await _refrescarTokenCasoDeUso.EjecutarAsync(
+                solicitud,
+                ipOrigen,
+                userAgent,
+                correlationId);
 
             if (!resultado.EsExitoso)
             {
@@ -329,30 +342,42 @@ public class AutenticacionControlador : ControllerBase
     }
 
     /// <summary>
-    /// Cierra sesión invalidando el refresh token
+    /// Cierra sesión invalidando tokens y finalizando la sesión
+    /// Requiere autenticación JWT válida
     /// </summary>
-    /// <param name="solicitud">Access token</param>
     /// <returns>Confirmación de cierre de sesión</returns>
     /// <response code="200">Sesión cerrada exitosamente</response>
-    /// <response code="400">Token inválido</response>
+    /// <response code="401">No autenticado</response>
     /// <response code="500">Error interno del servidor</response>
+    [Authorize]
     [HttpPost("cerrar-sesion")]
     [ProducesResponseType(typeof(RespuestaBase<bool>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<RespuestaBase<bool>>> CerrarSesion(
-        [FromBody] CerrarSesionSolicitud solicitud)
+    public async Task<ActionResult<RespuestaBase<bool>>> CerrarSesion()
     {
         try
         {
-            _logger.LogInformation("Solicitud de cierre de sesión desde: {IP}", HttpContext.Connection.RemoteIpAddress);
+            // ===== CAPTURAR DATOS HTTP =====
+            var ipOrigen = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
+            var correlationId = HttpContext.TraceIdentifier;
+
+            _logger.LogInformation("Solicitud de cierre de sesión desde IP: {IP}", ipOrigen);
 
             _loggerEventGrid.Info("Intento de cierre de sesión", new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" }
+                { "Accion", "CerrarSesion" },
+                { "IpOrigen", ipOrigen },
+                { "CorrelationId", correlationId }
             });
 
-            var resultado = await _cerrarSesionCasoDeUso.EjecutarAsync(solicitud);
+            // ===== EJECUTAR CASO DE USO CON CLAIMS DEL USUARIO AUTENTICADO =====
+            var resultado = await _cerrarSesionCasoDeUso.EjecutarAsync(
+                User,
+                ipOrigen,
+                userAgent,
+                correlationId);
 
             if (!resultado.EsExitoso)
             {

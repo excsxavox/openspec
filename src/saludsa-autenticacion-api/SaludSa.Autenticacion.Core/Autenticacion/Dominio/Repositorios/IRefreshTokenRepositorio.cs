@@ -23,8 +23,23 @@ public interface IRefreshTokenRepositorio
     Task<RefreshToken?> ObtenerPorTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default);
     
     /// <summary>
+    /// Busca un RefreshToken activo por su hash SHA-256
+    /// </summary>
+    Task<RefreshToken?> ObtenerTokenActivoPorHashAsync(string tokenHash, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Obtiene todos los RefreshTokens activos de una sesión
+    /// </summary>
+    Task<List<RefreshToken>> ObtenerTokensPorSesionAsync(Guid idSesion, CancellationToken cancellationToken = default);
+    
+    /// <summary>
     /// Revoca un refresh token
     /// </summary>
     Task RevocarTokenAsync(Guid idToken, string motivo, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Revoca todos los tokens de una sesión
+    /// </summary>
+    Task RevocarTokensDeSesionAsync(Guid idSesion, string motivo, CancellationToken cancellationToken = default);
 }
 

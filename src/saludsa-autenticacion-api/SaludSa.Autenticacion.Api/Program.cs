@@ -1,7 +1,9 @@
 using SaludSa.Autenticacion.Core;
 using SaludSa.Autenticacion.Infraestructura;
 using SaludSa.Autenticacion.Api.Middleware;
+using SaludSa.Autenticacion.Api.Servicios;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using Microsoft.OpenApi.Models;
 
@@ -25,6 +27,7 @@ builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 // Servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddGrpc(); // Agregar servicios gRPC
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo
@@ -43,6 +46,10 @@ builder.Services.AgregarInfraestructuraAutenticacion(builder.Configuration);
 // Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Autenticacion.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+
+// Autenticación JWT con validación de sesiones activas
+// El microservicio de autenticación valida sesiones en BD (ServicioValidacionSesion registrado en Infraestructura)
+builder.Services.AgregarAutenticacionJwt(builder.Configuration, validarSesionesActivas: true);
 
 // CORS
 builder.Services.AddCors(options =>
@@ -78,11 +85,15 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("AllowAngular");
 
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
 // Middleware de seguridad para tokens encriptados
 app.UseSeguridadTokenEncriptado();
 
 app.UseAuthorization();
 app.MapControllers();
+app.MapGrpcService<AutenticacionGrpcServicio>(); // Mapear servicio gRPC
 app.MapHealthChecks("/health");
 
 app.Logger.LogInformation("🚀 Autenticación API iniciada. Endpoints disponibles:");

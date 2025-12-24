@@ -13,6 +13,7 @@ using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Aplicacion.Abstracciones;
 
 namespace SaludSa.Autenticacion.Infraestructura;
 
@@ -102,6 +103,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioClienteUsuarios, ServicioClienteUsuariosGrpc>();
         services.AddScoped<IServicioGeneradorToken, ServicioGeneradorTokenJwtEncriptado>();
         services.AddScoped<IServicioIntercambioToken, ServicioIntercambioTokenMicrosoft>();
+        services.AddScoped<IServicioValidacionSesion, ServicioValidacionSesion>();
 
         // Repositorios
         services.AddScoped<IIntentoIncorrectoRepositorio, IntentoIncorrectoRepositorio>();

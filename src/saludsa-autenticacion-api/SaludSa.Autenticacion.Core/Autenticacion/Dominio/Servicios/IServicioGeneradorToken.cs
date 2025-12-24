@@ -13,13 +13,15 @@ public interface IServicioGeneradorToken
     /// <param name="tipoUsuario">Tipo de usuario (Interno/Externo)</param>
     /// <param name="idEmpresa">ID de la empresa (opcional)</param>
     /// <param name="nombreCompleto">Nombre completo del usuario (opcional)</param>
+    /// <param name="idSesion">ID de la sesión (opcional)</param>
     /// <returns>Access token JWT firmado</returns>
     string GenerarAccessToken(
         Guid idUsuario,
         string correo,
         string tipoUsuario,
         Guid? idEmpresa = null,
-        string? nombreCompleto = null);
+        string? nombreCompleto = null,
+        Guid? idSesion = null);
 
     /// <summary>
     /// Genera un refresh token único para renovar el access token.

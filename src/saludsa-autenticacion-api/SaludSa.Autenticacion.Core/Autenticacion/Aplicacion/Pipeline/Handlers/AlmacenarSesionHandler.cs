@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
+using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
@@ -14,15 +15,18 @@ public class AlmacenarSesionHandler : CallbackHandler
 {
     private readonly ISesionRepositorio _sesionRepositorio;
     private readonly IRefreshTokenRepositorio _refreshTokenRepositorio;
+    private readonly IServicioGeneradorToken _servicioGeneradorToken;
     private readonly ILogger<AlmacenarSesionHandler> _logger;
 
     public AlmacenarSesionHandler(
         ISesionRepositorio sesionRepositorio,
         IRefreshTokenRepositorio refreshTokenRepositorio,
+        IServicioGeneradorToken servicioGeneradorToken,
         ILogger<AlmacenarSesionHandler> logger)
     {
         _sesionRepositorio = sesionRepositorio;
         _refreshTokenRepositorio = refreshTokenRepositorio;
+        _servicioGeneradorToken = servicioGeneradorToken;
         _logger = logger;
     }
 
@@ -66,11 +70,22 @@ public class AlmacenarSesionHandler : CallbackHandler
                 sesion.IdSesion,
                 cancellationToken);
 
-            // 5. Guardar IdSesion en el contexto para el siguiente handler
+            // 5. Guardar IdSesion en el contexto
             contexto.IdSesion = sesion.IdSesion;
 
+            // 6. REGENERAR AccessToken CON id_sesion
+            var nuevoAccessToken = _servicioGeneradorToken.GenerarAccessToken(
+                contexto.Usuario.IdUsuario,
+                contexto.Usuario.Correo,
+                contexto.Usuario.TipoUsuario,
+                contexto.Usuario.IdEmpresa,
+                contexto.InfoUsuarioMicrosoft?.NombreCompleto ?? contexto.Usuario.NombreCompleto,
+                sesion.IdSesion); // NUEVO: Agregar IdSesion al token
+
+            contexto.AccessToken = nuevoAccessToken; // Reemplazar el token anterior
+
             _logger.LogInformation(
-                "Sesión almacenada exitosamente: {IdSesion} para usuario: {IdUsuario}",
+                "Sesión almacenada y token regenerado exitosamente: {IdSesion} para usuario: {IdUsuario}",
                 sesion.IdSesion,
                 contexto.Usuario.IdUsuario);
         }

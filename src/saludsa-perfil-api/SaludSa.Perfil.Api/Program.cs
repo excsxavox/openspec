@@ -56,6 +56,9 @@ builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 // Autenticación JWT
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 
+// Validación de sesiones activas vía gRPC contra autenticacion-api
+builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("PermitirTodo", policy =>

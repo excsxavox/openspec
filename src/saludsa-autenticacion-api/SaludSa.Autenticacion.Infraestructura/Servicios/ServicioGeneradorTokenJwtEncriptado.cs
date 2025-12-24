@@ -36,7 +36,8 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
         string correo,
         string tipoUsuario,
         Guid? idEmpresa = null,
-        string? nombreCompleto = null)
+        string? nombreCompleto = null,
+        Guid? idSesion = null)
     {
         try
         {
@@ -58,6 +59,11 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             if (!string.IsNullOrEmpty(nombreCompleto))
             {
                 claims.Add(new Claim(JwtRegisteredClaimNames.Name, nombreCompleto));
+            }
+
+            if (idSesion.HasValue)
+            {
+                claims.Add(new Claim("id_sesion", idSesion.Value.ToString()));
             }
 
             // Obtener claves desde Key Vault

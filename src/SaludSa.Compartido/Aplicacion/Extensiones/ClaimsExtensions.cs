@@ -12,6 +12,7 @@ public static class ClaimsExtensions
     private const string ClaimIdEmpresa = "id_empresa";
     private const string ClaimNombreCompleto = "name";
     private const string ClaimTipoUsuario = "tipo_usuario";
+    private const string ClaimIdSesion = "id_sesion";
 
     /// <summary>
     /// Obtiene el ID del usuario desde los claims del token JWT
@@ -81,6 +82,26 @@ public static class ClaimsExtensions
     {
         var claim = user.FindFirst(ClaimTipoUsuario);
         return claim?.Value;
+    }
+
+    /// <summary>
+    /// Obtiene el ID de sesión desde los claims del token JWT
+    /// </summary>
+    public static Guid? ObtenerIdSesion(this ClaimsPrincipal user)
+    {
+        var claim = user.FindFirst(ClaimIdSesion);
+        
+        if (claim == null || string.IsNullOrWhiteSpace(claim.Value))
+        {
+            return null;
+        }
+
+        if (Guid.TryParse(claim.Value, out var idSesion))
+        {
+            return idSesion;
+        }
+
+        return null;
     }
 
     /// <summary>
