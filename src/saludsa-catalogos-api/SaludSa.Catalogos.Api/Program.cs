@@ -104,6 +104,7 @@ var app = builder.Build();
 // ============================================
 var cacheOptions = app.Services.GetRequiredService<IOptions<CacheOptions>>().Value;
 var precargaOptions = app.Services.GetRequiredService<IOptions<PrecargaOptions>>().Value;
+var affinityCredenciales = app.Services.GetRequiredService<IOptions<AffinityCredencialesOptions>>().Value;
 
 // Validar Cache
 if (!cacheOptions.ExpiracionCatalogosHoras.HasValue || cacheOptions.ExpiracionCatalogosHoras.Value <= 0)
@@ -149,12 +150,39 @@ if (!precargaOptions.LimpiarCacheAntesDePrecarga.HasValue)
         "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
 }
 
+// Validar Credenciales de Affinity (Key Vault)
+if (string.IsNullOrEmpty(affinityCredenciales.BaseUrl))
+{
+    throw new InvalidOperationException(
+        "Affinity:BaseUrl no esta configurado. " +
+        "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--BaseUrl'");
+}
+
+if (string.IsNullOrEmpty(affinityCredenciales.Username))
+{
+    throw new InvalidOperationException(
+        "Affinity:Username no esta configurado. " +
+        "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--Username'");
+}
+
+if (string.IsNullOrEmpty(affinityCredenciales.Password))
+{
+    throw new InvalidOperationException(
+        "Affinity:Password no esta configurado. " +
+        "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--Password'");
+}
+
 // Log de confirmacion
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
 logger.LogInformation(
     "Configuracion de cache validada - Catalogos: {CatalogosHoras}h, Planes: {PlanesHoras}h",
     cacheOptions.ExpiracionCatalogosHoras.Value,
     cacheOptions.ExpiracionPlanesHoras.Value);
+
+logger.LogInformation(
+    "Credenciales de Affinity validadas - BaseUrl: {BaseUrl}, Username: {Username}",
+    affinityCredenciales.BaseUrl,
+    affinityCredenciales.Username);
 
 logger.LogInformation(
     "Configuracion de precarga validada - Habilitada: {Habilitada}, Delay: {Delay}s, Intervalo: {Intervalo}h, LimpiarCache: {Limpiar}",

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using System.Text.Json;
@@ -7,17 +8,21 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
 /// Servicio que implementa IServicioCatalogos
-/// Conecta la lógica de negocio con el cliente HTTP de Catalogos
+/// Usa gRPC para catálogos de Redis/Affinity (alta performance)
+/// Usa REST HTTP para catálogos maestros/detalles de BD (casos específicos)
 /// </summary>
 public class ServicioCatalogos : IServicioCatalogos
 {
-    private readonly ICatalogosApiCliente _catalogosApiClient;
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
+    private readonly ICatalogosApiCliente? _catalogosApiClient;
     private readonly ILogger<ServicioCatalogos> _logger;
 
     public ServicioCatalogos(
-        ICatalogosApiCliente catalogosApiClient,
-        ILogger<ServicioCatalogos> logger)
+        ICatalogosGrpcClient catalogosGrpcClient,
+        ILogger<ServicioCatalogos> logger,
+        ICatalogosApiCliente? catalogosApiClient = null)
     {
+        _catalogosGrpcClient = catalogosGrpcClient;
         _catalogosApiClient = catalogosApiClient;
         _logger = logger;
     }
@@ -26,8 +31,16 @@ public class ServicioCatalogos : IServicioCatalogos
         string codigo,
         CancellationToken cancellationToken = default)
     {
+        if (_catalogosApiClient == null)
+        {
+            _logger.LogError(
+                "ICatalogosApiCliente no está registrado. No se puede obtener catálogo maestro/detalle: {Codigo}",
+                codigo);
+            return null;
+        }
+
         _logger.LogInformation(
-            "Servicio Catalogos: Consultando catálogo {Codigo}",
+            "Servicio Catalogos (REST): Consultando catálogo maestro/detalle {Codigo}",
             codigo);
 
         var catalogoResponse = await _catalogosApiClient.ObtenerCatalogoCompletoAsync(
@@ -37,7 +50,7 @@ public class ServicioCatalogos : IServicioCatalogos
         if (catalogoResponse == null)
         {
             _logger.LogWarning(
-                "Servicio Catalogos: No se pudo obtener el catálogo {Codigo}",
+                "Servicio Catalogos (REST): No se pudo obtener el catálogo {Codigo}",
                 codigo);
             return null;
         }
@@ -60,7 +73,7 @@ public class ServicioCatalogos : IServicioCatalogos
         };
 
         _logger.LogInformation(
-            "Servicio Catalogos: Catálogo {Codigo} obtenido correctamente con {Total} variables",
+            "Servicio Catalogos (REST): Catálogo {Codigo} obtenido correctamente con {Total} variables",
             codigo, catalogo.Variables.Count);
 
         return catalogo;
@@ -74,50 +87,30 @@ public class ServicioCatalogos : IServicioCatalogos
         try
         {
             _logger.LogInformation(
-                "Servicio Catalogos: Consultando plan {PlanId} para empresa {EmpresaId}",
+                "Servicio Catalogos (gRPC): Consultando plan {PlanId} para empresa {EmpresaId}",
                 planId, empresaId);
 
-            // Obtener el catálogo de planes desde Redis/Catalogos
-            var parametros = new Dictionary<string, string>
-            {
-                { "sponsor_id", empresaId.ToString() }
-            };
-
-            var jsonPlanes = await _catalogosApiClient.ObtenerCatalogoAffinityAsync(
-                "planes",
-                parametros,
+            // Obtener el catálogo de planes desde Redis vía gRPC
+            var respuesta = await _catalogosGrpcClient.ObtenerPlanesAsync<PlanAffinityDto>(
+                empresaId,
                 cancellationToken);
 
-            if (string.IsNullOrEmpty(jsonPlanes))
+            if (!respuesta.Exito || respuesta.Datos == null || !respuesta.Datos.Any())
             {
                 _logger.LogWarning(
-                    "No se pudo obtener el catálogo de planes para empresa {EmpresaId}",
-                    empresaId);
-                return null;
-            }
-
-            // Parsear el JSON para obtener la lista de planes
-            var planes = JsonSerializer.Deserialize<List<PlanAffinityDto>>(jsonPlanes, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
-
-            if (planes == null || !planes.Any())
-            {
-                _logger.LogWarning(
-                    "El catálogo de planes está vacío para empresa {EmpresaId}",
-                    empresaId);
+                    "No se pudo obtener el catálogo de planes para empresa {EmpresaId}. Mensaje: {Mensaje}",
+                    empresaId, respuesta.Mensaje);
                 return null;
             }
 
             // Buscar el plan específico
-            var plan = planes.FirstOrDefault(p => p.Id == planId);
+            var plan = respuesta.Datos.FirstOrDefault(p => p.Id == planId);
             
             if (plan == null)
             {
                 _logger.LogWarning(
-                    "Plan {PlanId} no encontrado en el catálogo de planes",
-                    planId);
+                    "Plan {PlanId} no encontrado en el catálogo de planes para empresa {EmpresaId}",
+                    planId, empresaId);
                 return null;
             }
 
@@ -156,7 +149,7 @@ public class ServicioCatalogos : IServicioCatalogos
         {
             _logger.LogError(
                 ex,
-                "Error al obtener plan {PlanId} para empresa {EmpresaId}",
+                "Error al obtener plan {PlanId} para empresa {EmpresaId} vía gRPC",
                 planId, empresaId);
             return null;
         }
