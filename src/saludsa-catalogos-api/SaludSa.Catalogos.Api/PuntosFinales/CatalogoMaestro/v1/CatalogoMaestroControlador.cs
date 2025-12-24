@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Dominio.Resultados;
@@ -13,21 +12,21 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 [Route("api/catalogos/v1")]
 public class CatalogoMaestroControlador : ControllerBase
 {
-    private readonly ObtenerCatalogoMaestroCasoDeUso _obtenerCasoDeUso;
+    private readonly IObtenerCatalogoMaestroCasoDeUso _obtenerCasoDeUso;
     private readonly IObtenerTodosCatalogosMaestrosCasoDeUso _obtenerTodosCasoDeUso;
-    private readonly CrearCatalogoMaestroCasoDeUso _crearCasoDeUso;
-    private readonly ActualizarCatalogoMaestroCasoDeUso _actualizarCasoDeUso;
-    private readonly EliminarCatalogoMaestroCasoDeUso _eliminarCasoDeUso;
-    private readonly ObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
+    private readonly ICrearCatalogoMaestroCasoDeUso _crearCasoDeUso;
+    private readonly IActualizarCatalogoMaestroCasoDeUso _actualizarCasoDeUso;
+    private readonly IEliminarCatalogoMaestroCasoDeUso _eliminarCasoDeUso;
+    private readonly IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
     private readonly ILogger<CatalogoMaestroControlador> _logger;
 
     public CatalogoMaestroControlador(
-        ObtenerCatalogoMaestroCasoDeUso obtenerCasoDeUso,
+        IObtenerCatalogoMaestroCasoDeUso obtenerCasoDeUso,
         IObtenerTodosCatalogosMaestrosCasoDeUso obtenerTodosCasoDeUso,
-        CrearCatalogoMaestroCasoDeUso crearCasoDeUso,
-        ActualizarCatalogoMaestroCasoDeUso actualizarCasoDeUso,
-        EliminarCatalogoMaestroCasoDeUso eliminarCasoDeUso,
-        ObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
+        ICrearCatalogoMaestroCasoDeUso crearCasoDeUso,
+        IActualizarCatalogoMaestroCasoDeUso actualizarCasoDeUso,
+        IEliminarCatalogoMaestroCasoDeUso eliminarCasoDeUso,
+        IObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
         ILogger<CatalogoMaestroControlador> logger)
     {
         _obtenerCasoDeUso = obtenerCasoDeUso;

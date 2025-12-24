@@ -71,6 +71,7 @@ public static class InyeccionDependencias
         // Puertos (Adaptadores)
         services.AddHttpContextAccessor();
         services.AddScoped<IProveedorIdTrace, ProveedorIdTrace>();
+        services.AddScoped<IProveedorParametrosQuery, ProveedorParametrosQuery>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
@@ -9,7 +10,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para crear un catálogo maestro
 /// </summary>
-public class CrearCatalogoMaestroCasoDeUso
+public class CrearCatalogoMaestroCasoDeUso : ICrearCatalogoMaestroCasoDeUso
 {
     private readonly ICatalogoMaestroRepositorio _repository;
     private readonly ILogger<CrearCatalogoMaestroCasoDeUso> _logger;

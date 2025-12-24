@@ -26,6 +26,16 @@ builder.Services.AddControllers()
         // Convertir floats a ints automáticamente (ej: 1.0 → 1, 13.0 → 13)
         options.JsonSerializerOptions.Converters.Add(new ConvertidorJsonFlotanteAEntero());
     });
+
+// Configuración global de JsonSerializerOptions para servicios internos
+// (gRPC client, Affinity client, etc.)
+builder.Services.Configure<System.Text.Json.JsonSerializerOptions>(options =>
+{
+    options.PropertyNameCaseInsensitive = true;
+    options.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.Converters.Add(new ConvertidorJsonFlotanteAEntero());
+});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {

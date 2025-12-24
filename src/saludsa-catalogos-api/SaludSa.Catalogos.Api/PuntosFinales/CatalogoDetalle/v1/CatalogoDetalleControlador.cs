@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoDetalle.v1;
@@ -10,17 +9,20 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoDetalle.v1;
 [Route("api/catalogos/v1")]
 public class CatalogoDetalleControlador : ControllerBase
 {
-    private readonly CrearCatalogoDetalleCasoDeUso _crearCasoDeUso;
-    private readonly ICatalogoDetalleRepositorio _repository;
+    private readonly ICrearCatalogoDetalleCasoDeUso _crearCasoDeUso;
+    private readonly IObtenerDetallesPorMaestroCasoDeUso _obtenerPorMaestroCasoDeUso;
+    private readonly IObtenerDetallesPorNivelCasoDeUso _obtenerPorNivelCasoDeUso;
     private readonly ILogger<CatalogoDetalleControlador> _logger;
 
     public CatalogoDetalleControlador(
-        CrearCatalogoDetalleCasoDeUso crearCasoDeUso,
-        ICatalogoDetalleRepositorio repository,
+        ICrearCatalogoDetalleCasoDeUso crearCasoDeUso,
+        IObtenerDetallesPorMaestroCasoDeUso obtenerPorMaestroCasoDeUso,
+        IObtenerDetallesPorNivelCasoDeUso obtenerPorNivelCasoDeUso,
         ILogger<CatalogoDetalleControlador> logger)
     {
         _crearCasoDeUso = crearCasoDeUso;
-        _repository = repository;
+        _obtenerPorMaestroCasoDeUso = obtenerPorMaestroCasoDeUso;
+        _obtenerPorNivelCasoDeUso = obtenerPorNivelCasoDeUso;
         _logger = logger;
     }
 
@@ -33,24 +35,14 @@ public class CatalogoDetalleControlador : ControllerBase
     {
         _logger.LogInformation("Obteniendo detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
 
-        var detalles = await _repository.ObtenerActivosPorMaestroAsync(idCatalogoMaestro);
+        var resultado = await _obtenerPorMaestroCasoDeUso.EjecutarAsync(idCatalogoMaestro);
 
-        var detallesDto = detalles.Select(d => new CatalogoDetalleDto
+        if (!resultado.EsExitoso)
         {
-            IdCatalogoDetalle = d.IdCatalogoDetalle,
-            IdCatalogoMaestro = d.IdCatalogoMaestro,
-            IdEmpresa = d.IdEmpresa,
-            Nivel = d.Nivel,
-            CodigoDetalle = d.CodigoDetalle,
-            Valor = d.Valor,
-            OrdenNivel = d.OrdenNivel,
-            OrdenRelacion = d.OrdenRelacion,
-            EstaActivo = d.EstaActivo,
-            FechaCreacion = d.FechaCreacion,
-            FechaActualizacion = d.FechaActualizacion
-        }).ToList();
+            return BadRequest(resultado);
+        }
 
-        return Ok(Resultado<List<CatalogoDetalleDto>>.Exito(detallesDto));
+        return Ok(resultado);
     }
 
     /// <summary>
@@ -63,24 +55,14 @@ public class CatalogoDetalleControlador : ControllerBase
         _logger.LogInformation("Obteniendo detalles nivel {Nivel} para catálogo maestro: {IdMaestro}", 
             nivel, idCatalogoMaestro);
 
-        var detalles = await _repository.ObtenerPorNivelAsync(idCatalogoMaestro, nivel);
+        var resultado = await _obtenerPorNivelCasoDeUso.EjecutarAsync(idCatalogoMaestro, nivel);
 
-        var detallesDto = detalles.Select(d => new CatalogoDetalleDto
+        if (!resultado.EsExitoso)
         {
-            IdCatalogoDetalle = d.IdCatalogoDetalle,
-            IdCatalogoMaestro = d.IdCatalogoMaestro,
-            IdEmpresa = d.IdEmpresa,
-            Nivel = d.Nivel,
-            CodigoDetalle = d.CodigoDetalle,
-            Valor = d.Valor,
-            OrdenNivel = d.OrdenNivel,
-            OrdenRelacion = d.OrdenRelacion,
-            EstaActivo = d.EstaActivo,
-            FechaCreacion = d.FechaCreacion,
-            FechaActualizacion = d.FechaActualizacion
-        }).ToList();
+            return BadRequest(resultado);
+        }
 
-        return Ok(Resultado<List<CatalogoDetalleDto>>.Exito(detallesDto));
+        return Ok(resultado);
     }
 
     /// <summary>
