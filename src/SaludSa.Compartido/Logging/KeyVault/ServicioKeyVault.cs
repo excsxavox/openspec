@@ -159,8 +159,7 @@ public class ServicioKeyVault : IServicioKeyVault
         _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault");
         return new DefaultAzureCredential(new DefaultAzureCredentialOptions
         {
-            ExcludeInteractiveBrowserCredential = true,
-            ExcludeSharedTokenCacheCredential = true
+            ExcludeInteractiveBrowserCredential = true
         });
     }
 }

@@ -5,7 +5,7 @@ rules:
   - id: estructura-src
     description: "Documenta la estructura actual basada en la carpeta src/ existente."
     value: |
-      - `src/` aloja los dominios principales: `saludsa-autenticacion-api`, `saludsa-usuarios-api`, `saludsa-menu-api`, `saludsa-perfil-api`, `saludsa-reportes-api`.
+      - `src/` aloja los dominios principales: `saludsa-autenticacion-api`, `saludsa-usuarios-api`, `saludsa-menu-api`, `saludsa-perfil-api`, `saludsa-reportes-api`, `saludsa-catalogos-api`, `saludsa-ventas-api`.
       - Cada dominio tiene soluciones `.sln` y proyectos `Api`, `Core` e `Infraestructura` para respetar la separación en capas.
       - El código compartido vive en `saludsa-compartido/` con utilidades de dominio, infraestructura y resultados.
       - Los entrypoints (`Program.cs`) e inyecciones (`InyeccionDependencias.cs`) coordinan logging, persistencia y servicios comunes.
