@@ -43,7 +43,6 @@ public static class KeyVaultExtensions
         if (string.IsNullOrEmpty(vaultUri))
         {
             // Key Vault no configurado, continuar sin él (desarrollo local)
-            Console.WriteLine("[KeyVault] VaultUri no configurado. Usando configuración local.");
             return configuration;
         }
 
@@ -59,7 +58,6 @@ public static class KeyVaultExtensions
             // Si estamos en Azure, usar Managed Identity
             if (estaEnAzure)
             {
-                Console.WriteLine("[KeyVault] Entorno Azure detectado. Usando Managed Identity.");
                 credential = new ManagedIdentityCredential();
             }
             else
@@ -73,13 +71,11 @@ public static class KeyVaultExtensions
                     !string.IsNullOrWhiteSpace(clientId) && 
                     !string.IsNullOrWhiteSpace(clientSecret))
                 {
-                    Console.WriteLine("[KeyVault] Usando credenciales de aplicación de Entra ID (Client Secret).");
                     credential = new ClientSecretCredential(tenantId, clientId, clientSecret);
                 }
                 else
                 {
                     // Fallback a DefaultAzureCredential solo si no hay credenciales configuradas
-                    Console.WriteLine("[KeyVault] Advertencia: No se encontraron credenciales de aplicación. Usando DefaultAzureCredential.");
                     credential = new DefaultAzureCredential(new DefaultAzureCredentialOptions
                     {
                         ExcludeInteractiveBrowserCredential = true
@@ -88,14 +84,11 @@ public static class KeyVaultExtensions
             }
 
             configuration.AddAzureKeyVault(new Uri(vaultUri), credential);
-            Console.WriteLine($"[KeyVault] Conectado exitosamente a: {vaultUri}");
         }
-        catch (Exception ex)
+        catch
         {
             // Si falla la conexión a Key Vault, loguear y continuar
             // Esto permite que la aplicación funcione en desarrollo sin Key Vault
-            Console.WriteLine($"[KeyVault] Error al conectar: {ex.Message}");
-            Console.WriteLine("[KeyVault] Continuando con configuración local.");
         }
 
         return configuration;

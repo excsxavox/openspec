@@ -23,7 +23,6 @@ public static class ClaimsExtensions
         var allClaims = user.Claims.Select(c => $"{c.Type}={c.Value}").ToList();
         System.Diagnostics.Debug.WriteLine($"[ClaimsExtensions] Total claims: {allClaims.Count}");
         System.Diagnostics.Debug.WriteLine($"[ClaimsExtensions] Claims: {string.Join(", ", allClaims)}");
-        Console.WriteLine($"[ClaimsExtensions] Claims: {string.Join(", ", allClaims)}");
         
         var claim = user.FindFirst(ClaimIdUsuario) 
             ?? user.FindFirst(ClaimTypes.NameIdentifier)

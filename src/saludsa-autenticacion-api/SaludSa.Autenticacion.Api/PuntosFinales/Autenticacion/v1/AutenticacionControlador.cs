@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -54,11 +55,11 @@ public class AutenticacionControlador : ControllerBase
     /// <response code="404">Usuario no encontrado</response>
     /// <response code="500">Error interno del servidor</response>
     [HttpPost("validar-correo")]
-    [ProducesResponseType(typeof(RespuestaBase<ValidarCorreoRespuesta>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<RespuestaBase<ValidarCorreoRespuesta>>> ValidarCorreo(
+    [ProducesResponseType(typeof(RespuestaApi<ValidarCorreoRespuesta>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ValidarCorreo(
         [FromBody] ValidarCorreoSolicitud solicitud,
         CancellationToken cancellationToken)
     {
@@ -82,11 +83,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Resultado", "Exitoso" }
             });
 
-            return Ok(new RespuestaBase<ValidarCorreoRespuesta>(
-                datos: resultado,
-                esExitoso: true,
-                mensaje: "Correo validado correctamente"
-            ));
+            return this.Ok(resultado, "Correo validado correctamente");
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
@@ -98,12 +95,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Error", "UsuarioNoEncontrado" }
             });
             
-            return NotFound(new RespuestaError(
-                mensaje: ex.Message,
-                codigoError: "USUARIO_NO_ENCONTRADO")
-            {
-                IdTraza = HttpContext.TraceIdentifier
-            });
+            return this.NotFound(ex.Message, new List<string> { "USUARIO_NO_ENCONTRADO", HttpContext.TraceIdentifier });
         }
         catch (ValidacionDominioExcepcion ex)
         {
@@ -116,12 +108,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Mensaje", ex.Message }
             });
             
-            return BadRequest(new RespuestaError(
-                mensaje: ex.Message,
-                codigoError: "VALIDACION_FALLIDA")
-            {
-                IdTraza = HttpContext.TraceIdentifier
-            });
+            return this.BadRequest(ex.Message, new List<string> { "VALIDACION_FALLIDA", HttpContext.TraceIdentifier });
         }
         catch (Exception ex)
         {
@@ -133,12 +120,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
             
-            return StatusCode(500, new RespuestaError(
-                mensaje: "Error interno del servidor",
-                codigoError: "ERROR_INTERNO")
-            {
-                IdTraza = HttpContext.TraceIdentifier
-            });
+            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
         }
     }
 
@@ -146,7 +128,7 @@ public class AutenticacionControlador : ControllerBase
     /// Endpoint de salud para verificar el estado del servicio
     /// </summary>
     [HttpGet("health")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<object>), StatusCodes.Status200OK)]
     public IActionResult Health()
     {
         var servicioNombre = Assembly.GetEntryAssembly()?.GetName().Name ?? "Desconocido";
@@ -158,12 +140,12 @@ public class AutenticacionControlador : ControllerBase
             { "Endpoint", endpoint }
         });
 
-        return Ok(new
+        return this.Ok(new
         {
             servicio = servicioNombre,
             estado = "operativo",
             timestamp = DateTime.UtcNow
-        });
+        }, "Servicio operativo");
     }
 
     /// <summary>
@@ -175,10 +157,10 @@ public class AutenticacionControlador : ControllerBase
     /// <response code="400">State inválido o código incorrecto</response>
     /// <response code="500">Error interno del servidor</response>
     [HttpPost("callback")]
-    [ProducesResponseType(typeof(RespuestaBase<TokenRespuesta>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<RespuestaBase<TokenRespuesta>>> DevolucionLlamada(
+    [ProducesResponseType(typeof(RespuestaApi<TokenRespuesta>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DevolucionLlamada(
         [FromBody] DevolucionLlamadaSolicitud solicitud)
     {
         try
@@ -217,12 +199,9 @@ public class AutenticacionControlador : ControllerBase
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
-                return BadRequest(new RespuestaError(
-                    mensaje: string.Join(", ", resultado.Errores),
-                    codigoError: "CALLBACK_FALLIDO")
-                {
-                    IdTraza = HttpContext.TraceIdentifier
-                });
+                return this.BadRequest(
+                    string.Join(", ", resultado.Errores),
+                    new List<string> { "CALLBACK_FALLIDO", HttpContext.TraceIdentifier });
             }
 
             _loggerEventGrid.Info("Autenticación OAuth exitosa", new Dictionary<string, string>
@@ -231,11 +210,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Resultado", "Exitoso" }
             });
 
-            return Ok(new RespuestaBase<TokenRespuesta>(
-                datos: resultado.Valor!,
-                esExitoso: true,
-                mensaje: "Autenticación exitosa"
-            ));
+            return this.Ok(resultado.Valor!, "Autenticación exitosa");
         }
         catch (Exception ex)
         {
@@ -247,12 +222,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return StatusCode(500, new RespuestaError(
-                mensaje: "Error interno del servidor",
-                codigoError: "ERROR_INTERNO")
-            {
-                IdTraza = HttpContext.TraceIdentifier
-            });
+            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
         }
     }
 
@@ -265,10 +235,10 @@ public class AutenticacionControlador : ControllerBase
     /// <response code="400">Refresh token inválido o expirado</response>
     /// <response code="500">Error interno del servidor</response>
     [HttpPost("refrescar-token")]
-    [ProducesResponseType(typeof(RespuestaBase<TokenRespuesta>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<RespuestaBase<TokenRespuesta>>> RefrescarToken(
+    [ProducesResponseType(typeof(RespuestaApi<TokenRespuesta>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> RefrescarToken(
         [FromBody] RefrescarTokenSolicitud solicitud)
     {
         try
@@ -302,12 +272,9 @@ public class AutenticacionControlador : ControllerBase
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
-                return BadRequest(new RespuestaError(
-                    mensaje: string.Join(", ", resultado.Errores),
-                    codigoError: "REFRESH_FALLIDO")
-                {
-                    IdTraza = HttpContext.TraceIdentifier
-                });
+                return this.BadRequest(
+                    string.Join(", ", resultado.Errores),
+                    new List<string> { "REFRESH_FALLIDO", HttpContext.TraceIdentifier });
             }
 
             _loggerEventGrid.Info("Token refrescado exitosamente", new Dictionary<string, string>
@@ -316,11 +283,7 @@ public class AutenticacionControlador : ControllerBase
                 { "Resultado", "Exitoso" }
             });
 
-            return Ok(new RespuestaBase<TokenRespuesta>(
-                datos: resultado.Valor!,
-                esExitoso: true,
-                mensaje: "Token refrescado exitosamente"
-            ));
+            return this.Ok(resultado.Valor!, "Token refrescado exitosamente");
         }
         catch (Exception ex)
         {
@@ -332,12 +295,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return StatusCode(500, new RespuestaError(
-                mensaje: "Error interno del servidor",
-                codigoError: "ERROR_INTERNO")
-            {
-                IdTraza = HttpContext.TraceIdentifier
-            });
+            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
         }
     }
 
@@ -351,10 +309,10 @@ public class AutenticacionControlador : ControllerBase
     /// <response code="500">Error interno del servidor</response>
     [Authorize]
     [HttpPost("cerrar-sesion")]
-    [ProducesResponseType(typeof(RespuestaBase<bool>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<RespuestaBase<bool>>> CerrarSesion()
+    [ProducesResponseType(typeof(RespuestaApi<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CerrarSesion()
     {
         try
         {
@@ -387,12 +345,9 @@ public class AutenticacionControlador : ControllerBase
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
-                return BadRequest(new RespuestaError(
-                    mensaje: string.Join(", ", resultado.Errores),
-                    codigoError: "LOGOUT_FALLIDO")
-                {
-                    IdTraza = HttpContext.TraceIdentifier
-                });
+                return this.BadRequest(
+                    string.Join(", ", resultado.Errores),
+                    new List<string> { "LOGOUT_FALLIDO", HttpContext.TraceIdentifier });
             }
 
             _loggerEventGrid.Info("Sesión cerrada exitosamente", new Dictionary<string, string>
@@ -401,11 +356,19 @@ public class AutenticacionControlador : ControllerBase
                 { "Resultado", "Exitoso" }
             });
 
-            return Ok(new RespuestaBase<bool>(
-                datos: resultado.Valor,
-                esExitoso: true,
-                mensaje: "Sesión cerrada exitosamente"
-            ));
+            return this.Ok(resultado.Valor, "Sesión cerrada exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogWarning(ex, "Acceso no autorizado al cerrar sesión");
+
+            _loggerEventGrid.Warning("Acceso no autorizado al cerrar sesión", new Dictionary<string, string>
+            {
+                { "Accion", "CerrarSesion" },
+                { "Error", "NoAutorizado" }
+            });
+
+            return this.BadRequest("Token inválido o no proporcionado", new List<string> { "NO_AUTORIZADO", HttpContext.TraceIdentifier });
         }
         catch (Exception ex)
         {
@@ -417,12 +380,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return StatusCode(500, new RespuestaError(
-                mensaje: "Error interno del servidor",
-                codigoError: "ERROR_INTERNO")
-            {
-                IdTraza = HttpContext.TraceIdentifier
-            });
+            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
         }
     }
 }

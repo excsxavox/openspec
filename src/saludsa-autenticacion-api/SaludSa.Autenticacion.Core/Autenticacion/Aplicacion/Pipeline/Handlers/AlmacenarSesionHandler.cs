@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
@@ -16,17 +17,20 @@ public class AlmacenarSesionHandler : CallbackHandler
     private readonly ISesionRepositorio _sesionRepositorio;
     private readonly IRefreshTokenRepositorio _refreshTokenRepositorio;
     private readonly IServicioGeneradorToken _servicioGeneradorToken;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<AlmacenarSesionHandler> _logger;
 
     public AlmacenarSesionHandler(
         ISesionRepositorio sesionRepositorio,
         IRefreshTokenRepositorio refreshTokenRepositorio,
         IServicioGeneradorToken servicioGeneradorToken,
+        IConfiguration configuration,
         ILogger<AlmacenarSesionHandler> logger)
     {
         _sesionRepositorio = sesionRepositorio;
         _refreshTokenRepositorio = refreshTokenRepositorio;
         _servicioGeneradorToken = servicioGeneradorToken;
+        _configuration = configuration;
         _logger = logger;
     }
 
@@ -47,21 +51,24 @@ public class AlmacenarSesionHandler : CallbackHandler
             // 1. Calcular hash del UserAgent
             var userAgentHash = ComputeSha256Hash(contexto.UserAgent ?? "unknown");
 
-            // 2. Crear la sesión
+            // 2. Obtener tiempo de expiración desde configuración (en minutos)
+            var sessionExpirationMinutes = int.Parse(_configuration["Jwt:SessionExpirationMinutes"] ?? "43200"); // 30 días por defecto
+
+            // 3. Crear la sesión
             var sesion = new Sesion
             {
                 IdSesion = Guid.NewGuid(),
                 IdUsuario = contexto.Usuario.IdUsuario,
                 FechaInicio = DateTime.UtcNow,
                 FechaUltimaActividad = DateTime.UtcNow,
-                FechaExpiracion = DateTime.UtcNow.AddDays(30),
+                FechaExpiracion = DateTime.UtcNow.AddMinutes(sessionExpirationMinutes),
                 IpOrigen = contexto.IpOrigen ?? "unknown",
                 UserAgent = contexto.UserAgent ?? "unknown",
                 UserAgentHash = userAgentHash,
                 EstaActiva = true
             };
 
-            // 3. Persistir en BD
+            // 4. Persistir en BD
             await _sesionRepositorio.CrearSesionAsync(sesion, cancellationToken);
 
             // 4. Vincular RefreshToken con la sesión

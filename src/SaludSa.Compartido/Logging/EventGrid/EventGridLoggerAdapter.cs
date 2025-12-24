@@ -37,7 +37,6 @@ public class EventGridLoggerAdapter : ILoggerPort
             if (t.IsFaulted)
             {
                 _logger?.LogError(t.Exception, "Error publicando log INFO a Event Grid");
-                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
             }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
@@ -51,7 +50,6 @@ public class EventGridLoggerAdapter : ILoggerPort
             if (t.IsFaulted)
             {
                 _logger?.LogError(t.Exception, "Error publicando log ERROR a Event Grid");
-                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
             }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
@@ -63,7 +61,6 @@ public class EventGridLoggerAdapter : ILoggerPort
             if (t.IsFaulted)
             {
                 _logger?.LogError(t.Exception, "Error publicando log WARNING a Event Grid");
-                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
             }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
@@ -75,7 +72,6 @@ public class EventGridLoggerAdapter : ILoggerPort
             if (t.IsFaulted)
             {
                 _logger?.LogError(t.Exception, "Error publicando log DEBUG a Event Grid");
-                Console.WriteLine($"[EventGrid ERROR] {t.Exception?.InnerException?.Message}");
             }
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
@@ -113,12 +109,10 @@ public class EventGridLoggerAdapter : ILoggerPort
             );
 
             await _eventGridClient.SendEventAsync(cloudEvent);
-            Console.WriteLine($"[EventGrid OK] Log publicado: {nivel} - {mensaje.Substring(0, Math.Min(50, mensaje.Length))}...");
         }
         catch (Exception ex)
         {
             _logger?.LogError(ex, "Error al publicar log a Event Grid");
-            Console.WriteLine($"[EventGrid ERROR] {ex.Message}");
             throw;
         }
     }

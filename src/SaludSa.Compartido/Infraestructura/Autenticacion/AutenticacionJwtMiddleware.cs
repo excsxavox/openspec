@@ -29,12 +29,9 @@ public class AutenticacionJwtMiddleware
     {
         var path = context.Request.Path.Value?.ToLower() ?? "";
 
-        Console.WriteLine($"[Middleware] Procesando petición: {path}");
-
         // Rutas que NO requieren autenticación
         if (EsRutaPublica(path))
         {
-            Console.WriteLine($"[Middleware] Ruta pública, omitiendo validación: {path}");
             await _next(context);
             return;
         }
@@ -42,48 +39,33 @@ public class AutenticacionJwtMiddleware
         // Extraer token del header Authorization
         var token = ExtraerToken(context);
 
-        Console.WriteLine($"[Middleware] Token extraído: {(string.IsNullOrEmpty(token) ? "VACÍO" : $"{token.Substring(0, Math.Min(50, token.Length))}...")}");
-
         if (string.IsNullOrEmpty(token))
         {
             _logger.LogWarning("Token no proporcionado en la petición a: {Path}", path);
             context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(new RespuestaError(
-                mensaje: "Token de autenticación requerido",
-                codigoError: "TOKEN_REQUERIDO")
-            {
-                IdTraza = context.TraceIdentifier
-            });
+            await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
+                401,
+                "Token de autenticación requerido",
+                new List<string> { "TOKEN_REQUERIDO", context.TraceIdentifier }));
             return;
         }
-
-        Console.WriteLine("[Middleware] Llamando a servicioValidacion.ValidarToken...");
         
         // Validar token JWE
         var principal = servicioValidacion.ValidarToken(token);
-
-        Console.WriteLine($"[Middleware] Principal después de validar: {(principal == null ? "NULL" : "OK")}");
 
         if (principal == null)
         {
             _logger.LogWarning("Token inválido o expirado en petición a: {Path}", path);
             context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(new RespuestaError(
-                mensaje: "Token inválido o expirado",
-                codigoError: "TOKEN_INVALIDO")
-            {
-                IdTraza = context.TraceIdentifier
-            });
+            await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
+                401,
+                "Token inválido o expirado",
+                new List<string> { "TOKEN_INVALIDO", context.TraceIdentifier }));
             return;
         }
 
         // Log de claims extraídos
         var claimsList = principal.Claims.ToList();
-        Console.WriteLine($"[Middleware] Claims extraídos del principal: {claimsList.Count}");
-        foreach (var claim in claimsList)
-        {
-            Console.WriteLine($"[Middleware]   - {claim.Type} = {claim.Value}");
-        }
         
         _logger.LogDebug("Claims extraídos del token: {Claims}", 
             string.Join(", ", principal.Claims.Select(c => $"{c.Type}={c.Value}")));
@@ -102,12 +84,10 @@ public class AutenticacionJwtMiddleware
                 {
                     _logger.LogWarning("Usuario {IdUsuario} con sesión {IdSesion} no tiene sesión activa en petición a: {Path}", idUsuario, idSesion, path);
                     context.Response.StatusCode = 401;
-                    await context.Response.WriteAsJsonAsync(new RespuestaError(
-                        mensaje: "Sesión cerrada o inválida. Por favor, inicie sesión nuevamente.",
-                        codigoError: "SESION_INACTIVA")
-                    {
-                        IdTraza = context.TraceIdentifier
-                    });
+                    await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
+                        401,
+                        "Sesión cerrada o inválida. Por favor, inicie sesión nuevamente.",
+                        new List<string> { "SESION_INACTIVA", context.TraceIdentifier }));
                     return;
                 }
                 
@@ -117,12 +97,10 @@ public class AutenticacionJwtMiddleware
             {
                 _logger.LogWarning(ex, "Error al extraer ID de usuario del token en petición a: {Path}", path);
                 context.Response.StatusCode = 401;
-                await context.Response.WriteAsJsonAsync(new RespuestaError(
-                    mensaje: "Token inválido",
-                    codigoError: "TOKEN_INVALIDO")
-                {
-                    IdTraza = context.TraceIdentifier
-                });
+                await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
+                    401,
+                    "Token inválido",
+                    new List<string> { "TOKEN_INVALIDO", context.TraceIdentifier }));
                 return;
             }
             catch (Exception ex)
@@ -139,8 +117,6 @@ public class AutenticacionJwtMiddleware
 
         // Asignar el usuario autenticado al contexto
         context.User = principal;
-
-        Console.WriteLine($"[Middleware] context.User asignado. Claims en context.User: {context.User.Claims.Count()}");
         
         _logger.LogDebug("Usuario autenticado: {UserId}", 
             principal.FindFirst("sub")?.Value ?? "desconocido");
@@ -171,7 +147,6 @@ public class AutenticacionJwtMiddleware
         // Caso especial: raíz exacta
         if (path == "/")
         {
-            Console.WriteLine($"[EsRutaPublica] Match exacto: '{path}' es la raíz");
             return true;
         }
 
@@ -196,12 +171,10 @@ public class AutenticacionJwtMiddleware
         {
             if (path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase))
             {
-                Console.WriteLine($"[EsRutaPublica] Match encontrado: '{path}' inicia con '{ruta}'");
                 return true;
             }
         }
         
-        Console.WriteLine($"[EsRutaPublica] No match: '{path}' NO es ruta pública");
         return false;
     }
 }
