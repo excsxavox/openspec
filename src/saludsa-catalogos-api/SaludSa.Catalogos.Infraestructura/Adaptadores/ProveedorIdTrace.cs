@@ -4,7 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 namespace SaludSa.Catalogos.Infraestructura.Adaptadores;
 
 /// <summary>
-/// Implementación del proveedor de ID de trace usando HttpContext
+/// Implementación del proveedor de ID de trace y ruta usando HttpContext
 /// </summary>
 public class ProveedorIdTrace : IProveedorIdTrace
 {
@@ -18,6 +18,11 @@ public class ProveedorIdTrace : IProveedorIdTrace
     public string ObtenerIdTrace()
     {
         return _httpContextAccessor.HttpContext?.TraceIdentifier ?? string.Empty;
+    }
+
+    public string ObtenerRutaActual()
+    {
+        return _httpContextAccessor.HttpContext?.Request.Path.Value ?? string.Empty;
     }
 }
 

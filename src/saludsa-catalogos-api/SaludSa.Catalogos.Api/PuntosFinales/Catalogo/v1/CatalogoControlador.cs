@@ -21,6 +21,7 @@ public class CatalogoControlador : ControllerBase
     private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
     private readonly IDeterminadorErrorServicio _determinadorError;
     private readonly IProveedorIdTrace _proveedorIdTrace;
+    private readonly IProveedorParametrosQuery _proveedorParametrosQuery;
     private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -29,6 +30,7 @@ public class CatalogoControlador : ControllerBase
         IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
         IDeterminadorErrorServicio determinadorError,
         IProveedorIdTrace proveedorIdTrace,
+        IProveedorParametrosQuery proveedorParametrosQuery,
         ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid)
     {
@@ -36,6 +38,7 @@ public class CatalogoControlador : ControllerBase
         _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
         _determinadorError = determinadorError;
         _proveedorIdTrace = proveedorIdTrace;
+        _proveedorParametrosQuery = proveedorParametrosQuery;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
     }
@@ -52,7 +55,7 @@ public class CatalogoControlador : ControllerBase
         [FromRoute] string tipoCatalogo,
         CancellationToken cancellationToken = default)
     {
-        var parametros = HttpContext.Request.Query.ToDictionary(p => p.Key, p => p.Value.ToString());
+        var parametros = _proveedorParametrosQuery.ObtenerParametros();
         var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo}");

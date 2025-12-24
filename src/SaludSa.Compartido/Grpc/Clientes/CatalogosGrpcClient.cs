@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Contratos;
 using System.Text.Json;
@@ -8,20 +9,22 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 
 /// <summary>
 /// Implementacion del cliente gRPC para consumir el servicio de Catalogos
+/// Actúa como adaptador puro: traduce llamadas gRPC a DTOs sin lógica de negocio
 /// </summary>
 public class CatalogosGrpcClient : ICatalogosGrpcClient
 {
     private readonly CatalogosGrpc.CatalogosGrpcClient _cliente;
     private readonly ILogger<CatalogosGrpcClient> _logger;
-    private readonly JsonSerializerOptions _jsonOptions;
+    private readonly JsonSerializerOptions _opcionesJson;
 
     public CatalogosGrpcClient(
         CatalogosGrpc.CatalogosGrpcClient cliente,
-        ILogger<CatalogosGrpcClient> logger)
+        ILogger<CatalogosGrpcClient> logger,
+        IOptions<JsonSerializerOptions>? opcionesJson = null)
     {
         _cliente = cliente;
         _logger = logger;
-        _jsonOptions = new JsonSerializerOptions
+        _opcionesJson = opcionesJson?.Value ?? new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -46,8 +49,8 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 Mensaje: respuesta.Mensaje,
                 CatalogosActualizados: respuesta.CatalogosActualizados,
                 Catalogos: respuesta.Catalogos.ToList(),
-                FechaPrecarga: DateTime.TryParse(respuesta.FechaPrecarga, out var fecha) 
-                    ? fecha 
+                FechaPrecarga: DateTime.TryParse(respuesta.FechaPrecarga, out var fechaParseo) 
+                    ? fechaParseo 
                     : DateTime.UtcNow
             );
         }
@@ -67,41 +70,23 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         _logger.LogInformation("Llamando a Catalogos.Service gRPC: ObtenerCatalogo tipo={Tipo}, id={Id}", 
             tipoCatalogo, id);
 
-        try
+        var solicitud = new ObtenerCatalogoSolicitud
         {
-            var solicitud = new ObtenerCatalogoSolicitud
-            {
-                TipoCatalogo = tipoCatalogo,
-                Id = id ?? 0
-            };
+            TipoCatalogo = tipoCatalogo,
+            Id = id ?? 0
+        };
 
-            var respuesta = await _cliente.ObtenerCatalogoAsync(solicitud, cancellationToken: cancellationToken);
+        var respuesta = await _cliente.ObtenerCatalogoAsync(solicitud, cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Catalogo obtenido: {Tipo}, registros: {Total}", 
-                tipoCatalogo, respuesta.TotalRegistros);
+        _logger.LogInformation("Catalogo obtenido: {Tipo}, registros: {Total}", 
+            tipoCatalogo, respuesta.TotalRegistros);
 
-            return new CatalogoRespuestaDto(
-                Exito: respuesta.Exito,
-                Mensaje: respuesta.Mensaje,
-                DatosJson: respuesta.DatosJson,
-                TotalRegistros: respuesta.TotalRegistros
-            );
-        }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
-        {
-            _logger.LogWarning("Catalogo no encontrado: {Tipo}. Ejecutar precarga primero.", tipoCatalogo);
-            return new CatalogoRespuestaDto(
-                Exito: false,
-                Mensaje: $"Catalogo {tipoCatalogo} no encontrado. Ejecutar precarga primero.",
-                DatosJson: "[]",
-                TotalRegistros: 0
-            );
-        }
-        catch (RpcException ex)
-        {
-            _logger.LogError(ex, "Error gRPC al obtener catalogo {Tipo}: {Status}", tipoCatalogo, ex.StatusCode);
-            throw;
-        }
+        return new CatalogoRespuestaDto(
+            Exito: respuesta.Exito,
+            Mensaje: respuesta.Mensaje,
+            DatosJson: respuesta.DatosJson,
+            TotalRegistros: respuesta.TotalRegistros
+        );
     }
 
     /// <inheritdoc />
@@ -117,12 +102,16 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         {
             try
             {
-                datos = JsonSerializer.Deserialize<T>(respuesta.DatosJson, _jsonOptions);
+                datos = JsonSerializer.Deserialize<T>(respuesta.DatosJson, _opcionesJson);
             }
             catch (JsonException ex)
             {
-                _logger.LogWarning(ex, "Error al deserializar catalogo {Tipo} a tipo {TipoDestino}", 
+                _logger.LogError(ex, "Error al deserializar catalogo {Tipo} a tipo {TipoDestino}", 
                     tipoCatalogo, typeof(T).Name);
+                
+                throw new InvalidOperationException(
+                    $"Error al deserializar el catálogo '{tipoCatalogo}' al tipo '{typeof(T).Name}'. " +
+                    $"Verifique que la estructura JSON coincida con el tipo esperado.", ex);
             }
         }
 

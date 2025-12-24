@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Api.Servicios;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Reflection;
 
@@ -15,15 +16,18 @@ public class SaludControlador : ControllerBase
     private readonly ILogger<SaludControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IServicioEstadoPrecarga _precargaEstado;
+    private readonly IProveedorIdTrace _proveedorIdTrace;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
         ILoggerPort loggerEventGrid,
-        IServicioEstadoPrecarga precargaEstado)
+        IServicioEstadoPrecarga precargaEstado,
+        IProveedorIdTrace proveedorIdTrace)
     {
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
         _precargaEstado = precargaEstado;
+        _proveedorIdTrace = proveedorIdTrace;
     }
 
     /// <summary>
@@ -39,7 +43,7 @@ public class SaludControlador : ControllerBase
         _loggerEventGrid.Info("Health check ejecutado", new Dictionary<string, string>
         {
             { "Servicio", Assembly.GetEntryAssembly()?.GetName().Name ?? "Catalogos" },
-            { "Endpoint", HttpContext.Request.Path.Value ?? "" }
+            { "Endpoint", _proveedorIdTrace.ObtenerRutaActual() }
         });
 
         return Ok(new

@@ -19,18 +19,25 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     private readonly ILogger<ServicioAffinityCliente> _logger;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
     private readonly AffinityCredencialesOptions _credenciales;
+    private readonly JsonSerializerOptions _opcionesJson;
     private string? _token;
 
     public ServicioAffinityCliente(
         HttpClient httpClient,
         ILogger<ServicioAffinityCliente> logger,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
-        IOptions<AffinityCredencialesOptions> credencialesOptions)
+        IOptions<AffinityCredencialesOptions> credencialesOptions,
+        IOptions<JsonSerializerOptions>? opcionesJson = null)
     {
         _httpClient = httpClient;
         _logger = logger;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
         _credenciales = credencialesOptions.Value;
+        _opcionesJson = opcionesJson?.Value ?? new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
 
         // Configurar URL base (desde Key Vault)
         var baseUrl = !string.IsNullOrEmpty(_credenciales.BaseUrl) 
@@ -83,8 +90,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
             // Affinity devuelve directamente: {"token":"...", "expiration":3600}
-            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, 
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, _opcionesJson);
 
             if (!string.IsNullOrEmpty(tokenResponse?.Token))
             {
@@ -163,8 +169,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
             // Deserializar solo para validar y extraer el Data
-            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
 
             if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)
             {

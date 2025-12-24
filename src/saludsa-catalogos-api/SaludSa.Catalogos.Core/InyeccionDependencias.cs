@@ -8,28 +8,28 @@ public static class InyeccionDependencias
 {
     /// <summary>
     /// Registra servicios de la capa Core (Casos de Uso con sus puertos de entrada)
+    /// Todos los casos de uso se registran con sus interfaces (puertos de entrada)
     /// </summary>
     public static IServiceCollection AgregarNucleoCatalogos(this IServiceCollection services)
     {
-        // Casos de uso - Affinity/Redis (con puertos de entrada)
+        // Casos de uso - Affinity/Redis
         services.AddScoped<IPrecargarCatalogosCasoDeUso, PrecargarCatalogosCasoDeUso>();
-        services.AddScoped<ObtenerCatalogoCasoDeUso>();
         services.AddScoped<IObtenerCatalogoDinamicoCasoDeUso, ObtenerCatalogoDinamicoCasoDeUso>();
         services.AddScoped<IObtenerCatalogoPorClaveGrpcCasoDeUso, ObtenerCatalogoPorClaveGrpcCasoDeUso>();
+        services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
 
-        // Casos de uso CRUD - Catálogos Maestros (con puertos de entrada)
-        services.AddScoped<ObtenerCatalogoMaestroCasoDeUso>();
+        // Casos de uso CRUD - Catálogos Maestros
+        services.AddScoped<IObtenerCatalogoMaestroCasoDeUso, ObtenerCatalogoMaestroCasoDeUso>();
         services.AddScoped<IObtenerTodosCatalogosMaestrosCasoDeUso, ObtenerTodosCatalogosMaestrosCasoDeUso>();
-        services.AddScoped<CrearCatalogoMaestroCasoDeUso>();
-        services.AddScoped<ActualizarCatalogoMaestroCasoDeUso>();
-        services.AddScoped<EliminarCatalogoMaestroCasoDeUso>();
+        services.AddScoped<ICrearCatalogoMaestroCasoDeUso, CrearCatalogoMaestroCasoDeUso>();
+        services.AddScoped<IActualizarCatalogoMaestroCasoDeUso, ActualizarCatalogoMaestroCasoDeUso>();
+        services.AddScoped<IEliminarCatalogoMaestroCasoDeUso, EliminarCatalogoMaestroCasoDeUso>();
+        services.AddScoped<IObtenerCatalogoDetallesCasoDeUso, ObtenerCatalogoDetallesCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Detalles
-        services.AddScoped<CrearCatalogoDetalleCasoDeUso>();
-
-        // Casos de uso especializados (con puertos de entrada)
-        services.AddScoped<ObtenerCatalogoDetallesCasoDeUso>();
-        services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
+        services.AddScoped<ICrearCatalogoDetalleCasoDeUso, CrearCatalogoDetalleCasoDeUso>();
+        services.AddScoped<IObtenerDetallesPorMaestroCasoDeUso, ObtenerDetallesPorMaestroCasoDeUso>();
+        services.AddScoped<IObtenerDetallesPorNivelCasoDeUso, ObtenerDetallesPorNivelCasoDeUso>();
 
         return services;
     }
