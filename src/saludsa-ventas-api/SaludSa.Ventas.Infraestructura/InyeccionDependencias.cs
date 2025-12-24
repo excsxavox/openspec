@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Infraestructura;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
@@ -15,16 +16,23 @@ public static class InyeccionDependencias
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Cliente HTTP para consumir API de Catálogos Maestros/Detalles
-        // Solo se usa para obtener el catálogo "CERTIFICADOS" con las variables
-        var catalogosApiUrl = configuration["CatalogosApi:BaseUrl"] ?? "http://localhost:7006";
-        
-        services.AddHttpClient<ICatalogosApiCliente, CatalogosApiCliente>(client =>
+        // Cliente gRPC para consumir el microservicio de Catalogos (Redis/Affinity)
+        // Usa la configuración compartida: gRPC:CatalogosUrl (Key Vault: gRPC--CatalogosUrl)
+        services.AgregarClienteGrpcCatalogos(configuration);
+
+        // Cliente HTTP REST para catálogos maestros/detalles de BD (complementario al gRPC)
+        // Solo se usa para ObtenerCatalogoCompletoAsync ("CERTIFICADOS")
+        // Usa la misma URL base que el gRPC pero puerto HTTP (Key Vault: CatalogosApi--BaseUrl)
+        var catalogosRestUrl = configuration["CatalogosApi:BaseUrl"];
+        if (!string.IsNullOrEmpty(catalogosRestUrl))
         {
-            client.BaseAddress = new Uri(catalogosApiUrl);
-            client.Timeout = TimeSpan.FromSeconds(30);
-            client.DefaultRequestHeaders.Add("Accept", "application/json");
-        });
+            services.AddHttpClient<ICatalogosApiCliente, CatalogosApiCliente>(client =>
+            {
+                client.BaseAddress = new Uri(catalogosRestUrl);
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            });
+        }
 
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl

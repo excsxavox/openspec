@@ -39,14 +39,11 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
-        // Configurar URL base (desde Key Vault)
-        var baseUrl = !string.IsNullOrEmpty(_credenciales.BaseUrl) 
-            ? _credenciales.BaseUrl 
-            : "https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007/api";
-        _httpClient.BaseAddress = new Uri(baseUrl);
+        // BaseUrl es validado en Program.cs al inicio de la aplicación
+        _httpClient.BaseAddress = new Uri(_credenciales.BaseUrl);
         
         _logger.LogInformation("ServicioAffinityCliente inicializado con {Cantidad} catálogos configurados. BaseUrl: {BaseUrl}", 
-            _catalogosConfig.Count, baseUrl);
+            _catalogosConfig.Count, _credenciales.BaseUrl);
     }
     
     /// <summary>
