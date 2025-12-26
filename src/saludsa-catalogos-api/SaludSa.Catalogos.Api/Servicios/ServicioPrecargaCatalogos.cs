@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 
 namespace SaludSa.Catalogos.Api.Servicios;
@@ -93,7 +93,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
 
             // 2. Ejecutar precarga
             var precargaCasoDeUso = scope.ServiceProvider
-                .GetRequiredService<PrecargarCatalogosCasoDeUso>();
+                .GetRequiredService<IPrecargarCatalogosCasoDeUso>();
 
             var resultado = await precargaCasoDeUso.EjecutarAsync(stoppingToken);
 
@@ -167,5 +167,6 @@ public class ServicioPrecargaCatalogos : BackgroundService
         }
     }
 }
+
 
 

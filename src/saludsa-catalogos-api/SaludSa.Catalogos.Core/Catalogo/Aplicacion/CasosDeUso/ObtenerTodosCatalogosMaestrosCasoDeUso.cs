@@ -58,4 +58,3 @@ public class ObtenerTodosCatalogosMaestrosCasoDeUso : IObtenerTodosCatalogosMaes
         }
     }
 }
-

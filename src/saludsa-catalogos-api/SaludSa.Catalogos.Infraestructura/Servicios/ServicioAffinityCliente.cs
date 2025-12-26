@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Utilities;
 
 namespace SaludSa.Catalogos.Infraestructura.Servicios;
 
@@ -79,8 +80,8 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 Encoding.UTF8,
                 "application/json");
 
-            // Endpoint de autenticación (hardcoded ya que no es un catálogo)
-            var authenticateEndpoint = "/user/authenticate";
+            // Endpoint de autenticación
+            var authenticateEndpoint = Constantes.Affinity.AuthenticateEndpoint;
             var respuesta = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{authenticateEndpoint}", content, cancellationToken);
             respuesta.EnsureSuccessStatusCode();
 
@@ -209,5 +210,3 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         public int Expiration { get; set; }
     }
 }
-
-

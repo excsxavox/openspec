@@ -16,3 +16,8 @@ public interface IAffinityApiCliente
 }
 
 
+
+
+
+
+

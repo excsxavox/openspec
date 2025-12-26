@@ -7,7 +7,6 @@ using SaludSa.Catalogos.Infraestructura.Mapping;
 using SaludSa.Catalogos.Infraestructura.Servicios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
 using SaludSa.Catalogos.Infraestructura.Repositorios;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using StackExchange.Redis;
@@ -76,5 +75,4 @@ public static class InyeccionDependencias
         return services;
     }
 }
-
 

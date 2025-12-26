@@ -96,10 +96,10 @@ El sistema permite agregar catálogos sin recompilar código, solo modificando `
 fetch('/api/catalogos/v1/catalogo/provincias')
 
 // Con un parámetro
-fetch('/api/catalogos/v1/catalogo/ciudades?id=3')
+fetch('/api/catalogos/v1/catalogo/ciudades?idProvincia=3')
 
 // Con múltiples parámetros
-fetch('/api/catalogos/v1/catalogo/ventas?SponsorId=9&StartDate=2025-01-01&EndDate=2025-12-31')
+fetch('/api/catalogos/v1/catalogo/ventas?idSponsor=9&StartDate=2025-01-01&EndDate=2025-12-31')
 ```
 
 **Ventajas:**
@@ -159,9 +159,9 @@ GET /api/catalogos/v1/catalogo/{tipoCatalogo}?{parametros}
 
 **Ejemplos:**
 - `GET /api/catalogos/v1/catalogo/provincias`
-- `GET /api/catalogos/v1/catalogo/ciudades?id=3`
-- `GET /api/catalogos/v1/catalogo/planes?sponsor_id=9`
-- `GET /api/catalogos/v1/catalogo/ventas?SponsorId=9&StartDate=2025-01-01`
+- `GET /api/catalogos/v1/catalogo/ciudades?idProvincia=3`
+- `GET /api/catalogos/v1/catalogo/planes?idSponsor=9`
+- `GET /api/catalogos/v1/catalogo/ventas?idSponsor=9&StartDate=2025-01-01`
 
 **Endpoints de Salud:**
 | Endpoint | Método | Descripción |
@@ -254,7 +254,7 @@ curl http://localhost:5013/api/salud/v1
 ### **Paso 5: Precargar Catálogos** ⭐ **Este es el endpoint principal**
 
 ```bash
-curl -X POST "http://localhost:5013/api/catalogos/v1/precargar?sponsorId=9&empresaId=9"
+curl -X POST "http://localhost:5013/api/catalogos/v1/precargar?idSponsor=9&idEmpresa=9"
 ```
 
 **Respuesta esperada:**
