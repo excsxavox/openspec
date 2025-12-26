@@ -51,6 +51,10 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCompania");
+
                     b.Property<string>("NombrePerfil")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -82,6 +86,9 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                     b.HasIndex("CodigoPerfil")
                         .IsUnique()
                         .HasDatabaseName("IX_Perfil_CodigoPerfil");
+
+                    b.HasIndex("IdCompania")
+                        .HasDatabaseName("IX_Perfil_IdCompania");
 
                     b.ToTable("Perfil", (string)null);
                 });

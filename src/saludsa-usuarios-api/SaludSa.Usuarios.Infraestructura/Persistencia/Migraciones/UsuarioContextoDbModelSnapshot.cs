@@ -22,62 +22,224 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Empresa", b =>
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania", b =>
                 {
-                    b.Property<Guid>("IdEmpresa")
+                    b.Property<Guid>("IdCompania")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdEmpresa");
+                        .HasColumnName("IdCompania");
 
-                    b.Property<string>("CorreoContacto")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("CorreoContacto");
-
-                    b.Property<string>("Direccion")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)")
-                        .HasColumnName("Direccion");
-
-                    b.Property<bool>("EsActiva")
+                    b.Property<bool>("Activo")
                         .HasColumnType("bit")
-                        .HasColumnName("EsActiva");
+                        .HasColumnName("Activo");
+
+                    b.Property<string>("CodigoCompania")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("CodigoCompania");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaCreacion");
 
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaEliminacion");
+
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
-                    b.Property<string>("Nit")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)")
-                        .HasColumnName("Nit");
-
-                    b.Property<string>("Nombre")
+                    b.Property<string>("RazonSocial")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
-                        .HasColumnName("Nombre");
+                        .HasColumnName("RazonSocial");
 
-                    b.Property<string>("Telefono")
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioCreacion");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioEliminacion");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioModificacion");
+
+                    b.HasKey("IdCompania");
+
+                    b.HasIndex("Activo")
+                        .HasDatabaseName("IX_Companias_Activo");
+
+                    b.HasIndex("CodigoCompania")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Companias_CodigoCompania");
+
+                    b.ToTable("Companias", (string)null);
+                });
+
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaRol", b =>
+                {
+                    b.Property<int>("IdCompaniaRol")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("IdCompaniaRol");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdCompaniaRol"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit")
+                        .HasColumnName("Activo");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaCreacion");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaEliminacion");
+
+                    b.Property<DateTime>("FechaModificacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaModificacion");
+
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCompania");
+
+                    b.Property<Guid>("IdRol")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdRol");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioCreacion");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioEliminacion");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioModificacion");
+
+                    b.HasKey("IdCompaniaRol");
+
+                    b.HasIndex("Activo")
+                        .HasDatabaseName("IX_CompaniaRoles_Activo");
+
+                    b.HasIndex("IdCompania")
+                        .HasDatabaseName("IX_CompaniaRoles_IdCompania");
+
+                    b.HasIndex("IdRol")
+                        .HasDatabaseName("IX_CompaniaRoles_IdRol");
+
+                    b.HasIndex("IdCompania", "IdRol")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CompaniaRoles_IdCompania_IdRol");
+
+                    b.ToTable("CompaniaRoles", (string)null);
+                });
+
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol", b =>
+                {
+                    b.Property<Guid>("IdRol")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdRol");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit")
+                        .HasColumnName("Activo");
+
+                    b.Property<string>("CodigoRol")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
-                        .HasColumnName("Telefono");
+                        .HasColumnName("CodigoRol");
 
-                    b.HasKey("IdEmpresa");
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaCreacion");
 
-                    b.HasIndex("EsActiva")
-                        .HasDatabaseName("IX_Empresas_EsActiva");
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaEliminacion");
 
-                    b.HasIndex("Nit")
+                    b.Property<DateTime>("FechaModificacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaModificacion");
+
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCompania");
+
+                    b.Property<Guid?>("IdRolPadre")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdRolPadre");
+
+                    b.Property<int>("Nivel")
+                        .HasColumnType("int")
+                        .HasColumnName("Nivel");
+
+                    b.Property<string>("NombreRol")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("NombreRol");
+
+                    b.Property<string>("RutaRol")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("RutaRol");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioCreacion");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioEliminacion");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioModificacion");
+
+                    b.HasKey("IdRol");
+
+                    b.HasIndex("Activo")
+                        .HasDatabaseName("IX_JerarquiaRoles_Activo");
+
+                    b.HasIndex("CodigoRol")
                         .IsUnique()
-                        .HasDatabaseName("IX_Empresas_Nit");
+                        .HasDatabaseName("IX_JerarquiaRoles_CodigoRol");
 
-                    b.ToTable("Empresas", (string)null);
+                    b.HasIndex("IdCompania")
+                        .HasDatabaseName("IX_JerarquiaRoles_IdCompania");
+
+                    b.HasIndex("IdRolPadre")
+                        .HasDatabaseName("IX_JerarquiaRoles_IdRolPadre");
+
+                    b.ToTable("JerarquiaRoles", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario", b =>
@@ -131,10 +293,6 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdCompania");
 
-                    b.Property<int>("IntentosLoginFallidos")
-                        .HasColumnType("int")
-                        .HasColumnName("IntentosLoginFallidos");
-
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -181,6 +339,14 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasDatabaseName("IX_Usuarios_IdCompania");
 
                     b.ToTable("Usuarios", (string)null);
+                });
+
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol", b =>
+                {
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol", null)
+                        .WithMany()
+                        .HasForeignKey("IdRolPadre")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }

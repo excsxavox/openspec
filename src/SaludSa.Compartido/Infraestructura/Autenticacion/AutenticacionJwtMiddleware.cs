@@ -150,6 +150,17 @@ public class AutenticacionJwtMiddleware
             return true;
         }
 
+        // Excluir todas las rutas gRPC (formato: /paquete.servicio/método)
+        // Las comunicaciones inter-servicio vía gRPC no requieren autenticación JWT
+        // Las rutas gRPC tienen el patrón: /package.servicename/methodname
+        // Ejemplos: /usuarios.usuariosgrpc/ObtenerPorCorreo, /autenticacion.autenticaciongrpc/ValidarSesion
+        var partes = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length > 0 && partes[0].Contains('.'))
+        {
+            // Es una ruta gRPC - permitir sin autenticación para comunicación inter-servicio
+            return true;
+        }
+
         // Rutas que NO requieren autenticación
         var rutasPublicas = new[]
         {
@@ -161,6 +172,9 @@ public class AutenticacionJwtMiddleware
             "/_framework",
             "/_vs",
             "/autenticacion.autenticaciongrpc", // Servicio gRPC de autenticación (case insensitive)
+            "/usuarios.usuariosgrpc",           // Servicio gRPC de usuarios (case insensitive)
+            "/menu.menugrpc",                   // Servicio gRPC de menú (case insensitive)
+            "/perfil.perfilgrpc",               // Servicio gRPC de perfil (case insensitive)
             "/api/v1/autenticacion/validar-correo",
             "/api/v1/autenticacion/callback",
             "/api/v1/autenticacion/refrescar-token",
