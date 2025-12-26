@@ -1,0 +1,67 @@
+using SaludSa.Ventas.Nucleo;
+using SaludSa.Ventas.Infraestructura;
+using SaludSa.Compartido.Infraestructura;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ============================================
+// CONFIGURACIÓN COMPARTIDA + KEY VAULT
+// ============================================
+builder.Configuration.AddJsonFile(
+    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "SaludSa.Compartido", "shared-settings.json"),
+    optional: true,
+    reloadOnChange: true);
+builder.Configuration.AddKeyVaultIfConfigured();
+
+// Configurar servicios
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
+});
+
+// Capas de la aplicación
+builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
+builder.Services.AgregarNucleoVentas();
+builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
+
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+
+// CORS (para desarrollo)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirTodo", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
+var app = builder.Build();
+
+// Configuracion ya validada en InyeccionDependencias.cs al construir los servicios
+var logger = app.Services.GetRequiredService<ILogger<Program>>();
+logger.LogInformation("Aplicacion iniciada correctamente. Todas las configuraciones validadas.");
+
+// Configurar pipeline HTTP
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseCors("PermitirTodo");
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+

@@ -1,0 +1,114 @@
+#######################################
+# SaludSa Catalogos API
+# HTTP --> 7006
+# GRPC --> 5006
+#######################################
+# PRECARGA AUTOMATICA INTELIGENTE:
+# - Al iniciar: verifica Redis, si esta vacio precarga (1-2 min)
+# - Reinicios: si Redis tiene datos, inicia inmediato
+# - Renovacion: cada 24 horas en background
+# - Cache expira a las 25 horas (margen de seguridad)
+# - Produccion: lock distribuido evita precarga duplicada
+#######################################
+
+### 1. Health Check (Liveness)
+GET http://localhost:7006/api/salud/v1
+
+###
+
+### 2. Readiness Check (para Kubernetes/Azure)
+# Retorna 200 solo si la precarga ya termino
+GET http://localhost:7006/api/salud/v1/ready
+
+###
+
+#######################################
+# ENDPOINT GENERICO DINAMICO
+# Ruta: GET /api/catalogos/v1/catalogo/{tipoCatalogo}?id={opcional}
+# - tipoCatalogo: nombre del catalogo (requerido)
+# - id: query param opcional (requerido para ciudades, planes, zonificacion)
+#######################################
+
+### 3. Obtener Provincias
+GET http://localhost:7006/api/catalogos/v1/catalogo/provincias
+
+###
+
+### 4. Obtener Generos
+GET http://localhost:7006/api/catalogos/v1/catalogo/generos
+
+###
+
+### 4. Obtener Tipos de Identificacion
+GET http://localhost:7006/api/catalogos/v1/catalogo/tiposIdentificacion
+
+###
+
+### 5. Obtener Empresas
+GET http://localhost:7006/api/catalogos/v1/catalogo/empresas
+
+###
+
+### 6. Obtener Estructuras PYME
+GET http://localhost:7006/api/catalogos/v1/catalogo/estructurasPyme
+
+###
+
+### 7. Obtener Partes PYME
+GET http://localhost:7006/api/catalogos/v1/catalogo/partesPyme
+
+###
+
+### 8. Obtener Materiales PYME
+GET http://localhost:7006/api/catalogos/v1/catalogo/materialesPyme
+
+###
+
+### 9. Obtener Aceptaciones PYME
+GET http://localhost:7006/api/catalogos/v1/catalogo/aceptacionesPyme
+
+###
+
+### 10. Obtener Tipos de Cuenta
+GET http://localhost:7006/api/catalogos/v1/catalogo/tiposCuenta
+
+###
+
+### 11. Obtener Periodicidades de Pago
+GET http://localhost:7006/api/catalogos/v1/catalogo/periodicidadesPago
+
+###
+
+### 12. Obtener Ciudades por Provincia (requiere ID como query param)
+# Ejemplos: id=1 (Azuay), id=7 (Guayas), id=11 (Pichincha)
+GET http://localhost:7006/api/catalogos/v1/catalogo/ciudades?id=11
+
+###
+
+### 13. Obtener Planes por Sponsor (requiere ID como query param)
+# Ejemplo: id=9
+GET http://localhost:7006/api/catalogos/v1/catalogo/planes?id=9
+
+###
+
+### 14. Obtener Zonificacion por Empresa (requiere ID como query param)
+# Ejemplo: id=9
+GET http://localhost:7006/api/catalogos/v1/catalogo/zonificacion?id=9
+
+###
+
+#######################################
+# CASOS DE ERROR - VALIDACIONES
+#######################################
+
+### 15. Error: Catalogo sin ID cuando lo requiere
+# Esto deberia devolver un error 400 con mensaje explicativo
+GET http://localhost:7006/api/catalogos/v1/catalogo/ciudades
+
+###
+
+### 16. Error: Tipo de catalogo invalido
+# Esto deberia devolver un error 400 con lista de catalogos validos
+GET http://localhost:7006/api/catalogos/v1/catalogo/catalogoInexistente
+
+###

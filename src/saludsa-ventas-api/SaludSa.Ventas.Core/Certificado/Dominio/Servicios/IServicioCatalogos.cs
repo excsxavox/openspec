@@ -1,0 +1,81 @@
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+
+/// <summary>
+/// Servicio para obtener catálogos del microservicio de Catalogos
+/// </summary>
+public interface IServicioCatalogos
+{
+    /// <summary>
+    /// Obtiene un catálogo completo (maestro + detalles) por su código
+    /// </summary>
+    Task<CatalogoCompleto?> ObtenerCatalogoCompletoAsync(
+        string codigo,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
+    /// </summary>
+    Task<PlanDetalle?> ObtenerPlanPorIdAsync(
+        int planId,
+        int empresaId,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Representa un catálogo completo con su maestro y detalles
+/// </summary>
+public record CatalogoCompleto
+{
+    public string Codigo { get; init; } = string.Empty;
+    public List<CatalogoVariable> Variables { get; init; } = new();
+}
+
+/// <summary>
+/// Representa una variable del catálogo (detalle)
+/// </summary>
+public record CatalogoVariable
+{
+    /// <summary>
+    /// Código de la variable (ej: @prmNombres, @prmPlan)
+    /// </summary>
+    public string CodigoVariable { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Descripción o valor de referencia
+    /// </summary>
+    public string Descripcion { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Orden de la variable
+    /// </summary>
+    public int Orden { get; init; }
+
+    /// <summary>
+    /// Indica si está activa
+    /// </summary>
+    public bool EstaActiva { get; init; }
+}
+
+/// <summary>
+/// Representa un plan de producto obtenido del catálogo de planes.
+/// </summary>
+public record PlanDetalle
+{
+    public int Id { get; init; }
+    public string Nombre { get; init; } = string.Empty;
+    public decimal Precio { get; init; }
+    public string? CodigoImagen { get; init; }
+    public List<Cobertura> Coberturas { get; init; } = new();
+}
+
+/// <summary>
+/// Representa una cobertura dentro de un plan.
+/// </summary>
+public record Cobertura
+{
+    public string Nombre { get; init; } = string.Empty;
+    public string Limite { get; init; } = string.Empty;
+    public string? AseguradoCubierto { get; init; }
+}
+
+
