@@ -41,10 +41,10 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Obtiene todos los catálogos maestros de una empresa
     /// </summary>
-    [HttpGet("maestros-empresa/{idEmpresa}")]
+    [HttpGet("maestros-empresa")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroDto>>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerTodos(Guid idEmpresa)
+    public async Task<IActionResult> ObtenerTodos([FromQuery] Guid idEmpresa)
     {
         _logger.LogInformation("Obteniendo todos los catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
 
@@ -61,12 +61,12 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Obtiene un catálogo maestro por ID
     /// </summary>
-    [HttpGet("maestros/{id}")]
+    [HttpGet("maestros")]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerPorId(Guid id)
+    public async Task<IActionResult> ObtenerPorId([FromQuery] Guid idMaestro)
     {
-        var resultado = await _obtenerCasoDeUso.EjecutarAsync(id);
+        var resultado = await _obtenerCasoDeUso.EjecutarAsync(idMaestro);
 
         if (!resultado.EsExitoso)
         {
@@ -79,10 +79,10 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Obtiene un catálogo maestro con todos sus detalles por código
     /// </summary>
-    [HttpGet("maestro-detalles/{codigo}")]
+    [HttpGet("maestro-detalles")]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCatalogoDetalles(string codigo, [FromQuery] Guid? idEmpresa = null)
+    public async Task<IActionResult> ObtenerCatalogoDetalles([FromQuery] string codigo, [FromQuery] Guid? idEmpresa = null)
     {
         _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}, IdEmpresa: {IdEmpresa}", codigo, idEmpresa);
         
@@ -113,22 +113,22 @@ public class CatalogoMaestroControlador : ControllerBase
 
         return CreatedAtAction(
             nameof(ObtenerPorId),
-            new { id = resultado.Valor!.IdCatalogoMaestro },
+            new { idMaestro = resultado.Valor!.IdCatalogoMaestro },
             resultado);
     }
 
     /// <summary>
     /// Actualiza un catálogo maestro existente
     /// </summary>
-    [HttpPut("maestros/{id}")]
+    [HttpPut("maestros")]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Actualizar(Guid id, [FromBody] ActualizarCatalogoMaestroDto dto)
+    public async Task<IActionResult> Actualizar([FromQuery] Guid idMaestro, [FromBody] ActualizarCatalogoMaestroDto dto)
     {
-        if (id != dto.IdCatalogoMaestro)
+        if (idMaestro != dto.IdCatalogoMaestro)
         {
-            return BadRequest(Resultado<CatalogoMaestroDto>.Fallo("El ID de la URL no coincide con el ID del cuerpo"));
+            return BadRequest(Resultado<CatalogoMaestroDto>.Fallo("El ID del query parameter no coincide con el ID del cuerpo"));
         }
 
         var resultado = await _actualizarCasoDeUso.EjecutarAsync(dto);
@@ -144,12 +144,12 @@ public class CatalogoMaestroControlador : ControllerBase
     /// <summary>
     /// Elimina (lógicamente) un catálogo maestro
     /// </summary>
-    [HttpDelete("maestros/{id}")]
+    [HttpDelete("maestros")]
     [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Eliminar(Guid id)
+    public async Task<IActionResult> Eliminar([FromQuery] Guid idMaestro)
     {
-        var resultado = await _eliminarCasoDeUso.EjecutarAsync(id);
+        var resultado = await _eliminarCasoDeUso.EjecutarAsync(idMaestro);
 
         if (!resultado.EsExitoso)
         {

@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Utilities;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -88,10 +89,13 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
         foreach (var (nombreCatalogo, config) in catalogosDependientes)
         {
+            // Determinar expiración dinámicamente basado en configuración
+            var expiracion = config.UsarExpiracionPlanes ? expiracionPlanes : expiracionCatalogos;
+            
             await PrecargarCatalogoDependienteAsync(
                 nombreCatalogo, 
                 config, 
-                nombreCatalogo == "planes" ? expiracionPlanes : expiracionCatalogos,
+                expiracion,
                 catalogosActualizados, 
                 cancellationToken);
         }
@@ -208,7 +212,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
             // Extraer valores de la propiedad especificada
             var propiedadExtraer = config.ExtraerPropiedad ?? "id";
-            var valoresAPrecargar = ExtraerIdsDeJsonElement(nombreCatalogo, datosOrigen, propiedadExtraer);
+            var valoresAPrecargar = ExtraerIdsDeJsonElement(nombreCatalogo, config, datosOrigen, propiedadExtraer);
 
             // Precargar para cada valor usando el parámetro especificado
             foreach (var valor in valoresAPrecargar)
@@ -230,9 +234,9 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
     /// <summary>
     /// Extrae IDs de un JsonElement según reglas de filtrado
-    /// Aplica filtros específicos para planes, zonificación, etc.
+    /// 100% dinámico basado en configuración
     /// </summary>
-    private List<long> ExtraerIdsDeJsonElement(string nombreCatalogo, JsonElement arrayData, string propiedadId)
+    private List<long> ExtraerIdsDeJsonElement(string nombreCatalogo, CatalogoConfig config, JsonElement arrayData, string propiedadId)
     {
         var ids = new List<long>();
         var itemsProcesados = 0;
@@ -245,8 +249,8 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
             {
                 itemsProcesados++;
                 
-                // Aplicar filtros según el catálogo
-                if (!DebeIncluirItemEnPrecarga(nombreCatalogo, elemento))
+                // Aplicar filtros según la configuración del catálogo (100% dinámico)
+                if (!DebeIncluirItemEnPrecarga(nombreCatalogo, config, elemento))
                 {
                     itemsFiltrados++;
                     continue;
@@ -289,21 +293,21 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     /// <summary>
     /// Determina si un item debe incluirse en la precarga según reglas específicas
     /// Trabaja con JsonElement para máxima flexibilidad
+    /// 100% dinámico basado en configuración
     /// </summary>
-    private bool DebeIncluirItemEnPrecarga(string nombreCatalogo, JsonElement item)
+    private bool DebeIncluirItemEnPrecarga(string nombreCatalogo, CatalogoConfig config, JsonElement item)
     {
-        return nombreCatalogo switch
+        // Si el catálogo requiere filtrar sponsors activos, aplicar el filtro
+        if (config.FiltrarSponsorsActivos)
         {
-            // Planes y zonificación usan el catálogo de empresas como origen
-            // Solo precargar para sponsors activos (classification_id == 4, status == "ACTIVO")
-            "planes" or "zonificacion" =>
-                item.TryGetProperty("classification_id", out var classificationId) &&
-                classificationId.TryGetInt32(out var classId) && classId == 4 &&
-                item.TryGetProperty("status", out var status) &&
-                status.GetString() == "ACTIVO",
+            return item.TryGetProperty("classification_id", out var classificationId) &&
+                   classificationId.TryGetInt32(out var classId) && classId == Constantes.Affinity.ClassificationIdSponsor &&
+                   item.TryGetProperty("status", out var status) &&
+                   status.GetString() == Constantes.Affinity.StatusActivo;
+        }
 
-            _ => true // Por defecto, incluir todos
-        };
+        // Por defecto, incluir todos los items
+        return true;
     }
 
     /// <summary>
@@ -442,10 +446,15 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
             }
 
             // Extraer valores de la propiedad especificada
+            // Obtener config del catálogo origen para aplicar filtros dinámicamente
+            var configOrigen = _catalogosConfig.ContainsKey(parametro.UsarDataDe) 
+                ? _catalogosConfig[parametro.UsarDataDe] 
+                : new CatalogoConfig();
+            
             foreach (var elemento in datosOrigen.EnumerateArray())
             {
-                // Aplicar filtros si es necesario (por ejemplo, solo ACTIVOS)
-                if (!DebeIncluirItemEnPrecarga(parametro.UsarDataDe, elemento))
+                // Aplicar filtros dinámicamente según configuración del catálogo origen
+                if (!DebeIncluirItemEnPrecarga(parametro.UsarDataDe, configOrigen, elemento))
                 {
                     continue;
                 }
@@ -557,7 +566,4 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 nombreCatalogo, paramsInfo);
         }
     }
-
 }
-
-

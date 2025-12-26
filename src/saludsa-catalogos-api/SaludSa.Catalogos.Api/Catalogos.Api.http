@@ -79,21 +79,21 @@ GET http://localhost:7006/api/catalogos/v1/catalogo/periodicidadesPago
 
 ###
 
-### 12. Obtener Ciudades por Provincia (requiere ID como query param)
-# Ejemplos: id=1 (Azuay), id=7 (Guayas), id=11 (Pichincha)
-GET http://localhost:7006/api/catalogos/v1/catalogo/ciudades?id=11
+### 12. Obtener Ciudades por Provincia (requiere idProvincia como query param)
+# Ejemplos: idProvincia=1 (Azuay), idProvincia=7 (Guayas), idProvincia=11 (Pichincha)
+GET http://localhost:7006/api/catalogos/v1/catalogo/ciudades?idProvincia=11
 
 ###
 
-### 13. Obtener Planes por Sponsor (requiere ID como query param)
-# Ejemplo: id=9
-GET http://localhost:7006/api/catalogos/v1/catalogo/planes?id=9
+### 13. Obtener Planes por Sponsor (requiere idSponsor como query param)
+# Ejemplo: idSponsor=9
+GET http://localhost:7006/api/catalogos/v1/catalogo/planes?idSponsor=9
 
 ###
 
-### 14. Obtener Zonificacion por Empresa (requiere ID como query param)
-# Ejemplo: id=9
-GET http://localhost:7006/api/catalogos/v1/catalogo/zonificacion?id=9
+### 14. Obtener Zonificacion por Sponsor (requiere idSponsor como query param)
+# Ejemplo: idSponsor=9
+GET http://localhost:7006/api/catalogos/v1/catalogo/zonificacion?idSponsor=9
 
 ###
 
