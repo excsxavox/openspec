@@ -1,0 +1,20 @@
+@SaludSa.Ventas.Api_HostAddress = http://localhost:7008
+
+###
+
+### Health Check - Ventas API
+# Verifica que el servicio de Ventas esté funcionando correctamente
+GET {{SaludSa.Ventas.Api_HostAddress}}/api/salud/v1
+Accept: application/json
+
+###
+
+# ℹ️ NOTA:
+# El microservicio de Ventas se enfoca en:
+# - Generación de certificados (ver Certificado.Api.http)
+#
+# Para consultas de catálogos, usa directamente el microservicio de Catalogos:
+# - http://localhost:7006/api/catalogos/v1/...
+#
+# Ver: src/saludsa-catalogos-api/SaludSa.Catalogos.Api/CatalogosMaestros.Api.http
+

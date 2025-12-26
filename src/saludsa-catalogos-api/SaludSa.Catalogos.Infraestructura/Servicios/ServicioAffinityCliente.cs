@@ -1,0 +1,213 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+
+namespace SaludSa.Catalogos.Infraestructura.Servicios;
+
+/// <summary>
+/// Servicio para comunicación HTTP con API de Affinity
+/// </summary>
+public class ServicioAffinityCliente : IServicioAffinityCliente
+{
+    private readonly HttpClient _httpClient;
+    private readonly ILogger<ServicioAffinityCliente> _logger;
+    private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
+    private readonly AffinityCredencialesOptions _credenciales;
+    private readonly JsonSerializerOptions _opcionesJson;
+    private string? _token;
+
+    public ServicioAffinityCliente(
+        HttpClient httpClient,
+        ILogger<ServicioAffinityCliente> logger,
+        IOptions<AffinityEndpointsOptions> catalogosOptions,
+        IOptions<AffinityCredencialesOptions> credencialesOptions,
+        IOptions<JsonSerializerOptions>? opcionesJson = null)
+    {
+        _httpClient = httpClient;
+        _logger = logger;
+        _catalogosConfig = catalogosOptions.Value.Catalogos;
+        _credenciales = credencialesOptions.Value;
+        _opcionesJson = opcionesJson?.Value ?? new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
+        // BaseUrl es validado en Program.cs al inicio de la aplicación
+        _httpClient.BaseAddress = new Uri(_credenciales.BaseUrl);
+        
+        _logger.LogInformation("ServicioAffinityCliente inicializado con {Cantidad} catálogos configurados. BaseUrl: {BaseUrl}", 
+            _catalogosConfig.Count, _credenciales.BaseUrl);
+    }
+    
+    /// <summary>
+    /// Obtiene la configuración de un catálogo de forma segura
+    /// </summary>
+    private CatalogoConfig ObtenerConfigCatalogo(string nombreCatalogo)
+    {
+        if (_catalogosConfig.TryGetValue(nombreCatalogo, out var config))
+        {
+            return config;
+        }
+        
+        _logger.LogError("Catálogo '{NombreCatalogo}' no encontrado en configuración", nombreCatalogo);
+        throw new InvalidOperationException(
+            $"Catálogo '{nombreCatalogo}' no está configurado en Affinity:Catalogos. " +
+            $"Catálogos disponibles: {string.Join(", ", _catalogosConfig.Keys)}");
+    }
+
+    public async Task<string> AutenticarAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation("Autenticando en Affinity API con usuario: {Username}", _credenciales.Username);
+
+            var credenciales = new
+            {
+                username = _credenciales.Username,  // Lowercase como requiere Affinity
+                password = _credenciales.Password   // Lowercase como requiere Affinity
+            };
+
+            var content = new StringContent(
+                JsonSerializer.Serialize(credenciales),
+                Encoding.UTF8,
+                "application/json");
+
+            // Endpoint de autenticación (hardcoded ya que no es un catálogo)
+            var authenticateEndpoint = "/user/authenticate";
+            var respuesta = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{authenticateEndpoint}", content, cancellationToken);
+            respuesta.EnsureSuccessStatusCode();
+
+            var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+            
+            // Affinity devuelve directamente: {"token":"...", "expiration":3600}
+            var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, _opcionesJson);
+
+            if (!string.IsNullOrEmpty(tokenResponse?.Token))
+            {
+                _token = tokenResponse.Token;
+                _httpClient.DefaultRequestHeaders.Authorization = 
+                    new AuthenticationHeaderValue("Bearer", _token);
+                
+                _logger.LogInformation("Autenticación exitosa. Token expira en {Expiration} segundos", tokenResponse.Expiration);
+                return _token;
+            }
+
+            throw new Exception("No se pudo obtener el token de autenticación");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al autenticar en Affinity");
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un catálogo de Affinity con soporte para múltiples parámetros
+    /// Lee la configuración, construye la URL y realiza la petición
+    /// Retorna JSON string directamente (más eficiente, sin doble serialización)
+    /// </summary>
+    public async Task<string> ObtenerCatalogoAsync(
+        string nombreCatalogo, 
+        Dictionary<string, string>? parametros = null,
+        CancellationToken cancellationToken = default)
+    {
+        // Obtener configuración del catálogo
+        var config = ObtenerConfigCatalogo(nombreCatalogo);
+        var endpoint = config.Ruta;
+        
+        // Construir query string con todos los parámetros si existen
+        if (parametros != null && parametros.Any())
+        {
+            var queryString = string.Join("&", 
+                parametros.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+            endpoint = $"{endpoint}?{queryString}";
+        }
+        
+        return await EjecutarPeticionCatalogoAsync(endpoint, nombreCatalogo, cancellationToken);
+    }
+
+    /// <summary>
+    /// Ejecuta la petición HTTP al endpoint de Affinity
+    /// Retorna el JSON string directamente para máxima eficiencia
+    /// </summary>
+    private async Task<string> EjecutarPeticionCatalogoAsync(
+        string endpoint, 
+        string nombreCatalogo,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Asegurar autenticación
+            if (_token == null)
+            {
+                await AutenticarAsync(cancellationToken);
+            }
+
+            var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
+            var respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
+            
+            // Si falla por autenticación, reintentar
+            if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _logger.LogWarning("Token expirado, reautenticando...");
+                await AutenticarAsync(cancellationToken);
+                respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
+            }
+
+            respuesta.EnsureSuccessStatusCode();
+
+            var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+            
+            // Deserializar solo para validar y extraer el Data
+            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
+
+            if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)
+            {
+                // Retornar el JSON raw del Data (más eficiente, evita doble serialización)
+                return resultado.Data.GetRawText();
+            }
+
+            _logger.LogWarning(
+                "Respuesta vacía o error para catálogo '{NombreCatalogo}' desde: {Endpoint}", 
+                nombreCatalogo, endpoint);
+            
+            // Retornar array vacío como JSON
+            return "[]";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al obtener catálogo '{NombreCatalogo}' desde: {Endpoint}", 
+                nombreCatalogo, endpoint);
+            throw;
+        }
+    }
+
+    // Clases auxiliares para deserialización
+    
+    /// <summary>
+    /// Respuesta dinámica de Affinity usando JsonElement para máxima flexibilidad
+    /// </summary>
+    private class AffinityRespuestaDinamica
+    {
+        public bool Status { get; set; }
+        public System.Text.Json.JsonElement Data { get; set; }
+        public System.Text.Json.JsonElement? Error { get; set; }
+        public string? Message { get; set; }
+    }
+
+    private class TokenResponse
+    {
+        public string? Token { get; set; }
+        public int Expiration { get; set; }
+    }
+}
+
+

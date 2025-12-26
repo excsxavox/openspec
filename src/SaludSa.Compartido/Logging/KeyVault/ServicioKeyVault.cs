@@ -241,10 +241,19 @@ public class ServicioKeyVault : IServicioKeyVault
                 _opciones.ClientSecret);
         }
 
-        // Si no hay credenciales configuradas, lanzar excepción
-        throw new InvalidOperationException(
-            "No se encontraron credenciales de aplicación de Entra ID para autenticación con Key Vault. " +
-            "Configure TenantId, ClientId y ClientSecret en la sección AzureKeyVault de appsettings.json");
+        // Para Managed Identity o DefaultAzureCredential
+        if (_opciones.UsarManagedIdentity)
+        {
+            _logger.LogInformation("Usando Managed Identity para autenticación con Key Vault");
+            return new ManagedIdentityCredential();
+        }
+
+        // DefaultAzureCredential intenta múltiples métodos (Environment, Managed Identity, Visual Studio, etc.)
+        _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault");
+        return new DefaultAzureCredential(new DefaultAzureCredentialOptions
+        {
+            ExcludeInteractiveBrowserCredential = true
+        });
     }
 }
 

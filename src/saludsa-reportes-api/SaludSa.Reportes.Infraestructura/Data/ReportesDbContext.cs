@@ -37,6 +37,11 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_detalle_ventas");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico
+            entity.Property(e => e.IdJson)
+                .HasColumnName("ID_JSON")
+                .HasColumnType("nvarchar(max)");
         });
 
         // Configurar entidades para Reporte Total (todas sin clave primaria)

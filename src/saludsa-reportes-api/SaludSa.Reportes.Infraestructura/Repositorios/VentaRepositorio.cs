@@ -1,6 +1,9 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Linq.Dynamic.Core;
+using System.Linq.Dynamic.Core.CustomTypeProviders;
+using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
@@ -75,57 +78,11 @@ public class VentaRepositorio : IVentaRepositorio
                 "Consultando ventas - Página: {Pagina}, Tamaño: {TamanoPagina}, FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
                 pagina, tamanoPagina, request.FechaDesde, request.FechaHasta);
 
-            // Convertir fechas string a DateTime
-            var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
-            var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
-                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.", nameof(request));
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Construir consulta base con Entity Framework LINQ
-            var query = context.DetalleVentas.AsQueryable();
-
-            // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día)
-            var fechaHastaExclusiva = fechaHasta.AddDays(1);
-            query = query.Where(dv => dv.CmpFechaVenta >= fechaDesde && dv.CmpFechaVenta < fechaHastaExclusiva);
-
-            // Filtros opcionales
-            if (request.Productos != null && request.Productos.Count > 0)
-            {
-                var productosValidos = request.Productos.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-                if (productosValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.Producto != null && productosValidos.Contains(dv.Producto));
-                }
-            }
-
-            if (request.Planes != null && request.Planes.Count > 0)
-            {
-                var planesValidos = request.Planes.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-                if (planesValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.PlanProducto != null && planesValidos.Contains(dv.PlanProducto));
-                }
-            }
-
-            if (request.Sponsors != null && request.Sponsors.Count > 0)
-            {
-                var sponsorsValidos = request.Sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
-                if (sponsorsValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.Sponsor != null && sponsorsValidos.Contains(dv.Sponsor));
-                }
-            }
-
-            if (request.Vendedores != null && request.Vendedores.Count > 0)
-            {
-                var vendedoresValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-                if (vendedoresValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.IdentificacionVendedor != null && vendedoresValidos.Contains(dv.IdentificacionVendedor));
-                }
-            }
+            // Obtener consulta base filtrada
+            var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
+                request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
             // Contar total antes de paginación
             var totalRegistros = await query.CountAsync(cancellationToken);
@@ -160,59 +117,13 @@ public class VentaRepositorio : IVentaRepositorio
             _logger.LogInformation("Consultando ventas para exportar - FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
                 request.FechaDesde, request.FechaHasta);
 
-            // Convertir fechas string a DateTime
-            var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
-            var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
-                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.", nameof(request));
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Construir consulta base con Entity Framework LINQ
-            var query = context.DetalleVentas.AsQueryable();
+            // Obtener consulta base filtrada
+            var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
+                request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día)
-            var fechaHastaExclusiva = fechaHasta.AddDays(1);
-            query = query.Where(dv => dv.CmpFechaVenta >= fechaDesde && dv.CmpFechaVenta < fechaHastaExclusiva);
-
-            // Filtros opcionales
-            if (request.Productos != null && request.Productos.Count > 0)
-            {
-                var productosValidos = request.Productos.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-                if (productosValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.Producto != null && productosValidos.Contains(dv.Producto));
-                }
-            }
-
-            if (request.Planes != null && request.Planes.Count > 0)
-            {
-                var planesValidos = request.Planes.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-                if (planesValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.PlanProducto != null && planesValidos.Contains(dv.PlanProducto));
-                }
-            }
-
-            if (request.Sponsors != null && request.Sponsors.Count > 0)
-            {
-                var sponsorsValidos = request.Sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
-                if (sponsorsValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.Sponsor != null && sponsorsValidos.Contains(dv.Sponsor));
-                }
-            }
-
-            if (request.Vendedores != null && request.Vendedores.Count > 0)
-            {
-                var vendedoresValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-                if (vendedoresValidos.Count > 0)
-                {
-                    query = query.Where(dv => dv.IdentificacionVendedor != null && vendedoresValidos.Contains(dv.IdentificacionVendedor));
-                }
-            }
-
-            // Obtener todos los datos (sin paginación para exportación)
+            // Obtener todos los datos ordenados (sin paginación para exportación)
             var resultados = await query
                 .OrderByDescending(dv => dv.CmpFechaVenta)
                 .ToListAsync(cancellationToken);
@@ -228,6 +139,119 @@ public class VentaRepositorio : IVentaRepositorio
         {
             _logger.LogError(ex, "Error al consultar ventas para exportar: {Mensaje}", ex.Message);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Centraliza la lógica de filtrado para el reporte de ventas.
+    /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
+    /// </summary>
+    private IQueryable<DetalleVenta> AplicarFiltrosVentas(
+        ReportesDbContext context,
+        string fechaDesdeStr,
+        string fechaHastaStr,
+        List<string>? productos,
+        List<string>? planes,
+        List<string>? sponsors,
+        List<string>? vendedores,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        // ====================================================================================
+        // 1. FILTROS ESTÁTICOS
+        // ====================================================================================
+        
+        // Convertir fechas string a DateTime
+        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
+            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
+            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+
+        // Construir consulta base con Entity Framework LINQ
+        var query = context.DetalleVentas.AsQueryable();
+
+        // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día para incluir todo el día hasta las 23:59:59)
+        var fechaHastaExclusiva = fechaHasta.AddDays(1);
+        query = query.Where(dv => dv.FechaActivacionPlan >= fechaDesde && dv.FechaActivacionPlan < fechaHastaExclusiva);
+
+        // Filtros opcionales de lista
+        if (productos != null && productos.Any())
+        {
+            // Convertir los strings a int para filtrar por ID_PRODUCTO
+            var idsValidos = productos
+                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
+                .Select(p => int.Parse(p))
+                .ToList();
+            
+            if (idsValidos.Any())
+            {
+                query = query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
+            }
+        }
+
+        if (planes != null && planes.Any())
+        {
+            // Convertir los strings a int para filtrar por ID_PLAN_PRODUCTO
+            var idsValidos = planes
+                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
+                .Select(p => int.Parse(p))
+                .ToList();
+            
+            if (idsValidos.Any())
+            {
+                query = query.Where(dv => dv.IdPlanProducto != null && idsValidos.Contains(dv.IdPlanProducto.Value));
+            }
+        }
+
+        if (sponsors != null && sponsors.Any())
+        {
+            var itemsValidos = sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+            if (itemsValidos.Any())
+            {
+                query = query.Where(dv => dv.Sponsor != null && itemsValidos.Contains(dv.Sponsor));
+            }
+        }
+
+        if (vendedores != null && vendedores.Any())
+        {
+            var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+            if (itemsValidos.Any())
+            {
+                query = query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
+            }
+        }
+
+        // ====================================================================================
+        // 2. FILTROS DINÁMICOS
+        // ====================================================================================
+        if (filtrosDinamicos != null && filtrosDinamicos.Any())
+        {
+            foreach (var filtro in filtrosDinamicos)
+            {
+                var key = filtro.Key;
+                var value = filtro.Value.ValueKind == JsonValueKind.String 
+                    ? filtro.Value.GetString() 
+                    : filtro.Value.GetRawText();
+
+                if (string.IsNullOrWhiteSpace(key) || value == null) continue;
+
+                var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
+                query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
+            }
+        }
+
+        return query;
+    }
+
+    /// <summary>
+    /// Proveedor de tipos personalizado para Dynamic LINQ (mantenido para otros posibles usos dinámicos)
+    /// </summary>
+    private class EfDynamicLinqCustomTypeProvider : DefaultDynamicLinqCustomTypeProvider
+    {
+        public override HashSet<Type> GetCustomTypes()
+        {
+            var types = base.GetCustomTypes();
+            types.Add(typeof(EF));
+            return types;
         }
     }
 

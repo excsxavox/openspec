@@ -1,0 +1,38 @@
+using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+
+namespace SaludSa.Catalogos.Nucleo;
+
+public static class InyeccionDependencias
+{
+    /// <summary>
+    /// Registra servicios de la capa Core (Casos de Uso con sus puertos de entrada)
+    /// Todos los casos de uso se registran con sus interfaces (puertos de entrada)
+    /// </summary>
+    public static IServiceCollection AgregarNucleoCatalogos(this IServiceCollection services)
+    {
+        // Casos de uso - Affinity/Redis
+        services.AddScoped<IPrecargarCatalogosCasoDeUso, PrecargarCatalogosCasoDeUso>();
+        services.AddScoped<IObtenerCatalogoDinamicoCasoDeUso, ObtenerCatalogoDinamicoCasoDeUso>();
+        services.AddScoped<IObtenerCatalogoPorClaveGrpcCasoDeUso, ObtenerCatalogoPorClaveGrpcCasoDeUso>();
+        services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
+
+        // Casos de uso CRUD - Catálogos Maestros
+        services.AddScoped<IObtenerCatalogoMaestroCasoDeUso, ObtenerCatalogoMaestroCasoDeUso>();
+        services.AddScoped<IObtenerTodosCatalogosMaestrosCasoDeUso, ObtenerTodosCatalogosMaestrosCasoDeUso>();
+        services.AddScoped<ICrearCatalogoMaestroCasoDeUso, CrearCatalogoMaestroCasoDeUso>();
+        services.AddScoped<IActualizarCatalogoMaestroCasoDeUso, ActualizarCatalogoMaestroCasoDeUso>();
+        services.AddScoped<IEliminarCatalogoMaestroCasoDeUso, EliminarCatalogoMaestroCasoDeUso>();
+        services.AddScoped<IObtenerCatalogoDetallesCasoDeUso, ObtenerCatalogoDetallesCasoDeUso>();
+
+        // Casos de uso CRUD - Catálogos Detalles
+        services.AddScoped<ICrearCatalogoDetalleCasoDeUso, CrearCatalogoDetalleCasoDeUso>();
+        services.AddScoped<IObtenerDetallesPorMaestroCasoDeUso, ObtenerDetallesPorMaestroCasoDeUso>();
+        services.AddScoped<IObtenerDetallesPorNivelCasoDeUso, ObtenerDetallesPorNivelCasoDeUso>();
+
+        return services;
+    }
+}
+
+

@@ -37,7 +37,10 @@ public class ReporteVentasDataProvider : IReporteDataProvider<ReporteVentasExpor
             Planes: request.Planes,
             Sponsors: request.Sponsors,
             Vendedores: request.Vendedores
-        );
+        )
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
 
         // Ejecutar consulta SIN paginación (para exportación)
         var respuesta = await _consultarVentasCasoDeUso.EjecutarAsync(

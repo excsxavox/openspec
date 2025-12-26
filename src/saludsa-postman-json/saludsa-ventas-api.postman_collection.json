@@ -1,0 +1,147 @@
+{
+	"info": {
+		"_postman_id": "ventas-api-collection",
+		"name": "SaludSa Ventas API",
+		"description": "Colección de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la generación de certificados.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/salud/v1",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"salud",
+						"v1"
+					]
+				},
+				"description": "Verifica que el servicio esté funcionando correctamente. Retorna: { servicio, estado, fecha, version }"
+			},
+			"response": []
+		},
+		{
+			"name": "Generar Certificado - Completo",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 3,\n  \"paymentTypeId\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"directorioBase\": \"https://cdn.saludsa.com\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"ventas",
+						"v1",
+						"certificado",
+						"generar"
+					]
+				},
+				"description": "Genera un certificado con todas las variables. Consulta Affinity para plantillas, obtiene coberturas automáticamente del catálogo de planes en Redis, reemplaza todas las variables en TODAS las plantillas recibidas y retorna un array de HTMLs listos para usar. Affinity puede enviar múltiples plantillas en html_content[]."
+			},
+			"response": []
+		},
+		{
+			"name": "Generar Certificado - Mínimo (Solo Requeridos)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 3,\n  \"paymentTypeId\": 1\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"ventas",
+						"v1",
+						"certificado",
+						"generar"
+					]
+				},
+				"description": "Genera un certificado solo con los parámetros requeridos (empresaId, clientTypeId, planId, paymentTypeId). Las coberturas se obtienen automáticamente del catálogo de planes en Redis. Las demás variables no proporcionadas no se reemplazan en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]."
+			},
+			"response": []
+		},
+		{
+			"name": "Generar Certificado - Parcial",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"empresaId\": 123,\n  \"clientTypeId\": 1,\n  \"planId\": 3,\n  \"paymentTypeId\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"ventas",
+						"v1",
+						"certificado",
+						"generar"
+					]
+				},
+				"description": "Genera un certificado con solo algunas variables. Las variables no proporcionadas quedan sin reemplazar en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:7008",
+			"type": "string"
+		}
+	]
+}

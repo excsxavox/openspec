@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Reportes.Aplicacion.DTOs;
 
 #region DTOs Base de Reportes
@@ -110,7 +113,14 @@ public record ReporteVentasConsultaRequest(
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
-);
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 /// <summary>
 /// Item individual de resultado de Reporte de Ventas
@@ -162,7 +172,14 @@ public record ReporteVentasExportarRequest(
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
     List<string>? Vendedores = null      // Filtro opcional: lista de vendedores
-);
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 #endregion
 
