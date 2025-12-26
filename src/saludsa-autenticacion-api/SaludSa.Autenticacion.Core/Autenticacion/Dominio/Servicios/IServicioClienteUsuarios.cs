@@ -27,6 +27,6 @@ public record UsuarioDto(
     string Apellido,
     string? NombreCompleto,
     string TipoUsuario,
-    Guid? IdEmpresa,
+    Guid? IdCompania,
     bool Activo
 );

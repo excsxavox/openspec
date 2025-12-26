@@ -5,7 +5,7 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 /// <summary>
 /// Entidad Usuario en el dominio
 /// </summary>
-public class Usuario : EntidadAuditable
+public class Usuario : EntidadAuditableConCompania
 {
     /// <summary>
     /// Identificador único del usuario
@@ -21,11 +21,6 @@ public class Usuario : EntidadAuditable
     /// Hash SHA-256 del correo (para búsquedas)
     /// </summary>
     public string HashCorreo { get; private set; }
-
-    /// <summary>
-    /// Identificador de la compañía (según modelo de datos)
-    /// </summary>
-    public Guid IdCompania { get; private set; }
 
     /// <summary>
     /// Documento de identificación
@@ -51,11 +46,6 @@ public class Usuario : EntidadAuditable
     /// Tipo de usuario (Interno/Externo)
     /// </summary>
     public TipoUsuario Tipo { get; private set; }
-
-    /// <summary>
-    /// Intentos de login fallidos
-    /// </summary>
-    public int IntentosLoginFallidos { get; private set; }
 
     /// <summary>
     /// Nombre completo del usuario
@@ -109,10 +99,9 @@ public class Usuario : EntidadAuditable
         Nombre = nombre;
         Apellido = apellido;
         Tipo = tipo;
-        IdCompania = idCompania;
+        EstablecerCompania(idCompania);
         Documento = documento ?? string.Empty;
         NombreUsuario = nombreUsuario;
-        IntentosLoginFallidos = 0;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -153,7 +142,7 @@ public class Usuario : EntidadAuditable
 
         Nombre = nombre;
         Apellido = apellido;
-        IdCompania = idCompania;
+        EstablecerCompania(idCompania);
         MarcarModificacion(usuarioAuditoria);
     }
 
@@ -195,24 +184,6 @@ public class Usuario : EntidadAuditable
     public void CambiarTipo(TipoUsuario nuevoTipo, string usuarioAuditoria = "sistema")
     {
         Tipo = nuevoTipo;
-        MarcarModificacion(usuarioAuditoria);
-    }
-
-    /// <summary>
-    /// Incrementa el contador de intentos fallidos.
-    /// </summary>
-    public void RegistrarIntentoFallido(string usuarioAuditoria = "sistema")
-    {
-        IntentosLoginFallidos++;
-        MarcarModificacion(usuarioAuditoria);
-    }
-
-    /// <summary>
-    /// Reinicia el contador de intentos fallidos.
-    /// </summary>
-    public void ReiniciarIntentos(string usuarioAuditoria = "sistema")
-    {
-        IntentosLoginFallidos = 0;
         MarcarModificacion(usuarioAuditoria);
     }
 }

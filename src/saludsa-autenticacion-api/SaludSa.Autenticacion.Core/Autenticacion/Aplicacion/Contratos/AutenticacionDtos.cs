@@ -46,7 +46,7 @@ public record UsuarioInfoRespuesta(
     string? Apellido,
     string? NombreCompleto,
     string TipoUsuario,
-    Guid? IdEmpresa
+    Guid? IdCompania
 );
 
 /// <summary>

@@ -31,7 +31,7 @@ message UsuarioRespuestaGrpc {
   string nombre = 4;
   string apellido = 5;
   int32 tipo = 6; // 1=INTERNO, 2=EXTERNO
-  string id_empresa = 7;
+  string id_compania = 7;
   bool es_activo = 8;
   string fecha_creacion = 9;
   string fecha_modificacion = 10;

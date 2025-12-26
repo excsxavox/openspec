@@ -51,7 +51,9 @@ public static class InyeccionDependencias
 
         // Repositorios
         services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
-        services.AddScoped<IEmpresaRepositorio, EmpresaRepositorio>();
+        services.AddScoped<ICompaniaRepositorio, CompaniaRepositorio>();
+        services.AddScoped<IJerarquiaRolRepositorio, JerarquiaRolRepositorio>();
+        services.AddScoped<ICompaniaRolRepositorio, CompaniaRolRepositorio>();
 
         return services;
     }

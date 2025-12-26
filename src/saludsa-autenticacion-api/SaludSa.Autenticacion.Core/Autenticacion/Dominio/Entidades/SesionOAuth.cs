@@ -31,9 +31,9 @@ public class SesionOAuth
     public int Tipo { get; private set; }
 
     /// <summary>
-    /// ID de empresa del usuario
+    /// ID de compañía del usuario
     /// </summary>
-    public Guid IdEmpresa { get; private set; }
+    public Guid IdCompania { get; private set; }
 
     /// <summary>
     /// Timestamp de creación (Unix)
@@ -74,7 +74,7 @@ public class SesionOAuth
         string hashCorreo,
         Guid idUsuario,
         int tipo,
-        Guid idEmpresa,
+        Guid idCompania,
         string redirectUri,
         int ttlSegundos = 300,
         string? codeVerifier = null)
@@ -96,7 +96,7 @@ public class SesionOAuth
         HashCorreo = hashCorreo;
         IdUsuario = idUsuario;
         Tipo = tipo;
-        IdEmpresa = idEmpresa;
+        IdCompania = idCompania;
         RedirectUri = redirectUri;
         CodeVerifier = codeVerifier;
         Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();

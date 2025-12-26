@@ -43,7 +43,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 sesion.HashCorreo,
                 sesion.IdUsuario,
                 sesion.Tipo,
-                sesion.IdEmpresa,
+                sesion.IdCompania,
                 sesion.RedirectUri,
                 sesion.CodeVerifier,
                 sesion.Timestamp,
@@ -91,7 +91,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 datos.HashCorreo,
                 datos.IdUsuario,
                 datos.Tipo,
-                datos.IdEmpresa,
+                datos.IdCompania,
                 datos.RedirectUri,
                 datos.TtlSegundos,
                 datos.CodeVerifier
@@ -254,7 +254,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         public string HashCorreo { get; set; } = string.Empty;
         public Guid IdUsuario { get; set; }
         public int Tipo { get; set; }
-        public Guid IdEmpresa { get; set; }
+        public Guid IdCompania { get; set; }
         public string RedirectUri { get; set; } = string.Empty;
         public string? CodeVerifier { get; set; }
         public long Timestamp { get; set; }

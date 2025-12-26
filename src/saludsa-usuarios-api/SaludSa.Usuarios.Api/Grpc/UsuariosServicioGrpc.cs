@@ -78,7 +78,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
             Nombre = usuario.Nombre,
             Apellido = usuario.Apellido,
             Tipo = (int)usuario.Tipo,
-            IdEmpresa = usuario.IdCompania.ToString(),
+            IdCompania = usuario.IdCompania.ToString(),
             EsActivo = usuario.Activo,
             FechaCreacion = usuario.FechaCreacion.ToString("o"),
             FechaModificacion = usuario.FechaModificacion.ToString("o")

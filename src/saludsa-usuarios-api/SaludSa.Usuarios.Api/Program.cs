@@ -2,6 +2,7 @@ using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Usuarios.Nucleo;
 using SaludSa.Usuarios.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +51,12 @@ builder.Services.AgregarInfraestructuraUsuarios(builder.Configuration);
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Usuarios.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
+// Autenticación JWT
+builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Validación de sesiones activas vía gRPC contra autenticacion-api
+builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
+
 // CORS (para desarrollo)
 builder.Services.AddCors(options =>
 {
@@ -77,6 +84,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
 app.UseAuthorization();
 app.MapControllers();
 

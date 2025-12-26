@@ -36,10 +36,10 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             .FirstOrDefaultAsync(u => u.Correo == correo, cancellationToken);
     }
 
-    public async Task<List<UsuarioEntidad>> ObtenerPorEmpresaAsync(Guid idEmpresa, CancellationToken cancellationToken = default)
+    public async Task<List<UsuarioEntidad>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
     {
         return await _contexto.Usuarios
-            .Where(u => u.IdCompania == idEmpresa && u.Activo)
+            .Where(u => u.IdCompania == idCompania && u.Activo)
             .ToListAsync(cancellationToken);
     }
 

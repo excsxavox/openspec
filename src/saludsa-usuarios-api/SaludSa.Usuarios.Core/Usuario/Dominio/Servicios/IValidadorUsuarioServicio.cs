@@ -27,5 +27,5 @@ public interface IValidadorUsuarioServicio
         string correo,
         string nombre,
         string apellido,
-        Guid idEmpresa);
+        Guid idCompania);
 }

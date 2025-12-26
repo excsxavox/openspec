@@ -31,6 +31,10 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
             .HasMaxLength(255)
             .IsRequired();
 
+        builder.Property(p => p.IdCompania)
+            .HasColumnName("IdCompania")
+            .IsRequired();
+
         // Campos de auditoría
         builder.Property(p => p.Activo)
             .HasColumnName("Activo")
@@ -68,6 +72,9 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
 
         builder.HasIndex(p => p.Activo)
             .HasDatabaseName("IX_Perfil_Activo");
+
+        builder.HasIndex(p => p.IdCompania)
+            .HasDatabaseName("IX_Perfil_IdCompania");
     }
 }
 

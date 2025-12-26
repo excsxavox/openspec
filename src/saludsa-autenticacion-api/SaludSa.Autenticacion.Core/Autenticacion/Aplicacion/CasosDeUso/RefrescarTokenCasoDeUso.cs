@@ -129,7 +129,7 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 usuario.IdUsuario,
                 usuario.Correo,
                 usuario.TipoUsuario,
-                usuario.IdEmpresa,
+                usuario.IdCompania,
                 usuario.NombreCompleto
             );
 
@@ -207,7 +207,7 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                     usuario.Apellido,
                     usuario.NombreCompleto,
                     usuario.TipoUsuario,
-                    usuario.IdEmpresa
+                    usuario.IdCompania
                 )
             );
 

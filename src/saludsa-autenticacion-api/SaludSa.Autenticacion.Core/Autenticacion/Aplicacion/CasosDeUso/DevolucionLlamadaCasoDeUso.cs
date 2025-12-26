@@ -133,7 +133,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                     contexto.Usuario.Apellido,
                     contexto.InfoUsuarioMicrosoft.NombreCompleto ?? contexto.Usuario.NombreCompleto,
                     contexto.Usuario.TipoUsuario,
-                    contexto.Usuario.IdEmpresa
+                    contexto.Usuario.IdCompania
                 )
             );
 

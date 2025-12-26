@@ -53,7 +53,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
                     ? $"{respuesta.Nombre} {respuesta.Apellido}" 
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
-                IdEmpresa: !string.IsNullOrEmpty(respuesta.IdEmpresa) ? Guid.Parse(respuesta.IdEmpresa) : null,
+                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null,
                 Activo: respuesta.EsActivo
             );
         }
@@ -102,7 +102,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
                     ? $"{respuesta.Nombre} {respuesta.Apellido}" 
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
-                IdEmpresa: !string.IsNullOrEmpty(respuesta.IdEmpresa) ? Guid.Parse(respuesta.IdEmpresa) : null,
+                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null,
                 Activo: respuesta.EsActivo
             );
         }

@@ -1,7 +1,6 @@
 using Grpc.Core;
-using Microsoft.EntityFrameworkCore;
 using SaludSa.Menu.Api.Grpc;
-using SaludSa.Menu.Infraestructura.Persistencia;
+using SaludSa.Menu.Core.Puertos.Entrada;
 
 namespace SaludSa.Menu.Api.Grpc;
 
@@ -10,14 +9,14 @@ namespace SaludSa.Menu.Api.Grpc;
 /// </summary>
 public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
 {
-    private readonly MenuContextoDb _contexto;
+    private readonly IObtenerComponentesServicio _obtenerComponentesServicio;
     private readonly ILogger<MenuServicioGrpc> _logger;
 
     public MenuServicioGrpc(
-        MenuContextoDb contexto,
+        IObtenerComponentesServicio obtenerComponentesServicio,
         ILogger<MenuServicioGrpc> logger)
     {
-        _contexto = contexto;
+        _obtenerComponentesServicio = obtenerComponentesServicio;
         _logger = logger;
     }
 
@@ -34,13 +33,10 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
                 .Select(id => Guid.Parse(id))
                 .ToList();
 
-            // Consultar componentes
-            var componentes = await _contexto.ComponentesUI
-                .Where(c => ids.Contains(c.IdComponenteUI))
-                .OrderBy(c => c.Orden)
-                .ToListAsync(context.CancellationToken);
-
-            _logger.LogInformation("Encontrados {Count} componentes", componentes.Count);
+            // Delegar al servicio de aplicación
+            var componentes = await _obtenerComponentesServicio.ObtenerComponentesAsync(
+                ids,
+                context.CancellationToken);
 
             // Mapear a gRPC
             var response = new ObtenerComponentesRespuesta();
@@ -48,15 +44,15 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
             {
                 response.Componentes.Add(new ComponenteUIGrpc
                 {
-                    Id = c.IdComponenteUI.ToString(),
-                    Codigo = c.CodigoComponente,
-                    Nombre = c.NombreComponente,
-                    Icono = c.Icono ?? string.Empty,
-                    Ruta = c.Ruta ?? string.Empty,
+                    Id = c.Id.ToString(),
+                    Codigo = c.Codigo,
+                    Nombre = c.Nombre,
+                    Icono = c.Icono,
+                    Ruta = c.Ruta,
                     Orden = c.Orden,
                     EsVisible = c.EsVisible,
                     Activo = c.Activo,
-                    IdPadre = c.IdComponentePadre?.ToString() ?? string.Empty
+                    IdPadre = c.IdPadre?.ToString() ?? string.Empty
                 });
             }
 

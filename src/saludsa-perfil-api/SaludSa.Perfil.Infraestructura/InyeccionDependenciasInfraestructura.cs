@@ -38,6 +38,7 @@ public static class InyeccionDependenciasInfraestructura
 
         // Repositorios
         services.AddScoped<IRepositorioUsuarioPerfil, RepositorioUsuarioPerfil>();
+        services.AddScoped<Core.Puertos.IRepositorioPerfil, Repositorios.RepositorioPerfil>();
 
         // Cliente gRPC para Menu API
         var menuGrpcUrl = configuration["gRPC:ServicioMenuUrl"]

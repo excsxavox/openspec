@@ -85,7 +85,7 @@ public class AlmacenarSesionHandler : CallbackHandler
                 contexto.Usuario.IdUsuario,
                 contexto.Usuario.Correo,
                 contexto.Usuario.TipoUsuario,
-                contexto.Usuario.IdEmpresa,
+                contexto.Usuario.IdCompania,
                 contexto.InfoUsuarioMicrosoft?.NombreCompleto ?? contexto.Usuario.NombreCompleto,
                 sesion.IdSesion); // NUEVO: Agregar IdSesion al token
 

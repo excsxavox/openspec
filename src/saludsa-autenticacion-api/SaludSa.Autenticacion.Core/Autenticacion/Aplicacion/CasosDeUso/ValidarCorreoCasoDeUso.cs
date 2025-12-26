@@ -94,7 +94,7 @@ public class ValidarCorreoCasoDeUso
             hashCorreo,
             usuario.IdUsuario,
             tipoNumerico,
-            usuario.IdEmpresa ?? Guid.Empty,
+            usuario.IdCompania ?? Guid.Empty,
             redirectUri,
             ttlSegundos: 600, // 10 minutos
             codeVerifier);

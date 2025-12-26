@@ -35,7 +35,7 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
         Guid idUsuario,
         string correo,
         string tipoUsuario,
-        Guid? idEmpresa = null,
+        Guid? idCompania = null,
         string? nombreCompleto = null,
         Guid? idSesion = null)
     {
@@ -51,9 +51,9 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
                 new("tipo_usuario", tipoUsuario)
             };
 
-            if (idEmpresa.HasValue)
+            if (idCompania.HasValue)
             {
-                claims.Add(new Claim("id_empresa", idEmpresa.Value.ToString()));
+                claims.Add(new Claim("id_compania", idCompania.Value.ToString()));
             }
 
             if (!string.IsNullOrEmpty(nombreCompleto))
@@ -197,6 +197,45 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Error al extraer ID de usuario de JWE");
+            return null;
+        }
+    }
+
+    public Guid? ExtraerIdCompania(string jweToken)
+    {
+        try
+        {
+            _logger.LogDebug("Extrayendo ID de compañía de JWE");
+
+            // Para JWE necesitamos desencriptar primero
+            var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
+            var decryptionKeyBytes = DerivarClave256Bits(secretKey);
+            var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
+
+            var validationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = false,
+                ValidateAudience = false,
+                ValidateLifetime = false,
+                ValidateIssuerSigningKey = false,
+                TokenDecryptionKey = decryptionKey
+            };
+
+            var principal = _tokenHandler.ValidateToken(jweToken, validationParameters, out _);
+            var idCompaniaClaim = principal.Claims.FirstOrDefault(c => c.Type == "id_compania");
+
+            if (idCompaniaClaim != null && Guid.TryParse(idCompaniaClaim.Value, out var idCompania))
+            {
+                _logger.LogDebug("ID de compañía extraído: {IdCompania}", idCompania);
+                return idCompania;
+            }
+
+            _logger.LogDebug("No se encontró ID de compañía en el token");
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error al extraer ID de compañía de JWE");
             return null;
         }
     }

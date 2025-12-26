@@ -30,7 +30,7 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
         Guid idUsuario,
         string correo,
         string tipoUsuario,
-        Guid? idEmpresa = null,
+        Guid? idCompania = null,
         string? nombreCompleto = null,
         Guid? idSesion = null)
     {
@@ -42,9 +42,9 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
             new("tipo_usuario", tipoUsuario)
         };
 
-        if (idEmpresa.HasValue)
+        if (idCompania.HasValue)
         {
-            claims.Add(new Claim("id_empresa", idEmpresa.Value.ToString()));
+            claims.Add(new Claim("id_compania", idCompania.Value.ToString()));
         }
 
         if (!string.IsNullOrEmpty(nombreCompleto))
@@ -128,6 +128,26 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
             if (subClaim != null && Guid.TryParse(subClaim.Value, out var idUsuario))
             {
                 return idUsuario;
+            }
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public Guid? ExtraerIdCompania(string accessToken)
+    {
+        try
+        {
+            var token = _tokenHandler.ReadJwtToken(accessToken);
+            var idCompaniaClaim = token.Claims.FirstOrDefault(c => c.Type == "id_compania");
+            
+            if (idCompaniaClaim != null && Guid.TryParse(idCompaniaClaim.Value, out var idCompania))
+            {
+                return idCompania;
             }
 
             return null;

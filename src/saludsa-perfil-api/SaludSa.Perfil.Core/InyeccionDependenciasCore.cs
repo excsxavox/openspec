@@ -13,9 +13,14 @@ public static class InyeccionDependenciasCore
     {
         // Servicios de dominio
         services.AddScoped<ServicioConstruccionMenu>();
+        services.AddScoped<ServicioMapeoPerfilComponente>();
 
         // Casos de uso
         services.AddScoped<ObtenerMenuUsuarioCasoDeUso>();
+        services.AddScoped<ListarPerfilesCasoDeUso>();
+        services.AddScoped<ObtenerPerfilPorIdCasoDeUso>();
+        services.AddScoped<CrearPerfilCasoDeUso>();
+        services.AddScoped<ActualizarPerfilCasoDeUso>();
 
         return services;
     }

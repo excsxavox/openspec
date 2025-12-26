@@ -1,0 +1,86 @@
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using PerfilEntidad = SaludSa.Perfil.Core.Dominio.Entidades.Perfil;
+
+namespace SaludSa.Perfil.Core.Puertos;
+
+/// <summary>
+/// Puerto para operaciones de repositorio relacionadas con Perfil
+/// </summary>
+public interface IRepositorioPerfil
+{
+    /// <summary>
+    /// Consulta perfiles con paginación opcional y filtro por compañía
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía (si es null, retorna todos)</param>
+    /// <param name="pagina">Número de página (opcional, null si no hay paginación)</param>
+    /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de perfiles y total de registros</returns>
+    Task<(List<PerfilItemDto> datos, int totalRegistros)> ConsultarPerfilesAsync(
+        Guid? idCompania = null,
+        int? pagina = null,
+        int? tamanoPagina = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Consulta todos los perfiles sin paginación (para exportación)
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía (si es null, retorna todos)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista completa de perfiles</returns>
+    Task<List<PerfilItemDto>> ConsultarTodosLosPerfilesAsync(
+        Guid? idCompania = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un perfil por su ID incluyendo sus relaciones con ComponentesUI activos
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil con sus componentes UI relacionados, o null si no existe</returns>
+    Task<PerfilEntidad?> ObtenerPorIdConComponentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifica si existe un perfil con el código especificado
+    /// </summary>
+    /// <param name="codigoPerfil">Código del perfil a verificar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si existe, False en caso contrario</returns>
+    Task<bool> ExisteCodigoAsync(
+        string codigoPerfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Crea un nuevo perfil con sus componentes UI relacionados
+    /// </summary>
+    /// <param name="perfil">Perfil a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil creado</returns>
+    Task<PerfilEntidad> CrearAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un perfil por su ID incluyendo TODOS sus componentes UI (activos e inactivos)
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil con todos sus componentes UI relacionados, o null si no existe</returns>
+    Task<PerfilEntidad?> ObtenerPorIdConTodosLosComponentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza un perfil existente con sus componentes UI relacionados
+    /// </summary>
+    /// <param name="perfil">Perfil a actualizar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
+    Task<PerfilEntidad> ActualizarAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default);
+}
+

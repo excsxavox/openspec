@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Menu.Core.Puertos.Salida;
 using SaludSa.Menu.Infraestructura.Persistencia;
+using SaludSa.Menu.Infraestructura.Repositorios;
 
 namespace SaludSa.Menu.Infraestructura;
 
@@ -31,6 +33,9 @@ public static class InyeccionDependenciasInfraestructura
                 sqlOptions.MigrationsAssembly(typeof(MenuContextoDb).Assembly.FullName);
             });
         });
+
+        // Repositorios
+        services.AddScoped<IComponenteUIRepositorio, ComponenteUIRepositorio>();
 
         return services;
     }

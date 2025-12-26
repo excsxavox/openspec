@@ -60,10 +60,6 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
             .HasMaxLength(100)
             .IsRequired();
 
-        builder.Property(u => u.IntentosLoginFallidos)
-            .HasColumnName("IntentosLoginFallidos")
-            .IsRequired();
-
         // Campos de auditoría (heredados de EntidadAuditable)
         builder.Property(u => u.Activo)
             .HasColumnName("Activo")

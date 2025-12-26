@@ -2,6 +2,7 @@ using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Menu.Api.Grpc;
+using SaludSa.Menu.Core.Aplicacion;
 using SaludSa.Menu.Infraestructura;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +36,7 @@ builder.Services.AddGrpc();
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarInfraestructuraMenu(builder.Configuration);
+builder.Services.AgregarAplicacionMenu();
 
 builder.Services.AddSwaggerGen(options =>
 {

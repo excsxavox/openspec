@@ -9,7 +9,7 @@ public static class ClaimsExtensions
 {
     private const string ClaimIdUsuario = "sub";
     private const string ClaimCorreo = "email";
-    private const string ClaimIdEmpresa = "id_empresa";
+    private const string ClaimIdCompania = "id_compania";
     private const string ClaimNombreCompleto = "name";
     private const string ClaimTipoUsuario = "tipo_usuario";
     private const string ClaimIdSesion = "id_sesion";
@@ -49,18 +49,18 @@ public static class ClaimsExtensions
     }
 
     /// <summary>
-    /// Obtiene el ID de la empresa del usuario (puede ser null)
+    /// Obtiene el ID de la compañía del usuario (puede ser null)
     /// </summary>
-    public static Guid? ObtenerIdEmpresa(this ClaimsPrincipal user)
+    public static Guid? ObtenerIdCompania(this ClaimsPrincipal user)
     {
-        var claim = user.FindFirst(ClaimIdEmpresa);
+        var claim = user.FindFirst(ClaimIdCompania);
         
         if (claim == null || string.IsNullOrEmpty(claim.Value))
         {
             return null;
         }
 
-        return Guid.TryParse(claim.Value, out var idEmpresa) ? idEmpresa : null;
+        return Guid.TryParse(claim.Value, out var idCompania) ? idCompania : null;
     }
 
     /// <summary>

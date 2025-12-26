@@ -13,20 +13,20 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class CrearUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly IEmpresaRepositorio _empresaRepositorio;
+    private readonly ICompaniaRepositorio _companiaRepositorio;
     private readonly IServicioHash _servicioHash;
     private readonly IServicioEncriptacion _servicioEncriptacion;
     private readonly ILogger<CrearUsuarioCasoDeUso> _logger;
 
     public CrearUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        IEmpresaRepositorio empresaRepositorio,
+        ICompaniaRepositorio companiaRepositorio,
         IServicioHash servicioHash,
         IServicioEncriptacion servicioEncriptacion,
         ILogger<CrearUsuarioCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
-        _empresaRepositorio = empresaRepositorio;
+        _companiaRepositorio = companiaRepositorio;
         _servicioHash = servicioHash;
         _servicioEncriptacion = servicioEncriptacion;
         _logger = logger;
@@ -38,16 +38,16 @@ public class CrearUsuarioCasoDeUso
     {
         _logger.LogInformation("Creando usuario con correo: {Correo}", solicitud.Correo);
 
-        // Validar que la empresa existe
-        var empresa = await _empresaRepositorio.ObtenerPorIdAsync(solicitud.IdCompania, cancellationToken);
-        if (empresa == null)
+        // Validar que la compañía existe
+        var compania = await _companiaRepositorio.ObtenerPorIdAsync(solicitud.IdCompania, cancellationToken);
+        if (compania == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Empresa", solicitud.IdCompania);
+            throw new EntidadNoEncontradaExcepcion("Compañía", solicitud.IdCompania);
         }
 
-        if (!empresa.EsActiva)
+        if (!compania.Activo)
         {
-            throw new ValidacionDominioExcepcion("La empresa no está activa");
+            throw new ValidacionDominioExcepcion("La compañía no está activa");
         }
 
         // Generar hash del correo
