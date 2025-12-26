@@ -81,3 +81,21 @@ GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
 CONFIGURACION-GRPC-PRODUCCION.md
 ESTANDAR-DTOS-PROYECTO.md
 
+## Archivos temporales y de análisis (no subir)
+temp-analisis/
+
+## Configuración personal de IDE (no subir)
+.cursorignore
+.vscode/settings.json
+
+## Herramientas locales (no subir)
+LimpiarRedis/
+
+## Documentación local (no subir)
+ARQUITECTURA-HEXAGONAL-IMPLEMENTADA.md
+GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
+CONFIGURACION-GRPC-PRODUCCION.md
+
+## Configuración del SonarQube
+*.sonarqube/
+ejecutar-sonar.ps1
