@@ -145,6 +145,8 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de ventas.
     /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
+    /// 
+    /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
     private IQueryable<DetalleVenta> AplicarFiltrosVentas(
         ReportesDbContext context,
@@ -173,7 +175,11 @@ public class VentaRepositorio : IVentaRepositorio
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
         query = query.Where(dv => dv.FechaActivacionPlan >= fechaDesde && dv.FechaActivacionPlan < fechaHastaExclusiva);
 
-        // Filtros opcionales de lista
+        // ====================================================================================
+        // REGLA: Si el filtro es null, NO se aplica
+        // ====================================================================================
+        
+        // Filtro de Productos: Solo se aplica si productos != null y tiene elementos válidos
         if (productos != null && productos.Any())
         {
             // Convertir los strings a int para filtrar por ID_PRODUCTO
@@ -187,7 +193,9 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
             }
         }
+        // Si productos es null, el filtro NO se aplica (se omite)
 
+        // Filtro de Planes: Solo se aplica si planes != null y tiene elementos válidos
         if (planes != null && planes.Any())
         {
             // Convertir los strings a int para filtrar por ID_PLAN_PRODUCTO
@@ -201,7 +209,9 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.IdPlanProducto != null && idsValidos.Contains(dv.IdPlanProducto.Value));
             }
         }
+        // Si planes es null, el filtro NO se aplica (se omite)
 
+        // Filtro de Sponsors: Solo se aplica si sponsors != null y tiene elementos válidos
         if (sponsors != null && sponsors.Any())
         {
             var itemsValidos = sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
@@ -210,7 +220,9 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.Sponsor != null && itemsValidos.Contains(dv.Sponsor));
             }
         }
+        // Si sponsors es null, el filtro NO se aplica (se omite)
 
+        // Filtro de Vendedores: Solo se aplica si vendedores != null y tiene elementos válidos
         if (vendedores != null && vendedores.Any())
         {
             var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
@@ -219,25 +231,53 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
             }
         }
+        // Si vendedores es null, el filtro NO se aplica (se omite)
 
         // ====================================================================================
         // 2. FILTROS DINÁMICOS
         // ====================================================================================
+        // REGLA: Si filtrosDinamicos es null o un valor dentro del diccionario es null, NO se aplica
         if (filtrosDinamicos != null && filtrosDinamicos.Any())
         {
             foreach (var filtro in filtrosDinamicos)
             {
                 var key = filtro.Key;
-                var value = filtro.Value.ValueKind == JsonValueKind.String 
-                    ? filtro.Value.GetString() 
-                    : filtro.Value.GetRawText();
+                var jsonElement = filtro.Value;
 
-                if (string.IsNullOrWhiteSpace(key) || value == null) continue;
+                // Ignorar si la clave está vacía
+                if (string.IsNullOrWhiteSpace(key)) continue;
 
+                // Ignorar si el valor es null (JsonValueKind.Null)
+                if (jsonElement.ValueKind == JsonValueKind.Null) continue;
+
+                // Extraer el valor como string o raw text
+                string? value = null;
+                try
+                {
+                    if (jsonElement.ValueKind == JsonValueKind.String)
+                    {
+                        value = jsonElement.GetString();
+                    }
+                    else
+                    {
+                        value = jsonElement.GetRawText();
+                    }
+                }
+                catch
+                {
+                    // Si no se puede extraer el valor, ignorar este filtro
+                    continue;
+                }
+
+                // Ignorar si el valor extraído es null o vacío
+                if (string.IsNullOrWhiteSpace(value)) continue;
+
+                // Aplicar el filtro dinámico usando LIKE en la columna JSON
                 var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
                 query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
             }
         }
+        // Si filtrosDinamicos es null, el filtro NO se aplica (se omite)
 
         return query;
     }
