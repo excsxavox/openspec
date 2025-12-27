@@ -17,16 +17,16 @@ public class DetalleVenta
     [Column("IDENTIFICACION_VENDEDOR")]
     public string? IdentificacionVendedor { get; set; }
 
-    [Column("VENDEDOR")]
+    [Column("NOMBRE_VENDEDOR")]
     public string? Vendedor { get; set; }
 
     [Column("CARGO_VENDEDOR")]
     public string? CargoVendedor { get; set; }
 
-    [Column("IDENTIFICACION_CLIENTE")]
+    [Column("IDENTIFICACION_TITULAR")]
     public string? IdentificacionCliente { get; set; }
 
-    [Column("CLIENTE")]
+    [Column("NOMBRE_TITULAR")]
     public string? Cliente { get; set; }
 
     [Column("PRODUCTO")]
@@ -41,7 +41,7 @@ public class DetalleVenta
     [Column("ID_PLAN_PRODUCTO")]
     public int? IdPlanProducto { get; set; }
 
-    [Column("CERTIFICADO")]
+    [Column("NUM_CERTIFICADO")]
     public string? Certificado { get; set; }
 
     [Column("FECHA_ACTIVACION_PLAN")]
