@@ -142,9 +142,9 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
     private async Task<Resultado<List<string>>> ObtenerPlantillasDesdeAffinityAsync(
-        int clientTypeId,
-        int planId,
-        int paymentTypeId,
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
         CancellationToken cancellationToken)
     {
         // Llamar DIRECTAMENTE a la API de Affinity (sin pasar por Catalogos)
@@ -187,8 +187,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
     private async Task<string?> ObtenerCoberturasAutomaticamenteAsync(
-        int planId,
-        int empresaId,
+        long planId,
+        long empresaId,
         CancellationToken cancellationToken)
     {
         try

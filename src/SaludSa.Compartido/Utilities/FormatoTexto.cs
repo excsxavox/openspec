@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace SaludSa.Compartido.Utilities;
@@ -66,5 +67,96 @@ public static class FormatoTexto
         }
 
         return resultado.ToString();
+    }
+
+    /// <summary>
+    /// Agrega un campo derivado en camelCase a objetos JSON recursivamente.
+    /// Busca el campo origen y agrega el campo destino con el valor convertido a camelCase justo después del origen.
+    /// </summary>
+    /// <param name="elemento">Elemento JSON a procesar</param>
+    /// <param name="campoOrigen">Nombre del campo origen (ej: "hierarchy_label")</param>
+    /// <param name="campoDestino">Nombre del campo destino a agregar (ej: "hierarchy_code")</param>
+    /// <returns>JsonElement modificado con el campo destino agregado</returns>
+    /// <example>
+    /// Si tienes: { "hierarchy_label": "REGIÓN", "name": "..." }
+    /// Y llamas: AgregarCampoDerivadoCamelCase(elemento, "hierarchy_label", "hierarchy_code")
+    /// Obtienes: { "hierarchy_label": "REGIÓN", "hierarchy_code": "region", "name": "..." }
+    /// </example>
+    public static JsonElement AgregarCampoDerivadoCamelCase(
+        JsonElement elemento, 
+        string campoOrigen, 
+        string campoDestino)
+    {
+        if (elemento.ValueKind == JsonValueKind.Array)
+        {
+            var elementosModificados = new List<JsonElement>();
+            foreach (var item in elemento.EnumerateArray())
+            {
+                elementosModificados.Add(AgregarCampoDerivadoCamelCase(item, campoOrigen, campoDestino));
+            }
+            var jsonArray = JsonSerializer.Serialize(elementosModificados);
+            return JsonSerializer.Deserialize<JsonElement>(jsonArray);
+        }
+        else if (elemento.ValueKind == JsonValueKind.Object)
+        {
+            var diccionario = new Dictionary<string, object>();
+            bool campoOrigenEncontrado = false;
+            string? valorOrigen = null;
+
+            // Copiar todas las propiedades, insertando el campo destino justo después del origen
+            foreach (var propiedad in elemento.EnumerateObject())
+            {
+                object valor;
+                
+                // Procesar recursivamente arrays y objetos
+                if (propiedad.Value.ValueKind == JsonValueKind.Array)
+                {
+                    valor = AgregarCampoDerivadoCamelCase(propiedad.Value, campoOrigen, campoDestino);
+                    valor = JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(valor))!;
+                }
+                else if (propiedad.Value.ValueKind == JsonValueKind.Object)
+                {
+                    valor = AgregarCampoDerivadoCamelCase(propiedad.Value, campoOrigen, campoDestino);
+                    valor = JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(valor))!;
+                }
+                else
+                {
+                    // Copiar valores primitivos directamente
+                    valor = propiedad.Value.ValueKind switch
+                    {
+                        JsonValueKind.String => propiedad.Value.GetString() ?? string.Empty,
+                        JsonValueKind.Number => propiedad.Value.TryGetInt64(out var intVal) 
+                            ? (object)intVal 
+                            : propiedad.Value.GetDouble(),
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        JsonValueKind.Null => null!,
+                        _ => propiedad.Value.GetRawText()
+                    };
+                }
+
+                diccionario[propiedad.Name] = valor;
+
+                // Si encontramos el campo origen, agregar el campo destino justo después
+                if (propiedad.Name == campoOrigen && valor is string textoOrigen && !string.IsNullOrEmpty(textoOrigen))
+                {
+                    campoOrigenEncontrado = true;
+                    valorOrigen = textoOrigen;
+                    var valorDestino = ConvertirACamelCase(textoOrigen);
+                    diccionario[campoDestino] = valorDestino;
+                }
+            }
+
+            // Si el campo origen existe pero no se agregó el destino (por alguna razón), agregarlo al final
+            if (campoOrigenEncontrado && !diccionario.ContainsKey(campoDestino) && !string.IsNullOrEmpty(valorOrigen))
+            {
+                diccionario[campoDestino] = ConvertirACamelCase(valorOrigen);
+            }
+
+            var jsonString = JsonSerializer.Serialize(diccionario);
+            return JsonSerializer.Deserialize<JsonElement>(jsonString);
+        }
+
+        return elemento;
     }
 }

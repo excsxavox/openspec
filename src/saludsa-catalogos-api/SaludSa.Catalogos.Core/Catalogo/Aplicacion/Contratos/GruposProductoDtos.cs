@@ -7,15 +7,15 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 /// </summary>
 public record ObtenerGruposProductoRequest(
     [Required(ErrorMessage = "El identificador del sponsor es obligatorio")]
-    [Range(1, int.MaxValue, ErrorMessage = "El identificador del sponsor debe ser mayor a 0")]
-    int idSponsor
+    [Range(1, long.MaxValue, ErrorMessage = "El identificador del sponsor debe ser mayor a 0")]
+    long idSponsor
 );
 
 /// <summary>
 /// Response con los grupos de productos disponibles
 /// </summary>
 public record ObtenerGruposProductoResponse(
-    int idSponsor,
+    long idSponsor,
     string? NombreSponsor,
     List<GrupoProductoDto> Grupos,
     int TotalGrupos
@@ -25,7 +25,7 @@ public record ObtenerGruposProductoResponse(
 /// Información de un grupo de producto
 /// </summary>
 public record GrupoProductoDto(
-    int Id,
+    long Id,
     string? Codigo,
     string Nombre,
     string? Descripcion,

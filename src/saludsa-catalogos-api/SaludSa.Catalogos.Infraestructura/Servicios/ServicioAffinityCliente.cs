@@ -126,9 +126,20 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         // Construir query string con todos los parámetros si existen
         if (parametros != null && parametros.Any())
         {
+            // Mapeo especial: para zonificación, Affinity espera id_company pero Redis usa sponsor_id
+            var parametrosParaAffinity = new Dictionary<string, string>(parametros);
+            if (nombreCatalogo == "zonificacion" && parametrosParaAffinity.ContainsKey("sponsor_id"))
+            {
+                var valor = parametrosParaAffinity["sponsor_id"];
+                parametrosParaAffinity.Remove("sponsor_id");
+                parametrosParaAffinity["id_company"] = valor;
+                _logger.LogInformation("Mapeando sponsor_id={Valor} a id_company={Valor} para zonificación", valor, valor);
+            }
+            
             var queryString = string.Join("&", 
-                parametros.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+                parametrosParaAffinity.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
             endpoint = $"{endpoint}?{queryString}";
+            _logger.LogInformation("Llamando a Affinity: {Endpoint}", endpoint);
         }
         
         return await EjecutarPeticionCatalogoAsync(endpoint, nombreCatalogo, cancellationToken);
@@ -166,18 +177,23 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
+            _logger.LogInformation("Respuesta de Affinity para {NombreCatalogo}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
+                nombreCatalogo, respuesta.StatusCode, contenidoRespuesta.Length);
+            
             // Deserializar solo para validar y extraer el Data
             var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
 
             if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)
             {
+                var jsonData = resultado.Data.GetRawText();
+                _logger.LogInformation("Datos obtenidos de Affinity para {NombreCatalogo}: {Tamaño} bytes", nombreCatalogo, jsonData.Length);
                 // Retornar el JSON raw del Data (más eficiente, evita doble serialización)
-                return resultado.Data.GetRawText();
+                return jsonData;
             }
 
             _logger.LogWarning(
-                "Respuesta vacía o error para catálogo '{NombreCatalogo}' desde: {Endpoint}", 
-                nombreCatalogo, endpoint);
+                "Respuesta vacía o error para catálogo '{NombreCatalogo}' desde: {Endpoint}. Status={Status}, Data={Data}", 
+                nombreCatalogo, endpoint, resultado?.Status, resultado?.Data.ValueKind);
             
             // Retornar array vacío como JSON
             return "[]";

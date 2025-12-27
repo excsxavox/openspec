@@ -95,9 +95,9 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     public async Task<List<string>?> ObtenerPlantillasCertificadoAsync(
-        int clientTypeId,
-        int planId,
-        int paymentTypeId,
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
         CancellationToken cancellationToken = default)
     {
         try

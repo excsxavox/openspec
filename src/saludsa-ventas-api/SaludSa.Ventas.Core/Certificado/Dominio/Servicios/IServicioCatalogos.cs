@@ -16,8 +16,8 @@ public interface IServicioCatalogos
     /// Obtiene un plan específico por su ID y el ID de la empresa desde el catálogo de planes.
     /// </summary>
     Task<PlanDetalle?> ObtenerPlanPorIdAsync(
-        int planId,
-        int empresaId,
+        long planId,
+        long empresaId,
         CancellationToken cancellationToken = default);
 }
 
@@ -61,7 +61,7 @@ public record CatalogoVariable
 /// </summary>
 public record PlanDetalle
 {
-    public int Id { get; init; }
+    public long Id { get; init; }
     public string Nombre { get; init; } = string.Empty;
     public decimal Precio { get; init; }
     public string? CodigoImagen { get; init; }

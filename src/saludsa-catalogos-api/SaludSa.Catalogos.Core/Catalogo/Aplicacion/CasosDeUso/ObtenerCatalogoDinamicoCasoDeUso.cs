@@ -66,17 +66,21 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             // Construir clave de Redis
             var claveRedis = _construccionClaveCache.Construir(request.TipoCatalogo, parametrosTransformados);
 
-            _logger.LogInformation("Consultando catálogo: {TipoCatalogo} con clave: {ClaveRedis}", 
-                request.TipoCatalogo, claveRedis);
-
             // Intentar obtener desde Redis
             var jsonRaw = await _cache.ObtenerRawAsync(claveRedis, cancellationToken);
 
-            // Si no está en cache, obtener desde Affinity
-            if (string.IsNullOrEmpty(jsonRaw))
+            // Verificar si el JSON está vacío (array vacío o null)
+            var esVacio = string.IsNullOrEmpty(jsonRaw) || 
+                         (jsonRaw.Trim() == "[]" || jsonRaw.Trim() == "null");
+
+            if (esVacio && !string.IsNullOrEmpty(jsonRaw))
             {
-                _logger.LogInformation("Catálogo {TipoCatalogo} no en caché, obteniendo desde Affinity", 
-                    request.TipoCatalogo);
+                jsonRaw = null; // Forzar obtención desde Affinity
+            }
+
+            // Si no está en cache o está vacío, obtener desde Affinity
+            if (esVacio)
+            {
 
                 try
                 {
@@ -91,8 +95,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                         : TimeSpan.FromHours(24);
 
                     await _cache.GuardarAsync(claveRedis, jsonRaw, ttl, cancellationToken);
-
-                    _logger.LogInformation("Catálogo {TipoCatalogo} obtenido y cacheado", request.TipoCatalogo);
                 }
                 catch (Exception ex)
                 {
@@ -117,10 +119,15 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 try
                 {
                     var elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
-                    var elementoConHierarchyCode = AgregarHierarchyCodeRecursivo(elementoJson);
-                    datos = JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(elementoConHierarchyCode))!;
                     
-                    _logger.LogInformation("Se agregó hierarchy_code a {TipoCatalogo}", request.TipoCatalogo);
+                    // Usar método genérico del proyecto común
+                    var elementoConHierarchyCode = FormatoTexto.AgregarCampoDerivadoCamelCase(
+                        elementoJson, 
+                        "hierarchy_label", 
+                        "hierarchy_code");
+                    
+                    var jsonFinal = JsonSerializer.Serialize(elementoConHierarchyCode);
+                    datos = JsonSerializer.Deserialize<object>(jsonFinal)!;
                 }
                 catch (Exception ex)
                 {
@@ -144,11 +151,24 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 );
             }
 
+            // Validar si los datos están vacíos (array vacío o lista vacía)
+            var datosJson = JsonSerializer.Serialize(datos);
+            var datosEstanVacios = datosJson.Trim() == "[]" || datosJson.Trim() == "null" || 
+                         (datos is System.Collections.ICollection coleccion && coleccion.Count == 0);
+
+            if (datosEstanVacios)
+            {
+                return new ObtenerCatalogoDinamicoResultado(
+                    Exitoso: false,
+                    Mensaje: "No se encontraron resultados",
+                    CodigoError: "SIN_RESULTADOS",
+                    CodigoHttp: 404
+                );
+            }
+
             var mensajeExito = parametrosTransformados.Any()
                 ? $"{request.TipoCatalogo} obtenidos exitosamente"
                 : $"{request.TipoCatalogo} obtenidos exitosamente";
-
-            _logger.LogInformation("Catálogo {TipoCatalogo} obtenido exitosamente", request.TipoCatalogo);
 
             return new ObtenerCatalogoDinamicoResultado(
                 Exitoso: true,
@@ -170,75 +190,4 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         }
     }
 
-    /// <summary>
-    /// Agrega el campo hierarchy_code recursivamente a todos los elementos del JSON de zonificación
-    /// </summary>
-    private JsonElement AgregarHierarchyCodeRecursivo(JsonElement elemento)
-    {
-        if (elemento.ValueKind == JsonValueKind.Array)
-        {
-            var elementosModificados = new List<JsonElement>();
-            foreach (var item in elemento.EnumerateArray())
-            {
-                elementosModificados.Add(AgregarHierarchyCodeRecursivo(item));
-            }
-            var jsonArray = JsonSerializer.Serialize(elementosModificados);
-            return JsonSerializer.Deserialize<JsonElement>(jsonArray);
-        }
-        else if (elemento.ValueKind == JsonValueKind.Object)
-        {
-            var diccionario = new Dictionary<string, object>();
-            
-            foreach (var propiedad in elemento.EnumerateObject())
-            {
-                object valor;
-                switch (propiedad.Value.ValueKind)
-                {
-                    case JsonValueKind.Array:
-                        valor = AgregarHierarchyCodeRecursivo(propiedad.Value);
-                        break;
-                    case JsonValueKind.Object:
-                        valor = AgregarHierarchyCodeRecursivo(propiedad.Value);
-                        break;
-                    case JsonValueKind.String:
-                        valor = propiedad.Value.GetString() ?? string.Empty;
-                        break;
-                    case JsonValueKind.Number:
-                        if (propiedad.Value.TryGetInt64(out var intVal))
-                            valor = intVal;
-                        else
-                            valor = propiedad.Value.GetDouble();
-                        break;
-                    case JsonValueKind.True:
-                        valor = true;
-                        break;
-                    case JsonValueKind.False:
-                        valor = false;
-                        break;
-                    case JsonValueKind.Null:
-                        valor = null!;
-                        break;
-                    default:
-                        valor = propiedad.Value.GetRawText();
-                        break;
-                }
-                diccionario[propiedad.Name] = valor;
-            }
-
-            // Agregar hierarchy_code si existe hierarchy_label
-            if (elemento.TryGetProperty("hierarchy_label", out var hierarchyLabel))
-            {
-                var labelText = hierarchyLabel.GetString();
-                if (!string.IsNullOrEmpty(labelText))
-                {
-                    diccionario["hierarchy_code"] = FormatoTexto.ConvertirACamelCase(labelText);
-                }
-            }
-
-            var jsonString = JsonSerializer.Serialize(diccionario);
-            return JsonSerializer.Deserialize<JsonElement>(jsonString);
-        }
-
-        return elemento;
-    }
 }
