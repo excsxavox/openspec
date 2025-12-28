@@ -60,17 +60,13 @@ public class ExportService
         ExportarReporteRequest request,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Iniciando exportación de reporte {TipoReporte}", tipoReporte);
-
         try
         {
-            // 1. Validar que existe un provider para este tipo de reporte
             if (!_providerTypes.ContainsKey(tipoReporte))
             {
                 throw new NotSupportedException($"No existe un proveedor de datos configurado para el tipo de reporte '{tipoReporte}'");
             }
 
-            // 2. Resolver el provider de datos
             var providerType = _providerTypes[tipoReporte];
             var provider = _serviceProvider.GetRequiredService(providerType) as IReporteDataProvider<TRequest, TItem>;
             
@@ -79,42 +75,33 @@ public class ExportService
                 throw new InvalidOperationException($"No se pudo resolver el proveedor de datos para {tipoReporte}");
             }
 
-            // 3. Deserializar filtros
             var filtros = DeserializarFiltros<TRequest>(request.Filtros, tipoReporte);
 
-            // 4. Obtener datos (sin paginación)
             var datos = await provider.ObtenerDatosAsync(filtros, cancellationToken);
 
-            // 5. Obtener logo (si SponsorId está presente)
             byte[]? logo = null;
             if (!string.IsNullOrEmpty(request.SponsorId))
             {
                 logo = await ObtenerLogoAsync(request.SponsorId);
             }
 
-                   // 6. Extraer fechas del request
-                   var fechaDesde = ExtraerFechaDesde(filtros);
-                   var fechaHasta = ExtraerFechaHasta(filtros);
+            var fechaDesde = ExtraerFechaDesde(filtros);
+            var fechaHasta = ExtraerFechaHasta(filtros);
 
-                   // 7. Crear IReporte
-                   var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
+            var reporte = CrearReporte(tipoReporte, request.NombreReporte, datos, logo, fechaDesde, fechaHasta);
 
-                   // 8. Obtener estrategia de exportación
-                   var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
-                   var strategy = strategyFactory.Create(request.TipoExportacion);
+            var strategyFactory = _serviceProvider.GetRequiredService<ExportStrategyFactory>();
+            var strategy = strategyFactory.Create(request.TipoExportacion);
 
-                   // 9. Crear builder
-                   var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
+            var builder = _serviceProvider.GetRequiredService<IReporteBuilder>();
 
-                   // 10. Construir documento
-                   builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
+            builder.AddHeader(reporte.Titulo, fechaDesde, fechaHasta);
             
             if (logo != null)
             {
                 builder.AddLogo(logo);
             }
 
-            // Siempre llamar AddTable (maneja el caso de lista vacía)
             builder.AddTable(datos, request.ColumnMappings);
             
             if (datos.Count == 0)
@@ -123,11 +110,6 @@ public class ExportService
             }
 
             var archivoBytes = builder.Build();
-
-            _logger.LogInformation(
-                "Exportación completada: {NombreArchivo}, Registros: {Count}",
-                request.NombreArchivo,
-                datos.Count);
 
             return archivoBytes;
         }
@@ -214,19 +196,16 @@ public class ExportService
 
     private DateTime? ExtraerFechaDesde<TRequest>(TRequest filtros)
     {
-        // Usar reflexión para obtener FechaDesde si existe
         var propiedad = typeof(TRequest).GetProperty("FechaDesde");
         if (propiedad != null)
         {
             var valor = propiedad.GetValue(filtros);
             
-            // Si es string, convertir a DateTime usando Formato.StringToDateTime
             if (valor is string fechaStr)
             {
                 return SaludSa.Compartido.Utilities.Fecha.Formato.StringToDateTime(fechaStr);
             }
             
-            // Si es DateTime?, retornarlo directamente
             return valor as DateTime?;
         }
         return null;
@@ -234,19 +213,16 @@ public class ExportService
 
     private DateTime? ExtraerFechaHasta<TRequest>(TRequest filtros)
     {
-        // Usar reflexión para obtener FechaHasta si existe
         var propiedad = typeof(TRequest).GetProperty("FechaHasta");
         if (propiedad != null)
         {
             var valor = propiedad.GetValue(filtros);
             
-            // Si es string, convertir a DateTime usando Formato.StringToDateTime
             if (valor is string fechaStr)
             {
                 return SaludSa.Compartido.Utilities.Fecha.Formato.StringToDateTime(fechaStr);
             }
             
-            // Si es DateTime?, retornarlo directamente
             return valor as DateTime?;
         }
         return null;

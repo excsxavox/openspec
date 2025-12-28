@@ -36,9 +36,6 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
-
-            // Por ahora retornamos listas vacías, se implementará cuando se definan las tablas de filtros
             var sponsors = new List<SponsorFiltroDto>();
             var tiposProducto = new List<TipoProductoFiltroDto>();
             var productos = new List<ProductoFiltroDto>();
@@ -46,8 +43,6 @@ public class VentaRepositorio : IVentaRepositorio
             var agencias = new List<AgenciaFiltroDto>();
             var ciudades = new List<CiudadFiltroDto>();
             var provincias = new List<ProvinciaFiltroDto>();
-
-            _logger.LogInformation("Filtros obtenidos exitosamente");
 
             return new ReporteVentasFiltrosDto(
                 Sponsors: sponsors,
@@ -74,30 +69,20 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando ventas - Página: {Pagina}, Tamaño: {TamanoPagina}, FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
-                pagina, tamanoPagina, request.FechaDesde, request.FechaHasta);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            // Contar total antes de paginación
             var totalRegistros = await query.CountAsync(cancellationToken);
 
-            // Aplicar ordenamiento y paginación
             var resultados = await query
                 .OrderByDescending(dv => dv.CmpFechaVenta)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
             var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
-
-            _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
 
             return (datos, totalRegistros);
         }
@@ -114,24 +99,16 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation("Consultando ventas para exportar - FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
-                request.FechaDesde, request.FechaHasta);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            // Obtener todos los datos ordenados (sin paginación para exportación)
             var resultados = await query
                 .OrderByDescending(dv => dv.CmpFechaVenta)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
             var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
-
-            _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
 
             return datos;
         }
@@ -158,31 +135,18 @@ public class VentaRepositorio : IVentaRepositorio
         List<string>? vendedores,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        // ====================================================================================
-        // 1. FILTROS ESTÁTICOS
-        // ====================================================================================
-        
-        // Convertir fechas string a DateTime
         var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
             ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        // Construir consulta base con Entity Framework LINQ
         var query = context.DetalleVentas.AsQueryable();
 
-        // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día para incluir todo el día hasta las 23:59:59)
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
         query = query.Where(dv => dv.FechaActivacionPlan >= fechaDesde && dv.FechaActivacionPlan < fechaHastaExclusiva);
 
-        // ====================================================================================
-        // REGLA: Si el filtro es null, NO se aplica
-        // ====================================================================================
-        
-        // Filtro de Productos: Solo se aplica si productos != null y tiene elementos válidos
         if (productos != null && productos.Any())
         {
-            // Convertir los strings a int para filtrar por ID_PRODUCTO
             var idsValidos = productos
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
@@ -193,12 +157,9 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
             }
         }
-        // Si productos es null, el filtro NO se aplica (se omite)
 
-        // Filtro de Planes: Solo se aplica si planes != null y tiene elementos válidos
         if (planes != null && planes.Any())
         {
-            // Convertir los strings a int para filtrar por ID_PLAN_PRODUCTO
             var idsValidos = planes
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
@@ -209,9 +170,7 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.IdPlanProducto != null && idsValidos.Contains(dv.IdPlanProducto.Value));
             }
         }
-        // Si planes es null, el filtro NO se aplica (se omite)
 
-        // Filtro de Sponsors: Solo se aplica si sponsors != null y tiene elementos válidos
         if (sponsors != null && sponsors.Any())
         {
             var itemsValidos = sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
@@ -220,9 +179,7 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.Sponsor != null && itemsValidos.Contains(dv.Sponsor));
             }
         }
-        // Si sponsors es null, el filtro NO se aplica (se omite)
 
-        // Filtro de Vendedores: Solo se aplica si vendedores != null y tiene elementos válidos
         if (vendedores != null && vendedores.Any())
         {
             var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
@@ -231,12 +188,7 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
             }
         }
-        // Si vendedores es null, el filtro NO se aplica (se omite)
 
-        // ====================================================================================
-        // 2. FILTROS DINÁMICOS
-        // ====================================================================================
-        // REGLA: Si filtrosDinamicos es null o un valor dentro del diccionario es null, NO se aplica
         if (filtrosDinamicos != null && filtrosDinamicos.Any())
         {
             foreach (var filtro in filtrosDinamicos)
@@ -244,13 +196,10 @@ public class VentaRepositorio : IVentaRepositorio
                 var key = filtro.Key;
                 var jsonElement = filtro.Value;
 
-                // Ignorar si la clave está vacía
                 if (string.IsNullOrWhiteSpace(key)) continue;
 
-                // Ignorar si el valor es null (JsonValueKind.Null)
                 if (jsonElement.ValueKind == JsonValueKind.Null) continue;
 
-                // Extraer el valor como string o raw text
                 string? value = null;
                 try
                 {
@@ -265,19 +214,15 @@ public class VentaRepositorio : IVentaRepositorio
                 }
                 catch
                 {
-                    // Si no se puede extraer el valor, ignorar este filtro
                     continue;
                 }
 
-                // Ignorar si el valor extraído es null o vacío
                 if (string.IsNullOrWhiteSpace(value)) continue;
 
-                // Aplicar el filtro dinámico usando LIKE en la columna JSON
                 var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
                 query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
             }
         }
-        // Si filtrosDinamicos es null, el filtro NO se aplica (se omite)
 
         return query;
     }

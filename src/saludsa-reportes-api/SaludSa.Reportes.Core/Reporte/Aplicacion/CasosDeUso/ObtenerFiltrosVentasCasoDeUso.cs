@@ -22,15 +22,9 @@ public class ObtenerFiltrosVentasCasoDeUso
 
     public async Task<ReporteVentasFiltrosDto> EjecutarAsync(CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Ejecutando caso de uso: ObtenerFiltrosVentas");
-        
         try
         {
             var filtros = await _repositorio.ObtenerFiltrosAsync(cancellationToken);
-            
-            _logger.LogInformation(
-                "Filtros obtenidos - Sponsors: {Sponsors}, TiposProducto: {TiposProducto}, Productos: {Productos}",
-                filtros.Sponsors.Count, filtros.TiposProducto.Count, filtros.Productos.Count);
             
             return filtros;
         }
