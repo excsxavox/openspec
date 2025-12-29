@@ -6,11 +6,13 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 /// DTO para crear un nuevo usuario
 /// </summary>
 public record CrearUsuarioSolicitud(
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
     string Correo,
-    string Nombre,
-    string Apellido,
-    TipoUsuario Tipo,
-    Guid IdCompania
+    bool? Estado, // Opcional, por defecto ACTIVO
+    Guid IdPerfil,
+    Guid? IdCompania // Opcional, si no viene se toma del token del usuario autenticado
 );
 
 /// <summary>
@@ -18,13 +20,30 @@ public record CrearUsuarioSolicitud(
 /// </summary>
 public record ActualizarUsuarioSolicitud(
     Guid IdUsuario,
-    string Nombre,
-    string Apellido,
-    Guid IdCompania
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
+    string Correo,
+    bool Estado,
+    Guid IdPerfil
 );
 
 /// <summary>
-/// DTO de respuesta de usuario
+/// DTO de respuesta de usuario para listado
+/// </summary>
+public record UsuarioListadoRespuesta(
+    Guid IdUsuario,
+    int SecuencialUsuario,
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
+    string Correo,
+    string Estado,
+    string? Perfil // Null si el usuario no tiene perfil asignado
+);
+
+/// <summary>
+/// DTO de respuesta completa de usuario
 /// </summary>
 public record UsuarioRespuesta(
     Guid IdUsuario,
@@ -52,20 +71,28 @@ public record ObtenerPorCorreoSolicitud(
 /// DTO para listar usuarios con paginación
 /// </summary>
 public record ListarUsuariosSolicitud(
-    int NumeroPagina = 1,
-    int TamanoPagina = 10,
-    string? TerminoBusqueda = null,
-    TipoUsuario? Tipo = null,
-    bool? SoloActivos = true
+    int Page = 1,
+    int PageSize = 10,
+    string? Perfil = null,
+    string? Estado = null,
+    string? Identificacion = null,
+    string? Correo = null
 );
 
 /// <summary>
 /// DTO de respuesta paginada de usuarios
 /// </summary>
 public record UsuariosPaginadosRespuesta(
-    List<UsuarioRespuesta> Usuarios,
+    List<UsuarioListadoRespuesta> Usuarios,
     int TotalRegistros,
     int NumeroPagina,
     int TamanoPagina,
     int TotalPaginas
+);
+
+/// <summary>
+/// DTO para inactivar usuario
+/// </summary>
+public record InactivarUsuarioSolicitud(
+    Guid IdUsuario
 );

@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Servicios;
 
@@ -17,6 +18,12 @@ builder.Configuration.AddJsonFile(
     optional: true,
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
+
+// Configuración de Key Vault para IServicioKeyVault
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
 // Configurar servicios
 builder.Services.AddControllers()

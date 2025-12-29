@@ -1,26 +1,33 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
+using System.Text.RegularExpressions;
+using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para actualizar un usuario existente
+/// Caso de uso para actualizar un usuario existente según el prompt
 /// </summary>
 public class ActualizarUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly ICompaniaRepositorio _companiaRepositorio;
+    private readonly IServicioHash _servicioHash;
+    private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
 
     public ActualizarUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        ICompaniaRepositorio companiaRepositorio,
+        IServicioHash servicioHash,
+        IServicioPerfilUsuario servicioPerfilUsuario,
         ILogger<ActualizarUsuarioCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
-        _companiaRepositorio = companiaRepositorio;
+        _servicioHash = servicioHash;
+        _servicioPerfilUsuario = servicioPerfilUsuario;
         _logger = logger;
     }
 
@@ -37,15 +44,55 @@ public class ActualizarUsuarioCasoDeUso
             throw new UsuarioNoEncontradoExcepcion(solicitud.IdUsuario);
         }
 
-        // Validar que la compañía existe
-        var compania = await _companiaRepositorio.ObtenerPorIdAsync(solicitud.IdCompania, cancellationToken);
-        if (compania == null)
+        // Validar formato de correo si cambió
+        if (!string.IsNullOrWhiteSpace(solicitud.Correo) && solicitud.Correo != usuario.Correo)
         {
-            throw new EntidadNoEncontradaExcepcion("Compañía", solicitud.IdCompania);
+            if (!ValidarFormatoCorreo(solicitud.Correo))
+            {
+                throw new ValidacionDominioExcepcion("El formato del correo electrónico no es válido");
+            }
+
+            // Validar unicidad del correo
+            var hashCorreo = _servicioHash.GenerarSha256(solicitud.Correo.ToLowerInvariant().Trim());
+            if (await _usuarioRepositorio.ExistePorHashCorreoAsync(hashCorreo, cancellationToken))
+            {
+                throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
+            }
+
+            usuario.ActualizarCorreo(solicitud.Correo, hashCorreo, "sistema");
+        }
+
+        // Validar unicidad de identificación si cambió
+        if (!string.IsNullOrWhiteSpace(solicitud.Identificacion) && solicitud.Identificacion != usuario.Documento)
+        {
+            if (await _usuarioRepositorio.ExistePorIdentificacionAsync(solicitud.Identificacion, cancellationToken))
+            {
+                throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con la identificación {solicitud.Identificacion}");
+            }
+        }
+
+        // Validar que el perfil exista y esté activo (vía gRPC)
+        var perfilActivo = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(solicitud.IdPerfil, cancellationToken);
+        if (!perfilActivo)
+        {
+            throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
         // Actualizar usuario
-        usuario.Actualizar(solicitud.Nombre, solicitud.Apellido, solicitud.IdCompania);
+        usuario.Actualizar(solicitud.Nombres, solicitud.Apellidos, usuario.IdCompania, "sistema");
+
+        // Actualizar estado
+        if (solicitud.Estado != usuario.Activo)
+        {
+            if (solicitud.Estado)
+            {
+                usuario.Activar("sistema");
+            }
+            else
+            {
+                usuario.Desactivar("sistema");
+            }
+        }
 
         // Persistir cambios
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
@@ -55,7 +102,7 @@ public class ActualizarUsuarioCasoDeUso
 
         return new UsuarioRespuesta(
             usuario.IdUsuario,
-            string.Empty, // No retornamos el correo en actualización
+            usuario.Correo,
             usuario.HashCorreo,
             usuario.Nombre,
             usuario.Apellido,
@@ -67,5 +114,21 @@ public class ActualizarUsuarioCasoDeUso
             usuario.FechaCreacion,
             usuario.FechaModificacion
         );
+    }
+
+    private bool ValidarFormatoCorreo(string correo)
+    {
+        if (string.IsNullOrWhiteSpace(correo))
+            return false;
+
+        try
+        {
+            var regex = new Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.IgnoreCase);
+            return regex.IsMatch(correo);
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

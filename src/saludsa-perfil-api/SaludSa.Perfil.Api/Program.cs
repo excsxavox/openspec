@@ -32,6 +32,10 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AgregarNucleoPerfil();
 builder.Services.AgregarInfraestructuraPerfil(builder.Configuration);
 
+// gRPC
+builder.Services.AddGrpc();
+builder.Services.AddGrpcReflection();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -89,6 +93,9 @@ app.UseAutenticacionJwt();
 
 app.UseAuthorization();
 app.MapControllers();
+
+// Mapear servicios gRPC
+app.MapGrpcService<SaludSa.Perfil.Api.Grpc.PerfilServicioGrpc>();
 
 app.MapGet("/", () => Results.Ok(new
 {

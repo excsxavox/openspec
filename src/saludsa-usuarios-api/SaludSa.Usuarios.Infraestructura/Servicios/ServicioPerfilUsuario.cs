@@ -1,0 +1,95 @@
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+using SaludSa.Perfil.Api.Grpc;
+using Microsoft.Extensions.Logging;
+
+namespace SaludSa.Usuarios.Infraestructura.Servicios;
+
+/// <summary>
+/// Implementación del servicio de dominio para obtener información de perfiles de usuarios
+/// </summary>
+public class ServicioPerfilUsuario : IServicioPerfilUsuario
+{
+    private readonly IClientePerfilGrpc _clientePerfilGrpc;
+    private readonly ILogger<ServicioPerfilUsuario> _logger;
+
+    public ServicioPerfilUsuario(
+        IClientePerfilGrpc clientePerfilGrpc,
+        ILogger<ServicioPerfilUsuario> logger)
+    {
+        _clientePerfilGrpc = clientePerfilGrpc;
+        _logger = logger;
+    }
+
+    public async Task<string?> ObtenerNombrePerfilAsync(
+        Guid idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _clientePerfilGrpc.ObtenerPerfilActivoPorUsuarioAsync(
+                idUsuario,
+                cancellationToken);
+
+            return perfil?.NombrePerfil;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener nombre de perfil para usuario: {IdUsuario}", idUsuario);
+            return null;
+        }
+    }
+
+    public async Task<bool> VerificarPerfilActivoAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (existe, activo) = await _clientePerfilGrpc.VerificarPerfilAsync(
+                idPerfil,
+                cancellationToken);
+
+            return existe && activo;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al verificar perfil: {IdPerfil}", idPerfil);
+            return false;
+        }
+    }
+
+    public async Task<PerfilDto?> ObtenerPerfilPorIdAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfilGrpc = await _clientePerfilGrpc.ObtenerPerfilPorIdAsync(idPerfil, cancellationToken);
+            
+            if (perfilGrpc == null)
+                return null;
+
+            if (!Guid.TryParse(perfilGrpc.IdPerfil, out var idPerfilGuid) ||
+                !Guid.TryParse(perfilGrpc.IdCompania, out var idCompaniaGuid))
+            {
+                _logger.LogWarning("Error al parsear GUIDs del perfil: {IdPerfil}", idPerfil);
+                return null;
+            }
+
+            return new PerfilDto(
+                idPerfilGuid,
+                perfilGrpc.CodigoPerfil,
+                perfilGrpc.NombrePerfil,
+                perfilGrpc.DescripcionPerfil,
+                idCompaniaGuid,
+                perfilGrpc.Activo
+            );
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener perfil por ID: {IdPerfil}", idPerfil);
+            return null;
+        }
+    }
+}
+

@@ -5,16 +5,16 @@ using Microsoft.Extensions.Logging;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para eliminar (desactivar) un usuario
+/// Caso de uso para inactivar un usuario (DELETE lógico) según el prompt
 /// </summary>
-public class EliminarUsuarioCasoDeUso
+public class InactivarUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly ILogger<EliminarUsuarioCasoDeUso> _logger;
+    private readonly ILogger<InactivarUsuarioCasoDeUso> _logger;
 
-    public EliminarUsuarioCasoDeUso(
+    public InactivarUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        ILogger<EliminarUsuarioCasoDeUso> logger)
+        ILogger<InactivarUsuarioCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _logger = logger;
@@ -24,7 +24,7 @@ public class EliminarUsuarioCasoDeUso
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Eliminando usuario con ID: {IdUsuario}", idUsuario);
+        _logger.LogInformation("Inactivando usuario con ID: {IdUsuario}", idUsuario);
 
         var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuario, cancellationToken);
         if (usuario == null)
@@ -32,12 +32,20 @@ public class EliminarUsuarioCasoDeUso
             throw new UsuarioNoEncontradoExcepcion(idUsuario);
         }
 
+        // Evitar doble inactivación
+        if (!usuario.Activo)
+        {
+            _logger.LogWarning("El usuario {IdUsuario} ya está inactivo", idUsuario);
+            throw new ValidacionDominioExcepcion("El usuario ya está inactivo");
+        }
+
         // Desactivar usuario (soft delete)
-        usuario.Desactivar();
+        usuario.Desactivar("sistema");
 
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
 
-        _logger.LogInformation("Usuario desactivado exitosamente: {IdUsuario}", idUsuario);
+        _logger.LogInformation("Usuario inactivado exitosamente: {IdUsuario}", idUsuario);
     }
 }
+

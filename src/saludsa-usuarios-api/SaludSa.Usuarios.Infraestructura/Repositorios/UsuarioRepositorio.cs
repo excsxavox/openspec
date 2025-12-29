@@ -46,33 +46,35 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     public async Task<(List<UsuarioEntidad> Usuarios, int Total)> ObtenerConPaginacionAsync(
         int numeroPagina,
         int tamanoPagina,
-        string? terminoBusqueda = null,
-        TipoUsuario? tipo = null,
-        bool? soloActivos = null,
+        string? perfil = null,
+        string? estado = null,
+        string? identificacion = null,
+        string? correo = null,
         CancellationToken cancellationToken = default)
     {
         var consulta = _contexto.Usuarios.AsQueryable();
 
-        // Filtrar por término de búsqueda
-        if (!string.IsNullOrWhiteSpace(terminoBusqueda))
+        // Filtrar por estado (ACTIVO/INACTIVO)
+        if (!string.IsNullOrWhiteSpace(estado))
         {
-            consulta = consulta.Where(u =>
-                u.Nombre.Contains(terminoBusqueda) ||
-                u.Apellido.Contains(terminoBusqueda) ||
-                u.HashCorreo.Contains(terminoBusqueda));
+            var esActivo = estado.ToUpperInvariant() == "ACTIVO";
+            consulta = consulta.Where(u => u.Activo == esActivo);
         }
 
-        // Filtrar por tipo
-        if (tipo.HasValue)
+        // Filtrar por identificación
+        if (!string.IsNullOrWhiteSpace(identificacion))
         {
-            consulta = consulta.Where(u => u.Tipo == tipo.Value);
+            consulta = consulta.Where(u => u.Documento.Contains(identificacion));
         }
 
-        // Filtrar por activos
-        if (soloActivos.HasValue)
+        // Filtrar por correo (usando hash)
+        if (!string.IsNullOrWhiteSpace(correo))
         {
-            consulta = consulta.Where(u => u.Activo == soloActivos.Value);
+            // Buscar por hash del correo si está disponible
+            consulta = consulta.Where(u => u.HashCorreo.Contains(correo) || u.Correo.Contains(correo));
         }
+
+        // Nota: El filtro por perfil se manejará en el caso de uso ya que requiere consultar el servicio de perfiles vía gRPC
 
         // Obtener total
         var total = await consulta.CountAsync(cancellationToken);
@@ -115,6 +117,12 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     {
         return await _contexto.Usuarios
             .AnyAsync(u => u.HashCorreo == hashCorreo, cancellationToken);
+    }
+
+    public async Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Usuarios
+            .AnyAsync(u => u.Documento == identificacion, cancellationToken);
     }
 
     public async Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default)
