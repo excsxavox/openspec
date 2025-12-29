@@ -29,11 +29,14 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Google.Protobuf" Version="3.29.3" />
+    <!-- PDF Generation -->
+    <PackageReference Include="DinkToPdf" Version="1.0.8" />
   </ItemGroup>
 
-  <!-- Archivo Proto para Cliente gRPC de Catalogos -->
+  <!-- Archivos Proto para Clientes gRPC -->
   <ItemGroup>
     <Protobuf Include="Grpc\Protos\catalogos.proto" GrpcServices="Client" />
+    <Protobuf Include="Grpc\Protos\documentos.proto" GrpcServices="Client" />
   </ItemGroup>
 
 </Project>

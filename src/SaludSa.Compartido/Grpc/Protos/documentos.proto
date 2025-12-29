@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Compartido.Grpc.Documentos";
+
+package documentos;
+
+// Servicio gRPC para generación de documentos (PDF, etc.)
+service DocumentosGrpc {
+  // Convierte HTML a PDF
+  // Si se envía múltiples plantillas HTML, cada una será una página separada
+  rpc ConvertirHtmlAPdf (ConvertirHtmlAPdfSolicitud) returns (ConvertirHtmlAPdfRespuesta);
+}
+
+// Solicitud para convertir HTML a PDF
+message ConvertirHtmlAPdfSolicitud {
+  repeated string html_content = 1;  // Array de plantillas HTML (cada una será una página)
+  string nombre_archivo = 2;          // Nombre sugerido para el archivo (opcional)
+  // Las opciones son opcionales - si no se envían, se usan las del appsettings.json
+  OpcionesPdf opciones = 3;
+}
+
+// Opciones de configuración del PDF (opcionales)
+message OpcionesPdf {
+  string orientacion = 1;      // "Portrait" o "Landscape" (opcional)
+  string tamano_papel = 2;     // "A4", "Letter", etc. (opcional)
+  int32 margen_superior = 3;   // En mm (opcional)
+  int32 margen_inferior = 4;   // En mm (opcional)
+  int32 margen_izquierdo = 5;  // En mm (opcional)
+  int32 margen_derecho = 6;    // En mm (opcional)
+  bool incluir_header = 7;       // Incluir encabezado (opcional)
+  bool incluir_footer = 8;      // Incluir pie de página (opcional)
+}
+
+// Respuesta de conversión HTML a PDF
+message ConvertirHtmlAPdfRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  bytes pdf_bytes = 3;         // Bytes del PDF generado
+  int32 tamano_bytes = 4;       // Tamaño en bytes
+  string nombre_archivo = 5;    // Nombre del archivo generado
+  int32 total_paginas = 6;      // Total de páginas generadas
+}
+

@@ -3,6 +3,7 @@ bin/
 obj/
 out/
 *.dll
+!src/saludsa-ventas-api/SaludSa.Ventas.Api/libs/libwkhtmltox.dll
 *.exe
 *.pdb
 

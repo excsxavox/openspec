@@ -6,16 +6,16 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 /// Request para generar un certificado con datos reales
 /// </summary>
 public record GenerarCertificadoRequest(
-    [property: Required(ErrorMessage = "El ID de la empresa es requerido")]
+    [Required(ErrorMessage = "El ID de la empresa es requerido")]
     long idEmpresa,
     
-    [property: Required(ErrorMessage = "El tipo de cliente es requerido")]
+    [Required(ErrorMessage = "El tipo de cliente es requerido")]
     long idTipoCliente,
     
-    [property: Required(ErrorMessage = "El ID del plan es requerido")]
+    [Required(ErrorMessage = "El ID del plan es requerido")]
     long idPlan,
     
-    [property: Required(ErrorMessage = "El tipo de pago es requerido")]
+    [Required(ErrorMessage = "El tipo de pago es requerido")]
     long idTipoPago,
     
     string? NombresCompletos = null,
