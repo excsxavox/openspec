@@ -1,0 +1,41 @@
+using System.Threading;
+using System.Threading.Tasks;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Compartido.Dominio.Resultados;
+
+
+public class ConsultarVentasPendientesCasoDeUso
+    : IConsultarVentasPendientesCasoDeUso
+{
+    private readonly IServicioVentasPendientes _servicio;
+
+    public ConsultarVentasPendientesCasoDeUso(
+        IServicioVentasPendientes servicio)
+    {
+        _servicio = servicio;
+    }
+
+    public async Task<Resultado<ConsultarVentasPendientesResponse>> EjecutarAsync(
+        ConsultarVentasPendientesRequest request,
+        CancellationToken cancellationToken)
+    {
+        var ventas = await _servicio.ObtenerPendientesAsync(
+            request.UsuarioId,
+            cancellationToken);
+
+        var response = new ConsultarVentasPendientesResponse
+        {
+            Ventas = ventas.Select(v => new VentaPendienteDto
+            {
+                VentaId = v.VentaId,
+                Estado = v.Estado,
+                FechaCreacion = v.FechaCreacion
+            }).ToList()
+        };
+
+        return Resultado<ConsultarVentasPendientesResponse>.Exito(response);
+    }
+
+}

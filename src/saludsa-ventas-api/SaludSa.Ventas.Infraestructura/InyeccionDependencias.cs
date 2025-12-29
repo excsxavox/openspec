@@ -4,6 +4,7 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
+using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
 
 namespace SaludSa.Ventas.Infraestructura;
 
@@ -57,6 +58,22 @@ public static class InyeccionDependencias
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+
+        services.AddScoped<IServicioVentasRealizadas, ServicioVentasRealizadas>();
+
+        services.AddScoped<IServicioVenta, ServicioVenta>();
+        services.AddScoped<IServicioVentasPendientes, ServicioVentasPendientes>();        
+
+        services.AddScoped<IVentasApiCliente, VentasApiCliente>();
+        services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
+        services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
+
+
+        //services.AddHttpClient<IVentasApiCliente, VentasApiCliente>(client =>
+        //{
+        //    client.BaseAddress = new Uri(configuration["Servicios:VentasApi"]);
+        //});
+
 
         return services;
     }

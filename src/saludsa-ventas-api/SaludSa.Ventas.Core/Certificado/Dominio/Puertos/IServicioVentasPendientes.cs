@@ -1,0 +1,35 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+
+public interface IServicioVentasPendientes
+{
+    Task<IReadOnlyCollection<VentaPendiente>> ObtenerPendientesAsync(
+        int usuarioId,
+        CancellationToken cancellationToken);
+
+    Task<bool> ReabrirAsync(
+        int ventaId,
+        int usuarioId,
+        CancellationToken cancellationToken);
+
+    Task<bool> ContinuarAsync(
+        int ventaId,
+        int usuarioId,
+        CancellationToken cancellationToken);
+}
+
+public class VentaPendiente
+{
+    public int VentaId { get; init; }
+    public int UsuarioId { get; init; }
+
+    public string Estado { get; init; } = string.Empty;
+    public decimal Monto { get; init; }
+    public DateTime FechaCreacion { get; init; }
+
+    public string Producto { get; init; } = string.Empty;
+    public string Canal { get; init; } = string.Empty;
+}
