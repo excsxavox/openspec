@@ -95,6 +95,7 @@ public class ObtenerPerfilPorIdCasoDeUso
             IdPerfil: perfil.IdPerfil,
             CodigoPerfil: perfil.CodigoPerfil,
             NombrePerfil: perfil.NombrePerfil,
+            DescripcionPerfil: perfil.DescripcionPerfil,
             IdCompania: perfil.IdCompania,
             Activo: perfil.Activo,
             ComponentesUI: componentesUI

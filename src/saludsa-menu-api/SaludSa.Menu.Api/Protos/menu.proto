@@ -4,9 +4,11 @@ option csharp_namespace = "SaludSa.Menu.Api.Grpc";
 
 package menu;
 
-// Servicio gRPC para obtener componentes de UI
+// Servicio gRPC para obtener componentes de UI y permisos
 service MenuGrpc {
   rpc ObtenerComponentes (ObtenerComponentesSolicitud) returns (ObtenerComponentesRespuesta);
+  rpc ObtenerPermisosPorIds (ObtenerPermisosPorIdsSolicitud) returns (ObtenerPermisosPorIdsRespuesta);
+  rpc ObtenerPermisosPorComponente (ObtenerPermisosPorComponenteSolicitud) returns (ObtenerPermisosPorComponenteRespuesta);
 }
 
 message ObtenerComponentesSolicitud {
@@ -27,5 +29,41 @@ message ComponenteUIGrpc {
   bool es_visible = 7;
   bool activo = 8;
   string id_padre = 9;
+}
+
+message ObtenerPermisosPorIdsSolicitud {
+  repeated string ids = 1;  // Lista de GUIDs de permisos
+}
+
+message ObtenerPermisosPorIdsRespuesta {
+  repeated PermisoGrpc permisos = 1;
+}
+
+message ObtenerPermisosPorComponenteSolicitud {
+  string id_componente = 1;  // GUID del componente UI
+}
+
+message ObtenerPermisosPorComponenteRespuesta {
+  repeated ComponenteUiPermisoGrpc permisos = 1;
+}
+
+message PermisoGrpc {
+  string id_permiso = 1;
+  string codigo_recurso = 2;
+  string nombre_recurso = 3;
+  string codigo_accion = 4;
+  string nombre_accion = 5;
+  string api = 6;
+  string descripcion_permiso = 7;
+  bool activo = 8;
+}
+
+message ComponenteUiPermisoGrpc {
+  string id_componente_ui_permiso = 1;
+  string id_componente_ui = 2;
+  string id_permiso = 3;
+  bool permitido = 4;
+  bool activo = 5;
+  PermisoGrpc permiso = 6;
 }
 

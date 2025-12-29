@@ -36,6 +36,8 @@ public static class InyeccionDependenciasInfraestructura
 
         // Repositorios
         services.AddScoped<IComponenteUIRepositorio, ComponenteUIRepositorio>();
+        services.AddScoped<IPermisoRepositorio, PermisoRepositorio>();
+        services.AddScoped<IComponenteUiPermisoRepositorio, ComponenteUiPermisoRepositorio>();
 
         return services;
     }

@@ -119,12 +119,15 @@ public class ActualizarPerfilCasoDeUso
         }
 
         // 4. Contar componentes antes de sincronizar (para estadísticas)
-        var componentesActivosAntes = perfil.PerfilComponentesUI.Count(pc => pc.Activo);
         var componentesExistentesDict = perfil.PerfilComponentesUI
             .ToDictionary(pc => pc.IdComponenteUI);
 
         // 5. Actualizar datos básicos del perfil
-        perfil.Actualizar(solicitud.NombrePerfil, idCompaniaDelToken.Value, usuarioAuditoria);
+        perfil.Actualizar(
+            solicitud.NombrePerfil, 
+            idCompaniaDelToken.Value, 
+            solicitud.DescripcionPerfil,
+            usuarioAuditoria);
 
         // 6. Establecer estado activo/inactivo
         if (!solicitud.Activo && perfil.Activo)
@@ -140,7 +143,7 @@ public class ActualizarPerfilCasoDeUso
 
         // 7. Sincronizar componentes UI
         var componentesParaSincronizar = solicitud.ComponentesUI
-            .Select(c => (c.IdComponenteUI, c.AccionesPermitidas))
+            .Select(c => (c.IdComponenteUI, c.EsVisible))
             .ToList();
 
         perfil.SincronizarComponentes(
@@ -150,7 +153,7 @@ public class ActualizarPerfilCasoDeUso
 
         _logger.LogInformation(
             "Componentes sincronizados. {Count} componentes en la solicitud",
-            componentesParaSincronizar.Count);
+            solicitud.ComponentesUI.Count);
 
         // 8. Calcular estadísticas
         var componentesActivosDespues = perfil.PerfilComponentesUI.Count(pc => pc.Activo);
@@ -165,8 +168,8 @@ public class ActualizarPerfilCasoDeUso
             componentesActualizados,
             componentesActivosDespues);
 
-        // 9. Persistir cambios
-        var perfilActualizado = await _repositorio.ActualizarAsync(perfil, cancellationToken);
+        // 9. Persistir cambios usando transacción de EF Core (compatible con SqlServerRetryingExecutionStrategy)
+        var perfilActualizado = await _repositorio.ActualizarConRelacionesEnTransaccionAsync(perfil, cancellationToken);
 
         _logger.LogInformation(
             "Perfil actualizado exitosamente: {CodigoPerfil} con ID {IdPerfil}",

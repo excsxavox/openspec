@@ -13,6 +13,8 @@ public class MenuContextoDb : DbContext
     }
 
     public DbSet<ComponenteUI> ComponentesUI { get; set; }
+    public DbSet<Permiso> Permisos { get; set; }
+    public DbSet<ComponenteUiPermiso> ComponenteUiPermisos { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

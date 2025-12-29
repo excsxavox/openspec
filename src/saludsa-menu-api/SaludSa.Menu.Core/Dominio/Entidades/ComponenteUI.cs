@@ -19,6 +19,7 @@ public class ComponenteUI : EntidadAuditable
     // Navegación
     public ComponenteUI? ComponentePadre { get; private set; }
     public ICollection<ComponenteUI> ComponentesHijos { get; private set; } = new List<ComponenteUI>();
+    public ICollection<ComponenteUiPermiso> ComponenteUiPermisos { get; private set; } = new List<ComponenteUiPermiso>();
 
     // Constructor para EF Core
     private ComponenteUI() { }

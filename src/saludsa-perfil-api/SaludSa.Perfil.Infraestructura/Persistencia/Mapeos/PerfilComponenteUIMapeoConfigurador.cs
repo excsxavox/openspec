@@ -29,9 +29,9 @@ public class PerfilComponenteUIMapeoConfigurador : IEntityTypeConfiguration<Perf
             .HasColumnName("IdComponenteUI")
             .IsRequired();
 
-        builder.Property(pc => pc.AccionesPermitidas)
-            .HasColumnName("AccionesPermitidas")
-            .HasMaxLength(500);
+        builder.Property(pc => pc.EsVisible)
+            .HasColumnName("EsVisible")
+            .IsRequired();
 
         // Campos de auditoría
         builder.Property(pc => pc.Activo)

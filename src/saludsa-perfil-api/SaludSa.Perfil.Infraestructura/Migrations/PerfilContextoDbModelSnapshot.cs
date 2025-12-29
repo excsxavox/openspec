@@ -39,6 +39,11 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("CodigoPerfil");
 
+                    b.Property<string>("DescripcionPerfil")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("DescripcionPerfil");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaCreacion");
@@ -100,14 +105,13 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdPerfilComponente");
 
-                    b.Property<string>("AccionesPermitidas")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)")
-                        .HasColumnName("AccionesPermitidas");
-
                     b.Property<bool>("Activo")
                         .HasColumnType("bit")
                         .HasColumnName("Activo");
+
+                    b.Property<bool>("EsVisible")
+                        .HasColumnType("bit")
+                        .HasColumnName("EsVisible");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2")
@@ -320,90 +324,6 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                     b.ToTable("PerfilUsuario", (string)null);
                 });
 
-            modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.Permiso", b =>
-                {
-                    b.Property<Guid>("IdPermiso")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdPermiso");
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit")
-                        .HasColumnName("Activo");
-
-                    b.Property<string>("CodigoAccion")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("CodigoAccion");
-
-                    b.Property<string>("CodigoRecurso")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("CodigoRecurso");
-
-                    b.Property<string>("DescripcionPermiso")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)")
-                        .HasColumnName("DescripcionPermiso");
-
-                    b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaCreacion");
-
-                    b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaEliminacion");
-
-                    b.Property<DateTime>("FechaModificacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaModificacion");
-
-                    b.Property<string>("NombreAccion")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("NombreAccion");
-
-                    b.Property<string>("NombreRecurso")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)")
-                        .HasColumnName("NombreRecurso");
-
-                    b.Property<string>("UsuarioCreacion")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("UsuarioCreacion");
-
-                    b.Property<string>("UsuarioEliminacion")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("UsuarioEliminacion");
-
-                    b.Property<string>("UsuarioModificacion")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("UsuarioModificacion");
-
-                    b.HasKey("IdPermiso");
-
-                    b.HasIndex("Activo")
-                        .HasDatabaseName("IX_Permisos_Activo");
-
-                    b.HasIndex("CodigoRecurso")
-                        .HasDatabaseName("IX_Permisos_CodigoRecurso");
-
-                    b.HasIndex("CodigoRecurso", "CodigoAccion")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Permisos_Recurso_Accion");
-
-                    b.ToTable("Permisos", (string)null);
-                });
-
             modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.PerfilComponenteUI", b =>
                 {
                     b.HasOne("SaludSa.Perfil.Core.Dominio.Entidades.Perfil", "Perfil")
@@ -423,15 +343,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SaludSa.Perfil.Core.Dominio.Entidades.Permiso", "Permiso")
-                        .WithMany("PerfilPermisos")
-                        .HasForeignKey("IdPermiso")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("Perfil");
-
-                    b.Navigation("Permiso");
                 });
 
             modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.PerfilUsuario", b =>
@@ -449,11 +361,6 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                 {
                     b.Navigation("PerfilComponentesUI");
 
-                    b.Navigation("PerfilPermisos");
-                });
-
-            modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.Permiso", b =>
-                {
                     b.Navigation("PerfilPermisos");
                 });
 #pragma warning restore 612, 618

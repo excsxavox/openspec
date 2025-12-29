@@ -74,12 +74,31 @@ public interface IRepositorioPerfil
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Actualiza un perfil existente con sus componentes UI relacionados
+    /// Actualiza solo las propiedades del perfil (sin relaciones)
     /// </summary>
     /// <param name="perfil">Perfil a actualizar</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Perfil actualizado</returns>
-    Task<PerfilEntidad> ActualizarAsync(
+    Task<PerfilEntidad> ActualizarSoloPerfilAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda las relaciones PerfilComponenteUI (crea, actualiza o elimina según corresponda)
+    /// </summary>
+    /// <param name="perfil">Perfil con las relaciones a guardar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    Task GuardarRelacionesComponentesAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza el perfil y sus relaciones en una transacción de EF Core
+    /// </summary>
+    /// <param name="perfil">Perfil con las relaciones a guardar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil actualizado</returns>
+    Task<PerfilEntidad> ActualizarConRelacionesEnTransaccionAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default);
 }

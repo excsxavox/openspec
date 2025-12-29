@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SaludSa.Perfil.Core.Dominio.Entidades;
+using SaludSa.Menu.Core.Dominio.Entidades;
 
-namespace SaludSa.Perfil.Infraestructura.Persistencia.Mapeos;
+namespace SaludSa.Menu.Infraestructura.Persistencia.Mapeos;
 
 /// <summary>
 /// Configuración de mapeo para la entidad Permiso
@@ -11,7 +11,7 @@ public class PermisoMapeoConfigurador : IEntityTypeConfiguration<Permiso>
 {
     public void Configure(EntityTypeBuilder<Permiso> builder)
     {
-        builder.ToTable("Permisos");
+        builder.ToTable("Permiso");
 
         // Clave primaria
         builder.HasKey(p => p.IdPermiso);
@@ -40,6 +40,10 @@ public class PermisoMapeoConfigurador : IEntityTypeConfiguration<Permiso>
             .HasColumnName("NombreAccion")
             .HasMaxLength(200)
             .IsRequired();
+
+        builder.Property(p => p.API)
+            .HasColumnName("API")
+            .HasMaxLength(200);
 
         builder.Property(p => p.DescripcionPermiso)
             .HasColumnName("DescripcionPermiso")
@@ -76,21 +80,21 @@ public class PermisoMapeoConfigurador : IEntityTypeConfiguration<Permiso>
             .HasMaxLength(100);
 
         // Relaciones
-        builder.HasMany(p => p.PerfilPermisos)
-            .WithOne(pp => pp.Permiso)
-            .HasForeignKey(pp => pp.IdPermiso)
+        builder.HasMany(p => p.ComponenteUiPermisos)
+            .WithOne(cup => cup.Permiso)
+            .HasForeignKey(cup => cup.IdPermiso)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Índices
         builder.HasIndex(p => new { p.CodigoRecurso, p.CodigoAccion })
             .IsUnique()
-            .HasDatabaseName("IX_Permisos_Recurso_Accion");
+            .HasDatabaseName("IX_Permiso_Recurso_Accion");
 
         builder.HasIndex(p => p.CodigoRecurso)
-            .HasDatabaseName("IX_Permisos_CodigoRecurso");
+            .HasDatabaseName("IX_Permiso_CodigoRecurso");
 
         builder.HasIndex(p => p.Activo)
-            .HasDatabaseName("IX_Permisos_Activo");
+            .HasDatabaseName("IX_Permiso_Activo");
     }
 }
 

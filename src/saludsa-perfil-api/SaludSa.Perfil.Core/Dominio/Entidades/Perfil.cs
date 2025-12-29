@@ -10,6 +10,7 @@ public class Perfil : EntidadAuditableConCompania
     public Guid IdPerfil { get; private set; }
     public string CodigoPerfil { get; private set; } = string.Empty;
     public string NombrePerfil { get; private set; } = string.Empty;
+    public string? DescripcionPerfil { get; private set; }
 
     // Navegación
     public ICollection<PerfilComponenteUI> PerfilComponentesUI { get; private set; } = new List<PerfilComponenteUI>();
@@ -22,11 +23,13 @@ public class Perfil : EntidadAuditableConCompania
         string codigoPerfil,
         string nombrePerfil,
         Guid idCompania,
+        string? descripcionPerfil,
         string usuarioAuditoria)
     {
         IdPerfil = Guid.NewGuid();
         CodigoPerfil = codigoPerfil;
         NombrePerfil = nombrePerfil;
+        DescripcionPerfil = descripcionPerfil;
         EstablecerCompania(idCompania);
 
         MarcarCreacion(usuarioAuditoria);
@@ -35,9 +38,11 @@ public class Perfil : EntidadAuditableConCompania
     public void Actualizar(
         string nombrePerfil,
         Guid idCompania,
+        string? descripcionPerfil,
         string usuarioAuditoria)
     {
         NombrePerfil = nombrePerfil;
+        DescripcionPerfil = descripcionPerfil;
         EstablecerCompania(idCompania);
 
         MarcarModificacion(usuarioAuditoria);
@@ -57,15 +62,15 @@ public class Perfil : EntidadAuditableConCompania
     /// Asigna componentes UI al perfil
     /// </summary>
     public void AsignarComponentes(
-        List<(Guid idComponenteUI, string? accionesPermitidas)> componentes,
+        List<(Guid idComponenteUI, bool esVisible)> componentes,
         string usuarioAuditoria)
     {
-        foreach (var (idComponenteUI, accionesPermitidas) in componentes)
+        foreach (var (idComponenteUI, esVisible) in componentes)
         {
             var relacion = new PerfilComponenteUI(
                 IdPerfil,
                 idComponenteUI,
-                accionesPermitidas,
+                esVisible,
                 usuarioAuditoria);
             
             PerfilComponentesUI.Add(relacion);
@@ -79,27 +84,27 @@ public class Perfil : EntidadAuditableConCompania
     /// Actualiza los existentes, crea los nuevos y desactiva los que no vienen en la lista.
     /// </summary>
     public void SincronizarComponentes(
-        List<(Guid idComponenteUI, string? accionesPermitidas)> componentesNuevos,
+        List<(Guid idComponenteUI, bool esVisible)> componentesNuevos,
         Dictionary<Guid, PerfilComponenteUI> componentesExistentes,
         string usuarioAuditoria)
     {
         var idsComponentesNuevos = componentesNuevos.Select(c => c.idComponenteUI).ToHashSet();
         
         // 1. Actualizar componentes existentes o crear nuevos
-        foreach (var (idComponenteUI, accionesPermitidas) in componentesNuevos)
+        foreach (var (idComponenteUI, esVisible) in componentesNuevos)
         {
             if (componentesExistentes.TryGetValue(idComponenteUI, out var componenteExistente))
             {
                 // Actualizar componente existente
                 if (componenteExistente.Activo)
                 {
-                    componenteExistente.ActualizarAcciones(accionesPermitidas, usuarioAuditoria);
+                    componenteExistente.ActualizarVisibilidad(esVisible, usuarioAuditoria);
                 }
                 else
                 {
                     // Reactivar si estaba desactivado
                     componenteExistente.Reactivar(usuarioAuditoria);
-                    componenteExistente.ActualizarAcciones(accionesPermitidas, usuarioAuditoria);
+                    componenteExistente.ActualizarVisibilidad(esVisible, usuarioAuditoria);
                 }
             }
             else
@@ -108,7 +113,7 @@ public class Perfil : EntidadAuditableConCompania
                 var nuevoComponente = new PerfilComponenteUI(
                     IdPerfil,
                     idComponenteUI,
-                    accionesPermitidas,
+                    esVisible,
                     usuarioAuditoria);
                 
                 PerfilComponentesUI.Add(nuevoComponente);

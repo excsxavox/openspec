@@ -59,6 +59,7 @@ public static class InyeccionDependenciasInfraestructura
         });
 
         services.AddScoped<IServicioMenuExterno, ClienteGrpcMenu>();
+        services.AddScoped<IServicioPermisoExterno, ClienteGrpcPermiso>();
 
         return services;
     }

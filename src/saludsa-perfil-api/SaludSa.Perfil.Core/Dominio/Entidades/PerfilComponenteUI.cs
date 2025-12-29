@@ -10,7 +10,7 @@ public class PerfilComponenteUI : EntidadAuditable
     public Guid IdPerfilComponente { get; private set; }
     public Guid IdPerfil { get; private set; }
     public Guid IdComponenteUI { get; private set; }
-    public string? AccionesPermitidas { get; private set; }
+    public bool EsVisible { get; private set; }
 
     // Navegación
     public Perfil Perfil { get; private set; } = null!;
@@ -21,20 +21,20 @@ public class PerfilComponenteUI : EntidadAuditable
     public PerfilComponenteUI(
         Guid idPerfil,
         Guid idComponenteUI,
-        string? accionesPermitidas,
+        bool esVisible,
         string usuarioAuditoria)
     {
         IdPerfilComponente = Guid.NewGuid();
         IdPerfil = idPerfil;
         IdComponenteUI = idComponenteUI;
-        AccionesPermitidas = accionesPermitidas;
+        EsVisible = esVisible;
 
         MarcarCreacion(usuarioAuditoria);
     }
 
-    public void ActualizarAcciones(string? accionesPermitidas, string usuarioAuditoria)
+    public void ActualizarVisibilidad(bool esVisible, string usuarioAuditoria)
     {
-        AccionesPermitidas = accionesPermitidas;
+        EsVisible = esVisible;
         MarcarModificacion(usuarioAuditoria);
     }
 

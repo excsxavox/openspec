@@ -13,7 +13,7 @@ public class PerfilContextoDb : DbContext
     }
 
     public DbSet<Core.Dominio.Entidades.Perfil> Perfiles { get; set; }
-    public DbSet<Permiso> Permisos { get; set; }
+    // Permiso ahora está en el microservicio de Menu
     public DbSet<PerfilComponenteUI> PerfilComponentesUI { get; set; }
     public DbSet<PerfilPermiso> PerfilPermisos { get; set; }
     public DbSet<PerfilUsuario> UsuarioPerfiles { get; set; }

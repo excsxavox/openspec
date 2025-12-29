@@ -26,11 +26,11 @@ public class ServicioConstruccionMenu
     {
         _logger.LogInformation("Construyendo árbol recursivo con {Count} componentes", componentes.Count);
 
-        // Crear diccionario de acciones permitidas por componente
-        var accionesPorComponente = perfilComponentes
+        // Crear diccionario de visibilidad por componente según el perfil
+        var visibilidadPorComponente = perfilComponentes
             .ToDictionary(
                 pc => pc.IdComponenteUI,
-                pc => pc.AccionesPermitidas
+                pc => pc.EsVisible
             );
 
         // Filtrar solo componentes visibles y activos
@@ -54,7 +54,7 @@ public class ServicioConstruccionMenu
 
         // Construir árbol recursivamente
         var arbol = raices
-            .Select(raiz => ConstruirNodo(raiz, hijosPorPadre, accionesPorComponente))
+            .Select(raiz => ConstruirNodo(raiz, hijosPorPadre, visibilidadPorComponente))
             .ToList();
 
         return arbol;
@@ -66,7 +66,7 @@ public class ServicioConstruccionMenu
     private MenuItemDto ConstruirNodo(
         ComponenteMenuVO componente,
         Dictionary<Guid, List<ComponenteMenuVO>> hijosPorPadre,
-        Dictionary<Guid, string?> accionesPorComponente)
+        Dictionary<Guid, bool> visibilidadPorComponente)
     {
         var children = new List<MenuItemDto>();
 
@@ -75,15 +75,18 @@ public class ServicioConstruccionMenu
         {
             foreach (var hijo in hijos)
             {
-                var hijoDto = ConstruirNodo(hijo, hijosPorPadre, accionesPorComponente);
+                var hijoDto = ConstruirNodo(hijo, hijosPorPadre, visibilidadPorComponente);
                 children.Add(hijoDto);
             }
 
             _logger.LogDebug("Componente {Codigo} tiene {Count} hijos", componente.Codigo, children.Count);
         }
 
-        // Obtener acciones permitidas para este componente
-        var acciones = accionesPorComponente.GetValueOrDefault(componente.Id);
+        // Obtener visibilidad del perfil para este componente (si no está en el diccionario, usar la visibilidad global)
+        var esVisiblePerfil = visibilidadPorComponente.GetValueOrDefault(componente.Id, componente.EsVisible);
+        
+        // Solo incluir si está visible tanto globalmente como en el perfil
+        var esVisibleFinal = componente.EsVisible && esVisiblePerfil;
 
         return new MenuItemDto(
             componente.Id,
@@ -92,8 +95,8 @@ public class ServicioConstruccionMenu
             componente.Icono,
             componente.Ruta,
             componente.Orden,
-            componente.EsVisible,
-            acciones,
+            esVisibleFinal,
+            null, // AccionesPermitidas ya no se usa, mantener null para compatibilidad
             children  // Lista de hijos (puede estar vacía si es hoja)
         );
     }

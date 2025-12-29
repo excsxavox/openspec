@@ -119,6 +119,7 @@ public class CrearPerfilCasoDeUso
             solicitud.CodigoPerfil,
             solicitud.NombrePerfil,
             idCompania.Value,
+            solicitud.DescripcionPerfil,
             usuarioAuditoria);
 
         // 5. Establecer estado activo/inactivo
@@ -132,7 +133,7 @@ public class CrearPerfilCasoDeUso
         if (solicitud.ComponentesUI.Any())
         {
             var componentesParaAsignar = solicitud.ComponentesUI
-                .Select(c => (c.IdComponenteUI, c.AccionesPermitidas))
+                .Select(c => (c.IdComponenteUI, c.EsVisible))
                 .ToList();
 
             perfil.AsignarComponentes(componentesParaAsignar, usuarioAuditoria);

@@ -31,6 +31,10 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
             .HasMaxLength(255)
             .IsRequired();
 
+        builder.Property(p => p.DescripcionPerfil)
+            .HasColumnName("DescripcionPerfil")
+            .HasMaxLength(500);
+
         builder.Property(p => p.IdCompania)
             .HasColumnName("IdCompania")
             .IsRequired();
@@ -64,6 +68,12 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
         builder.Property(p => p.UsuarioEliminacion)
             .HasColumnName("UsuarioEliminacion")
             .HasMaxLength(100);
+
+        // Relaciones
+        builder.HasMany(p => p.PerfilComponentesUI)
+            .WithOne(pc => pc.Perfil)
+            .HasForeignKey(pc => pc.IdPerfil)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Índices
         builder.HasIndex(p => p.CodigoPerfil)

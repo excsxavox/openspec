@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Puertos;
@@ -69,6 +70,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                     IdPerfil: p.IdPerfil,
                     CodigoPerfil: p.CodigoPerfil,
                     NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
                     Activo: p.Activo,
                     IdCompania: p.IdCompania
                 ))
@@ -110,6 +112,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                     IdPerfil: p.IdPerfil,
                     CodigoPerfil: p.CodigoPerfil,
                     NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
                     Activo: p.Activo,
                     IdCompania: p.IdCompania
                 ))
@@ -242,32 +245,299 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
-    public async Task<PerfilEntidad> ActualizarAsync(
+    public async Task<PerfilEntidad> ActualizarSoloPerfilAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default)
     {
         try
         {
             _logger.LogInformation(
-                "Actualizando perfil: {CodigoPerfil} con {Count} componentes",
-                perfil.CodigoPerfil,
-                perfil.PerfilComponentesUI.Count);
+                "Actualizando solo el perfil (sin relaciones): {CodigoPerfil}",
+                perfil.CodigoPerfil);
 
-            _contexto.Perfiles.Update(perfil);
-            await _contexto.SaveChangesAsync(cancellationToken);
-
-            _logger.LogInformation(
-                "Perfil actualizado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-                perfil.CodigoPerfil,
-                perfil.IdPerfil);
-
-            return perfil;
+            var entry = _contexto.Entry(perfil);
+            
+            if (entry.State == EntityState.Detached)
+            {
+                // Si no está siendo rastreada, cargarla primero para evitar problemas
+                var perfilDesdeDb = await _contexto.Perfiles
+                    .FirstOrDefaultAsync(p => p.IdPerfil == perfil.IdPerfil, cancellationToken);
+                
+                if (perfilDesdeDb == null)
+                {
+                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                }
+                
+                // Actualizar solo las propiedades del perfil usando los valores del perfil pasado
+                // El usuario de auditoría ya está establecido en el perfil por los métodos de dominio
+                perfilDesdeDb.Actualizar(
+                    perfil.NombrePerfil,
+                    perfil.IdCompania,
+                    perfil.DescripcionPerfil,
+                    perfil.UsuarioModificacion);
+                
+                // Manejar estado activo/inactivo
+                if (!perfil.Activo && perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Eliminar(perfil.UsuarioModificacion);
+                }
+                else if (perfil.Activo && !perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Reactivar(perfil.UsuarioModificacion);
+                }
+                
+                await _contexto.SaveChangesAsync(cancellationToken);
+                return perfilDesdeDb;
+            }
+            else
+            {
+                // Si ya está siendo rastreada, marcar solo las propiedades del perfil como modificadas
+                // Excluir las relaciones de la actualización
+                entry.Property(p => p.NombrePerfil).IsModified = true;
+                entry.Property(p => p.DescripcionPerfil).IsModified = true;
+                entry.Property(p => p.IdCompania).IsModified = true;
+                entry.Property(p => p.Activo).IsModified = true;
+                entry.Property(p => p.FechaModificacion).IsModified = true;
+                entry.Property(p => p.UsuarioModificacion).IsModified = true;
+                entry.Property(p => p.FechaEliminacion).IsModified = true;
+                entry.Property(p => p.UsuarioEliminacion).IsModified = true;
+                
+                // Excluir las relaciones de la actualización
+                // Solo marcar como Unchanged las relaciones que están Modified, no las Added
+                foreach (var componente in perfil.PerfilComponentesUI)
+                {
+                    var componenteEntry = _contexto.Entry(componente);
+                    // Solo marcar como Unchanged si está Modified, las Added deben mantenerse como Added
+                    if (componenteEntry.State == EntityState.Modified)
+                    {
+                        componenteEntry.State = EntityState.Unchanged;
+                    }
+                    // Las relaciones Added se mantienen como Added para que se guarden en GuardarRelacionesComponentesAsync
+                }
+                
+                await _contexto.SaveChangesAsync(cancellationToken);
+                
+                // No restaurar el estado aquí - GuardarRelacionesComponentesAsync manejará todo comparando con la BD
+                
+                _logger.LogInformation(
+                    "Perfil actualizado exitosamente (sin relaciones): {CodigoPerfil} con ID {IdPerfil}",
+                    perfil.CodigoPerfil,
+                    perfil.IdPerfil);
+                
+                return perfil;
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar perfil: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al actualizar solo el perfil: {Mensaje}", ex.Message);
             throw;
         }
+    }
+
+    public async Task GuardarRelacionesComponentesAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "Guardando relaciones de componentes para perfil: {CodigoPerfil} con {Count} componentes",
+                perfil.CodigoPerfil,
+                perfil.PerfilComponentesUI.Count);
+
+            var usuarioAuditoria = perfil.UsuarioModificacion;
+
+            // Obtener IDs de componentes que deben estar activos según la solicitud
+            var idsComponentesEnMemoria = perfil.PerfilComponentesUI
+                .Select(pc => pc.IdComponenteUI)
+                .ToHashSet();
+
+            // Obtener todas las relaciones existentes desde la BD (sin tracking para comparar)
+            var relacionesExistentesEnBd = await _contexto.Set<PerfilComponenteUI>()
+                .AsNoTracking()
+                .Where(pc => pc.IdPerfil == perfil.IdPerfil)
+                .ToListAsync(cancellationToken);
+
+            var relacionesExistentesDict = relacionesExistentesEnBd
+                .ToDictionary(pc => pc.IdComponenteUI);
+
+            var idsRelacionesExistentes = relacionesExistentesEnBd
+                .Select(pc => pc.IdComponenteUI)
+                .ToHashSet();
+
+            // Procesar cada componente en memoria (ya sincronizado por SincronizarComponentes)
+            // Los cambios ya están aplicados en las instancias después de SincronizarComponentes
+            foreach (var componenteEnMemoria in perfil.PerfilComponentesUI)
+            {
+                var entry = _contexto.Entry(componenteEnMemoria);
+                
+                if (entry.State == EntityState.Detached)
+                {
+                    // La relación no está siendo rastreada
+                    if (idsRelacionesExistentes.Contains(componenteEnMemoria.IdComponenteUI))
+                    {
+                        // Existe en la BD, cargarla con tracking y aplicar los cambios desde componenteEnMemoria
+                        var relacionExistente = relacionesExistentesDict[componenteEnMemoria.IdComponenteUI];
+                        
+                        var relacionTracked = await _contexto.Set<PerfilComponenteUI>()
+                            .FirstOrDefaultAsync(pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente, cancellationToken);
+                        
+                        if (relacionTracked != null)
+                        {
+                            // Aplicar todos los cambios desde componenteEnMemoria
+                            relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
+                            
+                            if (!componenteEnMemoria.Activo && relacionTracked.Activo)
+                            {
+                                relacionTracked.Eliminar(usuarioAuditoria);
+                            }
+                            else if (componenteEnMemoria.Activo && !relacionTracked.Activo)
+                            {
+                                relacionTracked.Reactivar(usuarioAuditoria);
+                                relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
+                            }
+                            
+                            _logger.LogInformation(
+                                "Relación actualizada - IdComponenteUI: {IdComponenteUI}, EsVisible: {EsVisible}, Activo: {Activo}",
+                                relacionTracked.IdComponenteUI,
+                                relacionTracked.EsVisible,
+                                relacionTracked.Activo);
+                        }
+                    }
+                    else
+                    {
+                        // Es una nueva relación, agregarla al contexto
+                        _contexto.Set<PerfilComponenteUI>().Add(componenteEnMemoria);
+                        _logger.LogInformation(
+                            "Nueva relación agregada - IdComponenteUI: {IdComponenteUI}, EsVisible: {EsVisible}",
+                            componenteEnMemoria.IdComponenteUI,
+                            componenteEnMemoria.EsVisible);
+                    }
+                }
+                else if (entry.State == EntityState.Unchanged)
+                {
+                    // La relación está siendo rastreada pero fue marcada como Unchanged en ActualizarSoloPerfilAsync
+                    // Los valores ya están correctos en componenteEnMemoria (aplicados por SincronizarComponentes)
+                    // Comparar con los valores en la BD para detectar cambios y cambiar el estado a Modified
+                    if (relacionesExistentesDict.TryGetValue(componenteEnMemoria.IdComponenteUI, out var relacionExistenteEnBd))
+                    {
+                        // Verificar si hay cambios comparando con la BD
+                        bool hayCambios = relacionExistenteEnBd.EsVisible != componenteEnMemoria.EsVisible ||
+                                         relacionExistenteEnBd.Activo != componenteEnMemoria.Activo;
+                        
+                        if (hayCambios)
+                        {
+                            // Cambiar el estado de la entidad completa a Modified para que EF Core detecte todos los cambios
+                            // Los valores ya están correctos en componenteEnMemoria, solo necesitamos que EF Core los persista
+                            entry.State = EntityState.Modified;
+                            _logger.LogInformation(
+                                "Relación marcada como Modified - IdComponenteUI: {IdComponenteUI}, EsVisible: {EsVisible} (era {EsVisibleAnterior}), Activo: {Activo} (era {ActivoAnterior})",
+                                componenteEnMemoria.IdComponenteUI,
+                                componenteEnMemoria.EsVisible,
+                                relacionExistenteEnBd.EsVisible,
+                                componenteEnMemoria.Activo,
+                                relacionExistenteEnBd.Activo);
+                        }
+                    }
+                }
+                else if (entry.State == EntityState.Modified || entry.State == EntityState.Added)
+                {
+                    // La relación ya tiene cambios detectados, no hacer nada adicional
+                    _logger.LogInformation(
+                        "Relación ya tiene cambios detectados - IdComponenteUI: {IdComponenteUI}, Estado: {Estado}",
+                        componenteEnMemoria.IdComponenteUI,
+                        entry.State);
+                }
+            }
+
+            // Eliminar (soft delete) relaciones que ya no están en la lista nueva
+            foreach (var relacionExistente in relacionesExistentesEnBd)
+            {
+                if (!idsComponentesEnMemoria.Contains(relacionExistente.IdComponenteUI) && relacionExistente.Activo)
+                {
+                    // Cargar con tracking para poder modificarla
+                    var relacionParaEliminar = await _contexto.Set<PerfilComponenteUI>()
+                        .FirstOrDefaultAsync(pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente, cancellationToken);
+                    
+                    if (relacionParaEliminar != null)
+                    {
+                        relacionParaEliminar.Eliminar(usuarioAuditoria);
+                        _logger.LogInformation(
+                            "Relación eliminada (soft delete) - IdComponenteUI: {IdComponenteUI}",
+                            relacionParaEliminar.IdComponenteUI);
+                    }
+                }
+            }
+            
+            // Forzar detección de cambios antes de guardar
+            _contexto.ChangeTracker.DetectChanges();
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation(
+                "Relaciones de componentes guardadas exitosamente para perfil: {CodigoPerfil}",
+                perfil.CodigoPerfil);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al guardar relaciones de componentes: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
+    public async Task<PerfilEntidad> ActualizarConRelacionesEnTransaccionAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        // Usar la estrategia de ejecución de EF Core para manejar la transacción
+        // Esto es compatible con SqlServerRetryingExecutionStrategy
+        var strategy = _contexto.Database.CreateExecutionStrategy();
+        
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _contexto.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                _logger.LogInformation(
+                    "Iniciando transacción para actualizar perfil: {CodigoPerfil} con {Count} componentes",
+                    perfil.CodigoPerfil,
+                    perfil.PerfilComponentesUI.Count);
+
+                // 1. Actualizar solo el perfil (sin relaciones)
+                var perfilActualizado = await ActualizarSoloPerfilAsync(perfil, cancellationToken);
+                
+                _logger.LogInformation(
+                    "Perfil actualizado (sin relaciones): {CodigoPerfil} con ID {IdPerfil}",
+                    perfilActualizado.CodigoPerfil,
+                    perfilActualizado.IdPerfil);
+
+                // 2. Guardar las relaciones de componentes por separado
+                await GuardarRelacionesComponentesAsync(perfil, cancellationToken);
+                
+                _logger.LogInformation(
+                    "Relaciones de componentes guardadas para perfil: {CodigoPerfil}",
+                    perfilActualizado.CodigoPerfil);
+
+                // 3. Confirmar la transacción
+                await transaction.CommitAsync(cancellationToken);
+                
+                _logger.LogInformation(
+                    "Transacción completada exitosamente para perfil: {CodigoPerfil}",
+                    perfilActualizado.CodigoPerfil);
+
+                return perfilActualizado;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, 
+                    "Error durante la transacción de actualización del perfil: {CodigoPerfil}. " +
+                    "La transacción será revertida automáticamente.",
+                    perfil.CodigoPerfil);
+                
+                await transaction.RollbackAsync(cancellationToken);
+                throw;
+            }
+        });
     }
 }
 

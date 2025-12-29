@@ -7,6 +7,7 @@ public record PerfilItemDto(
     Guid IdPerfil,
     string CodigoPerfil,
     string NombrePerfil,
+    string? DescripcionPerfil,
     bool Activo,
     Guid IdCompania
 );
@@ -23,9 +24,9 @@ public record PerfilComponenteUIDto(
     string? Ruta,                    // Del ComponenteMenuVO (gRPC)
     string? Icono,                   // Del ComponenteMenuVO (gRPC)
     int Orden,                       // Del ComponenteMenuVO (gRPC)
-    bool EsVisible,                  // Del ComponenteMenuVO (gRPC)
+    bool EsVisibleComponente,        // Del ComponenteMenuVO (gRPC)
     Guid? IdComponentePadre,         // Del ComponenteMenuVO (gRPC)
-    string? AccionesPermitidas,      // De PerfilComponenteUI (relación)
+    bool EsVisiblePerfil,            // De PerfilComponenteUI (relación)
     bool Activo                      // De PerfilComponenteUI (relación activa)
 );
 
@@ -36,6 +37,7 @@ public record PerfilDetalleCompletoDto(
     Guid IdPerfil,
     string CodigoPerfil,
     string NombrePerfil,
+    string? DescripcionPerfil,
     Guid IdCompania,
     bool Activo,
     List<PerfilComponenteUIDto> ComponentesUI
@@ -46,8 +48,7 @@ public record PerfilDetalleCompletoDto(
 /// </summary>
 public record ComponenteUICrearDto(
     Guid IdComponenteUI,
-    bool EsVisible,
-    string? AccionesPermitidas = null
+    bool EsVisible
 );
 
 /// <summary>
@@ -56,6 +57,7 @@ public record ComponenteUICrearDto(
 public record CrearPerfilSolicitud(
     string CodigoPerfil,
     string NombrePerfil,
+    string? DescripcionPerfil,
     Guid? IdCompania,  // Opcional: si no viene, se toma del token JWT
     bool Activo,
     List<ComponenteUICrearDto> ComponentesUI
@@ -79,6 +81,7 @@ public record PerfilCreadoDto(
 public record ActualizarPerfilSolicitud(
     Guid IdPerfil,                    // ID del perfil a actualizar
     string NombrePerfil,
+    string? DescripcionPerfil,
     bool Activo,
     List<ComponenteUICrearDto> ComponentesUI
 );

@@ -14,7 +14,7 @@ public class PerfilPermiso : EntidadAuditable
 
     // Navegación
     public Perfil Perfil { get; private set; } = null!;
-    public Permiso Permiso { get; private set; } = null!;
+    // Permiso ahora está en otro microservicio (Menu), solo mantenemos el GUID
 
     // Constructor para EF Core
     private PerfilPermiso() { }

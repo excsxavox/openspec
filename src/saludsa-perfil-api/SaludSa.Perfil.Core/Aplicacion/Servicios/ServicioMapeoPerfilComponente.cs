@@ -41,9 +41,9 @@ public class ServicioMapeoPerfilComponente
             Ruta: componente.Ruta,
             Icono: componente.Icono,
             Orden: componente.Orden,
-            EsVisible: componente.EsVisible,
+            EsVisibleComponente: componente.EsVisible,
             IdComponentePadre: componente.IdComponentePadre,
-            AccionesPermitidas: relacion.AccionesPermitidas,
+            EsVisiblePerfil: relacion.EsVisible,
             Activo: relacion.Activo
         );
     }

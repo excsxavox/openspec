@@ -86,6 +86,11 @@ public class ComponenteUIMapeoConfigurador : IEntityTypeConfiguration<Componente
             .HasForeignKey(c => c.IdComponentePadre)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasMany(c => c.ComponenteUiPermisos)
+            .WithOne(cup => cup.ComponenteUI)
+            .HasForeignKey(cup => cup.IdComponenteUI)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Índices
         builder.HasIndex(c => c.CodigoComponente)
             .IsUnique()

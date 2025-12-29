@@ -70,10 +70,7 @@ public class PerfilPermisoMapeoConfigurador : IEntityTypeConfiguration<PerfilPer
             .HasForeignKey(pp => pp.IdPerfil)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(pp => pp.Permiso)
-            .WithMany(p => p.PerfilPermisos)
-            .HasForeignKey(pp => pp.IdPermiso)
-            .OnDelete(DeleteBehavior.Restrict);
+        // Permiso ahora está en otro microservicio (Menu), solo mantenemos el GUID sin FK
 
         // Índices
         builder.HasIndex(pp => new { pp.IdPerfil, pp.IdPermiso })
