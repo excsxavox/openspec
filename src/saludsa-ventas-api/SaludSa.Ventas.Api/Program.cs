@@ -1,6 +1,7 @@
 using SaludSa.Ventas.Nucleo;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,24 @@ builder.Configuration.AddJsonFile(
     optional: true,
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
+
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+    
+// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+{
+    if (string.IsNullOrEmpty(options.UrlKeyVault))
+    {
+        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+    }
+});
+
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
 // Configurar servicios
 builder.Services.AddControllers()

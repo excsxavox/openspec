@@ -6,6 +6,7 @@ using SaludSa.Catalogos.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Servicios;
+using SaludSa.Compartido.Logging.KeyVault;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,24 @@ builder.Configuration.AddJsonFile(
     optional: true,
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
+
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+    
+// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+{
+    if (string.IsNullOrEmpty(options.UrlKeyVault))
+    {
+        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+    }
+});
+
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
 // Configurar servicios
 builder.Services.AddControllers()
@@ -226,7 +245,7 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
                 var precargaCasoDeUso = scope.ServiceProvider
                     .GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos.IPrecargarCatalogosCasoDeUso>();
                 
-                var resultado = await precargaCasoDeUso.EjecutarAsync(CancellationToken.None);
+                var resultado = await precargaCasoDeUso.EjecutarAsync(null, CancellationToken.None);
                 
                 logger.LogInformation(
                     "Precarga inicial completada: {Cantidad} catalogos actualizados",
