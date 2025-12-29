@@ -1,0 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Menu.Core.Puertos.Salida;
+using SaludSa.Menu.Infraestructura.Persistencia;
+using SaludSa.Menu.Infraestructura.Repositorios;
+
+namespace SaludSa.Menu.Infraestructura;
+
+/// <summary>
+/// Configuración de inyección de dependencias para la capa de Infraestructura
+/// </summary>
+public static class InyeccionDependenciasInfraestructura
+{
+    public static IServiceCollection AgregarInfraestructuraMenu(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // DbContext usando Key Vault
+        services.AddDbContext<MenuContextoDb>((sp, options) =>
+        {
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var secretName = configuration["KeyVault:MenuConnectionSecret"]
+                ?? "MenuDatabase";
+            var cadenaConexion = keyVault.ObtenerSecretoAsync(secretName)
+                .GetAwaiter().GetResult();
+
+            options.UseSqlServer(cadenaConexion, sqlOptions =>
+            {
+                sqlOptions.CommandTimeout(30);
+                sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
+                sqlOptions.MigrationsAssembly(typeof(MenuContextoDb).Assembly.FullName);
+            });
+        });
+
+        // Repositorios
+        services.AddScoped<IComponenteUIRepositorio, ComponenteUIRepositorio>();
+        services.AddScoped<IPermisoRepositorio, PermisoRepositorio>();
+        services.AddScoped<IComponenteUiPermisoRepositorio, ComponenteUiPermisoRepositorio>();
+
+        return services;
+    }
+}
+

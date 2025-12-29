@@ -7,18 +7,18 @@ using Microsoft.Extensions.Logging;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para obtener un usuario por hash de correo (usado por Autenticación)
+/// Caso de uso para obtener un usuario por correo (usado por Autenticación)
 /// </summary>
-public class ObtenerPorHashCorreoCasoDeUso
+public class ObtenerPorCorreoCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IServicioEncriptacion _servicioEncriptacion;
-    private readonly ILogger<ObtenerPorHashCorreoCasoDeUso> _logger;
+    private readonly ILogger<ObtenerPorCorreoCasoDeUso> _logger;
 
-    public ObtenerPorHashCorreoCasoDeUso(
+    public ObtenerPorCorreoCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         IServicioEncriptacion servicioEncriptacion,
-        ILogger<ObtenerPorHashCorreoCasoDeUso> logger)
+        ILogger<ObtenerPorCorreoCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _servicioEncriptacion = servicioEncriptacion;
@@ -26,22 +26,24 @@ public class ObtenerPorHashCorreoCasoDeUso
     }
 
     public async Task<UsuarioRespuesta> EjecutarAsync(
-        ObtenerPorHashCorreoSolicitud solicitud,
+        ObtenerPorCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Buscando usuario por hash de correo");
+        _logger.LogInformation("Buscando usuario por correo");
 
-        var usuario = await _usuarioRepositorio.ObtenerPorHashCorreoAsync(
-            solicitud.HashCorreo, 
+        var correo = solicitud.Correo.Trim();
+
+        var usuario = await _usuarioRepositorio.ObtenerPorCorreoAsync(
+            correo, 
             cancellationToken);
 
         if (usuario == null)
         {
-            _logger.LogWarning("Usuario no encontrado con hash: {HashCorreo}", solicitud.HashCorreo);
-            throw new UsuarioNoEncontradoExcepcion("hash de correo proporcionado");
+            _logger.LogWarning("Usuario no encontrado con correo: {Correo}", correo);
+            throw new UsuarioNoEncontradoExcepcion(correo);
         }
 
-        if (!usuario.EsActivo)
+        if (!usuario.Activo)
         {
             _logger.LogWarning("Usuario encontrado pero está inactivo: {IdUsuario}", usuario.IdUsuario);
             throw new ValidacionDominioExcepcion("El usuario no está activo");
@@ -49,20 +51,17 @@ public class ObtenerPorHashCorreoCasoDeUso
 
         _logger.LogInformation("Usuario encontrado: {IdUsuario}", usuario.IdUsuario);
 
-        // Desencriptar correo para respuesta
-        var correoDesencriptado = _servicioEncriptacion.Desencriptar(usuario.Correo);
-
         return new UsuarioRespuesta(
             usuario.IdUsuario,
-            correoDesencriptado,
+            usuario.Correo,
             usuario.HashCorreo,
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
             usuario.Tipo,
             usuario.Tipo.ToString(),
-            usuario.IdEmpresa,
-            usuario.EsActivo,
+            usuario.IdCompania,
+            usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion
         );

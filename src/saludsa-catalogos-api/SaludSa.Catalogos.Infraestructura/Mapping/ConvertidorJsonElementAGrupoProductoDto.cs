@@ -18,7 +18,7 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
                 throw new AutoMapperMappingException("No se encontró product_group_id en el JsonElement");
             }
 
-            var grupoId = ObtenerValorEntero(grupoIdProp);
+            var grupoId = ObtenerValorLong(grupoIdProp);
             if (!grupoId.HasValue || grupoId.Value <= 0)
             {
                 throw new AutoMapperMappingException($"product_group_id inválido: {grupoIdProp}");
@@ -38,7 +38,7 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
 
             string? descripcion = null;
 
-            int orden = grupoId.Value;
+            int orden = (int)grupoId.Value;
 
             string? tipoClientePermitido = null;
             if (origen.TryGetProperty("plan_product_type_code", out var typeCode))
@@ -88,18 +88,18 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
         }
     }
 
-    private static int? ObtenerValorEntero(JsonElement elemento)
+    private static long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)
         {
-            if (elemento.TryGetInt32(out var intValue))
+            if (elemento.TryGetInt64(out var longValue))
             {
-                return intValue;
+                return longValue;
             }
 
             if (elemento.TryGetDouble(out var doubleValue))
             {
-                return (int)doubleValue;
+                return (long)doubleValue;
             }
         }
 

@@ -19,6 +19,23 @@
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
+  <!-- Copiar librería nativa de wkhtmltopdf al directorio de salida -->
+  <!-- El DLL está incluido en el repositorio Git y se copia automáticamente al compilar -->
+  <ItemGroup>
+    <None Include="libs\libwkhtmltox.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>libwkhtmltox.dll</Link>
+    </None>
+  </ItemGroup>
+
+  <!-- Target para asegurar que el DLL se copie incluso si EnableDefaultNoneItems está deshabilitado -->
+  <Target Name="CopyWkhtmltoxDll" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\libs\libwkhtmltox.dll" 
+          DestinationFolder="$(OutDir)" 
+          SkipUnchangedFiles="true" 
+          Condition="Exists('$(MSBuildProjectDirectory)\libs\libwkhtmltox.dll')" />
+  </Target>
+
 </Project>
 
 

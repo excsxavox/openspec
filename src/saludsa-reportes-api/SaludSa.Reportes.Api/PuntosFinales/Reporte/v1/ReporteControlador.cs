@@ -58,8 +58,6 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
-
             _loggerEventGrid.Info("Consulta de filtros de ventas", new Dictionary<string, string>
             {
                 { "Reporte", "Ventas" },
@@ -96,14 +94,12 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            // Un solo método que determina automáticamente si debe paginar o no
             var respuestaRepositorio = await _consultarVentasCasoDeUso.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
                 cancellationToken);
 
-            // El método de extensión recibe solo la respuesta del repositorio y construye todo automáticamente
             return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (ArgumentException ex)
@@ -136,8 +132,6 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Exportando Reporte de Ventas");
-
             _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
             {
                 { "Reporte", "Ventas" },
@@ -156,7 +150,6 @@ public class ReporteControlador : ControllerBase
                 return this.BadRequest("Solo se soporta exportación a Excel por el momento");
             }
 
-            // Validar nombre de archivo
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
                 return this.BadRequest("El nombre del archivo es requerido");
@@ -167,10 +160,8 @@ public class ReporteControlador : ControllerBase
                 return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
             }
 
-            // El TipoReporte es implícito por el endpoint (ventas/exportar = Ventas)
             var tipoReporte = TipoReporte.Ventas;
 
-            // Exportar
             var archivoBytes = await _exportService.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
                 tipoReporte,
                 request,
@@ -227,9 +218,6 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Consultando Reporte Total");
-
-            // Validar paginación si se proporciona
             if ((pagina.HasValue && !tamanoPagina.HasValue) || (!pagina.HasValue && tamanoPagina.HasValue))
             {
                 return this.BadRequest("Si se proporciona paginación, ambos parámetros 'pagina' y 'tamanoPagina' son requeridos");
@@ -237,14 +225,12 @@ public class ReporteControlador : ControllerBase
 
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
-                // Consulta paginada
                 var respuesta = await _consultarTotalesCasoDeUso.EjecutarAsync(
                     request,
                     pagina.Value,
                     tamanoPagina.Value,
                     cancellationToken);
 
-                // Usar el helper para construir la respuesta paginada
                 var respuestaApi = RespuestaPaginadaHelper.CrearRespuestaExito(
                     datos: respuesta.Datos,
                     totalRegistros: respuesta.Paginado.TotalRegistros,
@@ -257,14 +243,12 @@ public class ReporteControlador : ControllerBase
             }
             else
             {
-                // Consulta sin paginación (para exportación)
                 var datos = await _consultarTotalesCasoDeUso.EjecutarAsync(
                     request,
                     1,
                     int.MaxValue,
                     cancellationToken);
 
-                // Usar el helper para construir la respuesta sin paginación
                 var respuestaApi = RespuestaPaginadaHelper.CrearRespuestaSinPaginacion(
                     datos: datos.Datos,
                     mensaje: "Consulta completada exitosamente"
@@ -303,8 +287,6 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Exportando Reporte Total");
-
             _loggerEventGrid.Info("Exportación de reporte total iniciada", new Dictionary<string, string>
             {
                 { "Reporte", "Total" },
@@ -323,7 +305,6 @@ public class ReporteControlador : ControllerBase
                 return this.BadRequest("Solo se soporta exportación a Excel por el momento");
             }
 
-            // Validar nombre de archivo
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
                 return this.BadRequest("El nombre del archivo es requerido");
@@ -334,10 +315,8 @@ public class ReporteControlador : ControllerBase
                 return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
             }
 
-            // El TipoReporte es implícito por el endpoint (totales/exportar = Totales)
             var tipoReporte = TipoReporte.Totales;
 
-            // Exportar
             var archivoBytes = await _exportService.ExportAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
                 tipoReporte,
                 request,
@@ -379,8 +358,6 @@ public class ReporteControlador : ControllerBase
     [ProducesResponseType(typeof(ReporteTotalFiltrosDto), StatusCodes.Status200OK)]
     public IActionResult ObtenerFiltrosReporteTotal()
     {
-        _logger.LogInformation("Obteniendo filtros para Reporte Total");
-
         _loggerEventGrid.Info("Consulta de filtros de reporte total", new Dictionary<string, string>
         {
             { "Reporte", "Total" },

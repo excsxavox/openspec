@@ -128,9 +128,9 @@ public class CatalogosApiCliente : ICatalogosApiCliente
     }
 
     public async Task<List<string>?> ObtenerCertificadoAffinityAsync(
-        int clientTypeId, 
-        int planId, 
-        int paymentTypeId, 
+        long clientTypeId, 
+        long planId, 
+        long paymentTypeId, 
         CancellationToken cancellationToken = default)
     {
         try

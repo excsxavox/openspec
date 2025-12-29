@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
-using Empresa = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Empresa;
+using Compania = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania;
+using JerarquiaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol;
+using CompaniaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaRol;
 
 namespace SaludSa.Usuarios.Infraestructura.Persistencia;
 
@@ -19,9 +21,19 @@ public class UsuarioContextoDb : DbContext
     public DbSet<UsuarioEntidad> Usuarios => Set<UsuarioEntidad>();
 
     /// <summary>
-    /// Tabla de Empresas
+    /// Tabla de Companias
     /// </summary>
-    public DbSet<Empresa> Empresas => Set<Empresa>();
+    public DbSet<Compania> Companias => Set<Compania>();
+
+    /// <summary>
+    /// Tabla de JerarquiaRoles
+    /// </summary>
+    public DbSet<JerarquiaRol> JerarquiaRoles => Set<JerarquiaRol>();
+
+    /// <summary>
+    /// Tabla de CompaniaRoles
+    /// </summary>
+    public DbSet<CompaniaRol> CompaniaRoles => Set<CompaniaRol>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

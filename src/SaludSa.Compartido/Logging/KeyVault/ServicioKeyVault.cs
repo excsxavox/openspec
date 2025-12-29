@@ -3,6 +3,8 @@ using Azure.Security.KeyVault.Secrets;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System;
+
 
 namespace SaludSa.Compartido.Logging.KeyVault;
 
@@ -131,17 +133,108 @@ public class ServicioKeyVault : IServicioKeyVault
         return valor is not null;
     }
 
+    /// <inheritdoc />
+    public async Task<IEnumerable<string>> ListarSecretosAsync()
+    {
+        try
+        {
+            _logger.LogInformation("Listando secretos de Key Vault");
+            var secretos = new List<string>();
+            
+            await foreach (var secretProperties in _secretClient.GetPropertiesOfSecretsAsync())
+            {
+                secretos.Add(secretProperties.Name);
+            }
+            
+            _logger.LogInformation("Se encontraron {Cantidad} secretos", secretos.Count);
+            return secretos;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al listar secretos de Key Vault");
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> EstablecerSecretoAsync(string nombreSecreto, string valor)
+    {
+        if (string.IsNullOrWhiteSpace(nombreSecreto))
+            throw new ArgumentException("El nombre del secreto es requerido", nameof(nombreSecreto));
+        
+        if (string.IsNullOrWhiteSpace(valor))
+            throw new ArgumentException("El valor del secreto es requerido", nameof(valor));
+
+        try
+        {
+            _logger.LogInformation("Estableciendo secreto '{Nombre}' en Key Vault", nombreSecreto);
+            await _secretClient.SetSecretAsync(nombreSecreto, valor);
+            
+            // Limpiar caché si existe
+            var cacheKey = $"kv_{nombreSecreto}";
+            _cache.Remove(cacheKey);
+            
+            _logger.LogInformation("Secreto '{Nombre}' establecido exitosamente", nombreSecreto);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al establecer secreto '{Nombre}' en Key Vault", nombreSecreto);
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> EliminarSecretoAsync(string nombreSecreto)
+    {
+        if (string.IsNullOrWhiteSpace(nombreSecreto))
+            throw new ArgumentException("El nombre del secreto es requerido", nameof(nombreSecreto));
+
+        try
+        {
+            _logger.LogInformation("Eliminando secreto '{Nombre}' de Key Vault", nombreSecreto);
+            var operation = await _secretClient.StartDeleteSecretAsync(nombreSecreto);
+            await operation.WaitForCompletionAsync();
+            
+            // Limpiar caché
+            var cacheKey = $"kv_{nombreSecreto}";
+            _cache.Remove(cacheKey);
+            
+            _logger.LogInformation("Secreto '{Nombre}' eliminado exitosamente", nombreSecreto);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al eliminar secreto '{Nombre}' de Key Vault", nombreSecreto);
+            return false;
+        }
+    }
+
     /// <summary>
-    /// Crea la credencial apropiada según la configuración
+    /// Crea la credencial apropiada según la configuración y el entorno.
+    /// - Local: Usa credenciales de aplicación de Entra ID (ClientId, ClientSecret, TenantId)
+    /// - Azure: Usa Managed Identity cuando UsarManagedIdentity es true
     /// </summary>
     private Azure.Core.TokenCredential CrearCredencial()
     {
-        // Si se proporciona Client ID y Client Secret, usar ClientSecretCredential (para desarrollo local)
+        // Detectar si estamos en Azure (App Service, VM, etc.)
+        var estaEnAzure = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_INSTANCE_ID")) ||
+                          !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MSI_ENDPOINT")) ||
+                          !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("IDENTITY_ENDPOINT"));
+
+        // Si estamos en Azure y UsarManagedIdentity es true, usar Managed Identity
+        if (estaEnAzure && _opciones.UsarManagedIdentity)
+        {
+            _logger.LogInformation("Entorno Azure detectado. Usando Managed Identity para autenticación con Key Vault");
+            return new ManagedIdentityCredential();
+        }
+
+        // En desarrollo local: usar credenciales de aplicación de Entra ID (requeridas)
         if (!string.IsNullOrWhiteSpace(_opciones.ClientId) && 
             !string.IsNullOrWhiteSpace(_opciones.ClientSecret) && 
             !string.IsNullOrWhiteSpace(_opciones.TenantId))
         {
-            _logger.LogInformation("Usando autenticación con Client Credentials (Service Principal)");
+            _logger.LogInformation("Usando autenticación con credenciales de aplicación de Entra ID (Client Secret)");
             return new ClientSecretCredential(
                 _opciones.TenantId,
                 _opciones.ClientId,

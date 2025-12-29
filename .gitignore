@@ -3,6 +3,7 @@ bin/
 obj/
 out/
 *.dll
+!src/saludsa-ventas-api/SaludSa.Ventas.Api/libs/libwkhtmltox.dll
 *.exe
 *.pdb
 
@@ -58,6 +59,39 @@ docs/
 !README.md
 tools/SaludSaLoggingApi/*.md
 tools/scripts/
+
+## Archivos de configuración de desarrollo
+**/appsettings.Development.json
+**/PublishProfiles/**
+## Archivos temporales y de análisis (no subir)
+temp-analisis/
+
+## Configuración personal de IDE (no subir)
+.cursorignore
+.vscode/settings.json
+
+## Herramientas locales (no subir)
+LimpiarRedis/
+
+## Documentación local (no subir)
+ARQUITECTURA-HEXAGONAL-IMPLEMENTADA.md
+GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
+CONFIGURACION-GRPC-PRODUCCION.md
+
+## Archivos temporales y de análisis (no subir)
+temp-analisis/
+
+## Configuración personal de IDE (no subir)
+.cursorignore
+.vscode/settings.json
+
+## Herramientas locales (no subir)
+LimpiarRedis/
+
+## Documentación local (no subir)
+ARQUITECTURA-HEXAGONAL-IMPLEMENTADA.md
+GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
+CONFIGURACION-GRPC-PRODUCCION.md
 
 ## Configuración del SonarQube
 *.sonarqube/

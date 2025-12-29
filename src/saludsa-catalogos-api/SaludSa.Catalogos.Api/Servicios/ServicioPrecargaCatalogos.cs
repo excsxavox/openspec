@@ -35,6 +35,17 @@ public class ServicioPrecargaCatalogos : BackgroundService
             return;
         }
 
+        // Verificar si la renovación periódica está habilitada
+        var habilitarRenovacionPeriodica = _options.HabilitarRenovacionPeriodica ?? true;
+        
+        if (!habilitarRenovacionPeriodica)
+        {
+            _logger.LogInformation(
+                "Renovacion periodica deshabilitada por configuracion. " +
+                "Solo se ejecutara la precarga inicial si Redis esta vacio.");
+            return;
+        }
+
         _logger.LogInformation(
             "Servicio de renovacion automatica iniciado. " +
             "Intervalo: {IntervaloHoras}h, " +
@@ -84,14 +95,45 @@ public class ServicioPrecargaCatalogos : BackgroundService
 
         try
         {
-            // 1. Limpiar cache si esta configurado
+            var affinityCliente = scope.ServiceProvider.GetRequiredService<IServicioAffinityCliente>();
+            var cache = scope.ServiceProvider.GetRequiredService<IServicioCache>();
+            
+            // 1. VERIFICAR DISPONIBILIDAD DE AFFINITY ANTES DE LIMPIAR CACHE
+            _logger.LogInformation("Verificando disponibilidad de Affinity antes de limpiar cache...");
+            
+            try
+            {
+                // Timeout corto para no bloquear mucho tiempo (máximo 5 segundos)
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                cts.CancelAfter(TimeSpan.FromSeconds(5));
+                
+                await affinityCliente.AutenticarAsync(cts.Token);
+                _logger.LogInformation("Affinity disponible. Procediendo con renovacion...");
+            }
+            catch (TaskCanceledException ex)
+            {
+                _logger.LogWarning(ex, 
+                    "Timeout al verificar Affinity (mayor a 5 segundos). ABORTANDO renovacion para preservar cache. " +
+                    "Se reintentara en el proximo ciclo ({Horas}h)",
+                    _options.IntervaloRenovacionHoras!.Value);
+                return; // NO limpia el cache, preserva los datos existentes
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, 
+                    "Affinity no disponible (autenticacion fallida). ABORTANDO renovacion para preservar cache. " +
+                    "Se reintentara en el proximo ciclo ({Horas}h)",
+                    _options.IntervaloRenovacionHoras!.Value);
+                return; // NO limpia el cache, preserva los datos existentes
+            }
+
+            // 2. Si llegamos aquí, Affinity está disponible - ahora sí podemos limpiar con seguridad
             if (_options.LimpiarCacheAntesDePrecarga!.Value)
             {
-                var cache = scope.ServiceProvider.GetRequiredService<IServicioCache>();
                 await LimpiarCacheAsync(cache, stoppingToken);
             }
 
-            // 2. Ejecutar precarga
+            // 3. Ejecutar precarga (la autenticación ya está hecha, se reutiliza el token)
             var precargaCasoDeUso = scope.ServiceProvider
                 .GetRequiredService<IPrecargarCatalogosCasoDeUso>();
 
@@ -108,8 +150,10 @@ public class ServicioPrecargaCatalogos : BackgroundService
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error en renovacion automatica. Se reintentara en el proximo ciclo ({Horas}h)",
+                "Error en renovacion automatica. El cache NO fue limpiado para preservar datos existentes. " +
+                "Se reintentara en el proximo ciclo ({Horas}h)",
                 _options.IntervaloRenovacionHoras!.Value);
+            // NO relanzamos la excepción - el cache se mantiene intacto
         }
     }
 

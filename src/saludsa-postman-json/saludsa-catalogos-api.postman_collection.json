@@ -498,23 +498,15 @@
 				{
 					"name": "Obtener Grupos de Producto - Persona Natural",
 					"request": {
-						"method": "POST",
+						"method": "GET",
 						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
 							{
 								"key": "Accept",
 								"value": "application/json"
 							}
 						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9\n}"
-						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -524,6 +516,13 @@
 								"v1",
 								"catalogo",
 								"grupos-producto"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "9",
+									"description": "ID del Sponsor (CompanyId)"
+								}
 							]
 						},
 						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n\nObtiene los grupos de productos disponibles para un sponsor.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1** (ej: 9)\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\"\n- Grupo 13: \"EMPRESA PROTEGIDA\"\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"grupos\": [\n      {\n        \"id\": 3,\n        \"codigo\": null,\n        \"nombre\": \"Familia Protegida\",\n        \"descripcion\": null,\n        \"orden\": 3,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 1,\n        \"metadata\": null\n      }\n    ],\n    \"totalGrupos\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```"
@@ -533,23 +532,15 @@
 				{
 					"name": "Obtener Grupos de Producto - Persona Jurídica",
 					"request": {
-						"method": "POST",
+						"method": "GET",
 						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
 							{
 								"key": "Accept",
 								"value": "application/json"
 							}
 						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9\n}"
-						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -559,6 +550,13 @@
 								"v1",
 								"catalogo",
 								"grupos-producto"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "9",
+									"description": "ID del Sponsor (CompanyId)"
+								}
 							]
 						},
 						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n\nObtiene los grupos de productos disponibles para un sponsor.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1** (ej: 9)\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\"\n- Grupo 13: \"EMPRESA PROTEGIDA\"\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"grupos\": [\n      {\n        \"id\": 13,\n        \"codigo\": null,\n        \"nombre\": \"EMPRESA PROTEGIDA\",\n        \"descripcion\": null,\n        \"orden\": 13,\n        \"activo\": true,\n        \"tipoCliente\": \"JURIDICO\",\n        \"cantidadProductos\": 1,\n        \"metadata\": null\n      }\n    ],\n    \"totalGrupos\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```"
@@ -568,23 +566,15 @@
 				{
 					"name": "Error 404 - Sponsor No Encontrado",
 					"request": {
-						"method": "POST",
+						"method": "GET",
 						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
 							{
 								"key": "Accept",
 								"value": "application/json"
 							}
 						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 999999\n}"
-						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=999999",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -594,6 +584,13 @@
 								"v1",
 								"catalogo",
 								"grupos-producto"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "999999",
+									"description": "ID del Sponsor (CompanyId)"
+								}
 							]
 						},
 						"description": "Ejemplo de error cuando el sponsor no existe en el sistema.\n\n**Código de Error:** SPONSOR_NO_ENCONTRADO\n\n**Respuesta esperada (404):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El sponsor 999999 no existe en el sistema\",\n  \"codigoError\": \"SPONSOR_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El sponsor 999999 no existe en el sistema\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```"
@@ -603,23 +600,15 @@
 				{
 					"name": "Error 400 - Sponsor Inactivo",
 					"request": {
-						"method": "POST",
+						"method": "GET",
 						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
 							{
 								"key": "Accept",
 								"value": "application/json"
 							}
 						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 5\n}"
-						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=5",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -629,6 +618,13 @@
 								"v1",
 								"catalogo",
 								"grupos-producto"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "5",
+									"description": "ID del Sponsor (CompanyId)"
+								}
 							]
 						},
 						"description": "Ejemplo de error cuando el sponsor existe pero no está activo.\n\n**Código de Error:** SPONSOR_INACTIVO\n\n**Respuesta esperada (400):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El sponsor 5 no está activo\",\n  \"codigoError\": \"SPONSOR_INACTIVO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El sponsor 5 no está activo\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```"
@@ -638,23 +634,15 @@
 				{
 					"name": "Error 400 - Validación Fallida",
 					"request": {
-						"method": "POST",
+						"method": "GET",
 						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
 							{
 								"key": "Accept",
 								"value": "application/json"
 							}
 						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 0\n}"
-						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=0",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -664,6 +652,13 @@
 								"v1",
 								"catalogo",
 								"grupos-producto"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "0",
+									"description": "ID del Sponsor (CompanyId)"
+								}
 							]
 						},
 						"description": "Ejemplo de error de validación con datos inválidos.\n\n**Código de Error:** VALIDACION_FALLIDA\n\n**Respuesta esperada (400):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"Error de validación en los datos de entrada\",\n  \"codigoError\": \"VALIDACION_FALLIDA\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El identificador del sponsor debe ser mayor a 0\",\n      \"codigo\": \"CAMPO_INVALIDO\"\n    },\n    {\n      \"mensaje\": \"El tipo de documento debe ser mayor a 0\",\n      \"codigo\": \"CAMPO_INVALIDO\"\n    }\n  ]\n}\n```"
@@ -673,23 +668,15 @@
 				{
 					"name": "Error 404 - Tipo Documento No Encontrado",
 					"request": {
-						"method": "POST",
+						"method": "GET",
 						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
 							{
 								"key": "Accept",
 								"value": "application/json"
 							}
 						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9\n}"
-						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -699,6 +686,13 @@
 								"v1",
 								"catalogo",
 								"grupos-producto"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "9",
+									"description": "ID del Sponsor (CompanyId)"
+								}
 							]
 						},
 						"description": "Ejemplo de error cuando el tipo de documento NO EXISTE en el catálogo.\n\n**Código de Error:** TIPO_DOCUMENTO_NO_ENCONTRADO\n\n**Respuesta esperada (404):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El tipo de documento con ID 999 no existe en el catálogo\",\n  \"codigoError\": \"TIPO_DOCUMENTO_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El tipo de documento con ID 999 no existe en el catálogo\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```\n\n**Nota:** El sistema NO asume ningún tipo por defecto. Si el tipo de documento no existe, retorna error 404."

@@ -94,17 +94,18 @@ public class CatalogoControlador : ControllerBase
     /// <summary>
     /// Obtener grupos de productos filtrados por sponsor
     /// </summary>
-    [HttpPost("catalogo/grupos-producto")]
+    [HttpGet("catalogo/grupos-producto")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
     [ProducesResponseType(typeof(RespuestaError), 400)]
     [ProducesResponseType(typeof(RespuestaError), 404)]
     [ProducesResponseType(typeof(RespuestaError), 500)]
     public async Task<IActionResult> ObtenerGruposProducto(
-        [FromBody] ObtenerGruposProductoRequest request,
+        [FromQuery] long idSponsor,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {request.idSponsor}");
+        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}");
 
+        var request = new ObtenerGruposProductoRequest(idSponsor);
         var resultado = await _obtenerGruposProductoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)

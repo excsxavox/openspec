@@ -33,10 +33,6 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo productos para Sponsor {idSponsor}, idGruposProducto: {idGruposProducto}",
-                request.idSponsor, string.Join(",", request.idGruposProducto));
-
             var validacionSponsor = await ValidarSponsorAsync(request.idSponsor, cancellationToken);
             if (!validacionSponsor.esValido)
             {
@@ -51,7 +47,6 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
 
             if (string.IsNullOrEmpty(jsonPlanes))
             {
-                _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {idSponsor}", request.idSponsor);
                 return new ObtenerProductosResultado(
                     Exitoso: false,
                     MensajeError: $"No se encontraron planes disponibles para el sponsor {request.idSponsor}"
@@ -64,9 +59,14 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
                 request.idGruposProducto,
                 cancellationToken);
 
-            _logger.LogInformation(
-                "Se encontraron {CantidadProductos} productos para Sponsor {idSponsor}",
-                productos.Count, request.idSponsor);
+            // Validar si hay resultados
+            if (productos == null || productos.Count == 0)
+            {
+                return new ObtenerProductosResultado(
+                    Exitoso: false,
+                    MensajeError: "No se encontraron resultados"
+                );
+            }
 
             var respuesta = new ObtenerProductosResponse(
                 idSponsor: request.idSponsor,
@@ -118,7 +118,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
                 {
                     var id = ObtenerValorLong(companyId);
 
-                    if (id == sponsorId)
+                    if (id.HasValue && id.Value == sponsorId)
                     {
                         if (empresa.TryGetProperty("status", out var status))
                         {
@@ -132,7 +132,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
                         if (empresa.TryGetProperty("classification_id", out var classification))
                         {
                             var classId = ObtenerValorLong(classification);
-                            if (classId != Constantes.Affinity.ClassificationIdSponsor)
+                            if (!classId.HasValue || classId.Value != Constantes.Affinity.ClassificationIdSponsor)
                             {
                                 return (false, $"La empresa {sponsorId} no es un sponsor válido", null);
                             }

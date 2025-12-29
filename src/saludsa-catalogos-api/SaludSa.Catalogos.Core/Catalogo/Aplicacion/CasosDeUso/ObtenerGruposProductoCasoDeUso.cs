@@ -36,10 +36,6 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo grupos de productos para Sponsor {idSponsor}",
-                request.idSponsor);
-
             // 1. Validar que el sponsor existe y está activo
             var validacionSponsor = await ValidarSponsorAsync(request.idSponsor, cancellationToken);
             if (!validacionSponsor.esValido)
@@ -57,10 +53,6 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
 
             if (string.IsNullOrEmpty(jsonPlanes))
             {
-                _logger.LogWarning(
-                    "No se encontraron planes en caché para Sponsor {idSponsor}",
-                    request.idSponsor);
-
                 return new ObtenerGruposProductoResultado(
                     Exitoso: false,
                     MensajeError: $"No se encontraron planes disponibles para el sponsor {request.idSponsor}",
@@ -88,9 +80,14 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             // 4. Extraer grupos de productos
             var grupos = ExtraerGruposDeProductos(planesArray, validacionSponsor.nombreSponsor);
 
-            _logger.LogInformation(
-                "Se encontraron {CantidadGrupos} grupos de productos para Sponsor {idSponsor}",
-                grupos.Count, request.idSponsor);
+            // Validar si hay resultados
+            if (grupos == null || grupos.Count == 0)
+            {
+                return new ObtenerGruposProductoResultado(
+                    Exitoso: false,
+                    MensajeError: "No se encontraron resultados"
+                );
+            }
 
             // 5. Construir respuesta
             var respuesta = new ObtenerGruposProductoResponse(
@@ -123,7 +120,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// Valida que el sponsor existe y está activo en el sistema
     /// </summary>
     private async Task<(bool esValido, string mensaje, string? nombreSponsor)> ValidarSponsorAsync(
-        int sponsorId,
+        long sponsorId,
         CancellationToken cancellationToken)
     {
         try
@@ -145,9 +142,9 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             {
                 if (empresa.TryGetProperty("id", out var companyId))
                 {
-                    var id = ObtenerValorEntero(companyId);
+                    var id = ObtenerValorLong(companyId);
                     
-                    if (id == sponsorId)
+                    if (id.HasValue && id.Value == sponsorId)
                     {
                         // Verificar que esté activo
                         if (empresa.TryGetProperty("status", out var status))
@@ -162,8 +159,8 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
                         // Verificar que sea sponsor
                         if (empresa.TryGetProperty("classification_id", out var classification))
                         {
-                            var classId = ObtenerValorEntero(classification);
-                            if (classId != Constantes.Affinity.ClassificationIdSponsor)
+                            var classId = ObtenerValorLong(classification);
+                            if (!classId.HasValue || classId.Value != Constantes.Affinity.ClassificationIdSponsor)
                             {
                                 return (false, $"La empresa {sponsorId} no es un sponsor válido", null);
                             }
@@ -197,7 +194,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
         JsonElement planesArray,
         string? nombreSponsor)
     {
-        var gruposDict = new Dictionary<int, GrupoProductoDto>();
+        var gruposDict = new Dictionary<long, GrupoProductoDto>();
 
         foreach (var plan in planesArray.EnumerateArray())
         {
@@ -275,18 +272,18 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// <summary>
     /// Obtiene un valor entero de un JsonElement que puede ser int o double
     /// </summary>
-    private int? ObtenerValorEntero(JsonElement elemento)
+    private long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)
         {
-            if (elemento.TryGetInt32(out var intValue))
+            if (elemento.TryGetInt64(out var longValue))
             {
-                return intValue;
+                return longValue;
             }
 
             if (elemento.TryGetDouble(out var doubleValue))
             {
-                return (int)doubleValue;
+                return (long)doubleValue;
             }
         }
 

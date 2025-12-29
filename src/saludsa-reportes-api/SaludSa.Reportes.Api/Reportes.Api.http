@@ -1,6 +1,6 @@
 ### API de Reportes SaludSa - Testing de Endpoints
 ### Base URL
-@baseUrl = https://localhost:7002
+@baseUrl = https://localhost:5002
 @contentType = application/json
 
 ###############################################################################

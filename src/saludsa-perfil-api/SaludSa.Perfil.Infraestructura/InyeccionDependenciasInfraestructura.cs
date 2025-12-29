@@ -1,0 +1,67 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Menu.Api.Grpc;
+using SaludSa.Perfil.Core.Puertos;
+using SaludSa.Perfil.Infraestructura.Persistencia;
+using SaludSa.Perfil.Infraestructura.Repositorios;
+using SaludSa.Perfil.Infraestructura.Servicios;
+
+namespace SaludSa.Perfil.Infraestructura;
+
+/// <summary>
+/// Configuración de inyección de dependencias para la capa de Infraestructura
+/// </summary>
+public static class InyeccionDependenciasInfraestructura
+{
+    public static IServiceCollection AgregarInfraestructuraPerfil(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // DbContext usando Key Vault
+        services.AddDbContext<PerfilContextoDb>((sp, options) =>
+        {
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var secretName = configuration["KeyVault:PerfilConnectionSecret"]
+                ?? "PerfilDatabase";
+            var cadenaConexion = keyVault.ObtenerSecretoAsync(secretName)
+                .GetAwaiter().GetResult();
+
+            options.UseSqlServer(cadenaConexion, sqlOptions =>
+            {
+                sqlOptions.CommandTimeout(30);
+                sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
+                sqlOptions.MigrationsAssembly(typeof(PerfilContextoDb).Assembly.FullName);
+            });
+        });
+
+        // Repositorios
+        services.AddScoped<IRepositorioUsuarioPerfil, RepositorioUsuarioPerfil>();
+        services.AddScoped<Core.Puertos.IRepositorioPerfil, Repositorios.RepositorioPerfil>();
+
+        // Cliente gRPC para Menu API
+        var menuGrpcUrl = configuration["gRPC:ServicioMenuUrl"]
+            ?? "http://localhost:5003";
+
+        services.AddGrpcClient<MenuGrpc.MenuGrpcClient>(options =>
+        {
+            options.Address = new Uri(menuGrpcUrl);
+        })
+        .ConfigureChannel(channel =>
+        {
+            channel.HttpHandler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+        });
+
+        services.AddScoped<IServicioMenuExterno, ClienteGrpcMenu>();
+        services.AddScoped<IServicioPermisoExterno, ClienteGrpcPermiso>();
+
+        return services;
+    }
+}
+

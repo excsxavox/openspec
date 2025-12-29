@@ -35,6 +35,13 @@ public class PrecargaOptions
     public bool? LimpiarCacheAntesDePrecarga { get; set; }
 
     /// <summary>
+    /// Si es true, habilita la renovación periódica automática cada IntervaloRenovacionHoras
+    /// Si es false, solo se ejecuta la precarga inicial cuando Redis está vacío
+    /// Por defecto: true (para producción). En desarrollo local, configurar como false
+    /// </summary>
+    public bool? HabilitarRenovacionPeriodica { get; set; } = true;
+
+    /// <summary>
     /// Obtiene el TimeSpan para el delay inicial
     /// </summary>
     public TimeSpan DelayInicial => TimeSpan.FromSeconds(DelayInicialSegundos!.Value);

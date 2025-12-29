@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
 using Reportes.Aplicacion;
 using Reportes.Infraestructura;
 using Microsoft.OpenApi.Models;
@@ -15,6 +16,14 @@ builder.Configuration.AddJsonFile(
     optional: true,
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
+
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
 // Agregar servicios al contenedor
 builder.Services.AddControllers()
@@ -91,7 +100,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+
 
 app.UseCors("PermitirTodo");
 

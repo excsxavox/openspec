@@ -44,27 +44,17 @@ public class ListarUsuariosCasoDeUso
         // Mapear a DTOs
         var usuariosDtos = usuarios.Select(u =>
         {
-            var correoDesencriptado = string.Empty;
-            try
-            {
-                correoDesencriptado = _servicioEncriptacion.Desencriptar(u.Correo);
-            }
-            catch
-            {
-                _logger.LogWarning("No se pudo desencriptar correo para usuario: {IdUsuario}", u.IdUsuario);
-            }
-
             return new UsuarioRespuesta(
                 u.IdUsuario,
-                correoDesencriptado,
+                u.Correo,
                 u.HashCorreo,
                 u.Nombre,
                 u.Apellido,
                 u.NombreCompleto,
                 u.Tipo,
                 u.Tipo.ToString(),
-                u.IdEmpresa,
-                u.EsActivo,
+                u.IdCompania,
+                u.Activo,
                 u.FechaCreacion,
                 u.FechaModificacion
             );
