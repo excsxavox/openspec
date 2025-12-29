@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 public interface IServicioVentasPendientes
 {

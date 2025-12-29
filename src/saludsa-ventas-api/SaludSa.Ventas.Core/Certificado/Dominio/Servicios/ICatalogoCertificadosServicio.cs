@@ -1,9 +1,9 @@
-namespace SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 /// <summary>
-/// Puerto (interfaz) para obtener el catálogo de variables de certificados
+/// Servicio para obtener el catálogo de variables de certificados
 /// </summary>
-public interface ICatalogoCertificadosPort
+public interface ICatalogoCertificadosServicio
 {
     /// <summary>
     /// Obtiene el catálogo de variables para certificados
@@ -28,5 +28,6 @@ public class VariableCertificadoDto
     public string Codigo { get; set; } = string.Empty;
     public string Descripcion { get; set; } = string.Empty;
 }
+
 
 

@@ -334,7 +334,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades?id=11",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades?idProvincia=11",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -347,13 +347,13 @@
 							],
 							"query": [
 								{
-									"key": "id",
+									"key": "idProvincia",
 									"value": "11",
 									"description": "ID de la provincia. Ejemplos: 1 (Azuay), 7 (Guayas), 11 (Pichincha)"
 								}
 							]
 						},
-						"description": "Obtiene la lista de ciudades de una provincia especifica.\n\nRequiere parametro id (ID de la provincia)\n\nEjemplos de ID:\n- 1 = Azuay\n- 7 = Guayas\n- 11 = Pichincha\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+						"description": "Obtiene la lista de ciudades de una provincia especifica.\n\nRequiere parametro idProvincia (ID de la provincia)\n\nEjemplos de ID:\n- 1 = Azuay\n- 7 = Guayas\n- 11 = Pichincha\n\nLa precarga se ejecuta automaticamente al iniciar la API."
 					},
 					"response": []
 				},
@@ -369,7 +369,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?id=9",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?idSponsor=9",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -382,13 +382,13 @@
 							],
 							"query": [
 								{
-									"key": "id",
+									"key": "idSponsor",
 									"value": "9",
 									"description": "ID del Sponsor (CompanyId)"
 								}
 							]
 						},
-						"description": "Obtiene la lista de planes de producto de un sponsor especifico.\n\nRequiere parametro id (CompanyId del Sponsor)\n\nNota: Solo se precargan planes para sponsors activos.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+						"description": "Obtiene la lista de planes de producto de un sponsor especifico.\n\nRequiere parametro idSponsor (CompanyId del Sponsor)\n\nNota: Solo se precargan planes para sponsors activos.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
 					},
 					"response": []
 				},
@@ -404,7 +404,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?id=9",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?idSponsor=9",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -417,13 +417,13 @@
 							],
 							"query": [
 								{
-									"key": "id",
+									"key": "idSponsor",
 									"value": "9",
-									"description": "ID de la Empresa (CompanyId)"
+									"description": "ID del Sponsor (CompanyId)"
 								}
 							]
 						},
-						"description": "Obtiene la zonificacion de una empresa especifica.\n\nRequiere parametro id (CompanyId de la Empresa)\n\nNota: Solo se precarga zonificacion para empresas activas.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+						"description": "Obtiene la zonificacion de un sponsor especifico.\n\nRequiere parametro idSponsor (CompanyId del Sponsor)\n\nNota: Solo se precarga zonificacion para sponsors activos.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
 					},
 					"response": []
 				}
@@ -432,7 +432,7 @@
 		},
 		{
 			"name": "Grupos de Producto",
-			"description": "Endpoints para obtener grupos de productos filtrados por sponsor y tipo de cliente.\n\n**⚠️ IMPORTANTE - FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Ejecutar \"[PASO 1] Consultar Empresas Disponibles\"\n   - Obtener un `company_id` real que tenga `classification_id = 4` y `status = ACTIVO`\n\n2. **PASO 2:** Ejecutar \"[PASO 2] Consultar Planes de un Sponsor\"\n   - Usar el `company_id` del PASO 1 como `sponsor_id`\n   - Verificar que el sponsor tiene planes disponibles\n\n3. **PASO 3:** Ahora sí, ejecutar los requests POST\n   - Reemplazar el `sponsorId` en el body con el ID real obtenido\n   - El sistema filtrará los grupos según el tipo de cliente (Natural/Jurídico)\n\n**Nota:** Los IDs de ejemplo (como 9) pueden no existir en tu ambiente.",
+			"description": "Endpoints para obtener grupos de productos filtrados por sponsor.\n\n**⚠️ IMPORTANTE - FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Ejecutar \"[PASO 1] Consultar Empresas Disponibles\"\n   - Obtener un `company_id` real que tenga `classification_id = 4` y `status = ACTIVO`\n\n2. **PASO 2:** Ejecutar \"[PASO 2] Consultar Planes de un Sponsor\"\n   - Usar el `company_id` del PASO 1 como `idSponsor`\n   - Verificar que el sponsor tiene planes disponibles\n\n3. **PASO 3:** Ahora sí, ejecutar los requests POST\n   - Reemplazar el `idSponsor` en el body con el ID real obtenido\n   - El sistema retornará todos los grupos disponibles para el sponsor\n\n**Nota:** Los IDs de ejemplo (como 9) pueden no existir en tu ambiente.",
 			"item": [
 				{
 					"name": "[PASO 1] Consultar Empresas Disponibles",
@@ -472,7 +472,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?sponsor_id=1",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?idSponsor=1",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -485,13 +485,13 @@
 							],
 							"query": [
 								{
-									"key": "sponsor_id",
+									"key": "idSponsor",
 									"value": "1",
 									"description": "Cambiar por un company_id real del PASO 1"
 								}
 							]
 						},
-						"description": "**⚠️ EJECUTAR DESPUÉS DEL PASO 1**\n\nConsulta los planes disponibles para un sponsor específico (datos raw de Affinity).\n\n**Objetivo:**\n- Verificar que el sponsor tiene planes configurados\n- Ver qué grupos de productos existen\n- Confirmar que los datos están en Redis\n\n**Parámetros:**\n- `sponsor_id`: Usar un `id` real obtenido en el PASO 1 (ej: 9)\n\n**Respuesta esperada (estructura real de Affinity):**\n```json\n{\n  \"exitoso\": true,\n  \"data\": [\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 16,\n      \"product_name\": \"Familia Protegida Plus\",\n      \"plan_id\": 26,\n      \"plan_name\": \"Familia Protegida Plus\",\n      \"plan_product_type_id\": 1,\n      \"plan_product_type_name\": \"PERSONA\",\n      \"plan_product_type_code\": \"P\",\n      \"product_group_id\": 3,\n      \"product_group_name\": \"Familia Protegida\"\n    },\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 25,\n      \"product_name\": \"EMPRESA PROTEGIDA 1\",\n      \"plan_id\": 42,\n      \"plan_name\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n      \"plan_product_type_id\": 2,\n      \"plan_product_type_name\": \"BIENES\",\n      \"plan_product_type_code\": \"B\",\n      \"product_group_id\": 13,\n      \"product_group_name\": \"EMPRESA PROTEGIDA\"\n    }\n  ]\n}\n```\n\n**Campos importantes:**\n- `plan_product_type_code`: \"P\" = Persona Natural, \"B\" = Persona Jurídica (Bienes)\n- `is_available_for_form`: Solo planes con `true` son retornados\n- `product_group_id` y `product_group_name`: Agrupación de planes\n\n**Siguiente paso:**\nAhora puedes usar este `sponsor_id` en los requests POST de \"Obtener Grupos de Producto\""
+						"description": "**⚠️ EJECUTAR DESPUÉS DEL PASO 1**\n\nConsulta los planes disponibles para un sponsor específico (datos raw de Affinity).\n\n**Objetivo:**\n- Verificar que el sponsor tiene planes configurados\n- Ver qué grupos de productos existen\n- Confirmar que los datos están en Redis\n\n**Parámetros:**\n- `idSponsor`: Usar un `id` real obtenido en el PASO 1 (ej: 9)\n\n**Respuesta esperada (estructura real de Affinity):**\n```json\n{\n  \"exitoso\": true,\n  \"data\": [\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 16,\n      \"product_name\": \"Familia Protegida Plus\",\n      \"plan_id\": 26,\n      \"plan_name\": \"Familia Protegida Plus\",\n      \"plan_product_type_id\": 1,\n      \"plan_product_type_name\": \"PERSONA\",\n      \"plan_product_type_code\": \"P\",\n      \"product_group_id\": 3,\n      \"product_group_name\": \"Familia Protegida\"\n    },\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 25,\n      \"product_name\": \"EMPRESA PROTEGIDA 1\",\n      \"plan_id\": 42,\n      \"plan_name\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n      \"plan_product_type_id\": 2,\n      \"plan_product_type_name\": \"BIENES\",\n      \"plan_product_type_code\": \"B\",\n      \"product_group_id\": 13,\n      \"product_group_name\": \"EMPRESA PROTEGIDA\"\n    }\n  ]\n}\n```\n\n**Campos importantes:**\n- `plan_product_type_code`: \"P\" = Persona Natural, \"B\" = Persona Jurídica (Bienes)\n- `is_available_for_form`: Solo planes con `true` son retornados\n- `product_group_id` y `product_group_name`: Agrupación de planes\n\n**Siguiente paso:**\nAhora puedes usar este `idSponsor` en los requests POST de \"Obtener Grupos de Producto\""
 					},
 					"response": []
 				},
@@ -511,7 +511,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorId\": 9,\n  \"tipoDocumentoId\": 1\n}"
+							"raw": "{\n  \"idSponsor\": 9\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
@@ -526,7 +526,7 @@
 								"grupos-producto"
 							]
 						},
-						"description": "**⚠️ Antes de usar este request, ejecuta PASO 1 y PASO 2 para obtener un sponsor_id real**\n\nObtiene los grupos de productos disponibles para un cliente persona natural.\n\n**Parámetros:**\n- sponsorId: ID del sponsor (empresa) - **Obtener del PASO 1**\n- tipoDocumentoId: ID del catálogo tiposIdentificacion (1=CEDULA, 2=PASAPORTE, 3=RUC)\n- numeroDocumento: 10 dígitos para cédula ecuatoriana\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n- Tipo de documento debe ser válido\n\n**Tipos de documento para Persona Natural:**\n- CEDULA / CED\n- PASAPORTE / PAS\n- IDENTIFICACION\n- Cualquier documento de 10 dígitos\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"exitoso\": true,\n  \"mensaje\": \"Grupos de productos obtenidos exitosamente\",\n  \"data\": {\n    \"sponsorId\": 9,\n    \"nombreSponsor\": \"Empresa XYZ\",\n    \"tipoCliente\": \"NATURAL\",\n    \"grupos\": [\n      {\n        \"id\": 1,\n        \"codigo\": \"GRP001\",\n        \"nombre\": \"Planes Individuales\",\n        \"descripcion\": \"Planes de salud individuales\",\n        \"orden\": 1,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 5\n      }\n    ],\n    \"totalGrupos\": 1\n  }\n}\n```"
+						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n\nObtiene los grupos de productos disponibles para un sponsor.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1** (ej: 9)\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\"\n- Grupo 13: \"EMPRESA PROTEGIDA\"\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"grupos\": [\n      {\n        \"id\": 3,\n        \"codigo\": null,\n        \"nombre\": \"Familia Protegida\",\n        \"descripcion\": null,\n        \"orden\": 3,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 1,\n        \"metadata\": null\n      }\n    ],\n    \"totalGrupos\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```"
 					},
 					"response": []
 				},
@@ -546,7 +546,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorId\": 9,\n  \"tipoDocumentoId\": 3\n}"
+							"raw": "{\n  \"idSponsor\": 9\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
@@ -561,7 +561,7 @@
 								"grupos-producto"
 							]
 						},
-						"description": "Obtiene los grupos de productos disponibles para un cliente persona jurídica (empresa).\n\n**Parámetros:**\n- sponsorId: ID del sponsor (empresa)\n- tipoDocumentoId: ID del catálogo tiposIdentificacion (3=RUC, 4=NIT)\n- numeroDocumento: 13 dígitos para RUC ecuatoriano\n\n**Tipos de documento para Persona Jurídica:**\n- RUC\n- NIT\n- TAX_ID\n- Cualquier documento de 13 dígitos\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"exitoso\": true,\n  \"mensaje\": \"Grupos de productos obtenidos exitosamente\",\n  \"data\": {\n    \"sponsorId\": 9,\n    \"nombreSponsor\": \"Empresa XYZ\",\n    \"tipoCliente\": \"JURIDICO\",\n    \"grupos\": [\n      {\n        \"id\": 2,\n        \"codigo\": \"GRP002\",\n        \"nombre\": \"Planes Corporativos\",\n        \"descripcion\": \"Planes para empresas\",\n        \"orden\": 1,\n        \"activo\": true,\n        \"tipoCliente\": \"JURIDICO\",\n        \"cantidadProductos\": 3\n      }\n    ],\n    \"totalGrupos\": 1\n  }\n}\n```"
+						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n\nObtiene los grupos de productos disponibles para un sponsor.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1** (ej: 9)\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\"\n- Grupo 13: \"EMPRESA PROTEGIDA\"\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"grupos\": [\n      {\n        \"id\": 13,\n        \"codigo\": null,\n        \"nombre\": \"EMPRESA PROTEGIDA\",\n        \"descripcion\": null,\n        \"orden\": 13,\n        \"activo\": true,\n        \"tipoCliente\": \"JURIDICO\",\n        \"cantidadProductos\": 1,\n        \"metadata\": null\n      }\n    ],\n    \"totalGrupos\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```"
 					},
 					"response": []
 				},
@@ -581,7 +581,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorId\": 999999,\n  \"tipoDocumentoId\": 1\n}"
+							"raw": "{\n  \"idSponsor\": 999999\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
@@ -616,7 +616,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorId\": 5,\n  \"tipoDocumentoId\": 1\n}"
+							"raw": "{\n  \"idSponsor\": 5\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
@@ -651,7 +651,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorId\": 0,\n  \"tipoDocumentoId\": 0\n}"
+							"raw": "{\n  \"idSponsor\": 0\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
@@ -686,7 +686,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"sponsorId\": 9,\n  \"tipoDocumentoId\": 999\n}"
+							"raw": "{\n  \"idSponsor\": 9\n}"
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto",
@@ -707,6 +707,180 @@
 				}
 			],
 			"description": "Endpoints para obtener grupos de productos filtrados por sponsor y tipo de cliente.\n\n**Características:**\n- Determina automáticamente el tipo de cliente (Natural/Jurídico)\n- Filtra grupos según el tipo de cliente\n- Ordena grupos por ID de grupo (menor a mayor)\n- Solo muestra grupos con planes activos (is_available_for_form = true)\n- Usa datos precargados de Redis para máximo rendimiento\n\n**Códigos de Error:**\n- SPONSOR_NO_ENCONTRADO (404): Sponsor no existe\n- TIPO_DOCUMENTO_NO_ENCONTRADO (404): Tipo de documento no existe en el catálogo\n- SPONSOR_INACTIVO (400): Sponsor inactivo\n- SPONSOR_INVALIDO (400): No es un sponsor válido\n- CATALOGO_NO_DISPONIBLE (503): Catálogo de tipos de identificación no disponible\n- PLANES_NO_DISPONIBLES (404): Sin planes configurados\n- VALIDACION_FALLIDA (400): Datos de entrada inválidos\n- ERROR_INTERNO (500): Error inesperado\n\n**Lógica de Tipo de Cliente:**\n- Busca el tipo de documento por ID en el catálogo tiposIdentificacion\n- Determina según campos: client_type, code (CED/RUC), o name\n- Si el tipo NO EXISTE → retorna error 404 (NO asume ningún tipo por defecto)\n- Tipos comunes: 1=Cédula (NATURAL), 2=Pasaporte (NATURAL), 3=RUC (JURIDICO)"
+		},
+		{
+			"name": "Productos",
+			"description": "**⚠️ FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Consultar Empresas Disponibles (obtener `idSponsor` real)\n2. **PASO 2:** Consultar Planes de un Sponsor (verificar datos en Redis)\n3. **Obtener Grupos de Producto:** Obtener los `idGruposProducto` disponibles\n4. **Obtener Productos:** Usar los `idGruposProducto` obtenidos\n\n**Características:**\n- **Lista plana:** Solo retorna productos (último nivel de jerarquía)\n- Cada producto incluye `grupoProductoId` para saber de qué grupo proviene\n- Agrupa productos únicos por `product_id`\n- Filtra por grupos de productos\n- Solo retorna productos con planes activos (`is_available_for_form = true`)\n- Usa datos precargados de Redis para máximo rendimiento\n\n**Estructura de datos:**\n- `product_id`: ID único del producto (ej: 16, 25)\n- `plan_id`: ID del plan individual (ej: 26, 42)\n- `product_group_id`: ID del grupo de producto (ej: 3, 13)\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3 (Familia Protegida) → Producto 16 (Familia Protegida Plus) → Plan 26\n- Grupo 13 (EMPRESA PROTEGIDA) → Producto 25 (EMPRESA PROTEGIDA 1) → Plan 42",
+			"item": [
+				{
+					"name": "Obtener Productos - Caso Exitoso",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": [3, 13]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/productos",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "catalogos", "v1", "catalogo", "productos"]
+						},
+						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n3. Obtener Grupos de Producto (para ver qué grupos existen)\n\nObtiene productos únicos (último nivel de jerarquía) filtrados por sponsor y grupos de productos.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1**\n- idGruposProducto: Lista de IDs de grupos de productos - **Obtener del endpoint Grupos de Producto**\n\n**Nota:** Los productos se agrupan por `product_id` único. Cada producto incluye `grupoProductoId` para saber de qué grupo proviene.\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\" → Producto 16: \"Familia Protegida Plus\"\n- Grupo 13: \"EMPRESA PROTEGIDA\" → Producto 25: \"EMPRESA PROTEGIDA 1\"\n\n**Respuesta exitosa (200) - LISTA PLANA CON IDs DE REFERENCIA:**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"productos\": [\n      {\n        \"id\": 16,\n        \"nombre\": \"Familia Protegida Plus\",\n        \"orden\": 16,\n        \"grupoProductoId\": 3,\n        \"nombreGrupo\": \"Familia Protegida\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\"\n        }\n      },\n      {\n        \"id\": 25,\n        \"nombre\": \"EMPRESA PROTEGIDA 1\",\n        \"orden\": 25,\n        \"grupoProductoId\": 13,\n        \"nombreGrupo\": \"EMPRESA PROTEGIDA\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"metadata\": {\n          \"tipoProducto\": \"BIENES\"\n        }\n      }\n    ],\n    \"totalProductos\": 2,\n    \"idGruposConsultados\": [3, 13]\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```\n\n**Ordenamiento:** Los productos se ordenan por `grupoProductoId`, luego por `orden` y `nombre`."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Productos - Sponsor Inválido",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": 999999,\n  \"idGruposProducto\": [3]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/productos",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "catalogos", "v1", "catalogo", "productos"]
+						},
+						"description": "Ejemplo de error cuando el sponsor no existe."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Productos - Sin Grupos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": []\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/productos",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "catalogos", "v1", "catalogo", "productos"]
+						},
+						"description": "Ejemplo de error cuando no se proporcionan grupos de productos."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Planes",
+			"description": "**⚠️ FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Consultar Empresas Disponibles (obtener `idSponsor` real)\n2. **PASO 2:** Consultar Planes de un Sponsor (verificar datos en Redis)\n3. **Obtener Productos:** Obtener los `product_id` disponibles\n4. **Obtener Planes:** Usar los `product_id` obtenidos en `idProductos` (⚠️ NO usar `plan_id`)\n\n**⚠️ IMPORTANTE:**\n- `idProductos` debe contener `product_id` (ej: 16, 25), **NO** `plan_id` (ej: 26, 42)\n- El endpoint filtra planes por `product_id` y retorna `plan_id` como ID del plan\n\n**Características:**\n- **Lista plana:** Solo retorna planes (último nivel de jerarquía)\n- Cada plan incluye `productoId` y `grupoProductoId` para saber las relaciones\n- Filtra planes por `product_id`\n- Retorna todos los planes asociados a los productos solicitados\n- Solo retorna planes activos (`is_available_for_form = true`)\n- Usa datos precargados de Redis para máximo rendimiento\n\n**Estructura de datos:**\n- `product_id`: ID del producto (usar en request)\n- `plan_id`: ID del plan (retornado en response)\n- `product_group_id`: ID del grupo de producto\n\n**Ejemplo real (sponsor 9):**\n- Request: `idProductos: [16, 25]`\n- Response: Plan 26 (productoId: 16, grupoProductoId: 3), Plan 42 (productoId: 25, grupoProductoId: 13)",
+			"item": [
+				{
+					"name": "Obtener Planes - Caso Exitoso",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": [16, 25]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "catalogos", "v1", "catalogo", "planes"]
+						},
+						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n3. Obtener Productos (para ver qué `product_id` existen)\n\nObtiene planes (último nivel de jerarquía) filtrados por sponsor y productos.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1**\n- idProductos: Lista de IDs de productos (`product_id`) - **Obtener del endpoint Productos**\n\n**⚠️ NOTA CRÍTICA:**\n- `idProductos` debe contener `product_id` (ej: 16, 25), **NO** `plan_id` (ej: 26, 42)\n- El endpoint filtra planes por `product_id` y retorna `plan_id` como ID del plan\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3 → Producto 16: \"Familia Protegida Plus\" → Plan 26: \"Familia Protegida Plus\"\n- Grupo 13 → Producto 25: \"EMPRESA PROTEGIDA 1\" → Plan 42: \"OPCIÓN 1 CON EDIFICACIÓN\"\n\n**Respuesta exitosa (200) - LISTA PLANA CON IDs DE REFERENCIA:**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"planes\": [\n      {\n        \"id\": 26,\n        \"nombre\": \"Familia Protegida Plus\",\n        \"orden\": 26,\n        \"productoId\": 16,\n        \"nombreProducto\": \"Familia Protegida Plus\",\n        \"grupoProductoId\": 3,\n        \"nombreGrupoProducto\": \"Familia Protegida\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"precioBase\": null,\n        \"descripcion\": null,\n        \"tipoCliente\": \"NATURAL\",\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\"\n        }\n      },\n      {\n        \"id\": 42,\n        \"nombre\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n        \"orden\": 42,\n        \"productoId\": 25,\n        \"nombreProducto\": \"EMPRESA PROTEGIDA 1\",\n        \"grupoProductoId\": 13,\n        \"nombreGrupoProducto\": \"EMPRESA PROTEGIDA\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"precioBase\": null,\n        \"descripcion\": null,\n        \"tipoCliente\": \"JURIDICO\",\n        \"metadata\": {\n          \"tipoProducto\": \"BIENES\"\n        }\n      }\n    ],\n    \"totalPlanes\": 2,\n    \"idProductosConsultados\": [16, 25]\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```\n\n**Ordenamiento:** Los planes se ordenan por `grupoProductoId`, luego por `productoId`, luego por `orden` y `nombre`.\n\n**IDs de referencia:** Cada plan incluye `productoId` y `grupoProductoId` para saber las relaciones."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Planes - Sponsor Inválido",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": 999999,\n  \"idProductos\": [16]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "catalogos", "v1", "catalogo", "planes"]
+						},
+						"description": "Ejemplo de error cuando el sponsor no existe."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Planes - Sin Productos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": []\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "catalogos", "v1", "catalogo", "planes"]
+						},
+						"description": "Ejemplo de error cuando no se proporcionan productos."
+					},
+					"response": []
+				}
+			]
 		},
 		{
 			"name": "Casos de Error",
@@ -763,7 +937,7 @@
 								"ciudades"
 							]
 						},
-						"description": "Ejemplo de error cuando se solicita un catalogo que requiere ID pero no se proporciona.\n\nCodigo de Error: PARAMETRO_REQUERIDO\n\nRespuesta esperada (400):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"El catalogo 'ciudades' requiere un parametro ID\",\n  \"codigoError\": \"PARAMETRO_REQUERIDO\",\n  \"errores\": [\n    {\n      \"campo\": \"id\",\n      \"mensaje\": \"Uso correcto: GET /api/catalogos/v1/catalogo/ciudades?id={valor}\",\n      \"codigo\": \"PARAMETRO_FALTANTE\"\n    }\n  ]\n}\n```"
+						"description": "Ejemplo de error cuando se solicita un catalogo que requiere ID pero no se proporciona.\n\nCodigo de Error: PARAMETRO_REQUERIDO\n\nRespuesta esperada (400):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"El catalogo 'ciudades' requiere un parametro ID\",\n  \"codigoError\": \"PARAMETRO_REQUERIDO\",\n  \"errores\": [\n    {\n      \"campo\": \"idProvincia\",\n      \"mensaje\": \"Uso correcto: GET /api/catalogos/v1/catalogo/ciudades?idProvincia={valor}\",\n      \"codigo\": \"PARAMETRO_FALTANTE\"\n    }\n  ]\n}\n```"
 					},
 					"response": []
 				},
@@ -812,7 +986,7 @@
 							}
 						],
 					"url": {
-						"raw": "{{baseUrl}}/api/catalogos/v1/maestro-detalles/CERTIFICADOS",
+						"raw": "{{baseUrl}}/api/catalogos/v1/maestro-detalles?codigo=CERTIFICADOS",
 						"host": [
 							"{{baseUrl}}"
 						],
@@ -820,14 +994,19 @@
 							"api",
 							"catalogos",
 							"v1",
-							"maestro-detalles",
-							"CERTIFICADOS"
+							"maestro-detalles"
+						],
+						"query": [
+							{
+								"key": "codigo",
+								"value": "CERTIFICADOS"
+							}
 						]
 					},
-						"description": "Obtiene un catálogo maestro y todos sus detalles por código. Ejemplo: CERTIFICADOS"
-					},
-					"response": []
+					"description": "Obtiene un catálogo maestro y todos sus detalles por código. Ejemplo: CERTIFICADOS"
 				},
+				"response": []
+			},
 				{
 					"name": "Obtener Catálogos Maestros por Empresa",
 					"request": {
@@ -839,7 +1018,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros-empresa/{{idEmpresa}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros-empresa?idEmpresa={{idEmpresa}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -847,8 +1026,13 @@
 								"api",
 								"catalogos",
 								"v1",
-								"maestros-empresa",
-								"{{idEmpresa}}"
+								"maestros-empresa"
+							],
+							"query": [
+								{
+									"key": "idEmpresa",
+									"value": "{{idEmpresa}}"
+								}
 							]
 						},
 						"description": "Obtiene todos los catálogos maestros de una empresa específica"
@@ -866,7 +1050,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -874,8 +1058,13 @@
 								"api",
 								"catalogos",
 								"v1",
-								"maestros",
-								"{{idCatalogoMaestro}}"
+								"maestros"
+							],
+							"query": [
+								{
+									"key": "idMaestro",
+									"value": "{{idCatalogoMaestro}}"
+								}
 							]
 						},
 						"description": "Obtiene un catálogo maestro por su ID"
@@ -935,7 +1124,7 @@
 							"raw": "{\n  \"idCatalogoMaestro\": \"{{idCatalogoMaestro}}\",\n  \"valor\": \"Tipos de Documento de Identidad (Actualizado)\",\n  \"ordenNivel\": 1,\n  \"estaActivo\": true\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -962,7 +1151,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros/{{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -989,7 +1178,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro/{{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro?idCatalogoMaestro={{idCatalogoMaestro}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -997,8 +1186,13 @@
 								"api",
 								"catalogos",
 								"v1",
-								"detalles-maestro",
-								"{{idCatalogoMaestro}}"
+								"detalles-maestro"
+							],
+							"query": [
+								{
+									"key": "idCatalogoMaestro",
+									"value": "{{idCatalogoMaestro}}"
+								}
 							]
 						},
 						"description": "Obtiene todos los detalles de un catálogo maestro"
@@ -1016,7 +1210,7 @@
 							}
 						],
 					"url": {
-						"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro-nivel/{{idCatalogoMaestro}}/1",
+						"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro-nivel?idCatalogoMaestro={{idCatalogoMaestro}}&nivel=1",
 						"host": [
 							"{{baseUrl}}"
 						],
@@ -1024,17 +1218,25 @@
 							"api",
 							"catalogos",
 							"v1",
-							"detalles-maestro-nivel",
-							"{{idCatalogoMaestro}}",
-							"1"
+							"detalles-maestro-nivel"
+						],
+						"query": [
+							{
+								"key": "idCatalogoMaestro",
+								"value": "{{idCatalogoMaestro}}"
+							},
+							{
+								"key": "nivel",
+								"value": "1"
+							}
 						]
 					},
-						"description": "Obtiene los detalles de un catálogo maestro filtrados por nivel"
-					},
-					"response": []
+					"description": "Obtiene detalles por nivel de un catálogo maestro"
 				},
-				{
-					"name": "Crear Catálogo Detalle",
+				"response": []
+			},
+			{
+				"name": "Crear Catálogo Detalle",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1063,7 +1265,7 @@
 								"detalles"
 							]
 						},
-						"description": "Crea un nuevo detalle para un catálogo maestro"
+						"description": "Crea un nuevo catálogo detalle"
 					},
 					"response": []
 				}

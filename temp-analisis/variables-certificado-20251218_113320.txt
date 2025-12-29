@@ -1,0 +1,131 @@
+=================================================================
+VARIABLES ENCONTRADAS EN CERTIFICADO
+=================================================================
+Fecha: 2025-12-18 11:33:20
+Archivo HTML: certificado-html-20251218_113320.html
+
+Total de variables encontradas: 16
+
+=================================================================
+LISTADO DE VARIABLES
+=================================================================
+
+Variable: @directorio
+Apariciones: 10 veces
+
+Contextos de uso:
+  [...<p style="padding: 0; margin: 0; "> <img src="[@directorio]/Imagenes/Certificados/[@imgxplan].png" width="100%" height="auto" alt=""> </p> <p style="text-...]
+
+  [...h: 3%; padding: 0; margin: 0; "> <img style="margin: 0; padding: 0; " src="[@directorio]/Imagenes/Certificados/1_1_1.png" width="24px" alt=""> </td> <...]
+
+Variable: @prmPrecio
+Apariciones: 2 veces
+
+Contextos de uso:
+  [...que mantenga a mi nombre en esta institución Financiera, la cantidad de <b>USD [@prmPrecio]</b> correspondiente a la prima del seguro contratado. </td> <...]
+
+  [...font-size: 12px; padding: 2pt 0% 4pt 0%; margin: 0; "><b>Costo del seguro: USD [@prmPrecio]</b> mensual incluyendo impuestos y contribuciones de ley </p> <div...]
+
+Variable: @prmIdentificacion
+Apariciones: 2 veces
+
+Contextos de uso:
+  [...2pt; ">Yo, <b>[@prmNombres],</b> portador(a) [@prmTipoIdentificacion] <b>Nro. [@prmIdentificacion],</b> solicito mi inclusión y la de mi grupo familiar en el p...]
+
+  [...n: 0; vertical-align: top; height: 20px; "><b>Nro. de Identificación:</b>&nbsp;[@prmIdentificacion]</td> <td style="padding: 0pt 1pt 0pt 0pt; margin: 0; vert...]
+
+Variable: @prmFirma
+Apariciones: 1 veces
+
+Contextos de uso:
+  [..."> </td> <td style="margin: 1pt 0pt -20pt 0pt; padding: 0; "><img src="[@prmFirma]" width="75%" height="auto" alt=""></td> <td></td> <td></td>...]
+
+Variable: @prmSoloApellidos
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...0pt; margin: 0; vertical-align: bottom; height: 20px; "><b>Apellidos:</b>&nbsp;[@prmSoloApellidos]</td> <td style="padding: 0; margin: 0; vertical-align: bot...]
+
+Variable: @prmSoloNombres
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...ding: 0; margin: 0; vertical-align: bottom; " colspan="2"><b>Nombres:</b>&nbsp;[@prmSoloNombres]</td> </tr> <tr style="margin: 0; padding: 0; "> <td...]
+
+Variable: @prmPlan
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...ificacion],</b> solicito mi inclusión y la de mi grupo familiar en el plan <b>"[@prmPlan]"</b> ofrecida bajo la Póliza <b>Nro. [@prmNPoliza]</b> emitida por <b>...]
+
+Variable: @prmCoberturas
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...8px; border-top-right-radius: 8px; ">Asegurado Cubierto </td> </tr> [@prmCoberturas] </table> </div> <p style="font-family: Arial; font-size: 1...]
+
+Variable: @prmNCuenta
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...ualmente de mi <b>CUENTA [@prmTipoCuenta]</b> del <b>Banco Internacional Nro. [@prmNCuenta],</b> o en caso necesario de cualquier otra cuenta activa que manten...]
+
+Variable: @prmTipoIdentificacion
+Apariciones: 1 veces
+
+Contextos de uso:
+  [..."width: 91%; padding: 0pt 0pt 4pt 2pt; ">Yo, <b>[@prmNombres],</b> portador(a) [@prmTipoIdentificacion] <b>Nro. [@prmIdentificacion],</b> solicito mi inclusión...]
+
+Variable: @prmTipoCuenta
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...ing: 2pt 0pt 4pt 2pt; ">Además autorizo se debite mensualmente de mi <b>CUENTA [@prmTipoCuenta]</b> del <b>Banco Internacional Nro. [@prmNCuenta],</b> o en cas...]
+
+Variable: @imgxplan
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...yle="padding: 0; margin: 0; "> <img src="[@directorio]/Imagenes/Certificados/[@imgxplan].png" width="100%" height="auto" alt=""> </p> <p style="text-align...]
+
+Variable: @prmNombres
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...1%; "> </td> <td style="width: 91%; padding: 0pt 0pt 4pt 2pt; ">Yo, <b>[@prmNombres],</b> portador(a) [@prmTipoIdentificacion] <b>Nro. [@prmIdentificaci...]
+
+Variable: @prmTipoIdentificacion2
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...0pt 0pt; margin: 0; vertical-align: top; "><b>Tipo de Identificación:</b>&nbsp;[@prmTipoIdentificacion2]</td> </tr> </table> <div style="padding: 0pt 0% 0pt...]
+
+Variable: @prmNPoliza
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...grupo familiar en el plan <b>"[@prmPlan]"</b> ofrecida bajo la Póliza <b>Nro. [@prmNPoliza]</b> emitida por <b>Seguros Atlántida S.A.,</b> con los amparos menc...]
+
+Variable: @prmFechaNacimiento
+Apariciones: 1 veces
+
+Contextos de uso:
+  [...pt 0pt 0pt; margin: 0; vertical-align: top; "><b>Fecha de Nacimiento:</b>&nbsp;[@prmFechaNacimiento]</td> <td style="padding: 0pt 1pt 0pt 0pt; margin: 0; ver...]
+
+=================================================================
+RESUMEN
+=================================================================
+Total variables únicas: 16
+Total apariciones: 27
+
+Top 10 más usadas:
+  10x - @directorio
+  2x - @prmPrecio
+  2x - @prmIdentificacion
+  1x - @prmFirma
+  1x - @prmSoloApellidos
+  1x - @prmSoloNombres
+  1x - @prmPlan
+  1x - @prmCoberturas
+  1x - @prmNCuenta
+  1x - @prmTipoIdentificacion

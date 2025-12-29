@@ -54,9 +54,10 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
 
             var config = _catalogosConfig[tipoCatalogo];
 
-            // 2. Validar que catálogos específicos tengan ID
-            var requierenId = new[] { "ciudades", "planes", "zonificacion" };
-            if (requierenId.Contains(tipoCatalogo) && id <= 0)
+            // 2. Validar que catálogos con dependencias tengan ID (dinámico basado en configuración)
+            var requiereId = !string.IsNullOrEmpty(config.UsarDataDe) || 
+                            (config.Parametros != null && config.Parametros.Any());
+            if (requiereId && id <= 0)
             {
                 return new ObtenerCatalogoPorClaveGrpcResultado(
                     Exitoso: false,

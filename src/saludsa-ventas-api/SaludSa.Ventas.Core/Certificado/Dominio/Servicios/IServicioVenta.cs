@@ -1,4 +1,4 @@
-namespace SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 public interface IServicioVenta
 {

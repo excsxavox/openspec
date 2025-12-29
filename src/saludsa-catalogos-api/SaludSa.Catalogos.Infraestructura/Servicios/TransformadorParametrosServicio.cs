@@ -53,9 +53,39 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
         // Catálogo con 1 parámetro (backward compatibility)
         foreach (var param in parametrosOriginales)
         {
-            if (param.Key == "id" && !string.IsNullOrEmpty(config.EnviarComo))
+            if (!string.IsNullOrEmpty(config.EnviarComo))
             {
-                parametrosParaAffinity[config.EnviarComo] = param.Value;
+                // Si el parámetro viene con el nombre exacto que Affinity espera, usarlo directamente
+                if (param.Key.Equals(config.EnviarComo, StringComparison.OrdinalIgnoreCase))
+                {
+                    parametrosParaAffinity[config.EnviarComo] = param.Value;
+                }
+                // Si viene como "id" genérico, mapearlo al nombre que Affinity espera
+                else if (param.Key.Equals("id", StringComparison.OrdinalIgnoreCase))
+                {
+                    parametrosParaAffinity[config.EnviarComo] = param.Value;
+                }
+                // Generar nombre descriptivo dinámicamente basado en UsarDataDe y EnviarComo
+                else if (!string.IsNullOrEmpty(config.UsarDataDe))
+                {
+                    var nombreDescriptivoEsperado = GenerarNombreDescriptivo(config.UsarDataDe, config.EnviarComo);
+                    
+                    // Si el parámetro coincide con el nombre descriptivo generado, mapearlo
+                    if (param.Key.Equals(nombreDescriptivoEsperado, StringComparison.OrdinalIgnoreCase))
+                    {
+                        parametrosParaAffinity[config.EnviarComo] = param.Value;
+                    }
+                    else
+                    {
+                        // Si no coincide, pasarlo tal cual (puede ser un parámetro adicional válido)
+                        parametrosParaAffinity[param.Key] = param.Value;
+                    }
+                }
+                else
+                {
+                    // Si no hay UsarDataDe configurado, pasar el parámetro tal cual
+                    parametrosParaAffinity[param.Key] = param.Value;
+                }
             }
             else
             {
@@ -65,5 +95,78 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
 
         return parametrosParaAffinity;
     }
-}
 
+    /// <summary>
+    /// Genera un nombre descriptivo dinámicamente basado en el catálogo origen y el parámetro de Affinity
+    /// Ejemplos:
+    /// - UsarDataDe: "provincias", EnviarComo: "id" -> "idProvincia"
+    /// - UsarDataDe: "empresas", EnviarComo: "sponsor_id" -> "idSponsor"
+    /// - UsarDataDe: "empresas", EnviarComo: "company_id" -> "idSponsor" (para zonificación)
+    /// </summary>
+    private string GenerarNombreDescriptivo(string usarDataDe, string enviarComo)
+    {
+        // Si EnviarComo contiene información específica (como "sponsor_id" o "company_id"), usarla
+        if (enviarComo.Contains("sponsor", StringComparison.OrdinalIgnoreCase))
+        {
+            return "idSponsor";
+        }
+        
+        // Para zonificación, aunque Affinity espera company_id, el usuario usa idSponsor
+        if (enviarComo.Contains("company", StringComparison.OrdinalIgnoreCase))
+        {
+            // Si es para empresas y el catálogo es zonificación, usar idSponsor
+            if (usarDataDe == "empresas")
+            {
+                return "idSponsor";
+            }
+            return "idEmpresa";
+        }
+
+        // Generar nombre descriptivo basado en UsarDataDe
+        // Convertir a singular y capitalizar primera letra
+        var nombreSingular = ConvertirASingular(usarDataDe);
+        var nombreCapitalizado = CapitalizarPrimeraLetra(nombreSingular);
+        
+        return $"id{nombreCapitalizado}";
+    }
+
+    /// <summary>
+    /// Convierte un nombre plural a singular de forma básica
+    /// </summary>
+    private string ConvertirASingular(string plural)
+    {
+        if (string.IsNullOrEmpty(plural))
+            return plural;
+
+        plural = plural.ToLowerInvariant();
+
+        // Reglas básicas de conversión
+        if (plural.EndsWith("es") && plural.Length > 2)
+        {
+            // provincias -> provincia, empresas -> empresa
+            return plural.Substring(0, plural.Length - 2);
+        }
+        
+        if (plural.EndsWith("s") && plural.Length > 1)
+        {
+            // generos -> genero
+            return plural.Substring(0, plural.Length - 1);
+        }
+
+        return plural;
+    }
+
+    /// <summary>
+    /// Capitaliza la primera letra de una cadena
+    /// </summary>
+    private string CapitalizarPrimeraLetra(string texto)
+    {
+        if (string.IsNullOrEmpty(texto))
+            return texto;
+
+        if (texto.Length == 1)
+            return texto.ToUpperInvariant();
+
+        return char.ToUpperInvariant(texto[0]) + texto.Substring(1);
+    }
+}

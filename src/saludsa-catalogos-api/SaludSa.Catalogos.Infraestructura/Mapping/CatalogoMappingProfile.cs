@@ -2,6 +2,7 @@ using AutoMapper;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Compartido.Utilities.Mapping;
+using System.Text.Json;
 
 namespace SaludSa.Catalogos.Infraestructura.Mapping;
 
@@ -22,6 +23,17 @@ public class CatalogoMappingProfile : Profile
         CreateMap<CatalogoDetalle, CatalogoDetalleDto>()
             .AutoMapDateTimeToString()
             .IgnoreNonMatchingProperties();
+
+        // Mapeo: JsonElement → GrupoProductoDto (desde datos de Affinity)
+        CreateMap<JsonElement, GrupoProductoDto>()
+            .ConvertUsing<ConvertidorJsonElementAGrupoProductoDto>();
+
+        // Mapeo: JsonElement → ProductoDto (desde datos de Affinity)
+        CreateMap<JsonElement, ProductoDto>()
+            .ConvertUsing<ConvertidorJsonElementAProductoDto>();
+
+        // Mapeo: JsonElement → PlanDto (desde datos de Affinity)
+        CreateMap<JsonElement, PlanDto>()
+            .ConvertUsing<ConvertidorJsonElementAPlanDto>();
     }
 }
-

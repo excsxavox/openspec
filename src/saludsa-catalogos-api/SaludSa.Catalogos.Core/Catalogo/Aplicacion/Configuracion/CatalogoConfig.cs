@@ -45,6 +45,25 @@ public class CatalogoConfig
     /// Si está presente, genera producto cartesiano de todas las combinaciones
     /// </summary>
     public List<ParametroConfig>? Parametros { get; set; }
+
+    /// <summary>
+    /// Indica si este catálogo debe usar expiración de planes (más corta) en lugar de expiración de catálogos
+    /// Por defecto: false (usa expiración de catálogos)
+    /// </summary>
+    public bool UsarExpiracionPlanes { get; set; } = false;
+
+    /// <summary>
+    /// Indica si este catálogo requiere filtrar solo sponsors activos durante la precarga
+    /// Solo aplica si UsarDataDe apunta a "empresas"
+    /// Por defecto: false
+    /// </summary>
+    public bool FiltrarSponsorsActivos { get; set; } = false;
+
+    /// <summary>
+    /// Indica si este catálogo requiere agregar hierarchy_code recursivamente a los datos
+    /// Por defecto: false
+    /// </summary>
+    public bool AgregarHierarchyCode { get; set; } = false;
 }
 
 /// <summary>

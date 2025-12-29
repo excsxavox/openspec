@@ -28,7 +28,7 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         {
             _logger.LogInformation("Consultando catálogo completo: {Codigo}", codigo);
 
-            var url = $"/api/catalogos/v1/maestro-detalles/{codigo}";
+            var url = $"/api/catalogos/v1/maestro-detalles?codigo={Uri.EscapeDataString(codigo)}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<CatalogoCompletoResponse>>(
                 url, cancellationToken);
 
@@ -63,7 +63,7 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         {
             _logger.LogInformation("Consultando catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
 
-            var url = $"/api/catalogos/v1/maestros-empresa/{idEmpresa}";
+            var url = $"/api/catalogos/v1/maestros-empresa?idEmpresa={idEmpresa}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<List<CatalogoMaestroResponse>>>(
                 url, cancellationToken);
 
@@ -93,7 +93,7 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         {
             _logger.LogInformation("Consultando catálogo maestro por ID: {Id}", id);
 
-            var url = $"/api/catalogos/v1/maestros/{id}";
+            var url = $"/api/catalogos/v1/maestros?idMaestro={id}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<CatalogoMaestroResponse>>(
                 url, cancellationToken);
 
@@ -114,7 +114,7 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         {
             _logger.LogInformation("Consultando detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
 
-            var url = $"/api/catalogos/v1/detalles-maestro/{idCatalogoMaestro}";
+            var url = $"/api/catalogos/v1/detalles-maestro?idCatalogoMaestro={idCatalogoMaestro}";
             var response = await _httpClient.GetFromJsonAsync<ResultadoResponse<List<CatalogoDetalleResponse>>>(
                 url, cancellationToken);
 
@@ -198,7 +198,7 @@ public class CatalogosApiCliente : ICatalogosApiCliente
 
             // Construir la URL con parámetros
             var queryString = parametros != null && parametros.Any()
-                ? "?" + string.Join("&", parametros.Select(p => $"{p.Key}={p.Value}"))
+                ? "?" + string.Join("&", parametros.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"))
                 : string.Empty;
 
             var url = $"/api/catalogos/v1/catalogo/{nombreCatalogo}{queryString}";
@@ -266,5 +266,10 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         public List<string> HtmlContent { get; set; } = new();
     }
 }
+
+
+
+
+
 
 

@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Utilities;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -108,7 +109,30 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             }
 
             // Parsear JSON
-            var datos = JsonSerializer.Deserialize<object>(jsonRaw);
+            object datos;
+
+            // Agregar hierarchy_code recursivamente si está configurado (100% dinámico)
+            if (config.AgregarHierarchyCode)
+            {
+                try
+                {
+                    var elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
+                    var elementoConHierarchyCode = AgregarHierarchyCodeRecursivo(elementoJson);
+                    datos = JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(elementoConHierarchyCode))!;
+                    
+                    _logger.LogInformation("Se agregó hierarchy_code a {TipoCatalogo}", request.TipoCatalogo);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Error al agregar hierarchy_code a {TipoCatalogo}, retornando datos originales", request.TipoCatalogo);
+                    // Continuar con datos originales si falla
+                    datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+                }
+            }
+            else
+            {
+                datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+            }
 
             if (datos == null)
             {
@@ -145,5 +169,76 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             );
         }
     }
-}
 
+    /// <summary>
+    /// Agrega el campo hierarchy_code recursivamente a todos los elementos del JSON de zonificación
+    /// </summary>
+    private JsonElement AgregarHierarchyCodeRecursivo(JsonElement elemento)
+    {
+        if (elemento.ValueKind == JsonValueKind.Array)
+        {
+            var elementosModificados = new List<JsonElement>();
+            foreach (var item in elemento.EnumerateArray())
+            {
+                elementosModificados.Add(AgregarHierarchyCodeRecursivo(item));
+            }
+            var jsonArray = JsonSerializer.Serialize(elementosModificados);
+            return JsonSerializer.Deserialize<JsonElement>(jsonArray);
+        }
+        else if (elemento.ValueKind == JsonValueKind.Object)
+        {
+            var diccionario = new Dictionary<string, object>();
+            
+            foreach (var propiedad in elemento.EnumerateObject())
+            {
+                object valor;
+                switch (propiedad.Value.ValueKind)
+                {
+                    case JsonValueKind.Array:
+                        valor = AgregarHierarchyCodeRecursivo(propiedad.Value);
+                        break;
+                    case JsonValueKind.Object:
+                        valor = AgregarHierarchyCodeRecursivo(propiedad.Value);
+                        break;
+                    case JsonValueKind.String:
+                        valor = propiedad.Value.GetString() ?? string.Empty;
+                        break;
+                    case JsonValueKind.Number:
+                        if (propiedad.Value.TryGetInt64(out var intVal))
+                            valor = intVal;
+                        else
+                            valor = propiedad.Value.GetDouble();
+                        break;
+                    case JsonValueKind.True:
+                        valor = true;
+                        break;
+                    case JsonValueKind.False:
+                        valor = false;
+                        break;
+                    case JsonValueKind.Null:
+                        valor = null!;
+                        break;
+                    default:
+                        valor = propiedad.Value.GetRawText();
+                        break;
+                }
+                diccionario[propiedad.Name] = valor;
+            }
+
+            // Agregar hierarchy_code si existe hierarchy_label
+            if (elemento.TryGetProperty("hierarchy_label", out var hierarchyLabel))
+            {
+                var labelText = hierarchyLabel.GetString();
+                if (!string.IsNullOrEmpty(labelText))
+                {
+                    diccionario["hierarchy_code"] = FormatoTexto.ConvertirACamelCase(labelText);
+                }
+            }
+
+            var jsonString = JsonSerializer.Serialize(diccionario);
+            return JsonSerializer.Deserialize<JsonElement>(jsonString);
+        }
+
+        return elemento;
+    }
+}
