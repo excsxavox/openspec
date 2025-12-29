@@ -1,9 +1,11 @@
+using SaludSa.Compartido.Dominio.Entidades;
+
 namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 
 /// <summary>
 /// Entidad Usuario en el dominio
 /// </summary>
-public class Usuario
+public class Usuario : EntidadAuditableConCompania
 {
     /// <summary>
     /// Identificador único del usuario
@@ -21,6 +23,16 @@ public class Usuario
     public string HashCorreo { get; private set; }
 
     /// <summary>
+    /// Documento de identificación
+    /// </summary>
+    public string Documento { get; private set; }
+
+    /// <summary>
+    /// Nombre de usuario (login)
+    /// </summary>
+    public string NombreUsuario { get; private set; }
+
+    /// <summary>
     /// Nombre del usuario
     /// </summary>
     public string Nombre { get; private set; }
@@ -34,26 +46,6 @@ public class Usuario
     /// Tipo de usuario (Interno/Externo)
     /// </summary>
     public TipoUsuario Tipo { get; private set; }
-
-    /// <summary>
-    /// Identificador de la empresa a la que pertenece
-    /// </summary>
-    public Guid IdEmpresa { get; private set; }
-
-    /// <summary>
-    /// Indica si el usuario está activo
-    /// </summary>
-    public bool EsActivo { get; private set; }
-
-    /// <summary>
-    /// Fecha de creación del usuario
-    /// </summary>
-    public DateTime FechaCreacion { get; private set; }
-
-    /// <summary>
-    /// Fecha de última modificación
-    /// </summary>
-    public DateTime FechaModificacion { get; private set; }
 
     /// <summary>
     /// Nombre completo del usuario
@@ -70,7 +62,7 @@ public class Usuario
     }
 
     /// <summary>
-    /// Constructor para crear un nuevo usuario
+    /// Constructor principal alineado al modelo de datos (incluye auditoría).
     /// </summary>
     public Usuario(
         string correo,
@@ -78,7 +70,10 @@ public class Usuario
         string nombre,
         string apellido,
         TipoUsuario tipo,
-        Guid idEmpresa)
+        Guid idCompania,
+        string documento,
+        string nombreUsuario,
+        string usuarioAuditoria)
     {
         if (string.IsNullOrWhiteSpace(correo))
             throw new ArgumentException("El correo es requerido", nameof(correo));
@@ -92,8 +87,11 @@ public class Usuario
         if (string.IsNullOrWhiteSpace(apellido))
             throw new ArgumentException("El apellido es requerido", nameof(apellido));
 
-        if (idEmpresa == Guid.Empty)
-            throw new ArgumentException("El ID de empresa es requerido", nameof(idEmpresa));
+        if (idCompania == Guid.Empty)
+            throw new ArgumentException("El ID de compañía es requerido", nameof(idCompania));
+
+        if (string.IsNullOrWhiteSpace(nombreUsuario))
+            throw new ArgumentException("El nombre de usuario es requerido", nameof(nombreUsuario));
 
         IdUsuario = Guid.NewGuid();
         Correo = correo;
@@ -101,16 +99,40 @@ public class Usuario
         Nombre = nombre;
         Apellido = apellido;
         Tipo = tipo;
-        IdEmpresa = idEmpresa;
-        EsActivo = true;
-        FechaCreacion = DateTime.UtcNow;
-        FechaModificacion = DateTime.UtcNow;
+        EstablecerCompania(idCompania);
+        Documento = documento ?? string.Empty;
+        NombreUsuario = nombreUsuario;
+
+        MarcarCreacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Constructor de compatibilidad (usa valores por defecto para campos nuevos).
+    /// </summary>
+    public Usuario(
+        string correo,
+        string hashCorreo,
+        string nombre,
+        string apellido,
+        TipoUsuario tipo,
+        Guid idCompania)
+        : this(
+            correo,
+            hashCorreo,
+            nombre,
+            apellido,
+            tipo,
+            idCompania,
+            documento: string.Empty,
+            nombreUsuario: correo,
+            usuarioAuditoria: "sistema")
+    {
     }
 
     /// <summary>
     /// Actualiza los datos del usuario
     /// </summary>
-    public void Actualizar(string nombre, string apellido, Guid idEmpresa)
+    public void Actualizar(string nombre, string apellido, Guid idCompania, string usuarioAuditoria = "sistema")
     {
         if (string.IsNullOrWhiteSpace(nombre))
             throw new ArgumentException("El nombre es requerido", nameof(nombre));
@@ -120,14 +142,14 @@ public class Usuario
 
         Nombre = nombre;
         Apellido = apellido;
-        IdEmpresa = idEmpresa;
-        FechaModificacion = DateTime.UtcNow;
+        EstablecerCompania(idCompania);
+        MarcarModificacion(usuarioAuditoria);
     }
 
     /// <summary>
     /// Actualiza el correo y su hash
     /// </summary>
-    public void ActualizarCorreo(string correo, string hashCorreo)
+    public void ActualizarCorreo(string correo, string hashCorreo, string usuarioAuditoria = "sistema")
     {
         if (string.IsNullOrWhiteSpace(correo))
             throw new ArgumentException("El correo es requerido", nameof(correo));
@@ -137,34 +159,32 @@ public class Usuario
 
         Correo = correo;
         HashCorreo = hashCorreo;
-        FechaModificacion = DateTime.UtcNow;
+        MarcarModificacion(usuarioAuditoria);
     }
 
     /// <summary>
     /// Desactiva el usuario
     /// </summary>
-    public void Desactivar()
+    public void Desactivar(string usuarioAuditoria = "sistema")
     {
-        EsActivo = false;
-        FechaModificacion = DateTime.UtcNow;
+        MarcarEliminacion(usuarioAuditoria);
     }
 
     /// <summary>
     /// Activa el usuario
     /// </summary>
-    public void Activar()
+    public void Activar(string usuarioAuditoria = "sistema")
     {
-        EsActivo = true;
-        FechaModificacion = DateTime.UtcNow;
+        MarcarReactivacion(usuarioAuditoria);
     }
 
     /// <summary>
     /// Cambia el tipo de usuario
     /// </summary>
-    public void CambiarTipo(TipoUsuario nuevoTipo)
+    public void CambiarTipo(TipoUsuario nuevoTipo, string usuarioAuditoria = "sistema")
     {
         Tipo = nuevoTipo;
-        FechaModificacion = DateTime.UtcNow;
+        MarcarModificacion(usuarioAuditoria);
     }
 }
 

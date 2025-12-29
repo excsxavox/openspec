@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
+using System.IdentityModel.Tokens.Jwt;
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 
@@ -11,16 +11,16 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 /// </summary>
 public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 {
-    private readonly IConfiguration _configuration;
+    private readonly IProveedorConfiguracionOAuth _proveedorConfig;
     private readonly ILogger<ServicioIntercambioTokenMicrosoft> _logger;
     private readonly HttpClient _httpClient;
 
     public ServicioIntercambioTokenMicrosoft(
-        IConfiguration configuration,
+        IProveedorConfiguracionOAuth proveedorConfig,
         ILogger<ServicioIntercambioTokenMicrosoft> logger,
         IHttpClientFactory httpClientFactory)
     {
-        _configuration = configuration;
+        _proveedorConfig = proveedorConfig;
         _logger = logger;
         _httpClient = httpClientFactory.CreateClient("MicrosoftOAuth");
     }
@@ -28,31 +28,51 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
     public async Task<TokenMicrosoftRespuesta> IntercambiarCodigoPorTokenAsync(
         string codigo,
         bool esInterno,
-        string redirectUri)
+        string redirectUri,
+        string? codeVerifier = null)
     {
-        var configPrefix = esInterno ? "OAuth:Interno" : "OAuth:Externo";
-
-        var tenantId = _configuration[$"{configPrefix}:TenantId"] 
-            ?? throw new InvalidOperationException($"{configPrefix}:TenantId no configurado");
-        var clientId = _configuration[$"{configPrefix}:ClientId"] 
-            ?? throw new InvalidOperationException($"{configPrefix}:ClientId no configurado");
-        var clientSecret = _configuration[$"{configPrefix}:ClientSecret"] 
-            ?? throw new InvalidOperationException($"{configPrefix}:ClientSecret no configurado");
-
+        var config = esInterno 
+            ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()) as dynamic
+            : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()) as dynamic;
+        
+        var clientId = esInterno 
+            ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()).ClientId
+            : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).ClientId;
+            
+        var clientSecret = esInterno 
+            ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()).ClientSecret
+            : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).ClientSecret;
+            
         var tokenEndpoint = esInterno
-            ? $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token"
-            : _configuration[$"{configPrefix}:TokenEndpoint"] 
-                ?? throw new InvalidOperationException($"{configPrefix}:TokenEndpoint no configurado");
+            ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()).TokenEndpoint
+            : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).TokenEndpoint;
+
+        if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(tokenEndpoint))
+        {
+            throw new InvalidOperationException($"Configuración OAuth {(esInterno ? "Interno" : "Externo")} incompleta");
+        }
 
         var requestBody = new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
             ["client_id"] = clientId,
-            ["client_secret"] = clientSecret,
             ["code"] = codigo,
             ["redirect_uri"] = redirectUri,
             ["scope"] = esInterno ? "openid profile email" : "openid profile"
         };
+
+        // Agregar client_secret solo si existe
+        if (!string.IsNullOrEmpty(clientSecret))
+        {
+            requestBody["client_secret"] = clientSecret;
+        }
+
+        // Agregar code_verifier para PKCE si está disponible
+        if (!string.IsNullOrEmpty(codeVerifier))
+        {
+            requestBody["code_verifier"] = codeVerifier;
+            _logger.LogInformation("PKCE: code_verifier incluido en el intercambio de código");
+        }
 
         var content = new FormUrlEncodedContent(requestBody);
 
@@ -94,10 +114,27 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         string accessToken,
         bool esInterno)
     {
-        var userInfoEndpoint = esInterno
-            ? "https://graph.microsoft.com/v1.0/me"
-            : _configuration["OAuth:Externo:UserInfoEndpoint"] 
-                ?? throw new InvalidOperationException("OAuth:Externo:UserInfoEndpoint no configurado");
+        // Para usuarios externos (CIAM), intentar obtener del endpoint UserInfo
+        // Si falla, retornar info básica (el ID token ya tiene la info necesaria)
+        if (!esInterno)
+        {
+            _logger.LogInformation("Usuario externo (CIAM) - info del usuario vendrá del ID token");
+            // El handler debe decodificar el ID token para obtener la información
+            // Por ahora retornamos un placeholder que será ignorado
+            return new InfoUsuarioMicrosoftRespuesta(
+                string.Empty,
+                string.Empty,
+                string.Empty
+            );
+        }
+
+        // Para usuarios internos, usar Microsoft Graph
+        var userInfoEndpoint = (await _proveedorConfig.ObtenerConfiguracionInternaAsync()).UserInfoEndpoint;
+
+        if (string.IsNullOrEmpty(userInfoEndpoint))
+        {
+            throw new InvalidOperationException("UserInfoEndpoint no configurado para Interno");
+        }
 
         try
         {

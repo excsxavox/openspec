@@ -15,6 +15,11 @@ public class AutenticacionContextoDb : DbContext
 
     public DbSet<IntentoIncorrecto> IntentosIncorrectos => Set<IntentoIncorrecto>();
     public DbSet<EventoAuditoria> EventosAuditoria => Set<EventoAuditoria>();
+    
+    // ===== NUEVOS DbSets para Sesiones y Auditoría =====
+    public DbSet<Sesion> Sesiones => Set<Sesion>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<UsuarioHistorialAcceso> HistorialAccesos => Set<UsuarioHistorialAcceso>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

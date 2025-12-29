@@ -11,16 +11,16 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ActualizarUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly IEmpresaRepositorio _empresaRepositorio;
+    private readonly ICompaniaRepositorio _companiaRepositorio;
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
 
     public ActualizarUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        IEmpresaRepositorio empresaRepositorio,
+        ICompaniaRepositorio companiaRepositorio,
         ILogger<ActualizarUsuarioCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
-        _empresaRepositorio = empresaRepositorio;
+        _companiaRepositorio = companiaRepositorio;
         _logger = logger;
     }
 
@@ -37,15 +37,15 @@ public class ActualizarUsuarioCasoDeUso
             throw new UsuarioNoEncontradoExcepcion(solicitud.IdUsuario);
         }
 
-        // Validar que la empresa existe
-        var empresa = await _empresaRepositorio.ObtenerPorIdAsync(solicitud.IdEmpresa, cancellationToken);
-        if (empresa == null)
+        // Validar que la compañía existe
+        var compania = await _companiaRepositorio.ObtenerPorIdAsync(solicitud.IdCompania, cancellationToken);
+        if (compania == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Empresa", solicitud.IdEmpresa);
+            throw new EntidadNoEncontradaExcepcion("Compañía", solicitud.IdCompania);
         }
 
         // Actualizar usuario
-        usuario.Actualizar(solicitud.Nombre, solicitud.Apellido, solicitud.IdEmpresa);
+        usuario.Actualizar(solicitud.Nombre, solicitud.Apellido, solicitud.IdCompania);
 
         // Persistir cambios
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
@@ -62,8 +62,8 @@ public class ActualizarUsuarioCasoDeUso
             usuario.NombreCompleto,
             usuario.Tipo,
             usuario.Tipo.ToString(),
-            usuario.IdEmpresa,
-            usuario.EsActivo,
+            usuario.IdCompania,
+            usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion
         );

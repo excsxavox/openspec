@@ -11,11 +11,13 @@ public interface IServicioIntercambioToken
     /// <param name="codigo">Código de autorización recibido del callback OAuth</param>
     /// <param name="esInterno">True si es autenticación interna (Entra ID), False si es externa (B2C)</param>
     /// <param name="redirectUri">URL de redirección usada en la solicitud original</param>
+    /// <param name="codeVerifier">Code verifier para PKCE (opcional)</param>
     /// <returns>Token de acceso de Microsoft</returns>
     Task<TokenMicrosoftRespuesta> IntercambiarCodigoPorTokenAsync(
         string codigo,
         bool esInterno,
-        string redirectUri);
+        string redirectUri,
+        string? codeVerifier = null);
 
     /// <summary>
     /// Obtiene información del usuario desde el access token de Microsoft.
