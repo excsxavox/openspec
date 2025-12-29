@@ -1,4 +1,4 @@
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using System.Collections.Generic;
 using System.Threading;

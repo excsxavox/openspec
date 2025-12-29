@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Resultados;
 
 

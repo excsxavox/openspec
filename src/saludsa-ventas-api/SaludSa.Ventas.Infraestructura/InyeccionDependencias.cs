@@ -4,7 +4,6 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
 
 namespace SaludSa.Ventas.Infraestructura;
 

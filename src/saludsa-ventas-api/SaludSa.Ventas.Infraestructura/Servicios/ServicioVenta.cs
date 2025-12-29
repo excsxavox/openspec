@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;

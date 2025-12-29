@@ -1,9 +1,6 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
-
-using Microsoft.Extensions.Logging;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 

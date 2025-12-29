@@ -1,6 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
-using SaludSa.Ventas.Core.Certificado.Dominio.Puertos;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 public interface IVentasPendientesApiCliente
 {
