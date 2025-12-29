@@ -101,5 +101,34 @@ public interface IRepositorioPerfil
     Task<PerfilEntidad> ActualizarConRelacionesEnTransaccionAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un perfil por su ID sin incluir relaciones (para evitar tracking de EF Core)
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a obtener</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil sin relaciones, o null si no existe</returns>
+    Task<PerfilEntidad?> ObtenerPorIdAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda solo el perfil (sin relaciones). Desvincula los componentes antes de guardar.
+    /// </summary>
+    /// <param name="perfil">Perfil a guardar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    Task GuardarPerfilAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sincroniza los componentes UI del perfil comparando con la base de datos.
+    /// Crea nuevos, actualiza existentes y elimina los que no están en la lista.
+    /// </summary>
+    /// <param name="perfil">Perfil con los componentes a sincronizar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    Task SincronizarComponentesAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default);
 }
 

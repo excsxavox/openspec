@@ -213,10 +213,11 @@ public class PerfilControlador : ControllerBase
                 resultado.CodigoPerfil,
                 resultado.IdPerfil);
             
+            var respuesta = new RespuestaApi<PerfilCreadoDto>(resultado, 201, "Perfil creado exitosamente");
             return CreatedAtAction(
                 nameof(ObtenerPerfilPorId),
                 new { idPerfil = resultado.IdPerfil },
-                resultado);
+                respuesta);
         }
         catch (EntidadYaExisteExcepcion ex)
         {

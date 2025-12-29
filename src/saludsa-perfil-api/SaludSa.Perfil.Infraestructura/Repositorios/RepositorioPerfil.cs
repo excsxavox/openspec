@@ -539,5 +539,195 @@ public class RepositorioPerfil : IRepositorioPerfil
             }
         });
     }
+
+    public async Task<PerfilEntidad?> ObtenerPorIdAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation("Obteniendo perfil por ID (sin relaciones): {IdPerfil}", idPerfil);
+
+            var perfil = await _contexto.Perfiles
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            if (perfil != null)
+            {
+                _logger.LogInformation(
+                    "Perfil encontrado: {CodigoPerfil}",
+                    perfil.CodigoPerfil);
+            }
+            else
+            {
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+            }
+
+            return perfil;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
+    public async Task GuardarPerfilAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "Guardando solo el perfil (sin relaciones): {CodigoPerfil}",
+                perfil.CodigoPerfil);
+
+            // Desvincular componentes antes de guardar para evitar que EF Core los trackee
+            foreach (var componente in perfil.PerfilComponentesUI)
+            {
+                var entry = _contexto.Entry(componente);
+                if (entry.State != EntityState.Detached)
+                {
+                    entry.State = EntityState.Detached;
+                }
+            }
+
+            // Asegurar que el perfil esté siendo trackeado y marcado como modificado
+            var perfilEntry = _contexto.Entry(perfil);
+            if (perfilEntry.State == EntityState.Detached)
+            {
+                // Si no está siendo trackeado, cargarlo primero
+                var perfilDesdeDb = await _contexto.Perfiles
+                    .FirstOrDefaultAsync(p => p.IdPerfil == perfil.IdPerfil, cancellationToken);
+                
+                if (perfilDesdeDb == null)
+                {
+                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                }
+                
+                // Aplicar cambios desde el perfil en memoria
+                perfilDesdeDb.Actualizar(
+                    perfil.NombrePerfil,
+                    perfil.IdCompania,
+                    perfil.DescripcionPerfil,
+                    perfil.UsuarioModificacion);
+                
+                // Manejar estado activo/inactivo
+                if (!perfil.Activo && perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Eliminar(perfil.UsuarioModificacion);
+                }
+                else if (perfil.Activo && !perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Reactivar(perfil.UsuarioModificacion);
+                }
+            }
+            else
+            {
+                // Si ya está siendo trackeado, solo marcar como modificado
+                perfilEntry.State = EntityState.Modified;
+            }
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation(
+                "Perfil guardado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
+                perfil.CodigoPerfil,
+                perfil.IdPerfil);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al guardar perfil: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
+    public async Task SincronizarComponentesAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "Sincronizando componentes para perfil: {CodigoPerfil} con {Count} componentes en memoria",
+                perfil.CodigoPerfil,
+                perfil.PerfilComponentesUI.Count);
+
+            var usuarioAuditoria = perfil.UsuarioModificacion;
+
+            // Obtener componentes existentes desde la BD
+            var componentesBd = await _contexto.Set<PerfilComponenteUI>()
+                .Where(x => x.IdPerfil == perfil.IdPerfil)
+                .ToListAsync(cancellationToken);
+
+            var componentesBdDict = componentesBd.ToDictionary(x => x.IdComponenteUI);
+
+            // Procesar cada componente en memoria
+            foreach (var componenteMemoria in perfil.PerfilComponentesUI)
+            {
+                var existente = componentesBdDict.GetValueOrDefault(componenteMemoria.IdComponenteUI);
+
+                if (existente == null)
+                {
+                    // Crear nuevo componente
+                    _contexto.Add(componenteMemoria);
+                    _logger.LogInformation(
+                        "Nuevo componente agregado - IdComponenteUI: {IdComponenteUI}, EsVisible: {EsVisible}",
+                        componenteMemoria.IdComponenteUI,
+                        componenteMemoria.EsVisible);
+                }
+                else
+                {
+                    // Actualizar componente existente
+                    existente.ActualizarVisibilidad(
+                        componenteMemoria.EsVisible,
+                        usuarioAuditoria);
+
+                    // Manejar estado activo/inactivo
+                    if (!componenteMemoria.Activo && existente.Activo)
+                    {
+                        existente.Eliminar(usuarioAuditoria);
+                    }
+                    else if (componenteMemoria.Activo && !existente.Activo)
+                    {
+                        existente.Reactivar(usuarioAuditoria);
+                        existente.ActualizarVisibilidad(componenteMemoria.EsVisible, usuarioAuditoria);
+                    }
+
+                    _logger.LogInformation(
+                        "Componente actualizado - IdComponenteUI: {IdComponenteUI}, EsVisible: {EsVisible}, Activo: {Activo}",
+                        existente.IdComponenteUI,
+                        existente.EsVisible,
+                        existente.Activo);
+                }
+            }
+
+            // Eliminar (soft delete) componentes que ya no están en la lista
+            var idsComponentesMemoria = perfil.PerfilComponentesUI
+                .Select(pc => pc.IdComponenteUI)
+                .ToHashSet();
+
+            foreach (var componenteBd in componentesBd)
+            {
+                if (!idsComponentesMemoria.Contains(componenteBd.IdComponenteUI) && componenteBd.Activo)
+                {
+                    componenteBd.Eliminar(usuarioAuditoria);
+                    _logger.LogInformation(
+                        "Componente eliminado (soft delete) - IdComponenteUI: {IdComponenteUI}",
+                        componenteBd.IdComponenteUI);
+                }
+            }
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation(
+                "Componentes sincronizados exitosamente para perfil: {CodigoPerfil}",
+                perfil.CodigoPerfil);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al sincronizar componentes: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
 }
 

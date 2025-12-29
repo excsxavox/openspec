@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
+using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Puertos;
 using PerfilEntidad = SaludSa.Perfil.Core.Dominio.Entidades.Perfil;
 
@@ -55,8 +56,8 @@ public class ActualizarPerfilCasoDeUso
                 "El IdCompania es requerido y debe estar presente en el token de autenticación");
         }
 
-        // 2. Obtener perfil existente con TODOS los componentes (activos e inactivos)
-        var perfil = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
+        // 2. Obtener perfil existente SIN Include (para evitar tracking de relaciones)
+        var perfil = await _repositorio.ObtenerPorIdAsync(
             solicitud.IdPerfil,
             cancellationToken);
 
@@ -67,9 +68,8 @@ public class ActualizarPerfilCasoDeUso
         }
 
         _logger.LogInformation(
-            "Perfil encontrado: {CodigoPerfil} con {Count} componentes existentes",
-            perfil.CodigoPerfil,
-            perfil.PerfilComponentesUI.Count);
+            "Perfil encontrado: {CodigoPerfil}",
+            perfil.CodigoPerfil);
 
         // 3. Validar componentes vía gRPC si hay componentes
         if (solicitud.ComponentesUI.Any())
@@ -118,18 +118,14 @@ public class ActualizarPerfilCasoDeUso
                 componentesMenu.Count);
         }
 
-        // 4. Contar componentes antes de sincronizar (para estadísticas)
-        var componentesExistentesDict = perfil.PerfilComponentesUI
-            .ToDictionary(pc => pc.IdComponenteUI);
-
-        // 5. Actualizar datos básicos del perfil
+        // 4. Actualizar datos básicos del perfil
         perfil.Actualizar(
             solicitud.NombrePerfil, 
             idCompaniaDelToken.Value, 
             solicitud.DescripcionPerfil,
             usuarioAuditoria);
 
-        // 6. Establecer estado activo/inactivo
+        // 5. Establecer estado activo/inactivo
         if (!solicitud.Activo && perfil.Activo)
         {
             perfil.Eliminar(usuarioAuditoria);
@@ -141,7 +137,15 @@ public class ActualizarPerfilCasoDeUso
             _logger.LogInformation("Perfil reactivado");
         }
 
-        // 7. Sincronizar componentes UI
+        // 6. Sincronizar componentes UI (solo en memoria)
+        // Obtener componentes existentes para la sincronización en memoria
+        var perfilConComponentes = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
+            solicitud.IdPerfil,
+            cancellationToken);
+        
+        var componentesExistentesDict = perfilConComponentes?.PerfilComponentesUI
+            .ToDictionary(pc => pc.IdComponenteUI) ?? new Dictionary<Guid, PerfilComponenteUI>();
+
         var componentesParaSincronizar = solicitud.ComponentesUI
             .Select(c => (c.IdComponenteUI, c.EsVisible))
             .ToList();
@@ -152,11 +156,30 @@ public class ActualizarPerfilCasoDeUso
             usuarioAuditoria);
 
         _logger.LogInformation(
-            "Componentes sincronizados. {Count} componentes en la solicitud",
+            "Componentes sincronizados en memoria. {Count} componentes en la solicitud",
             solicitud.ComponentesUI.Count);
 
-        // 8. Calcular estadísticas
-        var componentesActivosDespues = perfil.PerfilComponentesUI.Count(pc => pc.Activo);
+        // 7. Guardar solo el perfil (sin relaciones)
+        await _repositorio.GuardarPerfilAsync(perfil, cancellationToken);
+
+        _logger.LogInformation(
+            "Perfil guardado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
+            perfil.CodigoPerfil,
+            perfil.IdPerfil);
+
+        // 8. Sincronizar componentes UI con la base de datos
+        await _repositorio.SincronizarComponentesAsync(perfil, cancellationToken);
+
+        _logger.LogInformation(
+            "Componentes sincronizados con la base de datos para perfil: {CodigoPerfil}",
+            perfil.CodigoPerfil);
+
+        // 9. Calcular estadísticas (obtener perfil actualizado para estadísticas)
+        var perfilActualizado = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
+            solicitud.IdPerfil,
+            cancellationToken);
+
+        var componentesActivosDespues = perfilActualizado?.PerfilComponentesUI.Count(pc => pc.Activo) ?? 0;
         var componentesCreados = solicitud.ComponentesUI
             .Count(c => !componentesExistentesDict.ContainsKey(c.IdComponenteUI));
         var componentesActualizados = solicitud.ComponentesUI
@@ -168,21 +191,13 @@ public class ActualizarPerfilCasoDeUso
             componentesActualizados,
             componentesActivosDespues);
 
-        // 9. Persistir cambios usando transacción de EF Core (compatible con SqlServerRetryingExecutionStrategy)
-        var perfilActualizado = await _repositorio.ActualizarConRelacionesEnTransaccionAsync(perfil, cancellationToken);
-
-        _logger.LogInformation(
-            "Perfil actualizado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-            perfilActualizado.CodigoPerfil,
-            perfilActualizado.IdPerfil);
-
         // 10. Retornar respuesta
         return new PerfilActualizadoDto(
-            perfilActualizado.IdPerfil,
-            perfilActualizado.CodigoPerfil,
-            perfilActualizado.NombrePerfil,
-            perfilActualizado.IdCompania,
-            perfilActualizado.Activo,
+            perfil.IdPerfil,
+            perfil.CodigoPerfil,
+            perfil.NombrePerfil,
+            perfil.IdCompania,
+            perfil.Activo,
             componentesActivosDespues,
             componentesCreados,
             componentesActualizados
