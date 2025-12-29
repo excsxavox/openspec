@@ -1,0 +1,45 @@
+{
+	"info": {
+		"_postman_id": "menu-api-collection",
+		"name": "SaludSa Menu API",
+		"description": "Colección de endpoints para el microservicio de Menú de SaludSa. Este microservicio proporciona la estructura del menú con componentes UI jerárquicos.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Obtener Menú Completo",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/menu/v1/menu",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"menu",
+						"v1",
+						"menu"
+					]
+				},
+				"description": "Obtiene el menú completo con estructura jerárquica recursiva. Retorna una lista de items de menú en formato jerárquico usando el patrón Composite."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:7004",
+			"type": "string"
+		}
+	]
+}
+
+

@@ -31,9 +31,9 @@ public class SesionOAuth
     public int Tipo { get; private set; }
 
     /// <summary>
-    /// ID de empresa del usuario
+    /// ID de compañía del usuario
     /// </summary>
-    public Guid IdEmpresa { get; private set; }
+    public Guid IdCompania { get; private set; }
 
     /// <summary>
     /// Timestamp de creación (Unix)
@@ -55,6 +55,11 @@ public class SesionOAuth
     /// </summary>
     public string RedirectUri { get; private set; }
 
+    /// <summary>
+    /// Code Verifier para PKCE (Proof Key for Code Exchange)
+    /// </summary>
+    public string? CodeVerifier { get; private set; }
+
     private SesionOAuth()
     {
         State = string.Empty;
@@ -69,9 +74,10 @@ public class SesionOAuth
         string hashCorreo,
         Guid idUsuario,
         int tipo,
-        Guid idEmpresa,
+        Guid idCompania,
         string redirectUri,
-        int ttlSegundos = 300)
+        int ttlSegundos = 300,
+        string? codeVerifier = null)
     {
         if (string.IsNullOrWhiteSpace(state))
             throw new ArgumentException("El state es requerido", nameof(state));
@@ -90,8 +96,9 @@ public class SesionOAuth
         HashCorreo = hashCorreo;
         IdUsuario = idUsuario;
         Tipo = tipo;
-        IdEmpresa = idEmpresa;
+        IdCompania = idCompania;
         RedirectUri = redirectUri;
+        CodeVerifier = codeVerifier;
         Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         TtlSegundos = ttlSegundos;
     }

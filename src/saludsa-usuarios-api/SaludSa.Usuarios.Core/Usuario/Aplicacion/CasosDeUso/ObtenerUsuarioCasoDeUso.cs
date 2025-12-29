@@ -38,20 +38,17 @@ public class ObtenerUsuarioCasoDeUso
             throw new UsuarioNoEncontradoExcepcion(idUsuario);
         }
 
-        // Desencriptar correo para respuesta
-        var correoDesencriptado = _servicioEncriptacion.Desencriptar(usuario.Correo);
-
         return new UsuarioRespuesta(
             usuario.IdUsuario,
-            correoDesencriptado,
+            usuario.Correo,
             usuario.HashCorreo,
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
             usuario.Tipo,
             usuario.Tipo.ToString(),
-            usuario.IdEmpresa,
-            usuario.EsActivo,
+            usuario.IdCompania,
+            usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion
         );

@@ -2,6 +2,8 @@ using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Usuarios.Nucleo;
 using SaludSa.Usuarios.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,10 +16,27 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
 
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<SaludSa.Compartido.Logging.KeyVault.OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+builder.Services.AddSingleton<SaludSa.Compartido.Logging.KeyVault.IServicioKeyVault, 
+    SaludSa.Compartido.Logging.KeyVault.ServicioKeyVault>();
+
 // Configurar servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "SaludSa Usuarios API",
+        Version = "v1",
+        Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
+    });
+});
 
 // gRPC
 builder.Services.AddGrpc();
@@ -31,6 +50,12 @@ builder.Services.AgregarInfraestructuraUsuarios(builder.Configuration);
 // Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Usuarios.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+
+// Autenticación JWT
+builder.Services.AgregarAutenticacionJwt(builder.Configuration);
+
+// Validación de sesiones activas vía gRPC contra autenticacion-api
+builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
 // CORS (para desarrollo)
 builder.Services.AddCors(options =>
@@ -50,12 +75,19 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Usuarios API v1");
+        c.RoutePrefix = string.Empty; // Swagger en la raíz
+    });
     app.MapGrpcReflectionService();
 }
 
 app.UseCors("AllowAll");
-app.UseHttpsRedirection();
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
 app.UseAuthorization();
 app.MapControllers();
 

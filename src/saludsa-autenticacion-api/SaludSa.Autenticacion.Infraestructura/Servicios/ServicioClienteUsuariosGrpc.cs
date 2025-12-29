@@ -1,8 +1,6 @@
-using Grpc.Net.Client;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Usuarios.Api.Grpc;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Configuration;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 
@@ -22,24 +20,24 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         _logger = logger;
     }
 
-    public async Task<UsuarioDto?> ObtenerPorHashCorreoAsync(
-        string hashCorreo,
+    public async Task<UsuarioDto?> ObtenerPorCorreoAsync(
+        string correo,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Llamando a Usuarios.Service gRPC para obtener usuario por hash de correo");
+            _logger.LogInformation("Llamando a Usuarios.Service gRPC para obtener usuario por correo");
 
-            var solicitud = new ObtenerPorHashCorreoSolicitud
+            var solicitud = new ObtenerPorCorreoSolicitud
             {
-                HashCorreo = hashCorreo
+                Correo = correo
             };
 
-            var respuesta = await _cliente.ObtenerPorHashCorreoAsync(solicitud, cancellationToken: cancellationToken);
+            var respuesta = await _cliente.ObtenerPorCorreoAsync(solicitud, cancellationToken: cancellationToken);
 
             if (respuesta == null)
             {
-                _logger.LogWarning("Usuarios.Service no devolvió datos para el hash proporcionado");
+                _logger.LogWarning("Usuarios.Service no devolvió datos para el correo proporcionado");
                 return null;
             }
 
@@ -55,7 +53,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
                     ? $"{respuesta.Nombre} {respuesta.Apellido}" 
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
-                IdEmpresa: !string.IsNullOrEmpty(respuesta.IdEmpresa) ? Guid.Parse(respuesta.IdEmpresa) : null,
+                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null,
                 Activo: respuesta.EsActivo
             );
         }
@@ -104,7 +102,7 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
                     ? $"{respuesta.Nombre} {respuesta.Apellido}" 
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
-                IdEmpresa: !string.IsNullOrEmpty(respuesta.IdEmpresa) ? Guid.Parse(respuesta.IdEmpresa) : null,
+                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null,
                 Activo: respuesta.EsActivo
             );
         }

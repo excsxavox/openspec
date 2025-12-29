@@ -23,9 +23,9 @@ public interface IServicioEstadoOAuth
     Task EliminarSesionAsync(string state, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Genera un nuevo state y nonce seguros
+    /// Genera un nuevo state, nonce, code_verifier y code_challenge seguros para PKCE
     /// </summary>
-    (string State, string Nonce) GenerarStateYNonce();
+    (string State, string Nonce, string CodeVerifier, string CodeChallenge) GenerarParametrosOAuth();
 
     /// <summary>
     /// Obtiene una sesión OAuth y la elimina de Redis (operación atómica)

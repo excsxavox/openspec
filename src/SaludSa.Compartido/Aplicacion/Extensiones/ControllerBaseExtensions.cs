@@ -183,6 +183,26 @@ public static class ControllerBaseExtensions
     }
 
     /// <summary>
+    /// Retorna una respuesta 201 (Created) con datos en formato estándar
+    /// </summary>
+    /// <typeparam name="T">Tipo de datos a retornar</typeparam>
+    /// <param name="controller">Instancia del controlador</param>
+    /// <param name="data">Datos a retornar</param>
+    /// <param name="mensaje">Mensaje de la respuesta</param>
+    /// <returns>Respuesta 201 con formato estándar</returns>
+    public static IActionResult Created<T>(
+        this ControllerBase controller,
+        T data,
+        string mensaje = "Recurso creado exitosamente")
+    {
+        var respuesta = new RespuestaApi<T>(data, 201, mensaje);
+        return new ObjectResult(respuesta)
+        {
+            StatusCode = 201
+        };
+    }
+
+    /// <summary>
     /// Retorna una respuesta API basada en la respuesta del repositorio.
     /// Determina automáticamente si debe ser paginada o no y construye la respuesta apropiada.
     /// </summary>

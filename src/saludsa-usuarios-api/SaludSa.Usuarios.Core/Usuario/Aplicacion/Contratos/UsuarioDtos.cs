@@ -10,7 +10,7 @@ public record CrearUsuarioSolicitud(
     string Nombre,
     string Apellido,
     TipoUsuario Tipo,
-    Guid IdEmpresa
+    Guid IdCompania
 );
 
 /// <summary>
@@ -20,7 +20,7 @@ public record ActualizarUsuarioSolicitud(
     Guid IdUsuario,
     string Nombre,
     string Apellido,
-    Guid IdEmpresa
+    Guid IdCompania
 );
 
 /// <summary>
@@ -35,17 +35,17 @@ public record UsuarioRespuesta(
     string NombreCompleto,
     TipoUsuario Tipo,
     string TipoDescripcion,
-    Guid IdEmpresa,
-    bool EsActivo,
+    Guid IdCompania,
+    bool Activo,
     DateTime FechaCreacion,
     DateTime FechaModificacion
 );
 
 /// <summary>
-/// DTO para consultar usuario por hash de correo (usado por autenticación)
+/// DTO para consultar usuario por correo electrónico (usado por autenticación)
 /// </summary>
-public record ObtenerPorHashCorreoSolicitud(
-    string HashCorreo
+public record ObtenerPorCorreoSolicitud(
+    string Correo
 );
 
 /// <summary>

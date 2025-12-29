@@ -1,0 +1,187 @@
+{
+	"info": {
+		"_postman_id": "autenticacion-api-collection",
+		"name": "SaludSa Autenticación API",
+		"description": "Colección de endpoints para el microservicio de Autenticación de SaludSa. Este microservicio maneja la autenticación OAuth con Microsoft y la gestión de tokens JWT.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/autenticacion/health",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"autenticacion",
+						"health"
+					]
+				},
+				"description": "Verifica que el servicio esté funcionando correctamente. Retorna información del servicio y su estado."
+			},
+			"response": []
+		},
+		{
+			"name": "Validar Correo",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"correo\": \"usuario@ejemplo.com\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/autenticacion/validar-correo",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"autenticacion",
+						"validar-correo"
+					]
+				},
+				"description": "Valida un correo electrónico y genera URL de autenticación OAuth según el tipo de usuario (interno o externo). Retorna la URL de autenticación OAuth."
+			},
+			"response": []
+		},
+		{
+			"name": "Callback OAuth",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"code\": \"codigo_oauth_recibido\",\n  \"state\": \"state_recibido\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/autenticacion/callback",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"autenticacion",
+						"callback"
+					]
+				},
+				"description": "Procesa la devolución de llamada después de autenticación con Microsoft. Intercambia el código OAuth por tokens JWT propios (access y refresh)."
+			},
+			"response": []
+		},
+		{
+			"name": "Refrescar Token",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"refreshToken\": \"refresh_token_aqui\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/v1/autenticacion/refrescar-token",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"autenticacion",
+						"refrescar-token"
+					]
+				},
+				"description": "Refresca un access token usando un refresh token válido. Retorna nuevos tokens JWT (access y refresh)."
+			},
+			"response": []
+		},
+		{
+			"name": "Cerrar Sesión",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{access_token}}",
+						"description": "Token JWT de acceso"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/autenticacion/cerrar-sesion",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"autenticacion",
+						"cerrar-sesion"
+					]
+				},
+				"description": "Cierra sesión invalidando tokens y finalizando la sesión activa. Requiere autenticación JWT válida."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:7001",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
+
+

@@ -22,24 +22,26 @@ public class ObtenerUsuarioHandler : CallbackHandler
 
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
-        // Si hay errores previos o falta la sesión, saltar este handler
-        if (contexto.TieneErrores || contexto.SesionOAuth == null)
+        // Si hay errores previos o faltan datos clave, saltar este handler
+        if (contexto.TieneErrores || contexto.SesionOAuth == null || contexto.InfoUsuarioMicrosoft == null)
         {
             return;
         }
 
-        _logger.LogInformation("Obteniendo usuario de la base de datos vía gRPC");
+        var correo = contexto.InfoUsuarioMicrosoft.Correo.Trim();
+
+        _logger.LogInformation("Obteniendo usuario de la base de datos vía gRPC por correo");
 
         try
         {
-            // Obtener usuario por hash de correo
-            var usuario = await _servicioClienteUsuarios.ObtenerPorHashCorreoAsync(
-                contexto.SesionOAuth.HashCorreo,
+            // Obtener usuario por correo electrónico
+            var usuario = await _servicioClienteUsuarios.ObtenerPorCorreoAsync(
+                correo,
                 cancellationToken);
 
             if (usuario == null)
             {
-                _logger.LogError("Usuario no encontrado para hash: {HashCorreo}", contexto.SesionOAuth.HashCorreo);
+                _logger.LogError("Usuario no encontrado para correo: {Correo}", correo);
                 contexto.AgregarError("Usuario no encontrado.");
                 return;
             }
