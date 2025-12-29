@@ -34,7 +34,8 @@ public class ValidarCorreoHashHandler : CallbackHandler
         try
         {
             // Calcular hash del correo obtenido de Microsoft
-            var hashCorreoMicrosoft = _servicioHash.GenerarSha256(contexto.InfoUsuarioMicrosoft.Correo);
+            var correoNormalizado = contexto.InfoUsuarioMicrosoft.Correo.ToLowerInvariant();
+            var hashCorreoMicrosoft = _servicioHash.GenerarSha256(correoNormalizado);
             contexto.HashCorreoCalculado = hashCorreoMicrosoft;
 
             // Comparar con el hash original de la sesión
