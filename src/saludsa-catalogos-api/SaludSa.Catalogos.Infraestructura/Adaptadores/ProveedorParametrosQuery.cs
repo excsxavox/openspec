@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Http;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 
 namespace SaludSa.Catalogos.Infraestructura.Adaptadores;
 
@@ -28,4 +28,3 @@ public class ProveedorParametrosQuery : IProveedorParametrosQuery
             .ToDictionary(p => p.Key, p => p.Value.ToString());
     }
 }
-

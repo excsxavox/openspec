@@ -224,7 +224,7 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
                 logger.LogInformation("Lock distribuido obtenido. Este pod ejecutara la precarga.");
                 
                 var precargaCasoDeUso = scope.ServiceProvider
-                    .GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso.PrecargarCatalogosCasoDeUso>();
+                    .GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos.IPrecargarCatalogosCasoDeUso>();
                 
                 var resultado = await precargaCasoDeUso.EjecutarAsync(CancellationToken.None);
                 
@@ -299,5 +299,4 @@ app.MapControllers();
 app.MapGrpcService<CatalogosServicioGrpc>();
 
 app.Run();
-
 

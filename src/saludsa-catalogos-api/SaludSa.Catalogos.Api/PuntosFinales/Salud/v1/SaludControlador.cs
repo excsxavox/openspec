@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Api.Servicios;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Reflection;
 
@@ -91,5 +91,3 @@ public class SaludControlador : ControllerBase
         });
     }
 }
-
-

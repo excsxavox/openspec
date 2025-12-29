@@ -80,8 +80,8 @@ public class ServicioCatalogos : IServicioCatalogos
     }
 
     public async Task<PlanDetalle?> ObtenerPlanPorIdAsync(
-        int planId,
-        int empresaId,
+        long planId,
+        long empresaId,
         CancellationToken cancellationToken = default)
     {
         try
@@ -158,7 +158,7 @@ public class ServicioCatalogos : IServicioCatalogos
     // DTOs para parsear la respuesta de Affinity
     private class PlanAffinityDto
     {
-        public int Id { get; set; }
+        public long Id { get; set; }
         public string? Name { get; set; }
         public decimal Cost { get; set; }
         public string? ImageCode { get; set; }
@@ -172,5 +172,4 @@ public class ServicioCatalogos : IServicioCatalogos
         public string? InsuredCovered { get; set; }
     }
 }
-
 

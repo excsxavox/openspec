@@ -1,0 +1,114 @@
+using AutoMapper;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using System.Text.Json;
+
+namespace SaludSa.Catalogos.Infraestructura.Mapping;
+
+/// <summary>
+/// Convertidor de AutoMapper que transforma JsonElement a ProductoDto
+/// </summary>
+public class ConvertidorJsonElementAProductoDto : ITypeConverter<JsonElement, ProductoDto>
+{
+    public ProductoDto Convert(JsonElement origen, ProductoDto destino, ResolutionContext contexto)
+    {
+        try
+        {
+            // El ID del producto es product_id, no plan_id
+            if (!origen.TryGetProperty("product_id", out var productIdProp))
+            {
+                throw new AutoMapperMappingException("No se encontró product_id en el JsonElement");
+            }
+
+            var productId = ObtenerValorLong(productIdProp);
+            if (!productId.HasValue || productId.Value <= 0)
+            {
+                throw new AutoMapperMappingException($"product_id inválido: {productIdProp}");
+            }
+
+            string nombreProducto = "Producto sin nombre";
+            if (origen.TryGetProperty("product_name", out var productName))
+            {
+                nombreProducto = productName.GetString() ?? $"Producto {productId}";
+            }
+            else if (origen.TryGetProperty("plan_name", out var planName))
+            {
+                // Fallback a plan_name si no existe product_name
+                nombreProducto = planName.GetString() ?? $"Producto {productId}";
+            }
+
+            long grupoProductoId = 0;
+            string? nombreGrupo = null;
+            if (origen.TryGetProperty("product_group_id", out var groupIdProp))
+            {
+                var grpId = ObtenerValorLong(groupIdProp);
+                if (grpId.HasValue)
+                {
+                    grupoProductoId = grpId.Value;
+                }
+            }
+
+            if (origen.TryGetProperty("product_group_name", out var groupName))
+            {
+                nombreGrupo = groupName.GetString();
+            }
+
+            int orden = (int)productId.Value;
+
+            var metadata = new Dictionary<string, object>();
+
+            if (origen.TryGetProperty("plan_product_type_name", out var typeName))
+            {
+                var typeNameStr = typeName.GetString();
+                if (!string.IsNullOrEmpty(typeNameStr))
+                {
+                    metadata["tipoProducto"] = typeNameStr;
+                }
+            }
+
+            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit))
+            {
+                if (requiresDigit.ValueKind == JsonValueKind.True || requiresDigit.ValueKind == JsonValueKind.False)
+                {
+                    metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
+                }
+            }
+
+            return new ProductoDto(
+                Id: productId.Value,
+                Nombre: nombreProducto,
+                Orden: orden,
+                GrupoProductoId: grupoProductoId,
+                NombreGrupo: nombreGrupo,
+                NombrePersonalizado: null,
+                Disponible: true,
+                Metadata: metadata.Any() ? metadata : null
+            );
+        }
+        catch (AutoMapperMappingException)
+        {
+            throw;
+        }
+        catch
+        {
+            throw new AutoMapperMappingException("Error al convertir JsonElement a ProductoDto");
+        }
+    }
+
+    private static long? ObtenerValorLong(JsonElement elemento)
+    {
+        if (elemento.ValueKind == JsonValueKind.Number)
+        {
+            if (elemento.TryGetInt64(out var longValue))
+            {
+                return longValue;
+            }
+
+            if (elemento.TryGetDouble(out var doubleValue))
+            {
+                return (long)doubleValue;
+            }
+        }
+
+        return null;
+    }
+}

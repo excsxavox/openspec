@@ -22,9 +22,9 @@ public class ServicioAffinityApi : IServicioAffinityApi
     }
 
     public async Task<List<string>?> ObtenerPlantillasCertificadoAsync(
-        int clientTypeId,
-        int planId,
-        int paymentTypeId,
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
@@ -47,5 +47,10 @@ public class ServicioAffinityApi : IServicioAffinityApi
         return plantillas;
     }
 }
+
+
+
+
+
 
 

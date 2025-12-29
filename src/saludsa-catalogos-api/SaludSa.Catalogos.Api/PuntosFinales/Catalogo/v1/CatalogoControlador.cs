@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -19,6 +18,8 @@ public class CatalogoControlador : ControllerBase
 {
     private readonly IObtenerCatalogoDinamicoCasoDeUso _obtenerCatalogoCasoDeUso;
     private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
+    private readonly IObtenerProductosCasoDeUso _obtenerProductosCasoDeUso;
+    private readonly IObtenerPlanesCasoDeUso _obtenerPlanesCasoDeUso;
     private readonly IDeterminadorErrorServicio _determinadorError;
     private readonly IProveedorIdTrace _proveedorIdTrace;
     private readonly IProveedorParametrosQuery _proveedorParametrosQuery;
@@ -28,6 +29,8 @@ public class CatalogoControlador : ControllerBase
     public CatalogoControlador(
         IObtenerCatalogoDinamicoCasoDeUso obtenerCatalogoCasoDeUso,
         IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
+        IObtenerProductosCasoDeUso obtenerProductosCasoDeUso,
+        IObtenerPlanesCasoDeUso obtenerPlanesCasoDeUso,
         IDeterminadorErrorServicio determinadorError,
         IProveedorIdTrace proveedorIdTrace,
         IProveedorParametrosQuery proveedorParametrosQuery,
@@ -36,6 +39,8 @@ public class CatalogoControlador : ControllerBase
     {
         _obtenerCatalogoCasoDeUso = obtenerCatalogoCasoDeUso;
         _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
+        _obtenerProductosCasoDeUso = obtenerProductosCasoDeUso;
+        _obtenerPlanesCasoDeUso = obtenerPlanesCasoDeUso;
         _determinadorError = determinadorError;
         _proveedorIdTrace = proveedorIdTrace;
         _proveedorParametrosQuery = proveedorParametrosQuery;
@@ -87,19 +92,20 @@ public class CatalogoControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtener grupos de productos filtrados por sponsor y tipo de cliente
+    /// Obtener grupos de productos filtrados por sponsor
     /// </summary>
-    [HttpPost("catalogo/grupos-producto")]
+    [HttpGet("catalogo/grupos-producto")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
     [ProducesResponseType(typeof(RespuestaError), 400)]
     [ProducesResponseType(typeof(RespuestaError), 404)]
     [ProducesResponseType(typeof(RespuestaError), 500)]
     public async Task<IActionResult> ObtenerGruposProducto(
-        [FromBody] ObtenerGruposProductoRequest request,
+        [FromQuery] long idSponsor,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Solicitud grupos de producto. SponsorId: {request.SponsorId}, TipoDocId: {request.TipoDocumentoId}");
+        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}");
 
+        var request = new ObtenerGruposProductoRequest(idSponsor);
         var resultado = await _obtenerGruposProductoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
@@ -125,7 +131,93 @@ public class CatalogoControlador : ControllerBase
             return StatusCode(statusCode, respuesta);
         }
 
-        _loggerEventGrid.Info($"Grupos obtenidos exitosamente para sponsor {request.SponsorId}");
+        _loggerEventGrid.Info($"Grupos obtenidos exitosamente para sponsor {request.idSponsor}");
         return Ok(RespuestaApi<ObtenerGruposProductoResponse>.Exito(resultado.Data));
+    }
+
+    /// <summary>
+    /// Obtener productos filtrados por sponsor y grupos de productos
+    /// </summary>
+    [HttpPost("catalogo/productos")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerProductosResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaError), 400)]
+    [ProducesResponseType(typeof(RespuestaError), 404)]
+    [ProducesResponseType(typeof(RespuestaError), 500)]
+    public async Task<IActionResult> ObtenerProductos(
+        [FromBody] ObtenerProductosRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        _loggerEventGrid.Info($"Solicitud productos. idSponsor: {request.idSponsor}, idGruposProducto: {string.Join(",", request.idGruposProducto)}");
+
+        var resultado = await _obtenerProductosCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
+        {
+            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+
+            _loggerEventGrid.Warning($"Error al obtener productos: {resultado.MensajeError}");
+
+            var respuesta = new RespuestaError(resultado.MensajeError ?? "Error", codigoError)
+            {
+                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+            };
+
+            if (resultado.Errores != null)
+            {
+                foreach (var error in resultado.Errores)
+                {
+                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
+                }
+            }
+
+            return StatusCode(statusCode, respuesta);
+        }
+
+        _loggerEventGrid.Info($"Productos obtenidos exitosamente para sponsor {request.idSponsor}");
+        return Ok(RespuestaApi<ObtenerProductosResponse>.Exito(resultado.Data));
+    }
+
+    /// <summary>
+    /// Obtener planes filtrados por sponsor y productos
+    /// </summary>
+    [HttpPost("catalogo/planes")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerPlanesResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaError), 400)]
+    [ProducesResponseType(typeof(RespuestaError), 404)]
+    [ProducesResponseType(typeof(RespuestaError), 500)]
+    public async Task<IActionResult> ObtenerPlanes(
+        [FromBody] ObtenerPlanesRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        _loggerEventGrid.Info($"Solicitud planes. idSponsor: {request.idSponsor}, idProductos: {string.Join(",", request.idProductos)}");
+
+        var resultado = await _obtenerPlanesCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
+        {
+            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+
+            _loggerEventGrid.Warning($"Error al obtener planes: {resultado.MensajeError}");
+
+            var respuesta = new RespuestaError(resultado.MensajeError ?? "Error", codigoError)
+            {
+                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+            };
+
+            if (resultado.Errores != null)
+            {
+                foreach (var error in resultado.Errores)
+                {
+                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
+                }
+            }
+
+            return StatusCode(statusCode, respuesta);
+        }
+
+        _loggerEventGrid.Info($"Planes obtenidos exitosamente para sponsor {request.idSponsor}");
+        return Ok(RespuestaApi<ObtenerPlanesResponse>.Exito(resultado.Data));
     }
 }

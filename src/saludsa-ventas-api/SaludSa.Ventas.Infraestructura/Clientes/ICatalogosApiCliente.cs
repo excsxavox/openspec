@@ -38,9 +38,9 @@ public interface ICatalogosApiCliente
     /// Affinity puede retornar múltiples plantillas en el array html_content[].
     /// </summary>
     Task<List<string>?> ObtenerCertificadoAffinityAsync(
-        int clientTypeId, 
-        int planId, 
-        int paymentTypeId, 
+        long clientTypeId, 
+        long planId, 
+        long paymentTypeId, 
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -52,5 +52,10 @@ public interface ICatalogosApiCliente
         Dictionary<string, string>? parametros = null,
         CancellationToken cancellationToken = default);
 }
+
+
+
+
+
 
 

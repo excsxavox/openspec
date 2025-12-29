@@ -91,21 +91,12 @@ public class ConsultarVentasCasoDeUso
                 nameof(request));
         }
 
-        // Nota: Las validaciones de paginación se realizan automáticamente mediante el atributo [ValidarPaginacion]
-        // en el controlador, antes de que llegue a este caso de uso.
-
         try
         {
             RespuestaConsultaRepositorio<ReporteVentasItemDto> respuestaRepositorio;
 
-            // Determinar si es consulta paginada o no
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
-                _logger.LogInformation(
-                    "Ejecutando consulta CON paginación - Página: {Pagina}, Tamaño: {TamanoPagina}",
-                    pagina.Value, tamanoPagina.Value);
-
-                // El repositorio recibe el request con string y lo convierte internamente
                 var (datos, totalRegistros) = await _repositorio.ConsultarVentasAsync(
                     request,
                     pagina.Value,
@@ -118,16 +109,9 @@ public class ConsultarVentasCasoDeUso
                     pagina: pagina.Value,
                     tamanoPagina: tamanoPagina.Value
                 );
-
-                _logger.LogInformation(
-                    "Consulta completada CON paginación - Total registros: {Total}, Página: {Pagina}",
-                    totalRegistros, pagina.Value);
             }
             else
             {
-                _logger.LogInformation("Ejecutando consulta SIN paginación");
-
-                // Crear request de exportación con las fechas originales (string)
                 var requestExportar = new ReporteVentasExportarRequest(
                     FechaDesde: request.FechaDesde,
                     FechaHasta: request.FechaHasta,
@@ -146,14 +130,8 @@ public class ConsultarVentasCasoDeUso
                 );
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<ReporteVentasItemDto>.SinPaginacion(datos);
-
-                _logger.LogInformation(
-                    "Consulta completada SIN paginación - Total registros: {Total}",
-                    datos.Count);
             }
 
-            // Retornar la respuesta del repositorio encapsulada
-            // El helper en el controlador construirá la respuesta API apropiada
             return respuestaRepositorio;
         }
         catch (Exception ex)

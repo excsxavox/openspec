@@ -17,6 +17,8 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerCatalogoDinamicoCasoDeUso, ObtenerCatalogoDinamicoCasoDeUso>();
         services.AddScoped<IObtenerCatalogoPorClaveGrpcCasoDeUso, ObtenerCatalogoPorClaveGrpcCasoDeUso>();
         services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
+        services.AddScoped<IObtenerProductosCasoDeUso, ObtenerProductosCasoDeUso>();
+        services.AddScoped<IObtenerPlanesCasoDeUso, ObtenerPlanesCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Maestros
         services.AddScoped<IObtenerCatalogoMaestroCasoDeUso, ObtenerCatalogoMaestroCasoDeUso>();
@@ -34,5 +36,7 @@ public static class InyeccionDependencias
         return services;
     }
 }
+
+
 
 

@@ -9,10 +9,16 @@ public interface IAffinityApiCliente
     /// Obtiene las plantillas HTML del certificado desde Affinity
     /// </summary>
     Task<List<string>?> ObtenerPlantillasCertificadoAsync(
-        int clientTypeId,
-        int planId,
-        int paymentTypeId,
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
         CancellationToken cancellationToken = default);
 }
+
+
+
+
+
+
 
 

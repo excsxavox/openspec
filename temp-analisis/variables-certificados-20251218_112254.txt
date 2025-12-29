@@ -1,0 +1,33 @@
+=================================================================
+VARIABLES DE CERTIFICADOS DE AFFINITY
+=================================================================
+Fecha: 2025-12-18 11:22:54
+
+RESUMEN:
+-----------------------------------------------------------------
+HTMLs analizados: 0
+Total de variables encontradas: 0
+
+LISTADO DE VARIABLES:
+=================================================================
+=================================================================
+FIN DEL REPORTE
+=================================================================
+
+FORMATO DE LAS VARIABLES:
+-----------------------------------------------------------------
+Las variables utilizan el formato: @NombreVariable
+
+Ejemplos típicos en templates Razor/HTML:
+- @Model.NombreCliente
+- @DateTime.Now
+- @item.Valor
+- @variable
+
+NOTAS:
+-----------------------------------------------------------------
+1. Estas variables deben ser reemplazadas en el backend antes de
+   enviar el HTML al frontend
+2. Algunas pueden ser expresiones de Razor más complejas
+3. El contexto muestra cómo se usa cada variable en el HTML
+

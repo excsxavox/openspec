@@ -27,9 +27,6 @@ public class ReporteVentasDataProvider : IReporteDataProvider<ReporteVentasExpor
         ReporteVentasExportarRequest request,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo datos para exportación de Reporte de Ventas");
-
-        // Convertir ReporteVentasExportarRequest a ReporteVentasConsultaRequest
         var consultaRequest = new ReporteVentasConsultaRequest(
             FechaDesde: request.FechaDesde,
             FechaHasta: request.FechaHasta,
@@ -42,17 +39,13 @@ public class ReporteVentasDataProvider : IReporteDataProvider<ReporteVentasExpor
             FiltrosDinamicos = request.FiltrosDinamicos
         };
 
-        // Ejecutar consulta SIN paginación (para exportación)
         var respuesta = await _consultarVentasCasoDeUso.EjecutarAsync(
             consultaRequest,
             pagina: null,
             tamanoPagina: null,
             cancellationToken);
 
-        var datos = respuesta.Datos;
-        _logger.LogInformation("Datos obtenidos para exportación: {Count} registros", datos.Count);
-
-        return datos;
+        return respuesta.Datos;
     }
 }
 

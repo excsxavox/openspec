@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Utilities;
 
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 
@@ -63,7 +64,9 @@ public class AffinityApiCliente : IAffinityApiCliente
                 "application/json");
 
             // Ruta relativa SIN '/' al inicio (BaseAddress ya termina con '/')
-            var response = await _httpClient.PostAsync("user/authenticate", content, cancellationToken);
+            // Remover el '/' inicial de la constante para que funcione con BaseAddress que termina en '/'
+            var authenticateEndpoint = Constantes.Affinity.AuthenticateEndpoint.TrimStart('/');
+            var response = await _httpClient.PostAsync(authenticateEndpoint, content, cancellationToken);
             
             if (!response.IsSuccessStatusCode)
             {
@@ -92,9 +95,9 @@ public class AffinityApiCliente : IAffinityApiCliente
     }
 
     public async Task<List<string>?> ObtenerPlantillasCertificadoAsync(
-        int clientTypeId,
-        int planId,
-        int paymentTypeId,
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
         CancellationToken cancellationToken = default)
     {
         try
@@ -192,5 +195,3 @@ public class AffinityApiCliente : IAffinityApiCliente
         public List<string> HtmlContent { get; set; } = new();
     }
 }
-
-

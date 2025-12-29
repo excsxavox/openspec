@@ -29,9 +29,9 @@ public class CatalogoDetalleControlador : ControllerBase
     /// <summary>
     /// Obtiene todos los detalles de un catálogo maestro
     /// </summary>
-    [HttpGet("detalles-maestro/{idCatalogoMaestro}")]
+    [HttpGet("detalles-maestro")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerPorMaestro(Guid idCatalogoMaestro)
+    public async Task<IActionResult> ObtenerPorMaestro([FromQuery] Guid idCatalogoMaestro)
     {
         _logger.LogInformation("Obteniendo detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
 
@@ -48,9 +48,9 @@ public class CatalogoDetalleControlador : ControllerBase
     /// <summary>
     /// Obtiene detalles por nivel de un catálogo maestro
     /// </summary>
-    [HttpGet("detalles-maestro-nivel/{idCatalogoMaestro}/{nivel}")]
+    [HttpGet("detalles-maestro-nivel")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerPorNivel(Guid idCatalogoMaestro, int nivel)
+    public async Task<IActionResult> ObtenerPorNivel([FromQuery] Guid idCatalogoMaestro, [FromQuery] int nivel)
     {
         _logger.LogInformation("Obteniendo detalles nivel {Nivel} para catálogo maestro: {IdMaestro}", 
             nivel, idCatalogoMaestro);

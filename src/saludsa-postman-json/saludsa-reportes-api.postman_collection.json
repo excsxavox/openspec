@@ -881,7 +881,7 @@
 	"variable": [
 		{
 			"key": "baseUrl",
-			"value": "https://localhost:7002",
+			"value": "http://localhost:7002",
 			"type": "string"
 		}
 	]

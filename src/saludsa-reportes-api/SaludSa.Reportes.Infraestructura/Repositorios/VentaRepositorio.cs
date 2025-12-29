@@ -36,9 +36,6 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
-
-            // Por ahora retornamos listas vacías, se implementará cuando se definan las tablas de filtros
             var sponsors = new List<SponsorFiltroDto>();
             var tiposProducto = new List<TipoProductoFiltroDto>();
             var productos = new List<ProductoFiltroDto>();
@@ -46,8 +43,6 @@ public class VentaRepositorio : IVentaRepositorio
             var agencias = new List<AgenciaFiltroDto>();
             var ciudades = new List<CiudadFiltroDto>();
             var provincias = new List<ProvinciaFiltroDto>();
-
-            _logger.LogInformation("Filtros obtenidos exitosamente");
 
             return new ReporteVentasFiltrosDto(
                 Sponsors: sponsors,
@@ -74,30 +69,20 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando ventas - Página: {Pagina}, Tamaño: {TamanoPagina}, FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
-                pagina, tamanoPagina, request.FechaDesde, request.FechaHasta);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            // Contar total antes de paginación
             var totalRegistros = await query.CountAsync(cancellationToken);
 
-            // Aplicar ordenamiento y paginación
             var resultados = await query
                 .OrderByDescending(dv => dv.CmpFechaVenta)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
             var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
-
-            _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
 
             return (datos, totalRegistros);
         }
@@ -114,24 +99,16 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation("Consultando ventas para exportar - FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
-                request.FechaDesde, request.FechaHasta);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            // Obtener todos los datos ordenados (sin paginación para exportación)
             var resultados = await query
                 .OrderByDescending(dv => dv.CmpFechaVenta)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
             var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
-
-            _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
 
             return datos;
         }
@@ -145,6 +122,8 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de ventas.
     /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
+    /// 
+    /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
     private IQueryable<DetalleVenta> AplicarFiltrosVentas(
         ReportesDbContext context,
@@ -156,27 +135,18 @@ public class VentaRepositorio : IVentaRepositorio
         List<string>? vendedores,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        // ====================================================================================
-        // 1. FILTROS ESTÁTICOS
-        // ====================================================================================
-        
-        // Convertir fechas string a DateTime
         var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
             ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        // Construir consulta base con Entity Framework LINQ
         var query = context.DetalleVentas.AsQueryable();
 
-        // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día para incluir todo el día hasta las 23:59:59)
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
         query = query.Where(dv => dv.FechaActivacionPlan >= fechaDesde && dv.FechaActivacionPlan < fechaHastaExclusiva);
 
-        // Filtros opcionales de lista
         if (productos != null && productos.Any())
         {
-            // Convertir los strings a int para filtrar por ID_PRODUCTO
             var idsValidos = productos
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
@@ -190,7 +160,6 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (planes != null && planes.Any())
         {
-            // Convertir los strings a int para filtrar por ID_PLAN_PRODUCTO
             var idsValidos = planes
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
@@ -220,19 +189,35 @@ public class VentaRepositorio : IVentaRepositorio
             }
         }
 
-        // ====================================================================================
-        // 2. FILTROS DINÁMICOS
-        // ====================================================================================
         if (filtrosDinamicos != null && filtrosDinamicos.Any())
         {
             foreach (var filtro in filtrosDinamicos)
             {
                 var key = filtro.Key;
-                var value = filtro.Value.ValueKind == JsonValueKind.String 
-                    ? filtro.Value.GetString() 
-                    : filtro.Value.GetRawText();
+                var jsonElement = filtro.Value;
 
-                if (string.IsNullOrWhiteSpace(key) || value == null) continue;
+                if (string.IsNullOrWhiteSpace(key)) continue;
+
+                if (jsonElement.ValueKind == JsonValueKind.Null) continue;
+
+                string? value = null;
+                try
+                {
+                    if (jsonElement.ValueKind == JsonValueKind.String)
+                    {
+                        value = jsonElement.GetString();
+                    }
+                    else
+                    {
+                        value = jsonElement.GetRawText();
+                    }
+                }
+                catch
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(value)) continue;
 
                 var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
                 query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));

@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Utilities;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -65,17 +66,21 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             // Construir clave de Redis
             var claveRedis = _construccionClaveCache.Construir(request.TipoCatalogo, parametrosTransformados);
 
-            _logger.LogInformation("Consultando catálogo: {TipoCatalogo} con clave: {ClaveRedis}", 
-                request.TipoCatalogo, claveRedis);
-
             // Intentar obtener desde Redis
             var jsonRaw = await _cache.ObtenerRawAsync(claveRedis, cancellationToken);
 
-            // Si no está en cache, obtener desde Affinity
-            if (string.IsNullOrEmpty(jsonRaw))
+            // Verificar si el JSON está vacío (array vacío o null)
+            var esVacio = string.IsNullOrEmpty(jsonRaw) || 
+                         (jsonRaw.Trim() == "[]" || jsonRaw.Trim() == "null");
+
+            if (esVacio && !string.IsNullOrEmpty(jsonRaw))
             {
-                _logger.LogInformation("Catálogo {TipoCatalogo} no en caché, obteniendo desde Affinity", 
-                    request.TipoCatalogo);
+                jsonRaw = null; // Forzar obtención desde Affinity
+            }
+
+            // Si no está en cache o está vacío, obtener desde Affinity
+            if (esVacio)
+            {
 
                 try
                 {
@@ -90,8 +95,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                         : TimeSpan.FromHours(24);
 
                     await _cache.GuardarAsync(claveRedis, jsonRaw, ttl, cancellationToken);
-
-                    _logger.LogInformation("Catálogo {TipoCatalogo} obtenido y cacheado", request.TipoCatalogo);
                 }
                 catch (Exception ex)
                 {
@@ -108,7 +111,35 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             }
 
             // Parsear JSON
-            var datos = JsonSerializer.Deserialize<object>(jsonRaw);
+            object datos;
+
+            // Agregar hierarchy_code recursivamente si está configurado (100% dinámico)
+            if (config.AgregarHierarchyCode)
+            {
+                try
+                {
+                    var elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
+                    
+                    // Usar método genérico del proyecto común
+                    var elementoConHierarchyCode = FormatoTexto.AgregarCampoDerivadoCamelCase(
+                        elementoJson, 
+                        "hierarchy_label", 
+                        "hierarchy_code");
+                    
+                    var jsonFinal = JsonSerializer.Serialize(elementoConHierarchyCode);
+                    datos = JsonSerializer.Deserialize<object>(jsonFinal)!;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Error al agregar hierarchy_code a {TipoCatalogo}, retornando datos originales", request.TipoCatalogo);
+                    // Continuar con datos originales si falla
+                    datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+                }
+            }
+            else
+            {
+                datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+            }
 
             if (datos == null)
             {
@@ -120,11 +151,24 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 );
             }
 
+            // Validar si los datos están vacíos (array vacío o lista vacía)
+            var datosJson = JsonSerializer.Serialize(datos);
+            var datosEstanVacios = datosJson.Trim() == "[]" || datosJson.Trim() == "null" || 
+                         (datos is System.Collections.ICollection coleccion && coleccion.Count == 0);
+
+            if (datosEstanVacios)
+            {
+                return new ObtenerCatalogoDinamicoResultado(
+                    Exitoso: false,
+                    Mensaje: "No se encontraron resultados",
+                    CodigoError: "SIN_RESULTADOS",
+                    CodigoHttp: 404
+                );
+            }
+
             var mensajeExito = parametrosTransformados.Any()
                 ? $"{request.TipoCatalogo} obtenidos exitosamente"
                 : $"{request.TipoCatalogo} obtenidos exitosamente";
-
-            _logger.LogInformation("Catálogo {TipoCatalogo} obtenido exitosamente", request.TipoCatalogo);
 
             return new ObtenerCatalogoDinamicoResultado(
                 Exitoso: true,
@@ -145,5 +189,5 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             );
         }
     }
-}
 
+}

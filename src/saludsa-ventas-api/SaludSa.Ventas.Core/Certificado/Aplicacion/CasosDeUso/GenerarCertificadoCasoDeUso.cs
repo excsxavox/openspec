@@ -13,17 +13,17 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 /// </summary>
 public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 {
-    private readonly IServicioAffinityApi _affinityApiPort;
-    private readonly IServicioCatalogos _catalogosPort;
+    private readonly IServicioAffinityApi _servicioAffinityApi;
+    private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILogger<GenerarCertificadoCasoDeUso> _logger;
 
     public GenerarCertificadoCasoDeUso(
-        IServicioAffinityApi affinityApiPort,
-        IServicioCatalogos catalogosPort,
+        IServicioAffinityApi servicioAffinityApi,
+        IServicioCatalogos servicioCatalogos,
         ILogger<GenerarCertificadoCasoDeUso> logger)
     {
-        _affinityApiPort = affinityApiPort;
-        _catalogosPort = catalogosPort;
+        _servicioAffinityApi = servicioAffinityApi;
+        _servicioCatalogos = servicioCatalogos;
         _logger = logger;
     }
 
@@ -34,14 +34,14 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         try
         {
             _logger.LogInformation(
-                "Generando certificado para cliente {Identificacion}, Plan {PlanId}, Tipo Cliente {ClientTypeId}",
-                request.NumeroIdentificacion, request.PlanId, request.ClientTypeId);
+                "Generando certificado para cliente {Identificacion}, Plan {idPlan}, Tipo Cliente {idTipoCliente}",
+                request.NumeroIdentificacion, request.idPlan, request.idTipoCliente);
 
             // 1. Obtener TODAS las plantillas HTML DIRECTAMENTE desde Affinity
             var resultadoPlantillasAffinity = await ObtenerPlantillasDesdeAffinityAsync(
-                request.ClientTypeId,
-                request.PlanId,
-                request.PaymentTypeId,
+                request.idTipoCliente,
+                request.idPlan,
+                request.idTipoPago,
                 cancellationToken);
 
             if (!resultadoPlantillasAffinity.EsExitoso || resultadoPlantillasAffinity.Valor == null || resultadoPlantillasAffinity.Valor.Count == 0)
@@ -75,13 +75,14 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                     "HtmlCoberturas no proporcionado. Obteniendo automáticamente desde catálogo de planes...");
 
                 var coberturasHtml = await ObtenerCoberturasAutomaticamenteAsync(
-                    request.PlanId,
-                    request.EmpresaId,
+                    request.idPlan,
+                    request.idEmpresa,
                     cancellationToken);
 
                 if (!string.IsNullOrWhiteSpace(coberturasHtml))
                 {
-                    request.HtmlCoberturas = coberturasHtml;
+                    // Crear una copia del request con las coberturas obtenidas
+                    request = request with { HtmlCoberturas = coberturasHtml };
                     _logger.LogInformation(
                         "Coberturas obtenidas automáticamente del catálogo de planes");
                 }
@@ -119,13 +120,12 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 }
             }
 
-            var response = new GenerarCertificadoResponse
-            {
-                PlantillasHtml = plantillasHtml,
-                TotalPlantillas = plantillasHtml.Count,
-                VariablesReemplazadas = variablesEncontradas?.Count ?? 0,
-                VariablesEncontradas = variablesEncontradas ?? new List<string>()
-            };
+            var response = new GenerarCertificadoResponse(
+                PlantillasHtml: plantillasHtml,
+                TotalPlantillas: plantillasHtml.Count,
+                VariablesReemplazadas: variablesEncontradas?.Count ?? 0,
+                VariablesEncontradas: variablesEncontradas ?? new List<string>()
+            );
 
             _logger.LogInformation(
                 "Certificados generados exitosamente. Total plantillas: {Total}, Variables reemplazadas: {Count}",
@@ -142,13 +142,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
     private async Task<Resultado<List<string>>> ObtenerPlantillasDesdeAffinityAsync(
-        int clientTypeId,
-        int planId,
-        int paymentTypeId,
+        long clientTypeId,
+        long planId,
+        long paymentTypeId,
         CancellationToken cancellationToken)
     {
         // Llamar DIRECTAMENTE a la API de Affinity (sin pasar por Catalogos)
-        var plantillas = await _affinityApiPort.ObtenerPlantillasCertificadoAsync(
+        var plantillas = await _servicioAffinityApi.ObtenerPlantillasCertificadoAsync(
             clientTypeId,
             planId,
             paymentTypeId,
@@ -167,7 +167,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         try
         {
-            var catalogo = await _catalogosPort.ObtenerCatalogoCompletoAsync(
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
                 "CERTIFICADOS",
                 cancellationToken);
 
@@ -187,8 +187,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
     private async Task<string?> ObtenerCoberturasAutomaticamenteAsync(
-        int planId,
-        int empresaId,
+        long planId,
+        long empresaId,
         CancellationToken cancellationToken)
     {
         try
@@ -198,7 +198,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 planId, empresaId);
 
             // Obtener el plan desde el catálogo (Redis)
-            var plan = await _catalogosPort.ObtenerPlanPorIdAsync(
+            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(
                 planId,
                 empresaId,
                 cancellationToken);
