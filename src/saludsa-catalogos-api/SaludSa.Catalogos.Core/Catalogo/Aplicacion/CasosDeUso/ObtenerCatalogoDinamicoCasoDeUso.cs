@@ -69,17 +69,31 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             // Intentar obtener desde Redis
             var jsonRaw = await _cache.ObtenerRawAsync(claveRedis, cancellationToken);
 
-            // Verificar si el JSON está vacío (array vacío o null)
-            var esVacio = string.IsNullOrEmpty(jsonRaw) || 
-                         (jsonRaw.Trim() == "[]" || jsonRaw.Trim() == "null");
+            // Verificar si Redis devolvió datos
+            var redisTieneDatos = !string.IsNullOrEmpty(jsonRaw);
+            var redisTieneArrayVacio = redisTieneDatos && (jsonRaw.Trim() == "[]" || jsonRaw.Trim() == "null");
 
-            if (esVacio && !string.IsNullOrEmpty(jsonRaw))
+            // Si Redis tiene un array vacío, NO intentar obtener desde Affinity
+            // Retornar directamente "No se encontraron resultados"
+            if (redisTieneArrayVacio)
             {
-                jsonRaw = null; // Forzar obtención desde Affinity
+                _logger.LogWarning("Redis contiene array vacío para {Catalogo}. Retornando 'No se encontraron resultados' sin consultar Affinity", 
+                    request.TipoCatalogo);
+                
+                return new ObtenerCatalogoDinamicoResultado(
+                    Exitoso: false,
+                    Mensaje: "No se encontraron resultados",
+                    CodigoError: "SIN_RESULTADOS",
+                    CodigoHttp: 404,
+                    Datos: null,
+                    Errores: null
+                );
             }
 
-            // Si no está en cache o está vacío, obtener desde Affinity
-            if (esVacio)
+            // Si Redis no tiene datos (clave no existe), intentar obtener desde Affinity
+            var debeObtenerDesdeAffinity = !redisTieneDatos;
+
+            if (debeObtenerDesdeAffinity)
             {
 
                 try

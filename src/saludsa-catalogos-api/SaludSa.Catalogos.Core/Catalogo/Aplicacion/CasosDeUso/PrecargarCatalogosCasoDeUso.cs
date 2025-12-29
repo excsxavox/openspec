@@ -300,10 +300,33 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         // Si el catálogo requiere filtrar sponsors activos, aplicar el filtro
         if (config.FiltrarSponsorsActivos)
         {
-            return item.TryGetProperty("classification_id", out var classificationId) &&
-                   classificationId.TryGetInt32(out var classId) && classId == Constantes.Affinity.ClassificationIdSponsor &&
-                   item.TryGetProperty("status", out var status) &&
-                   status.GetString() == Constantes.Affinity.StatusActivo;
+            // Verificar classification_id (puede venir como int o long)
+            var tieneClassificationId = item.TryGetProperty("classification_id", out var classificationId);
+            if (!tieneClassificationId)
+                return false;
+
+            long classId;
+            if (!classificationId.TryGetInt64(out classId))
+            {
+                // Si no es long, intentar como int
+                if (!classificationId.TryGetInt32(out var classIdInt))
+                    return false;
+                classId = classIdInt;
+            }
+
+            if (classId != Constantes.Affinity.ClassificationIdSponsor)
+                return false;
+
+            // Verificar status (case-insensitive para compatibilidad)
+            if (!item.TryGetProperty("status", out var status))
+                return false;
+
+            var statusStr = status.GetString();
+            if (string.IsNullOrEmpty(statusStr))
+                return false;
+
+            // Comparar case-insensitive para manejar "ACTIVO", "activo", "Activo", etc.
+            return statusStr.Equals(Constantes.Affinity.StatusActivo, StringComparison.OrdinalIgnoreCase);
         }
 
         // Por defecto, incluir todos los items
@@ -335,6 +358,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
             var jsonDatos = await _affinityCliente.ObtenerCatalogoAsync(nombreCatalogo, parametros, cancellationToken);
 
             var claveCatalogo = $"affinity:catalogos:{nombreCatalogo}:{nombreParametro}={valor}";
+            
             await _cache.GuardarAsync(claveCatalogo, jsonDatos, expiracion, cancellationToken);
 
             catalogosActualizados.Add($"{nombreCatalogo}:{nombreParametro}={valor}");
