@@ -60,6 +60,22 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
 
+        services.AddScoped<IServicioVentasRealizadas, ServicioVentasRealizadas>();
+
+        services.AddScoped<IServicioVenta, ServicioVenta>();
+        services.AddScoped<IServicioVentasPendientes, ServicioVentasPendientes>();        
+
+        services.AddScoped<IVentasApiCliente, VentasApiCliente>();
+        services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
+        services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
+
+
+        //services.AddHttpClient<IVentasApiCliente, VentasApiCliente>(client =>
+        //{
+        //    client.BaseAddress = new Uri(configuration["Servicios:VentasApi"]);
+        //});
+
+
         return services;
     }
 }

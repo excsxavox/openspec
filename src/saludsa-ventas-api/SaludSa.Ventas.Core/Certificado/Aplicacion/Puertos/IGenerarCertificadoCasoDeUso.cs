@@ -10,4 +10,3 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 public interface IGenerarCertificadoCasoDeUso : ICasoDeUso<GenerarCertificadoRequest, Resultado<GenerarCertificadoResponse>>
 {
 }
-
