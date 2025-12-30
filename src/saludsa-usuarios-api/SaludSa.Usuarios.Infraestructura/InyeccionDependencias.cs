@@ -85,6 +85,7 @@ public static class InyeccionDependencias
         // Servicios de dominio
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioPerfilUsuario, ServicioPerfilUsuario>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExternalEntraId, ServicioExternalEntraId>();
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioInternalEntraId, ServicioInternalEntraId>();
 
         return services;
     }

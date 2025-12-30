@@ -27,6 +27,7 @@ public class CrearUsuarioCasoDeUso
     private readonly IServicioEncriptacion _servicioEncriptacion;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly IServicioExternalEntraId _servicioExternalEntraId;
+    private readonly IServicioInternalEntraId _servicioInternalEntraId;
     private readonly ILogger<CrearUsuarioCasoDeUso> _logger;
 
     public CrearUsuarioCasoDeUso(
@@ -40,6 +41,7 @@ public class CrearUsuarioCasoDeUso
         IServicioEncriptacion servicioEncriptacion,
         IServicioPerfilUsuario servicioPerfilUsuario,
         IServicioExternalEntraId servicioExternalEntraId,
+        IServicioInternalEntraId servicioInternalEntraId,
         ILogger<CrearUsuarioCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
@@ -52,6 +54,7 @@ public class CrearUsuarioCasoDeUso
         _servicioEncriptacion = servicioEncriptacion;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _servicioExternalEntraId = servicioExternalEntraId;
+        _servicioInternalEntraId = servicioInternalEntraId;
         _logger = logger;
     }
 
@@ -106,6 +109,36 @@ public class CrearUsuarioCasoDeUso
         if (!compania.Activo)
         {
             throw new ValidacionDominioExcepcion("La compañía no está activa");
+        }
+
+        // Si la compañía es de tipo INTERNO, validar que el usuario existe en Entra ID
+        if (compania.TipoCompania == TipoUsuario.Interno)
+        {
+            try
+            {
+                _logger.LogInformation("Validando existencia del usuario '{Correo}' en Entra ID interno", solicitud.Correo);
+                var existeEnEntraId = await _servicioInternalEntraId.UsuarioExisteAsync(
+                    solicitud.Correo,
+                    cancellationToken);
+
+                if (!existeEnEntraId)
+                {
+                    _logger.LogWarning("El usuario '{Correo}' no se encuentra registrado en Entra ID", solicitud.Correo);
+                    throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
+                }
+
+                _logger.LogInformation("Usuario '{Correo}' validado exitosamente en Entra ID interno", solicitud.Correo);
+            }
+            catch (ValidacionDominioExcepcion)
+            {
+                // Re-lanzar excepciones de validación
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al validar usuario '{Correo}' en Entra ID interno", solicitud.Correo);
+                throw new ValidacionDominioExcepcion($"Error al validar el usuario en Entra ID: {ex.Message}");
+            }
         }
 
         // Validar que el perfil pertenece a la misma compañía (opcional pero recomendado)

@@ -23,7 +23,7 @@ public class PerfilControlador : ControllerBase
     private readonly ObtenerPerfilPorIdCasoDeUso _obtenerPerfilPorIdCasoDeUso;
     private readonly CrearPerfilCasoDeUso _crearPerfilCasoDeUso;
     private readonly ActualizarPerfilCasoDeUso _actualizarPerfilCasoDeUso;
-    private readonly InactivarPerfilCasoDeUso _inactivarPerfilCasoDeUso;
+    private readonly CambiarEstadoPerfilCasoDeUso _cambiarEstadoPerfilCasoDeUso;
     private readonly ILogger<PerfilControlador> _logger;
 
     public PerfilControlador(
@@ -32,7 +32,7 @@ public class PerfilControlador : ControllerBase
         ObtenerPerfilPorIdCasoDeUso obtenerPerfilPorIdCasoDeUso,
         CrearPerfilCasoDeUso crearPerfilCasoDeUso,
         ActualizarPerfilCasoDeUso actualizarPerfilCasoDeUso,
-        InactivarPerfilCasoDeUso inactivarPerfilCasoDeUso,
+        CambiarEstadoPerfilCasoDeUso cambiarEstadoPerfilCasoDeUso,
         ILogger<PerfilControlador> logger)
     {
         _obtenerMenuCasoDeUso = obtenerMenuCasoDeUso;
@@ -40,7 +40,7 @@ public class PerfilControlador : ControllerBase
         _obtenerPerfilPorIdCasoDeUso = obtenerPerfilPorIdCasoDeUso;
         _crearPerfilCasoDeUso = crearPerfilCasoDeUso;
         _actualizarPerfilCasoDeUso = actualizarPerfilCasoDeUso;
-        _inactivarPerfilCasoDeUso = inactivarPerfilCasoDeUso;
+        _cambiarEstadoPerfilCasoDeUso = cambiarEstadoPerfilCasoDeUso;
         _logger = logger;
     }
 
@@ -320,54 +320,67 @@ public class PerfilControlador : ControllerBase
     }
 
     /// <summary>
-    /// Inactiva un perfil existente (soft delete).
-    /// El perfil se marca como inactivo pero no se elimina físicamente de la base de datos.
+    /// Cambia el estado de un perfil existente (activar o inactivar).
+    /// El perfil se marca como activo o inactivo según el valor proporcionado.
+    /// No se elimina físicamente de la base de datos.
     /// </summary>
-    /// <param name="idPerfil">ID del perfil a inactivar</param>
+    /// <param name="idPerfil">ID del perfil a cambiar de estado</param>
+    /// <param name="solicitud">Solicitud con el estado deseado (activo: true para activar, false para inactivar)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Perfil inactivado con información básica</returns>
-    /// <response code="200">Perfil inactivado exitosamente</response>
+    /// <returns>Perfil con su nuevo estado</returns>
+    /// <response code="200">Estado del perfil cambiado exitosamente</response>
+    /// <response code="400">Error de validación en la solicitud</response>
     /// <response code="404">Perfil no encontrado</response>
     /// <response code="500">Error interno del servidor</response>
-    [HttpDelete("perfiles/{idPerfil}")]
-    [ProducesResponseType(typeof(RespuestaApi<PerfilInactivadoDto>), StatusCodes.Status200OK)]
+    [HttpPut("perfiles/{idPerfil}/estado")]
+    [ProducesResponseType(typeof(RespuestaApi<PerfilEstadoCambiadoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> InactivarPerfil(
+    public async Task<IActionResult> CambiarEstadoPerfil(
         Guid idPerfil,
+        [FromBody] CambiarEstadoPerfilSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
         try
         {
             // Obtener usuario desde token JWT
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+            var accion = solicitud.Activo ? "activar" : "inactivar";
 
             _logger.LogInformation(
-                "Inactivando perfil: {IdPerfil}. Usuario: {Usuario}",
+                "{Accion} perfil: {IdPerfil}. Usuario: {Usuario}",
+                accion,
                 idPerfil,
                 usuarioAuditoria);
 
-            var resultado = await _inactivarPerfilCasoDeUso.EjecutarAsync(
+            var resultado = await _cambiarEstadoPerfilCasoDeUso.EjecutarAsync(
                 idPerfil,
+                solicitud.Activo,
                 usuarioAuditoria,
                 cancellationToken);
 
+            var mensaje = resultado.Activo 
+                ? "Perfil activado exitosamente" 
+                : "Perfil inactivado exitosamente";
+
             _logger.LogInformation(
-                "Perfil inactivado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
+                "{Mensaje}: {CodigoPerfil} con ID {IdPerfil}",
+                mensaje,
                 resultado.CodigoPerfil,
                 resultado.IdPerfil);
 
-            return this.Ok(resultado, "Perfil inactivado exitosamente");
+            return this.Ok(resultado, mensaje);
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            _logger.LogWarning(ex, "Perfil no encontrado para inactivar: {IdPerfil}", idPerfil);
+            _logger.LogWarning(ex, "Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfil);
             return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al inactivar perfil: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al inactivar el perfil");
+            _logger.LogError(ex, "Error al cambiar estado del perfil: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al cambiar el estado del perfil");
         }
     }
 }

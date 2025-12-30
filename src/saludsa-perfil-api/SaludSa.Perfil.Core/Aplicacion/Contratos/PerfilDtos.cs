@@ -101,9 +101,16 @@ public record PerfilActualizadoDto(
 );
 
 /// <summary>
-/// DTO para respuesta de inactivación de perfil
+/// DTO para solicitud de cambio de estado de perfil
 /// </summary>
-public record PerfilInactivadoDto(
+public record CambiarEstadoPerfilSolicitud(
+    bool Activo
+);
+
+/// <summary>
+/// DTO para respuesta de cambio de estado de perfil
+/// </summary>
+public record PerfilEstadoCambiadoDto(
     Guid IdPerfil,
     string CodigoPerfil,
     string NombrePerfil,
