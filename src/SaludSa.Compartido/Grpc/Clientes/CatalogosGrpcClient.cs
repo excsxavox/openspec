@@ -1,7 +1,7 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SaludSa.Compartido.Grpc.Catalogos;
+using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Compartido.Grpc.Contratos;
 using System.Text.Json;
 
@@ -158,6 +158,60 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
     /// <inheritdoc />
     public Task<CatalogoRespuestaDto<List<T>>> ObtenerZonificacionAsync<T>(long empresaId, CancellationToken cancellationToken = default)
         => ObtenerCatalogoAsync<List<T>>("zonificacion", empresaId, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto<T>> ObtenerCatalogoCompletoAsync<T>(
+        string codigo,
+        string? idEmpresa = null,
+        CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Llamando a Catalogos.Service gRPC: ObtenerCatalogoCompleto codigo={Codigo}, idEmpresa={IdEmpresa}",
+            codigo, idEmpresa ?? "null");
+
+        try
+        {
+            var solicitud = new ObtenerCatalogoCompletoSolicitud
+            {
+                Codigo = codigo,
+                IdEmpresa = idEmpresa ?? string.Empty
+            };
+
+            var respuesta = await _cliente.ObtenerCatalogoCompletoAsync(solicitud, cancellationToken: cancellationToken);
+
+            _logger.LogInformation("Catálogo completo obtenido: {Codigo}, detalles: {Total}",
+                codigo, respuesta.TotalDetalles);
+
+            T? datos = default;
+            if (respuesta.Exito && !string.IsNullOrEmpty(respuesta.DatosJson))
+            {
+                try
+                {
+                    datos = JsonSerializer.Deserialize<T>(respuesta.DatosJson, _opcionesJson);
+                }
+                catch (JsonException ex)
+                {
+                    _logger.LogError(ex, "Error al deserializar catálogo completo {Codigo} a tipo {TipoDestino}",
+                        codigo, typeof(T).Name);
+
+                    throw new InvalidOperationException(
+                        $"Error al deserializar el catálogo completo '{codigo}' al tipo '{typeof(T).Name}'. " +
+                        $"Verifique que la estructura JSON coincida con el tipo esperado.", ex);
+                }
+            }
+
+            return new CatalogoRespuestaDto<T>(
+                Exito: respuesta.Exito,
+                Mensaje: respuesta.Mensaje,
+                Datos: datos,
+                TotalRegistros: respuesta.TotalDetalles
+            );
+        }
+        catch (RpcException ex)
+        {
+            _logger.LogError(ex, "Error gRPC al obtener catálogo completo {Codigo}: {Status}", codigo, ex.StatusCode);
+            throw;
+        }
+    }
 }
 
 

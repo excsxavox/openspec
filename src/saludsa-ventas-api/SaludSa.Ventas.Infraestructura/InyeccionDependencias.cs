@@ -16,23 +16,9 @@ public static class InyeccionDependencias
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Cliente gRPC para consumir el microservicio de Catalogos (Redis/Affinity)
+        // Cliente gRPC para consumir el microservicio de Catalogos (Redis/Affinity y BD)
         // Usa la configuración compartida: gRPC:CatalogosUrl (Key Vault: gRPC--CatalogosUrl)
         services.AgregarClienteGrpcCatalogos(configuration);
-
-        // Cliente HTTP REST para catálogos maestros/detalles de BD (complementario al gRPC)
-        // Solo se usa para ObtenerCatalogoCompletoAsync ("CERTIFICADOS")
-        // Usa la misma URL base que el gRPC pero puerto HTTP (Key Vault: CatalogosApi--BaseUrl)
-        var catalogosRestUrl = configuration["CatalogosApi:BaseUrl"];
-        if (!string.IsNullOrEmpty(catalogosRestUrl))
-        {
-            services.AddHttpClient<ICatalogosApiCliente, CatalogosApiCliente>(client =>
-            {
-                client.BaseAddress = new Uri(catalogosRestUrl);
-                client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
-            });
-        }
 
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl

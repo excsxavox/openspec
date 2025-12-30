@@ -66,6 +66,14 @@ public interface ICatalogosGrpcClient
     /// Obtiene la zonificacion por empresa
     /// </summary>
     Task<CatalogoRespuestaDto<List<T>>> ObtenerZonificacionAsync<T>(long empresaId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un catálogo completo (maestro + detalles) por código
+    /// </summary>
+    Task<CatalogoRespuestaDto<T>> ObtenerCatalogoCompletoAsync<T>(
+        string codigo,
+        string? idEmpresa = null,
+        CancellationToken cancellationToken = default);
 }
 
 

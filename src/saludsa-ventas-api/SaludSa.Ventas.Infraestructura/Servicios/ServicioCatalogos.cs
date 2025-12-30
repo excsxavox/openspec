@@ -1,29 +1,26 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Ventas.Infraestructura.Clientes;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using Grpc.Core;
 using System.Text.Json;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
 /// <summary>
 /// Servicio que implementa IServicioCatalogos
-/// Usa gRPC para catálogos de Redis/Affinity (alta performance)
-/// Usa REST HTTP para catálogos maestros/detalles de BD (casos específicos)
+/// Usa gRPC para todos los catálogos (Redis/Affinity y BD)
 /// </summary>
 public class ServicioCatalogos : IServicioCatalogos
 {
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
-    private readonly ICatalogosApiCliente? _catalogosApiClient;
     private readonly ILogger<ServicioCatalogos> _logger;
 
     public ServicioCatalogos(
         ICatalogosGrpcClient catalogosGrpcClient,
-        ILogger<ServicioCatalogos> logger,
-        ICatalogosApiCliente? catalogosApiClient = null)
+        ILogger<ServicioCatalogos> logger)
     {
         _catalogosGrpcClient = catalogosGrpcClient;
-        _catalogosApiClient = catalogosApiClient;
         _logger = logger;
     }
 
@@ -31,52 +28,95 @@ public class ServicioCatalogos : IServicioCatalogos
         string codigo,
         CancellationToken cancellationToken = default)
     {
-        if (_catalogosApiClient == null)
+        try
+        {
+            _logger.LogInformation(
+                "Servicio Catalogos (gRPC): Consultando catálogo completo {Codigo}",
+                codigo);
+
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoCompletoAsync<CatalogoCompletoDto>(
+                codigo,
+                idEmpresa: null,
+                cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                _logger.LogError(
+                    "Error al obtener catálogo completo {Codigo} vía gRPC. Exito: {Exito}, Mensaje: {Mensaje}",
+                    codigo, respuesta.Exito, respuesta.Mensaje);
+                return null;
+            }
+
+            if (respuesta.Datos == null)
+            {
+                _logger.LogError(
+                    "El catálogo completo {Codigo} se obtuvo pero Datos es null. Mensaje: {Mensaje}",
+                    codigo, respuesta.Mensaje);
+                return null;
+            }
+
+            if (respuesta.Datos.Maestro == null)
+            {
+                _logger.LogWarning(
+                    "El catálogo completo {Codigo} no tiene maestro definido",
+                    codigo);
+                return null;
+            }
+
+            var catalogo = new CatalogoCompleto
+            {
+                Codigo = respuesta.Datos.Maestro.Codigo,
+                Variables = respuesta.Datos.Detalles?
+                    .Where(d => d != null && d.EstaActivo)
+                    .OrderBy(d => d.OrdenNivel)
+                    .Select(d => new CatalogoVariable
+                    {
+                        CodigoVariable = d.CodigoDetalle,
+                        Descripcion = d.Valor,
+                        Orden = d.OrdenNivel,
+                        EstaActiva = d.EstaActivo
+                    })
+                    .ToList() ?? new List<CatalogoVariable>()
+            };
+
+            _logger.LogInformation(
+                "Servicio Catalogos (gRPC): Catálogo {Codigo} obtenido correctamente con {Total} variables",
+                codigo, catalogo.Variables.Count);
+
+            return catalogo;
+        }
+        catch (JsonException ex)
         {
             _logger.LogError(
-                "ICatalogosApiCliente no está registrado. No se puede obtener catálogo maestro/detalle: {Codigo}",
+                ex,
+                "Error al parsear JSON de catálogo completo {Codigo}. JSON recibido puede estar mal formado.",
                 codigo);
             return null;
         }
-
-        _logger.LogInformation(
-            "Servicio Catalogos (REST): Consultando catálogo maestro/detalle {Codigo}",
-            codigo);
-
-        var catalogoResponse = await _catalogosApiClient.ObtenerCatalogoCompletoAsync(
-            codigo,
-            cancellationToken);
-
-        if (catalogoResponse == null)
+        catch (InvalidOperationException ex)
         {
-            _logger.LogWarning(
-                "Servicio Catalogos (REST): No se pudo obtener el catálogo {Codigo}",
-                codigo);
+            _logger.LogError(
+                ex,
+                "Error de operación al obtener catálogo completo {Codigo}: {Mensaje}",
+                codigo, ex.Message);
             return null;
         }
-
-        // Mapear de la respuesta HTTP al modelo del dominio
-        var catalogo = new CatalogoCompleto
+        catch (RpcException ex)
         {
-            Codigo = catalogoResponse.Maestro.Codigo,
-            Variables = catalogoResponse.Detalles
-                .Where(d => d.EstaActivo) // Solo variables activas
-                .OrderBy(d => d.OrdenNivel)
-                .Select(d => new CatalogoVariable
-                {
-                    CodigoVariable = d.CodigoDetalle,
-                    Descripcion = d.Valor,
-                    Orden = d.OrdenNivel,
-                    EstaActiva = d.EstaActivo
-                })
-                .ToList()
-        };
-
-        _logger.LogInformation(
-            "Servicio Catalogos (REST): Catálogo {Codigo} obtenido correctamente con {Total} variables",
-            codigo, catalogo.Variables.Count);
-
-        return catalogo;
+            _logger.LogError(
+                ex,
+                "Error gRPC al obtener catálogo completo {Codigo}. Status: {Status}, Mensaje: {Mensaje}",
+                codigo, ex.StatusCode, ex.Status.Detail);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error inesperado al obtener catálogo completo {Codigo} vía gRPC. Tipo: {Tipo}, Mensaje: {Mensaje}",
+                codigo, ex.GetType().Name, ex.Message);
+            return null;
+        }
     }
 
     public async Task<PlanDetalle?> ObtenerPlanPorIdAsync(
