@@ -1,0 +1,32 @@
+{
+  "planes": [
+    {
+      "idPlan": "00000000-0000-0000-0000-000000000301",
+      "nombre": "Plan Empresarial Básico",
+      "descripcion": "Para pequeñas empresas",
+      "precio": 150.00,
+      "tipoPlan": "empresarial",
+      "estaActivo": true,
+      "caracteristicas": [
+        "Hasta 10 empleados",
+        "Cobertura básica",
+        "Red de clínicas"
+      ]
+    },
+    {
+      "idPlan": "00000000-0000-0000-0000-000000000302",
+      "nombre": "Plan Empresarial Premium",
+      "descripcion": "Para grandes empresas",
+      "precio": 250.00,
+      "tipoPlan": "empresarial",
+      "estaActivo": true,
+      "caracteristicas": [
+        "Empleados ilimitados",
+        "Cobertura completa",
+        "Red premium",
+        "Atención 24/7"
+      ]
+    }
+  ]
+}
+

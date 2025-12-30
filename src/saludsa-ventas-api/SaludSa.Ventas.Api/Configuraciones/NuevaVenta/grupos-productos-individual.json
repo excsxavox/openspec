@@ -1,0 +1,28 @@
+{
+  "tipoCliente": "individual",
+  "grupos": [
+    {
+      "id": "salud-individual",
+      "nombre": "Salud Individual",
+      "descripcion": "Planes de salud para personas individuales",
+      "orden": 1,
+      "productos": [
+        {
+          "idProducto": "00000000-0000-0000-0000-000000000001",
+          "nombre": "Plan Básico",
+          "descripcion": "Cobertura básica",
+          "precio": 50.00,
+          "disponible": true
+        },
+        {
+          "idProducto": "00000000-0000-0000-0000-000000000002",
+          "nombre": "Plan Premium",
+          "descripcion": "Cobertura completa",
+          "precio": 100.00,
+          "disponible": true
+        }
+      ]
+    }
+  ]
+}
+

@@ -1,0 +1,19 @@
+{
+  "planes": [
+    {
+      "idPlan": "00000000-0000-0000-0000-000000000201",
+      "nombre": "Plan VIP Gold",
+      "descripcion": "Cobertura VIP completa",
+      "precio": 200.00,
+      "tipoPlan": "vip",
+      "estaActivo": true,
+      "caracteristicas": [
+        "Todas las coberturas básicas",
+        "Medicina preventiva",
+        "Chequeos anuales",
+        "Atención prioritaria"
+      ]
+    }
+  ]
+}
+

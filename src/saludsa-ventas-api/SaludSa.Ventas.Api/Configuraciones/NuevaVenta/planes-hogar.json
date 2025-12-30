@@ -1,0 +1,32 @@
+{
+  "planes": [
+    {
+      "idPlan": "00000000-0000-0000-0000-000000000401",
+      "nombre": "Plan Hogar Básico",
+      "descripcion": "Cobertura básica para el hogar",
+      "precio": 25.00,
+      "numeroPersonas": 4,
+      "estaActivo": true,
+      "coberturas": [
+        "Incendio",
+        "Robo",
+        "Daños por agua"
+      ]
+    },
+    {
+      "idPlan": "00000000-0000-0000-0000-000000000402",
+      "nombre": "Plan Hogar Premium",
+      "descripcion": "Cobertura completa para el hogar",
+      "precio": 45.00,
+      "numeroPersonas": 6,
+      "estaActivo": true,
+      "coberturas": [
+        "Incendio",
+        "Robo",
+        "Daños por agua",
+        "Responsabilidad civil",
+        "Gastos médicos"
+      ]
+    }
+  ]
+}

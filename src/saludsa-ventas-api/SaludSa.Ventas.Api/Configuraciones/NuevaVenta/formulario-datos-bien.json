@@ -1,0 +1,47 @@
+{
+  "tipo": "datosBien",
+  "titulo": "Datos del Bien a Asegurar",
+  "campos": [
+    {
+      "nombre": "tipoBien",
+      "etiqueta": "Tipo de Bien",
+      "tipo": "select",
+      "requerido": true,
+      "opciones": [
+        {
+          "valor": "vehiculo",
+          "etiqueta": "Vehículo",
+          "deshabilitado": false
+        },
+        {
+          "valor": "inmueble",
+          "etiqueta": "Inmueble",
+          "deshabilitado": false
+        },
+        {
+          "valor": "otro",
+          "etiqueta": "Otro",
+          "deshabilitado": false
+        }
+      ]
+    },
+    {
+      "nombre": "valorAsegurado",
+      "etiqueta": "Valor Asegurado",
+      "tipo": "number",
+      "requerido": true
+    },
+    {
+      "nombre": "descripcion",
+      "etiqueta": "Descripción",
+      "tipo": "textarea",
+      "requerido": false
+    }
+  ],
+  "validaciones": {
+    "tipoBien": "required",
+    "valorAsegurado": "required|min:1"
+  },
+  "configuracionAdicional": {}
+}
+

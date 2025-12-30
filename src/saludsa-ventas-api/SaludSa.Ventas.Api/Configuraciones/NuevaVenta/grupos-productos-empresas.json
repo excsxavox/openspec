@@ -1,0 +1,28 @@
+{
+  "tipoCliente": "empresas",
+  "grupos": [
+    {
+      "id": "salud-empresarial",
+      "nombre": "Salud Empresarial",
+      "descripcion": "Planes de salud para empresas",
+      "orden": 1,
+      "productos": [
+        {
+          "idProducto": "00000000-0000-0000-0000-000000000005",
+          "nombre": "Plan Empresarial Básico",
+          "descripcion": "Para pequeñas empresas",
+          "precio": 150.00,
+          "disponible": true
+        },
+        {
+          "idProducto": "00000000-0000-0000-0000-000000000006",
+          "nombre": "Plan Empresarial Premium",
+          "descripcion": "Para grandes empresas",
+          "precio": 250.00,
+          "disponible": true
+        }
+      ]
+    }
+  ]
+}
+

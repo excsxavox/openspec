@@ -1,0 +1,44 @@
+{
+  "tipo": "datosContratante",
+  "titulo": "Datos del Contratante",
+  "campos": [
+    {
+      "nombre": "nombres",
+      "etiqueta": "Nombres",
+      "tipo": "text",
+      "requerido": true
+    },
+    {
+      "nombre": "apellidos",
+      "etiqueta": "Apellidos",
+      "tipo": "text",
+      "requerido": true
+    },
+    {
+      "nombre": "fechaNacimiento",
+      "etiqueta": "Fecha de Nacimiento",
+      "tipo": "date",
+      "requerido": true
+    },
+    {
+      "nombre": "correo",
+      "etiqueta": "Correo Electrónico",
+      "tipo": "email",
+      "requerido": true
+    },
+    {
+      "nombre": "telefono",
+      "etiqueta": "Teléfono",
+      "tipo": "text",
+      "requerido": true
+    }
+  ],
+  "validaciones": {
+    "nombres": "required|min:2",
+    "apellidos": "required|min:2",
+    "correo": "required|email",
+    "telefono": "required|min:10"
+  },
+  "configuracionAdicional": {}
+}
+

@@ -1,0 +1,23 @@
+{
+  "titulo": "Información de la Agencia",
+  "campos": [
+    {
+      "nombre": "nombre",
+      "etiqueta": "Nombre",
+      "tipo": "text"
+    },
+    {
+      "nombre": "direccion",
+      "etiqueta": "Dirección",
+      "tipo": "text"
+    },
+    {
+      "nombre": "telefono",
+      "etiqueta": "Teléfono",
+      "tipo": "text"
+    }
+  ],
+  "mostrarImagen": true,
+  "urlImagen": "/assets/images/agencia-default.png"
+}
+
