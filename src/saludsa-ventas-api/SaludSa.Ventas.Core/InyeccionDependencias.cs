@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 namespace SaludSa.Ventas.Nucleo;
 
@@ -13,6 +14,11 @@ public static class InyeccionDependencias
     {
         // Casos de uso de Certificado (con puerto de entrada)
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
+        services.AddScoped<ICambiarEstadoVentaCasoDeUso, CambiarEstadoVentaCasoDeUso>();
+
+        services.AddScoped<IConsultarVentasPendientesCasoDeUso, ConsultarVentasPendientesCasoDeUso>();
+        services.AddScoped<IReabrirVentaPendienteCasoDeUso, ReabrirVentaPendienteCasoDeUso>();
+        services.AddScoped<IConsultarVentasRealizadasCasoDeUso, ConsultarVentasRealizadasCasoDeUso>();
 
         return services;
     }
