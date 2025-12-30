@@ -89,7 +89,6 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .HasDatabaseName("IX_Perfil_Activo");
 
                     b.HasIndex("CodigoPerfil")
-                        .IsUnique()
                         .HasDatabaseName("IX_Perfil_CodigoPerfil");
 
                     b.HasIndex("IdCompania")
