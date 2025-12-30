@@ -1,32 +1,12 @@
 {
-  "planes": [
-    {
-      "idPlan": "00000000-0000-0000-0000-000000000401",
-      "nombre": "Plan Hogar Básico",
-      "descripcion": "Cobertura básica para el hogar",
-      "precio": 25.00,
-      "numeroPersonas": 4,
-      "estaActivo": true,
-      "coberturas": [
-        "Incendio",
-        "Robo",
-        "Daños por agua"
-      ]
-    },
-    {
-      "idPlan": "00000000-0000-0000-0000-000000000402",
-      "nombre": "Plan Hogar Premium",
-      "descripcion": "Cobertura completa para el hogar",
-      "precio": 45.00,
-      "numeroPersonas": 6,
-      "estaActivo": true,
-      "coberturas": [
-        "Incendio",
-        "Robo",
-        "Daños por agua",
-        "Responsabilidad civil",
-        "Gastos médicos"
-      ]
-    }
+  "individual": [
+    { "id": "plan-a", "nombre": "Plan A", "contenido": 35.00, "estructura": 45.00, "contenidoEstructura": 55.00 },
+    { "id": "plan-b", "nombre": "Plan B", "contenido": 50.00, "estructura": 60.00, "contenidoEstructura": 70.00 },
+    { "id": "plan-c", "nombre": "Plan C", "contenido": 75.00, "estructura": 85.00, "contenidoEstructura": 95.00 }
+  ],
+  "empresas": [
+    { "id": "plan-emp-a", "nombre": "Plan Corporativo A", "contenido": 85.00, "estructura": 95.00, "contenidoEstructura": 125.00 },
+    { "id": "plan-emp-b", "nombre": "Plan Corporativo B", "contenido": 120.00, "estructura": 140.00, "contenidoEstructura": 180.00 },
+    { "id": "plan-emp-c", "nombre": "Plan Corporativo C", "contenido": 200.00, "estructura": 230.00, "contenidoEstructura": 280.00 }
   ]
 }

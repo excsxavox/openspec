@@ -1,0 +1,53 @@
+{
+  "individual": {
+    "gruposProductos": [
+      {
+        "id": "salud",
+        "nombre": "Planes de Salud",
+        "descripcion": "Cobertura médica integral para individuos y familias",
+        "badgeLabel": "Activo",
+        "defaultAccordionId": "plan"
+      },
+      {
+        "id": "hogar",
+        "nombre": "Planes Hogar",
+        "descripcion": "Protección para tu vivienda y contenido",
+        "badgeLabel": "Activo",
+        "defaultAccordionId": "datosBien"
+      }
+    ],
+    "accordionItemsByGrupo": {
+      "salud": [
+        { "id": "plan", "title": "Selecciona un Plan", "icon": "lucideListChecks" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ],
+      "hogar": [
+        { "id": "datosBien", "title": "Datos del Bien", "icon": "lucideClipboardList" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ]
+    }
+  },
+  "empresas": {
+    "gruposProductos": [
+      {
+        "id": "empresas",
+        "nombre": "Plan Empresas",
+        "descripcion": "Soluciones corporativas para empresas",
+        "badgeLabel": "Corporativo",
+        "defaultAccordionId": "datosBien"
+      }
+    ],
+    "accordionItemsByGrupo": {
+      "empresas": [
+        { "id": "datosBien", "title": "Datos del Bien", "icon": "lucideBuilding" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ]
+    }
+  }
+}

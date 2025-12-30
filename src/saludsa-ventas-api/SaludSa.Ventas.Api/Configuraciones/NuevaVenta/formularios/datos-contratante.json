@@ -1,0 +1,263 @@
+{
+  "secciones": {
+    "datosGenerales": {
+      "id": "datosGenerales",
+      "nombre": "Datos generales",
+      "icon": "lucideUser",
+      "orden": 1,
+      "enabled": true,
+      "columns": 2,
+      "sectionColSpan": 2,
+      "campos": {
+        "nombres": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Nombres",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {}
+        },
+        "apellidos": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Apellidos",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "disabled": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {}
+        },
+        "genero": {
+          "tipo": "select",
+          "show": true,
+          "label": "Género",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "/api/generos"
+        },
+        "estadoCivil": {
+          "tipo": "select",
+          "show": true,
+          "label": "Estado civil",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "/api/estados-civiles"
+        },
+        "nacionalidad": {
+          "tipo": "select",
+          "show": true,
+          "label": "Nacionalidad",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "endpoint": "/api/nacionalidades",
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        }
+      }
+    },
+    "datosNacimiento": {
+      "id": "datosNacimiento",
+      "nombre": "Datos de nacimiento",
+      "icon": "lucideCalendar",
+      "orden": 2,
+      "enabled": true,
+      "columns": 1,
+      "campos": {
+        "lugarNacimiento": {
+          "tipo": "select",
+          "show": true,
+          "label": "Lugar de nacimiento",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {},
+          "endpoint": "/api/provincias"
+        },
+        "fechaNacimiento": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Fecha de nacimiento",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {}
+        }
+      }
+    },
+    "datosDomicilio": {
+      "id": "datosDomicilio",
+      "nombre": "Datos de domicilio",
+      "icon": "lucideHome",
+      "orden": 3,
+      "enabled": true,
+      "columns": 2,
+      "campos": {
+        "provincia": {
+          "tipo": "select",
+          "show": true,
+          "label": "Provincia",
+          "labelColor": "primary",
+          "required": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "/api/provincias"
+        },
+        "ciudad": {
+          "tipo": "select",
+          "show": true,
+          "label": "Ciudad",
+          "labelColor": "primary",
+          "required": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "/api/ciudades"
+        },
+        "direccion": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Dirección",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        }
+      }
+    },
+    "datosContacto": {
+      "id": "datosContacto",
+      "nombre": "Datos de contacto",
+      "icon": "lucideContact",
+      "orden": 4,
+      "enabled": true,
+      "columns": 2,
+      "campos": {
+        "telefonoCasa": {
+          "tipo": "input",
+          "inputType": "tel",
+          "show": true,
+          "label": "Teléfono casa",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]"
+        },
+        "celular": {
+          "tipo": "input",
+          "inputType": "tel",
+          "show": true,
+          "label": "Celular",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]"
+        },
+        "email": {
+          "tipo": "input",
+          "inputType": "email",
+          "show": true,
+          "label": "Email",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]"
+        },
+        "clienteSinEmail": {
+          "tipo": "checkbox",
+          "show": true,
+          "label": "El cliente no dispone de email",
+          "labelColor": "primary",
+          "required": false,
+          "validators": {}
+        }
+      }
+    },
+    "datosTrabajo": {
+      "id": "datosTrabajo",
+      "nombre": "Datos de trabajo",
+      "icon": "lucideBriefcase",
+      "orden": 5,
+      "enabled": true,
+      "columns": 2,
+      "campos": {
+        "empresa": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Empresa",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]"
+        },
+        "ocupacion": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Ocupación",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]"
+        },
+        "provinciaTrabajo": {
+          "tipo": "select",
+          "show": true,
+          "label": "Provincia",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "/api/provincias"
+        },
+        "ciudadTrabajo": {
+          "tipo": "select",
+          "show": true,
+          "label": "Ciudad",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "/api/ciudades"
+        },
+        "telefonoTrabajo": {
+          "tipo": "input",
+          "inputType": "tel",
+          "show": true,
+          "label": "Teléfono trabajo",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        }
+      }
+    }
+  }
+}
