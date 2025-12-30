@@ -229,7 +229,7 @@ public class ServicioKeyVault : IServicioKeyVault
             return new ManagedIdentityCredential();
         }
 
-        // En desarrollo local: usar credenciales de aplicación de Entra ID (requeridas)
+        // En desarrollo local: usar credenciales de aplicación de Entra ID si están configuradas
         if (!string.IsNullOrWhiteSpace(_opciones.ClientId) && 
             !string.IsNullOrWhiteSpace(_opciones.ClientSecret) && 
             !string.IsNullOrWhiteSpace(_opciones.TenantId))
@@ -241,15 +241,9 @@ public class ServicioKeyVault : IServicioKeyVault
                 _opciones.ClientSecret);
         }
 
-        // Para Managed Identity o DefaultAzureCredential
-        if (_opciones.UsarManagedIdentity)
-        {
-            _logger.LogInformation("Usando Managed Identity para autenticación con Key Vault");
-            return new ManagedIdentityCredential();
-        }
-
-        // DefaultAzureCredential intenta múltiples métodos (Environment, Managed Identity, Visual Studio, etc.)
-        _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault");
+        // Si NO estamos en Azure, usar DefaultAzureCredential (intenta Azure CLI, Visual Studio, etc.)
+        // DefaultAzureCredential intenta múltiples métodos de autenticación
+        _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault (intentará Azure CLI, Visual Studio, etc.)");
         return new DefaultAzureCredential(new DefaultAzureCredentialOptions
         {
             ExcludeInteractiveBrowserCredential = true

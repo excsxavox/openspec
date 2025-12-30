@@ -137,7 +137,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
             var precargaCasoDeUso = scope.ServiceProvider
                 .GetRequiredService<IPrecargarCatalogosCasoDeUso>();
 
-            var resultado = await precargaCasoDeUso.EjecutarAsync(stoppingToken);
+            var resultado = await precargaCasoDeUso.EjecutarAsync(null, stoppingToken);
 
             _logger.LogInformation(
                 "Renovacion automatica completada exitosamente: {Cantidad} catalogos actualizados",
