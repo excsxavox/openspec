@@ -57,6 +57,10 @@ public static class InyeccionDependencias
         services.AddScoped<ICompaniaRepositorio, CompaniaRepositorio>();
         services.AddScoped<IJerarquiaRolRepositorio, JerarquiaRolRepositorio>();
         services.AddScoped<ICompaniaRolRepositorio, CompaniaRolRepositorio>();
+        services.AddScoped<IJerarquiaZonaRepositorio, JerarquiaZonaRepositorio>();
+        services.AddScoped<ILugarRepositorio, LugarRepositorio>();
+        services.AddScoped<IUsuarioZonaRepositorio, UsuarioZonaRepositorio>();
+        services.AddScoped<IUsuarioLugarRepositorio, UsuarioLugarRepositorio>();
 
         // Cliente gRPC para Perfil API
         var perfilGrpcUrl = configuration["gRPC:PerfilUrl"] 

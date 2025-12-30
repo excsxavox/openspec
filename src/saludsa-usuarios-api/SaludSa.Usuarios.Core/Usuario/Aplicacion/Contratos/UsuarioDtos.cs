@@ -12,7 +12,16 @@ public record CrearUsuarioSolicitud(
     string Correo,
     bool? Estado, // Opcional, por defecto ACTIVO
     Guid IdPerfil,
-    Guid? IdCompania // Opcional, si no viene se toma del token del usuario autenticado
+    Guid? IdCompania, // Opcional, si no viene se toma del token del usuario autenticado
+    Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
+    List<LugarSolicitud>? Lugares // Opcional, lista de lugares a asignar al usuario
+);
+
+/// <summary>
+/// DTO para solicitud de lugar
+/// </summary>
+public record LugarSolicitud(
+    Guid IdLugar
 );
 
 /// <summary>
@@ -25,7 +34,17 @@ public record ActualizarUsuarioSolicitud(
     string Identificacion,
     string Correo,
     bool Estado,
-    Guid IdPerfil
+    Guid IdPerfil,
+    Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
+    List<LugarActualizacionSolicitud>? Lugares // Opcional, lista de lugares con su estado de operación
+);
+
+/// <summary>
+/// DTO para solicitud de actualización de lugar
+/// </summary>
+public record LugarActualizacionSolicitud(
+    Guid IdLugar,
+    string Estado // "ACTUALIZAR" | "CREAR" | "ELIMINAR"
 );
 
 /// <summary>

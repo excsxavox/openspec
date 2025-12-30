@@ -6,6 +6,8 @@ using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
+using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
+using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -15,17 +17,29 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ActualizarUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
+    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
+    private readonly ILugarRepositorio _lugarRepositorio;
+    private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
+    private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
     private readonly IServicioHash _servicioHash;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
 
     public ActualizarUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
+        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
+        ILugarRepositorio lugarRepositorio,
+        IUsuarioZonaRepositorio usuarioZonaRepositorio,
+        IUsuarioLugarRepositorio usuarioLugarRepositorio,
         IServicioHash servicioHash,
         IServicioPerfilUsuario servicioPerfilUsuario,
         ILogger<ActualizarUsuarioCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
+        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
+        _lugarRepositorio = lugarRepositorio;
+        _usuarioZonaRepositorio = usuarioZonaRepositorio;
+        _usuarioLugarRepositorio = usuarioLugarRepositorio;
         _servicioHash = servicioHash;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _logger = logger;
@@ -94,9 +108,175 @@ public class ActualizarUsuarioCasoDeUso
             }
         }
 
-        // Persistir cambios
+        // Persistir cambios del usuario
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
+
+        // Manejar actualización de zona jerárquica
+        if (solicitud.IdZonaJerarquia.HasValue)
+        {
+            // Validar que la zona existe y está activa
+            var zonaExiste = await _jerarquiaZonaRepositorio.ExisteYEstaActivaAsync(
+                solicitud.IdZonaJerarquia.Value,
+                cancellationToken);
+
+            if (!zonaExiste)
+            {
+                throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", solicitud.IdZonaJerarquia.Value);
+            }
+
+            // Validar que la zona pertenece a la misma compañía
+            var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
+                solicitud.IdZonaJerarquia.Value,
+                cancellationToken);
+
+            if (zona != null && zona.IdCompania != usuario.IdCompania)
+            {
+                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece a la compañía del usuario");
+            }
+
+            // Obtener relación existente
+            var usuarioZonaExistente = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(
+                usuario.IdUsuario,
+                cancellationToken);
+
+            if (usuarioZonaExistente != null)
+            {
+                // Si ya existe una relación activa diferente, desactivarla
+                if (usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value && usuarioZonaExistente.Activo)
+                {
+                    usuarioZonaExistente.Desactivar("sistema");
+                    await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaExistente, cancellationToken);
+                }
+
+                // Si la relación existe pero está inactiva o es diferente, crear nueva
+                if (!usuarioZonaExistente.Activo || usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value)
+                {
+                    var nuevaUsuarioZona = new UsuarioZona(
+                        idUsuario: usuario.IdUsuario,
+                        idZona: solicitud.IdZonaJerarquia.Value,
+                        usuarioAuditoria: "sistema"
+                    );
+                    await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
+                }
+            }
+            else
+            {
+                // Crear nueva relación
+                var nuevaUsuarioZona = new UsuarioZona(
+                    idUsuario: usuario.IdUsuario,
+                    idZona: solicitud.IdZonaJerarquia.Value,
+                    usuarioAuditoria: "sistema"
+                );
+                await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
+            }
+
+            await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
+            _logger.LogInformation("Relación UsuarioZona actualizada para usuario {IdUsuario} y zona {IdZona}",
+                usuario.IdUsuario, solicitud.IdZonaJerarquia.Value);
+        }
+
+        // Manejar actualización de lugares
+        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        {
+            foreach (var lugarSolicitud in solicitud.Lugares)
+            {
+                var estadoOperacion = lugarSolicitud.Estado.ToUpperInvariant().Trim();
+
+                // Validar que el lugar existe y está activo (excepto para ELIMINAR)
+                if (estadoOperacion != "ELIMINAR")
+                {
+                    var lugarExiste = await _lugarRepositorio.ExisteYEstaActivoAsync(
+                        lugarSolicitud.IdLugar,
+                        cancellationToken);
+
+                    if (!lugarExiste)
+                    {
+                        throw new EntidadNoEncontradaExcepcion("Lugar", lugarSolicitud.IdLugar);
+                    }
+
+                    // Validar que el lugar pertenece a la misma compañía
+                    var lugar = await _lugarRepositorio.ObtenerPorIdAsync(
+                        lugarSolicitud.IdLugar,
+                        cancellationToken);
+
+                    if (lugar != null && lugar.IdCompania != usuario.IdCompania)
+                    {
+                        throw new ValidacionDominioExcepcion($"El lugar {lugarSolicitud.IdLugar} no pertenece a la compañía del usuario");
+                    }
+                }
+
+                // Obtener relación existente
+                var usuarioLugarExistente = await _usuarioLugarRepositorio.ObtenerPorUsuarioYLugarAsync(
+                    usuario.IdUsuario,
+                    lugarSolicitud.IdLugar,
+                    cancellationToken);
+
+                switch (estadoOperacion)
+                {
+                    case "CREAR":
+                        if (usuarioLugarExistente == null)
+                        {
+                            var nuevoUsuarioLugar = new UsuarioLugar(
+                                idUsuario: usuario.IdUsuario,
+                                idLugar: lugarSolicitud.IdLugar,
+                                usuarioAuditoria: "sistema"
+                            );
+                            await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar creada para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        else if (!usuarioLugarExistente.Activo)
+                        {
+                            // Si existe pero está inactiva, reactivarla
+                            usuarioLugarExistente.Activar("sistema");
+                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar reactivada para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        break;
+
+                    case "ACTUALIZAR":
+                        if (usuarioLugarExistente == null)
+                        {
+                            // Si no existe, crear nueva relación
+                            var nuevoUsuarioLugar = new UsuarioLugar(
+                                idUsuario: usuario.IdUsuario,
+                                idLugar: lugarSolicitud.IdLugar,
+                                usuarioAuditoria: "sistema"
+                            );
+                            await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar creada (ACTUALIZAR) para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        else if (!usuarioLugarExistente.Activo)
+                        {
+                            // Si existe pero está inactiva, reactivarla
+                            usuarioLugarExistente.Activar("sistema");
+                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar reactivada (ACTUALIZAR) para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        // Si ya existe y está activa, no hacer nada
+                        break;
+
+                    case "ELIMINAR":
+                        if (usuarioLugarExistente != null && usuarioLugarExistente.Activo)
+                        {
+                            usuarioLugarExistente.Desactivar("sistema");
+                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar eliminada (desactivada) para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        break;
+
+                    default:
+                        throw new ValidacionDominioExcepcion($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR, ACTUALIZAR o ELIMINAR");
+                }
+            }
+
+            await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
+        }
 
         _logger.LogInformation("Usuario actualizado exitosamente: {IdUsuario}", usuario.IdUsuario);
 

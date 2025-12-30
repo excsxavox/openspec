@@ -5,6 +5,8 @@ using JerarquiaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Jerarquia
 using CompaniaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaRol;
 using JerarquiaZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
+using Lugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar;
+using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
 
 namespace SaludSa.Usuarios.Infraestructura.Persistencia;
 
@@ -46,6 +48,16 @@ public class UsuarioContextoDb : DbContext
     /// Tabla de UsuarioZonas
     /// </summary>
     public DbSet<UsuarioZona> UsuarioZonas => Set<UsuarioZona>();
+
+    /// <summary>
+    /// Tabla de Lugares
+    /// </summary>
+    public DbSet<Lugar> Lugares => Set<Lugar>();
+
+    /// <summary>
+    /// Tabla de UsuarioLugares
+    /// </summary>
+    public DbSet<UsuarioLugar> UsuarioLugares => Set<UsuarioLugar>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -6,6 +6,8 @@ using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
+using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
+using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
 using TipoUsuario = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.TipoUsuario;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
@@ -17,6 +19,10 @@ public class CrearUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaRepositorio _companiaRepositorio;
+    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
+    private readonly ILugarRepositorio _lugarRepositorio;
+    private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
+    private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
     private readonly IServicioHash _servicioHash;
     private readonly IServicioEncriptacion _servicioEncriptacion;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
@@ -26,6 +32,10 @@ public class CrearUsuarioCasoDeUso
     public CrearUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         ICompaniaRepositorio companiaRepositorio,
+        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
+        ILugarRepositorio lugarRepositorio,
+        IUsuarioZonaRepositorio usuarioZonaRepositorio,
+        IUsuarioLugarRepositorio usuarioLugarRepositorio,
         IServicioHash servicioHash,
         IServicioEncriptacion servicioEncriptacion,
         IServicioPerfilUsuario servicioPerfilUsuario,
@@ -34,6 +44,10 @@ public class CrearUsuarioCasoDeUso
     {
         _usuarioRepositorio = usuarioRepositorio;
         _companiaRepositorio = companiaRepositorio;
+        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
+        _lugarRepositorio = lugarRepositorio;
+        _usuarioZonaRepositorio = usuarioZonaRepositorio;
+        _usuarioLugarRepositorio = usuarioLugarRepositorio;
         _servicioHash = servicioHash;
         _servicioEncriptacion = servicioEncriptacion;
         _servicioPerfilUsuario = servicioPerfilUsuario;
@@ -125,11 +139,85 @@ public class CrearUsuarioCasoDeUso
             usuario.Desactivar("sistema");
         }
 
-        // Persistir
+        // Validar zona jerárquica si se proporciona
+        if (solicitud.IdZonaJerarquia.HasValue)
+        {
+            var zonaExiste = await _jerarquiaZonaRepositorio.ExisteYEstaActivaAsync(
+                solicitud.IdZonaJerarquia.Value, 
+                cancellationToken);
+            
+            if (!zonaExiste)
+            {
+                throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", solicitud.IdZonaJerarquia.Value);
+            }
+
+            // Validar que la zona pertenece a la misma compañía
+            var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
+                solicitud.IdZonaJerarquia.Value, 
+                cancellationToken);
+            
+            if (zona != null && zona.IdCompania != idCompania)
+            {
+                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece a la compañía especificada");
+            }
+        }
+
+        // Validar lugares si se proporcionan
+        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        {
+            var idLugares = solicitud.Lugares.Select(l => l.IdLugar).ToList();
+            var lugaresExisten = await _lugarRepositorio.ExistenYEstanActivosAsync(idLugares, cancellationToken);
+            
+            if (!lugaresExisten)
+            {
+                throw new EntidadNoEncontradaExcepcion("Lugar", "Uno o más lugares no existen o no están activos");
+            }
+
+            // Validar que todos los lugares pertenecen a la misma compañía
+            foreach (var idLugar in idLugares)
+            {
+                var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
+                if (lugar != null && lugar.IdCompania != idCompania)
+                {
+                    throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece a la compañía especificada");
+                }
+            }
+        }
+
+        // Persistir usuario
         await _usuarioRepositorio.AgregarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
 
         _logger.LogInformation("Usuario creado exitosamente con ID: {IdUsuario}", usuario.IdUsuario);
+
+        // Crear relación UsuarioZona si se proporciona
+        if (solicitud.IdZonaJerarquia.HasValue)
+        {
+            var usuarioZona = new UsuarioZona(
+                idUsuario: usuario.IdUsuario,
+                idZona: solicitud.IdZonaJerarquia.Value,
+                usuarioAuditoria: "sistema"
+            );
+            await _usuarioZonaRepositorio.AgregarAsync(usuarioZona, cancellationToken);
+            await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
+            _logger.LogInformation("Relación UsuarioZona creada para usuario {IdUsuario} y zona {IdZona}", 
+                usuario.IdUsuario, solicitud.IdZonaJerarquia.Value);
+        }
+
+        // Crear relaciones UsuarioLugar si se proporcionan
+        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        {
+            var usuarioLugares = solicitud.Lugares.Select(l => new UsuarioLugar(
+                idUsuario: usuario.IdUsuario,
+                idLugar: l.IdLugar,
+                usuarioAuditoria: "sistema"
+            )).ToList();
+
+            await _usuarioLugarRepositorio.AgregarRangoAsync(usuarioLugares, cancellationToken);
+            await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
+            _logger.LogInformation("Relaciones UsuarioLugar creadas para usuario {IdUsuario} con {CantidadLugares} lugares", 
+                usuario.IdUsuario, usuarioLugares.Count);
+        }
 
         // Si la compañía es de tipo EXTERNO, crear invitación en Entra External ID
         if (compania.TipoCompania == TipoUsuario.Externo)

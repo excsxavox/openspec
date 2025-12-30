@@ -1,0 +1,25 @@
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
+
+namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+
+/// <summary>
+/// Repositorio para la entidad Lugar
+/// </summary>
+public interface ILugarRepositorio
+{
+    /// <summary>
+    /// Obtiene un lugar por su ID
+    /// </summary>
+    Task<Lugar?> ObtenerPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifica si existe un lugar con el ID especificado y está activo
+    /// </summary>
+    Task<bool> ExisteYEstaActivoAsync(Guid idLugar, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifica si varios lugares existen y están activos
+    /// </summary>
+    Task<bool> ExistenYEstanActivosAsync(List<Guid> idLugares, CancellationToken cancellationToken = default);
+}
+
