@@ -41,5 +41,37 @@ public class LugarRepositorio : ILugarRepositorio
 
         return lugaresActivos.Count == idLugares.Count;
     }
+
+    public async Task<List<Lugar>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Lugares
+            .Where(l => l.IdCompania == idCompania && l.Activo)
+            .OrderBy(l => l.NombreLugar)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Lugar>> ObtenerHijosAsync(Guid idLugarPadre, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Lugares
+            .Where(l => l.IdLugarPadre == idLugarPadre && l.Activo)
+            .OrderBy(l => l.NombreLugar)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Lugar>> ObtenerRaicesPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Lugares
+            .Where(l => l.IdCompania == idCompania && l.IdLugarPadre == null && l.Activo)
+            .OrderBy(l => l.NombreLugar)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Lugar>> ObtenerPorZonaAsync(Guid idZona, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Lugares
+            .Where(l => l.IdZona == idZona && l.Activo)
+            .OrderBy(l => l.NombreLugar)
+            .ToListAsync(cancellationToken);
+    }
 }
 

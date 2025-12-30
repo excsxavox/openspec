@@ -13,6 +13,8 @@ public static class InyeccionDependencias
     {
         // Servicios de dominio
         services.AddScoped<IServicioJerarquiaCompania, ServicioJerarquiaCompania>();
+        services.AddScoped<IServicioJerarquiaZona, ServicioJerarquiaZona>();
+        services.AddScoped<IServicioJerarquiaLugar, ServicioJerarquiaLugar>();
 
         // Casos de uso
         services.AddScoped<CrearUsuarioCasoDeUso>();
@@ -22,6 +24,8 @@ public static class InyeccionDependencias
         services.AddScoped<InactivarUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();
         services.AddScoped<ObtenerCompaniasJerarquicasCasoDeUso>();
+        services.AddScoped<ObtenerJerarquiaZonasCasoDeUso>();
+        services.AddScoped<ObtenerJerarquiaLugaresCasoDeUso>();
 
         return services;
     }

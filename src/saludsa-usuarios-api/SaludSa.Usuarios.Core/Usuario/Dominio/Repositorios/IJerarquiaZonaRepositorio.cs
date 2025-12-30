@@ -16,5 +16,20 @@ public interface IJerarquiaZonaRepositorio
     /// Verifica si existe una zona con el ID especificado y está activa
     /// </summary>
     Task<bool> ExisteYEstaActivaAsync(Guid idZona, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todas las zonas de una compañía
+    /// </summary>
+    Task<List<JerarquiaZona>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene las zonas hijas de una zona padre
+    /// </summary>
+    Task<List<JerarquiaZona>> ObtenerHijosAsync(Guid idZonaPadre, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene las zonas raíz de una compañía (sin padre)
+    /// </summary>
+    Task<List<JerarquiaZona>> ObtenerRaicesPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 }
 

@@ -21,5 +21,25 @@ public interface ILugarRepositorio
     /// Verifica si varios lugares existen y están activos
     /// </summary>
     Task<bool> ExistenYEstanActivosAsync(List<Guid> idLugares, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todos los lugares de una compañía
+    /// </summary>
+    Task<List<Lugar>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los lugares hijos de un lugar padre
+    /// </summary>
+    Task<List<Lugar>> ObtenerHijosAsync(Guid idLugarPadre, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los lugares raíz de una compañía (sin padre)
+    /// </summary>
+    Task<List<Lugar>> ObtenerRaicesPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los lugares por zona
+    /// </summary>
+    Task<List<Lugar>> ObtenerPorZonaAsync(Guid idZona, CancellationToken cancellationToken = default);
 }
 

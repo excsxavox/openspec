@@ -63,7 +63,9 @@ public class ObtenerPorCorreoCasoDeUso
             usuario.IdCompania,
             usuario.Activo,
             usuario.FechaCreacion,
-            usuario.FechaModificacion
+            usuario.FechaModificacion,
+            ZonaJerarquia: null, // No se construye jerarquía en este caso de uso (usado por autenticación)
+            Lugares: new List<LugarJerarquiaDto>() // No se construyen lugares en este caso de uso
         );
     }
 }

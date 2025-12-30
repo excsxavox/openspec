@@ -280,6 +280,27 @@ public class ActualizarUsuarioCasoDeUso
 
         _logger.LogInformation("Usuario actualizado exitosamente: {IdUsuario}", usuario.IdUsuario);
 
+        // Construir jerarquías de zona y lugares actualizadas
+        ZonaJerarquiaDto? zonaJerarquia = null;
+        var usuarioZonaActualizada = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(usuario.IdUsuario, cancellationToken);
+        if (usuarioZonaActualizada != null && usuarioZonaActualizada.Activo)
+        {
+            zonaJerarquia = await ConstruirJerarquiaZonaHaciaArribaAsync(usuarioZonaActualizada.IdZona, cancellationToken);
+        }
+
+        var lugaresJerarquia = new List<LugarJerarquiaDto>();
+        var usuarioLugaresActualizados = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(usuario.IdUsuario, cancellationToken);
+        var lugaresActivos = usuarioLugaresActualizados.Where(ul => ul.Activo).ToList();
+        
+        foreach (var usuarioLugar in lugaresActivos)
+        {
+            var lugarJerarquia = await ConstruirJerarquiaLugarHaciaArribaAsync(usuarioLugar.IdLugar, cancellationToken);
+            if (lugarJerarquia != null)
+            {
+                lugaresJerarquia.Add(lugarJerarquia);
+            }
+        }
+
         return new UsuarioRespuesta(
             usuario.IdUsuario,
             usuario.Correo,
@@ -292,7 +313,9 @@ public class ActualizarUsuarioCasoDeUso
             usuario.IdCompania,
             usuario.Activo,
             usuario.FechaCreacion,
-            usuario.FechaModificacion
+            usuario.FechaModificacion,
+            zonaJerarquia,
+            lugaresJerarquia
         );
     }
 
@@ -310,5 +333,68 @@ public class ActualizarUsuarioCasoDeUso
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Construye la jerarquía de zona hacia arriba desde la hoja hasta la raíz
+    /// </summary>
+    private async Task<ZonaJerarquiaDto?> ConstruirJerarquiaZonaHaciaArribaAsync(
+        Guid idZona,
+        CancellationToken cancellationToken)
+    {
+        var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(idZona, cancellationToken);
+        
+        if (zona == null || !zona.Activo)
+        {
+            return null;
+        }
+
+        var dto = new ZonaJerarquiaDto(
+            IdZona: zona.IdZona,
+            TipoZona: zona.TipoZona,
+            NombreZona: zona.NombreZona,
+            RutaZona: zona.RutaZona,
+            Nivel: zona.Nivel,
+            ZonaPadre: null
+        );
+
+        // Si tiene padre, construir recursivamente hacia arriba
+        if (zona.IdZonaPadre.HasValue)
+        {
+            dto = dto with { ZonaPadre = await ConstruirJerarquiaZonaHaciaArribaAsync(zona.IdZonaPadre.Value, cancellationToken) };
+        }
+
+        return dto;
+    }
+
+    /// <summary>
+    /// Construye la jerarquía de lugar hacia arriba desde la hoja hasta la raíz
+    /// </summary>
+    private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarHaciaArribaAsync(
+        Guid idLugar,
+        CancellationToken cancellationToken)
+    {
+        var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
+        
+        if (lugar == null || !lugar.Activo)
+        {
+            return null;
+        }
+
+        var dto = new LugarJerarquiaDto(
+            IdLugar: lugar.IdLugar,
+            IdZona: lugar.IdZona,
+            CodigoLugar: lugar.CodigoLugar,
+            NombreLugar: lugar.NombreLugar,
+            LugarPadre: null
+        );
+
+        // Si tiene padre, construir recursivamente hacia arriba
+        if (lugar.IdLugarPadre.HasValue)
+        {
+            dto = dto with { LugarPadre = await ConstruirJerarquiaLugarHaciaArribaAsync(lugar.IdLugarPadre.Value, cancellationToken) };
+        }
+
+        return dto;
     }
 }

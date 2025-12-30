@@ -28,5 +28,32 @@ public class JerarquiaZonaRepositorio : IJerarquiaZonaRepositorio
         return await _contexto.JerarquiaZonas
             .AnyAsync(z => z.IdZona == idZona && z.Activo, cancellationToken);
     }
+
+    public async Task<List<JerarquiaZona>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.JerarquiaZonas
+            .Where(z => z.IdCompania == idCompania && z.Activo)
+            .OrderBy(z => z.Nivel)
+            .ThenBy(z => z.NombreZona)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<JerarquiaZona>> ObtenerHijosAsync(Guid idZonaPadre, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.JerarquiaZonas
+            .Where(z => z.IdZonaPadre == idZonaPadre && z.Activo)
+            .OrderBy(z => z.Nivel)
+            .ThenBy(z => z.NombreZona)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<JerarquiaZona>> ObtenerRaicesPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.JerarquiaZonas
+            .Where(z => z.IdCompania == idCompania && z.IdZonaPadre == null && z.Activo)
+            .OrderBy(z => z.Nivel)
+            .ThenBy(z => z.NombreZona)
+            .ToListAsync(cancellationToken);
+    }
 }
 

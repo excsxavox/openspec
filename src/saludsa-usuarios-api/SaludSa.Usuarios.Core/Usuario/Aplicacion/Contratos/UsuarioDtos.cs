@@ -76,7 +76,32 @@ public record UsuarioRespuesta(
     Guid IdCompania,
     bool Activo,
     DateTime FechaCreacion,
-    DateTime FechaModificacion
+    DateTime FechaModificacion,
+    ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
+    List<LugarJerarquiaDto> Lugares // Lista de lugares con sus jerarquías hacia arriba
+);
+
+/// <summary>
+/// DTO de jerarquía de zona construida hacia arriba desde la hoja
+/// </summary>
+public record ZonaJerarquiaDto(
+    Guid IdZona,
+    string TipoZona,
+    string NombreZona,
+    string RutaZona,
+    int Nivel,
+    ZonaJerarquiaDto? ZonaPadre // null si es raíz
+);
+
+/// <summary>
+/// DTO de jerarquía de lugar construida hacia arriba desde la hoja
+/// </summary>
+public record LugarJerarquiaDto(
+    Guid IdLugar,
+    Guid IdZona,
+    string CodigoLugar,
+    string NombreLugar,
+    LugarJerarquiaDto? LugarPadre // null si es raíz
 );
 
 /// <summary>
