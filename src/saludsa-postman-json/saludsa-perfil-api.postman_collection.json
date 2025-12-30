@@ -224,6 +224,38 @@
 				"description": "Actualiza un perfil existente con sus componentes UI relacionados. El IdCompania siempre se toma del token JWT. Los componentes que no vengan en la solicitud serán desactivados. Requiere autenticación."
 			},
 			"response": []
+		},
+		{
+			"name": "Inactivar Perfil",
+			"request": {
+				"method": "DELETE",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{access_token}}",
+						"description": "Token JWT de acceso"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/perfil/v1/perfiles/{{id_perfil}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"perfil",
+						"v1",
+						"perfiles",
+						"{{id_perfil}}"
+					]
+				},
+				"description": "Inactiva un perfil existente (soft delete). El perfil se marca como inactivo pero no se elimina físicamente de la base de datos. El usuario que realiza la operación se obtiene desde el token JWT. Si el perfil ya está inactivo, la operación se completa exitosamente sin cambios. Requiere autenticación."
+			},
+			"response": []
 		}
 	],
 	"variable": [

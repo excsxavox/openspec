@@ -23,6 +23,7 @@ public class PerfilControlador : ControllerBase
     private readonly ObtenerPerfilPorIdCasoDeUso _obtenerPerfilPorIdCasoDeUso;
     private readonly CrearPerfilCasoDeUso _crearPerfilCasoDeUso;
     private readonly ActualizarPerfilCasoDeUso _actualizarPerfilCasoDeUso;
+    private readonly InactivarPerfilCasoDeUso _inactivarPerfilCasoDeUso;
     private readonly ILogger<PerfilControlador> _logger;
 
     public PerfilControlador(
@@ -31,6 +32,7 @@ public class PerfilControlador : ControllerBase
         ObtenerPerfilPorIdCasoDeUso obtenerPerfilPorIdCasoDeUso,
         CrearPerfilCasoDeUso crearPerfilCasoDeUso,
         ActualizarPerfilCasoDeUso actualizarPerfilCasoDeUso,
+        InactivarPerfilCasoDeUso inactivarPerfilCasoDeUso,
         ILogger<PerfilControlador> logger)
     {
         _obtenerMenuCasoDeUso = obtenerMenuCasoDeUso;
@@ -38,6 +40,7 @@ public class PerfilControlador : ControllerBase
         _obtenerPerfilPorIdCasoDeUso = obtenerPerfilPorIdCasoDeUso;
         _crearPerfilCasoDeUso = crearPerfilCasoDeUso;
         _actualizarPerfilCasoDeUso = actualizarPerfilCasoDeUso;
+        _inactivarPerfilCasoDeUso = inactivarPerfilCasoDeUso;
         _logger = logger;
     }
 
@@ -313,6 +316,58 @@ public class PerfilControlador : ControllerBase
         {
             _logger.LogError(ex, "Error al actualizar perfil: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el perfil");
+        }
+    }
+
+    /// <summary>
+    /// Inactiva un perfil existente (soft delete).
+    /// El perfil se marca como inactivo pero no se elimina físicamente de la base de datos.
+    /// </summary>
+    /// <param name="idPerfil">ID del perfil a inactivar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Perfil inactivado con información básica</returns>
+    /// <response code="200">Perfil inactivado exitosamente</response>
+    /// <response code="404">Perfil no encontrado</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpDelete("perfiles/{idPerfil}")]
+    [ProducesResponseType(typeof(RespuestaApi<PerfilInactivadoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> InactivarPerfil(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Obtener usuario desde token JWT
+            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+
+            _logger.LogInformation(
+                "Inactivando perfil: {IdPerfil}. Usuario: {Usuario}",
+                idPerfil,
+                usuarioAuditoria);
+
+            var resultado = await _inactivarPerfilCasoDeUso.EjecutarAsync(
+                idPerfil,
+                usuarioAuditoria,
+                cancellationToken);
+
+            _logger.LogInformation(
+                "Perfil inactivado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
+                resultado.CodigoPerfil,
+                resultado.IdPerfil);
+
+            return this.Ok(resultado, "Perfil inactivado exitosamente");
+        }
+        catch (EntidadNoEncontradaExcepcion ex)
+        {
+            _logger.LogWarning(ex, "Perfil no encontrado para inactivar: {IdPerfil}", idPerfil);
+            return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al inactivar perfil: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al inactivar el perfil");
         }
     }
 }

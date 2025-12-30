@@ -100,3 +100,14 @@ public record PerfilActualizadoDto(
     int ComponentesActualizados       // Relaciones modificadas
 );
 
+/// <summary>
+/// DTO para respuesta de inactivación de perfil
+/// </summary>
+public record PerfilInactivadoDto(
+    Guid IdPerfil,
+    string CodigoPerfil,
+    string NombrePerfil,
+    Guid IdCompania,
+    bool Activo
+);
+

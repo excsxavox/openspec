@@ -336,6 +336,91 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                     b.ToTable("JerarquiaZonas", (string)null);
                 });
 
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar", b =>
+                {
+                    b.Property<Guid>("IdLugar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdLugar");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit")
+                        .HasColumnName("Activo");
+
+                    b.Property<string>("CodigoLugar")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("CodigoLugar");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaCreacion");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaEliminacion");
+
+                    b.Property<DateTime>("FechaModificacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaModificacion");
+
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCompania");
+
+                    b.Property<Guid?>("IdLugarPadre")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdLugarPadre");
+
+                    b.Property<Guid>("IdZona")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdZona");
+
+                    b.Property<string>("NombreLugar")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("NombreLugar");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioCreacion");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioEliminacion");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioModificacion");
+
+                    b.HasKey("IdLugar");
+
+                    b.HasIndex("Activo")
+                        .HasDatabaseName("IX_Lugares_Activo");
+
+                    b.HasIndex("CodigoLugar")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Lugares_CodigoLugar");
+
+                    b.HasIndex("IdCompania")
+                        .HasDatabaseName("IX_Lugares_IdCompania");
+
+                    b.HasIndex("IdLugarPadre")
+                        .HasDatabaseName("IX_Lugares_IdLugarPadre");
+
+                    b.HasIndex("IdZona")
+                        .HasDatabaseName("IX_Lugares_IdZona");
+
+                    b.ToTable("Lugares", (string)null);
+                });
+
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario", b =>
                 {
                     b.Property<Guid>("IdUsuario")
@@ -435,6 +520,72 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                     b.ToTable("Usuarios", (string)null);
                 });
 
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar", b =>
+                {
+                    b.Property<Guid>("IdUsuarioLugar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdUsuarioLugar");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit")
+                        .HasColumnName("Activo");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaCreacion");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaEliminacion");
+
+                    b.Property<DateTime>("FechaModificacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaModificacion");
+
+                    b.Property<Guid>("IdLugar")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdLugar");
+
+                    b.Property<Guid>("IdUsuario")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdUsuario");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioCreacion");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioEliminacion");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioModificacion");
+
+                    b.HasKey("IdUsuarioLugar");
+
+                    b.HasIndex("Activo")
+                        .HasDatabaseName("IX_UsuarioLugares_Activo");
+
+                    b.HasIndex("IdLugar")
+                        .HasDatabaseName("IX_UsuarioLugares_IdLugar");
+
+                    b.HasIndex("IdUsuario")
+                        .HasDatabaseName("IX_UsuarioLugares_IdUsuario");
+
+                    b.HasIndex("IdUsuario", "IdLugar")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UsuarioLugares_IdUsuario_IdLugar");
+
+                    b.ToTable("UsuarioLugares", (string)null);
+                });
+
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona", b =>
                 {
                     b.Property<Guid>("IdUsuarioZona")
@@ -511,10 +662,51 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
 
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", b =>
                 {
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania", null)
+                        .WithMany()
+                        .HasForeignKey("IdCompania")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", null)
                         .WithMany()
                         .HasForeignKey("IdZonaPadre")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar", b =>
+                {
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania", null)
+                        .WithMany()
+                        .HasForeignKey("IdCompania")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar", null)
+                        .WithMany()
+                        .HasForeignKey("IdLugarPadre")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", null)
+                        .WithMany()
+                        .HasForeignKey("IdZona")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar", b =>
+                {
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar", null)
+                        .WithMany()
+                        .HasForeignKey("IdLugar")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona", b =>
