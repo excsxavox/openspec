@@ -14,10 +14,12 @@ public record ConsultarClienteConfigRespuesta
 /// </summary>
 public record AgenciaCardConfigRespuesta
 {
-    public string Titulo { get; init; } = string.Empty;
-    public List<CampoCard> Campos { get; init; } = new();
-    public bool MostrarImagen { get; init; }
-    public string? UrlImagen { get; init; }
+    public bool Visible { get; init; }
+    public string Icon { get; init; } = string.Empty;
+    public string Color { get; init; } = string.Empty;
+    public bool ShowButton { get; init; }
+    public string ButtonText { get; init; } = string.Empty;
+    public string ButtonVariant { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -27,6 +29,18 @@ public record GruposProductosConfigRespuesta
 {
     public string TipoCliente { get; init; } = string.Empty;
     public List<GrupoProducto> Grupos { get; init; } = new();
+    public Dictionary<string, List<AccordionItem>> AccordionItemsByGrupo { get; init; } = new();
+}
+
+/// <summary>
+/// Item del accordion por grupo
+/// </summary>
+public record AccordionItem
+{
+    public string Id { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    public string Icon { get; init; } = string.Empty;
+    public bool Visible { get; init; } = true;
 }
 
 /// <summary>
@@ -103,8 +117,8 @@ public record GrupoProducto
     public string Id { get; init; } = string.Empty;
     public string Nombre { get; init; } = string.Empty;
     public string Descripcion { get; init; } = string.Empty;
+    public string? BadgeLabel { get; init; }
     public int Orden { get; init; }
-    public List<ProductoGrupo> Productos { get; init; } = new();
 }
 
 /// <summary>

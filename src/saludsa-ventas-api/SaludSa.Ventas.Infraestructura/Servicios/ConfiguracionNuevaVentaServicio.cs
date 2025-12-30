@@ -72,8 +72,102 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         {
             var rutaArchivo = ObtenerRutaConfiguracion("consultar-cliente-config.json");
             var jsonContent = File.ReadAllText(rutaArchivo);
-            var respuesta = JsonSerializer.Deserialize<ConsultarClienteConfigRespuesta>(jsonContent, _jsonOptions)
-                ?? throw new InvalidOperationException("No se pudo deserializar la configuración de consultar cliente");
+            var datos = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, _jsonOptions)
+                ?? throw new InvalidOperationException("No se pudo deserializar el archivo consultar-cliente-config.json");
+
+            var campos = new List<CampoFormulario>();
+            var validaciones = new Dictionary<string, string>();
+
+            // Procesar cada campo del JSON
+            foreach (var kvp in datos)
+            {
+                if (kvp.Key == "validacionesPorTipo")
+                {
+                    // Procesar validaciones por tipo
+                    if (kvp.Value.ValueKind == JsonValueKind.Object)
+                    {
+                        var validacionesPorTipo = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(kvp.Value.GetRawText(), _jsonOptions);
+                        if (validacionesPorTipo != null)
+                        {
+                            foreach (var validacionTipo in validacionesPorTipo)
+                            {
+                                // Convertir el JsonElement a Dictionary<string, object>
+                                var validacionDict = JsonSerializer.Deserialize<Dictionary<string, object>>(validacionTipo.Value.GetRawText(), _jsonOptions);
+                                if (validacionDict != null)
+                                {
+                                    var validacionStr = JsonSerializer.Serialize(validacionDict);
+                                    validaciones[validacionTipo.Key] = validacionStr;
+                                }
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    // Procesar campo del formulario - leer propiedades directamente del JsonElement
+                    var campoElement = kvp.Value;
+                    if (campoElement.ValueKind == JsonValueKind.Object)
+                    {
+                        var show = campoElement.TryGetProperty("show", out var showProp) && showProp.GetBoolean();
+                        
+                        if (show)
+                        {
+                            var tipo = campoElement.TryGetProperty("tipo", out var tipoProp) ? tipoProp.GetString() ?? string.Empty : string.Empty;
+                            var label = campoElement.TryGetProperty("label", out var labelProp) ? labelProp.GetString() ?? string.Empty : string.Empty;
+                            var placeholder = campoElement.TryGetProperty("placeholder", out var placeholderProp) ? placeholderProp.GetString() : null;
+                            var required = campoElement.TryGetProperty("required", out var requiredProp) && requiredProp.GetBoolean();
+                            var inputType = campoElement.TryGetProperty("inputType", out var inputTypeProp) ? inputTypeProp.GetString() : null;
+                            var labelColor = campoElement.TryGetProperty("labelColor", out var labelColorProp) ? labelColorProp.GetString() : null;
+                            var labelSize = campoElement.TryGetProperty("labelSize", out var labelSizeProp) ? labelSizeProp.GetString() : null;
+                            
+                            // Leer validators
+                            Dictionary<string, object>? validators = null;
+                            if (campoElement.TryGetProperty("validators", out var validatorsProp) && validatorsProp.ValueKind == JsonValueKind.Object)
+                            {
+                                validators = JsonSerializer.Deserialize<Dictionary<string, object>>(validatorsProp.GetRawText(), _jsonOptions);
+                            }
+                            
+                            // Leer options
+                            List<OpcionSelect>? opciones = null;
+                            if (campoElement.TryGetProperty("options", out var optionsProp) && optionsProp.ValueKind == JsonValueKind.Array)
+                            {
+                                var optionsList = JsonSerializer.Deserialize<List<OpcionSelectJson>>(optionsProp.GetRawText(), _jsonOptions);
+                                opciones = optionsList?.Select(o => new OpcionSelect
+                                {
+                                    Valor = o.Value ?? string.Empty,
+                                    Etiqueta = o.Label ?? string.Empty,
+                                    Deshabilitado = false
+                                }).ToList();
+                            }
+                            
+                            var propiedadesAdicionales = new Dictionary<string, object>();
+                            if (inputType != null) propiedadesAdicionales["inputType"] = inputType;
+                            if (labelColor != null) propiedadesAdicionales["labelColor"] = labelColor;
+                            if (labelSize != null) propiedadesAdicionales["labelSize"] = labelSize;
+                            if (validators != null) propiedadesAdicionales["validators"] = validators;
+                            propiedadesAdicionales["show"] = show;
+                            
+                            var campo = new CampoFormulario
+                            {
+                                Nombre = kvp.Key,
+                                Etiqueta = label,
+                                Tipo = tipo,
+                                Requerido = required,
+                                Placeholder = placeholder,
+                                Opciones = opciones,
+                                PropiedadesAdicionales = propiedadesAdicionales
+                            };
+                            campos.Add(campo);
+                        }
+                    }
+                }
+            }
+
+            var respuesta = new ConsultarClienteConfigRespuesta
+            {
+                Campos = campos,
+                Validaciones = validaciones
+            };
 
             return Task.FromResult(respuesta);
         }
@@ -84,6 +178,26 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
+    private class CampoFormularioJson
+    {
+        public string? Tipo { get; set; }
+        public bool Show { get; set; }
+        public string? Label { get; set; }
+        public string? Placeholder { get; set; }
+        public bool Required { get; set; }
+        public string? InputType { get; set; }
+        public string? LabelColor { get; set; }
+        public string? LabelSize { get; set; }
+        public Dictionary<string, object>? Validators { get; set; }
+        public List<OpcionSelectJson>? Options { get; set; }
+    }
+
+    private class OpcionSelectJson
+    {
+        public string? Value { get; set; }
+        public string? Label { get; set; }
+    }
+
     public Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync()
     {
         _logger.LogInformation("Obteniendo configuración del card de agencia");
@@ -92,8 +206,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         {
             var rutaArchivo = ObtenerRutaConfiguracion("agencia-card-config.json");
             var jsonContent = File.ReadAllText(rutaArchivo);
+            
+            // Deserializar directamente al DTO específico
             var respuesta = JsonSerializer.Deserialize<AgenciaCardConfigRespuesta>(jsonContent, _jsonOptions)
-                ?? throw new InvalidOperationException("No se pudo deserializar la configuración del card de agencia");
+                ?? throw new InvalidOperationException("No se pudo deserializar el archivo agencia-card-config.json");
 
             return Task.FromResult(respuesta);
         }
@@ -142,18 +258,40 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             var configTipoCliente = JsonSerializer.Deserialize<GruposProductosTipoCliente>(configElement.GetRawText(), _jsonOptions)
                 ?? throw new InvalidOperationException($"No se pudo deserializar la configuración para {tipoClienteNormalizado}");
 
+            // Mapear grupos de productos
+            var grupos = configTipoCliente.GruposProductos?.Select((g, index) => new GrupoProducto
+            {
+                Id = g.Id ?? string.Empty,
+                Nombre = g.Nombre ?? string.Empty,
+                Descripcion = g.Descripcion ?? string.Empty,
+                BadgeLabel = g.BadgeLabel,
+                Orden = index + 1 // Empezar desde 1, no desde 0
+            }).ToList() ?? new List<GrupoProducto>();
+
+            // Mapear accordion items por grupo
+            var accordionItemsByGrupo = new Dictionary<string, List<AccordionItem>>();
+            if (configTipoCliente.AccordionItemsByGrupo != null)
+            {
+                foreach (var kvp in configTipoCliente.AccordionItemsByGrupo)
+                {
+                    var accordionItems = kvp.Value?.Select(item => new AccordionItem
+                    {
+                        Id = item.Id ?? string.Empty,
+                        Title = item.Title ?? string.Empty,
+                        Icon = item.Icon ?? string.Empty,
+                        Visible = true // Por defecto visible
+                    }).ToList() ?? new List<AccordionItem>();
+                    
+                    accordionItemsByGrupo[kvp.Key] = accordionItems;
+                }
+            }
+
             // Mapear a la respuesta esperada (usar el tipoCliente original solicitado, no el fallback)
             var respuesta = new GruposProductosConfigRespuesta
             {
                 TipoCliente = tipoClienteNormalizado,
-                Grupos = configTipoCliente.GruposProductos?.Select((g, index) => new GrupoProducto
-                {
-                    Id = g.Id ?? string.Empty,
-                    Nombre = g.Nombre ?? string.Empty,
-                    Descripcion = g.Descripcion ?? string.Empty,
-                    Orden = index,
-                    Productos = new List<ProductoGrupo>()
-                }).ToList() ?? new List<GrupoProducto>()
+                Grupos = grupos,
+                AccordionItemsByGrupo = accordionItemsByGrupo
             };
 
             return Task.FromResult(respuesta);

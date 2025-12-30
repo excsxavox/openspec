@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SaludSa.Ventas.Nucleo;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
@@ -37,6 +38,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
