@@ -49,20 +49,18 @@ steps:
     echo "##vso[task.setvariable variable=MenuApiProject]$PROJECT"
   displayName: 'Detect Menu API project'
 
-- task: DotNetCoreCLI@2
-  displayName: 'Install SonarScanner for .NET'
-  inputs:
-    command: 'custom'
-    custom: 'tool'
-    arguments: 'install --global dotnet-sonarscanner'
-  continueOnError: true
-
-- script: |
-    set -euo pipefail
-    dotnet sonarscanner begin /k:"$(sonarQubeProjectKey)" /n:"$(sonarQubeProjectName)" /v:"$(Build.BuildNumber)" /d:sonar.host.url="$(SONAR_URL)" /d:sonar.login="$(SONAR_TOKEN)" /d:sonar.sources="src/saludsa-menu-api" /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.csproj,**/*.sln" /d:sonar.cs.opencover.reportsPaths="$(Agent.TempDirectory)/**/coverage.opencover.xml"
+- task: SonarQubePrepare@5
   displayName: 'Prepare SonarQube analysis'
-  env:
-    SONAR_TOKEN: '$(SONAR_TOKEN)'
+  inputs:
+    SonarQube: 'SonarQube Connection'
+    scannerMode: 'MSBuild'
+    projectKey: '$(sonarQubeProjectKey)'
+    projectName: '$(sonarQubeProjectName)'
+    projectVersion: '$(Build.BuildNumber)'
+    extraProperties: |
+      sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
+      sonar.sources=src/saludsa-menu-api
+      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln
 
 - script: |
     set -euo pipefail
@@ -70,12 +68,10 @@ steps:
     dotnet build "$(MenuApiProject)" -c $(buildConfiguration) --no-restore
   displayName: 'Restore & Build'
 
-- script: |
-    set -euo pipefail
-    dotnet sonarscanner end /d:sonar.login="$(SONAR_TOKEN)"
+- task: SonarQubeAnalyze@5
   displayName: 'Run SonarQube analysis'
-  env:
-    SONAR_TOKEN: '$(SONAR_TOKEN)'
+  inputs:
+    SonarQube: 'SonarQube Connection'
 
 - script: |
     set -euo pipefail
