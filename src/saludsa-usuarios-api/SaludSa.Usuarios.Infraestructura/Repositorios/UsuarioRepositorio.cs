@@ -109,8 +109,11 @@ public class UsuarioRepositorio : IUsuarioRepositorio
 
     public async Task<bool> ExistePorCorreoAsync(string correo, CancellationToken cancellationToken = default)
     {
+        // Comparación case-insensitive usando EF.Functions para evitar duplicados con diferentes mayúsculas/minúsculas
+        // El correo ya viene normalizado desde el caso de uso, pero esta comparación asegura que funcione con datos existentes
+        var correoNormalizado = correo.ToLowerInvariant();
         return await _contexto.Usuarios
-            .AnyAsync(u => u.Correo == correo, cancellationToken);
+            .AnyAsync(u => u.Correo.ToLower() == correoNormalizado, cancellationToken);
     }
 
     public async Task<bool> ExistePorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default)

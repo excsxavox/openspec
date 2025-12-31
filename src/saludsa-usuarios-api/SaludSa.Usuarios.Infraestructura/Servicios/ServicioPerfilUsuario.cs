@@ -91,5 +91,89 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
             return null;
         }
     }
+
+    public async Task<Guid?> ObtenerIdPerfilAsync(
+        Guid idUsuario,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _clientePerfilGrpc.ObtenerPerfilActivoPorUsuarioAsync(idUsuario, cancellationToken);
+            
+            if (perfil == null)
+                return null;
+
+            if (Guid.TryParse(perfil.IdPerfil, out var idPerfilGuid))
+            {
+                return idPerfilGuid;
+            }
+
+            _logger.LogWarning("Error al parsear IdPerfil del usuario: {IdUsuario}", idUsuario);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener ID de perfil para usuario: {IdUsuario}", idUsuario);
+            return null;
+        }
+    }
+
+    public async Task AsignarPerfilAUsuarioAsync(
+        Guid idUsuario,
+        Guid idPerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await _clientePerfilGrpc.AsignarPerfilAUsuarioAsync(
+                idUsuario,
+                idPerfil,
+                idCompania,
+                cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                _logger.LogWarning("Error al asignar perfil: {Mensaje}", respuesta.Mensaje);
+                throw new InvalidOperationException($"Error al asignar perfil: {respuesta.Mensaje}");
+            }
+
+            _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", idPerfil, idUsuario);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al asignar perfil {IdPerfil} al usuario {IdUsuario}", idPerfil, idUsuario);
+            throw;
+        }
+    }
+
+    public async Task ActualizarPerfilUsuarioAsync(
+        Guid idUsuario,
+        Guid idPerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await _clientePerfilGrpc.ActualizarPerfilUsuarioAsync(
+                idUsuario,
+                idPerfil,
+                idCompania,
+                cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                _logger.LogWarning("Error al actualizar perfil: {Mensaje}", respuesta.Mensaje);
+                throw new InvalidOperationException($"Error al actualizar perfil: {respuesta.Mensaje}");
+            }
+
+            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", idPerfil, idUsuario);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}", idPerfil, idUsuario);
+            throw;
+        }
+    }
 }
 

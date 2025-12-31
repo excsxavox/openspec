@@ -226,10 +226,14 @@
 			"response": []
 		},
 		{
-			"name": "Inactivar Perfil",
+			"name": "Cambiar Estado Perfil",
 			"request": {
-				"method": "DELETE",
+				"method": "PUT",
 				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
 					{
 						"key": "Accept",
 						"value": "application/json"
@@ -240,8 +244,17 @@
 						"description": "Token JWT de acceso"
 					}
 				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"activo\": false\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
 				"url": {
-					"raw": "{{base_url}}/api/perfil/v1/perfiles/{{id_perfil}}",
+					"raw": "{{base_url}}/api/perfil/v1/perfiles/{{id_perfil}}/estado",
 					"host": [
 						"{{base_url}}"
 					],
@@ -250,10 +263,11 @@
 						"perfil",
 						"v1",
 						"perfiles",
-						"{{id_perfil}}"
+						"{{id_perfil}}",
+						"estado"
 					]
 				},
-				"description": "Inactiva un perfil existente (soft delete). El perfil se marca como inactivo pero no se elimina físicamente de la base de datos. El usuario que realiza la operación se obtiene desde el token JWT. Si el perfil ya está inactivo, la operación se completa exitosamente sin cambios. Requiere autenticación."
+				"description": "Cambia el estado de un perfil existente (activar o inactivar). El perfil se marca como activo o inactivo según el valor proporcionado en el body (activo: true para activar, false para inactivar). No se elimina físicamente de la base de datos. El usuario que realiza la operación se obtiene desde el token JWT. Si el perfil ya tiene el estado deseado, la operación se completa exitosamente sin cambios. Requiere autenticación."
 			},
 			"response": []
 		}

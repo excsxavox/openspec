@@ -32,7 +32,6 @@ public record ActualizarUsuarioSolicitud(
     string Nombres,
     string Apellidos,
     string Identificacion,
-    string Correo,
     bool Estado,
     Guid IdPerfil,
     Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
@@ -44,7 +43,7 @@ public record ActualizarUsuarioSolicitud(
 /// </summary>
 public record LugarActualizacionSolicitud(
     Guid IdLugar,
-    string Estado // "ACTUALIZAR" | "CREAR" | "ELIMINAR"
+    string Estado // "CREAR" | "ELIMINAR"
 );
 
 /// <summary>
@@ -74,6 +73,7 @@ public record UsuarioRespuesta(
     TipoUsuario Tipo,
     string TipoDescripcion,
     Guid IdCompania,
+    Guid? IdPerfil, // ID del perfil activo del usuario (null si no tiene perfil)
     bool Activo,
     DateTime FechaCreacion,
     DateTime FechaModificacion,
@@ -135,8 +135,9 @@ public record UsuariosPaginadosRespuesta(
 );
 
 /// <summary>
-/// DTO para inactivar usuario
+/// DTO para cambiar el estado de un usuario
 /// </summary>
-public record InactivarUsuarioSolicitud(
-    Guid IdUsuario
+public record CambiarEstadoUsuarioSolicitud(
+    Guid IdUsuario,
+    bool Activo // true para activar, false para inactivar
 );

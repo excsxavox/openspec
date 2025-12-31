@@ -64,7 +64,7 @@ public static class InyeccionDependencias
 
         // Cliente gRPC para Perfil API
         var perfilGrpcUrl = configuration["gRPC:PerfilUrl"] 
-            ?? "http://localhost:5004";
+            ?? "http://localhost:5002";
 
         services.AddGrpcClient<PerfilGrpc.PerfilGrpcClient>(options =>
         {

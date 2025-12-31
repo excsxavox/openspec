@@ -21,7 +21,7 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
         services.AddScoped<ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<ActualizarUsuarioCasoDeUso>();
-        services.AddScoped<InactivarUsuarioCasoDeUso>();
+        services.AddScoped<CambiarEstadoUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();
         services.AddScoped<ObtenerCompaniasJerarquicasCasoDeUso>();
         services.AddScoped<ObtenerJerarquiaZonasCasoDeUso>();

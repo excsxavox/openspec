@@ -19,6 +19,21 @@ public interface IServicioPerfilUsuario
     /// Obtiene un perfil por su ID vía gRPC
     /// </summary>
     Task<PerfilDto?> ObtenerPerfilPorIdAsync(Guid idPerfil, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el ID del perfil activo de un usuario
+    /// </summary>
+    Task<Guid?> ObtenerIdPerfilAsync(Guid idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asigna un perfil a un usuario
+    /// </summary>
+    Task AsignarPerfilAUsuarioAsync(Guid idUsuario, Guid idPerfil, Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza el perfil asignado a un usuario
+    /// </summary>
+    Task ActualizarPerfilUsuarioAsync(Guid idUsuario, Guid idPerfil, Guid idCompania, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

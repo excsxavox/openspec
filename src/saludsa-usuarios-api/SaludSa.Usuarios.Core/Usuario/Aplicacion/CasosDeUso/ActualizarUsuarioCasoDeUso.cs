@@ -4,10 +4,10 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
-using System.Text.RegularExpressions;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
 using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
+using Lugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -21,7 +21,6 @@ public class ActualizarUsuarioCasoDeUso
     private readonly ILugarRepositorio _lugarRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
-    private readonly IServicioHash _servicioHash;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
 
@@ -31,7 +30,6 @@ public class ActualizarUsuarioCasoDeUso
         ILugarRepositorio lugarRepositorio,
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
-        IServicioHash servicioHash,
         IServicioPerfilUsuario servicioPerfilUsuario,
         ILogger<ActualizarUsuarioCasoDeUso> logger)
     {
@@ -40,7 +38,6 @@ public class ActualizarUsuarioCasoDeUso
         _lugarRepositorio = lugarRepositorio;
         _usuarioZonaRepositorio = usuarioZonaRepositorio;
         _usuarioLugarRepositorio = usuarioLugarRepositorio;
-        _servicioHash = servicioHash;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _logger = logger;
     }
@@ -56,33 +53,6 @@ public class ActualizarUsuarioCasoDeUso
         if (usuario == null)
         {
             throw new UsuarioNoEncontradoExcepcion(solicitud.IdUsuario);
-        }
-
-        // Validar formato de correo si cambió
-        if (!string.IsNullOrWhiteSpace(solicitud.Correo) && solicitud.Correo != usuario.Correo)
-        {
-            if (!ValidarFormatoCorreo(solicitud.Correo))
-            {
-                throw new ValidacionDominioExcepcion("El formato del correo electrónico no es válido");
-            }
-
-            // Validar unicidad del correo
-            var hashCorreo = _servicioHash.GenerarSha256(solicitud.Correo.ToLowerInvariant().Trim());
-            if (await _usuarioRepositorio.ExistePorHashCorreoAsync(hashCorreo, cancellationToken))
-            {
-                throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
-            }
-
-            usuario.ActualizarCorreo(solicitud.Correo, hashCorreo, "sistema");
-        }
-
-        // Validar unicidad de identificación si cambió
-        if (!string.IsNullOrWhiteSpace(solicitud.Identificacion) && solicitud.Identificacion != usuario.Documento)
-        {
-            if (await _usuarioRepositorio.ExistePorIdentificacionAsync(solicitud.Identificacion, cancellationToken))
-            {
-                throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con la identificación {solicitud.Identificacion}");
-            }
         }
 
         // Validar que el perfil exista y esté activo (vía gRPC)
@@ -111,6 +81,25 @@ public class ActualizarUsuarioCasoDeUso
         // Persistir cambios del usuario
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
+
+        // Actualizar perfil del usuario vía gRPC
+        try
+        {
+            await _servicioPerfilUsuario.ActualizarPerfilUsuarioAsync(
+                usuario.IdUsuario,
+                solicitud.IdPerfil,
+                usuario.IdCompania,
+                cancellationToken);
+            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", 
+                solicitud.IdPerfil, usuario.IdUsuario);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}. El usuario fue actualizado pero el perfil no se pudo actualizar.", 
+                solicitud.IdPerfil, usuario.IdUsuario);
+            // No lanzar excepción para no afectar la actualización del usuario, pero registrar el error
+        }
 
         // Manejar actualización de zona jerárquica
         if (solicitud.IdZonaJerarquia.HasValue)
@@ -236,30 +225,6 @@ public class ActualizarUsuarioCasoDeUso
                         }
                         break;
 
-                    case "ACTUALIZAR":
-                        if (usuarioLugarExistente == null)
-                        {
-                            // Si no existe, crear nueva relación
-                            var nuevoUsuarioLugar = new UsuarioLugar(
-                                idUsuario: usuario.IdUsuario,
-                                idLugar: lugarSolicitud.IdLugar,
-                                usuarioAuditoria: "sistema"
-                            );
-                            await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
-                            _logger.LogInformation("Relación UsuarioLugar creada (ACTUALIZAR) para usuario {IdUsuario} y lugar {IdLugar}",
-                                usuario.IdUsuario, lugarSolicitud.IdLugar);
-                        }
-                        else if (!usuarioLugarExistente.Activo)
-                        {
-                            // Si existe pero está inactiva, reactivarla
-                            usuarioLugarExistente.Activar("sistema");
-                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
-                            _logger.LogInformation("Relación UsuarioLugar reactivada (ACTUALIZAR) para usuario {IdUsuario} y lugar {IdLugar}",
-                                usuario.IdUsuario, lugarSolicitud.IdLugar);
-                        }
-                        // Si ya existe y está activa, no hacer nada
-                        break;
-
                     case "ELIMINAR":
                         if (usuarioLugarExistente != null && usuarioLugarExistente.Activo)
                         {
@@ -271,7 +236,7 @@ public class ActualizarUsuarioCasoDeUso
                         break;
 
                     default:
-                        throw new ValidacionDominioExcepcion($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR, ACTUALIZAR o ELIMINAR");
+                        throw new ValidacionDominioExcepcion($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR o ELIMINAR");
                 }
             }
 
@@ -294,7 +259,7 @@ public class ActualizarUsuarioCasoDeUso
         
         foreach (var usuarioLugar in lugaresActivos)
         {
-            var lugarJerarquia = await ConstruirJerarquiaLugarHaciaArribaAsync(usuarioLugar.IdLugar, cancellationToken);
+            var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(usuarioLugar.IdLugar, cancellationToken);
             if (lugarJerarquia != null)
             {
                 lugaresJerarquia.Add(lugarJerarquia);
@@ -311,28 +276,13 @@ public class ActualizarUsuarioCasoDeUso
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
+            solicitud.IdPerfil, // ID del perfil actualizado
             usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion,
             zonaJerarquia,
             lugaresJerarquia
         );
-    }
-
-    private bool ValidarFormatoCorreo(string correo)
-    {
-        if (string.IsNullOrWhiteSpace(correo))
-            return false;
-
-        try
-        {
-            var regex = new Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.IgnoreCase);
-            return regex.IsMatch(correo);
-        }
-        catch
-        {
-            return false;
-        }
     }
 
     /// <summary>
@@ -368,33 +318,97 @@ public class ActualizarUsuarioCasoDeUso
     }
 
     /// <summary>
-    /// Construye la jerarquía de lugar hacia arriba desde la hoja hasta la raíz
+    /// Construye la jerarquía de lugar desde la raíz hacia la hoja
+    /// Primero encuentra la raíz subiendo por los padres, luego construye hacia abajo hasta la hoja original
     /// </summary>
-    private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarHaciaArribaAsync(
-        Guid idLugar,
+    private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarDesdeRaizAsync(
+        Guid idLugarHoja,
         CancellationToken cancellationToken)
     {
-        var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
-        
-        if (lugar == null || !lugar.Activo)
+        // Paso 1: Encontrar la raíz subiendo por todos los padres
+        var lugarActual = await _lugarRepositorio.ObtenerPorIdAsync(idLugarHoja, cancellationToken);
+        if (lugarActual == null || !lugarActual.Activo)
         {
             return null;
         }
 
-        var dto = new LugarJerarquiaDto(
-            IdLugar: lugar.IdLugar,
-            IdZona: lugar.IdZona,
-            CodigoLugar: lugar.CodigoLugar,
-            NombreLugar: lugar.NombreLugar,
-            LugarPadre: null
-        );
-
-        // Si tiene padre, construir recursivamente hacia arriba
-        if (lugar.IdLugarPadre.HasValue)
+        // Construir lista de lugares desde la hoja hasta la raíz
+        var lugaresHaciaRaiz = new List<Lugar>();
+        var lugar = lugarActual;
+        
+        while (lugar != null)
         {
-            dto = dto with { LugarPadre = await ConstruirJerarquiaLugarHaciaArribaAsync(lugar.IdLugarPadre.Value, cancellationToken) };
+            lugaresHaciaRaiz.Add(lugar);
+            if (lugar.IdLugarPadre.HasValue)
+            {
+                lugar = await _lugarRepositorio.ObtenerPorIdAsync(lugar.IdLugarPadre.Value, cancellationToken);
+                if (lugar == null || !lugar.Activo)
+                {
+                    break;
+                }
+            }
+            else
+            {
+                break; // Llegamos a la raíz
+            }
         }
 
-        return dto;
+        // Si solo hay un lugar, retornar sin padre
+        if (lugaresHaciaRaiz.Count == 1)
+        {
+            var lugarUnico = lugaresHaciaRaiz[0];
+            return new LugarJerarquiaDto(
+                IdLugar: lugarUnico.IdLugar,
+                IdZona: lugarUnico.IdZona,
+                CodigoLugar: lugarUnico.CodigoLugar,
+                NombreLugar: lugarUnico.NombreLugar,
+                LugarPadre: null
+            );
+        }
+
+        // Paso 2: Construir desde la hoja hacia la raíz, luego invertir para retornar la raíz
+        // La lista tiene: [Hoja (índice 0), Padre (índice 1), ..., Raíz (último índice)]
+        // Primero construimos: Hoja -> Padre -> ... -> Raíz
+        // Luego invertimos para que la raíz tenga a sus hijos como "padres" y retornamos la raíz
+        
+        // Construir desde la hoja hacia la raíz
+        LugarJerarquiaDto? hoja = null;
+        for (int i = 0; i < lugaresHaciaRaiz.Count; i++)
+        {
+            var lugarDto = lugaresHaciaRaiz[i];
+            hoja = new LugarJerarquiaDto(
+                IdLugar: lugarDto.IdLugar,
+                IdZona: lugarDto.IdZona,
+                CodigoLugar: lugarDto.CodigoLugar,
+                NombreLugar: lugarDto.NombreLugar,
+                LugarPadre: hoja // El elemento anterior es el padre
+            );
+        }
+        
+        // Recopilar todos los elementos desde la hoja hasta la raíz
+        var elementos = new List<LugarJerarquiaDto>();
+        var temp = hoja;
+        while (temp != null)
+        {
+            elementos.Add(temp);
+            temp = temp.LugarPadre;
+        }
+        
+        // Construir desde la raíz (último elemento) hacia la hoja (primer elemento)
+        // Cada elemento apunta al siguiente como "padre" para que la raíz se muestre primero
+        LugarJerarquiaDto? raiz = null;
+        for (int i = elementos.Count - 1; i >= 0; i--)
+        {
+            var elemento = elementos[i];
+            raiz = new LugarJerarquiaDto(
+                IdLugar: elemento.IdLugar,
+                IdZona: elemento.IdZona,
+                CodigoLugar: elemento.CodigoLugar,
+                NombreLugar: elemento.NombreLugar,
+                LugarPadre: raiz // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
+            );
+        }
+
+        return raiz;
     }
 }

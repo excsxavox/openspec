@@ -23,6 +23,16 @@ public interface IClientePerfilGrpc
     /// Obtiene el perfil activo de un usuario
     /// </summary>
     Task<PerfilRespuestaGrpc?> ObtenerPerfilActivoPorUsuarioAsync(Guid idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asigna un perfil a un usuario
+    /// </summary>
+    Task<AsignarPerfilAUsuarioRespuesta> AsignarPerfilAUsuarioAsync(Guid idUsuario, Guid idPerfil, Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza el perfil asignado a un usuario
+    /// </summary>
+    Task<ActualizarPerfilUsuarioRespuesta> ActualizarPerfilUsuarioAsync(Guid idUsuario, Guid idPerfil, Guid idCompania, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -120,9 +130,84 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
             return null;
         }
+        catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
+        {
+            _logger.LogError(ex, "El método ObtenerPerfilActivoPorUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado. Usuario: {IdUsuario}", idUsuario);
+            throw new InvalidOperationException("El método gRPC ObtenerPerfilActivoPorUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener perfil activo por usuario vía gRPC: {IdUsuario}", idUsuario);
+            throw;
+        }
+    }
+
+    public async Task<AsignarPerfilAUsuarioRespuesta> AsignarPerfilAUsuarioAsync(
+        Guid idUsuario,
+        Guid idPerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation("Asignando perfil {IdPerfil} al usuario {IdUsuario} vía gRPC", idPerfil, idUsuario);
+
+            var request = new AsignarPerfilAUsuarioSolicitud
+            {
+                IdUsuario = idUsuario.ToString(),
+                IdPerfil = idPerfil.ToString(),
+                IdCompania = idCompania.ToString()
+            };
+
+            var respuesta = await _client.AsignarPerfilAUsuarioAsync(request, cancellationToken: cancellationToken);
+
+            _logger.LogInformation("Perfil asignado exitosamente: {Mensaje}", respuesta.Mensaje);
+
+            return respuesta;
+        }
+        catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
+        {
+            _logger.LogError(ex, "El método AsignarPerfilAUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
+            throw new InvalidOperationException("El método gRPC AsignarPerfilAUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al asignar perfil a usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
+            throw;
+        }
+    }
+
+    public async Task<ActualizarPerfilUsuarioRespuesta> ActualizarPerfilUsuarioAsync(
+        Guid idUsuario,
+        Guid idPerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogInformation("Actualizando perfil {IdPerfil} del usuario {IdUsuario} vía gRPC", idPerfil, idUsuario);
+
+            var request = new ActualizarPerfilUsuarioSolicitud
+            {
+                IdUsuario = idUsuario.ToString(),
+                IdPerfil = idPerfil.ToString(),
+                IdCompania = idCompania.ToString()
+            };
+
+            var respuesta = await _client.ActualizarPerfilUsuarioAsync(request, cancellationToken: cancellationToken);
+
+            _logger.LogInformation("Perfil actualizado exitosamente: {Mensaje}", respuesta.Mensaje);
+
+            return respuesta;
+        }
+        catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
+        {
+            _logger.LogError(ex, "El método ActualizarPerfilUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
+            throw new InvalidOperationException("El método gRPC ActualizarPerfilUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al actualizar perfil de usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
             throw;
         }
     }

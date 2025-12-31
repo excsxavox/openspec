@@ -170,7 +170,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idUsuario\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez García\",\n  \"identificacion\": \"1234567890\",\n  \"correo\": \"juan.perez@ejemplo.com\",\n  \"estado\": true,\n  \"idPerfil\": \"00000000-0000-0000-0000-000000000001\",\n  \"idZonaJerarquia\": \"00000000-0000-0000-0000-000000000001\",\n  \"lugares\": [\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000001\",\n      \"estado\": \"ACTUALIZAR\"\n    },\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000002\",\n      \"estado\": \"CREAR\"\n    },\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000003\",\n      \"estado\": \"ELIMINAR\"\n    }\n  ]\n}",
+							"raw": "{\n  \"idUsuario\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez García\",\n  \"identificacion\": \"1234567890\",\n  \"estado\": true,\n  \"idPerfil\": \"00000000-0000-0000-0000-000000000001\",\n  \"idZonaJerarquia\": \"00000000-0000-0000-0000-000000000001\",\n  \"lugares\": [\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000002\",\n      \"estado\": \"CREAR\"\n    },\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000003\",\n      \"estado\": \"ELIMINAR\"\n    }\n  ]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -189,15 +189,19 @@
 								"{{usuario_id}}"
 							]
 						},
-						"description": "Actualiza un usuario existente. El ID en la ruta debe coincidir con el ID en el cuerpo de la solicitud. El campo 'idZonaJerarquia' es opcional y permite actualizar la zona asignada al usuario. El campo 'lugares' es opcional y permite gestionar lugares con estados: 'CREAR' (agregar nuevo), 'ACTUALIZAR' (mantener existente), 'ELIMINAR' (eliminar relación). Valida que el correo e identificación sean únicos si se modifican. Valida que el perfil exista y esté activo."
+						"description": "Actualiza un usuario existente. El ID en la ruta debe coincidir con el ID en el cuerpo de la solicitud. El campo 'idZonaJerarquia' es opcional y permite actualizar la zona asignada al usuario. El campo 'lugares' es opcional y permite gestionar lugares con estados: 'CREAR' (agregar nuevo), 'ELIMINAR' (eliminar relación). El correo no se puede actualizar mediante este endpoint. Valida que la identificación sea única si se modifica. Valida que el perfil exista y esté activo."
 					},
 					"response": []
 				},
 				{
-					"name": "Inactivar Usuario",
+					"name": "Cambiar Estado Usuario",
 					"request": {
 						"method": "PATCH",
 						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
 							{
 								"key": "Accept",
 								"value": "application/json"
@@ -208,8 +212,17 @@
 								"description": "Token JWT de acceso"
 							}
 						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idUsuario\": \"{{usuario_id}}\",\n  \"activo\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
 						"url": {
-							"raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}/inactivar",
+							"raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}/estado",
 							"host": [
 								"{{base_url}}"
 							],
@@ -218,10 +231,10 @@
 								"usuarios",
 								"v1",
 								"{{usuario_id}}",
-								"inactivar"
+								"estado"
 							]
 						},
-						"description": "Inactiva un usuario (DELETE lógico). El usuario no se elimina físicamente, solo se marca como inactivo. Requiere autenticación JWT."
+						"description": "Cambia el estado de un usuario (activar o inactivar). El usuario no se elimina físicamente, solo se cambia su estado activo/inactivo. El campo 'activo' debe ser true para activar o false para inactivar. El ID en la ruta debe coincidir con el ID en el cuerpo de la solicitud. Si el usuario ya está en el estado deseado, la operación se completa sin error. Requiere autenticación JWT."
 					},
 					"response": []
 				}

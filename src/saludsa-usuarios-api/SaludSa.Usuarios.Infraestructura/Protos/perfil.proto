@@ -14,6 +14,12 @@ service PerfilGrpc {
   
   // Obtiene el perfil activo de un usuario
   rpc ObtenerPerfilActivoPorUsuario (ObtenerPerfilActivoPorUsuarioSolicitud) returns (PerfilRespuestaGrpc);
+  
+  // Asigna un perfil a un usuario
+  rpc AsignarPerfilAUsuario (AsignarPerfilAUsuarioSolicitud) returns (AsignarPerfilAUsuarioRespuesta);
+  
+  // Actualiza el perfil asignado a un usuario
+  rpc ActualizarPerfilUsuario (ActualizarPerfilUsuarioSolicitud) returns (ActualizarPerfilUsuarioRespuesta);
 }
 
 // Solicitud para obtener perfil por ID
@@ -47,3 +53,28 @@ message ExistePerfilRespuesta {
   bool activo = 2;
 }
 
+// Solicitud para asignar perfil a usuario
+message AsignarPerfilAUsuarioSolicitud {
+  string id_usuario = 1;
+  string id_perfil = 2;
+  string id_compania = 3;
+}
+
+// Respuesta de asignación de perfil
+message AsignarPerfilAUsuarioRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}
+
+// Solicitud para actualizar perfil de usuario
+message ActualizarPerfilUsuarioSolicitud {
+  string id_usuario = 1;
+  string id_perfil = 2;
+  string id_compania = 3;
+}
+
+// Respuesta de actualización de perfil
+message ActualizarPerfilUsuarioRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}

@@ -21,7 +21,7 @@ public class UsuarioControlador : ControllerBase
     private readonly ListarUsuariosCasoDeUso _listarUsuariosCasoDeUso;
     private readonly CrearUsuarioCasoDeUso _crearUsuarioCasoDeUso;
     private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
-    private readonly InactivarUsuarioCasoDeUso _inactivarUsuarioCasoDeUso;
+    private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly ILogger<UsuarioControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
@@ -31,7 +31,7 @@ public class UsuarioControlador : ControllerBase
         ListarUsuariosCasoDeUso listarUsuariosCasoDeUso,
         CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
         ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,
-        InactivarUsuarioCasoDeUso inactivarUsuarioCasoDeUso,
+        CambiarEstadoUsuarioCasoDeUso cambiarEstadoUsuarioCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         ILogger<UsuarioControlador> logger,
         ILoggerPort loggerEventGrid,
@@ -40,7 +40,7 @@ public class UsuarioControlador : ControllerBase
         _listarUsuariosCasoDeUso = listarUsuariosCasoDeUso;
         _crearUsuarioCasoDeUso = crearUsuarioCasoDeUso;
         _actualizarUsuarioCasoDeUso = actualizarUsuarioCasoDeUso;
-        _inactivarUsuarioCasoDeUso = inactivarUsuarioCasoDeUso;
+        _cambiarEstadoUsuarioCasoDeUso = cambiarEstadoUsuarioCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
@@ -275,29 +275,38 @@ public class UsuarioControlador : ControllerBase
     }
 
     /// <summary>
-    /// Inactiva un usuario (DELETE lógico)
+    /// Cambia el estado de un usuario (activar/inactivar)
     /// </summary>
-    /// <param name="id">ID del usuario a inactivar</param>
+    /// <param name="id">ID del usuario</param>
+    /// <param name="solicitud">Solicitud con el estado deseado</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Confirmación de inactivación</returns>
-    /// <response code="200">Usuario inactivado exitosamente</response>
-    /// <response code="400">Error de validación (usuario ya inactivo)</response>
+    /// <returns>Confirmación de cambio de estado</returns>
+    /// <response code="200">Estado del usuario cambiado exitosamente</response>
+    /// <response code="400">Error de validación</response>
     /// <response code="404">Usuario no encontrado</response>
-    [HttpPatch("{id}/inactivar")]
+    [HttpPatch("{id}/estado")]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Inactivar(
+    public async Task<IActionResult> CambiarEstado(
         [FromRoute] Guid id,
+        [FromBody] CambiarEstadoUsuarioSolicitud solicitud,
         CancellationToken cancellationToken)
     {
         try
         {
-            _logger.LogInformation("Inactivando usuario con ID: {IdUsuario}", id);
+            if (id != solicitud.IdUsuario)
+            {
+                return this.BadRequest("El ID de la ruta no coincide con el ID del cuerpo", "ID inválido");
+            }
 
-            await _inactivarUsuarioCasoDeUso.EjecutarAsync(id, cancellationToken);
+            _logger.LogInformation("Cambiando estado del usuario con ID: {IdUsuario} a {Estado}", id, solicitud.Activo ? "Activo" : "Inactivo");
 
-            return this.Ok("Usuario inactivado exitosamente");
+            await _cambiarEstadoUsuarioCasoDeUso.EjecutarAsync(id, solicitud.Activo, cancellationToken);
+
+            var mensaje = solicitud.Activo ? "Usuario activado exitosamente" : "Usuario inactivado exitosamente";
+            var respuesta = RespuestaApi.Exito(mensaje);
+            return new OkObjectResult(respuesta);
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
@@ -306,13 +315,13 @@ public class UsuarioControlador : ControllerBase
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            _logger.LogWarning(ex, "Error de validación al inactivar usuario");
+            _logger.LogWarning(ex, "Error de validación al cambiar estado del usuario");
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al inactivar usuario");
-            return this.ErrorDesdeExcepcion(ex, "Error al inactivar el usuario");
+            _logger.LogError(ex, "Error al cambiar estado del usuario");
+            return this.ErrorDesdeExcepcion(ex, "Error al cambiar el estado del usuario");
         }
     }
 }

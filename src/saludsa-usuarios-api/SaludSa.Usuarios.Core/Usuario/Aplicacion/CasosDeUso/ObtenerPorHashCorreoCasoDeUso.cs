@@ -61,6 +61,7 @@ public class ObtenerPorCorreoCasoDeUso
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
+            IdPerfil: null, // No se obtiene perfil en este caso de uso (usado por autenticación)
             usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion,

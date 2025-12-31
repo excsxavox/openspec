@@ -69,7 +69,8 @@ builder.Services.AddCors(options =>
     {
         policy.AllowAnyOrigin()
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
     });
 });
 
@@ -86,16 +87,19 @@ if (app.Environment.IsDevelopment())
 }
 
 
+app.UseRouting();
+
 app.UseCors("PermitirTodo");
 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
 
 app.UseAuthorization();
-app.MapControllers();
 
-// Mapear servicios gRPC
+// Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.Perfil.Api.Grpc.PerfilServicioGrpc>();
+
+app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new
 {
