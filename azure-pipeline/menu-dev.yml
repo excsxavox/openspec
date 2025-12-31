@@ -85,7 +85,7 @@ steps:
 - task: AzureWebApp@1
   displayName: 'Deploy to app-menu-dev (ZIP)'
   inputs:
-    azureSubscription: 'SC-AZURE-NEXSA-DEV'
+    azureSubscription: 'Nexsa dev'
     appType: 'webAppLinux'
     appName: '$(appServiceName)'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
