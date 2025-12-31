@@ -26,6 +26,8 @@ public class ReporteControlador : ControllerBase
     private readonly ObtenerFiltrosVentasCasoDeUso _obtenerFiltrosCasoDeUso;
     private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
     private readonly ConsultarTotalesCasoDeUso _consultarTotalesCasoDeUso;
+    private readonly ObtenerFiltrosCancelacionesCasoDeUso _obtenerFiltrosCancelacionesCasoDeUso;
+    private readonly ConsultarCancelacionesCasoDeUso _consultarCancelacionesCasoDeUso;
     private readonly ExportService _exportService;
 
     public ReporteControlador(
@@ -35,6 +37,8 @@ public class ReporteControlador : ControllerBase
         ObtenerFiltrosVentasCasoDeUso obtenerFiltrosCasoDeUso,
         ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
         ConsultarTotalesCasoDeUso consultarTotalesCasoDeUso,
+        ObtenerFiltrosCancelacionesCasoDeUso obtenerFiltrosCancelacionesCasoDeUso,
+        ConsultarCancelacionesCasoDeUso consultarCancelacionesCasoDeUso,
         ExportService exportService)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -43,6 +47,8 @@ public class ReporteControlador : ControllerBase
         _obtenerFiltrosCasoDeUso = obtenerFiltrosCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCasoDeUso));
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
         _consultarTotalesCasoDeUso = consultarTotalesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarTotalesCasoDeUso));
+        _obtenerFiltrosCancelacionesCasoDeUso = obtenerFiltrosCancelacionesCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCancelacionesCasoDeUso));
+        _consultarCancelacionesCasoDeUso = consultarCancelacionesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCancelacionesCasoDeUso));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
     }
 
@@ -380,6 +386,158 @@ public class ReporteControlador : ControllerBase
         );
 
         return Ok(filtros);
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Cancelaciones
+
+    /// <summary>
+    /// Obtiene las opciones disponibles para los filtros del Reporte de Cancelaciones
+    /// </summary>
+    [HttpGet("cancelaciones/filtros")]
+    [ProducesResponseType(typeof(RespuestaApi<ReporteCancelacionesFiltrosDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerFiltrosCancelaciones(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Consulta de filtros de cancelaciones", new Dictionary<string, string>
+            {
+                { "Reporte", "Cancelaciones" },
+                { "Accion", "ObtenerFiltros" }
+            });
+
+            var filtros = await _obtenerFiltrosCancelacionesCasoDeUso.EjecutarAsync(cancellationToken);
+
+            return this.Ok(filtros, "Filtros obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener filtros de cancelaciones", ex);
+            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Cancelaciones");
+        }
+    }
+
+    /// <summary>
+    /// Consulta el Reporte de Cancelaciones con los filtros especificados.
+    /// Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
+    /// Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// </summary>
+    [HttpPost("cancelaciones/consultar")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteCancelacionesItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteCancelacionesItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteCancelaciones(
+        [FromBody] ReporteCancelacionesConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuestaRepositorio = await _consultarCancelacionesCasoDeUso.EjecutarAsync(
+                request,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning("Validación fallida en consulta de cancelaciones", new Dictionary<string, string>
+            {
+                { "Error", ex.Message }
+            });
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de validación", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al consultar cancelaciones", ex);
+            _logger.LogError(ex, "Error al consultar cancelaciones: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cancelaciones");
+        }
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Cancelaciones a Excel
+    /// </summary>
+    [HttpPost("cancelaciones/exportar")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteCancelaciones(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Exportación de reporte de cancelaciones iniciada", new Dictionary<string, string>
+            {
+                { "Reporte", "Cancelaciones" },
+                { "Accion", "Exportar" },
+                { "Formato", request.TipoExportacion.ToString() },
+                { "NombreArchivo", request.NombreArchivo }
+            });
+
+            // Validar que el tipo de exportación sea Excel (por ahora)
+            if (request.TipoExportacion != ExportType.Excel)
+            {
+                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                {
+                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                });
+                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+            }
+
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+            {
+                return this.BadRequest("El nombre del archivo es requerido");
+            }
+
+            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            {
+                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+            }
+
+            var tipoReporte = TipoReporte.Cancelaciones;
+
+            var archivoBytes = await _exportService.ExportAsync<ReporteCancelacionesExportarRequest, ReporteCancelacionesItemDto>(
+                tipoReporte,
+                request,
+                cancellationToken);
+
+            _loggerEventGrid.Info("Exportación de reporte de cancelaciones completada", new Dictionary<string, string>
+            {
+                { "Reporte", "Cancelaciones" },
+                { "NombreArchivo", request.NombreArchivo },
+                { "TamañoBytes", archivoBytes.Length.ToString() }
+            });
+
+            return File(
+                archivoBytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                request.NombreArchivo);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            {
+                { "Error", ex.Message }
+            });
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de validación", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al exportar reporte de cancelaciones", ex);
+            _logger.LogError(ex, "Error al exportar reporte de cancelaciones: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Cancelaciones");
+        }
     }
 
     #endregion

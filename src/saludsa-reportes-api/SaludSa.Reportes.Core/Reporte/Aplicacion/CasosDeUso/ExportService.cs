@@ -42,7 +42,8 @@ public class ExportService
         _providerTypes = new Dictionary<TipoReporte, Type>
         {
             { TipoReporte.Ventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>) },
-            { TipoReporte.Totales, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>) }
+            { TipoReporte.Totales, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>) },
+            { TipoReporte.Cancelaciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>) }
         };
     }
 
@@ -187,6 +188,12 @@ public class ExportService
             TipoReporte.Totales => new ReporteTotal(
                 titulo,
                 datos.Cast<Reportes.Aplicacion.DTOs.ReporteTotalItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.Cancelaciones => new ReporteCancelaciones(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>().ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),
