@@ -1,6 +1,10 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Compartido.Grpc.Documentos;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -92,6 +96,78 @@ public static class GrpcExtensions
         }
 
         return services.AgregarClienteGrpcCatalogos(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Documentos con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:DocumentosUrl")</param>
+    /// <param name="opcionesSection">Sección de configuración para opciones PDF (default: "Pdf")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En appsettings.json
+    /// {
+    ///   "gRPC": {
+    ///     "DocumentosUrl": "http://localhost:5010"
+    ///   },
+    ///   "Pdf": {
+    ///     "Orientacion": "Portrait",
+    ///     "TamanoPapel": "A4",
+    ///     "MargenSuperior": 10,
+    ///     "MargenInferior": 10,
+    ///     "MargenIzquierdo": 10,
+    ///     "MargenDerecho": 10,
+    ///     "IncluirHeader": true,
+    ///     "IncluirFooter": true
+    ///   }
+    /// }
+    /// 
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcDocumentos(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcDocumentos(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:DocumentosUrl",
+        string opcionesSection = "Pdf")
+    {
+        var grpcUrl = configuration[configKey];
+        
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new InvalidOperationException(
+                $"La configuración '{configKey}' no está definida en appsettings.json. " +
+                $"Agrega la sección: {{ \"gRPC\": {{ \"DocumentosUrl\": \"http://localhost:5010\" }} }}");
+        }
+
+        // Registrar opciones de PDF desde configuración
+        services.Configure<SaludSa.Compartido.Grpc.Contratos.OpcionesPdf>(configuration.GetSection(opcionesSection));
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<DocumentosGrpc.DocumentosGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            // Configuración para HTTP/2 sin TLS (desarrollo local)
+            options.HttpHandler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<IDocumentosGrpcClient, DocumentosGrpcClient>();
+
+        return services;
     }
 }
 

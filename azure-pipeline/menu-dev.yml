@@ -1,0 +1,76 @@
+trigger:
+  branches:
+    include:
+      - feat/initial_version
+  paths:
+    include:
+      - src/saludsa-menu-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipelines/menu-dev.yml
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  buildConfiguration: 'Release'
+  appServiceName: 'app-menu-dev'
+  artifactZipName: 'menu-$(Build.BuildId).zip'
+
+steps:
+- checkout: self
+  fetchDepth: 0
+
+- task: UseDotNet@2
+  displayName: 'Use .NET SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '10.x'
+
+- script: |
+    set -euo pipefail
+    echo "Repo root:"
+    pwd
+    echo "Listing root:"
+    ls -la
+    echo "Checking src exists..."
+    test -d src
+    echo "Finding Menu API csproj..."
+    PROJECT=$(find src/saludsa-menu-api -type f -name "*.Api.csproj" | head -n 1)
+    echo "Detected project: $PROJECT"
+    test -n "$PROJECT"
+    echo "##vso[task.setvariable variable=MenuApiProject]$PROJECT"
+  displayName: 'Detect Menu API project'
+
+- script: |
+    set -euo pipefail
+    dotnet restore "$(MenuApiProject)"
+    dotnet build "$(MenuApiProject)" -c $(buildConfiguration) --no-restore
+  displayName: 'Restore & Build'
+
+- script: |
+    set -euo pipefail
+    dotnet publish "$(MenuApiProject)" -c $(buildConfiguration) -o "$(Build.ArtifactStagingDirectory)/publish" --no-build
+  displayName: 'Publish'
+
+- task: ArchiveFiles@2
+  displayName: 'Archive publish output'
+  inputs:
+    rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/publish'
+    includeRootFolder: false
+    archiveType: 'zip'
+    archiveFile: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+    replaceExistingArchive: true
+
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish artifact'
+  inputs:
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+    ArtifactName: 'drop'
+
+- task: AzureWebApp@1
+  displayName: 'Deploy to app-menu-dev (ZIP)'
+  inputs:
+    azureSubscription: 'Nexsa dev'
+    appType: 'webAppLinux'
+    appName: '$(appServiceName)'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
