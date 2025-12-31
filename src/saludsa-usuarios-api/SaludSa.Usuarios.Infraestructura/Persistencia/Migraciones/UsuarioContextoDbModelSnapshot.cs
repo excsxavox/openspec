@@ -406,7 +406,6 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasDatabaseName("IX_Lugares_Activo");
 
                     b.HasIndex("CodigoLugar")
-                        .IsUnique()
                         .HasDatabaseName("IX_Lugares_CodigoLugar");
 
                     b.HasIndex("IdCompania")

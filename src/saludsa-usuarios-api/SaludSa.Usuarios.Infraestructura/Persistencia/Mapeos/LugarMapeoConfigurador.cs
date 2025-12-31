@@ -83,7 +83,6 @@ public class LugarMapeoConfigurador : IEntityTypeConfiguration<Lugar>
             .HasDatabaseName("IX_Lugares_IdLugarPadre");
 
         builder.HasIndex(e => e.CodigoLugar)
-            .IsUnique()
             .HasDatabaseName("IX_Lugares_CodigoLugar");
 
         builder.HasIndex(e => e.Activo)
