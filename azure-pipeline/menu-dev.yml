@@ -20,21 +20,6 @@ steps:
 - checkout: self
   fetchDepth: 0
 
-# (Opcional, solo si tu pipeline sigue corriendo en la rama azure-pipelines)
-# Si ya configuraste el pipeline para correr sobre feat/initial_version, puedes borrar este bloque.
-- script: |
-    set -euo pipefail
-    echo "Current branch: $(Build.SourceBranch)"
-    if [ "$(Build.SourceBranch)" != "refs/heads/feat/initial_version" ]; then
-      echo "Switching to feat/initial_version (code branch)..."
-      git fetch origin feat/initial_version:feat/initial_version
-      git checkout feat/initial_version
-    fi
-    echo "Checked out branch:"
-    git branch --show-current
-    ls -la
-  displayName: 'Ensure code branch (feat/initial_version)'
-
 - task: UseDotNet@2
   displayName: 'Use .NET SDK'
   inputs:
