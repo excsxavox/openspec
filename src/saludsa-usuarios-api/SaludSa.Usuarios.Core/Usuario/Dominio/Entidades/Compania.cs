@@ -22,6 +22,11 @@ public class Compania : EntidadAuditable
     /// </summary>
     public string RazonSocial { get; private set; }
 
+    /// <summary>
+    /// Tipo de compañía (INTERNO/EXTERNO)
+    /// </summary>
+    public TipoUsuario TipoCompania { get; private set; }
+
     // Constructor privado para Entity Framework
     private Compania()
     {
@@ -35,6 +40,7 @@ public class Compania : EntidadAuditable
     public Compania(
         string codigoCompania,
         string razonSocial,
+        TipoUsuario tipoCompania,
         string usuarioAuditoria)
     {
         if (string.IsNullOrWhiteSpace(codigoCompania))
@@ -46,6 +52,7 @@ public class Compania : EntidadAuditable
         IdCompania = Guid.NewGuid();
         CodigoCompania = codigoCompania;
         RazonSocial = razonSocial;
+        TipoCompania = tipoCompania;
         MarcarCreacion(usuarioAuditoria);
     }
 
@@ -54,12 +61,23 @@ public class Compania : EntidadAuditable
     /// </summary>
     public void Actualizar(
         string razonSocial,
+        TipoUsuario tipoCompania,
         string usuarioAuditoria)
     {
         if (string.IsNullOrWhiteSpace(razonSocial))
             throw new ArgumentException("La razón social de la compañía es requerida", nameof(razonSocial));
 
         RazonSocial = razonSocial;
+        TipoCompania = tipoCompania;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Actualiza solo el tipo de compañía
+    /// </summary>
+    public void CambiarTipoCompania(TipoUsuario tipoCompania, string usuarioAuditoria)
+    {
+        TipoCompania = tipoCompania;
         MarcarModificacion(usuarioAuditoria);
     }
 

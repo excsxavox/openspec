@@ -28,14 +28,15 @@ public interface IUsuarioRepositorio
     Task<List<Entidades.Usuario>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene usuarios con paginación
+    /// Obtiene usuarios con paginación y filtros
     /// </summary>
     Task<(List<Entidades.Usuario> Usuarios, int Total)> ObtenerConPaginacionAsync(
         int numeroPagina,
         int tamanoPagina,
-        string? terminoBusqueda = null,
-        TipoUsuario? tipo = null,
-        bool? soloActivos = null,
+        string? perfil = null,
+        string? estado = null,
+        string? identificacion = null,
+        string? correo = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -62,6 +63,11 @@ public interface IUsuarioRepositorio
     /// Verifica si existe un usuario con el hash de correo especificado
     /// </summary>
     Task<bool> ExistePorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifica si existe un usuario con la identificación especificada
+    /// </summary>
+    Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Guarda los cambios pendientes

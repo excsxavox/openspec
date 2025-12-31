@@ -224,6 +224,52 @@
 				"description": "Actualiza un perfil existente con sus componentes UI relacionados. El IdCompania siempre se toma del token JWT. Los componentes que no vengan en la solicitud serán desactivados. Requiere autenticación."
 			},
 			"response": []
+		},
+		{
+			"name": "Cambiar Estado Perfil",
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{access_token}}",
+						"description": "Token JWT de acceso"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"activo\": false\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{base_url}}/api/perfil/v1/perfiles/{{id_perfil}}/estado",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"perfil",
+						"v1",
+						"perfiles",
+						"{{id_perfil}}",
+						"estado"
+					]
+				},
+				"description": "Cambia el estado de un perfil existente (activar o inactivar). El perfil se marca como activo o inactivo según el valor proporcionado en el body (activo: true para activar, false para inactivar). No se elimina físicamente de la base de datos. El usuario que realiza la operación se obtiene desde el token JWT. Si el perfil ya tiene el estado deseado, la operación se completa exitosamente sin cambios. Requiere autenticación."
+			},
+			"response": []
 		}
 	],
 	"variable": [

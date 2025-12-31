@@ -32,6 +32,11 @@ public class CompaniaMapeoConfigurador : IEntityTypeConfiguration<Compania>
             .HasMaxLength(200)
             .IsRequired();
 
+        builder.Property(e => e.TipoCompania)
+            .HasColumnName("TipoCompania")
+            .IsRequired()
+            .HasConversion<int>();
+
         builder.Property(e => e.Activo)
             .HasColumnName("Activo")
             .IsRequired();
