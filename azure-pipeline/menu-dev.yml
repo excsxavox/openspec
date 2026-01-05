@@ -6,7 +6,7 @@ trigger:
     include:
       - src/saludsa-menu-api/**
       - src/SaludSa.Compartido/**
-      - azure-pipelines/menu-dev.yml
+      - azure-pipeline/menu-dev.yml
 
 pool:
   vmImage: ubuntu-latest
