@@ -83,13 +83,11 @@ public class RealtimeGatewayAdapter : IRealtimeGatewayPort
     {
         // Detectar si estamos en Azure
         var estaEnAzure = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_INSTANCE_ID")) ||
-                          !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MSI_ENDPOINT")) ||
-                          !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("IDENTITY_ENDPOINT"));
+                        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MSI_ENDPOINT")) ||
+                        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("IDENTITY_ENDPOINT"));
 
-        var usarManagedIdentityValue = configuration["KeyVault:UsarManagedIdentity"];
-        var usarManagedIdentity = !string.IsNullOrEmpty(usarManagedIdentityValue) && 
-                                  bool.TryParse(usarManagedIdentityValue, out var parsed) && parsed;       // Si estamos en Azure y UsarManagedIdentity es true, usar Managed Identity
-        if (estaEnAzure && usarManagedIdentity)
+        // En Azure, SIEMPRE usar Managed Identity (no requiere configuración)
+        if (estaEnAzure)
         {
             _logger.LogInformation("Entorno Azure detectado. Usando Managed Identity para autenticación con Key Vault");
             return new ManagedIdentityCredential();
@@ -108,7 +106,7 @@ public class RealtimeGatewayAdapter : IRealtimeGatewayPort
             return new ClientSecretCredential(tenantId, clientId, clientSecret);
         }
 
-        // Si NO estamos en Azure, usar DefaultAzureCredential (intenta Azure CLI, Visual Studio, etc.)
+        // Si NO estamos en Azure y no hay credenciales, usar DefaultAzureCredential
         _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault (intentará Azure CLI, Visual Studio, etc.)");
         return new DefaultAzureCredential(new DefaultAzureCredentialOptions
         {
