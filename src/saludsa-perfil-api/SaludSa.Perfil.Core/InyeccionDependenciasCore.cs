@@ -21,6 +21,7 @@ public static class InyeccionDependenciasCore
         services.AddScoped<ObtenerPerfilPorIdCasoDeUso>();
         services.AddScoped<CrearPerfilCasoDeUso>();
         services.AddScoped<ActualizarPerfilCasoDeUso>();
+        services.AddScoped<CambiarEstadoPerfilCasoDeUso>();
 
         return services;
     }

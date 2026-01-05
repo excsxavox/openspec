@@ -5,9 +5,12 @@ using Microsoft.AspNetCore.Http;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
+using SaludSa.Usuarios.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Perfil.Api.Grpc;
+using Grpc.Net.Client;
 
 namespace SaludSa.Usuarios.Infraestructura;
 
@@ -54,6 +57,35 @@ public static class InyeccionDependencias
         services.AddScoped<ICompaniaRepositorio, CompaniaRepositorio>();
         services.AddScoped<IJerarquiaRolRepositorio, JerarquiaRolRepositorio>();
         services.AddScoped<ICompaniaRolRepositorio, CompaniaRolRepositorio>();
+        services.AddScoped<IJerarquiaZonaRepositorio, JerarquiaZonaRepositorio>();
+        services.AddScoped<ILugarRepositorio, LugarRepositorio>();
+        services.AddScoped<IUsuarioZonaRepositorio, UsuarioZonaRepositorio>();
+        services.AddScoped<IUsuarioLugarRepositorio, UsuarioLugarRepositorio>();
+
+        // Cliente gRPC para Perfil API
+        var perfilGrpcUrl = configuration["gRPC:PerfilUrl"] 
+            ?? "http://localhost:5002";
+
+        services.AddGrpcClient<PerfilGrpc.PerfilGrpcClient>(options =>
+        {
+            options.Address = new Uri(perfilGrpcUrl);
+        })
+        .ConfigureChannel(channel =>
+        {
+            channel.HttpHandler = new System.Net.Http.SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+        });
+
+        services.AddScoped<IClientePerfilGrpc, ClientePerfilGrpc>();
+
+        // Servicios de dominio
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioPerfilUsuario, ServicioPerfilUsuario>();
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExternalEntraId, ServicioExternalEntraId>();
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioInternalEntraId, ServicioInternalEntraId>();
 
         return services;
     }

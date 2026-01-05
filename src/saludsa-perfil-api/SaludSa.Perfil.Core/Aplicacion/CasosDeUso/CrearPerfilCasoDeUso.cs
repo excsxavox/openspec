@@ -34,7 +34,6 @@ public class CrearPerfilCasoDeUso
     /// <param name="usuarioAuditoria">Usuario que realiza la operación</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>DTO con información del perfil creado</returns>
-    /// <exception cref="EntidadYaExisteExcepcion">Si el código de perfil ya existe</exception>
     /// <exception cref="ValidacionDominioExcepcion">Si hay errores de validación</exception>
     public async Task<PerfilCreadoDto> EjecutarAsync(
         CrearPerfilSolicitud solicitud,
@@ -60,14 +59,7 @@ public class CrearPerfilCasoDeUso
 
         _logger.LogInformation("Usando IdCompania: {IdCompania}", idCompania.Value);
 
-        // 2. Validar código único
-        if (await _repositorio.ExisteCodigoAsync(solicitud.CodigoPerfil, cancellationToken))
-        {
-            _logger.LogWarning("Intento de crear perfil con código duplicado: {CodigoPerfil}", solicitud.CodigoPerfil);
-            throw new EntidadYaExisteExcepcion("Perfil", solicitud.CodigoPerfil);
-        }
-
-        // 3. Validar componentes vía gRPC si hay componentes
+        // 2. Validar componentes vía gRPC si hay componentes
         if (solicitud.ComponentesUI.Any())
         {
             var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();

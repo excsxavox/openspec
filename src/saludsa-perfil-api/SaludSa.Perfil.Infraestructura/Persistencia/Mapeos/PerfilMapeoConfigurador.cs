@@ -77,8 +77,7 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
 
         // Índices
         builder.HasIndex(p => p.CodigoPerfil)
-            .HasDatabaseName("IX_Perfil_CodigoPerfil")
-            .IsUnique();
+            .HasDatabaseName("IX_Perfil_CodigoPerfil");
 
         builder.HasIndex(p => p.Activo)
             .HasDatabaseName("IX_Perfil_Activo");

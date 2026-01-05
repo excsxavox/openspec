@@ -61,9 +61,12 @@ public class ObtenerPorCorreoCasoDeUso
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
+            IdPerfil: null, // No se obtiene perfil en este caso de uso (usado por autenticación)
             usuario.Activo,
             usuario.FechaCreacion,
-            usuario.FechaModificacion
+            usuario.FechaModificacion,
+            ZonaJerarquia: null, // No se construye jerarquía en este caso de uso (usado por autenticación)
+            Lugares: new List<LugarJerarquiaDto>() // No se construyen lugares en este caso de uso
         );
     }
 }

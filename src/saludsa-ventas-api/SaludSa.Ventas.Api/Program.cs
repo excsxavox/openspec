@@ -1,7 +1,4 @@
-using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.OpenApi.Models;
-using SaludSa.Ventas.Api.Filtros;
-using SaludSa.Ventas.Api.Servicios;
 using SaludSa.Ventas.Nucleo;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
@@ -68,54 +65,27 @@ builder.Services.AddSwaggerGen(c =>
     c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
 });
 
+//Configuracion Base de Datos
+//builder.Services.AddDbContext<VentasDbContext>(options =>
+//    options.UseSqlServer(
+//        builder.Configuration.GetConnectionString("VentasDb"),
+//        sqlOptions =>
+//        {
+//            sqlOptions.EnableRetryOnFailure(
+//                maxRetryCount: 5,
+//                maxRetryDelay: TimeSpan.FromSeconds(30),
+//                errorNumbersToAdd: null);
+//        }));
+
+
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoVentas();
 builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
 
-// Logging y Auditoría con Event Grid (opcional en desarrollo)
+// Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
-
-// Verificar si EventGrid está configurado antes de intentar registrarlo
-var eventGridEndpoint = builder.Configuration["EventGrid:TopicEndpoint"] 
-    ?? builder.Configuration["Logging:EventGrid:TopicEndpoint"];
-
-if (string.IsNullOrEmpty(eventGridEndpoint) && builder.Environment.IsDevelopment())
-{
-    // En desarrollo, si EventGrid no está configurado, usar implementación mock
-    builder.Services.AddHttpContextAccessor();
-    builder.Services.AddScoped<SaludSa.Compartido.Logging.Abstractions.IAuditoriaPort>(sp =>
-    {
-        var logger = sp.GetRequiredService<ILogger<Program>>();
-        logger.LogWarning("EventGrid no configurado. Usando implementación mock de auditoría.");
-        return new MockAuditoriaPort(logger);
-    });
-}
-else
-{
-    try
-    {
-        builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
-    }
-    catch (Exception ex)
-    {
-        // Si falla el registro, usar mock en desarrollo
-        if (builder.Environment.IsDevelopment())
-        {
-            builder.Services.AddHttpContextAccessor();
-            builder.Services.AddScoped<SaludSa.Compartido.Logging.Abstractions.IAuditoriaPort>(sp =>
-            {
-                var logger = sp.GetRequiredService<ILogger<Program>>();
-                logger.LogWarning(ex, "Error al configurar EventGrid. Usando implementación mock de auditoría.");
-                return new MockAuditoriaPort(logger);
-            });
-        }
-        else
-        {
-            throw; // En producción, lanzar la excepción
-        }
-    }
-}
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
 // CORS (para desarrollo)
 builder.Services.AddCors(options =>

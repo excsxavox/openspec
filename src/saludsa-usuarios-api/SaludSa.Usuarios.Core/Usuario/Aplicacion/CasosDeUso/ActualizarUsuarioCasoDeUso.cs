@@ -1,26 +1,44 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
+using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
+using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
+using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
+using Lugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para actualizar un usuario existente
+/// Caso de uso para actualizar un usuario existente según el prompt
 /// </summary>
 public class ActualizarUsuarioCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly ICompaniaRepositorio _companiaRepositorio;
+    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
+    private readonly ILugarRepositorio _lugarRepositorio;
+    private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
+    private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
+    private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly ILogger<ActualizarUsuarioCasoDeUso> _logger;
 
     public ActualizarUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        ICompaniaRepositorio companiaRepositorio,
+        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
+        ILugarRepositorio lugarRepositorio,
+        IUsuarioZonaRepositorio usuarioZonaRepositorio,
+        IUsuarioLugarRepositorio usuarioLugarRepositorio,
+        IServicioPerfilUsuario servicioPerfilUsuario,
         ILogger<ActualizarUsuarioCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
-        _companiaRepositorio = companiaRepositorio;
+        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
+        _lugarRepositorio = lugarRepositorio;
+        _usuarioZonaRepositorio = usuarioZonaRepositorio;
+        _usuarioLugarRepositorio = usuarioLugarRepositorio;
+        _servicioPerfilUsuario = servicioPerfilUsuario;
         _logger = logger;
     }
 
@@ -37,25 +55,220 @@ public class ActualizarUsuarioCasoDeUso
             throw new UsuarioNoEncontradoExcepcion(solicitud.IdUsuario);
         }
 
-        // Validar que la compañía existe
-        var compania = await _companiaRepositorio.ObtenerPorIdAsync(solicitud.IdCompania, cancellationToken);
-        if (compania == null)
+        // Validar que el perfil exista y esté activo (vía gRPC)
+        var perfilActivo = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(solicitud.IdPerfil, cancellationToken);
+        if (!perfilActivo)
         {
-            throw new EntidadNoEncontradaExcepcion("Compañía", solicitud.IdCompania);
+            throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
         // Actualizar usuario
-        usuario.Actualizar(solicitud.Nombre, solicitud.Apellido, solicitud.IdCompania);
+        usuario.Actualizar(solicitud.Nombres, solicitud.Apellidos, usuario.IdCompania, "sistema");
 
-        // Persistir cambios
+        // Actualizar estado
+        if (solicitud.Estado != usuario.Activo)
+        {
+            if (solicitud.Estado)
+            {
+                usuario.Activar("sistema");
+            }
+            else
+            {
+                usuario.Desactivar("sistema");
+            }
+        }
+
+        // Persistir cambios del usuario
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
 
+        // Actualizar perfil del usuario vía gRPC
+        try
+        {
+            await _servicioPerfilUsuario.ActualizarPerfilUsuarioAsync(
+                usuario.IdUsuario,
+                solicitud.IdPerfil,
+                usuario.IdCompania,
+                cancellationToken);
+            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", 
+                solicitud.IdPerfil, usuario.IdUsuario);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}. El usuario fue actualizado pero el perfil no se pudo actualizar.", 
+                solicitud.IdPerfil, usuario.IdUsuario);
+            // No lanzar excepción para no afectar la actualización del usuario, pero registrar el error
+        }
+
+        // Manejar actualización de zona jerárquica
+        if (solicitud.IdZonaJerarquia.HasValue)
+        {
+            // Validar que la zona existe y está activa
+            var zonaExiste = await _jerarquiaZonaRepositorio.ExisteYEstaActivaAsync(
+                solicitud.IdZonaJerarquia.Value,
+                cancellationToken);
+
+            if (!zonaExiste)
+            {
+                throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", solicitud.IdZonaJerarquia.Value);
+            }
+
+            // Validar que la zona pertenece a la misma compañía
+            var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
+                solicitud.IdZonaJerarquia.Value,
+                cancellationToken);
+
+            if (zona != null && zona.IdCompania != usuario.IdCompania)
+            {
+                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece a la compañía del usuario");
+            }
+
+            // Obtener relación existente
+            var usuarioZonaExistente = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(
+                usuario.IdUsuario,
+                cancellationToken);
+
+            if (usuarioZonaExistente != null)
+            {
+                // Si ya existe una relación activa diferente, desactivarla
+                if (usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value && usuarioZonaExistente.Activo)
+                {
+                    usuarioZonaExistente.Desactivar("sistema");
+                    await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaExistente, cancellationToken);
+                }
+
+                // Si la relación existe pero está inactiva o es diferente, crear nueva
+                if (!usuarioZonaExistente.Activo || usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value)
+                {
+                    var nuevaUsuarioZona = new UsuarioZona(
+                        idUsuario: usuario.IdUsuario,
+                        idZona: solicitud.IdZonaJerarquia.Value,
+                        usuarioAuditoria: "sistema"
+                    );
+                    await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
+                }
+            }
+            else
+            {
+                // Crear nueva relación
+                var nuevaUsuarioZona = new UsuarioZona(
+                    idUsuario: usuario.IdUsuario,
+                    idZona: solicitud.IdZonaJerarquia.Value,
+                    usuarioAuditoria: "sistema"
+                );
+                await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
+            }
+
+            await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
+            _logger.LogInformation("Relación UsuarioZona actualizada para usuario {IdUsuario} y zona {IdZona}",
+                usuario.IdUsuario, solicitud.IdZonaJerarquia.Value);
+        }
+
+        // Manejar actualización de lugares
+        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        {
+            foreach (var lugarSolicitud in solicitud.Lugares)
+            {
+                var estadoOperacion = lugarSolicitud.Estado.ToUpperInvariant().Trim();
+
+                // Validar que el lugar existe y está activo (excepto para ELIMINAR)
+                if (estadoOperacion != "ELIMINAR")
+                {
+                    var lugarExiste = await _lugarRepositorio.ExisteYEstaActivoAsync(
+                        lugarSolicitud.IdLugar,
+                        cancellationToken);
+
+                    if (!lugarExiste)
+                    {
+                        throw new EntidadNoEncontradaExcepcion("Lugar", lugarSolicitud.IdLugar);
+                    }
+
+                    // Validar que el lugar pertenece a la misma compañía
+                    var lugar = await _lugarRepositorio.ObtenerPorIdAsync(
+                        lugarSolicitud.IdLugar,
+                        cancellationToken);
+
+                    if (lugar != null && lugar.IdCompania != usuario.IdCompania)
+                    {
+                        throw new ValidacionDominioExcepcion($"El lugar {lugarSolicitud.IdLugar} no pertenece a la compañía del usuario");
+                    }
+                }
+
+                // Obtener relación existente
+                var usuarioLugarExistente = await _usuarioLugarRepositorio.ObtenerPorUsuarioYLugarAsync(
+                    usuario.IdUsuario,
+                    lugarSolicitud.IdLugar,
+                    cancellationToken);
+
+                switch (estadoOperacion)
+                {
+                    case "CREAR":
+                        if (usuarioLugarExistente == null)
+                        {
+                            var nuevoUsuarioLugar = new UsuarioLugar(
+                                idUsuario: usuario.IdUsuario,
+                                idLugar: lugarSolicitud.IdLugar,
+                                usuarioAuditoria: "sistema"
+                            );
+                            await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar creada para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        else if (!usuarioLugarExistente.Activo)
+                        {
+                            // Si existe pero está inactiva, reactivarla
+                            usuarioLugarExistente.Activar("sistema");
+                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar reactivada para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        break;
+
+                    case "ELIMINAR":
+                        if (usuarioLugarExistente != null && usuarioLugarExistente.Activo)
+                        {
+                            usuarioLugarExistente.Desactivar("sistema");
+                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
+                            _logger.LogInformation("Relación UsuarioLugar eliminada (desactivada) para usuario {IdUsuario} y lugar {IdLugar}",
+                                usuario.IdUsuario, lugarSolicitud.IdLugar);
+                        }
+                        break;
+
+                    default:
+                        throw new ValidacionDominioExcepcion($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR o ELIMINAR");
+                }
+            }
+
+            await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
+        }
+
         _logger.LogInformation("Usuario actualizado exitosamente: {IdUsuario}", usuario.IdUsuario);
+
+        // Construir jerarquías de zona y lugares actualizadas
+        ZonaJerarquiaDto? zonaJerarquia = null;
+        var usuarioZonaActualizada = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(usuario.IdUsuario, cancellationToken);
+        if (usuarioZonaActualizada != null && usuarioZonaActualizada.Activo)
+        {
+            zonaJerarquia = await ConstruirJerarquiaZonaHaciaArribaAsync(usuarioZonaActualizada.IdZona, cancellationToken);
+        }
+
+        var lugaresJerarquia = new List<LugarJerarquiaDto>();
+        var usuarioLugaresActualizados = await _usuarioLugarRepositorio.ObtenerPorUsuarioAsync(usuario.IdUsuario, cancellationToken);
+        var lugaresActivos = usuarioLugaresActualizados.Where(ul => ul.Activo).ToList();
+        
+        foreach (var usuarioLugar in lugaresActivos)
+        {
+            var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(usuarioLugar.IdLugar, cancellationToken);
+            if (lugarJerarquia != null)
+            {
+                lugaresJerarquia.Add(lugarJerarquia);
+            }
+        }
 
         return new UsuarioRespuesta(
             usuario.IdUsuario,
-            string.Empty, // No retornamos el correo en actualización
+            usuario.Correo,
             usuario.HashCorreo,
             usuario.Nombre,
             usuario.Apellido,
@@ -63,9 +276,139 @@ public class ActualizarUsuarioCasoDeUso
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
+            solicitud.IdPerfil, // ID del perfil actualizado
             usuario.Activo,
             usuario.FechaCreacion,
-            usuario.FechaModificacion
+            usuario.FechaModificacion,
+            zonaJerarquia,
+            lugaresJerarquia
         );
+    }
+
+    /// <summary>
+    /// Construye la jerarquía de zona hacia arriba desde la hoja hasta la raíz
+    /// </summary>
+    private async Task<ZonaJerarquiaDto?> ConstruirJerarquiaZonaHaciaArribaAsync(
+        Guid idZona,
+        CancellationToken cancellationToken)
+    {
+        var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(idZona, cancellationToken);
+        
+        if (zona == null || !zona.Activo)
+        {
+            return null;
+        }
+
+        var dto = new ZonaJerarquiaDto(
+            IdZona: zona.IdZona,
+            TipoZona: zona.TipoZona,
+            NombreZona: zona.NombreZona,
+            RutaZona: zona.RutaZona,
+            Nivel: zona.Nivel,
+            ZonaPadre: null
+        );
+
+        // Si tiene padre, construir recursivamente hacia arriba
+        if (zona.IdZonaPadre.HasValue)
+        {
+            dto = dto with { ZonaPadre = await ConstruirJerarquiaZonaHaciaArribaAsync(zona.IdZonaPadre.Value, cancellationToken) };
+        }
+
+        return dto;
+    }
+
+    /// <summary>
+    /// Construye la jerarquía de lugar desde la raíz hacia la hoja
+    /// Primero encuentra la raíz subiendo por los padres, luego construye hacia abajo hasta la hoja original
+    /// </summary>
+    private async Task<LugarJerarquiaDto?> ConstruirJerarquiaLugarDesdeRaizAsync(
+        Guid idLugarHoja,
+        CancellationToken cancellationToken)
+    {
+        // Paso 1: Encontrar la raíz subiendo por todos los padres
+        var lugarActual = await _lugarRepositorio.ObtenerPorIdAsync(idLugarHoja, cancellationToken);
+        if (lugarActual == null || !lugarActual.Activo)
+        {
+            return null;
+        }
+
+        // Construir lista de lugares desde la hoja hasta la raíz
+        var lugaresHaciaRaiz = new List<Lugar>();
+        var lugar = lugarActual;
+        
+        while (lugar != null)
+        {
+            lugaresHaciaRaiz.Add(lugar);
+            if (lugar.IdLugarPadre.HasValue)
+            {
+                lugar = await _lugarRepositorio.ObtenerPorIdAsync(lugar.IdLugarPadre.Value, cancellationToken);
+                if (lugar == null || !lugar.Activo)
+                {
+                    break;
+                }
+            }
+            else
+            {
+                break; // Llegamos a la raíz
+            }
+        }
+
+        // Si solo hay un lugar, retornar sin padre
+        if (lugaresHaciaRaiz.Count == 1)
+        {
+            var lugarUnico = lugaresHaciaRaiz[0];
+            return new LugarJerarquiaDto(
+                IdLugar: lugarUnico.IdLugar,
+                IdZona: lugarUnico.IdZona,
+                CodigoLugar: lugarUnico.CodigoLugar,
+                NombreLugar: lugarUnico.NombreLugar,
+                LugarPadre: null
+            );
+        }
+
+        // Paso 2: Construir desde la hoja hacia la raíz, luego invertir para retornar la raíz
+        // La lista tiene: [Hoja (índice 0), Padre (índice 1), ..., Raíz (último índice)]
+        // Primero construimos: Hoja -> Padre -> ... -> Raíz
+        // Luego invertimos para que la raíz tenga a sus hijos como "padres" y retornamos la raíz
+        
+        // Construir desde la hoja hacia la raíz
+        LugarJerarquiaDto? hoja = null;
+        for (int i = 0; i < lugaresHaciaRaiz.Count; i++)
+        {
+            var lugarDto = lugaresHaciaRaiz[i];
+            hoja = new LugarJerarquiaDto(
+                IdLugar: lugarDto.IdLugar,
+                IdZona: lugarDto.IdZona,
+                CodigoLugar: lugarDto.CodigoLugar,
+                NombreLugar: lugarDto.NombreLugar,
+                LugarPadre: hoja // El elemento anterior es el padre
+            );
+        }
+        
+        // Recopilar todos los elementos desde la hoja hasta la raíz
+        var elementos = new List<LugarJerarquiaDto>();
+        var temp = hoja;
+        while (temp != null)
+        {
+            elementos.Add(temp);
+            temp = temp.LugarPadre;
+        }
+        
+        // Construir desde la raíz (último elemento) hacia la hoja (primer elemento)
+        // Cada elemento apunta al siguiente como "padre" para que la raíz se muestre primero
+        LugarJerarquiaDto? raiz = null;
+        for (int i = elementos.Count - 1; i >= 0; i--)
+        {
+            var elemento = elementos[i];
+            raiz = new LugarJerarquiaDto(
+                IdLugar: elemento.IdLugar,
+                IdZona: elemento.IdZona,
+                CodigoLugar: elemento.CodigoLugar,
+                NombreLugar: elemento.NombreLugar,
+                LugarPadre: raiz // El elemento anterior será el "padre" (aunque sea hijo conceptualmente)
+            );
+        }
+
+        return raiz;
     }
 }

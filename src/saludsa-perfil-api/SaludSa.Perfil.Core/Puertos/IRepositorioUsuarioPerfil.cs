@@ -27,5 +27,23 @@ public interface IRepositorioUsuarioPerfil
     Task<PerfilUsuario> CrearAsync(
         PerfilUsuario usuarioPerfil, 
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza el perfil asignado a un usuario (desactiva el anterior y crea uno nuevo)
+    /// </summary>
+    Task ActualizarPerfilUsuarioAsync(
+        Guid idUsuario,
+        Guid idPerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asigna un perfil a un usuario (desactiva perfiles anteriores si existen y crea uno nuevo)
+    /// </summary>
+    Task AsignarPerfilAUsuarioAsync(
+        Guid idUsuario,
+        Guid idPerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
 }
 

@@ -6,11 +6,22 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 /// DTO para crear un nuevo usuario
 /// </summary>
 public record CrearUsuarioSolicitud(
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
     string Correo,
-    string Nombre,
-    string Apellido,
-    TipoUsuario Tipo,
-    Guid IdCompania
+    bool? Estado, // Opcional, por defecto ACTIVO
+    Guid IdPerfil,
+    Guid? IdCompania, // Opcional, si no viene se toma del token del usuario autenticado
+    Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
+    List<LugarSolicitud>? Lugares // Opcional, lista de lugares a asignar al usuario
+);
+
+/// <summary>
+/// DTO para solicitud de lugar
+/// </summary>
+public record LugarSolicitud(
+    Guid IdLugar
 );
 
 /// <summary>
@@ -18,13 +29,39 @@ public record CrearUsuarioSolicitud(
 /// </summary>
 public record ActualizarUsuarioSolicitud(
     Guid IdUsuario,
-    string Nombre,
-    string Apellido,
-    Guid IdCompania
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
+    bool Estado,
+    Guid IdPerfil,
+    Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
+    List<LugarActualizacionSolicitud>? Lugares // Opcional, lista de lugares con su estado de operación
 );
 
 /// <summary>
-/// DTO de respuesta de usuario
+/// DTO para solicitud de actualización de lugar
+/// </summary>
+public record LugarActualizacionSolicitud(
+    Guid IdLugar,
+    string Estado // "CREAR" | "ELIMINAR"
+);
+
+/// <summary>
+/// DTO de respuesta de usuario para listado
+/// </summary>
+public record UsuarioListadoRespuesta(
+    Guid IdUsuario,
+    int SecuencialUsuario,
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
+    string Correo,
+    string Estado,
+    string? Perfil // Null si el usuario no tiene perfil asignado
+);
+
+/// <summary>
+/// DTO de respuesta completa de usuario
 /// </summary>
 public record UsuarioRespuesta(
     Guid IdUsuario,
@@ -36,9 +73,35 @@ public record UsuarioRespuesta(
     TipoUsuario Tipo,
     string TipoDescripcion,
     Guid IdCompania,
+    Guid? IdPerfil, // ID del perfil activo del usuario (null si no tiene perfil)
     bool Activo,
     DateTime FechaCreacion,
-    DateTime FechaModificacion
+    DateTime FechaModificacion,
+    ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
+    List<LugarJerarquiaDto> Lugares // Lista de lugares con sus jerarquías hacia arriba
+);
+
+/// <summary>
+/// DTO de jerarquía de zona construida hacia arriba desde la hoja
+/// </summary>
+public record ZonaJerarquiaDto(
+    Guid IdZona,
+    string TipoZona,
+    string NombreZona,
+    string RutaZona,
+    int Nivel,
+    ZonaJerarquiaDto? ZonaPadre // null si es raíz
+);
+
+/// <summary>
+/// DTO de jerarquía de lugar construida hacia arriba desde la hoja
+/// </summary>
+public record LugarJerarquiaDto(
+    Guid IdLugar,
+    Guid IdZona,
+    string CodigoLugar,
+    string NombreLugar,
+    LugarJerarquiaDto? LugarPadre // null si es raíz
 );
 
 /// <summary>
@@ -52,20 +115,29 @@ public record ObtenerPorCorreoSolicitud(
 /// DTO para listar usuarios con paginación
 /// </summary>
 public record ListarUsuariosSolicitud(
-    int NumeroPagina = 1,
-    int TamanoPagina = 10,
-    string? TerminoBusqueda = null,
-    TipoUsuario? Tipo = null,
-    bool? SoloActivos = true
+    int Page = 1,
+    int PageSize = 10,
+    string? Perfil = null,
+    string? Estado = null,
+    string? Identificacion = null,
+    string? Correo = null
 );
 
 /// <summary>
 /// DTO de respuesta paginada de usuarios
 /// </summary>
 public record UsuariosPaginadosRespuesta(
-    List<UsuarioRespuesta> Usuarios,
+    List<UsuarioListadoRespuesta> Usuarios,
     int TotalRegistros,
     int NumeroPagina,
     int TamanoPagina,
     int TotalPaginas
+);
+
+/// <summary>
+/// DTO para cambiar el estado de un usuario
+/// </summary>
+public record CambiarEstadoUsuarioSolicitud(
+    Guid IdUsuario,
+    bool Activo // true para activar, false para inactivar
 );

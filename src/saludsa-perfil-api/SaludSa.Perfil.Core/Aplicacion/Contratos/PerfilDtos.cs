@@ -100,3 +100,21 @@ public record PerfilActualizadoDto(
     int ComponentesActualizados       // Relaciones modificadas
 );
 
+/// <summary>
+/// DTO para solicitud de cambio de estado de perfil
+/// </summary>
+public record CambiarEstadoPerfilSolicitud(
+    bool Activo
+);
+
+/// <summary>
+/// DTO para respuesta de cambio de estado de perfil
+/// </summary>
+public record PerfilEstadoCambiadoDto(
+    Guid IdPerfil,
+    string CodigoPerfil,
+    string NombrePerfil,
+    Guid IdCompania,
+    bool Activo
+);
+

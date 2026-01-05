@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Perfil.Api.Grpc";
+
+package perfil;
+
+// Servicio gRPC de Perfiles
+service PerfilGrpc {
+  // Obtiene un perfil por su ID
+  rpc ObtenerPorId (ObtenerPerfilPorIdSolicitud) returns (PerfilRespuestaGrpc);
+  
+  // Verifica si un perfil existe y está activo
+  rpc ExisteYActivo (ExistePerfilSolicitud) returns (ExistePerfilRespuesta);
+  
+  // Obtiene el perfil activo de un usuario
+  rpc ObtenerPerfilActivoPorUsuario (ObtenerPerfilActivoPorUsuarioSolicitud) returns (PerfilRespuestaGrpc);
+  
+  // Asigna un perfil a un usuario
+  rpc AsignarPerfilAUsuario (AsignarPerfilAUsuarioSolicitud) returns (AsignarPerfilAUsuarioRespuesta);
+  
+  // Actualiza el perfil asignado a un usuario
+  rpc ActualizarPerfilUsuario (ActualizarPerfilUsuarioSolicitud) returns (ActualizarPerfilUsuarioRespuesta);
+}
+
+// Solicitud para obtener perfil por ID
+message ObtenerPerfilPorIdSolicitud {
+  string id_perfil = 1;
+}
+
+// Solicitud para verificar existencia de perfil
+message ExistePerfilSolicitud {
+  string id_perfil = 1;
+}
+
+// Solicitud para obtener perfil activo por usuario
+message ObtenerPerfilActivoPorUsuarioSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con datos de perfil
+message PerfilRespuestaGrpc {
+  string id_perfil = 1;
+  string codigo_perfil = 2;
+  string nombre_perfil = 3;
+  string descripcion_perfil = 4;
+  string id_compania = 5;
+  bool activo = 6;
+}
+
+// Respuesta de existencia de perfil
+message ExistePerfilRespuesta {
+  bool existe = 1;
+  bool activo = 2;
+}
+
+// Solicitud para asignar perfil a usuario
+message AsignarPerfilAUsuarioSolicitud {
+  string id_usuario = 1;
+  string id_perfil = 2;
+  string id_compania = 3;
+}
+
+// Respuesta de asignación de perfil
+message AsignarPerfilAUsuarioRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}
+
+// Solicitud para actualizar perfil de usuario
+message ActualizarPerfilUsuarioSolicitud {
+  string id_usuario = 1;
+  string id_perfil = 2;
+  string id_compania = 3;
+}
+
+// Respuesta de actualización de perfil
+message ActualizarPerfilUsuarioRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+}
