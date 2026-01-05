@@ -44,8 +44,31 @@ GET http://localhost:7006/api/catalogos/v1/catalogo/tiposIdentificacion
 
 ###
 
-### 5. Obtener Empresas
+### 5. Obtener Empresas (GET - todas las empresas)
 GET http://localhost:7006/api/catalogos/v1/catalogo/empresas
+
+###
+
+### 5.0. Obtener Empresas con filtro por classification_id (GET - query parameter)
+GET http://localhost:7006/api/catalogos/v1/catalogo/empresas?classificationId=3
+
+###
+
+### 5.1. Obtener Empresas con filtro por classification_id (POST - body opcional)
+POST http://localhost:7006/api/catalogos/v1/catalogo/empresas
+Content-Type: application/json
+
+{
+  "classificationId": 3
+}
+
+###
+
+### 5.2. Obtener Empresas sin filtro (POST - body vacío o null)
+POST http://localhost:7006/api/catalogos/v1/catalogo/empresas
+Content-Type: application/json
+
+{}
 
 ###
 

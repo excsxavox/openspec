@@ -58,12 +58,14 @@ public class CatalogoControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaError), 500)]
     public async Task<IActionResult> ObtenerCatalogo(
         [FromRoute] string tipoCatalogo,
+        [FromQuery] int? classificationId = null,
         CancellationToken cancellationToken = default)
     {
         var parametros = _proveedorParametrosQuery.ObtenerParametros();
-        var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros);
+        var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
 
-        _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo}");
+        _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
+        _logger.LogInformation("GET /catalogo/{TipoCatalogo} recibido. ClassificationId: {ClassificationId}", tipoCatalogo, classificationId?.ToString() ?? "null");
 
         var resultado = await _obtenerCatalogoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
@@ -88,6 +90,57 @@ public class CatalogoControlador : ControllerBase
         }
 
         _loggerEventGrid.Info($"Catálogo {tipoCatalogo} obtenido exitosamente");
+        return Ok(RespuestaApi<object>.Exito(resultado.Datos, resultado.Mensaje));
+    }
+
+    /// <summary>
+    /// Obtener empresas con filtro opcional por classification_id
+    /// </summary>
+    [HttpPost("catalogo/empresas")]
+    [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
+    [ProducesResponseType(typeof(RespuestaError), 400)]
+    [ProducesResponseType(typeof(RespuestaError), 404)]
+    [ProducesResponseType(typeof(RespuestaError), 500)]
+    public async Task<IActionResult> ObtenerEmpresas(
+        [FromBody] ObtenerEmpresasRequest? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        var tipoCatalogo = "empresas";
+        var parametros = new Dictionary<string, string>();
+        var classificationId = request?.ClassificationId;
+
+        _logger.LogInformation("POST /catalogo/empresas recibido. Request: {Request}, ClassificationId: {ClassificationId}", 
+            request != null ? "no null" : "null", classificationId?.ToString() ?? "null");
+
+        var obtenerRequest = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
+
+        _loggerEventGrid.Info($"Consultando empresas con classification_id: {classificationId?.ToString() ?? "sin filtro"}");
+        _logger.LogInformation("ObtenerCatalogoDinamicoRequest creado. ClassificationId: {ClassificationId}", 
+            obtenerRequest.ClassificationId?.ToString() ?? "null");
+
+        var resultado = await _obtenerCatalogoCasoDeUso.EjecutarAsync(obtenerRequest, cancellationToken);
+
+        if (!resultado.Exitoso)
+        {
+            _loggerEventGrid.Warning($"Error al obtener empresas: {resultado.Mensaje}");
+
+            var respuesta = new RespuestaError(resultado.Mensaje ?? "Error", resultado.CodigoError ?? "ERROR")
+            {
+                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+            };
+
+            if (resultado.Errores != null)
+            {
+                foreach (var error in resultado.Errores)
+                {
+                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
+                }
+            }
+
+            return StatusCode(resultado.CodigoHttp, respuesta);
+        }
+
+        _loggerEventGrid.Info($"Empresas obtenidas exitosamente");
         return Ok(RespuestaApi<object>.Exito(resultado.Datos, resultado.Mensaje));
     }
 
