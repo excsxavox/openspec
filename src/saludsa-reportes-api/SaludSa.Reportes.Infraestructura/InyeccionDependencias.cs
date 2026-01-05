@@ -5,7 +5,9 @@ using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Mapping;
 using Reportes.Infraestructura.Repositorios;
+using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Infraestructura;
+using Reportes.Infraestructura.Workers;
 
 namespace Reportes.Infraestructura;
 
@@ -22,11 +24,18 @@ public static class InyeccionDependencias
         // Registrar repositorios
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();
         services.AddScoped<ITotalRepositorio, TotalRepositorio>();
+        services.AddSingleton<IExportJobRepositorio, ExportJobRepositorio>();
         
+        // Registrar servicios de infraestructura
+        services.AddScoped<IBlobStorageService, BlobStorageService>();
+        services.AddSingleton<ServiceBusService>();
+        services.AddHostedService<ServiceBusWorker>();
+        services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
+
         // Registrar implementaciones de exportación
-        services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
-        
+        services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"
+    
         return services;
     }
 }

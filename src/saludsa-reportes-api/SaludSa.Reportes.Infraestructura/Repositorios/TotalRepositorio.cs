@@ -29,7 +29,7 @@ public class TotalRepositorio : ITotalRepositorio
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
-    public async Task<(List<ReporteTotalItemDto> Datos, int TotalRegistros)> ConsultarTotalesAsync(
+       public async Task<(List<ReporteTotalItemDto> Datos, int TotalRegistros)> ConsultarTotalesAsync(
         ReporteTotalConsultaRequest request,
         int pagina,
         int tamanoPagina,
@@ -43,19 +43,123 @@ public class TotalRepositorio : ITotalRepositorio
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada y proyectada
-            var query = ObtenerQueryBaseTotales(context, request.FechaDesde, request.FechaHasta);
+            // Convertir fechas string a DateTime
+            var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+            var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
+                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+
+            // Construir consulta con JOINs usando LINQ (sin proyección al DTO aún)
+            var queryBase = from hechos in context.HechosContratos
+                           join cliente in context.DimClientes 
+                               on hechos.IdCliente equals cliente.IdCliente into clienteGroup
+                           from cli in clienteGroup.DefaultIfEmpty()
+                           join ejecutivo in context.DimEjecutivos 
+                               on hechos.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGroup
+                           from eje in ejecutivoGroup.DefaultIfEmpty()
+                           join agencia in context.DimAgencias 
+                               on hechos.IdAgencia equals agencia.IdAgencia into agenciaGroup
+                           from age in agenciaGroup.DefaultIfEmpty()
+                           join producto in context.DimProductos 
+                               on new { hechos.IdProducto, hechos.IdPlanProducto } 
+                               equals new { IdProducto = producto.IdProducto, IdPlanProducto = producto.IdPlanProducto } 
+                               into productoGroup
+                           from pro in productoGroup.DefaultIfEmpty()
+                           join titular in context.DimTitulares 
+                               on hechos.IdClientePlanProducto equals titular.IdClientePlanProducto into titularGroup
+                           from tit in titularGroup.DefaultIfEmpty()
+                           join pagos in context.MetricasPagos 
+                               on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
+                           from pag in pagosGroup.DefaultIfEmpty()
+                           join servicio in context.MetricasServicio 
+                               on hechos.IdClientePlanProducto equals servicio.IdClientePlanProducto into servicioGroup
+                           from serv in servicioGroup.DefaultIfEmpty()
+                           join devolucion in context.MetricasDevolucion 
+                               on hechos.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGroup
+                           from dev in devolucionGroup.DefaultIfEmpty()
+                           where hechos.CmpFechaVenta >= fechaDesde && hechos.CmpFechaVenta < fechaHasta.AddDays(1)
+                           select new { hechos, cli, eje, age, pro, tit, pag, serv, dev };
+
+            // Aplicar filtro de Sponsors (si se proporciona)
+            if (request.Sponsors != null && request.Sponsors.Any())
+            {
+                var itemsValidos = request.Sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                if (itemsValidos.Any())
+                {
+                    queryBase = queryBase.Where(x => x.eje.CmpNickUsuario != null && itemsValidos.Contains(x.eje.CmpNickUsuario));
+                }
+            }
+
+            // Aplicar filtro de GruposProducto (si se proporciona)
+            if (request.GruposProducto != null && request.GruposProducto.Any())
+            {
+                var idsValidos = request.GruposProducto
+                    .Where(g => !string.IsNullOrWhiteSpace(g) && short.TryParse(g, out _))
+                    .Select(g => short.Parse(g))
+                    .ToList();
+                
+                if (idsValidos.Any())
+                {
+                    queryBase = queryBase.Where(x => x.pro.IdGrupoProducto != null && idsValidos.Contains(x.pro.IdGrupoProducto.Value));
+                }
+            }
 
             // Contar total antes de paginación
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = await queryBase.CountAsync(cancellationToken);
 
-            // Aplicar ordenamiento y paginación
-            var datos = await query
-                .OrderByDescending(x => x.FechaCoberturaDesde) // Nota: Aquí ya es string, pero el orden descendente de fecha como string dd/MM/yyyy no es correcto. 
-                // Sin embargo, para mantener consistencia con el código anterior lo dejo así, 
-                // aunque lo ideal sería ordenar por la fecha original.
+            // Aplicar ordenamiento ANTES de la proyección (ordenar por la fecha DateTime original)
+            var queryOrdenada = queryBase
+                .OrderByDescending(x => x.hechos.FechaVigencia ?? DateTime.MinValue);
+
+            // Aplicar paginación
+            var queryPaginada = queryOrdenada
                 .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina)
+                .Take(tamanoPagina);
+
+            // Ahora proyectar al DTO
+            var datos = await queryPaginada
+                .Select(x => new ReporteTotalItemDto(
+                    // Datos Identificación
+                    x.cli.CmpTipoIdentificacion,
+                    x.cli.CmpIdentificacion,
+                    x.cli.CmpNombreCompleto,
+                    x.hechos.CmpNCertificado,
+                    x.cli.Pais,
+                    
+                    // Datos Comerciales
+                    x.age.NombreAgencia,
+                    x.eje.CmpIdentificacionUsuario,
+                    x.eje.CmpNickUsuario,
+                    x.eje.CmpPerfil,
+                    
+                    // Métricas Financieras
+                    x.pag.CuotasCobradas ?? 0,
+                    x.pag.CuotasDevueltas ?? 0,
+                    Formato.DateTimeToString(x.hechos.FechaVigencia),
+                    Formato.DateToString(x.pag.FechaPrimerPago),
+                    Formato.DateToString(x.pag.FechaUltimoPago),
+                    
+                    // Estados y Fechas
+                    x.hechos.EstadoDescripcion,
+                    x.serv.TotalCitas ?? 0,
+                    x.serv.TotalQuejas ?? 0,
+                    Formato.DateToString(x.hechos.FechaHasta),
+                    Formato.DateTimeToString(x.hechos.CmpFechaCancelacion),
+                    x.hechos.MotivoCancelacion,
+                    
+                    // Información Adicional
+                    x.hechos.TipoVenta,
+                    x.tit.TitularIdentificacion,
+                    x.tit.TitularNombre,
+                    x.pro.CmpProducto,
+                    x.pro.CmpPlanProducto,
+                    Formato.DateToString(x.pro.CmpFechaInicioVentas),
+                    
+                    // Otros
+                    Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
+                    x.dev.ValoresDevueltos,
+                    Formato.DateToString(x.dev.UltimaFechaDevolucion)
+                ))
                 .ToListAsync(cancellationToken);
 
             _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
@@ -80,12 +184,115 @@ public class TotalRepositorio : ITotalRepositorio
 
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada y proyectada
-            var query = ObtenerQueryBaseTotales(context, request.FechaDesde, request.FechaHasta);
+            // Convertir fechas string a DateTime
+            var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+            var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
+                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-            // Obtener todos los datos ordenados (sin paginación para exportación)
-            var datos = await query
-                .OrderByDescending(x => x.FechaCoberturaDesde)
+            // Construir consulta con JOINs usando LINQ (sin proyección al DTO aún)
+            var queryBase = from hechos in context.HechosContratos
+                           join cliente in context.DimClientes 
+                               on hechos.IdCliente equals cliente.IdCliente into clienteGroup
+                           from cli in clienteGroup.DefaultIfEmpty()
+                           join ejecutivo in context.DimEjecutivos 
+                               on hechos.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGroup
+                           from eje in ejecutivoGroup.DefaultIfEmpty()
+                           join agencia in context.DimAgencias 
+                               on hechos.IdAgencia equals agencia.IdAgencia into agenciaGroup
+                           from age in agenciaGroup.DefaultIfEmpty()
+                           join producto in context.DimProductos 
+                               on new { hechos.IdProducto, hechos.IdPlanProducto } 
+                               equals new { IdProducto = producto.IdProducto, IdPlanProducto = producto.IdPlanProducto } 
+                               into productoGroup
+                           from pro in productoGroup.DefaultIfEmpty()
+                           join titular in context.DimTitulares 
+                               on hechos.IdClientePlanProducto equals titular.IdClientePlanProducto into titularGroup
+                           from tit in titularGroup.DefaultIfEmpty()
+                           join pagos in context.MetricasPagos 
+                               on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
+                           from pag in pagosGroup.DefaultIfEmpty()
+                           join servicio in context.MetricasServicio 
+                               on hechos.IdClientePlanProducto equals servicio.IdClientePlanProducto into servicioGroup
+                           from serv in servicioGroup.DefaultIfEmpty()
+                           join devolucion in context.MetricasDevolucion 
+                               on hechos.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGroup
+                           from dev in devolucionGroup.DefaultIfEmpty()
+                           where hechos.CmpFechaVenta >= fechaDesde && hechos.CmpFechaVenta < fechaHasta.AddDays(1)
+                           select new { hechos, cli, eje, age, pro, tit, pag, serv, dev };
+
+            // Aplicar filtro de Sponsors (si se proporciona)
+            if (request.Sponsors != null && request.Sponsors.Any())
+            {
+                var itemsValidos = request.Sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                if (itemsValidos.Any())
+                {
+                    queryBase = queryBase.Where(x => x.eje.CmpNickUsuario != null && itemsValidos.Contains(x.eje.CmpNickUsuario));
+                }
+            }
+
+            // Aplicar filtro de GruposProducto (si se proporciona)
+            if (request.GruposProducto != null && request.GruposProducto.Any())
+            {
+                var idsValidos = request.GruposProducto
+                    .Where(g => !string.IsNullOrWhiteSpace(g) && short.TryParse(g, out _))
+                    .Select(g => short.Parse(g))
+                    .ToList();
+                
+                if (idsValidos.Any())
+                {
+                    queryBase = queryBase.Where(x => x.pro.IdGrupoProducto != null && idsValidos.Contains(x.pro.IdGrupoProducto.Value));
+                }
+            }
+
+            // Aplicar ordenamiento ANTES de la proyección
+            var queryOrdenada = queryBase
+                .OrderByDescending(x => x.hechos.FechaVigencia ?? DateTime.MinValue);
+
+            // Proyectar al DTO
+            var datos = await queryOrdenada
+                .Select(x => new ReporteTotalItemDto(
+                    // Datos Identificación
+                    x.cli.CmpTipoIdentificacion,
+                    x.cli.CmpIdentificacion,
+                    x.cli.CmpNombreCompleto,
+                    x.hechos.CmpNCertificado,
+                    x.cli.Pais,
+                    
+                    // Datos Comerciales
+                    x.age.NombreAgencia,
+                    x.eje.CmpIdentificacionUsuario,
+                    x.eje.CmpNickUsuario,
+                    x.eje.CmpPerfil,
+                    
+                    // Métricas Financieras
+                    x.pag.CuotasCobradas ?? 0,
+                    x.pag.CuotasDevueltas ?? 0,
+                    Formato.DateTimeToString(x.hechos.FechaVigencia),
+                    Formato.DateToString(x.pag.FechaPrimerPago),
+                    Formato.DateToString(x.pag.FechaUltimoPago),
+                    
+                    // Estados y Fechas
+                    x.hechos.EstadoDescripcion,
+                    x.serv.TotalCitas ?? 0,
+                    x.serv.TotalQuejas ?? 0,
+                    Formato.DateToString(x.hechos.FechaHasta),
+                    Formato.DateTimeToString(x.hechos.CmpFechaCancelacion),
+                    x.hechos.MotivoCancelacion,
+                    
+                    // Información Adicional
+                    x.hechos.TipoVenta,
+                    x.tit.TitularIdentificacion,
+                    x.tit.TitularNombre,
+                    x.pro.CmpProducto,
+                    x.pro.CmpPlanProducto,
+                    Formato.DateToString(x.pro.CmpFechaInicioVentas),
+                    
+                    // Otros
+                    Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
+                    x.dev.ValoresDevueltos,
+                    Formato.DateToString(x.dev.UltimaFechaDevolucion)
+                ))
                 .ToListAsync(cancellationToken);
 
             _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
@@ -98,93 +305,4 @@ public class TotalRepositorio : ITotalRepositorio
             throw;
         }
     }
-
-    /// <summary>
-    /// Centraliza la construcción de la consulta base para el Reporte Total.
-    /// Incluye los JOINs, filtros y la proyección inicial al DTO.
-    /// </summary>
-    private IQueryable<ReporteTotalItemDto> ObtenerQueryBaseTotales(
-        ReportesDbContext context,
-        string fechaDesdeStr,
-        string fechaHastaStr)
-    {
-        // Convertir fechas string a DateTime
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
-            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-
-        // Construir consulta con JOINs usando LINQ
-        return from hechos in context.HechosContratos
-               join cliente in context.DimClientes 
-                   on hechos.IdCliente equals cliente.IdCliente into clienteGroup
-               from cli in clienteGroup.DefaultIfEmpty()
-               join ejecutivo in context.DimEjecutivos 
-                   on hechos.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGroup
-               from eje in ejecutivoGroup.DefaultIfEmpty()
-               join agencia in context.DimAgencias 
-                   on hechos.IdAgencia equals agencia.IdAgencia into agenciaGroup
-               from age in agenciaGroup.DefaultIfEmpty()
-               join producto in context.DimProductos 
-                   on new { hechos.IdProducto, hechos.IdPlanProducto } 
-                   equals new { IdProducto = producto.IdProducto, IdPlanProducto = producto.IdPlanProducto } 
-                   into productoGroup
-               from pro in productoGroup.DefaultIfEmpty()
-               join titular in context.DimTitulares 
-                   on hechos.IdClientePlanProducto equals titular.IdClientePlanProducto into titularGroup
-               from tit in titularGroup.DefaultIfEmpty()
-               join pagos in context.MetricasPagos 
-                   on hechos.IdClientePlanProducto equals pagos.IdClientePlanProducto into pagosGroup
-               from pag in pagosGroup.DefaultIfEmpty()
-               join servicio in context.MetricasServicio 
-                   on hechos.IdClientePlanProducto equals servicio.IdClientePlanProducto into servicioGroup
-               from serv in servicioGroup.DefaultIfEmpty()
-               join devolucion in context.MetricasDevolucion 
-                   on hechos.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGroup
-               from dev in devolucionGroup.DefaultIfEmpty()
-               where hechos.CmpFechaVenta >= fechaDesde && hechos.CmpFechaVenta < fechaHasta.AddDays(1)
-               select new ReporteTotalItemDto(
-                   // Datos Identificación
-                   cli.CmpTipoIdentificacion,
-                   cli.CmpIdentificacion,
-                   cli.CmpNombreCompleto,
-                   hechos.CmpNCertificado,
-                   cli.Pais,
-                   
-                   // Datos Comerciales
-                   age.NombreAgencia,
-                   eje.CmpIdentificacionUsuario,
-                   eje.CmpNickUsuario,
-                   eje.CmpPerfil,
-                   
-                   // Métricas Financieras
-                   pag.CuotasCobradas ?? 0,
-                   pag.CuotasDevueltas ?? 0,
-                   Formato.DateTimeToString(hechos.FechaVigencia),
-                   Formato.DateToString(pag.FechaPrimerPago),
-                   Formato.DateToString(pag.FechaUltimoPago),
-                   
-                   // Estados y Fechas
-                   hechos.EstadoDescripcion,
-                   serv.TotalCitas ?? 0,
-                   serv.TotalQuejas ?? 0,
-                   Formato.DateToString(hechos.FechaHasta),
-                   Formato.DateTimeToString(hechos.CmpFechaCancelacion),
-                   hechos.MotivoCancelacion,
-                   
-                   // Información Adicional
-                   hechos.TipoVenta,
-                   tit.TitularIdentificacion,
-                   tit.TitularNombre,
-                   pro.CmpProducto,
-                   pro.CmpPlanProducto,
-                   Formato.DateToString(pro.CmpFechaInicioVentas),
-                   
-                   // Otros
-                   Formato.DateTimeToString(hechos.FechaDigitalizacion),
-                   dev.ValoresDevueltos,
-                   Formato.DateToString(dev.UltimaFechaDevolucion)
-               );
-    }
 }
-
