@@ -24,25 +24,37 @@ public static class InyeccionDependencias
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];
         
-        if (string.IsNullOrEmpty(affinityBaseUrl))
+        if (!string.IsNullOrEmpty(affinityBaseUrl))
         {
-            throw new InvalidOperationException(
-                "Affinity:BaseUrl no está configurado. " +
-                "Debe agregarse al Key Vault como 'Affinity--BaseUrl'");
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                // IMPORTANTE: BaseAddress DEBE terminar con '/' para que las rutas relativas funcionen correctamente
+                var baseUri = affinityBaseUrl.EndsWith("/") ? affinityBaseUrl : affinityBaseUrl + "/";
+                client.BaseAddress = new Uri(baseUri);
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            });
         }
-        
-        services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+        else
         {
-            // IMPORTANTE: BaseAddress DEBE terminar con '/' para que las rutas relativas funcionen correctamente
-            var baseUri = affinityBaseUrl.EndsWith("/") ? affinityBaseUrl : affinityBaseUrl + "/";
-            client.BaseAddress = new Uri(baseUri);
-            client.Timeout = TimeSpan.FromSeconds(60);
-            client.DefaultRequestHeaders.Add("Accept", "application/json");
-        });
+            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress
+            // Esto permitirá que la aplicación inicie, pero los endpoints que usen Affinity fallarán
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            });
+        }
 
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+
+        // Registrar servicios de Digitalización
+        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
+        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();
+        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
+        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
@@ -15,15 +16,18 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 {
     private readonly IServicioAffinityApi _servicioAffinityApi;
     private readonly IServicioCatalogos _servicioCatalogos;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<GenerarCertificadoCasoDeUso> _logger;
 
     public GenerarCertificadoCasoDeUso(
         IServicioAffinityApi servicioAffinityApi,
         IServicioCatalogos servicioCatalogos,
+        IConfiguration configuration,
         ILogger<GenerarCertificadoCasoDeUso> logger)
     {
         _servicioAffinityApi = servicioAffinityApi;
         _servicioCatalogos = servicioCatalogos;
+        _configuration = configuration;
         _logger = logger;
     }
 
@@ -79,17 +83,21 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                     request.idEmpresa,
                     cancellationToken);
 
+                // SIEMPRE establecer HtmlCoberturas (string vacío si no hay coberturas)
+                // Esto asegura que [@prmCoberturas] se reemplace correctamente
+                var htmlCoberturasFinal = coberturasHtml ?? string.Empty;
+                request = request with { HtmlCoberturas = htmlCoberturasFinal };
+                
                 if (!string.IsNullOrWhiteSpace(coberturasHtml))
                 {
-                    // Crear una copia del request con las coberturas obtenidas
-                    request = request with { HtmlCoberturas = coberturasHtml };
                     _logger.LogInformation(
-                        "Coberturas obtenidas automáticamente del catálogo de planes");
+                        "Coberturas obtenidas automáticamente del catálogo de planes (tamaño: {Tamaño} chars)",
+                        coberturasHtml.Length);
                 }
                 else
                 {
-                    _logger.LogWarning(
-                        "No se pudieron obtener las coberturas automáticamente");
+                    _logger.LogInformation(
+                        "No se encontraron coberturas. [@prmCoberturas] se reemplazará con string vacío");
                 }
             }
 
@@ -211,22 +219,32 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 return null;
             }
 
-            if (plan.Coberturas == null || !plan.Coberturas.Any())
+            // Si el plan tiene HTML de coberturas directamente, usarlo
+            if (!string.IsNullOrWhiteSpace(plan.HtmlCoberturas))
             {
-                _logger.LogWarning(
-                    "Plan {PlanId} no tiene coberturas definidas",
-                    planId);
-                return null;
+                _logger.LogInformation(
+                    "Plan {PlanId} tiene coberturas como HTML directo (tamaño: {Tamaño} chars)",
+                    planId, plan.HtmlCoberturas.Length);
+                return plan.HtmlCoberturas;
             }
 
-            // Convertir las coberturas a HTML (formato de tabla)
-            var htmlCoberturas = ConvertirCoberturasAHtml(plan.Coberturas);
+            // Si no tiene HTML pero tiene lista de coberturas, convertirla
+            if (plan.Coberturas != null && plan.Coberturas.Any())
+            {
+                // Convertir las coberturas a HTML (formato de tabla)
+                var htmlCoberturas = ConvertirCoberturasAHtml(plan.Coberturas);
 
-            _logger.LogInformation(
-                "Coberturas convertidas a HTML. Total: {Total}",
-                plan.Coberturas.Count);
+                _logger.LogInformation(
+                    "Coberturas convertidas a HTML desde lista. Total: {Total}",
+                    plan.Coberturas.Count);
 
-            return htmlCoberturas;
+                return htmlCoberturas;
+            }
+
+            _logger.LogWarning(
+                "Plan {PlanId} no tiene coberturas definidas (ni HTML ni lista)",
+                planId);
+            return null;
         }
         catch (Exception ex)
         {
@@ -275,27 +293,67 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // Iterar por cada variable del catálogo
         foreach (var variable in catalogo.Variables.Where(v => v.EstaActiva))
         {
-            var codigoVariable = variable.CodigoVariable; // ej: @prmNombres
+            var codigoVariable = variable.CodigoVariable; // ej: @prmNombres o [@prmCoberturas]
             var valorVariable = ObtenerValorDeRequest(codigoVariable, datos);
 
-            // Solo reemplazar si hay un valor
-            if (!string.IsNullOrWhiteSpace(valorVariable))
-            {
-                htmlProcesado = htmlProcesado.Replace(codigoVariable, valorVariable);
-            }
+            // SIEMPRE reemplazar, incluso si el valor es null o vacío (reemplazar con string vacío)
+            // Esto asegura que los placeholders no queden en el HTML final
+            var valorFinal = valorVariable ?? string.Empty;
+            htmlProcesado = htmlProcesado.Replace(codigoVariable, valorFinal);
+            
+            _logger.LogDebug(
+                "Variable reemplazada: {Variable} → {Valor} (tamaño: {Tamaño} chars)",
+                codigoVariable,
+                string.IsNullOrWhiteSpace(valorFinal) ? "(vacío)" : valorFinal.Substring(0, Math.Min(50, valorFinal.Length)),
+                valorFinal?.Length ?? 0);
         }
 
         return htmlProcesado;
     }
 
-    private string? ObtenerValorDeRequest(string codigoVariable, GenerarCertificadoRequest datos)
+    private string ObtenerValorDeRequest(string codigoVariable, GenerarCertificadoRequest datos)
     {
         try
         {
+            // Manejo especial para [@directorio]: solo reemplazar con la base URL desde configuración
+            // El nombre de la imagen ya viene en la plantilla HTML (ej: <img src="[@directorio]/3_3_3.png">)
+            if (codigoVariable.Equals("[@directorio]", StringComparison.OrdinalIgnoreCase))
+            {
+                // Obtener de configuración: CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json)
+                var baseUrl = _configuration["CDN:BaseUrl"];
+                if (!string.IsNullOrWhiteSpace(baseUrl))
+                {
+                    _logger.LogDebug("Usando BaseUrl desde configuración para [@directorio]: {BaseUrl}", baseUrl);
+                    return baseUrl;
+                }
+                
+                _logger.LogWarning("No se encontró BaseUrl en configuración (CDN:BaseUrl) para [@directorio]. Verificar Key Vault (CDN--BaseUrl) o appsettings.Development.json");
+                // Retornar string vacío para que se reemplace el placeholder
+                return string.Empty;
+            }
+
+            // Manejo especial para [@prmCoberturas]: mapear a HtmlCoberturas del request
+            if (codigoVariable.Equals("[@prmCoberturas]", StringComparison.OrdinalIgnoreCase) ||
+                codigoVariable.Equals("@prmCoberturas", StringComparison.OrdinalIgnoreCase))
+            {
+                // SIEMPRE retornar un valor (string vacío si no hay coberturas)
+                // Esto asegura que el placeholder se reemplace incluso si no hay coberturas
+                var htmlCoberturas = datos.HtmlCoberturas ?? string.Empty;
+                
+                if (!string.IsNullOrWhiteSpace(htmlCoberturas))
+                {
+                    _logger.LogDebug("Reemplazando [@prmCoberturas] con HTML de coberturas (tamaño: {Tamaño} chars)", htmlCoberturas.Length);
+                }
+                else
+                {
+                    _logger.LogDebug("Reemplazando [@prmCoberturas] con string vacío (no hay coberturas)");
+                }
+                
+                return htmlCoberturas;
+            }
+
             // Limpiar el código de la variable para obtener el nombre de la propiedad
             // [@prmNombresCompletos] → NombresCompletos
-            // [@directorio] → DirectorioBase
-            // [@imgxplan] → CodigoImagenPlan
             var nombreLimpio = codigoVariable
                 .Replace("[", "")
                 .Replace("]", "")
@@ -340,9 +398,10 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 return ObtenerValorPropiedad(propiedadSimilar, datos);
             }
 
-            _logger.LogDebug("No se encontró mapeo para variable: {Variable} (limpio: {NombreLimpio})", 
+            _logger.LogDebug("No se encontró mapeo para variable: {Variable} (limpio: {NombreLimpio}). Se reemplazará con string vacío.", 
                 codigoVariable, nombreLimpio);
-            return null;
+            // Retornar string vacío en lugar de null para que siempre se reemplace el placeholder
+            return string.Empty;
         }
         catch (Exception ex)
         {
@@ -351,12 +410,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
     }
 
-    private string? ObtenerValorPropiedad(System.Reflection.PropertyInfo propiedad, GenerarCertificadoRequest datos)
+    private string ObtenerValorPropiedad(System.Reflection.PropertyInfo propiedad, GenerarCertificadoRequest datos)
     {
         var valor = propiedad.GetValue(datos);
 
+        // Si el valor es null, retornar string vacío para que siempre se reemplace el placeholder
         if (valor == null)
-            return null;
+            return string.Empty;
 
         // Formatear según el tipo
         return valor switch
@@ -365,7 +425,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             decimal numero => numero.ToString("F2"),
             double numero => numero.ToString("F2"),
             float numero => numero.ToString("F2"),
-            _ => valor.ToString()
+            _ => valor.ToString() ?? string.Empty
         };
     }
 

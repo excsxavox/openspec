@@ -45,18 +45,25 @@ public static class InyeccionDependencias
         services.AddSingleton<IServicioCache, ServicioCacheRedis>();
 
         // Entity Framework - DbContext para Catálogos
-        // La cadena de conexión viene de Key Vault con la clave AZURE-SQ--CATALOGOS (se accede como AZURE-SQ:CATALOGOS)
-        var connectionString = configuration["AZURE-SQ:CATALOGOS"]
+        // En desarrollo: usa ConnectionStrings:Catalogos desde appsettings.Development.json
+        // En producción: usa Key Vault con la clave AZURE-SQ--CATALOGOS (se accede como AZURE-SQ:CATALOGOS)
+        var connectionString = configuration.GetConnectionString("Catalogos")
+            ?? configuration["AZURE-SQ:CATALOGOS"]
             ?? throw new InvalidOperationException(
                 "Database connection string not found. " +
-                "Add 'AZURE-SQ--CATALOGOS' to Key Vault");
+                "Configure 'ConnectionStrings:Catalogos' in appsettings.Development.json " +
+                "or add 'AZURE-SQ--CATALOGOS' to Key Vault");
         
         services.AddDbContext<CatalogosDbContext>(options =>
             options.UseSqlServer(connectionString,
-                sqlOptions => sqlOptions.EnableRetryOnFailure(
-                    maxRetryCount: 3,
-                    maxRetryDelay: TimeSpan.FromSeconds(5),
-                    errorNumbersToAdd: null)));
+                sqlOptions => 
+                {
+                    sqlOptions.EnableRetryOnFailure(
+                        maxRetryCount: 3,
+                        maxRetryDelay: TimeSpan.FromSeconds(5),
+                        errorNumbersToAdd: null);
+                    sqlOptions.MigrationsAssembly(typeof(CatalogosDbContext).Assembly.FullName);
+                }));
 
         // Repositorios
         services.AddScoped<ICatalogoMaestroRepositorio, CatalogoMaestroRepositorio>();

@@ -1,18 +1,35 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 
 /// <summary>
 /// DTO para Catálogo Maestro
 /// </summary>
-public record CatalogoMaestroDto
+public class CatalogoMaestroDto
 {
-    public Guid IdCatalogoMaestro { get; init; }
-    public Guid? IdEmpresa { get; init; }
-    public string Codigo { get; init; } = string.Empty;
-    public string Valor { get; init; } = string.Empty;
-    public int OrdenNivel { get; init; }
-    public bool EstaActivo { get; init; }
-    public DateTime FechaCreacion { get; init; }
-    public DateTime FechaActualizacion { get; init; }
+    [JsonPropertyName("idCatalogoMaestro")]
+    public Guid IdCatalogoMaestro { get; set; }
+    
+    [JsonPropertyName("idEmpresa")]
+    public Guid? IdEmpresa { get; set; }
+    
+    [JsonPropertyName("codigo")]
+    public string Codigo { get; set; } = string.Empty;
+    
+    [JsonPropertyName("valor")]
+    public string Valor { get; set; } = string.Empty;
+    
+    [JsonPropertyName("ordenNivel")]
+    public int OrdenNivel { get; set; }
+    
+    [JsonPropertyName("estaActivo")]
+    public bool EstaActivo { get; set; }
+    
+    [JsonPropertyName("fechaCreacion")]
+    public DateTime FechaCreacion { get; set; }
+    
+    [JsonPropertyName("fechaActualizacion")]
+    public DateTime FechaActualizacion { get; set; }
 }
 
 /// <summary>

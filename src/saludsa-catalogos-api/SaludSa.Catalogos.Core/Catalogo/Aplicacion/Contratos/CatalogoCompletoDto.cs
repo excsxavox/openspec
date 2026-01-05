@@ -1,13 +1,20 @@
+using System.Text.Json.Serialization;
+
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 
 /// <summary>
 /// DTO para representar un catálogo completo con su maestro y detalles
 /// </summary>
-public record CatalogoCompletoDto
+public class CatalogoCompletoDto
 {
-    public CatalogoMaestroDto Maestro { get; init; } = null!;
-    public List<CatalogoDetalleDto> Detalles { get; init; } = new();
-    public int TotalDetalles { get; init; }
+    [JsonPropertyName("maestro")]
+    public CatalogoMaestroDto? Maestro { get; set; }
+    
+    [JsonPropertyName("detalles")]
+    public List<CatalogoDetalleDto> Detalles { get; set; } = new();
+    
+    [JsonPropertyName("totalDetalles")]
+    public int TotalDetalles { get; set; }
 }
 
 

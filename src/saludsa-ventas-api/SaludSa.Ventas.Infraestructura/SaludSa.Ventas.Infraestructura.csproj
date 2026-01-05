@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SaludSa.Ventas.Core\SaludSa.Ventas.Core.csproj" />
     <ProjectReference Include="..\..\saludsa-catalogos-api\SaludSa.Catalogos.Core\SaludSa.Catalogos.Core.csproj" />
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
 </Project>

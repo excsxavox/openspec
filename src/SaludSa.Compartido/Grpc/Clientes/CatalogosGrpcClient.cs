@@ -102,7 +102,30 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         {
             try
             {
-                datos = JsonSerializer.Deserialize<T>(respuesta.DatosJson, _opcionesJson);
+                // Primero verificar si el JSON viene dentro de un objeto "data"
+                using var doc = JsonDocument.Parse(respuesta.DatosJson);
+                
+                // Si el root es un objeto y tiene campo "data", y T es una lista, extraer del campo "data"
+                if (doc.RootElement.ValueKind == JsonValueKind.Object && 
+                    doc.RootElement.TryGetProperty("data", out var dataElement) &&
+                    typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(List<>))
+                {
+                    // Extraer el array del campo "data"
+                    var dataJson = dataElement.GetRawText();
+                    if (!string.IsNullOrEmpty(dataJson))
+                    {
+                        datos = JsonSerializer.Deserialize<T>(dataJson, _opcionesJson);
+                    }
+                    _logger.LogInformation(
+                        "Catálogo {Tipo} deserializado desde objeto 'data'. Total elementos: {Total}",
+                        tipoCatalogo, datos != null && datos is System.Collections.ICollection collection ? collection.Count : 0);
+                }
+                else
+                {
+                    // Intentar deserializar directamente
+                    datos = JsonSerializer.Deserialize<T>(respuesta.DatosJson, _opcionesJson);
+                    _logger.LogDebug("Catálogo {Tipo} deserializado directamente", tipoCatalogo);
+                }
             }
             catch (JsonException ex)
             {
@@ -186,12 +209,27 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
             {
                 try
                 {
-                    datos = JsonSerializer.Deserialize<T>(respuesta.DatosJson, _opcionesJson);
+                    _logger.LogInformation("Deserializando JSON recibido para catálogo {Codigo}. JSON (primeros 500 chars): {Json}", codigo, respuesta.DatosJson?.Length > 500 ? respuesta.DatosJson.Substring(0, 500) + "..." : respuesta.DatosJson);
+                    if (!string.IsNullOrEmpty(respuesta.DatosJson))
+                    {
+                        datos = JsonSerializer.Deserialize<T>(respuesta.DatosJson, _opcionesJson);
+                    }
+                    
+                    if (datos == null)
+                    {
+                        _logger.LogWarning("La deserialización del catálogo {Codigo} retornó null. JSON recibido: {Json}", codigo, respuesta.DatosJson);
+                    }
+                    else
+                    {
+                        // Log detallado del objeto deserializado
+                        var datosJson = JsonSerializer.Serialize(datos, _opcionesJson);
+                        _logger.LogInformation("Objeto deserializado para catálogo {Codigo}. Tipo: {Tipo}, JSON: {Json}", codigo, typeof(T).Name, datosJson?.Length > 500 ? datosJson.Substring(0, 500) + "..." : datosJson);
+                    }
                 }
                 catch (JsonException ex)
                 {
-                    _logger.LogError(ex, "Error al deserializar catálogo completo {Codigo} a tipo {TipoDestino}",
-                        codigo, typeof(T).Name);
+                    _logger.LogError(ex, "Error al deserializar catálogo completo {Codigo} a tipo {TipoDestino}. JSON recibido: {Json}",
+                        codigo, typeof(T).Name, respuesta.DatosJson);
 
                     throw new InvalidOperationException(
                         $"Error al deserializar el catálogo completo '{codigo}' al tipo '{typeof(T).Name}'. " +

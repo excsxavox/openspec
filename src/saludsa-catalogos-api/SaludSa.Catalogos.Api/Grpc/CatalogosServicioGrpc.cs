@@ -142,8 +142,10 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
 
             var datosJson = JsonSerializer.Serialize(resultado.Valor, _opcionesJson);
 
-            _logger.LogInformation("Catálogo completo obtenido: {Codigo} con {Total} detalles",
-                request.Codigo, resultado.Valor?.TotalDetalles ?? 0);
+            _logger.LogInformation("Catálogo completo obtenido: {Codigo} con {Total} detalles. Maestro: {TieneMaestro}",
+                request.Codigo, resultado.Valor?.TotalDetalles ?? 0, resultado.Valor?.Maestro != null ? "Sí" : "No");
+            
+            _logger.LogDebug("JSON serializado para catálogo {Codigo}: {Json}", request.Codigo, datosJson);
 
             return new CatalogoCompletoRespuesta
             {

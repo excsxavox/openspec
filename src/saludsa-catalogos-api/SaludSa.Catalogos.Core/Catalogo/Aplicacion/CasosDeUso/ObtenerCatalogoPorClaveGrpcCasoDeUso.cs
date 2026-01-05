@@ -68,8 +68,11 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             }
 
             // 3. Construir clave de caché usando el servicio
+            // IMPORTANTE: Usar "EnviarComo" (el nombre del parámetro que se envía a Affinity)
+            // en lugar de "ExtraerPropiedad" (el nombre de la propiedad que se extrae del origen)
+            // Esto asegura que la clave coincida con la usada durante la precarga
             var parametros = id > 0 
-                ? new Dictionary<string, string> { [config.ExtraerPropiedad ?? "id"] = id.ToString() }
+                ? new Dictionary<string, string> { [config.EnviarComo ?? config.ExtraerPropiedad ?? "id"] = id.ToString() }
                 : new Dictionary<string, string>();
 
             var clave = _construccionClaveCache.Construir(tipoCatalogo, parametros);

@@ -55,7 +55,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdCatalogoMaestro");
 
-                    b.Property<Guid>("IdEmpresa")
+                    b.Property<Guid?>("IdEmpresa")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdEmpresa");
 
@@ -120,7 +120,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaEliminacion");
 
-                    b.Property<Guid>("IdEmpresa")
+                    b.Property<Guid?>("IdEmpresa")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdEmpresa");
 

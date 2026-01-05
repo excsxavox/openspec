@@ -49,13 +49,19 @@ public class OpcionesPdf
     public bool IncluirFooter { get; set; } = true;
 
     /// <summary>
-    /// Texto del encabezado (opcional, se puede usar {page} y {toPage} como placeholders)
+    /// Texto del encabezado (opcional)
+    /// Placeholders dinámicos: [page] y [toPage] (wkhtmltopdf los reemplaza automáticamente)
+    /// También soporta {page} y {toPage} para compatibilidad
+    /// Ejemplo: "Página [page] de [toPage]" o "Certificado - Página {page} de {toPage}"
     /// </summary>
-    public string? TextoHeader { get; set; } = "Página {page} de {toPage}";
+    public string? TextoHeader { get; set; } = "Página [page] de [toPage]";
 
     /// <summary>
-    /// Texto del pie de página (opcional, se puede usar {date} como placeholder)
+    /// Texto del pie de página (opcional)
+    /// Placeholder dinámico: [date] o {date} (se reemplaza con la fecha del certificado proporcionada)
+    /// Si no se proporciona fecha del certificado, se usa la fecha actual
+    /// Ejemplo: "Generado el [date]" o "Fecha de emisión: {date}"
     /// </summary>
-    public string? TextoFooter { get; set; } = "Generado el {date}";
+    public string? TextoFooter { get; set; } = "Generado el [date]";
 }
 
