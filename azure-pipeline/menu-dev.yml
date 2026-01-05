@@ -20,42 +20,53 @@ variables:
 - name: artifactZipName
   value: 'menu-$(Build.BuildId).zip'
 - name: sonarQubeProjectKey
-  value: 'api-nexsa'
+  value: 'api-nexsa-menu'
 - name: sonarQubeProjectName
-  value: 'api-nexsa'
+  value: 'api-nexsa-menu'
 
 steps:
+# -------------------------------------------------
+# Checkout
+# -------------------------------------------------
 - checkout: self
   fetchDepth: 0
 
+# -------------------------------------------------
+# Use .NET SDK (FIJO y ESTABLE)
+# -------------------------------------------------
 - task: UseDotNet@2
-  displayName: 'Use .NET SDK'
+  displayName: 'Use .NET SDK 8.x'
   inputs:
     packageType: 'sdk'
-    version: '10.x'
+    version: '8.x'
 
+# -------------------------------------------------
+# Detectar proyecto del API (NO solución)
+# -------------------------------------------------
 - script: |
     set -euo pipefail
     echo "Repo root:"
     pwd
     echo "Listing root:"
     ls -la
-    echo "Checking src exists..."
-    test -d src
-    echo "Finding Menu API csproj..."
+
+    echo "Detecting Menu API csproj..."
     PROJECT=$(find src/saludsa-menu-api -type f -name "*.Api.csproj" | head -n 1)
-    echo "Detected project: $PROJECT"
-    test -n "$PROJECT"
+
+    if [ -z "$PROJECT" ]; then
+      echo "❌ No se encontró el csproj del Menu API"
+      exit 1
+    fi
+
+    echo "✅ Menu API project: $PROJECT"
     echo "##vso[task.setvariable variable=MenuApiProject]$PROJECT"
-    echo "Finding Menu API solution..."
-    SOLUTION=$(find src/saludsa-menu-api -type f -name "*.sln" | head -n 1)
-    echo "Detected solution: $SOLUTION"
-    test -n "$SOLUTION"
-    echo "##vso[task.setvariable variable=MenuApiSolution]$SOLUTION"
   displayName: 'Detect Menu API project'
 
+# -------------------------------------------------
+# Preparar SonarQube (solo API)
+# -------------------------------------------------
 - task: SonarQubePrepare@5
-  displayName: 'Preparar SonarQube'
+  displayName: 'Prepare SonarQube'
   inputs:
     SonarQube: 'SonarQube Connection'
     scannerMode: 'MSBuild'
@@ -63,34 +74,49 @@ steps:
     projectName: '$(sonarQubeProjectName)'
     projectVersion: '$(Build.BuildNumber)'
     extraProperties: |
-      sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
       sonar.sources=src/saludsa-menu-api
-      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**
       sonar.inclusions=src/saludsa-menu-api/**
-      sonar.cs.analyzer.projectOutPaths=src/saludsa-menu-api/**/*.dll
+      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**
+      sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
       sonar.qualitygate.wait=true
 
+# -------------------------------------------------
+# Restore & Build (SOLO API)
+# -------------------------------------------------
 - script: |
     set -euo pipefail
-    dotnet restore "$(MenuApiSolution)" --verbosity quiet
-    dotnet build "$(MenuApiSolution)" -c $(buildConfiguration) --no-restore
-  displayName: 'Restore & Build'
+    dotnet restore "$(MenuApiProject)"
+    dotnet build "$(MenuApiProject)" -c $(buildConfiguration) --no-restore
+  displayName: 'Restore & Build (API only)'
 
+# -------------------------------------------------
+# Sonar Analyze
+# -------------------------------------------------
 - task: SonarQubeAnalyze@5
-  displayName: 'Analizar con SonarQube'
-  inputs:
-    SonarQube: 'SonarQube Connection'
+  displayName: 'Run SonarQube Analysis'
 
+# -------------------------------------------------
+# Sonar Quality Gate
+# -------------------------------------------------
 - task: SonarQubePublish@5
-  displayName: 'Publicar SonarQube'
+  displayName: 'Publish SonarQube Quality Gate'
   inputs:
     pollingTimeoutSec: '300'
 
+# -------------------------------------------------
+# Publish API
+# -------------------------------------------------
 - script: |
     set -euo pipefail
-    dotnet publish "$(MenuApiProject)" -c $(buildConfiguration) -o "$(Build.ArtifactStagingDirectory)/publish" --no-build
-  displayName: 'Publish'
+    dotnet publish "$(MenuApiProject)" \
+      -c $(buildConfiguration) \
+      -o "$(Build.ArtifactStagingDirectory)/publish" \
+      --no-build
+  displayName: 'Publish API'
 
+# -------------------------------------------------
+# Zip Artifact
+# -------------------------------------------------
 - task: ArchiveFiles@2
   displayName: 'Archive publish output'
   inputs:
@@ -100,14 +126,20 @@ steps:
     archiveFile: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
     replaceExistingArchive: true
 
+# -------------------------------------------------
+# Publish Artifact
+# -------------------------------------------------
 - task: PublishBuildArtifacts@1
   displayName: 'Publish artifact'
   inputs:
     PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
     ArtifactName: 'drop'
 
+# -------------------------------------------------
+# Deploy Azure Web App (Linux)
+# -------------------------------------------------
 - task: AzureWebApp@1
-  displayName: 'Deploy to app-menu-dev (ZIP)'
+  displayName: 'Deploy to app-menu-dev'
   inputs:
     azureSubscription: 'Nexsa dev'
     appType: 'webAppLinux'
