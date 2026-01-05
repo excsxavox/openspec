@@ -47,6 +47,11 @@ steps:
     echo "Detected project: $PROJECT"
     test -n "$PROJECT"
     echo "##vso[task.setvariable variable=MenuApiProject]$PROJECT"
+    echo "Finding Menu API solution..."
+    SOLUTION=$(find src/saludsa-menu-api -type f -name "*.sln" | head -n 1)
+    echo "Detected solution: $SOLUTION"
+    test -n "$SOLUTION"
+    echo "##vso[task.setvariable variable=MenuApiSolution]$SOLUTION"
   displayName: 'Detect Menu API project'
 
 - task: SonarQubePrepare@5
@@ -60,13 +65,15 @@ steps:
     extraProperties: |
       sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
       sonar.sources=src/saludsa-menu-api
-      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln
+      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**
+      sonar.inclusions=src/saludsa-menu-api/**
+      sonar.cs.analyzer.projectOutPaths=src/saludsa-menu-api/**/*.dll
       sonar.qualitygate.wait=true
 
 - script: |
     set -euo pipefail
-    dotnet restore "$(MenuApiProject)"
-    dotnet build "$(MenuApiProject)" -c $(buildConfiguration) --no-restore
+    dotnet restore "$(MenuApiSolution)" --verbosity quiet
+    dotnet build "$(MenuApiSolution)" -c $(buildConfiguration) --no-restore
   displayName: 'Restore & Build'
 
 - task: SonarQubeAnalyze@5
