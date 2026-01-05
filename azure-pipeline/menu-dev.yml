@@ -12,7 +12,6 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-- group: sonar
 - name: buildConfiguration
   value: 'Release'
 - name: appServiceName
