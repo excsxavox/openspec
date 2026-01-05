@@ -50,7 +50,7 @@ steps:
   displayName: 'Detect Menu API project'
 
 - task: SonarQubePrepare@5
-  displayName: 'Prepare SonarQube analysis'
+  displayName: 'Preparar SonarQube'
   inputs:
     SonarQube: 'SonarQube Connection'
     scannerMode: 'MSBuild'
@@ -61,6 +61,7 @@ steps:
       sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
       sonar.sources=src/saludsa-menu-api
       sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln
+      sonar.qualitygate.wait=true
 
 - script: |
     set -euo pipefail
@@ -69,9 +70,14 @@ steps:
   displayName: 'Restore & Build'
 
 - task: SonarQubeAnalyze@5
-  displayName: 'Run SonarQube analysis'
+  displayName: 'Analizar con SonarQube'
   inputs:
     SonarQube: 'SonarQube Connection'
+
+- task: SonarQubePublish@5
+  displayName: 'Publicar SonarQube'
+  inputs:
+    pollingTimeoutSec: '300'
 
 - script: |
     set -euo pipefail
