@@ -20,6 +20,7 @@ public static class InyeccionDependencias
         // Registrar servicios de exportación
         services.AddScoped<ExportService>();
         services.AddScoped<ExportStrategyFactory>();
+        services.AddScoped<ExportJobService>();
         
         // Registrar providers de datos
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>, ReporteVentasDataProvider>();

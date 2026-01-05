@@ -213,7 +213,9 @@ public record TipoFechaDto(
 /// </summary>
 public record ReporteTotalConsultaRequest(
     string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string FechaHasta   // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors (CmpNickUsuario)
+    List<string>? GruposProducto = null  // Filtro opcional: lista de IDs de grupos de producto
 );
 
 /// <summary>
@@ -221,7 +223,9 @@ public record ReporteTotalConsultaRequest(
 /// </summary>
 public record ReporteTotalExportarRequest(
     string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string FechaHasta   // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors (CmpNickUsuario)
+    List<string>? GruposProducto = null  // Filtro opcional: lista de IDs de grupos de producto
 );
 
 /// <summary>
