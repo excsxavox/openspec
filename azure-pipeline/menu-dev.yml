@@ -33,13 +33,13 @@ steps:
   fetchDepth: 0
 
 # -------------------------------------------------
-# Use .NET SDK (FIJO y ESTABLE)
+# Use .NET SDK
 # -------------------------------------------------
 - task: UseDotNet@2
-  displayName: 'Use .NET SDK 8.x'
+  displayName: 'Use .NET SDK'
   inputs:
     packageType: 'sdk'
-    version: '8.x'
+    version: '10.x'
 
 # -------------------------------------------------
 # Detectar proyecto del API (NO solución)
