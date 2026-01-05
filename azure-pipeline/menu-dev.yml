@@ -19,6 +19,8 @@ variables:
   value: 'app-menu-dev'
 - name: artifactZipName
   value: 'menu-$(Build.BuildId).zip'
+- name: sonarQubeServiceConnection
+  value: 'SonarQube Connection'
 - name: sonarQubeProjectKey
   value: 'api-nexsa-menu'
 - name: sonarQubeProjectName
@@ -66,9 +68,9 @@ steps:
 # Preparar SonarQube (solo API)
 # -------------------------------------------------
 - task: SonarQubePrepare@5
-  displayName: 'Prepare SonarQube'
+  displayName: 'Preparar SonarQube'
   inputs:
-    SonarQube: 'SonarQube Connection'
+    SonarQube: '$(sonarQubeServiceConnection)'
     scannerMode: 'MSBuild'
     projectKey: '$(sonarQubeProjectKey)'
     projectName: '$(sonarQubeProjectName)'
@@ -93,13 +95,13 @@ steps:
 # Sonar Analyze
 # -------------------------------------------------
 - task: SonarQubeAnalyze@5
-  displayName: 'Run SonarQube Analysis'
+  displayName: 'Analizar con SonarQube'
 
 # -------------------------------------------------
 # Sonar Quality Gate
 # -------------------------------------------------
 - task: SonarQubePublish@5
-  displayName: 'Publish SonarQube Quality Gate'
+  displayName: 'Publicar SonarQube'
   inputs:
     pollingTimeoutSec: '300'
 
