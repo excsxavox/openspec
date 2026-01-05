@@ -20,11 +20,11 @@ trigger:
   - name: artifactZipName
     value: 'menu-$(Build.BuildId).zip'
   - name: sonarQubeServiceConnection
-    value: 'SonarQube Connection'
+    value: 'Sonarqube'
   - name: sonarQubeProjectKey
-    value: 'api-nexsa-menu'
+    value: 'api-nexsa'
   - name: sonarQubeProjectName
-    value: 'api-nexsa-menu'
+    value: 'api-nexsa'
 
   steps:
   # -------------------------------------------------
