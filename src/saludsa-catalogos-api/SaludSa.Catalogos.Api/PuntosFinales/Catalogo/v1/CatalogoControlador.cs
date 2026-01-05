@@ -17,6 +17,7 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 public class CatalogoControlador : ControllerBase
 {
     private readonly IObtenerCatalogoDinamicoCasoDeUso _obtenerCatalogoCasoDeUso;
+    private readonly IObtenerEmpresasCasoDeUso _obtenerEmpresasCasoDeUso;
     private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
     private readonly IObtenerProductosCasoDeUso _obtenerProductosCasoDeUso;
     private readonly IObtenerPlanesCasoDeUso _obtenerPlanesCasoDeUso;
@@ -28,6 +29,7 @@ public class CatalogoControlador : ControllerBase
 
     public CatalogoControlador(
         IObtenerCatalogoDinamicoCasoDeUso obtenerCatalogoCasoDeUso,
+        IObtenerEmpresasCasoDeUso obtenerEmpresasCasoDeUso,
         IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
         IObtenerProductosCasoDeUso obtenerProductosCasoDeUso,
         IObtenerPlanesCasoDeUso obtenerPlanesCasoDeUso,
@@ -38,6 +40,7 @@ public class CatalogoControlador : ControllerBase
         ILoggerPort loggerEventGrid)
     {
         _obtenerCatalogoCasoDeUso = obtenerCatalogoCasoDeUso;
+        _obtenerEmpresasCasoDeUso = obtenerEmpresasCasoDeUso;
         _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
         _obtenerProductosCasoDeUso = obtenerProductosCasoDeUso;
         _obtenerPlanesCasoDeUso = obtenerPlanesCasoDeUso;
@@ -105,20 +108,14 @@ public class CatalogoControlador : ControllerBase
         [FromBody] ObtenerEmpresasRequest? request = null,
         CancellationToken cancellationToken = default)
     {
-        var tipoCatalogo = "empresas";
-        var parametros = new Dictionary<string, string>();
-        var classificationId = request?.ClassificationId;
+        var requestFinal = request ?? new ObtenerEmpresasRequest();
 
-        _logger.LogInformation("POST /catalogo/empresas recibido. Request: {Request}, ClassificationId: {ClassificationId}", 
-            request != null ? "no null" : "null", classificationId?.ToString() ?? "null");
+        _logger.LogInformation("POST /catalogo/empresas recibido. ClassificationId: {ClassificationId}", 
+            requestFinal.ClassificationId?.ToString() ?? "null");
 
-        var obtenerRequest = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
+        _loggerEventGrid.Info($"Consultando empresas con classification_id: {requestFinal.ClassificationId?.ToString() ?? "sin filtro"}");
 
-        _loggerEventGrid.Info($"Consultando empresas con classification_id: {classificationId?.ToString() ?? "sin filtro"}");
-        _logger.LogInformation("ObtenerCatalogoDinamicoRequest creado. ClassificationId: {ClassificationId}", 
-            obtenerRequest.ClassificationId?.ToString() ?? "null");
-
-        var resultado = await _obtenerCatalogoCasoDeUso.EjecutarAsync(obtenerRequest, cancellationToken);
+        var resultado = await _obtenerEmpresasCasoDeUso.EjecutarAsync(requestFinal, cancellationToken);
 
         if (!resultado.Exitoso)
         {
