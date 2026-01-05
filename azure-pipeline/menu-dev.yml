@@ -66,7 +66,7 @@ steps:
 # -------------------------------------------------
 # Preparar SonarQube (solo API)
 # -------------------------------------------------
-- task: SonarQubePrepare@5
+- task: SonarQubePrepare@6
   displayName: 'Preparar SonarQube'
   inputs:
     SonarQube: '$(sonarQubeServiceConnection)'
@@ -93,13 +93,13 @@ steps:
 # -------------------------------------------------
 # Sonar Analyze
 # -------------------------------------------------
-- task: SonarQubeAnalyze@5
+- task: SonarQubeAnalyze@6
   displayName: 'Analizar con SonarQube'
 
 # -------------------------------------------------
 # Sonar Quality Gate
 # -------------------------------------------------
-- task: SonarQubePublish@5
+- task: SonarQubePublish@6
   displayName: 'Publicar SonarQube'
   inputs:
     pollingTimeoutSec: '300'
