@@ -1,132 +1,125 @@
 using System.Net.Http.Json;
-using Azure.Identity;
-using Azure.Security.KeyVault.Secrets;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.NotifyExportJobFunction.Domain.Entities;
 using SaludSa.NotifyExportJobFunction.Domain.Ports;
+using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.NotifyExportJobFunction.Infrastructure.Adapter;
 
 /// <summary>
 /// Adaptador HTTP para comunicarse con el Realtime Gateway.
-/// Obtiene la URL base directamente desde Azure Key Vault.
+/// Obtiene la URL base desde Azure Key Vault usando IServicioKeyVault, con fallback a configuración directa.
 /// </summary>
 public class RealtimeGatewayAdapter : IRealtimeGatewayPort
 {
     private readonly HttpClient _httpClient;
-    private readonly string _realtimeGatewayUrl;
+    private readonly IServicioKeyVault? _keyVault;
+    private readonly IConfiguration? _configuration;
+    private readonly string? _secretName;
+    private readonly string? _directUrl;
     private readonly ILogger<RealtimeGatewayAdapter> _logger;
+    private string? _cachedUrl;
 
     /// <summary>
-    /// Crea una instancia del adaptador usando Key Vault para obtener la URL base.
+    /// Crea una instancia del adaptador usando IServicioKeyVault para obtener la URL base.
     /// </summary>
     /// <param name="httpClient">Cliente HTTP para realizar las peticiones</param>
-    /// <param name="configuration">Configuración que contiene las opciones de Key Vault</param>
-    /// <param name="secretName">Nombre del secret que contiene la URL base del Realtime Gateway</param>
+    /// <param name="keyVault">Servicio de Key Vault para obtener secrets (opcional)</param>
+    /// <param name="secretName">Nombre del secret que contiene la URL base del Realtime Gateway (opcional si se usa directUrl)</param>
     /// <param name="logger">Logger opcional</param>
+    /// <param name="configuration">Configuración para obtener URL directa como fallback (opcional)</param>
+    /// <param name="directUrl">URL directa del Realtime Gateway como fallback (opcional)</param>
     public RealtimeGatewayAdapter(
         HttpClient httpClient,
-        IConfiguration configuration,
-        string secretName,
-        ILogger<RealtimeGatewayAdapter> logger)
+        IServicioKeyVault? keyVault,
+        string? secretName,
+        ILogger<RealtimeGatewayAdapter> logger,
+        IConfiguration? configuration = null,
+        string? directUrl = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _keyVault = keyVault;
+        _secretName = secretName;
+        _configuration = configuration;
+        _directUrl = directUrl;
 
-        var keyVaultUri = configuration["KeyVault:VaultUri"] 
-            ?? throw new InvalidOperationException("KeyVault:VaultUri no está configurado");
-
-        if (string.IsNullOrEmpty(secretName))
+        // Validar que al menos una fuente de URL esté configurada
+        if (string.IsNullOrWhiteSpace(secretName) && string.IsNullOrWhiteSpace(directUrl) && 
+            (configuration == null || string.IsNullOrWhiteSpace(configuration["RealtimeGateway:Url"])))
         {
-            throw new ArgumentNullException(nameof(secretName),
-                "Nombre del secret es requerido. Configure 'KeyVault:RealtimeGatewaySecretName'");
-        }
-
-        try
-        {
-            // Crear credencial según el entorno (igual que ServicioKeyVault)
-            var credencial = CrearCredencial(configuration);
-
-            // Conectar a Key Vault
-            var secretClient = new SecretClient(
-                new Uri(keyVaultUri),
-                credencial);
-
-            // Obtener el secret de la URL base
-            KeyVaultSecret secret = secretClient.GetSecret(secretName);
-            _realtimeGatewayUrl = secret.Value;
-
-            if (string.IsNullOrEmpty(_realtimeGatewayUrl))
-            {
-                throw new InvalidOperationException(
-                    $"El secret '{secretName}' en Key Vault está vacío");
-            }
-
-            _logger.LogInformation("[RealtimeGateway] URL obtenida desde Key Vault secret: {SecretName}", secretName);
-        }
-        catch (Exception ex) when (ex is not ArgumentNullException && ex is not InvalidOperationException)
-        {
-            _logger.LogError(ex, "[RealtimeGateway] Error al obtener secret desde Key Vault");
             throw new InvalidOperationException(
-                $"No se pudo obtener el secret '{secretName}' desde Key Vault: {ex.Message}", ex);
+                "Debe configurar RealtimeGatewaySecretName en Key Vault");
         }
     }
 
     /// <summary>
-    /// Crea la credencial apropiada según la configuración y el entorno.
-    /// - Local: Usa credenciales de aplicación de Entra ID (ClientId, ClientSecret, TenantId) si están configuradas
-    /// - Azure: Usa Managed Identity cuando UsarManagedIdentity es true
-    /// - Fallback: DefaultAzureCredential (Azure CLI, Visual Studio, etc.)
+    /// Obtiene la URL del Realtime Gateway desde Key Vault, configuración directa o fallback.
     /// </summary>
-    private Azure.Core.TokenCredential CrearCredencial(IConfiguration configuration)
+    private async Task<string> ObtenerUrlAsync()
     {
-        // Detectar si estamos en Azure
-        var estaEnAzure = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_INSTANCE_ID")) ||
-                        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MSI_ENDPOINT")) ||
-                        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("IDENTITY_ENDPOINT"));
-
-        // En Azure, SIEMPRE usar Managed Identity (no requiere configuración)
-        if (estaEnAzure)
+        // Usar caché si ya se obtuvo
+        if (!string.IsNullOrEmpty(_cachedUrl))
         {
-            _logger.LogInformation("Entorno Azure detectado. Usando Managed Identity para autenticación con Key Vault");
-            return new ManagedIdentityCredential();
+            return _cachedUrl;
         }
 
-        // En desarrollo local: usar credenciales de aplicación de Entra ID si están configuradas
-        var tenantId = configuration["KeyVault:TenantId"];
-        var clientId = configuration["KeyVault:ClientId"];
-        var clientSecret = configuration["KeyVault:ClientSecret"];
-
-        if (!string.IsNullOrWhiteSpace(clientId) && 
-            !string.IsNullOrWhiteSpace(clientSecret) && 
-            !string.IsNullOrWhiteSpace(tenantId))
+        // Intentar obtener desde Key Vault primero
+        if (_keyVault != null && !string.IsNullOrWhiteSpace(_secretName))
         {
-            _logger.LogInformation("Usando autenticación con credenciales de aplicación de Entra ID (Client Secret)");
-            return new ClientSecretCredential(tenantId, clientId, clientSecret);
+            try
+            {
+                var url = await _keyVault.ObtenerSecretoONuloAsync(_secretName);
+                if (!string.IsNullOrWhiteSpace(url))
+                {
+                    _cachedUrl = url;
+                    _logger.LogInformation("[RealtimeGateway] URL obtenida desde Key Vault secret: {SecretName}", _secretName);
+                    return _cachedUrl;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "[RealtimeGateway] No se pudo obtener secret '{SecretName}' desde Key Vault, intentando fallback", _secretName);
+            }
         }
 
-        // Si NO estamos en Azure y no hay credenciales, usar DefaultAzureCredential
-        _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault (intentará Azure CLI, Visual Studio, etc.)");
-        return new DefaultAzureCredential(new DefaultAzureCredentialOptions
+        // Fallback: URL directa pasada al constructor
+        if (!string.IsNullOrWhiteSpace(_directUrl))
         {
-            ExcludeInteractiveBrowserCredential = true
-        });
+            _cachedUrl = _directUrl;
+            _logger.LogInformation("[RealtimeGateway] URL obtenida desde configuración directa (directUrl)");
+            return _cachedUrl;
+        }
+
+        // Fallback: URL desde configuración
+        if (_configuration != null)
+        {
+            var url = _configuration["RealtimeGateway:Url"];
+            if (!string.IsNullOrWhiteSpace(url))
+            {
+                _cachedUrl = url;
+                _logger.LogInformation("[RealtimeGateway] URL obtenida desde configuración (RealtimeGateway:Url)");
+                return _cachedUrl;
+            }
+        }
+
+        throw new InvalidOperationException("No se pudo obtener la URL del Realtime Gateway");
     }
 
     public async Task NotificarAsync(ExportJobEvent evento, CancellationToken cancellationToken = default)
     {
         try
         {
-            var url = $"{_realtimeGatewayUrl.TrimEnd('/')}/internal/realtime/exports/notify";
+            var baseUrl = await ObtenerUrlAsync();
+            var url = $"{baseUrl.TrimEnd('/')}/internal/realtime/exports/notify";
 
             var response = await _httpClient.PostAsJsonAsync(url, evento, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw new HttpRequestException(
-                    $"Error al notificar al Realtime Gateway. Status: {response.StatusCode}, Response: {errorContent}");
+                throw new HttpRequestException($"Error al notificar al Realtime Gateway. Status: {response.StatusCode}");
             }
 
             _logger.LogDebug("Notificación enviada al Realtime Gateway: JobId={JobId}", evento.JobId);

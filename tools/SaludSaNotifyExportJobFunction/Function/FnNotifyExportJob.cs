@@ -29,12 +29,18 @@ public class FnNotifyExportJob
         ServiceBusReceivedMessage message,
         FunctionContext context)
     {
-        _logger.LogInformation("Evento recibido desde Service Bus Topic. MessageId: {MessageId}", message.MessageId);
-
         try
         {
+            if (message.Body == null)
+            {
+                return;
+            }
+
             var messageBody = message.Body.ToString();
-            _logger.LogDebug("Contenido del mensaje: {MessageBody}", messageBody);
+            if (string.IsNullOrWhiteSpace(messageBody))
+            {
+                return;
+            }
 
             var evento = JsonSerializer.Deserialize<ExportJobEvent>(
                 messageBody,
@@ -45,7 +51,6 @@ public class FnNotifyExportJob
 
             if (evento == null)
             {
-                _logger.LogWarning("No se pudo deserializar el evento. MessageId: {MessageId}", message.MessageId);
                 return;
             }
 
@@ -58,7 +63,7 @@ public class FnNotifyExportJob
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al procesar evento. MessageId: {MessageId}", message.MessageId);
-            throw; // Reintentar el mensaje
+            throw;
         }
     }
 }
