@@ -97,15 +97,11 @@ public class CertificadoControlador : ControllerBase
             try
             {
                 // Usar fecha actual como fecha del certificado (puede modificarse según requerimientos)
-                var fechaCertificado = DateTime.UtcNow;
-
                 // Enviar TODAS las plantillas - el servicio PDF las procesará como páginas separadas
-                // La fecha del certificado se usará dinámicamente en el footer
                 // Las páginas [page] y [toPage] se calculan automáticamente por wkhtmltopdf
                 var pdfBytes = await _servicioPdf.ConvertirHtmlAPdfAsync(
                     plantillasHtml, // Enviar todas las plantillas
                     opciones: null, // Usar las del appsettings.json
-                    fechaCertificado: fechaCertificado, // Fecha dinámica del certificado
                     cancellationToken: cancellationToken);
 
                 var nombreArchivo = $"certificado_{request.NumeroIdentificacion ?? "sin_identificacion"}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";

@@ -27,43 +27,36 @@ public static class InyeccionDependencias
         // Cliente HTTP para Affinity
         services.AddHttpClient<IServicioAffinityCliente, ServicioAffinityCliente>();
 
-        // Redis - Obtener conexión desde Key Vault (Affinity--Redis en Key Vault se accede como Affinity:Redis)
-        var redisConnection = configuration["Affinity:Redis"]
+        // Redis - Obtener conexión desde Key Vault (Affinity:Redis)
+        var redisConnection = configuration["Affinity:Redis"] 
+            ?? configuration.GetConnectionString("Redis") 
             ?? throw new InvalidOperationException(
                 "Redis connection string not found. " +
-                "Add 'Affinity--Redis' to Key Vault");
+                "Add 'Affinity--Redis' to Key Vault or 'ConnectionStrings:Redis' to appsettings.json");
         
         services.AddSingleton<IConnectionMultiplexer>(sp =>
         {
             var config = ConfigurationOptions.Parse(redisConnection);
             config.AbortOnConnectFail = false;
-            config.ConnectTimeout = 10000;
-            config.SyncTimeout = 5000;
+            config.ConnectTimeout = 10000; // 10 segundos
+            config.SyncTimeout = 5000;     // 5 segundos
             return ConnectionMultiplexer.Connect(config);
         });
 
         services.AddSingleton<IServicioCache, ServicioCacheRedis>();
 
         // Entity Framework - DbContext para Catálogos
-        // En desarrollo: usa ConnectionStrings:Catalogos desde appsettings.Development.json
-        // En producción: usa Key Vault con la clave AZURE-SQ--CATALOGOS (se accede como AZURE-SQ:CATALOGOS)
-        var connectionString = configuration.GetConnectionString("Catalogos")
-            ?? configuration["AZURE-SQ:CATALOGOS"]
-            ?? throw new InvalidOperationException(
-                "Database connection string not found. " +
-                "Configure 'ConnectionStrings:Catalogos' in appsettings.Development.json " +
-                "or add 'AZURE-SQ--CATALOGOS' to Key Vault");
-        
-        services.AddDbContext<CatalogosDbContext>(options =>
-            options.UseSqlServer(connectionString,
-                sqlOptions => 
-                {
-                    sqlOptions.EnableRetryOnFailure(
+        // La cadena de conexión viene de Key Vault con la clave AZURE-SQ--CONS
+        var connectionString = configuration["AZURE-SQ:CONS"];
+        if (!string.IsNullOrEmpty(connectionString))
+        {
+            services.AddDbContext<CatalogosDbContext>(options =>
+                options.UseSqlServer(connectionString,
+                    sqlOptions => sqlOptions.EnableRetryOnFailure(
                         maxRetryCount: 3,
                         maxRetryDelay: TimeSpan.FromSeconds(5),
-                        errorNumbersToAdd: null);
-                    sqlOptions.MigrationsAssembly(typeof(CatalogosDbContext).Assembly.FullName);
-                }));
+                        errorNumbersToAdd: null)));
+        }
 
         // Repositorios
         services.AddScoped<ICatalogoMaestroRepositorio, CatalogoMaestroRepositorio>();

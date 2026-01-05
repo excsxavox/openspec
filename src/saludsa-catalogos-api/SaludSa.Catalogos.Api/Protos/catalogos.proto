@@ -11,9 +11,6 @@ service CatalogosGrpc {
   
   // Ejecuta la precarga de todos los catálogos en Redis
   rpc PrecargarCatalogos (PrecargarSolicitud) returns (PrecargarRespuesta);
-  
-  // Obtiene un catálogo completo (maestro + detalles) por código
-  rpc ObtenerCatalogoCompleto (ObtenerCatalogoCompletoSolicitud) returns (CatalogoCompletoRespuesta);
 }
 
 // Solicitud para obtener un catálogo específico
@@ -46,20 +43,6 @@ message PrecargarRespuesta {
   int32 catalogos_actualizados = 3;
   repeated string catalogos = 4;
   string fecha_precarga = 5;
-}
-
-// Solicitud para obtener catálogo completo
-message ObtenerCatalogoCompletoSolicitud {
-  string codigo = 1;
-  string id_empresa = 2; // Opcional, puede ser vacío
-}
-
-// Respuesta con catálogo completo
-message CatalogoCompletoRespuesta {
-  bool exito = 1;
-  string mensaje = 2;
-  string datos_json = 3; // JSON serializado de CatalogoCompletoDto
-  int32 total_detalles = 4;
 }
 
 

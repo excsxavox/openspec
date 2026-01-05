@@ -6,9 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>saludsa-catalogos-api</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-    <!-- Suprimir CS0436: Conflicto de tipos entre Server (local) y Client (Compartido) del mismo .proto -->
-    <!-- Esto es esperado porque Catalogos.Api genera como Server y Compartido como Client -->
-    <NoWarn>$(NoWarn);CS0436</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

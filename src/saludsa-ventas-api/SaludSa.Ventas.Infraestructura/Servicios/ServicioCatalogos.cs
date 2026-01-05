@@ -34,9 +34,9 @@ public class ServicioCatalogos : IServicioCatalogos
                 "Servicio Catalogos (gRPC): Consultando catálogo completo {Codigo}",
                 codigo);
 
-            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoCompletoAsync<CatalogoCompletoDto>(
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoAsync<CatalogoCompletoDto>(
                 codigo,
-                idEmpresa: null,
+                id: null,
                 cancellationToken);
 
             if (!respuesta.Exito)
