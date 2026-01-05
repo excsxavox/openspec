@@ -12,15 +12,19 @@ var host = new HostBuilder()
     .ConfigureFunctionsWorkerDefaults()
     .ConfigureAppConfiguration((context, config) =>
     {
+        // Agregar configuración desde variables de entorno y local.settings.json
         config.AddEnvironmentVariables();
         if (context.HostingEnvironment.IsDevelopment())
         {
             config.AddJsonFile("local.settings.json", optional: true, reloadOnChange: true);
         }
+        // Key Vault se accede directamente desde RealtimeGatewayAdapter
     })
     .ConfigureServices((context, services) =>
     {
         var configuration = context.Configuration;
+        var realtimeGatewaySecretName = configuration["KeyVault:RealtimeGatewaySecretName"]
+            ?? throw new InvalidOperationException("KeyVault:RealtimeGatewaySecretName no configurado.");
 
         // Application Insights
         services.AddApplicationInsightsTelemetryWorkerService();
@@ -31,12 +35,12 @@ var host = new HostBuilder()
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
-        // Puerto y adaptador
+        // Puerto y adaptador - usa Key Vault directamente
         services.AddSingleton<IRealtimeGatewayPort>(sp =>
         {
             var httpClient = sp.GetRequiredService<IHttpClientFactory>().CreateClient();
             var logger = sp.GetRequiredService<ILogger<RealtimeGatewayAdapter>>();
-            return new RealtimeGatewayAdapter(httpClient, configuration, logger);
+            return new RealtimeGatewayAdapter(httpClient, configuration, realtimeGatewaySecretName, logger);
         });
 
         // Caso de uso
