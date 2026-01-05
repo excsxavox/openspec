@@ -20,10 +20,12 @@ variables:
   value: 'menu-$(Build.BuildId).zip'
 - name: sonarQubeServiceConnection
   value: 'Sonarqube'
+
+# Recomendado: key único por API (evita mezclar análisis con otros repos)
 - name: sonarQubeProjectKey
-  value: 'api-nexsa'
+  value: 'api-nexsa-menu'
 - name: sonarQubeProjectName
-  value: 'api-nexsa'
+  value: 'api-nexsa-menu'
 
 steps:
 # -------------------------------------------------
@@ -46,11 +48,6 @@ steps:
 # -------------------------------------------------
 - script: |
     set -euo pipefail
-    echo "Repo root:"
-    pwd
-    echo "Listing root:"
-    ls -la
-
     echo "Detecting Menu API csproj..."
     PROJECT=$(find src/saludsa-menu-api -type f -name "*.Api.csproj" | head -n 1)
 
@@ -64,7 +61,20 @@ steps:
   displayName: 'Detect Menu API project'
 
 # -------------------------------------------------
-# Preparar SonarQube (solo API)
+# Diagnóstico rápido: confirmar que existen .cs
+# (Útil para evitar “branch has no lines of code”)
+# -------------------------------------------------
+- script: |
+    set -euo pipefail
+    echo "=== Conteo de archivos .cs ==="
+    echo "src/saludsa-menu-api:"
+    find src/saludsa-menu-api -type f -name "*.cs" | wc -l || true
+    echo "src/SaludSa.Compartido:"
+    find src/SaludSa.Compartido -type f -name "*.cs" | wc -l || true
+  displayName: 'Diagnóstico: conteo .cs'
+
+# -------------------------------------------------
+# Preparar SonarQube (MSBuild)
 # -------------------------------------------------
 - task: SonarQubePrepare@6
   displayName: 'Preparar SonarQube'
@@ -75,11 +85,11 @@ steps:
     projectName: '$(sonarQubeProjectName)'
     projectVersion: '$(Build.BuildNumber)'
     extraProperties: |
-      sonar.sources=src/saludsa-menu-api
-      sonar.inclusions=src/saludsa-menu-api/**
-      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**
-      sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
-      sonar.qualitygate.wait=true
+      # IMPORTANTE: NO usar sonar.sources en MSBuild
+      # Incluye ambas rutas para que el análisis encuentre código
+      sonar.inclusions=src/saludsa-menu-api/**,src/SaludSa.Compartido/**
+      sonar.exclusions=**/bin/**,**/obj/**,**/tests/**,**/tools/**,**/PruebasUnitarias/**
+      sonar.verbose=true
 
 # -------------------------------------------------
 # Restore & Build (SOLO API)
@@ -98,9 +108,10 @@ steps:
 
 # -------------------------------------------------
 # Sonar Quality Gate
+# (Deja el “wait” aquí, no en extraProperties)
 # -------------------------------------------------
 - task: SonarQubePublish@6
-  displayName: 'Publicar SonarQube'
+  displayName: 'Publicar SonarQube (Quality Gate)'
   inputs:
     pollingTimeoutSec: '300'
 
