@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using SaludSa.Ventas.Nucleo;
+using SaludSa.Ventas.Infraestructura;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
@@ -38,6 +41,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -92,7 +96,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("PermitirTodo");
-app.UseHttpsRedirection();
+
+// Solo redirigir a HTTPS en producción
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthorization();
 app.MapControllers();
 

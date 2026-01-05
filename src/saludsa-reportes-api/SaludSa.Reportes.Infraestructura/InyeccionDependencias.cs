@@ -16,7 +16,7 @@ public static class InyeccionDependencias
     public static IServiceCollection AgregarInfraestructura(this IServiceCollection services)
     {
         // Registrar AutoMapper con los perfiles de este proyecto
-        services.AddAutoMapper(typeof(ReporteVentasMappingProfile));
+        services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteCancelacionesMappingProfile));
 
         // Registrar DbContext factory para Entity Framework
         services.AgregarFabricDbContext<ReportesDbContext>(options => new ReportesDbContext(options));
@@ -25,6 +25,7 @@ public static class InyeccionDependencias
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();
         services.AddScoped<ITotalRepositorio, TotalRepositorio>();
         services.AddSingleton<IExportJobRepositorio, ExportJobRepositorio>();
+        services.AddScoped<ICancelacionRepositorio, CancelacionRepositorio>();
         
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();

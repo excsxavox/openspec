@@ -6,7 +6,7 @@ public class AutenticacionPruebasUnitarias
     public void Autenticacion_InyeccionDependencias_DeberiaExistir()
     {
         // Arrange & Act
-        var tipo = typeof(Autenticacion.Aplicacion.InyeccionDependencias);
+        var tipo = typeof(SaludSa.Autenticacion.Core.InyeccionDependencias);
 
         // Assert
         Assert.NotNull(tipo);
@@ -16,8 +16,8 @@ public class AutenticacionPruebasUnitarias
     public void Autenticacion_MetodoAgregarAplicacion_DeberiaExistir()
     {
         // Arrange
-        var metodo = typeof(Autenticacion.Aplicacion.InyeccionDependencias)
-            .GetMethod("AgregarAplicacion");
+        var metodo = typeof(SaludSa.Autenticacion.Core.InyeccionDependencias)
+            .GetMethod("AgregarNucleoAutenticacion");
 
         // Assert
         Assert.NotNull(metodo);

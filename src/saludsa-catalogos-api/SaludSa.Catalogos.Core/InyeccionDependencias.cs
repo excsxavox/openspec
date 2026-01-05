@@ -15,6 +15,7 @@ public static class InyeccionDependencias
         // Casos de uso - Affinity/Redis
         services.AddScoped<IPrecargarCatalogosCasoDeUso, PrecargarCatalogosCasoDeUso>();
         services.AddScoped<IObtenerCatalogoDinamicoCasoDeUso, ObtenerCatalogoDinamicoCasoDeUso>();
+        services.AddScoped<IObtenerEmpresasCasoDeUso, ObtenerEmpresasCasoDeUso>();
         services.AddScoped<IObtenerCatalogoPorClaveGrpcCasoDeUso, ObtenerCatalogoPorClaveGrpcCasoDeUso>();
         services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
         services.AddScoped<IObtenerProductosCasoDeUso, ObtenerProductosCasoDeUso>();

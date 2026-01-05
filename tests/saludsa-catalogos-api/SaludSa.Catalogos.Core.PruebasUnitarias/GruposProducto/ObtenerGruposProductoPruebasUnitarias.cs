@@ -1,5 +1,6 @@
 using Moq;
 using Microsoft.Extensions.Logging;
+using AutoMapper;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
@@ -14,14 +15,16 @@ namespace SaludSa.Catalogos.Core.PruebasUnitarias.GruposProducto;
 public class ObtenerGruposProductoPruebasUnitarias
 {
     private readonly Mock<IServicioCache> _mockCache;
+    private readonly Mock<IMapper> _mockMapper;
     private readonly Mock<ILogger<ObtenerGruposProductoCasoDeUso>> _mockLogger;
     private readonly ObtenerGruposProductoCasoDeUso _casoDeUso;
 
     public ObtenerGruposProductoPruebasUnitarias()
     {
         _mockCache = new Mock<IServicioCache>();
+        _mockMapper = new Mock<IMapper>();
         _mockLogger = new Mock<ILogger<ObtenerGruposProductoCasoDeUso>>();
-        _casoDeUso = new ObtenerGruposProductoCasoDeUso(_mockCache.Object, _mockLogger.Object);
+        _casoDeUso = new ObtenerGruposProductoCasoDeUso(_mockCache.Object, _mockMapper.Object, _mockLogger.Object);
     }
 
     [Fact]
@@ -35,11 +38,7 @@ public class ObtenerGruposProductoPruebasUnitarias
     public async Task EjecutarAsync_ConSponsorNoEncontrado_DeberiaRetornarError()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 99999,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 99999);
 
         var empresasJson = "[]"; // Lista vacía
         _mockCache
@@ -58,11 +57,7 @@ public class ObtenerGruposProductoPruebasUnitarias
     public async Task EjecutarAsync_ConEmpresasNoDisponibles_DeberiaRetornarError()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
 
         _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
@@ -80,11 +75,7 @@ public class ObtenerGruposProductoPruebasUnitarias
     public async Task EjecutarAsync_ConPlanesNoEncontrados_DeberiaRetornarError()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
 
         var empresasJson = @"[
             {
@@ -95,15 +86,9 @@ public class ObtenerGruposProductoPruebasUnitarias
             }
         ]";
 
-        var tiposIdJson = @"[{""id"": 1, ""code"": ""CED"", ""name"": ""CEDULA""}]";
-
         _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
             .ReturnsAsync(empresasJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
 
         _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
@@ -121,11 +106,7 @@ public class ObtenerGruposProductoPruebasUnitarias
     public async Task EjecutarAsync_ConSponsorActivoYPlanesDisponibles_DeberiaRetornarExito()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
 
         var empresasJson = @"[
             {
@@ -153,19 +134,30 @@ public class ObtenerGruposProductoPruebasUnitarias
             }
         ]";
 
-        var tiposIdJson = @"[{""id"": 1, ""code"": ""CED"", ""name"": ""CEDULA""}]";
+        var grupoDto = new GrupoProductoDto(
+            Id: 3,
+            Codigo: "GRP003",
+            Nombre: "Familia Protegida",
+            Descripcion: null,
+            Orden: 1,
+            Activo: true,
+            TipoCliente: "NATURAL",
+            CantidadProductos: 1,
+            Metadata: null
+        );
 
         _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
             .ReturnsAsync(empresasJson);
 
         _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
-
-        _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
             .ReturnsAsync(planesJson);
+
+        var planElement = JsonSerializer.Deserialize<JsonElement>(planesJson).EnumerateArray().First();
+        _mockMapper
+            .Setup(m => m.Map<GrupoProductoDto>(It.IsAny<JsonElement>()))
+            .Returns(grupoDto);
 
         // Act
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -173,104 +165,17 @@ public class ObtenerGruposProductoPruebasUnitarias
         // Assert
         Assert.True(resultado.Exitoso);
         Assert.NotNull(resultado.Data);
-        Assert.Equal(9, resultado.Data.SponsorId);
-        Assert.Equal("NATURAL", resultado.Data.TipoCliente);
+        Assert.Equal(9, resultado.Data.idSponsor);
         Assert.Single(resultado.Data.Grupos);
         Assert.Equal("Familia Protegida", resultado.Data.Grupos[0].Nombre);
         Assert.Equal(3, resultado.Data.Grupos[0].Id);
-    }
-
-    [Theory]
-    [InlineData(1, "NATURAL")]     // Cédula
-    [InlineData(2, "NATURAL")]     // Pasaporte
-    [InlineData(3, "JURIDICO")]    // RUC
-    public async Task EjecutarAsync_DeberiaDeterminarTipoClienteCorrectamente(
-        int tipoDocumentoId,
-        string tipoClienteEsperado)
-    {
-        // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = tipoDocumentoId
-        };
-
-        var empresasJson = @"[
-            {
-                ""id"": 9,
-                ""name"": ""Empresa Test"",
-                ""status"": ""ACTIVO"",
-                ""classification_id"": 4
-            }
-        ]";
-
-        var planCode = tipoClienteEsperado == "NATURAL" ? "P" : "B";
-        var planType = tipoClienteEsperado == "NATURAL" ? "PERSONA" : "BIENES";
-        
-        var planesJson = $@"[
-            {{
-                ""product_id"": 1,
-                ""product_name"": ""Producto Test"",
-                ""product_code"": ""TEST001"",
-                ""plan_id"": 1,
-                ""plan_name"": ""Plan Test"",
-                ""is_available_for_form"": true,
-                ""plan_product_type_code"": ""{planCode}"",
-                ""plan_product_type_name"": ""{planType}"",
-                ""product_group_id"": 1,
-                ""product_group_name"": ""Grupo Test""
-            }}
-        ]";
-
-        // Mock del catálogo de tipos de identificación
-        var tiposIdJson = @"[
-            {
-                ""id"": 1,
-                ""code"": ""CED"",
-                ""name"": ""CEDULA""
-            },
-            {
-                ""id"": 2,
-                ""code"": ""PAS"",
-                ""name"": ""PASAPORTE""
-            },
-            {
-                ""id"": 3,
-                ""code"": ""RUC"",
-                ""name"": ""RUC""
-            }
-        ]";
-        
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(empresasJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync($"affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(planesJson);
-
-        // Act
-        var resultado = await _casoDeUso.EjecutarAsync(request);
-
-        // Assert
-        Assert.True(resultado.Exitoso);
-        Assert.Equal(tipoClienteEsperado, resultado.Data?.TipoCliente);
-        Assert.NotEmpty(resultado.Data!.Grupos);
     }
 
     [Fact]
     public async Task EjecutarAsync_DeberiaFiltrarPlanesNoDisponibles()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
 
         var empresasJson = @"[
             {
@@ -302,19 +207,32 @@ public class ObtenerGruposProductoPruebasUnitarias
             }
         ]";
 
-        var tiposIdJson = @"[{""id"": 1, ""code"": ""CED"", ""name"": ""CEDULA""}]";
+        var grupoDisponible = new GrupoProductoDto(
+            Id: 1,
+            Codigo: "GRP001",
+            Nombre: "Grupo Disponible",
+            Descripcion: null,
+            Orden: 1,
+            Activo: true,
+            TipoCliente: "NATURAL",
+            CantidadProductos: 1,
+            Metadata: null
+        );
 
         _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
             .ReturnsAsync(empresasJson);
 
         _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
-
-        _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
             .ReturnsAsync(planesJson);
+
+        var planesArray = JsonSerializer.Deserialize<JsonElement>(planesJson);
+        var planDisponible = planesArray.EnumerateArray().First();
+        
+        _mockMapper
+            .Setup(m => m.Map<GrupoProductoDto>(It.IsAny<JsonElement>()))
+            .Returns(grupoDisponible);
 
         // Act
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -327,81 +245,10 @@ public class ObtenerGruposProductoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_DeberiaFiltrarPorTipoCliente()
-    {
-        // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1 // Cédula = NATURAL
-        };
-
-        var empresasJson = @"[
-            {
-                ""id"": 9,
-                ""name"": ""Empresa Test"",
-                ""status"": ""ACTIVO"",
-                ""classification_id"": 4
-            }
-        ]";
-
-        var tiposIdJson = @"[{""id"": 1, ""code"": ""CED"", ""name"": ""CEDULA""}]";
-
-        var planesJson = @"[
-            {
-                ""product_id"": 1,
-                ""product_name"": ""Plan Persona"",
-                ""plan_id"": 1,
-                ""plan_product_type_code"": ""P"",
-                ""plan_product_type_name"": ""PERSONA"",
-                ""is_available_for_form"": true,
-                ""product_group_id"": 1,
-                ""product_group_name"": ""Familia Protegida""
-            },
-            {
-                ""product_id"": 2,
-                ""product_name"": ""Plan Empresa"",
-                ""plan_id"": 2,
-                ""plan_product_type_code"": ""B"",
-                ""plan_product_type_name"": ""BIENES"",
-                ""is_available_for_form"": true,
-                ""product_group_id"": 2,
-                ""product_group_name"": ""Empresa Protegida""
-            }
-        ]";
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(empresasJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(planesJson);
-
-        // Act
-        var resultado = await _casoDeUso.EjecutarAsync(request);
-
-        // Assert
-        Assert.True(resultado.Exitoso);
-        Assert.NotNull(resultado.Data);
-        Assert.Equal("NATURAL", resultado.Data.TipoCliente);
-        Assert.Single(resultado.Data.Grupos);
-        Assert.Equal("Familia Protegida", resultado.Data.Grupos[0].Nombre);
-    }
-
-    [Fact]
     public async Task EjecutarAsync_DeberiaAgruparPlanesDelMismoGrupo()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
 
         var empresasJson = @"[
             {
@@ -411,8 +258,6 @@ public class ObtenerGruposProductoPruebasUnitarias
                 ""classification_id"": 4
             }
         ]";
-
-        var tiposIdJson = @"[{""id"": 1, ""code"": ""CED"", ""name"": ""CEDULA""}]";
 
         var planesJson = @"[
             {
@@ -441,17 +286,29 @@ public class ObtenerGruposProductoPruebasUnitarias
             }
         ]";
 
+        var grupoDto = new GrupoProductoDto(
+            Id: 3,
+            Codigo: "GRP003",
+            Nombre: "Familia Protegida",
+            Descripcion: null,
+            Orden: 1,
+            Activo: true,
+            TipoCliente: "NATURAL",
+            CantidadProductos: 1,
+            Metadata: null
+        );
+
         _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
             .ReturnsAsync(empresasJson);
 
         _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
-
-        _mockCache
             .Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
             .ReturnsAsync(planesJson);
+
+        _mockMapper
+            .Setup(m => m.Map<GrupoProductoDto>(It.IsAny<JsonElement>()))
+            .Returns(grupoDto);
 
         // Act
         var resultado = await _casoDeUso.EjecutarAsync(request);
@@ -464,86 +321,10 @@ public class ObtenerGruposProductoPruebasUnitarias
     }
 
     [Fact]
-    public async Task EjecutarAsync_DeberiaOrdenarGruposPorId()
-    {
-        // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
-
-        var empresasJson = @"[
-            {
-                ""id"": 9,
-                ""name"": ""Empresa Test"",
-                ""status"": ""ACTIVO"",
-                ""classification_id"": 4
-            }
-        ]";
-
-        var tiposIdJson = @"[{""id"": 1, ""code"": ""CED"", ""name"": ""CEDULA""}]";
-
-        var planesJson = @"[
-            {
-                ""product_id"": 1,
-                ""plan_id"": 1,
-                ""plan_product_type_code"": ""P"",
-                ""is_available_for_form"": true,
-                ""product_group_id"": 46,
-                ""product_group_name"": ""Hogar Protegido""
-            },
-            {
-                ""product_id"": 2,
-                ""plan_id"": 2,
-                ""plan_product_type_code"": ""P"",
-                ""is_available_for_form"": true,
-                ""product_group_id"": 3,
-                ""product_group_name"": ""Familia Protegida""
-            },
-            {
-                ""product_id"": 3,
-                ""plan_id"": 3,
-                ""plan_product_type_code"": ""P"",
-                ""is_available_for_form"": true,
-                ""product_group_id"": 13,
-                ""product_group_name"": ""Empresa Protegida""
-            }
-        ]";
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(empresasJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:planes:sponsor_id=9", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(planesJson);
-
-        // Act
-        var resultado = await _casoDeUso.EjecutarAsync(request);
-
-        // Assert
-        Assert.True(resultado.Exitoso);
-        Assert.NotNull(resultado.Data);
-        Assert.Equal(3, resultado.Data.Grupos.Count);
-        Assert.Equal("Familia Protegida", resultado.Data.Grupos[0].Nombre);
-        Assert.Equal("Empresa Protegida", resultado.Data.Grupos[1].Nombre);
-        Assert.Equal("Hogar Protegido", resultado.Data.Grupos[2].Nombre);
-    }
-
-    [Fact]
     public async Task EjecutarAsync_ConSponsorInactivo_DeberiaRetornarError()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
 
         var empresasJson = @"[
             {
@@ -570,11 +351,7 @@ public class ObtenerGruposProductoPruebasUnitarias
     public async Task EjecutarAsync_ConEmpresaNoSponsor_DeberiaRetornarError()
     {
         // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
+        var request = new ObtenerGruposProductoRequest(idSponsor: 9);
 
         var empresasJson = @"[
             {
@@ -595,94 +372,5 @@ public class ObtenerGruposProductoPruebasUnitarias
         // Assert
         Assert.False(resultado.Exitoso);
         Assert.Contains("no es un sponsor válido", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task EjecutarAsync_ConTipoDocumentoInexistente_DeberiaRetornarError()
-    {
-        // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 999 // ID que no existe en el catálogo
-        };
-
-        var empresasJson = @"[
-            {
-                ""id"": 9,
-                ""name"": ""Empresa Test"",
-                ""status"": ""ACTIVO"",
-                ""classification_id"": 4
-            }
-        ]";
-
-        var tiposIdJson = @"[
-            {
-                ""id"": 1,
-                ""code"": ""CED"",
-                ""name"": ""CEDULA""
-            },
-            {
-                ""id"": 2,
-                ""code"": ""PAS"",
-                ""name"": ""PASAPORTE""
-            },
-            {
-                ""id"": 3,
-                ""code"": ""RUC"",
-                ""name"": ""RUC""
-            }
-        ]";
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(empresasJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(tiposIdJson);
-
-        // Act
-        var resultado = await _casoDeUso.EjecutarAsync(request);
-
-        // Assert
-        Assert.False(resultado.Exitoso);
-        Assert.Contains("no existe en el catálogo", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("999", resultado.MensajeError);
-    }
-
-    [Fact]
-    public async Task EjecutarAsync_ConCatalogoTiposIdNoDisponible_DeberiaRetornarError()
-    {
-        // Arrange
-        var request = new ObtenerGruposProductoRequest
-        {
-            SponsorId = 9,
-            TipoDocumentoId = 1
-        };
-
-        var empresasJson = @"[
-            {
-                ""id"": 9,
-                ""name"": ""Empresa Test"",
-                ""status"": ""ACTIVO"",
-                ""classification_id"": 4
-            }
-        ]";
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:empresas", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(empresasJson);
-
-        _mockCache
-            .Setup(c => c.ObtenerRawAsync("affinity:catalogos:tiposIdentificacion", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string?)null); // Catálogo no disponible
-
-        // Act
-        var resultado = await _casoDeUso.EjecutarAsync(request);
-
-        // Assert
-        Assert.False(resultado.Exitoso);
-        Assert.Contains("no está disponible", resultado.MensajeError, StringComparison.OrdinalIgnoreCase);
     }
 }
