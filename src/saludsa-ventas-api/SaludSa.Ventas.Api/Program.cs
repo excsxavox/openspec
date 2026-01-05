@@ -1,6 +1,8 @@
-using SaludSa.Ventas.Nucleo;
-using SaludSa.Ventas.Infraestructura;
+using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Ventas.Infraestructura;
+using SaludSa.Ventas.Nucleo;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +15,24 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
 
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+    
+// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+{
+    if (string.IsNullOrEmpty(options.UrlKeyVault))
+    {
+        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+    }
+});
+
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+
 // Configurar servicios
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -24,6 +44,19 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
 });
+
+//Configuracion Base de Datos
+//builder.Services.AddDbContext<VentasDbContext>(options =>
+//    options.UseSqlServer(
+//        builder.Configuration.GetConnectionString("VentasDb"),
+//        sqlOptions =>
+//        {
+//            sqlOptions.EnableRetryOnFailure(
+//                maxRetryCount: 5,
+//                maxRetryDelay: TimeSpan.FromSeconds(30),
+//                errorNumbersToAdd: null);
+//        }));
+
 
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);

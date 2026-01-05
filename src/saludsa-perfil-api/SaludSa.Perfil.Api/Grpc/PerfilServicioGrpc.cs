@@ -1,0 +1,301 @@
+using Grpc.Core;
+using SaludSa.Perfil.Api.Grpc;
+using SaludSa.Perfil.Core.Aplicacion.CasosDeUso;
+using SaludSa.Perfil.Core.Puertos;
+using Microsoft.Extensions.Logging;
+using SaludSa.Perfil.Core.Dominio.Entidades;
+
+namespace SaludSa.Perfil.Api.Grpc;
+
+/// <summary>
+/// Implementación del servicio gRPC de Perfiles
+/// </summary>
+public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
+{
+    private readonly ObtenerPerfilPorIdCasoDeUso _obtenerPerfilPorIdCasoDeUso;
+    private readonly IRepositorioPerfil _repositorioPerfil;
+    private readonly IRepositorioUsuarioPerfil _repositorioUsuarioPerfil;
+    private readonly ILogger<PerfilServicioGrpc> _logger;
+
+    public PerfilServicioGrpc(
+        ObtenerPerfilPorIdCasoDeUso obtenerPerfilPorIdCasoDeUso,
+        IRepositorioPerfil repositorioPerfil,
+        IRepositorioUsuarioPerfil repositorioUsuarioPerfil,
+        ILogger<PerfilServicioGrpc> logger)
+    {
+        _obtenerPerfilPorIdCasoDeUso = obtenerPerfilPorIdCasoDeUso;
+        _repositorioPerfil = repositorioPerfil;
+        _repositorioUsuarioPerfil = repositorioUsuarioPerfil;
+        _logger = logger;
+    }
+
+    public override async Task<PerfilRespuestaGrpc> ObtenerPorId(
+        ObtenerPerfilPorIdSolicitud request,
+        ServerCallContext context)
+    {
+        _logger.LogInformation("Solicitud gRPC: ObtenerPerfilPorId con ID: {IdPerfil}", request.IdPerfil);
+
+        try
+        {
+            if (!Guid.TryParse(request.IdPerfil, out var idPerfil))
+            {
+                _logger.LogWarning("ID de perfil inválido: {IdPerfil}", request.IdPerfil);
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de perfil inválido"));
+            }
+
+            var perfil = await _repositorioPerfil.ObtenerPorIdAsync(idPerfil, context.CancellationToken);
+
+            if (perfil == null)
+            {
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                throw new RpcException(new Status(StatusCode.NotFound, $"Perfil con ID {idPerfil} no encontrado"));
+            }
+
+            return new PerfilRespuestaGrpc
+            {
+                IdPerfil = perfil.IdPerfil.ToString(),
+                CodigoPerfil = perfil.CodigoPerfil,
+                NombrePerfil = perfil.NombrePerfil,
+                DescripcionPerfil = perfil.DescripcionPerfil ?? string.Empty,
+                IdCompania = perfil.IdCompania.ToString(),
+                Activo = perfil.Activo
+            };
+        }
+        catch (RpcException ex)
+        {
+            _logger.LogError(ex, "Error gRPC al obtener perfil por ID: {IdPerfil}. Status: {StatusCode}, Mensaje: {Mensaje}", 
+                request.IdPerfil, ex.StatusCode, ex.Status.Detail);
+            throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil por ID: {ex.Status.Detail}"));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener perfil por ID");
+            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {ex.Message}"));
+        }
+    }
+
+    public override async Task<ExistePerfilRespuesta> ExisteYActivo(
+        ExistePerfilSolicitud request,
+        ServerCallContext context)
+    {
+        _logger.LogInformation("Solicitud gRPC: ExisteYActivo con ID: {IdPerfil}", request.IdPerfil);
+
+        try
+        {
+            if (!Guid.TryParse(request.IdPerfil, out var idPerfil))
+            {
+                _logger.LogWarning("ID de perfil inválido: {IdPerfil}", request.IdPerfil);
+                return new ExistePerfilRespuesta
+                {
+                    Existe = false,
+                    Activo = false
+                };
+            }
+
+            var perfil = await _repositorioPerfil.ObtenerPorIdAsync(idPerfil, context.CancellationToken);
+
+            return new ExistePerfilRespuesta
+            {
+                Existe = perfil != null,
+                Activo = perfil?.Activo ?? false
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al verificar existencia de perfil");
+            return new ExistePerfilRespuesta
+            {
+                Existe = false,
+                Activo = false
+            };
+        }
+    }
+
+    public override async Task<PerfilRespuestaGrpc> ObtenerPerfilActivoPorUsuario(
+        ObtenerPerfilActivoPorUsuarioSolicitud request,
+        ServerCallContext context)
+    {
+        _logger.LogInformation("Solicitud gRPC: ObtenerPerfilActivoPorUsuario con ID: {IdUsuario}", request.IdUsuario);
+
+        try
+        {
+            if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
+            {
+                _logger.LogWarning("ID de usuario inválido: {IdUsuario}", request.IdUsuario);
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de usuario inválido"));
+            }
+
+            var perfilUsuario = await _repositorioUsuarioPerfil.ObtenerPerfilActivoPorUsuarioAsync(
+                idUsuario,
+                context.CancellationToken);
+
+            if (perfilUsuario == null)
+            {
+                _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+                throw new RpcException(new Status(StatusCode.NotFound, $"No se encontró perfil activo para el usuario {idUsuario}"));
+            }
+
+            var perfil = await _repositorioPerfil.ObtenerPorIdAsync(perfilUsuario.IdPerfil, context.CancellationToken);
+
+            if (perfil == null)
+            {
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", perfilUsuario.IdPerfil);
+                throw new RpcException(new Status(StatusCode.NotFound, $"Perfil con ID {perfilUsuario.IdPerfil} no encontrado"));
+            }
+
+            return new PerfilRespuestaGrpc
+            {
+                IdPerfil = perfil.IdPerfil.ToString(),
+                CodigoPerfil = perfil.CodigoPerfil,
+                NombrePerfil = perfil.NombrePerfil,
+                DescripcionPerfil = perfil.DescripcionPerfil ?? string.Empty,
+                IdCompania = perfil.IdCompania.ToString(),
+                Activo = perfil.Activo
+            };
+        }
+        catch (RpcException ex)
+        {
+            _logger.LogError(ex, "Error gRPC al obtener perfil activo por usuario: {IdUsuario}. Status: {StatusCode}, Mensaje: {Mensaje}", 
+                request.IdUsuario, ex.StatusCode, ex.Status.Detail);
+            throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil activo por usuario: {ex.Status.Detail}"));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener perfil activo por usuario");
+            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {ex.Message}"));
+        }
+    }
+
+    public override async Task<AsignarPerfilAUsuarioRespuesta> AsignarPerfilAUsuario(
+        AsignarPerfilAUsuarioSolicitud request,
+        ServerCallContext context)
+    {
+        _logger.LogInformation("Solicitud gRPC: AsignarPerfilAUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
+            request.IdUsuario, request.IdPerfil);
+
+        try
+        {
+            if (!Guid.TryParse(request.IdUsuario, out var idUsuario) ||
+                !Guid.TryParse(request.IdPerfil, out var idPerfil) ||
+                !Guid.TryParse(request.IdCompania, out var idCompania))
+            {
+                _logger.LogWarning("IDs inválidos en la solicitud");
+                return new AsignarPerfilAUsuarioRespuesta
+                {
+                    Exito = false,
+                    Mensaje = "IDs inválidos en la solicitud"
+                };
+            }
+
+            // Verificar que el perfil existe y está activo
+            var perfil = await _repositorioPerfil.ObtenerPorIdAsync(idPerfil, context.CancellationToken);
+            if (perfil == null || !perfil.Activo)
+            {
+                _logger.LogWarning("Perfil no encontrado o inactivo: {IdPerfil}", idPerfil);
+                return new AsignarPerfilAUsuarioRespuesta
+                {
+                    Exito = false,
+                    Mensaje = $"Perfil con ID {idPerfil} no encontrado o inactivo"
+                };
+            }
+
+            // Verificar que el perfil pertenece a la compañía
+            if (perfil.IdCompania != idCompania)
+            {
+                _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                return new AsignarPerfilAUsuarioRespuesta
+                {
+                    Exito = false,
+                    Mensaje = "El perfil no pertenece a la compañía especificada"
+                };
+            }
+
+            // Asignar perfil al usuario (el repositorio maneja la desactivación de perfiles anteriores)
+            await _repositorioUsuarioPerfil.AsignarPerfilAUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
+
+            _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", idPerfil, idUsuario);
+
+            return new AsignarPerfilAUsuarioRespuesta
+            {
+                Exito = true,
+                Mensaje = "Perfil asignado exitosamente"
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al asignar perfil a usuario");
+            return new AsignarPerfilAUsuarioRespuesta
+            {
+                Exito = false,
+                Mensaje = $"Error interno: {ex.Message}"
+            };
+        }
+    }
+
+    public override async Task<ActualizarPerfilUsuarioRespuesta> ActualizarPerfilUsuario(
+        ActualizarPerfilUsuarioSolicitud request,
+        ServerCallContext context)
+    {
+        _logger.LogInformation("Solicitud gRPC: ActualizarPerfilUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
+            request.IdUsuario, request.IdPerfil);
+
+        try
+        {
+            if (!Guid.TryParse(request.IdUsuario, out var idUsuario) ||
+                !Guid.TryParse(request.IdPerfil, out var idPerfil) ||
+                !Guid.TryParse(request.IdCompania, out var idCompania))
+            {
+                _logger.LogWarning("IDs inválidos en la solicitud");
+                return new ActualizarPerfilUsuarioRespuesta
+                {
+                    Exito = false,
+                    Mensaje = "IDs inválidos en la solicitud"
+                };
+            }
+
+            // Verificar que el perfil existe y está activo
+            var perfil = await _repositorioPerfil.ObtenerPorIdAsync(idPerfil, context.CancellationToken);
+            if (perfil == null || !perfil.Activo)
+            {
+                _logger.LogWarning("Perfil no encontrado o inactivo: {IdPerfil}", idPerfil);
+                return new ActualizarPerfilUsuarioRespuesta
+                {
+                    Exito = false,
+                    Mensaje = $"Perfil con ID {idPerfil} no encontrado o inactivo"
+                };
+            }
+
+            // Verificar que el perfil pertenece a la compañía
+            if (perfil.IdCompania != idCompania)
+            {
+                _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                return new ActualizarPerfilUsuarioRespuesta
+                {
+                    Exito = false,
+                    Mensaje = "El perfil no pertenece a la compañía especificada"
+                };
+            }
+
+            // Actualizar el perfil del usuario (desactiva anteriores y crea uno nuevo)
+            await _repositorioUsuarioPerfil.ActualizarPerfilUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
+
+            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", idPerfil, idUsuario);
+
+            return new ActualizarPerfilUsuarioRespuesta
+            {
+                Exito = true,
+                Mensaje = "Perfil actualizado exitosamente"
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al actualizar perfil de usuario");
+            return new ActualizarPerfilUsuarioRespuesta
+            {
+                Exito = false,
+                Mensaje = $"Error interno: {ex.Message}"
+            };
+        }
+    }
+}
+

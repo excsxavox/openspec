@@ -34,14 +34,27 @@ public class ProveedorConfiguracionOAuthKeyVault : IProveedorConfiguracionOAuth
             if (_configInterna != null)
                 return _configInterna;
 
-            // Cargar desde Key Vault
-            var tenantId = await _servicioKeyVault.ObtenerSecretoAsync("AffinityV2--NextiId--TenantId");
-            var clientId = await _servicioKeyVault.ObtenerSecretoAsync("AffinityV2--NextiId--ClientId");
-            var clientSecret = await _servicioKeyVault.ObtenerSecretoAsync("AffinityV2--NextiId--ClientSecret");
+            // Cargar nombres de secretos desde configuración (requeridos)
+            var tenantIdSecretName = _configuration["OAuth:Interno:KeyVaultSecrets:TenantId"];
+            var clientIdSecretName = _configuration["OAuth:Interno:KeyVaultSecrets:ClientId"];
+            var clientSecretName = _configuration["OAuth:Interno:KeyVaultSecrets:ClientSecret"];
 
-            // RedirectUri viene de appsettings
-            var redirectUri = _configuration["OAuth:Interno:RedirectUri"] 
-                ?? "http://localhost:4200/auth/callback";
+            if (string.IsNullOrEmpty(tenantIdSecretName) || string.IsNullOrEmpty(clientIdSecretName) || string.IsNullOrEmpty(clientSecretName))
+            {
+                throw new InvalidOperationException("Configuración OAuth Interno incompleta: faltan nombres de secretos de KeyVault");
+            }
+
+            // Cargar desde Key Vault
+            var tenantId = await _servicioKeyVault.ObtenerSecretoAsync(tenantIdSecretName);
+            var clientId = await _servicioKeyVault.ObtenerSecretoAsync(clientIdSecretName);
+            var clientSecret = await _servicioKeyVault.ObtenerSecretoAsync(clientSecretName);
+
+            // RedirectUri viene de appsettings (requerido)
+            var redirectUri = _configuration["OAuth:Interno:RedirectUri"];
+            if (string.IsNullOrEmpty(redirectUri))
+            {
+                throw new InvalidOperationException("Configuración OAuth Interno incompleta: falta RedirectUri");
+            }
 
             var tokenEndpoint = $"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token";
             var userInfoEndpoint = "https://graph.microsoft.com/v1.0/me";
@@ -74,16 +87,37 @@ public class ProveedorConfiguracionOAuthKeyVault : IProveedorConfiguracionOAuth
             if (_configExterna != null)
                 return _configExterna;
 
-            // Cargar desde Key Vault
-            var tenantName = await _servicioKeyVault.ObtenerSecretoAsync("AffinityV2--ExternalId--TenantName");
-            var tenantId = await _servicioKeyVault.ObtenerSecretoAsync("AffinityV2--ExternalId--TenantId");
-            var clientId = await _servicioKeyVault.ObtenerSecretoAsync("AffinityV2--ExternalId--ClientId");
-            var clientSecret = await _servicioKeyVault.ObtenerSecretoAsync("AffinityV2--ExternalId--ClientSecret");
+            // Cargar nombres de secretos desde configuración (requeridos)
+            var tenantNameSecretName = _configuration["OAuth:Externo:KeyVaultSecrets:TenantName"];
+            var tenantIdSecretName = _configuration["OAuth:Externo:KeyVaultSecrets:TenantId"];
+            var clientIdSecretName = _configuration["OAuth:Externo:KeyVaultSecrets:ClientId"];
+            var clientSecretName = _configuration["OAuth:Externo:KeyVaultSecrets:ClientSecret"];
 
-            // Valores que vienen de appsettings
-            var policyName = _configuration["OAuth:Externo:PolicyName"] ?? "B2C_1_signupsignin";
-            var redirectUri = _configuration["OAuth:Externo:RedirectUri"] 
-                ?? "http://localhost:4200/auth/callback";
+            if (string.IsNullOrEmpty(tenantNameSecretName) || string.IsNullOrEmpty(tenantIdSecretName) || 
+                string.IsNullOrEmpty(clientIdSecretName) || string.IsNullOrEmpty(clientSecretName))
+            {
+                throw new InvalidOperationException("Configuración OAuth Externo incompleta: faltan nombres de secretos de KeyVault");
+            }
+
+            // Cargar desde Key Vault
+            var tenantName = await _servicioKeyVault.ObtenerSecretoAsync(tenantNameSecretName);
+            var tenantId = await _servicioKeyVault.ObtenerSecretoAsync(tenantIdSecretName);
+            var clientId = await _servicioKeyVault.ObtenerSecretoAsync(clientIdSecretName);
+            var clientSecret = await _servicioKeyVault.ObtenerSecretoAsync(clientSecretName);
+
+            // Valores que vienen de appsettings (requeridos)
+            var policyName = _configuration["OAuth:Externo:PolicyName"];
+            var redirectUri = _configuration["OAuth:Externo:RedirectUri"];
+
+            if (string.IsNullOrEmpty(policyName))
+            {
+                throw new InvalidOperationException("Configuración OAuth Externo incompleta: falta PolicyName");
+            }
+
+            if (string.IsNullOrEmpty(redirectUri))
+            {
+                throw new InvalidOperationException("Configuración OAuth Externo incompleta: falta RedirectUri");
+            }
 
             // Construir endpoints para Microsoft Entra External ID (CIAM)
             // Usa ciamlogin.com y el GUID del tenant

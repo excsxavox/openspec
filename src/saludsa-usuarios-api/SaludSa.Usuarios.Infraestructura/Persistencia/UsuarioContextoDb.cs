@@ -3,6 +3,10 @@ using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario
 using Compania = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania;
 using JerarquiaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol;
 using CompaniaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaRol;
+using JerarquiaZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona;
+using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
+using Lugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar;
+using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
 
 namespace SaludSa.Usuarios.Infraestructura.Persistencia;
 
@@ -34,6 +38,26 @@ public class UsuarioContextoDb : DbContext
     /// Tabla de CompaniaRoles
     /// </summary>
     public DbSet<CompaniaRol> CompaniaRoles => Set<CompaniaRol>();
+
+    /// <summary>
+    /// Tabla de JerarquiaZonas
+    /// </summary>
+    public DbSet<JerarquiaZona> JerarquiaZonas => Set<JerarquiaZona>();
+
+    /// <summary>
+    /// Tabla de UsuarioZonas
+    /// </summary>
+    public DbSet<UsuarioZona> UsuarioZonas => Set<UsuarioZona>();
+
+    /// <summary>
+    /// Tabla de Lugares
+    /// </summary>
+    public DbSet<Lugar> Lugares => Set<Lugar>();
+
+    /// <summary>
+    /// Tabla de UsuarioLugares
+    /// </summary>
+    public DbSet<UsuarioLugar> UsuarioLugares => Set<UsuarioLugar>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
