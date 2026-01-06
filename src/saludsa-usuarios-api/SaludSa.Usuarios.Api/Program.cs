@@ -26,8 +26,16 @@ builder.Services.AddSingleton<SaludSa.Compartido.Logging.KeyVault.IServicioKeyVa
     SaludSa.Compartido.Logging.KeyVault.ServicioKeyVault>();
 
 // Configurar servicios
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
 builder.Services.AddEndpointsApiExplorer();
+
+// SignalR para notificaciones en tiempo real
+builder.Services.AddSignalR();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo
@@ -62,9 +70,10 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200")
               .AllowAnyMethod()
               .AllowAnyHeader()
+              .AllowCredentials() // IMPORTANTE: SignalR requiere AllowCredentials
               .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
     });
 });
@@ -90,6 +99,9 @@ app.UseAutenticacionJwt();
 
 app.UseAuthorization();
 app.MapControllers();
+
+// Mapear SignalR Hub para carga masiva
+app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
 
 // Mapear servicios gRPC
 app.MapGrpcService<UsuariosServicioGrpc>();
