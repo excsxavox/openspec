@@ -99,7 +99,11 @@ public class ListarPerfilesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar perfiles: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar perfiles: {Mensaje}", mensaje);
+            }
             throw;
         }
     }

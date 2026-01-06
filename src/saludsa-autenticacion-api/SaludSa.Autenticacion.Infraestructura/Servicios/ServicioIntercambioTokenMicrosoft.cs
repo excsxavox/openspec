@@ -83,9 +83,13 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError("Error al intercambiar código por token: {StatusCode} - {Content}", 
-                    response.StatusCode, responseContent);
-                throw new InvalidOperationException($"Error al intercambiar código: {response.StatusCode}");
+                var statusCode = response.StatusCode;
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Error al intercambiar código por token: {StatusCode} - {Content}", 
+                        statusCode, responseContent);
+                }
+                throw new InvalidOperationException($"Error al intercambiar código: {statusCode}");
             }
 
             var tokenResponse = JsonSerializer.Deserialize<TokenResponseDto>(responseContent);
@@ -105,8 +109,12 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Excepción al intercambiar código por token");
-            throw new Exception("Excepción al intercambiar código por token", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Excepción al intercambiar código por token: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Excepción al intercambiar código por token", ex);
         }
     }
 
@@ -146,9 +154,13 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError("Error al obtener info de usuario: {StatusCode} - {Content}", 
-                    response.StatusCode, responseContent);
-                throw new InvalidOperationException($"Error al obtener info de usuario: {response.StatusCode}");
+                var statusCode = response.StatusCode;
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Error al obtener info de usuario: {StatusCode} - {Content}", 
+                        statusCode, responseContent);
+                }
+                throw new InvalidOperationException($"Error al obtener info de usuario: {statusCode}");
             }
 
             var userInfo = JsonSerializer.Deserialize<UserInfoResponseDto>(responseContent);
@@ -167,7 +179,11 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Excepción al obtener info de usuario");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Excepción al obtener info de usuario: {Mensaje}", mensaje);
+            }
             throw;
         }
     }

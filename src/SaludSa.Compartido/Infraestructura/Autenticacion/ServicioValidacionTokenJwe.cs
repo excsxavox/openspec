@@ -79,12 +79,20 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
         }
         catch (SecurityTokenExpiredException ex)
         {
-            _logger.LogWarning("Token expirado: {Message}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Token expirado: {Message}", mensaje);
+            }
             return null;
         }
         catch (SecurityTokenException ex)
         {
-            _logger.LogWarning("Token inválido: {Message}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Token inválido: {Message}", mensaje);
+            }
             return null;
         }
         catch (Exception ex)

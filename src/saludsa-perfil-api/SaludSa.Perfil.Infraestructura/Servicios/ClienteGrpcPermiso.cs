@@ -63,8 +63,13 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener permisos: {Status}", ex.Status);
-            throw new InvalidOperationException($"Error al obtener permisos desde Menu API: {ex.Message}", ex);
+            var status = ex.Status;
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error gRPC al obtener permisos: {Status}", status);
+            }
+            throw new InvalidOperationException($"Error al obtener permisos desde Menu API: {mensaje}", ex);
         }
         catch (Exception ex)
         {
@@ -129,8 +134,13 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener permisos del componente: {Status}", ex.Status);
-            throw new InvalidOperationException($"Error al obtener permisos del componente desde Menu API: {ex.Message}", ex);
+            var status = ex.Status;
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error gRPC al obtener permisos del componente: {Status}", status);
+            }
+            throw new InvalidOperationException($"Error al obtener permisos del componente desde Menu API: {mensaje}", ex);
         }
         catch (Exception ex)
         {

@@ -51,7 +51,11 @@ public class ValidarCorreoCasoDeUso
         // PASO 1: Validar formato del correo
         if (!_validadorCorreo.ValidarFormato(solicitud.Correo))
         {
-            _logger.LogWarning("Formato de correo inválido: {Correo}", solicitud.Correo);
+            var correo = solicitud.Correo;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Formato de correo inválido: {Correo}", correo);
+            }
             throw new ValidacionDominioExcepcion("El formato del correo electrónico es inválido");
         }
 
@@ -70,13 +74,21 @@ public class ValidarCorreoCasoDeUso
 
         if (usuario == null)
         {
-            _logger.LogWarning("Usuario no encontrado con correo: {Correo}", solicitud.Correo);
-            throw new UsuarioNoEncontradoExcepcion(solicitud.Correo);
+            var correo = solicitud.Correo;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Usuario no encontrado con correo: {Correo}", correo);
+            }
+            throw new UsuarioNoEncontradoExcepcion(correo);
         }
 
         if (!usuario.Activo)
         {
-            _logger.LogWarning("Usuario inactivo intenta autenticarse: {IdUsuario}", usuario.IdUsuario);
+            var idUsuario = usuario.IdUsuario;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Usuario inactivo intenta autenticarse: {IdUsuario}", idUsuario);
+            }
             throw new ValidacionDominioExcepcion("El usuario no está activo en el sistema");
         }
 

@@ -97,4 +97,4 @@ CONFIGURACION-GRPC-PRODUCCION.md
 *.sonarqube/
 ejecutar-sonar.ps1
 sonar_report/*
-
+sonar_prompts/*

@@ -92,11 +92,15 @@ public class CrearPerfilCasoDeUso
 
             if (componentesNoEncontrados.Any())
             {
-                _logger.LogWarning(
-                    "Componentes no encontrados: {Componentes}",
-                    string.Join(", ", componentesNoEncontrados));
+                var componentesStr = string.Join(", ", componentesNoEncontrados);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(
+                        "Componentes no encontrados: {Componentes}",
+                        componentesStr);
+                }
                 throw new ValidacionDominioExcepcion(
-                    $"Componentes no encontrados: {string.Join(", ", componentesNoEncontrados)}");
+                    $"Componentes no encontrados: {componentesStr}");
             }
 
             // Validar visibilidad (si el componente debe estar visible según la solicitud)
@@ -105,11 +109,15 @@ public class CrearPerfilCasoDeUso
                 var componente = componentesDict[componenteSolicitud.IdComponenteUI];
                 if (componenteSolicitud.EsVisible && !componente.EsVisible)
                 {
-                    _logger.LogWarning(
-                        "El componente {Codigo} no está visible pero se solicitó como visible",
-                        componente.Codigo);
+                    var codigo = componente.Codigo;
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning(
+                            "El componente {Codigo} no está visible pero se solicitó como visible",
+                            codigo);
+                    }
                     throw new ValidacionDominioExcepcion(
-                        $"El componente {componente.Codigo} no está visible");
+                        $"El componente {codigo} no está visible");
                 }
             }
 

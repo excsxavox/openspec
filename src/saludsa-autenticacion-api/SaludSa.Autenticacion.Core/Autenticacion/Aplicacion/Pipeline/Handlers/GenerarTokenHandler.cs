@@ -44,8 +44,6 @@ public class GenerarTokenHandler : CallbackHandler
             return;
         }
 
-        _logger.LogInformation("Generando tokens JWT para usuario: {IdUsuario}", contexto.Usuario.IdUsuario);
-
         try
         {
             // 1. Generar access token
@@ -90,13 +88,14 @@ public class GenerarTokenHandler : CallbackHandler
 
             // Guardar ID para que el siguiente handler pueda vincularlo a la sesión
             contexto.IdRefreshToken = refreshTokenEntidad.IdRefreshToken;
-
-            _logger.LogInformation("Tokens JWT generados y almacenados exitosamente para usuario: {IdUsuario}", 
-                contexto.Usuario.IdUsuario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al generar o guardar tokens");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al generar o guardar tokens: {Mensaje}", mensaje);
+            }
             contexto.AgregarError("Error al generar tokens. Intente nuevamente.");
         }
     }
