@@ -44,8 +44,6 @@ public class AlmacenarSesionHandler : CallbackHandler
             return;
         }
 
-        _logger.LogInformation("Almacenando sesión para usuario: {IdUsuario}", contexto.Usuario.IdUsuario);
-
         try
         {
             // 1. Calcular hash del UserAgent
@@ -90,15 +88,14 @@ public class AlmacenarSesionHandler : CallbackHandler
                 sesion.IdSesion); // NUEVO: Agregar IdSesion al token
 
             contexto.AccessToken = nuevoAccessToken; // Reemplazar el token anterior
-
-            _logger.LogInformation(
-                "Sesión almacenada y token regenerado exitosamente: {IdSesion} para usuario: {IdUsuario}",
-                sesion.IdSesion,
-                contexto.Usuario.IdUsuario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al almacenar sesión");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al almacenar sesión: {Mensaje}", mensaje);
+            }
             contexto.AgregarError("Error al crear sesión. Intente nuevamente.");
         }
     }

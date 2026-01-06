@@ -30,7 +30,10 @@ public class ObtenerUsuarioHandler : CallbackHandler
 
         var correo = contexto.InfoUsuarioMicrosoft.Correo.Trim();
 
-        _logger.LogInformation("Obteniendo usuario de la base de datos vía gRPC por correo");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo usuario de la base de datos vía gRPC por correo");
+        }
 
         try
         {
@@ -41,7 +44,10 @@ public class ObtenerUsuarioHandler : CallbackHandler
 
             if (usuario == null)
             {
-                _logger.LogError("Usuario no encontrado para correo: {Correo}", correo);
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Usuario no encontrado para correo: {Correo}", correo);
+                }
                 contexto.AgregarError("Usuario no encontrado.");
                 return;
             }
@@ -49,18 +55,30 @@ public class ObtenerUsuarioHandler : CallbackHandler
             // Validar que el usuario esté activo
             if (!usuario.Activo)
             {
-                _logger.LogWarning("Usuario inactivo intentó autenticarse: {IdUsuario}", usuario.IdUsuario);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    var idUsuario = usuario.IdUsuario;
+                    _logger.LogWarning("Usuario inactivo intentó autenticarse: {IdUsuario}", idUsuario);
+                }
                 contexto.AgregarError("Usuario inactivo.");
                 return;
             }
 
             contexto.Usuario = usuario;
-            _logger.LogInformation("Usuario encontrado y validado: {IdUsuario} - {TipoUsuario}", 
-                usuario.IdUsuario, usuario.TipoUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idUsuario = usuario.IdUsuario;
+                var tipoUsuario = usuario.TipoUsuario;
+                _logger.LogInformation("Usuario encontrado y validado: {IdUsuario} - {TipoUsuario}", 
+                    idUsuario, tipoUsuario);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener usuario de la base de datos");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener usuario de la base de datos");
+            }
             contexto.AgregarError("Error al obtener información del usuario. Intente nuevamente.");
         }
     }

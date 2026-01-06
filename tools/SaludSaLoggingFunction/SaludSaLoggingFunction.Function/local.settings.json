@@ -8,7 +8,8 @@
     "PersistirLogsEnTableStorage": "true",
     "APPLICATIONINSIGHTS_CONNECTION_STRING": "",
     "KeyVault:VaultUri": "https://kv-saludsa-dev.vault.azure.net/",
-    "KeyVault:StorageSecretName": "AzureWebJobsStorage"
+    "KeyVault:StorageSecretName": "AzureWebJobsStorage",
+       "ServiceBusConnection": "Endpoint=sb://bus-nexsa-dev.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=VXzeQBElemwc1PAVf92+gQORN0gnQg0eg+ASbKwDuBU="
   }
 }
 

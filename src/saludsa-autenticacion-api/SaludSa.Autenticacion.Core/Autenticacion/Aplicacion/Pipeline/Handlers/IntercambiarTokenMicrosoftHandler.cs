@@ -30,7 +30,10 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
             return;
         }
 
-        _logger.LogInformation("Intercambiando código OAuth por token de Microsoft");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Intercambiando código OAuth por token de Microsoft");
+        }
 
         try
         {
@@ -42,7 +45,10 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
                 contexto.SesionOAuth.CodeVerifier);
 
             contexto.TokenMicrosoft = tokenMicrosoft;
-            _logger.LogInformation("Token de Microsoft obtenido exitosamente con PKCE");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Token de Microsoft obtenido exitosamente con PKCE");
+            }
 
             // 2. Obtener información del usuario
             InfoUsuarioMicrosoftRespuesta infoUsuario;
@@ -50,7 +56,10 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
             if (!contexto.SesionOAuth.EsInterno && !string.IsNullOrEmpty(tokenMicrosoft.IdToken))
             {
                 // Para usuarios externos (CIAM), decodificar el ID token
-                _logger.LogInformation("Decodificando ID token para usuario externo (CIAM)");
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Decodificando ID token para usuario externo (CIAM)");
+                }
                 infoUsuario = DecodificarIdToken(tokenMicrosoft.IdToken);
             }
             else
@@ -62,11 +71,18 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
             }
 
             contexto.InfoUsuarioMicrosoft = infoUsuario;
-            _logger.LogInformation("Información de usuario obtenida: {Correo}", infoUsuario.Correo);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var correo = infoUsuario.Correo;
+                _logger.LogInformation("Información de usuario obtenida: {Correo}", correo);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al intercambiar código o obtener info de usuario");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al intercambiar código o obtener info de usuario");
+            }
             contexto.AgregarError("Error al comunicarse con Microsoft. Intente nuevamente.");
         }
     }
@@ -82,8 +98,11 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
             var token = handler.ReadJwtToken(idToken);
 
             // Log de todos los claims para debugging
-            _logger.LogInformation("Claims en ID token: {Claims}", 
-                string.Join(", ", token.Claims.Select(c => $"{c.Type}={c.Value}")));
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var claims = string.Join(", ", token.Claims.Select(c => $"{c.Type}={c.Value}"));
+                _logger.LogInformation("Claims en ID token: {Claims}", claims);
+            }
 
             // En CIAM, el email puede venir en diferentes claims
             var email = token.Claims.FirstOrDefault(c => 
@@ -112,7 +131,10 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
                 c.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name")?.Value 
                 ?? $"{givenName} {familyName}".Trim();
 
-            _logger.LogInformation("ID token decodificado - Email: {Email}, Nombre: {Name}", email, name);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("ID token decodificado - Email: {Email}, Nombre: {Name}", email, name);
+            }
 
             return new InfoUsuarioMicrosoftRespuesta(
                 email,
@@ -122,7 +144,10 @@ public class IntercambiarTokenMicrosoftHandler : CallbackHandler
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al decodificar ID token");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al decodificar ID token");
+            }
             throw new InvalidOperationException("Error al procesar ID token de CIAM", ex);
         }
     }

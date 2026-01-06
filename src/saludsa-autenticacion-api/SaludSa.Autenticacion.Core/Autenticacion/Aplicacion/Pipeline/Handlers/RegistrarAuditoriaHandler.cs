@@ -31,8 +31,6 @@ public class RegistrarAuditoriaHandler : CallbackHandler
             return;
         }
 
-        _logger.LogInformation("Registrando evento de auditoría para usuario: {IdUsuario}", contexto.Usuario.IdUsuario);
-
         try
         {
             // 1. Calcular hash del UserAgent
@@ -70,15 +68,14 @@ public class RegistrarAuditoriaHandler : CallbackHandler
 
             // 4. Registrar en BD
             await _historialAccesoRepositorio.RegistrarEventoAsync(evento, cancellationToken);
-
-            _logger.LogInformation(
-                "Evento de auditoría registrado: {TipoEvento} para usuario: {IdUsuario}",
-                evento.TipoEvento,
-                contexto.Usuario.IdUsuario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al registrar evento de auditoría");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al registrar evento de auditoría: {Mensaje}", mensaje);
+            }
             // No agregamos error al contexto porque la auditoría no debe bloquear el login
             // Solo registramos el error en logs
         }

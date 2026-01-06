@@ -22,18 +22,15 @@ public class CompaniaControlador : ControllerBase
     private readonly ObtenerCompaniasJerarquicasCasoDeUso _obtenerCompaniasJerarquicasCasoDeUso;
     private readonly ILogger<CompaniaControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
 
     public CompaniaControlador(
         ObtenerCompaniasJerarquicasCasoDeUso obtenerCompaniasJerarquicasCasoDeUso,
         ILogger<CompaniaControlador> logger,
-        ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria)
+        ILoggerPort loggerEventGrid)
     {
         _obtenerCompaniasJerarquicasCasoDeUso = obtenerCompaniasJerarquicasCasoDeUso;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
     }
 
     /// <summary>

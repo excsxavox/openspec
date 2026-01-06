@@ -35,6 +35,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     });
 
+
+builder.Services.AddSignalR();
 // Configurar conexión a Microsoft Fabric
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
 
@@ -76,11 +78,13 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("PermitirTodo", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200") // Agrega los orígenes de tu frontend
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowCredentials();  // IMPORTANTE: SignalR requiere AllowCredentials
     });
 });
+
 
 // Configurar logging
 builder.Logging.ClearProviders();
@@ -119,5 +123,8 @@ app.MapGet("/", () => Results.Ok(new
 .WithName("Root")
 .WithTags("Info")
 .ExcludeFromDescription();
+
+// Mapear SignalR Hub
+app.MapHub<Reportes.Infraestructura.Servicios.ExportJobHub>("/hubs/exports");
 
 app.Run();

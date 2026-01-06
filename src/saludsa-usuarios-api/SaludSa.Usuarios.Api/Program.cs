@@ -4,9 +4,9 @@ using SaludSa.Usuarios.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using Microsoft.OpenApi.Models;
-
+ 
 var builder = WebApplication.CreateBuilder(args);
-
+ 
 // ============================================
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
@@ -15,7 +15,7 @@ builder.Configuration.AddJsonFile(
     optional: true,
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
-
+ 
 // ============================================
 // REGISTRAR SERVICIO DE KEY VAULT
 // ============================================
@@ -24,7 +24,7 @@ builder.Services.Configure<SaludSa.Compartido.Logging.KeyVault.OpcionesKeyVault>
     builder.Configuration.GetSection("KeyVault"));
 builder.Services.AddSingleton<SaludSa.Compartido.Logging.KeyVault.IServicioKeyVault, 
     SaludSa.Compartido.Logging.KeyVault.ServicioKeyVault>();
-
+ 
 // Configurar servicios
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -37,26 +37,26 @@ builder.Services.AddSwaggerGen(c =>
         Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
     });
 });
-
+ 
 // gRPC
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
-
+ 
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoUsuarios();
 builder.Services.AgregarInfraestructuraUsuarios(builder.Configuration);
-
+ 
 // Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Usuarios.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
-
+ 
 // Autenticación JWT
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
-
+ 
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
-
+ 
 // CORS (para desarrollo)
 builder.Services.AddCors(options =>
 {
@@ -68,9 +68,9 @@ builder.Services.AddCors(options =>
               .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
     });
 });
-
+ 
 var app = builder.Build();
-
+ 
 // Configurar pipeline HTTP
 if (app.Environment.IsDevelopment())
 {
@@ -82,19 +82,19 @@ if (app.Environment.IsDevelopment())
     });
     app.MapGrpcReflectionService();
 }
-
+ 
 app.UseCors("AllowAll");
-
+ 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
-
+ 
 app.UseAuthorization();
 app.MapControllers();
-
+ 
 // Mapear servicios gRPC
 app.MapGrpcService<UsuariosServicioGrpc>();
-
+ 
 // Endpoint de salud para gRPC
 app.MapGet("/", () => "Usuarios API con gRPC en puerto 5012. Use un cliente gRPC para conectarse.");
-
-app.Run();
+ 
+await app.RunAsync();

@@ -56,11 +56,6 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         string correlationId,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Iniciando procesamiento de callback OAuth para state: {State} desde IP: {IP}",
-            solicitud.State,
-            ipOrigen);
-
         try
         {
             // 1. Crear el contexto compartido con datos HTTP
@@ -87,7 +82,11 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             // 4. Verificar si hubo errores durante el proceso
             if (contexto.TieneErrores)
             {
-                _logger.LogWarning("Callback falló con errores: {Errores}", string.Join(", ", contexto.Errores));
+                var errores = string.Join(", ", contexto.Errores);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Callback falló con errores: {Errores}", errores);
+                }
                 
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
@@ -105,7 +104,10 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 contexto.Usuario == null ||
                 contexto.InfoUsuarioMicrosoft == null)
             {
-                _logger.LogError("Flujo incompleto: faltan datos necesarios en el contexto");
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Flujo incompleto: faltan datos necesarios en el contexto");
+                }
                 
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
@@ -137,10 +139,6 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 )
             );
 
-            _logger.LogInformation(
-                "Callback OAuth procesado exitosamente para usuario: {IdUsuario} con sesión: {IdSesion}", 
-                contexto.Usuario.IdUsuario,
-                contexto.IdSesion);
 
             // Registrar evento de autenticación exitosa
             var eventoExitoso = AutenticacionEvento.LoginExitoso(
@@ -152,7 +150,10 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Excepción no controlada al procesar callback OAuth");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Excepción no controlada al procesar callback OAuth");
+            }
             
             // Registrar evento de autenticación fallida por excepción
             var eventoFallido = AutenticacionEvento.LoginFallido(

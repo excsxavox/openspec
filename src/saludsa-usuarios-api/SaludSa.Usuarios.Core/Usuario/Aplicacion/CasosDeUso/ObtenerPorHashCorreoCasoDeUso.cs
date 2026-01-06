@@ -12,16 +12,13 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerPorCorreoCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly IServicioEncriptacion _servicioEncriptacion;
     private readonly ILogger<ObtenerPorCorreoCasoDeUso> _logger;
 
     public ObtenerPorCorreoCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        IServicioEncriptacion servicioEncriptacion,
         ILogger<ObtenerPorCorreoCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
-        _servicioEncriptacion = servicioEncriptacion;
         _logger = logger;
     }
 
@@ -29,8 +26,6 @@ public class ObtenerPorCorreoCasoDeUso
         ObtenerPorCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Buscando usuario por correo");
-
         var correo = solicitud.Correo.Trim();
 
         var usuario = await _usuarioRepositorio.ObtenerPorCorreoAsync(
@@ -39,17 +34,22 @@ public class ObtenerPorCorreoCasoDeUso
 
         if (usuario == null)
         {
-            _logger.LogWarning("Usuario no encontrado con correo: {Correo}", correo);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Usuario no encontrado con correo: {Correo}", correo);
+            }
             throw new UsuarioNoEncontradoExcepcion(correo);
         }
 
         if (!usuario.Activo)
         {
-            _logger.LogWarning("Usuario encontrado pero está inactivo: {IdUsuario}", usuario.IdUsuario);
+            var idUsuario = usuario.IdUsuario;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Usuario encontrado pero está inactivo: {IdUsuario}", idUsuario);
+            }
             throw new ValidacionDominioExcepcion("El usuario no está activo");
         }
-
-        _logger.LogInformation("Usuario encontrado: {IdUsuario}", usuario.IdUsuario);
 
         return new UsuarioRespuesta(
             usuario.IdUsuario,
@@ -58,6 +58,7 @@ public class ObtenerPorCorreoCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
@@ -66,7 +67,9 @@ public class ObtenerPorCorreoCasoDeUso
             usuario.FechaCreacion,
             usuario.FechaModificacion,
             ZonaJerarquia: null, // No se construye jerarquía en este caso de uso (usado por autenticación)
-            Lugares: new List<LugarJerarquiaDto>() // No se construyen lugares en este caso de uso
+            Lugares: new List<LugarJerarquiaDto>(), // No se construyen lugares en este caso de uso
+            usuario.TipoIdentificacion,
+            usuario.CodigoIdentificacion
         );
     }
 }
