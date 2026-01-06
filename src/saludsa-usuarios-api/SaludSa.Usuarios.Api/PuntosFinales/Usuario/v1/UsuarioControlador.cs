@@ -108,15 +108,15 @@ public class UsuarioControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene la plantilla Excel para carga masiva de usuarios
+    /// Obtiene la plantilla Excel para carga masiva de usuarios codificada en base64
     /// </summary>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Archivo Excel con la plantilla de carga masiva</returns>
-    /// <response code="200">Plantilla Excel generada exitosamente</response>
+    /// <returns>Archivo Excel codificado en base64 con la plantilla de carga masiva</returns>
+    /// <response code="200">Plantilla Excel generada exitosamente en formato base64</response>
     /// <response code="500">Error al generar la plantilla</response>
     [HttpGet("masivos/plantilla")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/json")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(RespuestaApi<PlantillaExcelRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerPlantilla(CancellationToken cancellationToken)
     {
@@ -132,16 +132,26 @@ public class UsuarioControlador : ControllerBase
 
             var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(cancellationToken);
 
+            // Convertir bytes a base64
+            var archivoBase64 = Convert.ToBase64String(excelBytes);
+            const string nombreArchivo = "plantilla-usuarios.xlsx";
+            const string tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            var respuesta = new PlantillaExcelRespuesta(
+                ArchivoBase64: archivoBase64,
+                NombreArchivo: nombreArchivo,
+                TipoContenido: tipoContenido,
+                TamañoBytes: excelBytes.Length
+            );
+
             _loggerEventGrid.Info("Plantilla Excel generada exitosamente", new Dictionary<string, string>
             {
                 { "TamañoBytes", excelBytes.Length.ToString() },
-                { "NombreArchivo", "plantilla-usuarios.xlsx" }
+                { "NombreArchivo", nombreArchivo },
+                { "Formato", "Base64" }
             });
 
-            return File(
-                excelBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "plantilla-usuarios.xlsx");
+            return this.Ok(respuesta, "Plantilla Excel generada exitosamente");
         }
         catch (Exception ex)
         {
