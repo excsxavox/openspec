@@ -32,17 +32,29 @@ public class HechoContrato
     [Column("CMP_N_CERTIFICADO")]
     public string? CmpNCertificado { get; set; }
 
+    [Column("NUMERO_CERTIFICADO")]
+    public string? NumeroCertificado { get; set; }
+
     [Column("CMP_FECHA_VENTA")]
     public DateTime? CmpFechaVenta { get; set; }
 
     [Column("FECHA_VIGENCIA")]
     public DateTime? FechaVigencia { get; set; }
 
+    [Column("FECHA_COBERTURA_DESDE")]
+    public DateTime? FechaCoberturaDesde { get; set; }
+
     [Column("FECHA_HASTA")]
     public DateTime? FechaHasta { get; set; }
 
+    [Column("FECHA_COBERTURA_HASTA")]
+    public DateTime? FechaCoberturaHasta { get; set; }
+
     [Column("CMP_FECHA_CANCELACION")]
     public DateTime? CmpFechaCancelacion { get; set; }
+
+    [Column("FECHA_CANCELACION")]
+    public DateTime? FechaCancelacion { get; set; }
 
     [Column("ID_ESTADO_CONTRATO")]
     public int? IdEstadoContrato { get; set; }
@@ -62,6 +74,9 @@ public class HechoContrato
     [Column("ESTADO_DESCRIPCION")]
     public string? EstadoDescripcion { get; set; }
 
+    [Column("ESTADO")]
+    public string? Estado { get; set; }
+
     [Column("MOTIVO_CANCELACION")]
     public string? MotivoCancelacion { get; set; }
 
@@ -70,5 +85,19 @@ public class HechoContrato
 
     [Column("FECHA_DIGITALIZACION")]
     public DateTime? FechaDigitalizacion { get; set; }
-}
 
+    [Column("ID_SUCURSAL")]
+    public short? IdSucursal { get; set; }
+
+    [Column("SUCURSAL")]
+    public string? Sucursal { get; set; }
+
+    [Column("ID_JSON")]
+    public string? IdJson { get; set; }
+
+    [Column("ID_SPONSOR")]
+    public int? IdSponsor { get; set; }
+
+    [Column("SPONSOR")]
+    public string? Sponsor { get; set; }
+}
