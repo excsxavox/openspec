@@ -1,442 +1,396 @@
 {
-	"info": {
-		"_postman_id": "usuarios-api-collection-v2",
-		"name": "SaludSa Usuarios API",
-		"description": "Colección de endpoints para el microservicio de Usuarios de SaludSa. Este microservicio maneja la gestión de usuarios según el prompt de jerarquía. Todos los endpoints requieren autenticación JWT.",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-	},
-	"item": [
-		{
-			"name": "Usuarios",
-			"item": [
-				{
-					"name": "Obtener Usuario por ID",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"usuarios",
-								"v1",
-								"{{usuario_id}}"
-							]
-						},
-						"description": "Obtiene todos los datos de un usuario por su ID. Retorna información completa del usuario incluyendo correo, hash, nombre, apellido, tipo, compañía, estado, fechas, y las jerarquías completas de zona y lugares asignados (construidas hacia arriba desde la hoja hasta la raíz). Requiere autenticación JWT."
-					},
-					"response": []
-				},
-				{
-					"name": "Listar Usuarios",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/usuarios/v1?page=1&pageSize=10&perfil=&estado=&identificacion=&correo=",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"usuarios",
-								"v1"
-							],
-							"query": [
-								{
-									"key": "page",
-									"value": "1",
-									"description": "Número de página (mínimo 1)"
-								},
-								{
-									"key": "pageSize",
-									"value": "10",
-									"description": "Tamaño de página (entre 1 y 100)"
-								},
-								{
-									"key": "perfil",
-									"value": "",
-									"description": "Filtro por nombre de perfil (opcional)",
-									"disabled": true
-								},
-								{
-									"key": "estado",
-									"value": "",
-									"description": "Filtro por estado: ACTIVO o INACTIVO (opcional)",
-									"disabled": true
-								},
-								{
-									"key": "identificacion",
-									"value": "",
-									"description": "Filtro por identificación (opcional)",
-									"disabled": true
-								},
-								{
-									"key": "correo",
-									"value": "",
-									"description": "Filtro por correo electrónico (opcional)",
-									"disabled": true
-								}
-							]
-						},
-						"description": "Lista usuarios con paginación y filtros opcionales. Requiere autenticación JWT. Los filtros pueden combinarse para búsquedas más específicas. El campo 'Perfil' retornará null si el usuario no tiene un perfil asignado."
-					},
-					"response": []
-				},
-				{
-					"name": "Crear Usuario",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"nombres\": \"Juan\",\n  \"apellidos\": \"Pérez\",\n  \"identificacion\": \"1234567890\",\n  \"correo\": \"juan.perez@ejemplo.com\",\n  \"estado\": true,\n  \"idPerfil\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": null,\n  \"idZonaJerarquia\": \"00000000-0000-0000-0000-000000000001\",\n  \"lugares\": [\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000001\"\n    }\n  ]\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base_url}}/api/usuarios/v1",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"usuarios",
-								"v1"
-							]
-						},
-						"description": "Crea un nuevo usuario en el sistema. El campo 'idCompania' es opcional; si no se proporciona, se tomará del token JWT del usuario autenticado. El campo 'estado' es opcional y por defecto es true (ACTIVO). El campo 'idZonaJerarquia' es opcional y asigna una zona jerárquica al usuario. El campo 'lugares' es opcional y permite asignar múltiples lugares al usuario. El tipo de usuario se determina automáticamente según el TipoCompania de la compañía asociada."
-					},
-					"response": []
-				},
-				{
-					"name": "Actualizar Usuario",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idUsuario\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez García\",\n  \"identificacion\": \"1234567890\",\n  \"estado\": true,\n  \"idPerfil\": \"00000000-0000-0000-0000-000000000001\",\n  \"idZonaJerarquia\": \"00000000-0000-0000-0000-000000000001\",\n  \"lugares\": [\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000002\",\n      \"estado\": \"CREAR\"\n    },\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000003\",\n      \"estado\": \"ELIMINAR\"\n    }\n  ]\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"usuarios",
-								"v1",
-								"{{usuario_id}}"
-							]
-						},
-						"description": "Actualiza un usuario existente. El ID en la ruta debe coincidir con el ID en el cuerpo de la solicitud. El campo 'idZonaJerarquia' es opcional y permite actualizar la zona asignada al usuario. El campo 'lugares' es opcional y permite gestionar lugares con estados: 'CREAR' (agregar nuevo), 'ELIMINAR' (eliminar relación). El correo no se puede actualizar mediante este endpoint. Valida que la identificación sea única si se modifica. Valida que el perfil exista y esté activo."
-					},
-					"response": []
-				},
-				{
-					"name": "Cambiar Estado Usuario",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idUsuario\": \"{{usuario_id}}\",\n  \"activo\": false\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}/estado",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"usuarios",
-								"v1",
-								"{{usuario_id}}",
-								"estado"
-							]
-						},
-						"description": "Cambia el estado de un usuario (activar o inactivar). El usuario no se elimina físicamente, solo se cambia su estado activo/inactivo. El campo 'activo' debe ser true para activar o false para inactivar. El ID en la ruta debe coincidir con el ID en el cuerpo de la solicitud. Si el usuario ya está en el estado deseado, la operación se completa sin error. Requiere autenticación JWT."
-					},
-					"response": []
-				}
-			],
-			"description": "Endpoints para gestión de usuarios según el prompt de jerarquía"
-		},
-		{
-			"name": "Compañías",
-			"item": [
-				{
-					"name": "Obtener Jerarquía de Compañías",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/companias/v1/jerarquia",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"companias",
-								"v1",
-								"jerarquia"
-							]
-						},
-						"description": "Obtiene todas las compañías de la jerarquía desde la compañía del usuario autenticado hacia abajo. El ID de compañía se obtiene desde el token JWT. Requiere autenticación."
-					},
-					"response": []
-				}
-			],
-			"description": "Endpoints para gestión de compañías"
-		},
-		{
-			"name": "Zonas",
-			"item": [
-				{
-					"name": "Obtener Jerarquía de Zonas por Compañía",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/zonas/v1/compania/{{compania_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"zonas",
-								"v1",
-								"compania",
-								"{{compania_id}}"
-							]
-						},
-						"description": "Obtiene todas las zonas jerárquicas de una compañía usando el patrón Composite. Si no se proporciona idCompania en la ruta, se obtiene automáticamente del token JWT. Retorna la jerarquía completa con estructura anidada desde las raíces hasta las hojas. Requiere autenticación JWT."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Jerarquía de Zonas (desde token)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/zonas/v1/compania",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"zonas",
-								"v1",
-								"compania"
-							]
-						},
-						"description": "Obtiene todas las zonas jerárquicas de la compañía del usuario autenticado (obtenida del token JWT). Retorna la jerarquía completa con estructura anidada usando el patrón Composite. Requiere autenticación JWT."
-					},
-					"response": []
-				}
-			],
-			"description": "Endpoints para gestión de zonas jerárquicas usando el patrón Composite"
-		},
-		{
-			"name": "Lugares",
-			"item": [
-				{
-					"name": "Obtener Jerarquía de Lugares por Compañía",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/lugares/v1/compania/{{compania_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"lugares",
-								"v1",
-								"compania",
-								"{{compania_id}}"
-							]
-						},
-						"description": "Obtiene todos los lugares jerárquicos de una compañía usando el patrón Composite. Si no se proporciona idCompania en la ruta, se obtiene automáticamente del token JWT. Retorna la jerarquía completa con estructura anidada desde las raíces hasta las hojas. Requiere autenticación JWT."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Jerarquía de Lugares (desde token)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{access_token}}",
-								"description": "Token JWT de acceso"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/lugares/v1/compania",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"lugares",
-								"v1",
-								"compania"
-							]
-						},
-						"description": "Obtiene todos los lugares jerárquicos de la compañía del usuario autenticado (obtenida del token JWT). Retorna la jerarquía completa con estructura anidada usando el patrón Composite. Requiere autenticación JWT."
-					},
-					"response": []
-				}
-			],
-			"description": "Endpoints para gestión de lugares jerárquicos usando el patrón Composite"
-		}
-	],
-	"variable": [
-		{
-			"key": "base_url",
-			"value": "http://localhost:7003",
-			"type": "string"
-		},
-		{
-			"key": "access_token",
-			"value": "",
-			"type": "string"
-		},
-		{
-			"key": "usuario_id",
-			"value": "00000000-0000-0000-0000-000000000001",
-			"type": "string"
-		},
-		{
-			"key": "compania_id",
-			"value": "00000000-0000-0000-0000-000000000001",
-			"type": "string"
-		}
-	]
+  "info": {
+    "_postman_id": "usuarios-api-collection-v2",
+    "name": "SaludSa Usuarios API",
+    "description": "Colección de endpoints para el microservicio de Usuarios de SaludSa. Este microservicio maneja la gestión de usuarios según el prompt de jerarquía. Todos los endpoints requieren autenticación JWT.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "Obtener Usuario por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "{{usuario_id}}"]
+            },
+            "description": "Obtiene todos los datos de un usuario por su ID. Retorna información completa del usuario incluyendo correo, hash, nombre, apellido, tipo, compañía, estado, fechas, y las jerarquías completas de zona y lugares asignados (construidas hacia arriba desde la hoja hasta la raíz). Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Usuarios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1?page=1&pageSize=10&perfil=&estado=&identificacion=&correo=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Número de página (mínimo 1)"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10",
+                  "description": "Tamaño de página (entre 1 y 100)"
+                },
+                {
+                  "key": "perfil",
+                  "value": "",
+                  "description": "Filtro por nombre de perfil (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "",
+                  "description": "Filtro por estado: ACTIVO o INACTIVO (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "identificacion",
+                  "value": "",
+                  "description": "Filtro por identificación (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "correo",
+                  "value": "",
+                  "description": "Filtro por correo electrónico (opcional)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lista usuarios con paginación y filtros opcionales. Requiere autenticación JWT. Los filtros pueden combinarse para búsquedas más específicas. El campo 'Perfil' retornará null si el usuario no tiene un perfil asignado."
+          },
+          "response": []
+        },
+        {
+          "name": "Crear Usuario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombres\": \"Juan\",\n  \"apellidos\": \"Pérez\",\n  \"identificacion\": \"1234567890\",\n  \"correo\": \"juan.perez@ejemplo.com\",\n  \"estado\": true,\n  \"idPerfil\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": null,\n  \"idZonaJerarquia\": \"00000000-0000-0000-0000-000000000001\",\n  \"lugares\": [\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000001\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1"]
+            },
+            "description": "Crea un nuevo usuario en el sistema. El campo 'idCompania' es opcional; si no se proporciona, se tomará del token JWT del usuario autenticado. El campo 'estado' es opcional y por defecto es true (ACTIVO). El campo 'idZonaJerarquia' es opcional y asigna una zona jerárquica al usuario. El campo 'lugares' es opcional y permite asignar múltiples lugares al usuario. El tipo de usuario se determina automáticamente según el TipoCompania de la compañía asociada."
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar Usuario",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idUsuario\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez García\",\n  \"identificacion\": \"1234567890\",\n  \"estado\": true,\n  \"idPerfil\": \"00000000-0000-0000-0000-000000000001\",\n  \"idZonaJerarquia\": \"00000000-0000-0000-0000-000000000001\",\n  \"lugares\": [\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000002\",\n      \"estado\": \"CREAR\"\n    },\n    {\n      \"idLugar\": \"00000000-0000-0000-0000-000000000003\",\n      \"estado\": \"ELIMINAR\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "{{usuario_id}}"]
+            },
+            "description": "Actualiza un usuario existente. El ID en la ruta debe coincidir con el ID en el cuerpo de la solicitud. El campo 'idZonaJerarquia' es opcional y permite actualizar la zona asignada al usuario. El campo 'lugares' es opcional y permite gestionar lugares con estados: 'CREAR' (agregar nuevo), 'ELIMINAR' (eliminar relación). El correo no se puede actualizar mediante este endpoint. Valida que la identificación sea única si se modifica. Valida que el perfil exista y esté activo."
+          },
+          "response": []
+        },
+        {
+          "name": "Cambiar Estado Usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idUsuario\": \"{{usuario_id}}\",\n  \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/{{usuario_id}}/estado",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "{{usuario_id}}", "estado"]
+            },
+            "description": "Cambia el estado de un usuario (activar o inactivar). El usuario no se elimina físicamente, solo se cambia su estado activo/inactivo. El campo 'activo' debe ser true para activar o false para inactivar. El ID en la ruta debe coincidir con el ID en el cuerpo de la solicitud. Si el usuario ya está en el estado deseado, la operación se completa sin error. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Plantilla Excel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "description": "Content-Type para descarga de archivo Excel"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/masivos/plantilla",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "masivos", "plantilla"]
+            },
+            "description": "Obtiene la plantilla Excel para carga masiva de usuarios. El archivo contiene 3 hojas: 1) Guía de plantilla (descripción de campos), 2) Base - Catálogo (valores permitidos), y 3) Plantilla para Carga Masiva (500 filas vacías para llenar). El archivo se descarga automáticamente como 'plantilla-usuarios.xlsx'. Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo, o haz clic en 'Save Response' → 'Save to a file' después de enviar la solicitud."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints para gestión de usuarios según el prompt de jerarquía"
+    },
+    {
+      "name": "Compañías",
+      "item": [
+        {
+          "name": "Obtener Jerarquía de Compañías",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/companias/v1/jerarquia",
+              "host": ["{{base_url}}"],
+              "path": ["api", "companias", "v1", "jerarquia"]
+            },
+            "description": "Obtiene todas las compañías de la jerarquía desde la compañía del usuario autenticado hacia abajo. El ID de compañía se obtiene desde el token JWT. Requiere autenticación."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints para gestión de compañías"
+    },
+    {
+      "name": "Zonas",
+      "item": [
+        {
+          "name": "Obtener Jerarquía de Zonas por Compañía",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/zonas/v1/compania/{{compania_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "zonas", "v1", "compania", "{{compania_id}}"]
+            },
+            "description": "Obtiene todas las zonas jerárquicas de una compañía usando el patrón Composite. Si no se proporciona idCompania en la ruta, se obtiene automáticamente del token JWT. Retorna la jerarquía completa con estructura anidada desde las raíces hasta las hojas. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Jerarquía de Zonas (desde token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/zonas/v1/compania",
+              "host": ["{{base_url}}"],
+              "path": ["api", "zonas", "v1", "compania"]
+            },
+            "description": "Obtiene todas las zonas jerárquicas de la compañía del usuario autenticado (obtenida del token JWT). Retorna la jerarquía completa con estructura anidada usando el patrón Composite. Requiere autenticación JWT."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints para gestión de zonas jerárquicas usando el patrón Composite"
+    },
+    {
+      "name": "Lugares",
+      "item": [
+        {
+          "name": "Obtener Jerarquía de Lugares por Compañía",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lugares/v1/compania/{{compania_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lugares", "v1", "compania", "{{compania_id}}"]
+            },
+            "description": "Obtiene todos los lugares jerárquicos de una compañía usando el patrón Composite. Si no se proporciona idCompania en la ruta, se obtiene automáticamente del token JWT. Retorna la jerarquía completa con estructura anidada desde las raíces hasta las hojas. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Jerarquía de Lugares (desde token)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/lugares/v1/compania",
+              "host": ["{{base_url}}"],
+              "path": ["api", "lugares", "v1", "compania"]
+            },
+            "description": "Obtiene todos los lugares jerárquicos de la compañía del usuario autenticado (obtenida del token JWT). Retorna la jerarquía completa con estructura anidada usando el patrón Composite. Requiere autenticación JWT."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints para gestión de lugares jerárquicos usando el patrón Composite"
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:7003",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "usuario_id",
+      "value": "00000000-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "compania_id",
+      "value": "00000000-0000-0000-0000-000000000001",
+      "type": "string"
+    }
+  ]
 }

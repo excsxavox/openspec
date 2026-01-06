@@ -95,6 +95,26 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
             _logger.LogWarning("Token expirado: {Message}", ex.Message);
             return null;
         }
+        catch (SecurityTokenDecryptionFailedException ex)
+        {
+            _logger.LogWarning("Error al desencriptar token JWE: {Message}. Verifique que la clave secreta sea correcta.", ex.Message);
+            return null;
+        }
+        catch (SecurityTokenInvalidSignatureException ex)
+        {
+            _logger.LogWarning("Firma del token inválida: {Message}. Verifique que la clave secreta coincida con la usada para firmar el token.", ex.Message);
+            return null;
+        }
+        catch (SecurityTokenInvalidAudienceException ex)
+        {
+            _logger.LogWarning("Audience del token inválido. Esperado: {ExpectedAudience}, Recibido: {ActualAudience}", _audience, ex.InvalidAudience);
+            return null;
+        }
+        catch (SecurityTokenInvalidIssuerException ex)
+        {
+            _logger.LogWarning("Issuer del token inválido. Esperado: {ExpectedIssuer}, Recibido: {ActualIssuer}", _issuer, ex.InvalidIssuer);
+            return null;
+        }
         catch (SecurityTokenException ex)
         {
             _logger.LogWarning("Token inválido: {Message}", ex.Message);
@@ -102,7 +122,7 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error inesperado al validar token JWE");
+            _logger.LogError(ex, "Error inesperado al validar token JWE: {Message}", ex.Message);
             return null;
         }
     }

@@ -55,11 +55,11 @@ public class AutenticacionJwtMiddleware
 
         if (principal == null)
         {
-            _logger.LogWarning("Token inválido o expirado en petición a: {Path}", path);
+            _logger.LogWarning("Token inválido o expirado en petición a: {Path}. TraceId: {TraceId}", path, context.TraceIdentifier);
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                 401,
-                "Token inválido o expirado",
+                "Token inválido o expirado. Verifique que el token sea válido, no esté expirado y tenga el formato correcto (Bearer <token>).",
                 new List<string> { "TOKEN_INVALIDO", context.TraceIdentifier }));
             return;
         }
