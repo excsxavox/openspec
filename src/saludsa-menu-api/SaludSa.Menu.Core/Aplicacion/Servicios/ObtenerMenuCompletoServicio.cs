@@ -13,14 +13,11 @@ namespace SaludSa.Menu.Core.Aplicacion.Servicios;
 public class ObtenerMenuCompletoServicio : IObtenerMenuCompletoServicio
 {
     private readonly IComponenteUIRepositorio _repositorio;
-    private readonly ILogger<ObtenerMenuCompletoServicio> _logger;
 
     public ObtenerMenuCompletoServicio(
-        IComponenteUIRepositorio repositorio,
-        ILogger<ObtenerMenuCompletoServicio> logger)
+        IComponenteUIRepositorio repositorio)
     {
         _repositorio = repositorio;
-        _logger = logger;
     }
 
     public async Task<List<MenuItemDto>> ObtenerMenuCompletoAsync(

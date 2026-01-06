@@ -107,8 +107,12 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al generar JWE para usuario: {IdUsuario}", idUsuario);
-            throw new Exception("Error al generar JWE para usuario", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al generar JWE para usuario: {IdUsuario}, Mensaje: {Mensaje}", idUsuario, mensaje);
+            }
+            throw new InvalidOperationException("Error al generar JWE para usuario", ex);
         }
     }
 

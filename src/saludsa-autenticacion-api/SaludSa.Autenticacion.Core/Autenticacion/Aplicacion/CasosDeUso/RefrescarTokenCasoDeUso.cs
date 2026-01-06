@@ -123,13 +123,21 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             var usuario = await _servicioClienteUsuarios.ObtenerPorIdAsync(idUsuario.Value);
             if (usuario == null)
             {
-                _logger.LogError("Usuario no encontrado para ID: {IdUsuario}", idUsuario.Value);
+                var idUsuarioVal = idUsuario.Value;
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Usuario no encontrado para ID: {IdUsuario}", idUsuarioVal);
+                }
                 return Resultado<TokenRespuesta>.Fallo(new List<string> { "Usuario no encontrado." });
             }
 
             if (!usuario.Activo)
             {
-                _logger.LogWarning("Usuario inactivo intentó refrescar token: {IdUsuario}", usuario.IdUsuario);
+                var idUsuarioInactivo = usuario.IdUsuario;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Usuario inactivo intentó refrescar token: {IdUsuario}", idUsuarioInactivo);
+                }
                 return Resultado<TokenRespuesta>.Fallo(new List<string> { "Usuario inactivo." });
             }
 

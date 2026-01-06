@@ -21,8 +21,6 @@ public class ValidarStateHandler : CallbackHandler
 
     protected override async Task EjecutarAsync(CallbackContexto contexto, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Validando state OAuth: {State}", contexto.Solicitud.State);
-
         try
         {
             // Obtener y eliminar sesión de Redis (operación atómica)
@@ -32,18 +30,24 @@ public class ValidarStateHandler : CallbackHandler
 
             if (sesion == null)
             {
-                _logger.LogWarning("State inválido o expirado: {State}", contexto.Solicitud.State);
+                var state = contexto.Solicitud.State;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("State inválido o expirado: {State}", state);
+                }
                 contexto.AgregarError("State inválido o expirado. Intente nuevamente.");
                 return;
             }
 
             contexto.SesionOAuth = sesion;
-            _logger.LogInformation("State validado correctamente. Usuario: {IdUsuario}, Tipo: {Tipo}", 
-                sesion.IdUsuario, sesion.Tipo);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar state OAuth");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al validar state OAuth: {Mensaje}", mensaje);
+            }
             contexto.AgregarError("Error al validar state. Intente nuevamente.");
         }
     }

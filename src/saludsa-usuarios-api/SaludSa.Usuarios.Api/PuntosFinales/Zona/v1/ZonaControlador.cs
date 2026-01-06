@@ -79,8 +79,6 @@ public class ZonaControlador : ControllerBase
                 idCompaniaFinal = idCompaniaDelToken.Value;
             }
 
-            _logger.LogInformation("Obteniendo jerarquía de zonas para IdCompania: {IdCompania}", idCompaniaFinal);
-
             _loggerEventGrid.Info("Solicitud de jerarquía de zonas", new Dictionary<string, string>
             {
                 { "Accion", "ObtenerJerarquiaZonas" },

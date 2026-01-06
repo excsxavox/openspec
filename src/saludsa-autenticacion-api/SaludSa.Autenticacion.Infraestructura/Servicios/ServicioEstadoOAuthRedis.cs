@@ -62,8 +62,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al guardar sesión OAuth en Redis");
-            throw new Exception("Error al guardar sesión OAuth en Redis", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al guardar sesión OAuth en Redis: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Error al guardar sesión OAuth en Redis", ex);
         }
     }
 
@@ -78,7 +82,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
             if (json.IsNullOrEmpty)
             {
-                _logger.LogWarning("Sesión OAuth no encontrada en Redis para state: {State}", state);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Sesión OAuth no encontrada en Redis para state: {State}", state);
+                }
                 return null;
             }
 
@@ -104,7 +111,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
             if (sesion.EstaExpirada())
             {
-                _logger.LogWarning("Sesión OAuth expirada para state: {State}", state);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Sesión OAuth expirada para state: {State}", state);
+                }
                 await EliminarSesionAsync(state, cancellationToken);
                 return null;
             }
@@ -117,8 +127,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener sesión OAuth desde Redis");
-            throw new Exception("Error al obtener sesión OAuth desde Redis", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener sesión OAuth desde Redis: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Error al obtener sesión OAuth desde Redis", ex);
         }
     }
 
@@ -138,8 +152,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar sesión OAuth de Redis");
-            throw new Exception("Error al eliminar sesión OAuth de Redis", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar sesión OAuth de Redis: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Error al eliminar sesión OAuth de Redis", ex);
         }
     }
 
@@ -181,8 +199,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener y eliminar estado OAuth");
-            throw new Exception("Error al obtener y eliminar estado OAuth", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener y eliminar estado OAuth: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Error al obtener y eliminar estado OAuth", ex);
         }
     }
 
@@ -203,8 +225,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al guardar refresh token en Redis");
-            throw new Exception("Error al guardar refresh token en Redis", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al guardar refresh token en Redis: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Error al guardar refresh token en Redis", ex);
         }
     }
 
@@ -219,7 +245,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
             if (idUsuarioStr.IsNullOrEmpty)
             {
-                _logger.LogWarning("Refresh token no encontrado en Redis: {RefreshToken}", refreshToken);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Refresh token no encontrado en Redis: {RefreshToken}", refreshToken);
+                }
                 return null;
             }
 
@@ -239,8 +268,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener y eliminar refresh token");
-            throw new Exception("Error al obtener y eliminar refresh token", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener y eliminar refresh token: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Error al obtener y eliminar refresh token", ex);
         }
     }
 
@@ -260,8 +293,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al invalidar refresh token");
-            throw new Exception("Error al invalidar refresh token", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al invalidar refresh token: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException("Error al invalidar refresh token", ex);
         }
     }
 

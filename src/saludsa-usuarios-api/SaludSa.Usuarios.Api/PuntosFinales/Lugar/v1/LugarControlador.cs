@@ -79,8 +79,6 @@ public class LugarControlador : ControllerBase
                 idCompaniaFinal = idCompaniaDelToken.Value;
             }
 
-            _logger.LogInformation("Obteniendo jerarquía de lugares para IdCompania: {IdCompania}", idCompaniaFinal);
-
             _loggerEventGrid.Info("Solicitud de jerarquía de lugares", new Dictionary<string, string>
             {
                 { "Accion", "ObtenerJerarquiaLugares" },
