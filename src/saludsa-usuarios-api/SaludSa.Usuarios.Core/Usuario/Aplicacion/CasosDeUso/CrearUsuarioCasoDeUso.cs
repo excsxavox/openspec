@@ -60,12 +60,6 @@ public class CrearUsuarioCasoDeUso
         CrearUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var correoCrear = solicitud.Correo;
-            _logger.LogInformation("Creando usuario con correo: {Correo}", correoCrear);
-        }
-
         // Validar formato de correo electrónico
         if (!ValidarFormatoCorreo(solicitud.Correo))
         {
@@ -126,28 +120,13 @@ public class CrearUsuarioCasoDeUso
         {
             try
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var correoValidar = solicitud.Correo;
-                    _logger.LogInformation("Validando existencia del usuario '{Correo}' en Entra ID interno", correoValidar);
-                }
                 var existeEnEntraId = await _servicioInternalEntraId.UsuarioExisteAsync(
                     solicitud.Correo,
                     cancellationToken);
 
                 if (!existeEnEntraId)
                 {
-                    if (_logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _logger.LogWarning("El usuario '{Correo}' no se encuentra registrado en Entra ID", solicitud.Correo);
-                    }
                     throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
-                }
-
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var correoValidado = solicitud.Correo;
-                    _logger.LogInformation("Usuario '{Correo}' validado exitosamente en Entra ID interno", correoValidado);
                 }
             }
             catch (ValidacionDominioExcepcion)
@@ -246,12 +225,6 @@ public class CrearUsuarioCasoDeUso
         await _usuarioRepositorio.AgregarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idUsuario = usuario.IdUsuario;
-                _logger.LogInformation("Usuario creado exitosamente con ID: {IdUsuario}", idUsuario);
-            }
-
         // Asignar perfil al usuario vía gRPC
         try
         {
@@ -260,13 +233,6 @@ public class CrearUsuarioCasoDeUso
                 solicitud.IdPerfil,
                 idCompania,
                 cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idUsuario = usuario.IdUsuario;
-                var idPerfil = solicitud.IdPerfil;
-                _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", 
-                    idPerfil, idUsuario);
-            }
         }
         catch (Exception ex)
         {
@@ -291,13 +257,6 @@ public class CrearUsuarioCasoDeUso
             );
             await _usuarioZonaRepositorio.AgregarAsync(usuarioZona, cancellationToken);
             await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idUsuario = usuario.IdUsuario;
-                var idZona = solicitud.IdZonaJerarquia.Value;
-                _logger.LogInformation("Relación UsuarioZona creada para usuario {IdUsuario} y zona {IdZona}", 
-                    idUsuario, idZona);
-            }
         }
 
         // Crear relaciones UsuarioLugar si se proporcionan
@@ -311,13 +270,6 @@ public class CrearUsuarioCasoDeUso
 
             await _usuarioLugarRepositorio.AgregarRangoAsync(usuarioLugares, cancellationToken);
             await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idUsuario = usuario.IdUsuario;
-                var cantidadLugares = usuarioLugares.Count;
-                _logger.LogInformation("Relaciones UsuarioLugar creadas para usuario {IdUsuario} con {CantidadLugares} lugares", 
-                    idUsuario, cantidadLugares);
-            }
         }
 
         // Si la compañía es de tipo EXTERNO, crear invitación en Entra External ID
@@ -338,18 +290,7 @@ public class CrearUsuarioCasoDeUso
                         nombreCompleto,
                         cancellationToken);
 
-                    if (!string.IsNullOrEmpty(entraIdUserId))
-                    {
-                        if (_logger.IsEnabled(LogLevel.Information))
-                        {
-                            var correo = solicitud.Correo;
-                            _logger.LogInformation(
-                                "Invitación creada en Entra External ID para usuario '{Correo}'. Usuario ID: {EntraIdUserId}",
-                                correo,
-                                entraIdUserId);
-                        }
-                    }
-                    else
+                    if (string.IsNullOrEmpty(entraIdUserId))
                     {
                         if (_logger.IsEnabled(LogLevel.Warning))
                         {
@@ -358,16 +299,6 @@ public class CrearUsuarioCasoDeUso
                                 "No se pudo crear la invitación en Entra External ID para '{Correo}', pero el usuario local fue creado exitosamente",
                                 correo);
                         }
-                    }
-                }
-                else
-                {
-                    if (_logger.IsEnabled(LogLevel.Information))
-                    {
-                        var correo = solicitud.Correo;
-                        _logger.LogInformation(
-                            "El usuario '{Correo}' ya existe en Entra External ID. No se creó invitación duplicada",
-                            correo);
                     }
                 }
             }

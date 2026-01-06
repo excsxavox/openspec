@@ -152,17 +152,12 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
 
             if (!respuesta.Exito)
             {
+                var mensaje = respuesta.Mensaje;
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    var mensaje = respuesta.Mensaje;
                     _logger.LogWarning("Error al asignar perfil: {Mensaje}", mensaje);
                 }
-                throw new InvalidOperationException($"Error al asignar perfil: {respuesta.Mensaje}");
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", idPerfil, idUsuario);
+                throw new InvalidOperationException($"Error al asignar perfil: {mensaje}");
             }
         }
         catch (Exception ex)
@@ -191,17 +186,12 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
 
             if (!respuesta.Exito)
             {
+                var mensaje = respuesta.Mensaje;
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    var mensaje = respuesta.Mensaje;
                     _logger.LogWarning("Error al actualizar perfil: {Mensaje}", mensaje);
                 }
-                throw new InvalidOperationException($"Error al actualizar perfil: {respuesta.Mensaje}");
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", idPerfil, idUsuario);
+                throw new InvalidOperationException($"Error al actualizar perfil: {mensaje}");
             }
         }
         catch (Exception ex)

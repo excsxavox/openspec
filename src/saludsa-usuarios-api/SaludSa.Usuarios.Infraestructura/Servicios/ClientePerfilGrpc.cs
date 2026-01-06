@@ -90,11 +90,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Verificando existencia de perfil vía gRPC: {IdPerfil}", idPerfil);
-            }
-
             var request = new ExistePerfilSolicitud
             {
                 IdPerfil = idPerfil.ToString()
