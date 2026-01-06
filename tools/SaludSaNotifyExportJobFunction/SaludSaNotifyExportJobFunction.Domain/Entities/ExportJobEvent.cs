@@ -14,4 +14,15 @@ public class ExportJobEvent
     public string? NombreArchivo { get; set; }
     public long? TamañoBytes { get; set; }
     public DateTime Timestamp { get; set; }
+    
+    // Propiedades adicionales para soportar múltiples tipos de jobs
+    /// <summary>
+    /// Tipo de job: "Export" (exportación de reportes) o "BulkLoad" (carga masiva)
+    /// </summary>
+    public string? JobType { get; set; }
+    
+    /// <summary>
+    /// API origen: "Reportes" o "Usuarios"
+    /// </summary>
+    public string? ApiSource { get; set; }
 }

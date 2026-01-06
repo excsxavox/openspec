@@ -10,6 +10,7 @@ namespace SaludSa.NotifyExportJobFunction.Infrastructure.Adapter;
 /// <summary>
 /// Adaptador HTTP para comunicarse con el Realtime Gateway.
 /// Obtiene la URL base desde Azure Key Vault usando IServicioKeyVault, con fallback a configuración directa.
+/// Soporta múltiples tipos de jobs (Export, BulkLoad) con endpoints diferentes.
 /// </summary>
 public class RealtimeGatewayAdapter : IRealtimeGatewayPort
 {
@@ -107,26 +108,49 @@ public class RealtimeGatewayAdapter : IRealtimeGatewayPort
         throw new InvalidOperationException("No se pudo obtener la URL del Realtime Gateway");
     }
 
+    /// <summary>
+    /// Determina el endpoint según el tipo de job
+    /// </summary>
+    private string ObtenerEndpoint(ExportJobEvent evento)
+    {
+        // Si JobType es "BulkLoad" o ApiSource es "Usuarios", usar endpoint de carga masiva
+        if (evento.JobType?.Equals("BulkLoad", StringComparison.OrdinalIgnoreCase) == true ||
+            evento.ApiSource?.Equals("Usuarios", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return "/internal/realtime/bulk-load/notify";
+        }
+
+        // Por defecto, usar endpoint de exportaciones (compatibilidad hacia atrás)
+        return "/internal/realtime/exports/notify";
+    }
+
     public async Task NotificarAsync(ExportJobEvent evento, CancellationToken cancellationToken = default)
     {
         try
         {
             var baseUrl = await ObtenerUrlAsync();
-            var url = $"{baseUrl.TrimEnd('/')}/internal/realtime/exports/notify";
+            var endpoint = ObtenerEndpoint(evento);
+            var url = $"{baseUrl.TrimEnd('/')}{endpoint}";
+
+            _logger.LogDebug("Enviando notificación a: {Url}, JobType={JobType}, ApiSource={ApiSource}", 
+                url, evento.JobType ?? "N/A", evento.ApiSource ?? "N/A");
 
             var response = await _httpClient.PostAsJsonAsync(url, evento, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw new HttpRequestException($"Error al notificar al Realtime Gateway. Status: {response.StatusCode}");
+                throw new HttpRequestException(
+                    $"Error al notificar al Realtime Gateway. Status: {response.StatusCode}, Response: {errorContent}");
             }
 
-            _logger.LogDebug("Notificación enviada al Realtime Gateway: JobId={JobId}", evento.JobId);
+            _logger.LogDebug("Notificación enviada al Realtime Gateway: JobId={JobId}, Endpoint={Endpoint}", 
+                evento.JobId, endpoint);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al enviar notificación al Realtime Gateway: JobId={JobId}", evento.JobId);
+            _logger.LogError(ex, "Error al enviar notificación al Realtime Gateway: JobId={JobId}, JobType={JobType}", 
+                evento.JobId, evento.JobType ?? "N/A");
             throw;
         }
     }

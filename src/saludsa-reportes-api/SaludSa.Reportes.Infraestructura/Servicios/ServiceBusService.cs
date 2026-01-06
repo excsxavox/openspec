@@ -75,7 +75,12 @@ public class ServiceBusService
             {
                 MessageId = $"{jobId}-progreso-{DateTime.UtcNow:yyyyMMddHHmmss}",
                 Subject = "ExportJob.Progreso",
-                ApplicationProperties = { { "EventType", "Progreso" } }
+                ApplicationProperties = 
+                { 
+                    { "EventType", "Progreso" },
+                    { "ApiSource", "Reportes" },
+                    { "JobType", "Export" }
+                }
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
@@ -114,7 +119,12 @@ public class ServiceBusService
             {
                 MessageId = $"{jobId}-completado-{DateTime.UtcNow:yyyyMMddHHmmss}",
                 Subject = "ExportJob.Completado",
-                ApplicationProperties = { { "EventType", "Completado" } }
+                ApplicationProperties = 
+                { 
+                    { "EventType", "Completado" },
+                    { "ApiSource", "Reportes" },
+                    { "JobType", "Export" }
+                }
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
@@ -148,7 +158,12 @@ public class ServiceBusService
             {
                 MessageId = $"{jobId}-fallido-{DateTime.UtcNow:yyyyMMddHHmmss}",
                 Subject = "ExportJob.Fallido",
-                ApplicationProperties = { { "EventType", "Fallido" } }
+                ApplicationProperties = 
+                { 
+                    { "EventType", "Fallido" },
+                    { "ApiSource", "Reportes" },
+                    { "JobType", "Export" }
+                }
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
