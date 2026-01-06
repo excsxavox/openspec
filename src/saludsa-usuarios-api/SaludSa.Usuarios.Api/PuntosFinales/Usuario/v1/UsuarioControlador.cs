@@ -23,6 +23,7 @@ public class UsuarioControlador : ControllerBase
     private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
     private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly ObtenerPlantillaUsuarioCasoDeUso _obtenerPlantillaUsuarioCasoDeUso;
     private readonly ILogger<UsuarioControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
@@ -33,6 +34,7 @@ public class UsuarioControlador : ControllerBase
         ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,
         CambiarEstadoUsuarioCasoDeUso cambiarEstadoUsuarioCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        ObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
         ILogger<UsuarioControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
@@ -42,6 +44,7 @@ public class UsuarioControlador : ControllerBase
         _actualizarUsuarioCasoDeUso = actualizarUsuarioCasoDeUso;
         _cambiarEstadoUsuarioCasoDeUso = cambiarEstadoUsuarioCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
+        _obtenerPlantillaUsuarioCasoDeUso = obtenerPlantillaUsuarioCasoDeUso;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
@@ -101,6 +104,53 @@ public class UsuarioControlador : ControllerBase
         {
             _logger.LogError(ex, "Error al listar usuarios");
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la lista de usuarios");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene la plantilla Excel para carga masiva de usuarios
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Archivo Excel con la plantilla de carga masiva</returns>
+    /// <response code="200">Plantilla Excel generada exitosamente</response>
+    /// <response code="500">Error al generar la plantilla</response>
+    [HttpGet("masivos/plantilla")]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/json")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPlantilla(CancellationToken cancellationToken)
+    {
+        try
+        {
+            _logger.LogInformation("Solicitando plantilla Excel para carga masiva de usuarios");
+
+            _loggerEventGrid.Info("Solicitud de descarga de plantilla Excel", new Dictionary<string, string>
+            {
+                { "Accion", "DescargarPlantillaExcel" },
+                { "Tipo", "CargaMasivaUsuarios" }
+            });
+
+            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(cancellationToken);
+
+            _loggerEventGrid.Info("Plantilla Excel generada exitosamente", new Dictionary<string, string>
+            {
+                { "TamañoBytes", excelBytes.Length.ToString() },
+                { "NombreArchivo", "plantilla-usuarios.xlsx" }
+            });
+
+            return File(
+                excelBytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "plantilla-usuarios.xlsx");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al generar la plantilla Excel");
+            _loggerEventGrid.Error("Error al generar plantilla Excel", ex, new Dictionary<string, string>
+            {
+                { "Accion", "DescargarPlantillaExcel" }
+            });
+            return this.ErrorDesdeExcepcion(ex, "Error al generar la plantilla Excel");
         }
     }
 

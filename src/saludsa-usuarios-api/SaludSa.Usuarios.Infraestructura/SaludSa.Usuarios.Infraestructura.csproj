@@ -29,6 +29,7 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Graph" Version="5.57.0" />
     <PackageReference Include="Azure.Identity" Version="1.17.1" />
+    <PackageReference Include="ClosedXML" Version="0.104.1" />
   </ItemGroup>
 
   <ItemGroup>
