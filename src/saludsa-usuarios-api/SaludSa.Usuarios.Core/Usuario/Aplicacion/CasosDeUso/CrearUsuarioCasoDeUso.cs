@@ -75,7 +75,10 @@ public class CrearUsuarioCasoDeUso
         var correoNormalizado = solicitud.Correo.Trim().ToLowerInvariant();
         if (await _usuarioRepositorio.ExistePorCorreoAsync(correoNormalizado, cancellationToken))
         {
-            _logger.LogWarning("Intento de crear usuario con correo duplicado: {Correo}", solicitud.Correo);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Intento de crear usuario con correo duplicado: {Correo}", solicitud.Correo);
+            }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
         }
 
@@ -83,7 +86,10 @@ public class CrearUsuarioCasoDeUso
         var hashCorreo = _servicioHash.GenerarSha256(correoNormalizado);
         if (await _usuarioRepositorio.ExistePorHashCorreoAsync(hashCorreo, cancellationToken))
         {
-            _logger.LogWarning("Intento de crear usuario con hash de correo duplicado: {Correo}", solicitud.Correo);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Intento de crear usuario con hash de correo duplicado: {Correo}", solicitud.Correo);
+            }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
         }
 
@@ -127,7 +133,10 @@ public class CrearUsuarioCasoDeUso
 
                 if (!existeEnEntraId)
                 {
-                    _logger.LogWarning("El usuario '{Correo}' no se encuentra registrado en Entra ID", solicitud.Correo);
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning("El usuario '{Correo}' no se encuentra registrado en Entra ID", solicitud.Correo);
+                    }
                     throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
                 }
 
@@ -143,7 +152,10 @@ public class CrearUsuarioCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al validar usuario '{Correo}' en Entra ID interno", solicitud.Correo);
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError(ex, "Error al validar usuario '{Correo}' en Entra ID interno", solicitud.Correo);
+                }
                 throw new ValidacionDominioExcepcion($"Error al validar el usuario en Entra ID: {ex.Message}");
             }
         }
@@ -273,8 +285,13 @@ public class CrearUsuarioCasoDeUso
             );
             await _usuarioZonaRepositorio.AgregarAsync(usuarioZona, cancellationToken);
             await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
-            _logger.LogInformation("Relación UsuarioZona creada para usuario {IdUsuario} y zona {IdZona}", 
-                usuario.IdUsuario, solicitud.IdZonaJerarquia.Value);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idUsuario = usuario.IdUsuario;
+                var idZona = solicitud.IdZonaJerarquia.Value;
+                _logger.LogInformation("Relación UsuarioZona creada para usuario {IdUsuario} y zona {IdZona}", 
+                    idUsuario, idZona);
+            }
         }
 
         // Crear relaciones UsuarioLugar si se proporcionan
@@ -328,9 +345,13 @@ public class CrearUsuarioCasoDeUso
                     }
                     else
                     {
-                        _logger.LogWarning(
-                            "No se pudo crear la invitación en Entra External ID para '{Correo}', pero el usuario local fue creado exitosamente",
-                            solicitud.Correo);
+                        if (_logger.IsEnabled(LogLevel.Warning))
+                        {
+                            var correo = solicitud.Correo;
+                            _logger.LogWarning(
+                                "No se pudo crear la invitación en Entra External ID para '{Correo}', pero el usuario local fue creado exitosamente",
+                                correo);
+                        }
                     }
                 }
                 else
@@ -346,9 +367,13 @@ public class CrearUsuarioCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex,
-                    "Error al crear invitación en Entra External ID para usuario '{Correo}', pero el usuario local fue creado exitosamente",
-                    solicitud.Correo);
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    var correo = solicitud.Correo;
+                    _logger.LogError(ex,
+                        "Error al crear invitación en Entra External ID para usuario '{Correo}', pero el usuario local fue creado exitosamente",
+                        correo);
+                }
                 // No lanzar excepción para no afectar la creación local del usuario
             }
         }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
@@ -77,12 +78,18 @@ public class PerfilControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _logger.LogWarning(ex, "Acceso no autorizado al obtener menú");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Acceso no autorizado al obtener menú");
+            }
             return this.BadRequest("Token inválido o no proporcionado", ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener menú del usuario");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener menú del usuario");
+            }
             return this.InternalServerError("Error al obtener el menú. Intente nuevamente.");
         }
     }
@@ -131,12 +138,20 @@ public class PerfilControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _logger.LogWarning(ex, "Error de validación en listado de perfiles: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                var mensaje = ex.Message;
+                _logger.LogWarning(ex, "Error de validación en listado de perfiles: {Mensaje}", mensaje);
+            }
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al listar perfiles: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al listar perfiles: {Mensaje}", mensaje);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al listar los perfiles del sistema");
         }
     }
@@ -172,12 +187,19 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            _logger.LogWarning(ex, "Perfil no encontrado: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Perfil no encontrado: {IdPerfil}", idPerfil);
+            }
             return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", mensaje);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el perfil");
         }
     }
@@ -244,17 +266,29 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadYaExisteExcepcion ex)
         {
-            _logger.LogWarning(ex, "Intento de crear perfil con código duplicado: {Codigo}", solicitud.CodigoPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                var codigo = solicitud.CodigoPerfil;
+                _logger.LogWarning(ex, "Intento de crear perfil con código duplicado: {Codigo}", codigo);
+            }
             return this.BadRequest("El perfil ya existe", ex.Message);
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            _logger.LogWarning(ex, "Error de validación al crear perfil: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                var mensaje = ex.Message;
+                _logger.LogWarning(ex, "Error de validación al crear perfil: {Mensaje}", mensaje);
+            }
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear perfil: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al crear perfil: {Mensaje}", mensaje);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al crear el perfil");
         }
     }
@@ -287,10 +321,14 @@ public class PerfilControlador : ControllerBase
             // Validar que el IdPerfil de la ruta coincida con el del body
             if (idPerfil != solicitud.IdPerfil)
             {
-                _logger.LogWarning(
-                    "IdPerfil de la ruta ({IdPerfilRuta}) no coincide con el del cuerpo ({IdPerfilBody})",
-                    idPerfil,
-                    solicitud.IdPerfil);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    var idPerfilBody = solicitud.IdPerfil;
+                    _logger.LogWarning(
+                        "IdPerfil de la ruta ({IdPerfilRuta}) no coincide con el del cuerpo ({IdPerfilBody})",
+                        idPerfil,
+                        idPerfilBody);
+                }
                 return this.BadRequest(
                     "El IdPerfil de la ruta no coincide con el del cuerpo",
                     $"Ruta: {idPerfil}, Cuerpo: {solicitud.IdPerfil}");
@@ -336,17 +374,29 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            _logger.LogWarning(ex, "Perfil no encontrado: {IdPerfil}", solicitud.IdPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                var idPerfilSolicitud = solicitud.IdPerfil;
+                _logger.LogWarning(ex, "Perfil no encontrado: {IdPerfil}", idPerfilSolicitud);
+            }
             return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            _logger.LogWarning(ex, "Error de validación al actualizar perfil: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                var mensaje = ex.Message;
+                _logger.LogWarning(ex, "Error de validación al actualizar perfil: {Mensaje}", mensaje);
+            }
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar perfil: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al actualizar perfil: {Mensaje}", mensaje);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el perfil");
         }
     }
@@ -414,12 +464,19 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            _logger.LogWarning(ex, "Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfil);
+            }
             return this.NotFound("Perfil no encontrado", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cambiar estado del perfil: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al cambiar estado del perfil: {Mensaje}", mensaje);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al cambiar el estado del perfil");
         }
     }

@@ -96,3 +96,5 @@ CONFIGURACION-GRPC-PRODUCCION.md
 ## Configuración del SonarQube
 *.sonarqube/
 ejecutar-sonar.ps1
+sonar_report/*
+

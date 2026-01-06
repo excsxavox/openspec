@@ -46,7 +46,10 @@ public class ActualizarPerfilCasoDeUso
         // 1. Validar que IdCompania esté presente en el token
         if (!idCompaniaDelToken.HasValue || idCompaniaDelToken.Value == Guid.Empty)
         {
-            _logger.LogError("No se encontró IdCompania en el token de autenticación");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError("No se encontró IdCompania en el token de autenticación");
+            }
             throw new ValidacionDominioExcepcion(
                 "El IdCompania es requerido y debe estar presente en el token de autenticación");
         }
@@ -58,7 +61,10 @@ public class ActualizarPerfilCasoDeUso
 
         if (perfil == null)
         {
-            _logger.LogWarning("Perfil no encontrado: {IdPerfil}", solicitud.IdPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", solicitud.IdPerfil);
+            }
             throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
@@ -88,9 +94,13 @@ public class ActualizarPerfilCasoDeUso
 
             if (componentesNoEncontrados.Any())
             {
-                _logger.LogWarning(
-                    "Componentes no encontrados: {Componentes}",
-                    string.Join(", ", componentesNoEncontrados));
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    var componentes = string.Join(", ", componentesNoEncontrados);
+                    _logger.LogWarning(
+                        "Componentes no encontrados: {Componentes}",
+                        componentes);
+                }
                 throw new ValidacionDominioExcepcion(
                     $"Componentes no encontrados: {string.Join(", ", componentesNoEncontrados)}");
             }
@@ -101,9 +111,13 @@ public class ActualizarPerfilCasoDeUso
                 var componente = componentesDict[componenteSolicitud.IdComponenteUI];
                 if (componenteSolicitud.EsVisible && !componente.EsVisible)
                 {
-                    _logger.LogWarning(
-                        "El componente {Codigo} no está visible pero se solicitó como visible",
-                        componente.Codigo);
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        var codigo = componente.Codigo;
+                        _logger.LogWarning(
+                            "El componente {Codigo} no está visible pero se solicitó como visible",
+                            codigo);
+                    }
                     throw new ValidacionDominioExcepcion(
                         $"El componente {componente.Codigo} no está visible");
                 }
