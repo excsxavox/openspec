@@ -163,12 +163,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 
             if (perfil == null)
             {
+                var idPerfilNoEncontrado = perfilUsuario.IdPerfil;
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    var idPerfilNoEncontrado = perfilUsuario.IdPerfil;
                     _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfilNoEncontrado);
                 }
-                throw new RpcException(new Status(StatusCode.NotFound, $"Perfil con ID {perfilUsuario.IdPerfil} no encontrado"));
+                throw new RpcException(new Status(StatusCode.NotFound, $"Perfil con ID {idPerfilNoEncontrado} no encontrado"));
             }
 
             return new PerfilRespuestaGrpc

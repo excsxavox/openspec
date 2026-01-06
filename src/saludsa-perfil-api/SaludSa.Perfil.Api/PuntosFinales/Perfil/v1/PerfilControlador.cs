@@ -171,11 +171,11 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
+            var mensajeEx = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
                 _logger.LogWarning(ex, "Perfil no encontrado: {IdPerfil}", idPerfil);
             }
-            var mensajeEx = ex.Message;
             return this.NotFound("Perfil no encontrado", new List<string> { mensajeEx });
         }
         catch (Exception ex)
@@ -380,11 +380,11 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
+            var mensajeEx = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
                 _logger.LogWarning(ex, "Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfil);
             }
-            var mensajeEx = ex.Message;
             return this.NotFound("Perfil no encontrado", new List<string> { mensajeEx });
         }
         catch (Exception ex)

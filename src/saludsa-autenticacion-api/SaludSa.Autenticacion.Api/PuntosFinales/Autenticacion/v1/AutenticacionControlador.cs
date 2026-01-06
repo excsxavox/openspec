@@ -20,6 +20,9 @@ public class AutenticacionControlador : ControllerBase
 {
     private const string MensajeErrorInterno = "Error interno del servidor";
     private const string CodigoErrorInterno = "ERROR_INTERNO";
+    private const string AccionValidarCorreo = "ValidarCorreo";
+    private const string AccionRefrescarToken = "RefrescarToken";
+    private const string AccionCerrarSesion = "CerrarSesion";
     
     private readonly ValidarCorreoCasoDeUso _validarCorreoCasoDeUso;
     private readonly DevolucionLlamadaCasoDeUso _devolucionLlamadaCasoDeUso;
@@ -78,7 +81,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Intento de validación de correo", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { "Accion", AccionValidarCorreo },
                 { "CorreoHash", solicitud.Correo?.GetHashCode().ToString() ?? "null" }
             });
 
@@ -86,7 +89,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Correo validado exitosamente", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { "Accion", AccionValidarCorreo },
                 { "Resultado", "Exitoso" }
             });
 
@@ -98,7 +101,7 @@ public class AutenticacionControlador : ControllerBase
             
             _loggerEventGrid.Warning("Usuario no encontrado en validación de correo", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { "Accion", AccionValidarCorreo },
                 { "Error", "UsuarioNoEncontrado" }
             });
             
@@ -110,7 +113,7 @@ public class AutenticacionControlador : ControllerBase
             
             _loggerEventGrid.Warning("Validación de dominio fallida", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { "Accion", AccionValidarCorreo },
                 { "Error", "ValidacionDominio" },
                 { "Mensaje", ex.Message }
             });
@@ -123,7 +126,7 @@ public class AutenticacionControlador : ControllerBase
             
             _loggerEventGrid.Error("Error inesperado en validación de correo", ex, new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { "Accion", AccionValidarCorreo },
                 { "TraceId", HttpContext.TraceIdentifier }
             });
             
@@ -265,7 +268,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Intento de refresco de token", new Dictionary<string, string>
             {
-                { "Accion", "RefrescarToken" },
+                { "Accion", AccionRefrescarToken },
                 { "IpOrigen", ipOrigen },
                 { "CorrelationId", correlationId }
             });
@@ -281,7 +284,7 @@ public class AutenticacionControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Refresco de token fallido", new Dictionary<string, string>
                 {
-                    { "Accion", "RefrescarToken" },
+                    { "Accion", AccionRefrescarToken },
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
@@ -292,7 +295,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Token refrescado exitosamente", new Dictionary<string, string>
             {
-                { "Accion", "RefrescarToken" },
+                { "Accion", AccionRefrescarToken },
                 { "Resultado", "Exitoso" }
             });
 
@@ -304,7 +307,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Error("Error al refrescar token", ex, new Dictionary<string, string>
             {
-                { "Accion", "RefrescarToken" },
+                { "Accion", AccionRefrescarToken },
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
@@ -341,7 +344,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Intento de cierre de sesión", new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { "Accion", AccionCerrarSesion },
                 { "IpOrigen", ipOrigen },
                 { "CorrelationId", correlationId }
             });
@@ -357,7 +360,7 @@ public class AutenticacionControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Cierre de sesión fallido", new Dictionary<string, string>
                 {
-                    { "Accion", "CerrarSesion" },
+                    { "Accion", AccionCerrarSesion },
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
@@ -368,7 +371,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Sesión cerrada exitosamente", new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { "Accion", AccionCerrarSesion },
                 { "Resultado", "Exitoso" }
             });
 
@@ -380,7 +383,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Warning("Acceso no autorizado al cerrar sesión", new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { "Accion", AccionCerrarSesion },
                 { "Error", "NoAutorizado" }
             });
 
@@ -392,7 +395,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Error("Error al cerrar sesión", ex, new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { "Accion", AccionCerrarSesion },
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
