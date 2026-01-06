@@ -1,49 +1,42 @@
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 
 /// <summary>
-/// Configuración para generar plantilla Excel de usuarios
+/// Configuración del documento Excel con hojas y secciones
 /// </summary>
-public class ExcelTemplateConfig
+public class ExcelDocument
 {
-    public GuideConfig Guide { get; set; } = null!;
-    public CatalogConfig Catalog { get; set; } = null!;
-    public TemplateConfig Template { get; set; } = null!;
+    public List<SheetConfig> Sheets { get; set; } = new();
 }
 
 /// <summary>
-/// Configuración de la guía de plantilla
+/// Configuración de una hoja del Excel
 /// </summary>
-public class GuideConfig
+public class SheetConfig
 {
-    public string[] Columns { get; set; } = Array.Empty<string>();
-    public List<Dictionary<string, string>> Rows { get; set; } = new();
+    public string Name { get; set; } = string.Empty;
+    public List<SectionConfig> Sections { get; set; } = new();
 }
 
 /// <summary>
-/// Configuración del catálogo de valores
+/// Configuración de una sección dentro de una hoja
 /// </summary>
-public class CatalogConfig
+public class SectionConfig
 {
-    public string[] Columns { get; set; } = Array.Empty<string>();
-    public List<Dictionary<string, string>> Rows { get; set; } = new();
+    public string Type { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+    public List<string> Headers { get; set; } = new();
+    public List<List<string>> Rows { get; set; } = new();
+    public List<string> Row { get; set; } = new();
+    public int? EmptyRows { get; set; }
 }
 
 /// <summary>
-/// Configuración de la plantilla de carga masiva
+/// Respuesta con archivo Excel codificado en base64
 /// </summary>
-public class TemplateConfig
-{
-    public List<TemplateColumn> Columns { get; set; } = new();
-    public int EmptyRows { get; set; }
-}
-
-/// <summary>
-/// Configuración de columna de la plantilla
-/// </summary>
-public class TemplateColumn
-{
-    public string Key { get; set; } = string.Empty;
-    public string Label { get; set; } = string.Empty;
-    public bool Required { get; set; }
-}
+public record PlantillaExcelRespuesta(
+    string ArchivoBase64,
+    string NombreArchivo,
+    string TipoContenido,
+    long TamañoBytes
+);
 

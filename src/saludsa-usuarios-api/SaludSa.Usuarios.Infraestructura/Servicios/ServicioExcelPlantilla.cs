@@ -32,116 +32,122 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
             throw new ArgumentException("La configuración JSON no puede estar vacía", nameof(jsonConfig));
         }
 
-        var config = JsonSerializer.Deserialize<ExcelTemplateConfig>(jsonConfig, _jsonOptions)
+        var doc = JsonSerializer.Deserialize<ExcelDocument>(jsonConfig, _jsonOptions)
             ?? throw new InvalidOperationException("No se pudo deserializar la configuración JSON");
 
-        if (config.Guide == null || config.Catalog == null || config.Template == null)
+        if (doc.Sheets == null || doc.Sheets.Count == 0)
         {
-            throw new InvalidOperationException("La configuración debe contener Guide, Catalog y Template");
+            throw new InvalidOperationException("La configuración debe contener al menos una hoja");
         }
 
         using var workbook = new XLWorkbook();
 
-        // ============================
-        // GUIDE SHEET
-        // ============================
-        var guide = workbook.Worksheets.Add("1.Guía de plantilla");
-        CrearHojaGuia(guide, config.Guide);
+        foreach (var sheet in doc.Sheets)
+        {
+            var ws = workbook.Worksheets.Add(sheet.Name);
+            int row = 1;
 
-        // ============================
-        // CATALOG SHEET
-        // ============================
-        var catalog = workbook.Worksheets.Add("2.Base - Catálogo");
-        CrearHojaCatalogo(catalog, config.Catalog);
+            foreach (var section in sheet.Sections)
+            {
+                if (section.Type == "title")
+                {
+                    ws.Cell(row, 1).Value = section.Text;
+                    ws.Range(row, 1, row, 6).Merge();
+                    ws.Cell(row, 1).Style.Font.Bold = true;
+                    ws.Cell(row, 1).Style.Font.FontSize = 16;
+                    row += 2;
+                }
 
-        // ============================
-        // TEMPLATE SHEET
-        // ============================
-        var template = workbook.Worksheets.Add("3.Plantilla para Carga Masiva");
-        CrearHojaPlantilla(template, config.Template);
+                if (section.Type == "subtitle")
+                {
+                    ws.Cell(row, 1).Value = section.Text;
+                    ws.Range(row, 1, row, 6).Merge();
+                    ws.Cell(row, 1).Style.Font.Bold = true;
+                    ws.Cell(row, 1).Style.Font.FontSize = 14;
+                    row += 1;
+                }
+
+                if (section.Type == "paragraph" || section.Type == "note")
+                {
+                    ws.Cell(row, 1).Value = section.Text;
+                    ws.Range(row, 1, row, 6).Merge();
+                    ws.Cell(row, 1).Style.Alignment.WrapText = true;
+                    if (section.Type == "note")
+                    {
+                        ws.Cell(row, 1).Style.Font.Italic = true;
+                    }
+                    row += 2;
+                }
+
+                if (section.Type == "table")
+                {
+                    if (section.Headers != null && section.Headers.Count > 0)
+                    {
+                        for (int i = 0; i < section.Headers.Count; i++)
+                        {
+                            ws.Cell(row, i + 1).Value = section.Headers[i];
+                            ws.Cell(row, i + 1).Style.Font.Bold = true;
+                        }
+                        row++;
+                    }
+
+                    if (section.Rows != null && section.Rows.Count > 0)
+                    {
+                        foreach (var r in section.Rows)
+                        {
+                            for (int i = 0; i < r.Count; i++)
+                            {
+                                ws.Cell(row, i + 1).Value = r[i];
+                            }
+                            row++;
+                        }
+                    }
+
+                    if (section.EmptyRows.HasValue && section.EmptyRows.Value > 0)
+                    {
+                        for (int emptyRow = 0; emptyRow < section.EmptyRows.Value; emptyRow++)
+                        {
+                            if (section.Headers != null)
+                            {
+                                for (int col = 1; col <= section.Headers.Count; col++)
+                                {
+                                    ws.Cell(row, col).Value = string.Empty;
+                                }
+                            }
+                            row++;
+                        }
+                    }
+                }
+
+                if (section.Type == "example")
+                {
+                    if (section.Headers != null && section.Headers.Count > 0)
+                    {
+                        for (int i = 0; i < section.Headers.Count; i++)
+                        {
+                            ws.Cell(row, i + 1).Value = section.Headers[i];
+                            ws.Cell(row, i + 1).Style.Font.Bold = true;
+                        }
+                        row++;
+                    }
+
+                    if (section.Row != null && section.Row.Count > 0)
+                    {
+                        for (int i = 0; i < section.Row.Count; i++)
+                        {
+                            ws.Cell(row, i + 1).Value = section.Row[i];
+                        }
+                        row++;
+                    }
+                }
+            }
+
+            ws.Columns().AdjustToContents();
+        }
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
         return stream.ToArray();
-    }
-
-    private void CrearHojaGuia(IXLWorksheet worksheet, GuideConfig guide)
-    {
-        // Encabezados
-        for (int i = 0; i < guide.Columns.Length; i++)
-        {
-            worksheet.Cell(1, i + 1).Value = guide.Columns[i];
-        }
-
-        worksheet.Row(1).Style.Font.Bold = true;
-
-        // Filas de datos
-        int row = 2;
-        foreach (var dataRow in guide.Rows)
-        {
-            for (int col = 0; col < guide.Columns.Length; col++)
-            {
-                var columnName = guide.Columns[col];
-                worksheet.Cell(row, col + 1).Value = dataRow.ContainsKey(columnName) 
-                    ? dataRow[columnName] 
-                    : string.Empty;
-            }
-            row++;
-        }
-
-        worksheet.Columns().AdjustToContents();
-    }
-
-    private void CrearHojaCatalogo(IXLWorksheet worksheet, CatalogConfig catalog)
-    {
-        // Encabezados
-        for (int i = 0; i < catalog.Columns.Length; i++)
-        {
-            worksheet.Cell(1, i + 1).Value = catalog.Columns[i];
-        }
-
-        worksheet.Row(1).Style.Font.Bold = true;
-
-        // Filas de datos
-        int row = 2;
-        foreach (var dataRow in catalog.Rows)
-        {
-            for (int col = 0; col < catalog.Columns.Length; col++)
-            {
-                var columnName = catalog.Columns[col];
-                worksheet.Cell(row, col + 1).Value = dataRow.ContainsKey(columnName) 
-                    ? dataRow[columnName] 
-                    : string.Empty;
-            }
-            row++;
-        }
-
-        worksheet.Columns().AdjustToContents();
-    }
-
-    private void CrearHojaPlantilla(IXLWorksheet worksheet, TemplateConfig template)
-    {
-        // Encabezados
-        for (int i = 0; i < template.Columns.Count; i++)
-        {
-            worksheet.Cell(1, i + 1).Value = template.Columns[i].Label;
-        }
-
-        // Estilo de encabezados
-        worksheet.Range(1, 1, 1, template.Columns.Count)
-            .Style.Font.Bold
-            .Fill.SetBackgroundColor(XLColor.LightGray);
-
-        // Filas vacías
-        for (int row = 2; row <= template.EmptyRows + 1; row++)
-        {
-            for (int col = 1; col <= template.Columns.Count; col++)
-            {
-                worksheet.Cell(row, col).Value = string.Empty;
-            }
-        }
-
-        worksheet.Columns().AdjustToContents();
     }
 }
 
