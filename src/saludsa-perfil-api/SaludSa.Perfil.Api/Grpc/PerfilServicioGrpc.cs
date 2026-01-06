@@ -32,11 +32,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ObtenerPerfilPorIdSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Solicitud gRPC: ObtenerPerfilPorId con ID: {IdPerfil}", request.IdPerfil);
-        }
-
         try
         {
             if (!Guid.TryParse(request.IdPerfil, out var idPerfil))
@@ -94,11 +89,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ExistePerfilSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Solicitud gRPC: ExisteYActivo con ID: {IdPerfil}", request.IdPerfil);
-        }
-
         try
         {
             if (!Guid.TryParse(request.IdPerfil, out var idPerfil))
@@ -140,11 +130,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ObtenerPerfilActivoPorUsuarioSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Solicitud gRPC: ObtenerPerfilActivoPorUsuario con ID: {IdUsuario}", request.IdUsuario);
-        }
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
@@ -216,12 +201,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         AsignarPerfilAUsuarioSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Solicitud gRPC: AsignarPerfilAUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
-                request.IdUsuario, request.IdPerfil);
-        }
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario) ||
@@ -271,11 +250,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // Asignar perfil al usuario (el repositorio maneja la desactivación de perfiles anteriores)
             await _repositorioUsuarioPerfil.AsignarPerfilAUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", idPerfil, idUsuario);
-            }
-
             return new AsignarPerfilAUsuarioRespuesta
             {
                 Exito = true,
@@ -300,12 +274,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ActualizarPerfilUsuarioSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Solicitud gRPC: ActualizarPerfilUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
-                request.IdUsuario, request.IdPerfil);
-        }
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario) ||
@@ -354,11 +322,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 
             // Actualizar el perfil del usuario (desactiva anteriores y crea uno nuevo)
             await _repositorioUsuarioPerfil.ActualizarPerfilUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", idPerfil, idUsuario);
-            }
 
             return new ActualizarPerfilUsuarioRespuesta
             {

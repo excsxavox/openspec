@@ -57,23 +57,12 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Obteniendo perfil por ID vía gRPC: {IdPerfil}", idPerfil);
-            }
-
             var request = new ObtenerPerfilPorIdSolicitud
             {
                 IdPerfil = idPerfil.ToString()
             };
 
             var respuesta = await _client.ObtenerPorIdAsync(request, cancellationToken: cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = respuesta.CodigoPerfil;
-                _logger.LogInformation("Perfil obtenido exitosamente: {CodigoPerfil}", codigoPerfil);
-            }
 
             return respuesta;
         }
@@ -131,23 +120,12 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Obteniendo perfil activo por usuario vía gRPC: {IdUsuario}", idUsuario);
-            }
-
             var request = new ObtenerPerfilActivoPorUsuarioSolicitud
             {
                 IdUsuario = idUsuario.ToString()
             };
 
             var respuesta = await _client.ObtenerPerfilActivoPorUsuarioAsync(request, cancellationToken: cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = respuesta.CodigoPerfil;
-                _logger.LogInformation("Perfil activo obtenido exitosamente: {CodigoPerfil}", codigoPerfil);
-            }
 
             return respuesta;
         }
@@ -185,11 +163,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Asignando perfil {IdPerfil} al usuario {IdUsuario} vía gRPC", idPerfil, idUsuario);
-            }
-
             var request = new AsignarPerfilAUsuarioSolicitud
             {
                 IdUsuario = idUsuario.ToString(),
@@ -198,12 +171,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             };
 
             var respuesta = await _client.AsignarPerfilAUsuarioAsync(request, cancellationToken: cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var mensaje = respuesta.Mensaje;
-                _logger.LogInformation("Perfil asignado exitosamente: {Mensaje}", mensaje);
-            }
 
             return respuesta;
         }
@@ -233,11 +200,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Actualizando perfil {IdPerfil} del usuario {IdUsuario} vía gRPC", idPerfil, idUsuario);
-            }
-
             var request = new ActualizarPerfilUsuarioSolicitud
             {
                 IdUsuario = idUsuario.ToString(),
@@ -246,12 +208,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             };
 
             var respuesta = await _client.ActualizarPerfilUsuarioAsync(request, cancellationToken: cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var mensaje = respuesta.Mensaje;
-                _logger.LogInformation("Perfil actualizado exitosamente: {Mensaje}", mensaje);
-            }
 
             return respuesta;
         }

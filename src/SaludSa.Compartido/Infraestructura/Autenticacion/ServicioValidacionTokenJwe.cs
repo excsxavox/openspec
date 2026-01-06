@@ -75,19 +75,6 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
             var principal = _tokenHandler.ValidateToken(token, validationParameters, out var validatedToken);
 
             
-            // Log de identidades y claims
-            foreach (var identity in principal.Identities)
-            {
-            }
-            
-            // Log de claims para debugging
-            var allClaims = principal.Claims.ToList();
-            
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                var claimsStr = allClaims.Select(c => $"{c.Type}={c.Value}");
-            }
-            
             return principal;
         }
         catch (SecurityTokenExpiredException ex)

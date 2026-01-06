@@ -33,13 +33,6 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Consultando perfiles - IdCompania: {IdCompania}, Pagina: {Pagina}, Tamaño: {TamanoPagina}",
-                    idCompania, pagina, tamanoPagina);
-            }
-
             // Construir consulta base
             var query = _contexto.Perfiles
                 .AsQueryable();
@@ -79,22 +72,13 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ))
                 .ToListAsync(cancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var total = totalRegistros;
-                var retornados = resultados.Count;
-                _logger.LogInformation(
-                    "Consulta completada. Registros encontrados: {Total}, Registros retornados: {Retornados}",
-                    total, retornados);
-            }
-
             return (resultados, totalRegistros);
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al consultar perfiles: {Mensaje}", mensaje);
             }
             throw;
@@ -107,11 +91,6 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Consultando todos los perfiles sin paginación - IdCompania: {IdCompania}", idCompania);
-            }
-
             var query = _contexto.Perfiles
                 .AsQueryable();
 
@@ -133,12 +112,6 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ))
                 .ToListAsync(cancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var total = resultados.Count;
-                _logger.LogInformation("Consulta completada. Total registros: {Total}", total);
-            }
-
             return resultados;
         }
         catch (Exception ex)
@@ -158,28 +131,11 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Obteniendo perfil por ID con componentes: {IdPerfil}", idPerfil);
-            }
-
             var perfil = await _contexto.Perfiles
                 .Include(p => p.PerfilComponentesUI.Where(pc => pc.Activo))
                 .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
 
-            if (perfil != null)
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    var count = perfil.PerfilComponentesUI.Count;
-                    _logger.LogInformation(
-                        "Perfil encontrado: {CodigoPerfil} con {Count} componentes activos",
-                        codigoPerfil,
-                        count);
-                }
-            }
-            else
+            if (perfil == null)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
@@ -206,18 +162,8 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Verificando existencia de código de perfil: {CodigoPerfil}", codigoPerfil);
-            }
-            
             var existe = await _contexto.Perfiles
                 .AnyAsync(p => p.CodigoPerfil == codigoPerfil, cancellationToken);
-            
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Código {CodigoPerfil} existe: {Existe}", codigoPerfil, existe);
-            }
             
             return existe;
         }
@@ -238,27 +184,17 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                var count = perfil.PerfilComponentesUI.Count;
-                _logger.LogInformation(
-                    "Creando perfil: {CodigoPerfil} con {Count} componentes",
-                    codigoPerfil,
-                    count);
-            }
-            
             await _contexto.Perfiles.AddAsync(perfil, cancellationToken);
             await _contexto.SaveChangesAsync(cancellationToken);
             
             if (_logger.IsEnabled(LogLevel.Information))
             {
-                var codigoPerfil = perfil.CodigoPerfil;
-                var idPerfil = perfil.IdPerfil;
+                var codigoPerfilCreado = perfil.CodigoPerfil;
+                var idPerfilCreado = perfil.IdPerfil;
                 _logger.LogInformation(
                     "Perfil creado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-                    codigoPerfil,
-                    idPerfil);
+                    codigoPerfilCreado,
+                    idPerfilCreado);
             }
             
             return perfil;
@@ -280,28 +216,11 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Obteniendo perfil por ID con todos los componentes: {IdPerfil}", idPerfil);
-            }
-
             var perfil = await _contexto.Perfiles
                 .Include(p => p.PerfilComponentesUI)  // Sin filtro Where, trae todos (activos e inactivos)
                 .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
 
-            if (perfil != null)
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    var count = perfil.PerfilComponentesUI.Count;
-                    _logger.LogInformation(
-                        "Perfil encontrado: {CodigoPerfil} con {Count} componentes (activos e inactivos)",
-                        codigoPerfil,
-                        count);
-                }
-            }
-            else
+            if (perfil == null)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
@@ -328,13 +247,6 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                _logger.LogInformation(
-                    "Actualizando solo el perfil (sin relaciones): {CodigoPerfil}",
-                    codigoPerfil);
-            }
 
             var entry = _contexto.Entry(perfil);
             
@@ -400,16 +312,6 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 // No restaurar el estado aquí - GuardarRelacionesComponentesAsync manejará todo comparando con la BD
                 
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    var idPerfil = perfil.IdPerfil;
-                    _logger.LogInformation(
-                        "Perfil actualizado exitosamente (sin relaciones): {CodigoPerfil} con ID {IdPerfil}",
-                        codigoPerfil,
-                        idPerfil);
-                }
-                
                 return perfil;
             }
         }
@@ -430,15 +332,6 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                var count = perfil.PerfilComponentesUI.Count;
-                _logger.LogInformation(
-                    "Guardando relaciones de componentes para perfil: {CodigoPerfil} con {Count} componentes",
-                    codigoPerfil,
-                    count);
-            }
 
             var usuarioAuditoria = perfil.UsuarioModificacion;
 
@@ -555,18 +448,6 @@ public class RepositorioPerfil : IRepositorioPerfil
             _contexto.ChangeTracker.DetectChanges();
 
             await _contexto.SaveChangesAsync(cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                _logger.LogInformation(
-                    "Relaciones guardadas para perfil {CodigoPerfil}: {Agregadas} agregadas, {Actualizadas} actualizadas, {Modificadas} modificadas, {Eliminadas} eliminadas",
-                    codigoPerfil,
-                    relacionesAgregadas,
-                    relacionesActualizadas,
-                    relacionesModificadas,
-                    relacionesEliminadas);
-            }
         }
         catch (Exception ex)
         {
@@ -592,15 +473,6 @@ public class RepositorioPerfil : IRepositorioPerfil
             await using var transaction = await _contexto.Database.BeginTransactionAsync(cancellationToken);
             try
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    var count = perfil.PerfilComponentesUI.Count;
-                    _logger.LogInformation(
-                        "Iniciando transacción para actualizar perfil: {CodigoPerfil} con {Count} componentes",
-                        codigoPerfil,
-                        count);
-                }
 
                 // 1. Actualizar solo el perfil (sin relaciones)
                 var perfilActualizado = await ActualizarSoloPerfilAsync(perfil, cancellationToken);
@@ -610,26 +482,18 @@ public class RepositorioPerfil : IRepositorioPerfil
 
                 // 3. Confirmar la transacción
                 await transaction.CommitAsync(cancellationToken);
-                
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfilActualizado.CodigoPerfil;
-                    _logger.LogInformation(
-                        "Transacción completada exitosamente para perfil: {CodigoPerfil}",
-                        codigoPerfil);
-                }
 
                 return perfilActualizado;
             }
             catch (Exception ex)
             {
+                var codigoPerfilError = perfil.CodigoPerfil;
                 if (_logger.IsEnabled(LogLevel.Error))
                 {
-                    var codigoPerfil = perfil.CodigoPerfil;
                     _logger.LogError(ex, 
                         "Error durante la transacción de actualización del perfil: {CodigoPerfil}. " +
                         "La transacción será revertida automáticamente.",
-                        codigoPerfil);
+                        codigoPerfilError);
                 }
                 
                 await transaction.RollbackAsync(cancellationToken);
@@ -644,25 +508,10 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Obteniendo perfil por ID (sin relaciones): {IdPerfil}", idPerfil);
-            }
-
             var perfil = await _contexto.Perfiles
                 .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
 
-            if (perfil != null)
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    _logger.LogInformation(
-                        "Perfil encontrado: {CodigoPerfil}",
-                        codigoPerfil);
-                }
-            }
-            else
+            if (perfil == null)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
@@ -689,13 +538,6 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                _logger.LogInformation(
-                    "Guardando solo el perfil (sin relaciones): {CodigoPerfil}",
-                    codigoPerfil);
-            }
 
             // Desvincular componentes antes de guardar para evitar que EF Core los trackee
             foreach (var componente in perfil.PerfilComponentesUI)
@@ -744,16 +586,6 @@ public class RepositorioPerfil : IRepositorioPerfil
             }
 
             await _contexto.SaveChangesAsync(cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                var idPerfil = perfil.IdPerfil;
-                _logger.LogInformation(
-                    "Perfil guardado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-                    codigoPerfil,
-                    idPerfil);
-            }
         }
         catch (Exception ex)
         {
@@ -772,15 +604,6 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                var count = perfil.PerfilComponentesUI.Count;
-                _logger.LogInformation(
-                    "Sincronizando componentes para perfil: {CodigoPerfil} con {Count} componentes en memoria",
-                    codigoPerfil,
-                    count);
-            }
 
             var usuarioAuditoria = perfil.UsuarioModificacion;
 
@@ -800,15 +623,6 @@ public class RepositorioPerfil : IRepositorioPerfil
                 {
                     // Crear nuevo componente
                     _contexto.Add(componenteMemoria);
-                    if (_logger.IsEnabled(LogLevel.Information))
-                    {
-                        var idComponente = componenteMemoria.IdComponenteUI;
-                        var esVisible = componenteMemoria.EsVisible;
-                        _logger.LogInformation(
-                            "Nuevo componente agregado - IdComponenteUI: {IdComponenteUI}, EsVisible: {EsVisible}",
-                            idComponente,
-                            esVisible);
-                    }
                 }
                 else
                 {
@@ -827,18 +641,6 @@ public class RepositorioPerfil : IRepositorioPerfil
                         existente.Reactivar(usuarioAuditoria);
                         existente.ActualizarVisibilidad(componenteMemoria.EsVisible, usuarioAuditoria);
                     }
-
-                    if (_logger.IsEnabled(LogLevel.Information))
-                    {
-                        var idComponente = existente.IdComponenteUI;
-                        var esVisible = existente.EsVisible;
-                        var activo = existente.Activo;
-                        _logger.LogInformation(
-                            "Componente actualizado - IdComponenteUI: {IdComponenteUI}, EsVisible: {EsVisible}, Activo: {Activo}",
-                            idComponente,
-                            esVisible,
-                            activo);
-                    }
                 }
             }
 
@@ -852,25 +654,10 @@ public class RepositorioPerfil : IRepositorioPerfil
                 if (!idsComponentesMemoria.Contains(componenteBd.IdComponenteUI) && componenteBd.Activo)
                 {
                     componenteBd.Eliminar(usuarioAuditoria);
-                    if (_logger.IsEnabled(LogLevel.Information))
-                    {
-                        var idComponente = componenteBd.IdComponenteUI;
-                        _logger.LogInformation(
-                            "Componente eliminado (soft delete) - IdComponenteUI: {IdComponenteUI}",
-                            idComponente);
-                    }
                 }
             }
 
             await _contexto.SaveChangesAsync(cancellationToken);
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                _logger.LogInformation(
-                    "Componentes sincronizados exitosamente para perfil: {CodigoPerfil}",
-                    codigoPerfil);
-            }
         }
         catch (Exception ex)
         {
