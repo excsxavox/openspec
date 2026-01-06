@@ -10,13 +10,16 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\..\..\src\saludsa-autenticacion-api\SaludSa.Autenticacion.Core\SaludSa.Autenticacion.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\saludsa-autenticacion-api\SaludSa.Autenticacion.Infraestructura\SaludSa.Autenticacion.Infraestructura.csproj" />
   </ItemGroup>
 
   <ItemGroup>
