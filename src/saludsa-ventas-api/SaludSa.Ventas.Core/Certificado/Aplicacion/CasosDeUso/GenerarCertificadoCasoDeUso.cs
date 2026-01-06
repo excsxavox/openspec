@@ -162,6 +162,9 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 // NO hacer limpieza agresiva que pueda romper el diseño
                 var htmlLimpio = LimpiarHtml(htmlProcesado);
 
+                // Corregir tabla de firmas para que funcione con márgenes del PDF
+                htmlLimpio = CorregirTablaFirmas(htmlLimpio);
+
                 // Agregar el HTML limpio a la lista
                 plantillasHtml.Add(htmlLimpio);
 
@@ -542,6 +545,20 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 return datos.UrlFirma ?? string.Empty;
             }
 
+            // Mapeo específico para tipo de cuenta: [@prmTipoCuenta] → TipoCuenta (ej: "AHORROS")
+            if (codigoVariable.Equals("[@prmTipoCuenta]", StringComparison.OrdinalIgnoreCase) ||
+                codigoVariable.Equals("@prmTipoCuenta", StringComparison.OrdinalIgnoreCase))
+            {
+                return datos.TipoCuenta ?? string.Empty;
+            }
+
+            // Mapeo específico para número de cuenta: [@prmNCuenta] → NumeroCuenta
+            if (codigoVariable.Equals("[@prmNCuenta]", StringComparison.OrdinalIgnoreCase) ||
+                codigoVariable.Equals("@prmNCuenta", StringComparison.OrdinalIgnoreCase))
+            {
+                return datos.NumeroCuenta ?? string.Empty;
+            }
+
             // Limpiar el código de la variable para obtener el nombre de la propiedad
             // [@prmNombresCompletos] → NombresCompletos
             var nombreLimpio = codigoVariable
@@ -701,8 +718,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             var imgPatternCount = Regex.Matches(html, @"<img\s+[^>]*?src\s*=\s*[""'][^""']+[""'][^>]*?>", RegexOptions.IgnoreCase | RegexOptions.Multiline).Count;
 
             // Procesar todas las etiquetas <img> con src
-            // Buscar patrones como: <img src="logo.png">, <img src='./iconos/logo.png'>, <img src="[@directorio]/logo.png">
-            // Patrón mejorado para capturar todos los atributos correctamente, incluso si src está en el medio
+            // Usar un patrón que capture toda la etiqueta para preservar el orden exacto de atributos
             var imgPattern = @"<img\s+([^>]*?)src\s*=\s*[""']([^""']+)[""']([^>]*?)>";
             var imagenesProcesadas = 0;
             
@@ -712,21 +728,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             
             foreach (Match match in matches)
             {
-                var atributosAntes = match.Groups[1].Value.Trim();
                 var src = match.Groups[2].Value;
-                var atributosDespues = match.Groups[3].Value.Trim();
                 string? nuevaSrc = null;
-                
-                // Obtener todos los atributos para verificar si hay estilos CSS explícitos
-                var todosLosAtributos = $"{atributosAntes} {atributosDespues}".Trim();
-                var tieneEstilosExplicitos = todosLosAtributos.Contains("style=", StringComparison.OrdinalIgnoreCase) ||
-                                           todosLosAtributos.Contains("width=", StringComparison.OrdinalIgnoreCase) ||
-                                           todosLosAtributos.Contains("height=", StringComparison.OrdinalIgnoreCase);
 
                 // Si ya es Base64, dejarla como está
                 if (src.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
                 {
-                    continue; // No cambiar nada
+                    continue;
                 }
 
                 // Si es una URL HTTP (blob storage o externa), descargarla y convertirla a Base64
@@ -837,57 +845,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 // Preservar TODOS los atributos del HTML original EXACTAMENTE como están, solo cambiando el src
                 if (!string.IsNullOrWhiteSpace(nuevaSrc))
                 {
-                    // Construir la nueva etiqueta preservando el orden y formato original de los atributos
-                    var atributosAntesFinal = atributosAntes?.Trim() ?? "";
-                    var atributosDespuesFinal = atributosDespues?.Trim() ?? "";
-                    
-                    // Si tiene estilos CSS con width/height, extraerlos y agregarlos como atributos HTML explícitos
-                    // wkhtmltopdf respeta mejor los atributos HTML que los estilos CSS para imágenes Base64
-                    if (tieneEstilosExplicitos)
-                    {
-                        var todosLosAtributosCompletos = $"{atributosAntesFinal} {atributosDespuesFinal}";
-                        
-                        // Extraer width del CSS si existe y no está como atributo HTML
-                        if (!todosLosAtributosCompletos.Contains("width=", StringComparison.OrdinalIgnoreCase))
-                        {
-                            var widthMatch = Regex.Match(todosLosAtributosCompletos, @"style\s*=\s*[""'][^""']*width\s*:\s*([^;""']+)", RegexOptions.IgnoreCase);
-                            if (widthMatch.Success)
-                            {
-                                var widthValue = widthMatch.Groups[1].Value.Trim();
-                                atributosDespuesFinal = $"{atributosDespuesFinal} width=\"{widthValue}\"".Trim();
-                            }
-                        }
-                        
-                        // Extraer height del CSS si existe y no está como atributo HTML
-                        if (!todosLosAtributosCompletos.Contains("height=", StringComparison.OrdinalIgnoreCase))
-                        {
-                            var heightMatch = Regex.Match(todosLosAtributosCompletos, @"style\s*=\s*[""'][^""']*height\s*:\s*([^;""']+)", RegexOptions.IgnoreCase);
-                            if (heightMatch.Success)
-                            {
-                                var heightValue = heightMatch.Groups[1].Value.Trim();
-                                atributosDespuesFinal = $"{atributosDespuesFinal} height=\"{heightValue}\"".Trim();
-                            }
-                        }
-                    }
-                    
-                    // Construir manteniendo el formato exacto del HTML original con espacios correctos
-                    string nuevaEtiqueta;
-                    if (string.IsNullOrWhiteSpace(atributosAntesFinal) && string.IsNullOrWhiteSpace(atributosDespuesFinal))
-                    {
-                        nuevaEtiqueta = $"<img src=\"{nuevaSrc}\">";
-                    }
-                    else if (string.IsNullOrWhiteSpace(atributosAntesFinal))
-                    {
-                        nuevaEtiqueta = $"<img src=\"{nuevaSrc}\" {atributosDespuesFinal}>";
-                    }
-                    else if (string.IsNullOrWhiteSpace(atributosDespuesFinal))
-                    {
-                        nuevaEtiqueta = $"<img {atributosAntesFinal} src=\"{nuevaSrc}\">";
-                    }
-                    else
-                    {
-                        nuevaEtiqueta = $"<img {atributosAntesFinal} src=\"{nuevaSrc}\" {atributosDespuesFinal}>";
-                    }
+                    // Chromium (PuppeteerSharp) respeta CSS correctamente, incluyendo porcentajes
+                    // Solo necesitamos reemplazar el src, preservando todos los atributos originales
+                    var nuevaEtiqueta = Regex.Replace(
+                        match.Value,
+                        @"src\s*=\s*[""']([^""']+)[""']",
+                        (m) => $"src=\"{nuevaSrc}\"",
+                        RegexOptions.IgnoreCase);
                     
                     replacements.Add((match.Value, nuevaEtiqueta));
                 }
@@ -997,7 +961,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 _logger.LogWarning("Imagen no encontrada (404) en blob storage: {Url}. No se intentará con Managed Identity.", urlImagen);
                 return string.Empty;
             }
-            catch (HttpRequestException httpEx)
+            catch (HttpRequestException)
             {
                 // Solo intentar con Managed Identity si NO es un 404 (puede ser un problema de autenticación)
                 
@@ -1133,6 +1097,50 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         htmlLimpio = Regex.Replace(htmlLimpio, @"\n{3,}", "\n\n", RegexOptions.Multiline);
 
         return htmlLimpio.Trim();
+    }
+
+    /// <summary>
+    /// Corrige la tabla de firmas para que los anchos se adapten correctamente
+    /// cuando hay márgenes en el PDF. Cambia anchos fijos en pixels a porcentajes.
+    /// </summary>
+    private string CorregirTablaFirmas(string html)
+    {
+        // Buscar la tabla que contiene "Seguros Atlántida" y "Asegurado"
+        // Esta tabla tiene anchos fijos muy pequeños que se descuadran con márgenes
+        if (!html.Contains("Seguros Atlántida", StringComparison.OrdinalIgnoreCase) ||
+            !html.Contains("Asegurado", StringComparison.OrdinalIgnoreCase))
+        {
+            return html;
+        }
+
+        var resultado = html;
+
+        // Reemplazar los anchos fijos pequeños por porcentajes proporcionales
+        // width: 15px -> width: 5%  (márgenes)
+        // width: 25px -> width: 35% (firma empresa)
+        // width: 24px -> width: 35% (firma asegurado)
+        // width: 13px -> width: 5%  (espaciadores)
+        
+        // Patrón para encontrar celdas con anchos pequeños en la sección de firmas
+        // Buscamos el contexto de la tabla de firmas
+        var patronTablaFirmas = @"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)";
+        var matchTabla = Regex.Match(resultado, patronTablaFirmas, RegexOptions.IgnoreCase);
+        
+        if (matchTabla.Success)
+        {
+            var tablaOriginal = matchTabla.Value;
+            var tablaCorregida = tablaOriginal;
+            
+            // Reemplazar anchos específicos dentro de esta tabla
+            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*15px", "width: 5%", RegexOptions.IgnoreCase);
+            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*25px", "width: 35%", RegexOptions.IgnoreCase);
+            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*24px", "width: 35%", RegexOptions.IgnoreCase);
+            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*13px", "width: 5%", RegexOptions.IgnoreCase);
+            
+            resultado = resultado.Replace(tablaOriginal, tablaCorregida);
+        }
+
+        return resultado;
     }
 
     private string ConvertirHtmlABase64(string html)
