@@ -59,7 +59,10 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
     {
         try
         {
-            _logger.LogInformation("Procesando solicitud de refresco de token desde IP: {IP}", ipOrigen);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Procesando solicitud de refresco de token desde IP: {IP}", ipOrigen);
+            }
 
             // 1. Calcular hash del RefreshToken recibido
             var tokenHash = ComputeSha256Hash(solicitud.RefreshToken);
@@ -99,30 +102,50 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 return Resultado<TokenRespuesta>.Fallo(new List<string> { "Refresh token inválido o expirado." });
             }
 
-            _logger.LogInformation("Refresh token validado para usuario: {IdUsuario}", idUsuario.Value);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idUsuarioVal = idUsuario.Value;
+                _logger.LogInformation("Refresh token validado para usuario: {IdUsuario}", idUsuarioVal);
+            }
 
             // 4. Actualizar última actividad de sesión
             if (tokenAntiguo.IdSesion.HasValue)
             {
                 await _sesionRepositorio.ActualizarUltimaActividadAsync(tokenAntiguo.IdSesion.Value, cancellationToken);
-                _logger.LogInformation("Sesión {IdSesion} actualizada", tokenAntiguo.IdSesion.Value);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var idSesion = tokenAntiguo.IdSesion.Value;
+                    _logger.LogInformation("Sesión {IdSesion} actualizada", idSesion);
+                }
             }
 
             // 5. Obtener usuario de la base de datos vía gRPC
             var usuario = await _servicioClienteUsuarios.ObtenerPorIdAsync(idUsuario.Value);
             if (usuario == null)
             {
-                _logger.LogError("Usuario no encontrado para ID: {IdUsuario}", idUsuario.Value);
+                var idUsuarioVal = idUsuario.Value;
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Usuario no encontrado para ID: {IdUsuario}", idUsuarioVal);
+                }
                 return Resultado<TokenRespuesta>.Fallo(new List<string> { "Usuario no encontrado." });
             }
 
             if (!usuario.Activo)
             {
-                _logger.LogWarning("Usuario inactivo intentó refrescar token: {IdUsuario}", usuario.IdUsuario);
+                var idUsuarioInactivo = usuario.IdUsuario;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Usuario inactivo intentó refrescar token: {IdUsuario}", idUsuarioInactivo);
+                }
                 return Resultado<TokenRespuesta>.Fallo(new List<string> { "Usuario inactivo." });
             }
 
-            _logger.LogInformation("Usuario encontrado y activo: {IdUsuario}", usuario.IdUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idUsuarioEncontrado = usuario.IdUsuario;
+                _logger.LogInformation("Usuario encontrado y activo: {IdUsuario}", idUsuarioEncontrado);
+            }
 
             // 6. Generar nuevo access token
             var nuevoAccessToken = _servicioGeneradorToken.GenerarAccessToken(
@@ -154,7 +177,10 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 IpOrigen = ipOrigen
             };
             await _refreshTokenRepositorio.GuardarRefreshTokenAsync(nuevoTokenEntidad, cancellationToken);
-            _logger.LogInformation("Nuevo RefreshToken guardado en BD con rotation");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Nuevo RefreshToken guardado en BD con rotation");
+            }
 
             // 10. Guardar nuevo refresh token en Redis
             await _servicioEstadoOAuth.GuardarRefreshTokenAsync(
@@ -186,7 +212,11 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 CodigoRespuesta = 200
             }, cancellationToken);
 
-            _logger.LogInformation("Nuevos tokens generados y auditados para usuario: {IdUsuario}", usuario.IdUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idUsuarioAuditado = usuario.IdUsuario;
+                _logger.LogInformation("Nuevos tokens generados y auditados para usuario: {IdUsuario}", idUsuarioAuditado);
+            }
 
             // Registrar evento de token refrescado en EventGrid
             var eventoRefresh = AutenticacionEvento.TokenRefrescado(

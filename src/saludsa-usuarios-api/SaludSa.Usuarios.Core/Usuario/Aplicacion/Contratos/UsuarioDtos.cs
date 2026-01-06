@@ -14,7 +14,9 @@ public record CrearUsuarioSolicitud(
     Guid IdPerfil,
     Guid? IdCompania, // Opcional, si no viene se toma del token del usuario autenticado
     Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
-    List<LugarSolicitud>? Lugares // Opcional, lista de lugares a asignar al usuario
+    List<LugarSolicitud>? Lugares, // Opcional, lista de lugares a asignar al usuario
+    Guid TipoIdentificacion, // Requerido, tipo de identificación
+    string CodigoIdentificacion // Requerido, código de identificación (CED, PAS, RUC)
 );
 
 /// <summary>
@@ -35,7 +37,9 @@ public record ActualizarUsuarioSolicitud(
     bool Estado,
     Guid IdPerfil,
     Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
-    List<LugarActualizacionSolicitud>? Lugares // Opcional, lista de lugares con su estado de operación
+    List<LugarActualizacionSolicitud>? Lugares, // Opcional, lista de lugares con su estado de operación
+    Guid TipoIdentificacion, // Requerido, tipo de identificación
+    string CodigoIdentificacion // Requerido, código de identificación (CED, PAS, RUC)
 );
 
 /// <summary>

@@ -61,13 +61,11 @@ public class ServicioKeyVault : IServicioKeyVault
         // Verificar caché primero
         if (_opciones.TiempoCacheSegundos > 0 && _cache.TryGetValue(cacheKey, out string? valorCache))
         {
-            _logger.LogDebug("Secreto '{Nombre}' obtenido de caché", nombreSecreto);
             return valorCache;
         }
 
         try
         {
-            _logger.LogDebug("Obteniendo secreto '{Nombre}' de Key Vault", nombreSecreto);
             
             var respuesta = await _secretClient.GetSecretAsync(nombreSecreto);
             var valor = respuesta.Value.Value;
@@ -79,8 +77,6 @@ public class ServicioKeyVault : IServicioKeyVault
                     .SetAbsoluteExpiration(TimeSpan.FromSeconds(_opciones.TiempoCacheSegundos));
                 
                 _cache.Set(cacheKey, valor, opcionesCache);
-                _logger.LogDebug("Secreto '{Nombre}' almacenado en caché por {Segundos}s", 
-                    nombreSecreto, _opciones.TiempoCacheSegundos);
             }
 
             return valor;
@@ -119,9 +115,6 @@ public class ServicioKeyVault : IServicioKeyVault
                 resultados[nombre] = valor;
             }
         }
-
-        _logger.LogDebug("Obtenidos {Cantidad} de {Total} secretos solicitados", 
-            resultados.Count, nombresSecretos.Count());
 
         return resultados;
     }

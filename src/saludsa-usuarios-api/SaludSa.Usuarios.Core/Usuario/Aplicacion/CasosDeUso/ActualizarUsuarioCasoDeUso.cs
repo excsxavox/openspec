@@ -4,6 +4,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
+using System.Text.RegularExpressions;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
 using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
@@ -16,6 +17,8 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class ActualizarUsuarioCasoDeUso
 {
+    private const string UsuarioSistema = "sistema";
+    
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
@@ -46,8 +49,6 @@ public class ActualizarUsuarioCasoDeUso
         ActualizarUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Actualizando usuario con ID: {IdUsuario}", solicitud.IdUsuario);
-
         // Obtener usuario existente
         var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(solicitud.IdUsuario, cancellationToken);
         if (usuario == null)
@@ -62,19 +63,42 @@ public class ActualizarUsuarioCasoDeUso
             throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
+        // Validar que TipoIdentificacion y CodigoIdentificacion sean proporcionados
+        if (solicitud.TipoIdentificacion == Guid.Empty)
+        {
+            throw new ValidacionDominioExcepcion("El TipoIdentificacion es requerido");
+        }
+
+        if (string.IsNullOrWhiteSpace(solicitud.CodigoIdentificacion))
+        {
+            throw new ValidacionDominioExcepcion("El CodigoIdentificacion es requerido");
+        }
+
+        // Validar identificación según el código de identificación
+        ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
+
         // Actualizar usuario
-        usuario.Actualizar(solicitud.Nombres, solicitud.Apellidos, usuario.IdCompania, "sistema");
+        usuario.Actualizar(solicitud.Nombres, solicitud.Apellidos, usuario.IdCompania, UsuarioSistema);
+
+        // Actualizar documento de identificación
+        usuario.ActualizarDocumento(solicitud.Identificacion, UsuarioSistema);
+
+        // Actualizar tipo y código de identificación
+        usuario.EstablecerIdentificacion(
+            solicitud.TipoIdentificacion,
+            solicitud.CodigoIdentificacion,
+            UsuarioSistema);
 
         // Actualizar estado
         if (solicitud.Estado != usuario.Activo)
         {
             if (solicitud.Estado)
             {
-                usuario.Activar("sistema");
+                usuario.Activar(UsuarioSistema);
             }
             else
             {
-                usuario.Desactivar("sistema");
+                usuario.Desactivar(UsuarioSistema);
             }
         }
 
@@ -90,14 +114,17 @@ public class ActualizarUsuarioCasoDeUso
                 solicitud.IdPerfil,
                 usuario.IdCompania,
                 cancellationToken);
-            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", 
-                solicitud.IdPerfil, usuario.IdUsuario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}. El usuario fue actualizado pero el perfil no se pudo actualizar.", 
-                solicitud.IdPerfil, usuario.IdUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var idPerfil = solicitud.IdPerfil;
+                var idUsuario = usuario.IdUsuario;
+                _logger.LogError(ex, 
+                    "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}. El usuario fue actualizado pero el perfil no se pudo actualizar.", 
+                    idPerfil, idUsuario);
+            }
             // No lanzar excepción para no afectar la actualización del usuario, pero registrar el error
         }
 
@@ -134,7 +161,7 @@ public class ActualizarUsuarioCasoDeUso
                 // Si ya existe una relación activa diferente, desactivarla
                 if (usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value && usuarioZonaExistente.Activo)
                 {
-                    usuarioZonaExistente.Desactivar("sistema");
+                    usuarioZonaExistente.Desactivar(UsuarioSistema);
                     await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaExistente, cancellationToken);
                 }
 
@@ -144,7 +171,7 @@ public class ActualizarUsuarioCasoDeUso
                     var nuevaUsuarioZona = new UsuarioZona(
                         idUsuario: usuario.IdUsuario,
                         idZona: solicitud.IdZonaJerarquia.Value,
-                        usuarioAuditoria: "sistema"
+                        usuarioAuditoria: UsuarioSistema
                     );
                     await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
                 }
@@ -155,14 +182,12 @@ public class ActualizarUsuarioCasoDeUso
                 var nuevaUsuarioZona = new UsuarioZona(
                     idUsuario: usuario.IdUsuario,
                     idZona: solicitud.IdZonaJerarquia.Value,
-                    usuarioAuditoria: "sistema"
+                    usuarioAuditoria: UsuarioSistema
                 );
                 await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
             }
 
             await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
-            _logger.LogInformation("Relación UsuarioZona actualizada para usuario {IdUsuario} y zona {IdZona}",
-                usuario.IdUsuario, solicitud.IdZonaJerarquia.Value);
         }
 
         // Manejar actualización de lugares
@@ -209,29 +234,23 @@ public class ActualizarUsuarioCasoDeUso
                             var nuevoUsuarioLugar = new UsuarioLugar(
                                 idUsuario: usuario.IdUsuario,
                                 idLugar: lugarSolicitud.IdLugar,
-                                usuarioAuditoria: "sistema"
+                                usuarioAuditoria: UsuarioSistema
                             );
                             await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
-                            _logger.LogInformation("Relación UsuarioLugar creada para usuario {IdUsuario} y lugar {IdLugar}",
-                                usuario.IdUsuario, lugarSolicitud.IdLugar);
                         }
                         else if (!usuarioLugarExistente.Activo)
                         {
                             // Si existe pero está inactiva, reactivarla
-                            usuarioLugarExistente.Activar("sistema");
+                            usuarioLugarExistente.Activar(UsuarioSistema);
                             await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
-                            _logger.LogInformation("Relación UsuarioLugar reactivada para usuario {IdUsuario} y lugar {IdLugar}",
-                                usuario.IdUsuario, lugarSolicitud.IdLugar);
                         }
                         break;
 
                     case "ELIMINAR":
                         if (usuarioLugarExistente != null && usuarioLugarExistente.Activo)
                         {
-                            usuarioLugarExistente.Desactivar("sistema");
+                            usuarioLugarExistente.Desactivar(UsuarioSistema);
                             await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
-                            _logger.LogInformation("Relación UsuarioLugar eliminada (desactivada) para usuario {IdUsuario} y lugar {IdLugar}",
-                                usuario.IdUsuario, lugarSolicitud.IdLugar);
                         }
                         break;
 
@@ -242,8 +261,6 @@ public class ActualizarUsuarioCasoDeUso
 
             await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
         }
-
-        _logger.LogInformation("Usuario actualizado exitosamente: {IdUsuario}", usuario.IdUsuario);
 
         // Construir jerarquías de zona y lugares actualizadas
         ZonaJerarquiaDto? zonaJerarquia = null;
@@ -410,5 +427,58 @@ public class ActualizarUsuarioCasoDeUso
         }
 
         return raiz;
+    }
+
+    /// <summary>
+    /// Valida la identificación según el código de identificación
+    /// </summary>
+    private void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
+    {
+        if (string.IsNullOrWhiteSpace(identificacion))
+        {
+            throw new ValidacionDominioExcepcion("La identificación es requerida cuando se especifica el código de identificación");
+        }
+
+        var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
+
+        switch (codigoNormalizado)
+        {
+            case "CED":
+                // Validar que sean solo números y longitud 10
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
+                }
+                if (identificacion.Length != 10)
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
+                }
+                break;
+
+            case "PAS":
+                // Validar que tenga longitud 13 exactamente
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
+                }
+                break;
+
+            case "RUC":
+                // Validar que sean solo números y longitud 13
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
+                }
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
+                }
+                break;
+
+            default:
+                // Si el código no es reconocido, no validamos formato específico
+                // pero permitimos que continúe
+                break;
+        }
     }
 }

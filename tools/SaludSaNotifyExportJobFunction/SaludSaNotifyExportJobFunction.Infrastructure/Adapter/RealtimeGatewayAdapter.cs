@@ -75,13 +75,21 @@ public class RealtimeGatewayAdapter : IRealtimeGatewayPort
                 if (!string.IsNullOrWhiteSpace(url))
                 {
                     _cachedUrl = url;
-                    _logger.LogInformation("[RealtimeGateway] URL obtenida desde Key Vault secret: {SecretName}", _secretName);
+                    var secretNameLog = _secretName;
+                    if (_logger.IsEnabled(LogLevel.Information))
+                    {
+                        _logger.LogInformation("[RealtimeGateway] URL obtenida desde Key Vault secret: {SecretName}", secretNameLog);
+                    }
                     return _cachedUrl;
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "[RealtimeGateway] No se pudo obtener secret '{SecretName}' desde Key Vault, intentando fallback", _secretName);
+                var secretNameWarning = _secretName;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(ex, "[RealtimeGateway] No se pudo obtener secret '{SecretName}' desde Key Vault, intentando fallback", secretNameWarning);
+                }
             }
         }
 

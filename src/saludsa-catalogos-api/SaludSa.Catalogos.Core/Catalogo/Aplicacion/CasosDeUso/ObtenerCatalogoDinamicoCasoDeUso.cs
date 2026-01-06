@@ -181,7 +181,12 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                         {
                             totalElementos++;
                             
-                            if (elemento.TryGetProperty("classification_id", out var classificationIdProp))
+                            // Buscar classification_id en diferentes formatos (snake_case y camelCase)
+                            JsonElement classificationIdProp;
+                            bool tieneClassificationId = elemento.TryGetProperty("classification_id", out classificationIdProp) ||
+                                                       elemento.TryGetProperty("classificationId", out classificationIdProp);
+                            
+                            if (tieneClassificationId)
                             {
                                 long? classId = null;
                                 
@@ -196,8 +201,8 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                                     classId = classIdInt;
                                 }
                                 
-                                // Comparar si se obtuvo un valor válido
-                                if (classId.HasValue && classId.Value == request.ClassificationId.Value)
+                                // Comparar si se obtuvo un valor válido (comparar como long para evitar problemas de tipo)
+                                if (classId.HasValue && classId.Value == (long)request.ClassificationId.Value)
                                 {
                                     elementosFiltrados.Add(elemento);
                                 }
@@ -247,9 +252,13 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
             if (datosEstanVacios)
             {
+                var mensaje = request.ClassificationId.HasValue
+                    ? $"No se encontraron resultados con classification_id={request.ClassificationId.Value}"
+                    : "No se encontraron resultados";
+                
                 return new ObtenerCatalogoDinamicoResultado(
                     Exitoso: false,
-                    Mensaje: "No se encontraron resultados",
+                    Mensaje: mensaje,
                     CodigoError: "SIN_RESULTADOS",
                     CodigoHttp: 404
                 );

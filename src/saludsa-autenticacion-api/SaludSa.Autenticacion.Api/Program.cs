@@ -100,4 +100,4 @@ app.Logger.LogInformation("🚀 Autenticación API iniciada. Endpoints disponibl
 app.Logger.LogInformation("   - POST /api/v1/autenticacion/validar-correo");
 app.Logger.LogInformation("   - GET /health");
 
-app.Run();
+await app.RunAsync();

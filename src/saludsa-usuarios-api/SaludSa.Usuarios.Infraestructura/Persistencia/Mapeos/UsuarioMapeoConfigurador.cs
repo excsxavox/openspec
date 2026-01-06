@@ -55,6 +55,13 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
             .HasColumnName("Documento")
             .HasMaxLength(50);
 
+        builder.Property(u => u.TipoIdentificacion)
+            .HasColumnName("TipoIdentificacion");
+
+        builder.Property(u => u.CodigoIdentificacion)
+            .HasColumnName("CodigoIdentificacion")
+            .HasMaxLength(50);
+
         builder.Property(u => u.NombreUsuario)
             .HasColumnName("NombreUsuario")
             .HasMaxLength(100)

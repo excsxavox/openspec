@@ -64,7 +64,42 @@ public class CatalogoControlador : ControllerBase
         [FromQuery] int? classificationId = null,
         CancellationToken cancellationToken = default)
     {
+        // Si classificationId viene en query param, usarlo directamente
+        // Si no, intentar leerlo del body (para compatibilidad con clientes que envían body en GET)
+        if (!classificationId.HasValue && Request.ContentLength > 0)
+        {
+            try
+            {
+                Request.EnableBuffering();
+                Request.Body.Position = 0;
+                using var reader = new System.IO.StreamReader(Request.Body, leaveOpen: true);
+                var bodyContent = await reader.ReadToEndAsync();
+                Request.Body.Position = 0;
+
+                if (!string.IsNullOrWhiteSpace(bodyContent))
+                {
+                    var bodyJson = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(bodyContent);
+                    if (bodyJson.TryGetProperty("classificationId", out var classificationIdProp))
+                    {
+                        if (classificationIdProp.ValueKind == System.Text.Json.JsonValueKind.Number)
+                        {
+                            if (classificationIdProp.TryGetInt32(out var id))
+                            {
+                                classificationId = id;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error al leer classificationId del body en GET request");
+            }
+        }
+
         var parametros = _proveedorParametrosQuery.ObtenerParametros();
+        // Excluir classificationId de los parámetros porque es un filtro especial, no un parámetro para Affinity
+        parametros.Remove("classificationId");
         var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");

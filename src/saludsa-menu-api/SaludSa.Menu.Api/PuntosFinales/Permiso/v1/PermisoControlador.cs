@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
@@ -44,7 +45,10 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener permisos");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener permisos");
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los permisos");
         }
     }
@@ -74,7 +78,10 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener permiso por ID: {IdPermiso}", idPermiso);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener permiso por ID: {IdPermiso}", idPermiso);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el permiso");
         }
     }
@@ -98,7 +105,10 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener permisos por código de recurso: {CodigoRecurso}", codigoRecurso);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener permisos por código de recurso: {CodigoRecurso}", codigoRecurso);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los permisos");
         }
     }
@@ -128,7 +138,10 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear permiso");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear permiso");
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al crear el permiso");
         }
     }
@@ -156,7 +169,10 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar permiso: {IdPermiso}", idPermiso);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar permiso: {IdPermiso}", idPermiso);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el permiso");
         }
     }
@@ -183,7 +199,10 @@ public class PermisoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar permiso: {IdPermiso}", idPermiso);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar permiso: {IdPermiso}", idPermiso);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al eliminar el permiso");
         }
     }

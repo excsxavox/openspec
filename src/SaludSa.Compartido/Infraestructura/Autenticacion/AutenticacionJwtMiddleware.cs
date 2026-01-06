@@ -41,7 +41,11 @@ public class AutenticacionJwtMiddleware
 
         if (string.IsNullOrEmpty(token))
         {
-            _logger.LogWarning("Token no proporcionado en la petición a: {Path}", path);
+            var pathWarning = path;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Token no proporcionado en la petición a: {Path}", pathWarning);
+            }
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                 401,
@@ -55,7 +59,11 @@ public class AutenticacionJwtMiddleware
 
         if (principal == null)
         {
-            _logger.LogWarning("Token inválido o expirado en petición a: {Path}", path);
+            var pathWarning = path;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Token inválido o expirado en petición a: {Path}", pathWarning);
+            }
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                 401,
@@ -67,8 +75,6 @@ public class AutenticacionJwtMiddleware
         // Log de claims extraídos
         var claimsList = principal.Claims.ToList();
         
-        _logger.LogDebug("Claims extraídos del token: {Claims}", 
-            string.Join(", ", principal.Claims.Select(c => $"{c.Type}={c.Value}")));
 
         // NUEVA VALIDACIÓN: Verificar si el usuario tiene sesión activa
         var servicioValidacionSesion = context.RequestServices.GetService<IServicioValidacionSesion>();
@@ -82,7 +88,11 @@ public class AutenticacionJwtMiddleware
                 
                 if (!tieneSesionActiva)
                 {
-                    _logger.LogWarning("Usuario {IdUsuario} con sesión {IdSesion} no tiene sesión activa en petición a: {Path}", idUsuario, idSesion, path);
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        var pathWarning = path;
+                        _logger.LogWarning("Usuario {IdUsuario} con sesión {IdSesion} no tiene sesión activa en petición a: {Path}", idUsuario, idSesion, pathWarning);
+                    }
                     context.Response.StatusCode = 401;
                     await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                         401,
@@ -91,11 +101,14 @@ public class AutenticacionJwtMiddleware
                     return;
                 }
                 
-                _logger.LogDebug("Usuario {IdUsuario} con sesión {IdSesion} tiene sesión activa", idUsuario, idSesion);
             }
             catch (UnauthorizedAccessException ex)
             {
-                _logger.LogWarning(ex, "Error al extraer ID de usuario del token en petición a: {Path}", path);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    var pathWarning = path;
+                    _logger.LogWarning(ex, "Error al extraer ID de usuario del token en petición a: {Path}", pathWarning);
+                }
                 context.Response.StatusCode = 401;
                 await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                     401,
@@ -105,21 +118,19 @@ public class AutenticacionJwtMiddleware
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al validar sesión activa para petición a: {Path}", path);
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    var pathError = path;
+                    _logger.LogError(ex, "Error al validar sesión activa para petición a: {Path}", pathError);
+                }
                 // En caso de error, permitimos continuar para no bloquear la aplicación
                 // pero logueamos el error para investigación
             }
-        }
-        else
-        {
-            _logger.LogDebug("IServicioValidacionSesion no está registrado, omitiendo validación de sesión activa");
         }
 
         // Asignar el usuario autenticado al contexto
         context.User = principal;
         
-        _logger.LogDebug("Usuario autenticado: {UserId}", 
-            principal.FindFirst("sub")?.Value ?? "desconocido");
 
         await _next(context);
     }

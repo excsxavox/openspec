@@ -1,4 +1,5 @@
 using Grpc.Core;
+using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Api.Grpc;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 
@@ -31,7 +32,10 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
             {
-                _logger.LogWarning("ID de usuario inválido recibido en ValidarSesionActiva: {IdUsuario}", request.IdUsuario);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("ID de usuario inválido recibido en ValidarSesionActiva: {IdUsuario}", request.IdUsuario);
+                }
                 return new ValidarSesionRespuesta
                 {
                     TieneSesionActiva = false,
@@ -51,12 +55,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
                                        sesion.IdUsuario == idUsuario && 
                                        sesion.EstaActiva;
 
-                _logger.LogDebug(
-                    "Validación de sesión específica {IdSesion} para usuario {IdUsuario}: {TieneSesion}",
-                    idSesion,
-                    idUsuario,
-                    tieneSesionActiva);
-
                 return new ValidarSesionRespuesta
                 {
                     TieneSesionActiva = tieneSesionActiva,
@@ -73,10 +71,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
 
             var tieneSesion = sesionActiva != null;
 
-            _logger.LogDebug(
-                "Validación de sesión para usuario {IdUsuario}: {TieneSesion}",
-                idUsuario,
-                tieneSesion);
 
             return new ValidarSesionRespuesta
             {
@@ -88,7 +82,10 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar sesión para usuario: {IdUsuario}", request.IdUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al validar sesión para usuario: {IdUsuario}", request.IdUsuario);
+            }
             throw new RpcException(new Status(StatusCode.Internal, "Error al validar sesión"));
         }
     }
