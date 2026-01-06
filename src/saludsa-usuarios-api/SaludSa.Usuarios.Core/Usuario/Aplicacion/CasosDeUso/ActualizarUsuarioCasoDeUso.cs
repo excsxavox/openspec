@@ -17,6 +17,8 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class ActualizarUsuarioCasoDeUso
 {
+    private const string UsuarioSistema = "sistema";
+    
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
@@ -76,27 +78,27 @@ public class ActualizarUsuarioCasoDeUso
         ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
 
         // Actualizar usuario
-        usuario.Actualizar(solicitud.Nombres, solicitud.Apellidos, usuario.IdCompania, "sistema");
+        usuario.Actualizar(solicitud.Nombres, solicitud.Apellidos, usuario.IdCompania, UsuarioSistema);
 
         // Actualizar documento de identificación
-        usuario.ActualizarDocumento(solicitud.Identificacion, "sistema");
+        usuario.ActualizarDocumento(solicitud.Identificacion, UsuarioSistema);
 
         // Actualizar tipo y código de identificación
         usuario.EstablecerIdentificacion(
             solicitud.TipoIdentificacion,
             solicitud.CodigoIdentificacion,
-            "sistema");
+            UsuarioSistema);
 
         // Actualizar estado
         if (solicitud.Estado != usuario.Activo)
         {
             if (solicitud.Estado)
             {
-                usuario.Activar("sistema");
+                usuario.Activar(UsuarioSistema);
             }
             else
             {
-                usuario.Desactivar("sistema");
+                usuario.Desactivar(UsuarioSistema);
             }
         }
 
@@ -159,7 +161,7 @@ public class ActualizarUsuarioCasoDeUso
                 // Si ya existe una relación activa diferente, desactivarla
                 if (usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value && usuarioZonaExistente.Activo)
                 {
-                    usuarioZonaExistente.Desactivar("sistema");
+                    usuarioZonaExistente.Desactivar(UsuarioSistema);
                     await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaExistente, cancellationToken);
                 }
 
@@ -169,7 +171,7 @@ public class ActualizarUsuarioCasoDeUso
                     var nuevaUsuarioZona = new UsuarioZona(
                         idUsuario: usuario.IdUsuario,
                         idZona: solicitud.IdZonaJerarquia.Value,
-                        usuarioAuditoria: "sistema"
+                        usuarioAuditoria: UsuarioSistema
                     );
                     await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
                 }
@@ -180,7 +182,7 @@ public class ActualizarUsuarioCasoDeUso
                 var nuevaUsuarioZona = new UsuarioZona(
                     idUsuario: usuario.IdUsuario,
                     idZona: solicitud.IdZonaJerarquia.Value,
-                    usuarioAuditoria: "sistema"
+                    usuarioAuditoria: UsuarioSistema
                 );
                 await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
             }
@@ -232,14 +234,14 @@ public class ActualizarUsuarioCasoDeUso
                             var nuevoUsuarioLugar = new UsuarioLugar(
                                 idUsuario: usuario.IdUsuario,
                                 idLugar: lugarSolicitud.IdLugar,
-                                usuarioAuditoria: "sistema"
+                                usuarioAuditoria: UsuarioSistema
                             );
                             await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
                         }
                         else if (!usuarioLugarExistente.Activo)
                         {
                             // Si existe pero está inactiva, reactivarla
-                            usuarioLugarExistente.Activar("sistema");
+                            usuarioLugarExistente.Activar(UsuarioSistema);
                             await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
                         }
                         break;
@@ -247,7 +249,7 @@ public class ActualizarUsuarioCasoDeUso
                     case "ELIMINAR":
                         if (usuarioLugarExistente != null && usuarioLugarExistente.Activo)
                         {
-                            usuarioLugarExistente.Desactivar("sistema");
+                            usuarioLugarExistente.Desactivar(UsuarioSistema);
                             await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
                         }
                         break;

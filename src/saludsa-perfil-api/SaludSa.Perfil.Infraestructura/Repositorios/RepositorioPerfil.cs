@@ -147,9 +147,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", mensaje);
             }
             throw;
@@ -169,9 +169,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al verificar código de perfil: {Mensaje}", mensaje);
             }
             throw;
@@ -191,9 +191,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al crear perfil: {Mensaje}", mensaje);
             }
             throw;
@@ -222,9 +222,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al obtener perfil por ID con todos los componentes: {Mensaje}", mensaje);
             }
             throw;
@@ -307,9 +307,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al actualizar solo el perfil: {Mensaje}", mensaje);
             }
             throw;
@@ -441,9 +441,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al guardar relaciones de componentes: {Mensaje}", mensaje);
             }
             throw;
@@ -513,9 +513,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", mensaje);
             }
             throw;
@@ -579,9 +579,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al guardar perfil: {Mensaje}", mensaje);
             }
             throw;
@@ -651,9 +651,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al sincronizar componentes: {Mensaje}", mensaje);
             }
             throw;

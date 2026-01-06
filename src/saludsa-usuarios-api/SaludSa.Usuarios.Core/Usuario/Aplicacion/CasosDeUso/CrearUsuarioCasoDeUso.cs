@@ -18,6 +18,8 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class CrearUsuarioCasoDeUso
 {
+    private const string UsuarioSistema = "sistema";
+    
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaRepositorio _companiaRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
@@ -181,19 +183,19 @@ public class CrearUsuarioCasoDeUso
             idCompania: idCompania,
             documento: solicitud.Identificacion ?? string.Empty,
             nombreUsuario: solicitud.Correo,
-            usuarioAuditoria: "sistema"
+            usuarioAuditoria: UsuarioSistema
         );
 
         // Establecer tipo y código de identificación (requeridos)
         usuario.EstablecerIdentificacion(
             solicitud.TipoIdentificacion,
             solicitud.CodigoIdentificacion,
-            "sistema");
+            UsuarioSistema);
 
         // Establecer estado
         if (!estado)
         {
-            usuario.Desactivar("sistema");
+            usuario.Desactivar(UsuarioSistema);
         }
 
         // Validar zona jerárquica si se proporciona
@@ -273,7 +275,7 @@ public class CrearUsuarioCasoDeUso
             var usuarioZona = new UsuarioZona(
                 idUsuario: usuario.IdUsuario,
                 idZona: solicitud.IdZonaJerarquia.Value,
-                usuarioAuditoria: "sistema"
+                usuarioAuditoria: UsuarioSistema
             );
             await _usuarioZonaRepositorio.AgregarAsync(usuarioZona, cancellationToken);
             await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
@@ -285,7 +287,7 @@ public class CrearUsuarioCasoDeUso
             var usuarioLugares = solicitud.Lugares.Select(l => new UsuarioLugar(
                 idUsuario: usuario.IdUsuario,
                 idLugar: l.IdLugar,
-                usuarioAuditoria: "sistema"
+                usuarioAuditoria: UsuarioSistema
             )).ToList();
 
             await _usuarioLugarRepositorio.AgregarRangoAsync(usuarioLugares, cancellationToken);

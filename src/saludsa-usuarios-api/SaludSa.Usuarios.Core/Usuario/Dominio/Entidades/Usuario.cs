@@ -7,6 +7,8 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 /// </summary>
 public class Usuario : EntidadAuditableConCompania
 {
+    private const string UsuarioSistema = "sistema";
+    
     /// <summary>
     /// Identificador único del usuario
     /// </summary>
@@ -137,14 +139,14 @@ public class Usuario : EntidadAuditableConCompania
             idCompania,
             documento: string.Empty,
             nombreUsuario: correo,
-            usuarioAuditoria: "sistema")
+            usuarioAuditoria: UsuarioSistema)
     {
     }
 
     /// <summary>
     /// Actualiza los datos del usuario
     /// </summary>
-    public void Actualizar(string nombre, string apellido, Guid idCompania, string usuarioAuditoria = "sistema")
+    public void Actualizar(string nombre, string apellido, Guid idCompania, string usuarioAuditoria = UsuarioSistema)
     {
         if (string.IsNullOrWhiteSpace(nombre))
             throw new ArgumentException("El nombre es requerido", nameof(nombre));
@@ -161,7 +163,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Actualiza el correo y su hash
     /// </summary>
-    public void ActualizarCorreo(string correo, string hashCorreo, string usuarioAuditoria = "sistema")
+    public void ActualizarCorreo(string correo, string hashCorreo, string usuarioAuditoria = UsuarioSistema)
     {
         if (string.IsNullOrWhiteSpace(correo))
             throw new ArgumentException("El correo es requerido", nameof(correo));
@@ -177,7 +179,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Desactiva el usuario
     /// </summary>
-    public void Desactivar(string usuarioAuditoria = "sistema")
+    public void Desactivar(string usuarioAuditoria = UsuarioSistema)
     {
         MarcarEliminacion(usuarioAuditoria);
     }
@@ -185,7 +187,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Activa el usuario
     /// </summary>
-    public void Activar(string usuarioAuditoria = "sistema")
+    public void Activar(string usuarioAuditoria = UsuarioSistema)
     {
         MarcarReactivacion(usuarioAuditoria);
     }
@@ -193,7 +195,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Cambia el tipo de usuario
     /// </summary>
-    public void CambiarTipo(TipoUsuario nuevoTipo, string usuarioAuditoria = "sistema")
+    public void CambiarTipo(TipoUsuario nuevoTipo, string usuarioAuditoria = UsuarioSistema)
     {
         Tipo = nuevoTipo;
         MarcarModificacion(usuarioAuditoria);
@@ -202,7 +204,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Establece el tipo de identificación
     /// </summary>
-    public void EstablecerTipoIdentificacion(Guid? tipoIdentificacion, string usuarioAuditoria = "sistema")
+    public void EstablecerTipoIdentificacion(Guid? tipoIdentificacion, string usuarioAuditoria = UsuarioSistema)
     {
         TipoIdentificacion = tipoIdentificacion;
         MarcarModificacion(usuarioAuditoria);
@@ -211,7 +213,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Establece el código de identificación
     /// </summary>
-    public void EstablecerCodigoIdentificacion(string? codigoIdentificacion, string usuarioAuditoria = "sistema")
+    public void EstablecerCodigoIdentificacion(string? codigoIdentificacion, string usuarioAuditoria = UsuarioSistema)
     {
         CodigoIdentificacion = codigoIdentificacion;
         MarcarModificacion(usuarioAuditoria);
@@ -220,7 +222,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Establece el tipo y código de identificación
     /// </summary>
-    public void EstablecerIdentificacion(Guid? tipoIdentificacion, string? codigoIdentificacion, string usuarioAuditoria = "sistema")
+    public void EstablecerIdentificacion(Guid? tipoIdentificacion, string? codigoIdentificacion, string usuarioAuditoria = UsuarioSistema)
     {
         TipoIdentificacion = tipoIdentificacion;
         CodigoIdentificacion = codigoIdentificacion;
@@ -230,7 +232,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Actualiza el documento de identificación
     /// </summary>
-    public void ActualizarDocumento(string documento, string usuarioAuditoria = "sistema")
+    public void ActualizarDocumento(string documento, string usuarioAuditoria = UsuarioSistema)
     {
         Documento = documento ?? string.Empty;
         MarcarModificacion(usuarioAuditoria);
