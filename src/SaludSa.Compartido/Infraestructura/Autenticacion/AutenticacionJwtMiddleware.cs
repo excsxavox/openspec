@@ -41,7 +41,10 @@ public class AutenticacionJwtMiddleware
 
         if (string.IsNullOrEmpty(token))
         {
-            _logger.LogWarning("Token no proporcionado en la petición a: {Path}", path);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Token no proporcionado en la petición a: {Path}", path);
+            }
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                 401,
@@ -55,7 +58,10 @@ public class AutenticacionJwtMiddleware
 
         if (principal == null)
         {
-            _logger.LogWarning("Token inválido o expirado en petición a: {Path}", path);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Token inválido o expirado en petición a: {Path}", path);
+            }
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                 401,
@@ -80,7 +86,11 @@ public class AutenticacionJwtMiddleware
                 
                 if (!tieneSesionActiva)
                 {
-                    _logger.LogWarning("Usuario {IdUsuario} con sesión {IdSesion} no tiene sesión activa en petición a: {Path}", idUsuario, idSesion, path);
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        var pathWarning = path;
+                        _logger.LogWarning("Usuario {IdUsuario} con sesión {IdSesion} no tiene sesión activa en petición a: {Path}", idUsuario, idSesion, pathWarning);
+                    }
                     context.Response.StatusCode = 401;
                     await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                         401,
@@ -92,7 +102,11 @@ public class AutenticacionJwtMiddleware
             }
             catch (UnauthorizedAccessException ex)
             {
-                _logger.LogWarning(ex, "Error al extraer ID de usuario del token en petición a: {Path}", path);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    var pathWarning = path;
+                    _logger.LogWarning(ex, "Error al extraer ID de usuario del token en petición a: {Path}", pathWarning);
+                }
                 context.Response.StatusCode = 401;
                 await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
                     401,
@@ -102,7 +116,11 @@ public class AutenticacionJwtMiddleware
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al validar sesión activa para petición a: {Path}", path);
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    var pathError = path;
+                    _logger.LogError(ex, "Error al validar sesión activa para petición a: {Path}", pathError);
+                }
                 // En caso de error, permitimos continuar para no bloquear la aplicación
                 // pero logueamos el error para investigación
             }

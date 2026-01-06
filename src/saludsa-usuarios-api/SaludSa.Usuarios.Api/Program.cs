@@ -97,4 +97,4 @@ app.MapGrpcService<UsuariosServicioGrpc>();
 // Endpoint de salud para gRPC
 app.MapGet("/", () => "Usuarios API con gRPC en puerto 5012. Use un cliente gRPC para conectarse.");
 
-app.Run();
+await app.RunAsync();
