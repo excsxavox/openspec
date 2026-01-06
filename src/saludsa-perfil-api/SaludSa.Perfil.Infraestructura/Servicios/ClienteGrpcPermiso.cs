@@ -25,7 +25,11 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         List<Guid> idsPermisos,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Solicitando {Count} permisos vía gRPC", idsPermisos.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = idsPermisos.Count;
+            _logger.LogInformation("Solicitando {Count} permisos vía gRPC", count);
+        }
 
         try
         {
@@ -49,7 +53,11 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
                 ))
                 .ToList();
 
-            _logger.LogInformation("Recibidos {Count} permisos desde menu-api", permisos.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = permisos.Count;
+                _logger.LogInformation("Recibidos {Count} permisos desde menu-api", count);
+            }
 
             return permisos;
         }
@@ -69,7 +77,10 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         Guid idComponenteUI,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Solicitando permisos del componente UI {IdComponenteUI} vía gRPC", idComponenteUI);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Solicitando permisos del componente UI {IdComponenteUI} vía gRPC", idComponenteUI);
+        }
 
         try
         {
@@ -108,7 +119,11 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
                 })
                 .ToList();
 
-            _logger.LogInformation("Recibidos {Count} permisos del componente desde menu-api", permisos.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = permisos.Count;
+                _logger.LogInformation("Recibidos {Count} permisos del componente desde menu-api", count);
+            }
 
             return permisos;
         }

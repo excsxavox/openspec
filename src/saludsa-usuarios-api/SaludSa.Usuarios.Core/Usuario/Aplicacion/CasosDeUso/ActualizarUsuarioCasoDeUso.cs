@@ -90,14 +90,24 @@ public class ActualizarUsuarioCasoDeUso
                 solicitud.IdPerfil,
                 usuario.IdCompania,
                 cancellationToken);
-            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", 
-                solicitud.IdPerfil, usuario.IdUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idPerfil = solicitud.IdPerfil;
+                var idUsuario = usuario.IdUsuario;
+                _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", 
+                    idPerfil, idUsuario);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}. El usuario fue actualizado pero el perfil no se pudo actualizar.", 
-                solicitud.IdPerfil, usuario.IdUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var idPerfil = solicitud.IdPerfil;
+                var idUsuario = usuario.IdUsuario;
+                _logger.LogError(ex, 
+                    "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}. El usuario fue actualizado pero el perfil no se pudo actualizar.", 
+                    idPerfil, idUsuario);
+            }
             // No lanzar excepción para no afectar la actualización del usuario, pero registrar el error
         }
 

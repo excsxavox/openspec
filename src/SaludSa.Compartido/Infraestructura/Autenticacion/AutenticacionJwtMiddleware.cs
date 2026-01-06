@@ -67,8 +67,6 @@ public class AutenticacionJwtMiddleware
         // Log de claims extraídos
         var claimsList = principal.Claims.ToList();
         
-        _logger.LogDebug("Claims extraídos del token: {Claims}", 
-            string.Join(", ", principal.Claims.Select(c => $"{c.Type}={c.Value}")));
 
         // NUEVA VALIDACIÓN: Verificar si el usuario tiene sesión activa
         var servicioValidacionSesion = context.RequestServices.GetService<IServicioValidacionSesion>();
@@ -91,7 +89,6 @@ public class AutenticacionJwtMiddleware
                     return;
                 }
                 
-                _logger.LogDebug("Usuario {IdUsuario} con sesión {IdSesion} tiene sesión activa", idUsuario, idSesion);
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -110,16 +107,10 @@ public class AutenticacionJwtMiddleware
                 // pero logueamos el error para investigación
             }
         }
-        else
-        {
-            _logger.LogDebug("IServicioValidacionSesion no está registrado, omitiendo validación de sesión activa");
-        }
 
         // Asignar el usuario autenticado al contexto
         context.User = principal;
         
-        _logger.LogDebug("Usuario autenticado: {UserId}", 
-            principal.FindFirst("sub")?.Value ?? "desconocido");
 
         await _next(context);
     }

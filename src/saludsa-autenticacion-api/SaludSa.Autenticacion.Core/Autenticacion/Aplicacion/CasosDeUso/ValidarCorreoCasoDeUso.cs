@@ -43,7 +43,10 @@ public class ValidarCorreoCasoDeUso
         ValidarCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Iniciando validación de correo: {Correo}", solicitud.Correo);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Iniciando validación de correo: {Correo}", solicitud.Correo);
+        }
 
         // PASO 1: Validar formato del correo
         if (!_validadorCorreo.ValidarFormato(solicitud.Correo))
@@ -57,10 +60,12 @@ public class ValidarCorreoCasoDeUso
 
         // PASO 2: Calcular hash SHA-256 del correo
         var hashCorreo = _servicioHash.GenerarSha256(correoNormalizado);
-        _logger.LogDebug("Hash de correo generado para búsqueda");
 
         // PASO 3: Consultar usuario mediante gRPC a Usuarios.Service
-        _logger.LogInformation("Consultando usuario en Usuarios.Service por correo");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Consultando usuario en Usuarios.Service por correo");
+        }
         var usuario = await _servicioClienteUsuarios.ObtenerPorCorreoAsync(correoLimpio, cancellationToken);
 
         if (usuario == null)
@@ -76,11 +81,15 @@ public class ValidarCorreoCasoDeUso
         }
 
         var tipoNumerico = usuario.TipoUsuario == "INTERNO" ? 1 : 2;
-        _logger.LogInformation("Usuario encontrado: {IdUsuario}, Tipo: {Tipo}", usuario.IdUsuario, usuario.TipoUsuario);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var idUsuario = usuario.IdUsuario;
+            var tipo = usuario.TipoUsuario;
+            _logger.LogInformation("Usuario encontrado: {IdUsuario}, Tipo: {Tipo}", idUsuario, tipo);
+        }
 
         // PASO 4: Generar state, nonce y PKCE
         var (state, nonce, codeVerifier, codeChallenge) = _servicioEstadoOAuth.GenerarParametrosOAuth();
-        _logger.LogDebug("State, Nonce y PKCE generados para la sesión");
 
         // PASO 5: Obtener redirectUri según tipo de usuario
         var redirectUri = tipoNumerico == 1 
@@ -100,11 +109,18 @@ public class ValidarCorreoCasoDeUso
             codeVerifier);
 
         await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
-        _logger.LogInformation("Sesión OAuth con PKCE guardada en Redis con TTL de 600 segundos");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Sesión OAuth con PKCE guardada en Redis con TTL de 600 segundos");
+        }
 
         // PASO 7: Construir URL OAuth con PKCE según tipo de usuario
         var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge);
-        _logger.LogInformation("URL OAuth con PKCE construida para tipo de usuario: {Tipo}", usuario.TipoUsuario);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var tipo = usuario.TipoUsuario;
+            _logger.LogInformation("URL OAuth con PKCE construida para tipo de usuario: {Tipo}", tipo);
+        }
 
         // PASO 8: Retornar respuesta
         return new ValidarCorreoRespuesta(

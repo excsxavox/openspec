@@ -22,18 +22,15 @@ public class ZonaControlador : ControllerBase
     private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
     private readonly ILogger<ZonaControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
 
     public ZonaControlador(
         ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
         ILogger<ZonaControlador> logger,
-        ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria)
+        ILoggerPort loggerEventGrid)
     {
         _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
     }
 
     /// <summary>

@@ -53,7 +53,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
             // Guardar en Redis con TTL
             await db.StringSetAsync(clave, json, TimeSpan.FromSeconds(sesion.TtlSegundos));
 
-            _logger.LogInformation("Sesión OAuth guardada en Redis con state: {State}, TTL: {TTL}s", sesion.State, sesion.TtlSegundos);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var state = sesion.State;
+                var ttl = sesion.TtlSegundos;
+                _logger.LogInformation("Sesión OAuth guardada en Redis con state: {State}, TTL: {TTL}s", state, ttl);
+            }
         }
         catch (Exception ex)
         {
@@ -104,7 +109,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 return null;
             }
 
-            _logger.LogInformation("Sesión OAuth obtenida desde Redis: {State}", state);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Sesión OAuth obtenida desde Redis: {State}", state);
+            }
             return sesion;
         }
         catch (Exception ex)
@@ -123,7 +131,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
             await db.KeyDeleteAsync(clave);
 
-            _logger.LogInformation("Sesión OAuth eliminada de Redis: {State}", state);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Sesión OAuth eliminada de Redis: {State}", state);
+            }
         }
         catch (Exception ex)
         {
@@ -142,8 +153,6 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         
         // Generar code_challenge = BASE64URL(SHA256(code_verifier))
         var codeChallenge = GenerarCodeChallenge(codeVerifier);
-
-        _logger.LogDebug("State, Nonce, CodeVerifier y CodeChallenge generados para nueva sesión OAuth con PKCE");
 
         return (state, nonce, codeVerifier, codeChallenge);
     }
@@ -186,7 +195,11 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
             await db.StringSetAsync(clave, idUsuario.ToString(), expiracion);
 
-            _logger.LogInformation("Refresh token guardado en Redis para usuario: {IdUsuario}, TTL: {TTL}", idUsuario, expiracion);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var ttl = expiracion;
+                _logger.LogInformation("Refresh token guardado en Redis para usuario: {IdUsuario}, TTL: {TTL}", idUsuario, ttl);
+            }
         }
         catch (Exception ex)
         {
@@ -214,7 +227,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
             if (Guid.TryParse((string)idUsuarioStr!, out var idUsuario))
             {
-                _logger.LogInformation("Refresh token validado y eliminado para usuario: {IdUsuario}", idUsuario);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Refresh token validado y eliminado para usuario: {IdUsuario}", idUsuario);
+                }
                 return idUsuario;
             }
 
@@ -237,7 +253,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
             await db.KeyDeleteAsync(clave);
 
-            _logger.LogInformation("Refresh token invalidado: {RefreshToken}", refreshToken);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Refresh token invalidado: {RefreshToken}", refreshToken);
+            }
         }
         catch (Exception ex)
         {

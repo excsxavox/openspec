@@ -12,16 +12,13 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerPorCorreoCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
-    private readonly IServicioEncriptacion _servicioEncriptacion;
     private readonly ILogger<ObtenerPorCorreoCasoDeUso> _logger;
 
     public ObtenerPorCorreoCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        IServicioEncriptacion servicioEncriptacion,
         ILogger<ObtenerPorCorreoCasoDeUso> logger)
     {
         _usuarioRepositorio = usuarioRepositorio;
-        _servicioEncriptacion = servicioEncriptacion;
         _logger = logger;
     }
 

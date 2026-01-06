@@ -18,6 +18,9 @@ namespace SaludSa.Autenticacion.Api.PuntosFinales.Autenticacion.v1;
 [Produces("application/json")]
 public class AutenticacionControlador : ControllerBase
 {
+    private const string MensajeErrorInterno = "Error interno del servidor";
+    private const string CodigoErrorInterno = "ERROR_INTERNO";
+    
     private readonly ValidarCorreoCasoDeUso _validarCorreoCasoDeUso;
     private readonly DevolucionLlamadaCasoDeUso _devolucionLlamadaCasoDeUso;
     private readonly RefrescarTokenCasoDeUso _refrescarTokenCasoDeUso;
@@ -65,9 +68,13 @@ public class AutenticacionControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation(
-                "Solicitud de validación de correo recibida desde: {IP}",
-                HttpContext.Connection.RemoteIpAddress);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var ip = HttpContext.Connection.RemoteIpAddress;
+                _logger.LogInformation(
+                    "Solicitud de validación de correo recibida desde: {IP}",
+                    ip);
+            }
 
             _loggerEventGrid.Info("Intento de validación de correo", new Dictionary<string, string>
             {
@@ -120,7 +127,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
             
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 
@@ -170,10 +177,13 @@ public class AutenticacionControlador : ControllerBase
             var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
             var correlationId = HttpContext.TraceIdentifier;
 
-            _logger.LogInformation(
-                "Callback OAuth recibido desde: {IP} - UserAgent: {UserAgent}",
-                ipOrigen,
-                userAgent);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Callback OAuth recibido desde: {IP} - UserAgent: {UserAgent}",
+                    ipOrigen,
+                    userAgent);
+            }
 
             _loggerEventGrid.Info("Callback OAuth recibido", new Dictionary<string, string>
             {
@@ -222,7 +232,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 
@@ -248,7 +258,10 @@ public class AutenticacionControlador : ControllerBase
             var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
             var correlationId = HttpContext.TraceIdentifier;
 
-            _logger.LogInformation("Solicitud de refresco de token desde IP: {IP}", ipOrigen);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Solicitud de refresco de token desde IP: {IP}", ipOrigen);
+            }
 
             _loggerEventGrid.Info("Intento de refresco de token", new Dictionary<string, string>
             {
@@ -295,7 +308,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 
@@ -321,7 +334,10 @@ public class AutenticacionControlador : ControllerBase
             var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
             var correlationId = HttpContext.TraceIdentifier;
 
-            _logger.LogInformation("Solicitud de cierre de sesión desde IP: {IP}", ipOrigen);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Solicitud de cierre de sesión desde IP: {IP}", ipOrigen);
+            }
 
             _loggerEventGrid.Info("Intento de cierre de sesión", new Dictionary<string, string>
             {
@@ -380,7 +396,7 @@ public class AutenticacionControlador : ControllerBase
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 }

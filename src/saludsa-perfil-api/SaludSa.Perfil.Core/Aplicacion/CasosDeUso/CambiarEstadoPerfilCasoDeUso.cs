@@ -38,11 +38,14 @@ public class CambiarEstadoPerfilCasoDeUso
         CancellationToken cancellationToken = default)
     {
         var accion = activo ? "activar" : "inactivar";
-        _logger.LogInformation(
-            "{Accion} perfil con ID: {IdPerfil}, Usuario: {Usuario}",
-            accion,
-            idPerfil,
-            usuarioAuditoria);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "{Accion} perfil con ID: {IdPerfil}, Usuario: {Usuario}",
+                accion,
+                idPerfil,
+                usuarioAuditoria);
+        }
 
         // 1. Obtener perfil existente
         var perfil = await _repositorio.ObtenerPorIdAsync(idPerfil, cancellationToken);
@@ -56,11 +59,16 @@ public class CambiarEstadoPerfilCasoDeUso
         // 2. Verificar si el estado ya es el deseado
         if (perfil.Activo == activo)
         {
-            _logger.LogInformation(
-                "El perfil {IdPerfil} ({CodigoPerfil}) ya está {Estado}",
-                idPerfil,
-                perfil.CodigoPerfil,
-                activo ? "activo" : "inactivo");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var codigoPerfil = perfil.CodigoPerfil;
+                var estado = activo ? "activo" : "inactivo";
+                _logger.LogInformation(
+                    "El perfil {IdPerfil} ({CodigoPerfil}) ya está {Estado}",
+                    idPerfil,
+                    codigoPerfil,
+                    estado);
+            }
         }
         else
         {
@@ -68,29 +76,45 @@ public class CambiarEstadoPerfilCasoDeUso
             if (activo)
             {
                 perfil.Reactivar(usuarioAuditoria);
-                _logger.LogInformation(
-                    "Perfil activado: {CodigoPerfil} con ID {IdPerfil}",
-                    perfil.CodigoPerfil,
-                    perfil.IdPerfil);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var codigoPerfil = perfil.CodigoPerfil;
+                    var idPerfilActivado = perfil.IdPerfil;
+                    _logger.LogInformation(
+                        "Perfil activado: {CodigoPerfil} con ID {IdPerfil}",
+                        codigoPerfil,
+                        idPerfilActivado);
+                }
             }
             else
             {
                 perfil.Eliminar(usuarioAuditoria);
-                _logger.LogInformation(
-                    "Perfil inactivado: {CodigoPerfil} con ID {IdPerfil}",
-                    perfil.CodigoPerfil,
-                    perfil.IdPerfil);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var codigoPerfil = perfil.CodigoPerfil;
+                    var idPerfilInactivado = perfil.IdPerfil;
+                    _logger.LogInformation(
+                        "Perfil inactivado: {CodigoPerfil} con ID {IdPerfil}",
+                        codigoPerfil,
+                        idPerfilInactivado);
+                }
             }
         }
 
         // 4. Guardar cambios
         await _repositorio.GuardarPerfilAsync(perfil, cancellationToken);
 
-        _logger.LogInformation(
-            "Estado del perfil cambiado exitosamente: {CodigoPerfil} con ID {IdPerfil}, Estado: {Estado}",
-            perfil.CodigoPerfil,
-            perfil.IdPerfil,
-            perfil.Activo ? "Activo" : "Inactivo");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var codigoPerfil = perfil.CodigoPerfil;
+            var idPerfilActualizado = perfil.IdPerfil;
+            var estado = perfil.Activo ? "Activo" : "Inactivo";
+            _logger.LogInformation(
+                "Estado del perfil cambiado exitosamente: {CodigoPerfil} con ID {IdPerfil}, Estado: {Estado}",
+                codigoPerfil,
+                idPerfilActualizado,
+                estado);
+        }
 
         // 5. Retornar respuesta
         return new PerfilEstadoCambiadoDto(
