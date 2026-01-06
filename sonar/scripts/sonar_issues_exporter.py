@@ -25,7 +25,7 @@ if sys.platform == 'win32':
 class SonarQubeExporter:
     """Extrae issues de SonarQube y los exporta a CSV."""
 
-    def __init__(self, token: str, host: str, project_key: str):
+    def __init__(self, token: str, host: str, project_key: str, branch: str = None):
         """
         Inicializa el exportador.
 
@@ -33,10 +33,12 @@ class SonarQubeExporter:
             token: Token de autenticación de SonarQube
             host: URL del servidor SonarQube (ej: https://sonar.example.com)
             project_key: Clave del proyecto en SonarQube
+            branch: Nombre de la rama (opcional)
         """
         self.token = token
         self.host = host.rstrip('/')
         self.project_key = project_key
+        self.branch = branch
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(token, '')
 
@@ -51,7 +53,8 @@ class SonarQubeExporter:
         page = 1
         page_size = 500
 
-        print(f"🔍 Consultando issues del proyecto '{self.project_key}'...")
+        branch_info = f" (rama: {self.branch})" if self.branch else ""
+        print(f"🔍 Consultando issues del proyecto '{self.project_key}'{branch_info}...")
 
         while True:
             url = (
@@ -61,6 +64,8 @@ class SonarQubeExporter:
                 f"&ps={page_size}"
                 f"&p={page}"
             )
+            if self.branch:
+                url += f"&branch={self.branch}"
 
             try:
                 print(f"   Página {page}...", end='', flush=True)
@@ -312,6 +317,12 @@ Nota: El token puede ser un token de usuario o un token de proyecto.
     )
 
     parser.add_argument(
+        '-b', '--branch',
+        default=None,
+        help='Nombre de la rama (opcional, ej: feat/initial_version)'
+    )
+
+    parser.add_argument(
         '-o', '--output',
         default='sonar_issues.csv',
         help='Archivo CSV de salida (default: sonar_issues.csv)'
@@ -347,7 +358,8 @@ Nota: El token puede ser un token de usuario o un token de proyecto.
     exporter = SonarQubeExporter(
         token=args.token,
         host=args.host,
-        project_key=args.project
+        project_key=args.project,
+        branch=args.branch
     )
 
     # Obtener todos los issues

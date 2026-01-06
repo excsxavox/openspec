@@ -64,10 +64,15 @@ public class ServicioMapeoPerfilComponente
         if (relaciones == null)
             throw new ArgumentNullException(nameof(relaciones));
 
-        _logger.LogInformation(
-            "Mapeando {CountComponentes} componentes con {CountRelaciones} relaciones",
-            componentes.Count,
-            relaciones.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var countComponentes = componentes.Count;
+            var countRelaciones = relaciones.Count;
+            _logger.LogInformation(
+                "Mapeando {CountComponentes} componentes con {CountRelaciones} relaciones",
+                countComponentes,
+                countRelaciones);
+        }
 
         // Crear diccionarios para lookup rápido
         var componentesDict = componentes.ToDictionary(c => c.Id);
@@ -80,7 +85,11 @@ public class ServicioMapeoPerfilComponente
             .OrderBy(c => c.Orden)
             .ToList();
 
-        _logger.LogInformation("Mapeo completado: {Count} componentes mapeados", resultado.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = resultado.Count;
+            _logger.LogInformation("Mapeo completado: {Count} componentes mapeados", count);
+        }
 
         // Log de componentes sin relación (para debugging)
         var componentesSinRelacion = componentes
@@ -88,9 +97,13 @@ public class ServicioMapeoPerfilComponente
             .ToList();
         if (componentesSinRelacion.Any())
         {
-            _logger.LogWarning(
-                "Se encontraron {Count} componentes sin relación en el perfil",
-                componentesSinRelacion.Count);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                var count = componentesSinRelacion.Count;
+                _logger.LogWarning(
+                    "Se encontraron {Count} componentes sin relación en el perfil",
+                    count);
+            }
         }
 
         return resultado;

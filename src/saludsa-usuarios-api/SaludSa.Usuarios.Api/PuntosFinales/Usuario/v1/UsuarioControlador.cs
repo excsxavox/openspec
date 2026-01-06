@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -99,7 +100,10 @@ public class UsuarioControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al listar usuarios");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al listar usuarios");
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la lista de usuarios");
         }
     }
@@ -132,12 +136,18 @@ public class UsuarioControlador : ControllerBase
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
-            _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
+            }
             return this.NotFound("Usuario no encontrado", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener usuario por ID");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener usuario por ID");
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el usuario");
         }
     }
@@ -172,7 +182,10 @@ public class UsuarioControlador : ControllerBase
 
             if (!idCompaniaFinal.HasValue)
             {
-                _logger.LogWarning("No se encontró IdCompania ni en el request ni en el token");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("No se encontró IdCompania ni en el request ni en el token");
+                }
                 return this.BadRequest("IdCompania requerido", "No se encontró información de compañía en el token y no se proporcionó en el request");
             }
 
@@ -197,23 +210,35 @@ public class UsuarioControlador : ControllerBase
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            _logger.LogWarning(ex, "Error de validación al crear usuario");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error de validación al crear usuario");
+            }
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (EntidadYaExisteExcepcion ex)
         {
-            _logger.LogWarning(ex, "Usuario ya existe");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Usuario ya existe");
+            }
             var respuesta = RespuestaApi.Error(409, "El usuario ya existe", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            _logger.LogWarning(ex, "Entidad no encontrada al crear usuario");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Entidad no encontrada al crear usuario");
+            }
             return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear usuario");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear usuario");
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al crear el usuario");
         }
     }
@@ -257,28 +282,43 @@ public class UsuarioControlador : ControllerBase
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
-            _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
+            }
             return this.NotFound("Usuario no encontrado", new List<string> { ex.Message });
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            _logger.LogWarning(ex, "Error de validación al actualizar usuario");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error de validación al actualizar usuario");
+            }
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (EntidadYaExisteExcepcion ex)
         {
-            _logger.LogWarning(ex, "Conflicto al actualizar usuario");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Conflicto al actualizar usuario");
+            }
             var respuesta = RespuestaApi.Error(409, "Conflicto de datos", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            _logger.LogWarning(ex, "Entidad no encontrada al actualizar usuario");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Entidad no encontrada al actualizar usuario");
+            }
             return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar usuario");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar usuario");
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el usuario");
         }
     }
@@ -323,17 +363,26 @@ public class UsuarioControlador : ControllerBase
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
-            _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
+            }
             return this.NotFound("Usuario no encontrado", new List<string> { ex.Message });
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            _logger.LogWarning(ex, "Error de validación al cambiar estado del usuario");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error de validación al cambiar estado del usuario");
+            }
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cambiar estado del usuario");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al cambiar estado del usuario");
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al cambiar el estado del usuario");
         }
     }

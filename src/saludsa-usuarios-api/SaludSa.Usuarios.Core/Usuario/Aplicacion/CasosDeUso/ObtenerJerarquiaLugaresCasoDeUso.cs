@@ -26,7 +26,10 @@ public class ObtenerJerarquiaLugaresCasoDeUso
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo jerarquía de lugares para IdCompania: {IdCompania}", idCompania);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo jerarquía de lugares para IdCompania: {IdCompania}", idCompania);
+        }
 
         if (idCompania == Guid.Empty)
         {
@@ -45,7 +48,11 @@ public class ObtenerJerarquiaLugaresCasoDeUso
                 .Select(c => MapearComponenteADto(c))
                 .ToList();
 
-            _logger.LogInformation("Jerarquía de lugares obtenida exitosamente. Total de raíces: {Total}", lugaresDto.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var total = lugaresDto.Count;
+                _logger.LogInformation("Jerarquía de lugares obtenida exitosamente. Total de raíces: {Total}", total);
+            }
 
             return new JerarquiaLugaresRespuesta(
                 IdCompania: idCompania,
@@ -54,7 +61,10 @@ public class ObtenerJerarquiaLugaresCasoDeUso
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogWarning(ex, "Error al obtener jerarquía de lugares para IdCompania: {IdCompania}", idCompania);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error al obtener jerarquía de lugares para IdCompania: {IdCompania}", idCompania);
+            }
             throw new EntidadNoEncontradaExcepcion("Lugares", $"No se encontraron lugares para la compañía {idCompania}");
         }
     }

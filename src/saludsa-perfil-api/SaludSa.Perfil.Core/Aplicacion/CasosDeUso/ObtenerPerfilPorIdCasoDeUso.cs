@@ -49,7 +49,10 @@ public class ObtenerPerfilPorIdCasoDeUso
 
         if (perfil == null)
         {
-            _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+            }
             throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
         }
 

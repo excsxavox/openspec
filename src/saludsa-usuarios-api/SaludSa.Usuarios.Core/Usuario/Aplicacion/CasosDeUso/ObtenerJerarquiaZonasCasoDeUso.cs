@@ -26,7 +26,10 @@ public class ObtenerJerarquiaZonasCasoDeUso
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo jerarquía de zonas para IdCompania: {IdCompania}", idCompania);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo jerarquía de zonas para IdCompania: {IdCompania}", idCompania);
+        }
 
         if (idCompania == Guid.Empty)
         {
@@ -45,7 +48,11 @@ public class ObtenerJerarquiaZonasCasoDeUso
                 .Select(c => MapearComponenteADto(c))
                 .ToList();
 
-            _logger.LogInformation("Jerarquía de zonas obtenida exitosamente. Total de raíces: {Total}", zonasDto.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var total = zonasDto.Count;
+                _logger.LogInformation("Jerarquía de zonas obtenida exitosamente. Total de raíces: {Total}", total);
+            }
 
             return new JerarquiaZonasRespuesta(
                 IdCompania: idCompania,
@@ -54,7 +61,10 @@ public class ObtenerJerarquiaZonasCasoDeUso
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogWarning(ex, "Error al obtener jerarquía de zonas para IdCompania: {IdCompania}", idCompania);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error al obtener jerarquía de zonas para IdCompania: {IdCompania}", idCompania);
+            }
             throw new EntidadNoEncontradaExcepcion("Zonas", $"No se encontraron zonas para la compañía {idCompania}");
         }
     }

@@ -57,7 +57,10 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         }
         else
         {
-            _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            }
         }
 
         return usuarioPerfil;

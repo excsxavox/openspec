@@ -34,7 +34,10 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener nombre de perfil para usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener nombre de perfil para usuario: {IdUsuario}", idUsuario);
+            }
             return null;
         }
     }
@@ -53,7 +56,10 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al verificar perfil: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al verificar perfil: {IdPerfil}", idPerfil);
+            }
             return false;
         }
     }
@@ -72,7 +78,10 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
             if (!Guid.TryParse(perfilGrpc.IdPerfil, out var idPerfilGuid) ||
                 !Guid.TryParse(perfilGrpc.IdCompania, out var idCompaniaGuid))
             {
-                _logger.LogWarning("Error al parsear GUIDs del perfil: {IdPerfil}", idPerfil);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Error al parsear GUIDs del perfil: {IdPerfil}", idPerfil);
+                }
                 return null;
             }
 
@@ -87,7 +96,10 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil por ID: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfil por ID: {IdPerfil}", idPerfil);
+            }
             return null;
         }
     }
@@ -108,12 +120,18 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
                 return idPerfilGuid;
             }
 
-            _logger.LogWarning("Error al parsear IdPerfil del usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Error al parsear IdPerfil del usuario: {IdUsuario}", idUsuario);
+            }
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener ID de perfil para usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener ID de perfil para usuario: {IdUsuario}", idUsuario);
+            }
             return null;
         }
     }
@@ -134,7 +152,11 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
 
             if (!respuesta.Exito)
             {
-                _logger.LogWarning("Error al asignar perfil: {Mensaje}", respuesta.Mensaje);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    var mensaje = respuesta.Mensaje;
+                    _logger.LogWarning("Error al asignar perfil: {Mensaje}", mensaje);
+                }
                 throw new InvalidOperationException($"Error al asignar perfil: {respuesta.Mensaje}");
             }
 
@@ -145,7 +167,10 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al asignar perfil {IdPerfil} al usuario {IdUsuario}", idPerfil, idUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al asignar perfil {IdPerfil} al usuario {IdUsuario}", idPerfil, idUsuario);
+            }
             throw;
         }
     }
@@ -166,7 +191,11 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
 
             if (!respuesta.Exito)
             {
-                _logger.LogWarning("Error al actualizar perfil: {Mensaje}", respuesta.Mensaje);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    var mensaje = respuesta.Mensaje;
+                    _logger.LogWarning("Error al actualizar perfil: {Mensaje}", mensaje);
+                }
                 throw new InvalidOperationException($"Error al actualizar perfil: {respuesta.Mensaje}");
             }
 
@@ -177,7 +206,10 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}", idPerfil, idUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar perfil {IdPerfil} del usuario {IdUsuario}", idPerfil, idUsuario);
+            }
             throw;
         }
     }
