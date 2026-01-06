@@ -125,11 +125,6 @@ public class UsuarioControlador : ControllerBase
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Obteniendo usuario con ID: {IdUsuario}", id);
-            }
-
             var resultado = await _obtenerUsuarioCasoDeUso.EjecutarAsync(id, cancellationToken);
 
             return this.Ok(resultado, "Usuario obtenido exitosamente");

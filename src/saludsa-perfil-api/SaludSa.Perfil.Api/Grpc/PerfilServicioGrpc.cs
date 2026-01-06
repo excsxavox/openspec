@@ -195,11 +195,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (Exception ex)
         {
+            var mensajeEx = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
                 _logger.LogError(ex, "Error al obtener perfil activo por usuario");
             }
-            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {ex.Message}"));
+            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {mensajeEx}"));
         }
     }
 

@@ -106,7 +106,7 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         catch (Exception ex)
         {
             _logger.LogError(ex, "Excepción al intercambiar código por token");
-            throw;
+            throw new Exception("Excepción al intercambiar código por token", ex);
         }
     }
 

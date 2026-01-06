@@ -31,12 +31,6 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         ObtenerComponentesSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var count = request.Ids.Count;
-            _logger.LogInformation("Obteniendo {Count} componentes vía gRPC", count);
-        }
-
         try
         {
             // Parsear GUIDs
@@ -83,12 +77,6 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         ObtenerPermisosPorIdsSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var count = request.Ids.Count;
-            _logger.LogInformation("Obteniendo {Count} permisos vía gRPC", count);
-        }
-
         try
         {
             // Parsear GUIDs
@@ -132,11 +120,6 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         ObtenerPermisosPorComponenteSolicitud request,
         ServerCallContext context)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Obteniendo permisos del componente UI {IdComponente} vía gRPC", request.IdComponente);
-        }
-
         try
         {
             var idComponenteUI = Guid.Parse(request.IdComponente);

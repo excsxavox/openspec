@@ -26,11 +26,6 @@ public class ObtenerJerarquiaLugaresCasoDeUso
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Obteniendo jerarquía de lugares para IdCompania: {IdCompania}", idCompania);
-        }
-
         if (idCompania == Guid.Empty)
         {
             throw new ArgumentException("El ID de compañía es requerido", nameof(idCompania));
@@ -47,12 +42,6 @@ public class ObtenerJerarquiaLugaresCasoDeUso
             var lugaresDto = componentesLugar
                 .Select(c => MapearComponenteADto(c))
                 .ToList();
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var total = lugaresDto.Count;
-                _logger.LogInformation("Jerarquía de lugares obtenida exitosamente. Total de raíces: {Total}", total);
-            }
 
             return new JerarquiaLugaresRespuesta(
                 IdCompania: idCompania,

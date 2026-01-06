@@ -37,86 +37,36 @@ public class CambiarEstadoPerfilCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        var accion = activo ? "activar" : "inactivar";
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "{Accion} perfil con ID: {IdPerfil}, Usuario: {Usuario}",
-                accion,
-                idPerfil,
-                usuarioAuditoria);
-        }
-
         // 1. Obtener perfil existente
         var perfil = await _repositorio.ObtenerPorIdAsync(idPerfil, cancellationToken);
 
         if (perfil == null)
         {
-            _logger.LogWarning("Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfil);
+            var idPerfilWarning = idPerfil;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Perfil no encontrado para cambiar estado: {IdPerfil}", idPerfilWarning);
+            }
             throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
         }
 
-        // 2. Verificar si el estado ya es el deseado
-        if (perfil.Activo == activo)
+        // 2. Cambiar el estado del perfil si es necesario
+        if (perfil.Activo != activo)
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfil = perfil.CodigoPerfil;
-                var estado = activo ? "activo" : "inactivo";
-                _logger.LogInformation(
-                    "El perfil {IdPerfil} ({CodigoPerfil}) ya está {Estado}",
-                    idPerfil,
-                    codigoPerfil,
-                    estado);
-            }
-        }
-        else
-        {
-            // 3. Cambiar el estado del perfil
             if (activo)
             {
                 perfil.Reactivar(usuarioAuditoria);
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    var idPerfilActivado = perfil.IdPerfil;
-                    _logger.LogInformation(
-                        "Perfil activado: {CodigoPerfil} con ID {IdPerfil}",
-                        codigoPerfil,
-                        idPerfilActivado);
-                }
             }
             else
             {
                 perfil.Eliminar(usuarioAuditoria);
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    var idPerfilInactivado = perfil.IdPerfil;
-                    _logger.LogInformation(
-                        "Perfil inactivado: {CodigoPerfil} con ID {IdPerfil}",
-                        codigoPerfil,
-                        idPerfilInactivado);
-                }
             }
         }
 
-        // 4. Guardar cambios
+        // 3. Guardar cambios
         await _repositorio.GuardarPerfilAsync(perfil, cancellationToken);
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var codigoPerfil = perfil.CodigoPerfil;
-            var idPerfilActualizado = perfil.IdPerfil;
-            var estado = perfil.Activo ? "Activo" : "Inactivo";
-            _logger.LogInformation(
-                "Estado del perfil cambiado exitosamente: {CodigoPerfil} con ID {IdPerfil}, Estado: {Estado}",
-                codigoPerfil,
-                idPerfilActualizado,
-                estado);
-        }
-
-        // 5. Retornar respuesta
+        // 4. Retornar respuesta
         return new PerfilEstadoCambiadoDto(
             perfil.IdPerfil,
             perfil.CodigoPerfil,

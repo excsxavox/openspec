@@ -162,20 +162,13 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
 
             if (createdInvitation?.InvitedUser != null && !string.IsNullOrEmpty(createdInvitation.InvitedUser.Id))
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var userId = createdInvitation.InvitedUser.Id;
-                    _logger.LogInformation(
-                        "Invitación creada exitosamente en Entra External ID para '{Email}'. Usuario ID: {UserId}",
-                        email,
-                        userId);
-                }
                 return createdInvitation.InvitedUser.Id;
             }
 
+            var emailWarning = email;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("La invitación se creó pero no se obtuvo el ID del usuario para '{Email}'", email);
+                _logger.LogWarning("La invitación se creó pero no se obtuvo el ID del usuario para '{Email}'", emailWarning);
             }
             return null;
         }
