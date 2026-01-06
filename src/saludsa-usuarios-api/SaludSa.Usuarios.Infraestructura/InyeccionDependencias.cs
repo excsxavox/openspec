@@ -96,16 +96,7 @@ public static class InyeccionDependencias
         // ============================================
         
         // Repositorio de BulkLoadJob
-        services.AddSingleton<IBulkLoadJobRepositorio, BulkLoadJobRepositorio>();
-
-        // Servicios de Blob Storage
-        services.AddScoped<IBlobStorageService, BlobStorageService>();
-
-        // Servicios de carga masiva
-        services.AddScoped<BulkLoadServiceBusService>();
-        services.AddScoped<ExcelBulkLoadService>();
-        services.AddScoped<BulkLoadMapperService>();
-
+ 
         // Chain of Responsibility para validaciones
         services.AddScoped<IValidacionHandler>(sp =>
         {
@@ -117,15 +108,6 @@ public static class InyeccionDependencias
             handler1.SetNext(handler2).SetNext(handler3).SetNext(handler4);
             return handler1;
         });
-
-        // Casos de uso
-        services.AddScoped<BulkLoadJobService>();
-
-        // SignalR Notification Service
-        services.AddScoped<IRealtimeNotificationService, BulkLoadSignalRNotificationService>();
-
-        // Worker para procesar jobs de carga masiva
-        services.AddHostedService<BulkLoadWorker>();
 
         return services;
     }
