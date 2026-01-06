@@ -43,11 +43,6 @@ public class ActualizarPerfilCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Actualizando perfil con ID: {IdPerfil}, IdCompania del token: {IdCompaniaToken}",
-            solicitud.IdPerfil,
-            idCompaniaDelToken);
-
         // 1. Validar que IdCompania esté presente en el token
         if (!idCompaniaDelToken.HasValue || idCompaniaDelToken.Value == Guid.Empty)
         {
@@ -67,18 +62,19 @@ public class ActualizarPerfilCasoDeUso
             throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
-        _logger.LogInformation(
-            "Perfil encontrado: {CodigoPerfil}",
-            perfil.CodigoPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Actualizando perfil con ID: {IdPerfil}, Codigo: {CodigoPerfil}, IdCompania del token: {IdCompaniaToken}",
+                solicitud.IdPerfil,
+                perfil.CodigoPerfil,
+                idCompaniaDelToken);
+        }
 
         // 3. Validar componentes vía gRPC si hay componentes
         if (solicitud.ComponentesUI.Any())
         {
             var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();
-
-            _logger.LogInformation(
-                "Validando {Count} componentes vía gRPC",
-                idsComponentes.Count);
 
             var componentesMenu = await _servicioMenu.ObtenerComponentesPorIdsAsync(
                 idsComponentes,
@@ -112,10 +108,6 @@ public class ActualizarPerfilCasoDeUso
                         $"El componente {componente.Codigo} no está visible");
                 }
             }
-
-            _logger.LogInformation(
-                "Validación de componentes exitosa. {Count} componentes válidos",
-                componentesMenu.Count);
         }
 
         // 4. Actualizar datos básicos del perfil
@@ -129,12 +121,10 @@ public class ActualizarPerfilCasoDeUso
         if (!solicitud.Activo && perfil.Activo)
         {
             perfil.Eliminar(usuarioAuditoria);
-            _logger.LogInformation("Perfil marcado como inactivo");
         }
         else if (solicitud.Activo && !perfil.Activo)
         {
             perfil.Reactivar(usuarioAuditoria);
-            _logger.LogInformation("Perfil reactivado");
         }
 
         // 6. Sincronizar componentes UI (solo en memoria)
@@ -155,24 +145,20 @@ public class ActualizarPerfilCasoDeUso
             componentesExistentesDict,
             usuarioAuditoria);
 
-        _logger.LogInformation(
-            "Componentes sincronizados en memoria. {Count} componentes en la solicitud",
-            solicitud.ComponentesUI.Count);
-
         // 7. Guardar solo el perfil (sin relaciones)
         await _repositorio.GuardarPerfilAsync(perfil, cancellationToken);
-
-        _logger.LogInformation(
-            "Perfil guardado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-            perfil.CodigoPerfil,
-            perfil.IdPerfil);
 
         // 8. Sincronizar componentes UI con la base de datos
         await _repositorio.SincronizarComponentesAsync(perfil, cancellationToken);
 
-        _logger.LogInformation(
-            "Componentes sincronizados con la base de datos para perfil: {CodigoPerfil}",
-            perfil.CodigoPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Perfil actualizado exitosamente: {CodigoPerfil} (ID: {IdPerfil}), Componentes sincronizados: {Count}",
+                perfil.CodigoPerfil,
+                perfil.IdPerfil,
+                solicitud.ComponentesUI.Count);
+        }
 
         // 9. Calcular estadísticas (obtener perfil actualizado para estadísticas)
         var perfilActualizado = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
@@ -185,11 +171,17 @@ public class ActualizarPerfilCasoDeUso
         var componentesActualizados = solicitud.ComponentesUI
             .Count(c => componentesExistentesDict.ContainsKey(c.IdComponenteUI));
 
-        _logger.LogInformation(
-            "Estadísticas: Creados={Creados}, Actualizados={Actualizados}, Total activos={Total}",
-            componentesCreados,
-            componentesActualizados,
-            componentesActivosDespues);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var creados = componentesCreados;
+            var actualizados = componentesActualizados;
+            var total = componentesActivosDespues;
+            _logger.LogInformation(
+                "Estadísticas: Creados={Creados}, Actualizados={Actualizados}, Total activos={Total}",
+                creados,
+                actualizados,
+                total);
+        }
 
         // 10. Retornar respuesta
         return new PerfilActualizadoDto(

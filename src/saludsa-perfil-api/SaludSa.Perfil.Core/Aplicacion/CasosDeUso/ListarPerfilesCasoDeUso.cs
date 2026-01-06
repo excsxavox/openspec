@@ -43,9 +43,14 @@ public class ListarPerfilesCasoDeUso
             // Determinar si es consulta paginada o no
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
-                _logger.LogInformation(
-                    "Ejecutando consulta CON paginación - IdCompania: {IdCompania}, Página: {Pagina}, Tamaño: {TamanoPagina}",
-                    idCompania, pagina.Value, tamanoPagina.Value);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var paginaVal = pagina.Value;
+                    var tamanoPaginaVal = tamanoPagina.Value;
+                    _logger.LogInformation(
+                        "Ejecutando consulta CON paginación - IdCompania: {IdCompania}, Página: {Pagina}, Tamaño: {TamanoPagina}",
+                        idCompania, paginaVal, tamanoPaginaVal);
+                }
 
                 var (datos, totalRegistros) = await _repositorio.ConsultarPerfilesAsync(
                     idCompania,
@@ -60,21 +65,32 @@ public class ListarPerfilesCasoDeUso
                     tamanoPagina: tamanoPagina.Value
                 );
 
-                _logger.LogInformation(
-                    "Consulta completada CON paginación - Total registros: {Total}, Página: {Pagina}",
-                    totalRegistros, pagina.Value);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var paginaVal = pagina.Value;
+                    _logger.LogInformation(
+                        "Consulta completada CON paginación - Total registros: {Total}, Página: {Pagina}",
+                        totalRegistros, paginaVal);
+                }
             }
             else
             {
-                _logger.LogInformation("Ejecutando consulta SIN paginación - IdCompania: {IdCompania}", idCompania);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Ejecutando consulta SIN paginación - IdCompania: {IdCompania}", idCompania);
+                }
 
                 var datos = await _repositorio.ConsultarTodosLosPerfilesAsync(idCompania, cancellationToken);
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<PerfilItemDto>.SinPaginacion(datos);
 
-                _logger.LogInformation(
-                    "Consulta completada SIN paginación - Total registros: {Total}",
-                    datos.Count);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var total = datos.Count;
+                    _logger.LogInformation(
+                        "Consulta completada SIN paginación - Total registros: {Total}",
+                        total);
+                }
             }
 
             // Retornar la respuesta del repositorio encapsulada

@@ -12,18 +12,17 @@ namespace SaludSa.Perfil.Api.Grpc;
 /// </summary>
 public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 {
-    private readonly ObtenerPerfilPorIdCasoDeUso _obtenerPerfilPorIdCasoDeUso;
+    private const string MensajeIdsInvalidos = "IDs inválidos en la solicitud";
+    
     private readonly IRepositorioPerfil _repositorioPerfil;
     private readonly IRepositorioUsuarioPerfil _repositorioUsuarioPerfil;
     private readonly ILogger<PerfilServicioGrpc> _logger;
 
     public PerfilServicioGrpc(
-        ObtenerPerfilPorIdCasoDeUso obtenerPerfilPorIdCasoDeUso,
         IRepositorioPerfil repositorioPerfil,
         IRepositorioUsuarioPerfil repositorioUsuarioPerfil,
         ILogger<PerfilServicioGrpc> logger)
     {
-        _obtenerPerfilPorIdCasoDeUso = obtenerPerfilPorIdCasoDeUso;
         _repositorioPerfil = repositorioPerfil;
         _repositorioUsuarioPerfil = repositorioUsuarioPerfil;
         _logger = logger;
@@ -33,7 +32,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ObtenerPerfilPorIdSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPerfilPorId con ID: {IdPerfil}", request.IdPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Solicitud gRPC: ObtenerPerfilPorId con ID: {IdPerfil}", request.IdPerfil);
+        }
 
         try
         {
@@ -63,8 +65,13 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener perfil por ID: {IdPerfil}. Status: {StatusCode}, Mensaje: {Mensaje}", 
-                request.IdPerfil, ex.StatusCode, ex.Status.Detail);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var statusCode = ex.StatusCode;
+                var mensaje = ex.Status.Detail;
+                _logger.LogError(ex, "Error gRPC al obtener perfil por ID: {IdPerfil}. Status: {StatusCode}, Mensaje: {Mensaje}", 
+                    request.IdPerfil, statusCode, mensaje);
+            }
             throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil por ID: {ex.Status.Detail}"));
         }
         catch (Exception ex)
@@ -78,7 +85,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ExistePerfilSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ExisteYActivo con ID: {IdPerfil}", request.IdPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Solicitud gRPC: ExisteYActivo con ID: {IdPerfil}", request.IdPerfil);
+        }
 
         try
         {
@@ -115,7 +125,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ObtenerPerfilActivoPorUsuarioSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPerfilActivoPorUsuario con ID: {IdUsuario}", request.IdUsuario);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Solicitud gRPC: ObtenerPerfilActivoPorUsuario con ID: {IdUsuario}", request.IdUsuario);
+        }
 
         try
         {
@@ -155,8 +168,13 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener perfil activo por usuario: {IdUsuario}. Status: {StatusCode}, Mensaje: {Mensaje}", 
-                request.IdUsuario, ex.StatusCode, ex.Status.Detail);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var statusCode = ex.StatusCode;
+                var mensaje = ex.Status.Detail;
+                _logger.LogError(ex, "Error gRPC al obtener perfil activo por usuario: {IdUsuario}. Status: {StatusCode}, Mensaje: {Mensaje}", 
+                    request.IdUsuario, statusCode, mensaje);
+            }
             throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil activo por usuario: {ex.Status.Detail}"));
         }
         catch (Exception ex)
@@ -170,8 +188,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         AsignarPerfilAUsuarioSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: AsignarPerfilAUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
-            request.IdUsuario, request.IdPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Solicitud gRPC: AsignarPerfilAUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
+                request.IdUsuario, request.IdPerfil);
+        }
 
         try
         {
@@ -179,11 +200,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 !Guid.TryParse(request.IdPerfil, out var idPerfil) ||
                 !Guid.TryParse(request.IdCompania, out var idCompania))
             {
-                _logger.LogWarning("IDs inválidos en la solicitud");
+                _logger.LogWarning(MensajeIdsInvalidos);
                 return new AsignarPerfilAUsuarioRespuesta
                 {
                     Exito = false,
-                    Mensaje = "IDs inválidos en la solicitud"
+                    Mensaje = MensajeIdsInvalidos
                 };
             }
 
@@ -213,7 +234,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // Asignar perfil al usuario (el repositorio maneja la desactivación de perfiles anteriores)
             await _repositorioUsuarioPerfil.AsignarPerfilAUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
 
-            _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", idPerfil, idUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", idPerfil, idUsuario);
+            }
 
             return new AsignarPerfilAUsuarioRespuesta
             {
@@ -236,8 +260,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ActualizarPerfilUsuarioSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ActualizarPerfilUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
-            request.IdUsuario, request.IdPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Solicitud gRPC: ActualizarPerfilUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
+                request.IdUsuario, request.IdPerfil);
+        }
 
         try
         {
@@ -245,11 +272,11 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 !Guid.TryParse(request.IdPerfil, out var idPerfil) ||
                 !Guid.TryParse(request.IdCompania, out var idCompania))
             {
-                _logger.LogWarning("IDs inválidos en la solicitud");
+                _logger.LogWarning(MensajeIdsInvalidos);
                 return new ActualizarPerfilUsuarioRespuesta
                 {
                     Exito = false,
-                    Mensaje = "IDs inválidos en la solicitud"
+                    Mensaje = MensajeIdsInvalidos
                 };
             }
 
@@ -279,7 +306,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // Actualizar el perfil del usuario (desactiva anteriores y crea uno nuevo)
             await _repositorioUsuarioPerfil.ActualizarPerfilUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
 
-            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", idPerfil, idUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", idPerfil, idUsuario);
+            }
 
             return new ActualizarPerfilUsuarioRespuesta
             {

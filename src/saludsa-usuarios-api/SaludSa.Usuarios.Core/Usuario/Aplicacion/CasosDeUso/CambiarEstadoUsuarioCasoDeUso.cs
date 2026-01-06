@@ -25,7 +25,11 @@ public class CambiarEstadoUsuarioCasoDeUso
         bool activo,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Cambiando estado del usuario con ID: {IdUsuario} a {Estado}", idUsuario, activo ? "Activo" : "Inactivo");
+        var estadoTexto = activo ? "Activo" : "Inactivo";
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Cambiando estado del usuario con ID: {IdUsuario} a {Estado}", idUsuario, estadoTexto);
+        }
 
         var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuario, cancellationToken);
         if (usuario == null)
@@ -36,7 +40,11 @@ public class CambiarEstadoUsuarioCasoDeUso
         // Verificar si el estado ya es el deseado
         if (usuario.Activo == activo)
         {
-            _logger.LogInformation("El usuario {IdUsuario} ya está {Estado}", idUsuario, activo ? "activo" : "inactivo");
+            var estadoActual = activo ? "activo" : "inactivo";
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("El usuario {IdUsuario} ya está {Estado}", idUsuario, estadoActual);
+            }
             return; // No hacer nada si ya está en el estado deseado
         }
 
@@ -44,18 +52,27 @@ public class CambiarEstadoUsuarioCasoDeUso
         if (activo)
         {
             usuario.Activar("sistema");
-            _logger.LogInformation("Usuario activado: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Usuario activado: {IdUsuario}", idUsuario);
+            }
         }
         else
         {
             usuario.Desactivar("sistema");
-            _logger.LogInformation("Usuario inactivado: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Usuario inactivado: {IdUsuario}", idUsuario);
+            }
         }
 
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
 
-        _logger.LogInformation("Estado del usuario cambiado exitosamente: {IdUsuario}, Estado: {Estado}", idUsuario, activo ? "Activo" : "Inactivo");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Estado del usuario cambiado exitosamente: {IdUsuario}, Estado: {Estado}", idUsuario, estadoTexto);
+        }
     }
 }
 

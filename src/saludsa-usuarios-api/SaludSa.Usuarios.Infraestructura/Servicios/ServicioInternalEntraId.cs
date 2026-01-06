@@ -106,7 +106,10 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
     {
         try
         {
-            _logger.LogInformation("Verificando existencia del usuario '{Email}' en Entra ID interno", email);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Verificando existencia del usuario '{Email}' en Entra ID interno", email);
+            }
 
             var graphClient = await GetGraphClientAsync();
             if (graphClient == null)
@@ -125,7 +128,10 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
             
             if (existe)
             {
-                _logger.LogInformation("Usuario '{Email}' encontrado en Entra ID interno", email);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Usuario '{Email}' encontrado en Entra ID interno", email);
+                }
             }
             else
             {

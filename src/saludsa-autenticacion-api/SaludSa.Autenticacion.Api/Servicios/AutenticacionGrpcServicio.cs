@@ -51,12 +51,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
                                        sesion.IdUsuario == idUsuario && 
                                        sesion.EstaActiva;
 
-                _logger.LogDebug(
-                    "Validación de sesión específica {IdSesion} para usuario {IdUsuario}: {TieneSesion}",
-                    idSesion,
-                    idUsuario,
-                    tieneSesionActiva);
-
                 return new ValidarSesionRespuesta
                 {
                     TieneSesionActiva = tieneSesionActiva,
@@ -73,10 +67,6 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
 
             var tieneSesion = sesionActiva != null;
 
-            _logger.LogDebug(
-                "Validación de sesión para usuario {IdUsuario}: {TieneSesion}",
-                idUsuario,
-                tieneSesion);
 
             return new ValidarSesionRespuesta
             {

@@ -121,7 +121,10 @@ public class UsuarioControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo usuario con ID: {IdUsuario}", id);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Obteniendo usuario con ID: {IdUsuario}", id);
+            }
 
             var resultado = await _obtenerUsuarioCasoDeUso.EjecutarAsync(id, cancellationToken);
 
@@ -158,7 +161,10 @@ public class UsuarioControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Creando nuevo usuario");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Creando nuevo usuario");
+            }
             
             // Obtener IdCompania del token si no viene en el request
             var idCompaniaDelToken = User.ObtenerIdCompania();
@@ -240,7 +246,10 @@ public class UsuarioControlador : ControllerBase
                 return this.BadRequest("El ID de la ruta no coincide con el ID del cuerpo", "ID inválido");
             }
 
-            _logger.LogInformation("Actualizando usuario con ID: {IdUsuario}", id);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Actualizando usuario con ID: {IdUsuario}", id);
+            }
 
             var resultado = await _actualizarUsuarioCasoDeUso.EjecutarAsync(dto, cancellationToken);
 
@@ -300,7 +309,11 @@ public class UsuarioControlador : ControllerBase
                 return this.BadRequest("El ID de la ruta no coincide con el ID del cuerpo", "ID inválido");
             }
 
-            _logger.LogInformation("Cambiando estado del usuario con ID: {IdUsuario} a {Estado}", id, solicitud.Activo ? "Activo" : "Inactivo");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var estado = solicitud.Activo ? "Activo" : "Inactivo";
+                _logger.LogInformation("Cambiando estado del usuario con ID: {IdUsuario} a {Estado}", id, estado);
+            }
 
             await _cambiarEstadoUsuarioCasoDeUso.EjecutarAsync(id, solicitud.Activo, cancellationToken);
 

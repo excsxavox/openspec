@@ -41,11 +41,16 @@ public class CrearPerfilCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Creando perfil con código: {CodigoPerfil}, IdCompania solicitado: {IdCompania}, IdCompania del token: {IdCompaniaToken}",
-            solicitud.CodigoPerfil,
-            solicitud.IdCompania,
-            idCompaniaDelToken);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var codigoPerfil = solicitud.CodigoPerfil;
+            var idCompaniaSolicitado = solicitud.IdCompania;
+            _logger.LogInformation(
+                "Creando perfil con código: {CodigoPerfil}, IdCompania solicitado: {IdCompania}, IdCompania del token: {IdCompaniaToken}",
+                codigoPerfil,
+                idCompaniaSolicitado,
+                idCompaniaDelToken);
+        }
 
         // 1. Determinar IdCompania: prioridad al de la solicitud, si no viene usar el del token
         var idCompania = solicitud.IdCompania ?? idCompaniaDelToken;
@@ -57,16 +62,23 @@ public class CrearPerfilCasoDeUso
                 "El IdCompania es requerido. Debe proporcionarse en la solicitud o estar presente en el token de autenticación");
         }
 
-        _logger.LogInformation("Usando IdCompania: {IdCompania}", idCompania.Value);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Usando IdCompania: {IdCompania}", idCompania.Value);
+        }
 
         // 2. Validar componentes vía gRPC si hay componentes
         if (solicitud.ComponentesUI.Any())
         {
             var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();
             
-            _logger.LogInformation(
-                "Validando {Count} componentes vía gRPC",
-                idsComponentes.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = idsComponentes.Count;
+                _logger.LogInformation(
+                    "Validando {Count} componentes vía gRPC",
+                    count);
+            }
 
             var componentesMenu = await _servicioMenu.ObtenerComponentesPorIdsAsync(
                 idsComponentes,
@@ -101,9 +113,13 @@ public class CrearPerfilCasoDeUso
                 }
             }
 
-            _logger.LogInformation(
-                "Validación de componentes exitosa. {Count} componentes válidos",
-                componentesMenu.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = componentesMenu.Count;
+                _logger.LogInformation(
+                    "Validación de componentes exitosa. {Count} componentes válidos",
+                    count);
+            }
         }
 
         // 4. Crear entidad Perfil
@@ -118,7 +134,10 @@ public class CrearPerfilCasoDeUso
         if (!solicitud.Activo)
         {
             perfil.Eliminar(usuarioAuditoria); // Esto lo marca como inactivo
-            _logger.LogInformation("Perfil creado como inactivo");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Perfil creado como inactivo");
+            }
         }
 
         // 6. Asignar componentes si hay
@@ -130,18 +149,27 @@ public class CrearPerfilCasoDeUso
 
             perfil.AsignarComponentes(componentesParaAsignar, usuarioAuditoria);
             
-            _logger.LogInformation(
-                "Asignados {Count} componentes al perfil",
-                componentesParaAsignar.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = componentesParaAsignar.Count;
+                _logger.LogInformation(
+                    "Asignados {Count} componentes al perfil",
+                    count);
+            }
         }
 
         // 7. Persistir
         var perfilCreado = await _repositorio.CrearAsync(perfil, cancellationToken);
 
-        _logger.LogInformation(
-            "Perfil creado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-            perfilCreado.CodigoPerfil,
-            perfilCreado.IdPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var codigoPerfil = perfilCreado.CodigoPerfil;
+            var idPerfil = perfilCreado.IdPerfil;
+            _logger.LogInformation(
+                "Perfil creado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
+                codigoPerfil,
+                idPerfil);
+        }
 
         // 8. Retornar respuesta
         return new PerfilCreadoDto(

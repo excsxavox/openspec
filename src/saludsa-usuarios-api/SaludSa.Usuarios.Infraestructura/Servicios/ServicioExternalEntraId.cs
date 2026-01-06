@@ -108,7 +108,10 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
     {
         try
         {
-            _logger.LogInformation("Creando invitación en Entra External ID para usuario: {Email}", email);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Creando invitación en Entra External ID para usuario: {Email}", email);
+            }
 
             var graphClient = await GetGraphClientAsync();
             if (graphClient == null)
@@ -141,10 +144,14 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
 
             if (createdInvitation?.InvitedUser != null && !string.IsNullOrEmpty(createdInvitation.InvitedUser.Id))
             {
-                _logger.LogInformation(
-                    "Invitación creada exitosamente en Entra External ID para '{Email}'. Usuario ID: {UserId}",
-                    email,
-                    createdInvitation.InvitedUser.Id);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    var userId = createdInvitation.InvitedUser.Id;
+                    _logger.LogInformation(
+                        "Invitación creada exitosamente en Entra External ID para '{Email}'. Usuario ID: {UserId}",
+                        email,
+                        userId);
+                }
                 return createdInvitation.InvitedUser.Id;
             }
 

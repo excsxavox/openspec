@@ -25,35 +25,51 @@ public class PermisoServicio : IPermisoServicio
 
     public async Task<IEnumerable<PermisoDto>> ObtenerTodosAsync(CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo todos los permisos activos");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo todos los permisos activos");
+        }
         var permisos = await _repositorio.ObtenerTodosActivosAsync(cancellationToken);
         return permisos.Select(MapearADto);
     }
 
     public async Task<PermisoDto?> ObtenerPorIdAsync(Guid idPermiso, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo permiso por ID: {IdPermiso}", idPermiso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo permiso por ID: {IdPermiso}", idPermiso);
+        }
         var permiso = await _repositorio.ObtenerPorIdAsync(idPermiso, cancellationToken);
         return permiso == null ? null : MapearADto(permiso);
     }
 
     public async Task<IEnumerable<PermisoDto>> ObtenerPorIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo permisos por IDs: {Count} IDs", ids.Count());
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = ids.Count();
+            _logger.LogInformation("Obteniendo permisos por IDs: {Count} IDs", count);
+        }
         var permisos = await _repositorio.ObtenerPorIdsAsync(ids, cancellationToken);
         return permisos.Select(MapearADto);
     }
 
     public async Task<IEnumerable<PermisoDto>> ObtenerPorCodigoRecursoAsync(string codigoRecurso, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo permisos por código de recurso: {CodigoRecurso}", codigoRecurso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo permisos por código de recurso: {CodigoRecurso}", codigoRecurso);
+        }
         var permisos = await _repositorio.ObtenerPorCodigoRecursoAsync(codigoRecurso, cancellationToken);
         return permisos.Select(MapearADto);
     }
 
     public async Task<PermisoDto> CrearAsync(CrearPermisoDto dto, string usuarioAuditoria, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Creando nuevo permiso: {CodigoRecurso}.{CodigoAccion}", dto.CodigoRecurso, dto.CodigoAccion);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Creando nuevo permiso: {CodigoRecurso}.{CodigoAccion}", dto.CodigoRecurso, dto.CodigoAccion);
+        }
 
         // Validar que no exista un permiso con el mismo código de recurso y acción
         var existe = await _repositorio.ExistePorCodigoRecursoYAccionAsync(
@@ -78,14 +94,21 @@ public class PermisoServicio : IPermisoServicio
             usuarioAuditoria);
 
         await _repositorio.CrearAsync(permiso, cancellationToken);
-        _logger.LogInformation("Permiso creado exitosamente: {IdPermiso}", permiso.IdPermiso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var idPermiso = permiso.IdPermiso;
+            _logger.LogInformation("Permiso creado exitosamente: {IdPermiso}", idPermiso);
+        }
 
         return MapearADto(permiso);
     }
 
     public async Task<PermisoDto> ActualizarAsync(Guid idPermiso, ActualizarPermisoDto dto, string usuarioAuditoria, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Actualizando permiso: {IdPermiso}", idPermiso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Actualizando permiso: {IdPermiso}", idPermiso);
+        }
 
         var permiso = await _repositorio.ObtenerPorIdAsync(idPermiso, cancellationToken);
         if (permiso == null)
@@ -101,14 +124,20 @@ public class PermisoServicio : IPermisoServicio
             usuarioAuditoria);
 
         await _repositorio.ActualizarAsync(permiso, cancellationToken);
-        _logger.LogInformation("Permiso actualizado exitosamente: {IdPermiso}", idPermiso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Permiso actualizado exitosamente: {IdPermiso}", idPermiso);
+        }
 
         return MapearADto(permiso);
     }
 
     public async Task EliminarAsync(Guid idPermiso, string usuarioAuditoria, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Eliminando permiso: {IdPermiso}", idPermiso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Eliminando permiso: {IdPermiso}", idPermiso);
+        }
 
         var permiso = await _repositorio.ObtenerPorIdAsync(idPermiso, cancellationToken);
         if (permiso == null)
@@ -118,7 +147,10 @@ public class PermisoServicio : IPermisoServicio
 
         permiso.Eliminar(usuarioAuditoria);
         await _repositorio.ActualizarAsync(permiso, cancellationToken);
-        _logger.LogInformation("Permiso eliminado exitosamente: {IdPermiso}", idPermiso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Permiso eliminado exitosamente: {IdPermiso}", idPermiso);
+        }
     }
 
     private static PermisoDto MapearADto(Permiso permiso)
