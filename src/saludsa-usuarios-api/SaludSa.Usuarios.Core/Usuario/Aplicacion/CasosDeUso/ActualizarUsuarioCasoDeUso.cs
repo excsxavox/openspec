@@ -290,6 +290,7 @@ public class ActualizarUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,

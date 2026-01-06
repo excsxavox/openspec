@@ -74,6 +74,7 @@ public record UsuarioRespuesta(
     string Nombre,
     string Apellido,
     string NombreCompleto,
+    string Identificacion, // Documento de identificación
     TipoUsuario Tipo,
     string TipoDescripcion,
     Guid IdCompania,
