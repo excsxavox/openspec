@@ -181,14 +181,21 @@ public class RepositorioPerfil : IRepositorioPerfil
             }
             else
             {
-                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                }
             }
 
             return perfil;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -323,13 +330,10 @@ public class RepositorioPerfil : IRepositorioPerfil
         {
             if (_logger.IsEnabled(LogLevel.Information))
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    var codigoPerfil = perfil.CodigoPerfil;
-                    _logger.LogInformation(
-                        "Actualizando solo el perfil (sin relaciones): {CodigoPerfil}",
-                        codigoPerfil);
-                }
+                var codigoPerfil = perfil.CodigoPerfil;
+                _logger.LogInformation(
+                    "Actualizando solo el perfil (sin relaciones): {CodigoPerfil}",
+                    codigoPerfil);
             }
 
             var entry = _contexto.Entry(perfil);
@@ -660,14 +664,21 @@ public class RepositorioPerfil : IRepositorioPerfil
             }
             else
             {
-                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                }
             }
 
             return perfil;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", mensaje);
+            }
             throw;
         }
     }

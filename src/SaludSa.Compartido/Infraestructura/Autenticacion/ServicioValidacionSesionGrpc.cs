@@ -50,20 +50,28 @@ public class ServicioValidacionSesionGrpc : IServicioValidacionSesion
                 solicitud,
                 cancellationToken: cancellationToken);
 
-            _logger.LogDebug(
-                "Validación de sesión {IdSesion} para usuario {IdUsuario}: {TieneSesion}. Mensaje: {Mensaje}",
-                idSesion,
-                idUsuario,
-                respuesta.TieneSesionActiva,
-                respuesta.Mensaje);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                var tieneSesion = respuesta.TieneSesionActiva;
+                var mensaje = respuesta.Mensaje;
+                _logger.LogDebug(
+                    "Validación de sesión {IdSesion} para usuario {IdUsuario}: {TieneSesion}. Mensaje: {Mensaje}",
+                    idSesion,
+                    idUsuario,
+                    tieneSesion,
+                    mensaje);
+            }
 
             return respuesta.TieneSesionActiva;
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unavailable)
         {
-            _logger.LogWarning(ex,
-                "Servicio de autenticación no disponible al validar sesión del usuario {IdUsuario}. Permitiendo acceso por defecto.",
-                idUsuario);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex,
+                    "Servicio de autenticación no disponible al validar sesión del usuario {IdUsuario}. Permitiendo acceso por defecto.",
+                    idUsuario);
+            }
             
             // Si el servicio de autenticación no está disponible, permitimos el acceso
             // para no bloquear completamente el sistema
@@ -71,9 +79,12 @@ public class ServicioValidacionSesionGrpc : IServicioValidacionSesion
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al validar sesión vía gRPC para usuario {IdUsuario}. Permitiendo acceso por defecto.",
-                idUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex,
+                    "Error al validar sesión vía gRPC para usuario {IdUsuario}. Permitiendo acceso por defecto.",
+                    idUsuario);
+            }
             
             // En caso de error, permitimos el acceso para no bloquear el sistema
             return true;
