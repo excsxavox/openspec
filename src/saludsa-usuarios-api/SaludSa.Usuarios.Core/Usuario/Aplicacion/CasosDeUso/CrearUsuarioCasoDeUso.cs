@@ -66,6 +66,20 @@ public class CrearUsuarioCasoDeUso
             throw new ValidacionDominioExcepcion("El formato del correo electrónico no es válido");
         }
 
+        // Validar que TipoIdentificacion y CodigoIdentificacion sean proporcionados
+        if (solicitud.TipoIdentificacion == Guid.Empty)
+        {
+            throw new ValidacionDominioExcepcion("El TipoIdentificacion es requerido");
+        }
+
+        if (string.IsNullOrWhiteSpace(solicitud.CodigoIdentificacion))
+        {
+            throw new ValidacionDominioExcepcion("El CodigoIdentificacion es requerido");
+        }
+
+        // Validar identificación según el código de identificación
+        ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
+
         // Validar que el correo sea único (validación por correo directo)
         var correoNormalizado = solicitud.Correo.Trim().ToLowerInvariant();
         if (await _usuarioRepositorio.ExistePorCorreoAsync(correoNormalizado, cancellationToken))
@@ -169,6 +183,12 @@ public class CrearUsuarioCasoDeUso
             nombreUsuario: solicitud.Correo,
             usuarioAuditoria: "sistema"
         );
+
+        // Establecer tipo y código de identificación (requeridos)
+        usuario.EstablecerIdentificacion(
+            solicitud.TipoIdentificacion,
+            solicitud.CodigoIdentificacion,
+            "sistema");
 
         // Establecer estado
         if (!estado)
@@ -368,6 +388,59 @@ public class CrearUsuarioCasoDeUso
         catch
         {
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Valida la identificación según el código de identificación
+    /// </summary>
+    private void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
+    {
+        if (string.IsNullOrWhiteSpace(identificacion))
+        {
+            throw new ValidacionDominioExcepcion("La identificación es requerida cuando se especifica el código de identificación");
+        }
+
+        var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
+
+        switch (codigoNormalizado)
+        {
+            case "CED":
+                // Validar que sean solo números y longitud 10
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
+                }
+                if (identificacion.Length != 10)
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
+                }
+                break;
+
+            case "PAS":
+                // Validar que tenga longitud 13 exactamente
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
+                }
+                break;
+
+            case "RUC":
+                // Validar que sean solo números y longitud 13
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
+                }
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
+                }
+                break;
+
+            default:
+                // Si el código no es reconocido, no validamos formato específico
+                // pero permitimos que continúe
+                break;
         }
     }
 

@@ -4,6 +4,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
+using System.Text.RegularExpressions;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
 using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
@@ -60,8 +61,31 @@ public class ActualizarUsuarioCasoDeUso
             throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
+        // Validar que TipoIdentificacion y CodigoIdentificacion sean proporcionados
+        if (solicitud.TipoIdentificacion == Guid.Empty)
+        {
+            throw new ValidacionDominioExcepcion("El TipoIdentificacion es requerido");
+        }
+
+        if (string.IsNullOrWhiteSpace(solicitud.CodigoIdentificacion))
+        {
+            throw new ValidacionDominioExcepcion("El CodigoIdentificacion es requerido");
+        }
+
+        // Validar identificación según el código de identificación
+        ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
+
         // Actualizar usuario
         usuario.Actualizar(solicitud.Nombres, solicitud.Apellidos, usuario.IdCompania, "sistema");
+
+        // Actualizar documento de identificación
+        usuario.ActualizarDocumento(solicitud.Identificacion, "sistema");
+
+        // Actualizar tipo y código de identificación
+        usuario.EstablecerIdentificacion(
+            solicitud.TipoIdentificacion,
+            solicitud.CodigoIdentificacion,
+            "sistema");
 
         // Actualizar estado
         if (solicitud.Estado != usuario.Activo)
@@ -401,5 +425,58 @@ public class ActualizarUsuarioCasoDeUso
         }
 
         return raiz;
+    }
+
+    /// <summary>
+    /// Valida la identificación según el código de identificación
+    /// </summary>
+    private void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
+    {
+        if (string.IsNullOrWhiteSpace(identificacion))
+        {
+            throw new ValidacionDominioExcepcion("La identificación es requerida cuando se especifica el código de identificación");
+        }
+
+        var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
+
+        switch (codigoNormalizado)
+        {
+            case "CED":
+                // Validar que sean solo números y longitud 10
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
+                }
+                if (identificacion.Length != 10)
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
+                }
+                break;
+
+            case "PAS":
+                // Validar que tenga longitud 13 exactamente
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
+                }
+                break;
+
+            case "RUC":
+                // Validar que sean solo números y longitud 13
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
+                }
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
+                }
+                break;
+
+            default:
+                // Si el código no es reconocido, no validamos formato específico
+                // pero permitimos que continúe
+                break;
+        }
     }
 }

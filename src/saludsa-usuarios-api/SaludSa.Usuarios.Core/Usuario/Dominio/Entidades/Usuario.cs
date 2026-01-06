@@ -28,6 +28,16 @@ public class Usuario : EntidadAuditableConCompania
     public string Documento { get; private set; }
 
     /// <summary>
+    /// Tipo de identificación
+    /// </summary>
+    public Guid? TipoIdentificacion { get; private set; }
+
+    /// <summary>
+    /// Código de identificación (CEDULA, PASAPORTE, etc.)
+    /// </summary>
+    public string? CodigoIdentificacion { get; private set; }
+
+    /// <summary>
     /// Nombre de usuario (login)
     /// </summary>
     public string NombreUsuario { get; private set; }
@@ -101,6 +111,8 @@ public class Usuario : EntidadAuditableConCompania
         Tipo = tipo;
         EstablecerCompania(idCompania);
         Documento = documento ?? string.Empty;
+        TipoIdentificacion = null;
+        CodigoIdentificacion = null;
         NombreUsuario = nombreUsuario;
 
         MarcarCreacion(usuarioAuditoria);
@@ -184,6 +196,43 @@ public class Usuario : EntidadAuditableConCompania
     public void CambiarTipo(TipoUsuario nuevoTipo, string usuarioAuditoria = "sistema")
     {
         Tipo = nuevoTipo;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece el tipo de identificación
+    /// </summary>
+    public void EstablecerTipoIdentificacion(Guid? tipoIdentificacion, string usuarioAuditoria = "sistema")
+    {
+        TipoIdentificacion = tipoIdentificacion;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece el código de identificación
+    /// </summary>
+    public void EstablecerCodigoIdentificacion(string? codigoIdentificacion, string usuarioAuditoria = "sistema")
+    {
+        CodigoIdentificacion = codigoIdentificacion;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece el tipo y código de identificación
+    /// </summary>
+    public void EstablecerIdentificacion(Guid? tipoIdentificacion, string? codigoIdentificacion, string usuarioAuditoria = "sistema")
+    {
+        TipoIdentificacion = tipoIdentificacion;
+        CodigoIdentificacion = codigoIdentificacion;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Actualiza el documento de identificación
+    /// </summary>
+    public void ActualizarDocumento(string documento, string usuarioAuditoria = "sistema")
+    {
+        Documento = documento ?? string.Empty;
         MarcarModificacion(usuarioAuditoria);
     }
 }
