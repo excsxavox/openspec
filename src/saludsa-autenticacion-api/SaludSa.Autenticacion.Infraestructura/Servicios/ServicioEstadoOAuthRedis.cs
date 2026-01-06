@@ -63,7 +63,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al guardar sesión OAuth en Redis");
-            throw;
+            throw new Exception("Error al guardar sesión OAuth en Redis", ex);
         }
     }
 
@@ -118,7 +118,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener sesión OAuth desde Redis");
-            throw;
+            throw new Exception("Error al obtener sesión OAuth desde Redis", ex);
         }
     }
 
@@ -139,7 +139,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al eliminar sesión OAuth de Redis");
-            throw;
+            throw new Exception("Error al eliminar sesión OAuth de Redis", ex);
         }
     }
 
@@ -182,7 +182,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener y eliminar estado OAuth");
-            throw;
+            throw new Exception("Error al obtener y eliminar estado OAuth", ex);
         }
     }
 
@@ -204,7 +204,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al guardar refresh token en Redis");
-            throw;
+            throw new Exception("Error al guardar refresh token en Redis", ex);
         }
     }
 
@@ -240,7 +240,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener y eliminar refresh token");
-            throw;
+            throw new Exception("Error al obtener y eliminar refresh token", ex);
         }
     }
 
@@ -261,7 +261,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al invalidar refresh token");
-            throw;
+            throw new Exception("Error al invalidar refresh token", ex);
         }
     }
 
@@ -271,12 +271,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         public string State { get; set; } = string.Empty;
         public string Nonce { get; set; } = string.Empty;
         public string HashCorreo { get; set; } = string.Empty;
-        public Guid IdUsuario { get; set; }
-        public int Tipo { get; set; }
-        public Guid IdCompania { get; set; }
+        public Guid IdUsuario { get; }
+        public int Tipo { get; }
+        public Guid IdCompania { get; }
         public string RedirectUri { get; set; } = string.Empty;
-        public string? CodeVerifier { get; set; }
-        public long Timestamp { get; set; }
-        public int TtlSegundos { get; set; }
+        public string? CodeVerifier { get; }
+        public long Timestamp { get; }
+        public int TtlSegundos { get; }
     }
 }

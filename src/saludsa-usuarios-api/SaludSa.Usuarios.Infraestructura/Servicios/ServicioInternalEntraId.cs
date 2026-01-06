@@ -126,23 +126,24 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
 
             var existe = users?.Value?.Count > 0;
             
-            if (existe)
+            if (!existe)
             {
-                if (_logger.IsEnabled(LogLevel.Information))
+                var emailWarning = email;
+                if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogInformation("Usuario '{Email}' encontrado en Entra ID interno", email);
+                    _logger.LogWarning("Usuario '{Email}' no encontrado en Entra ID interno", emailWarning);
                 }
-            }
-            else
-            {
-                _logger.LogWarning("Usuario '{Email}' no encontrado en Entra ID interno", email);
             }
 
             return existe;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al verificar existencia del usuario '{Email}' en Entra ID interno", email);
+            var emailError = email;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al verificar existencia del usuario '{Email}' en Entra ID interno", emailError);
+            }
             throw;
         }
     }

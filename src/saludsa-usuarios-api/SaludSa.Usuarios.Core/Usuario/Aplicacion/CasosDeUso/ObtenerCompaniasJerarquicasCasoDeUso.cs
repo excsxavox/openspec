@@ -26,11 +26,6 @@ public class ObtenerCompaniasJerarquicasCasoDeUso
         Guid idCompaniaRaiz,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Obteniendo compañías de la jerarquía para IdCompania: {IdCompania}", idCompaniaRaiz);
-        }
-
         if (idCompaniaRaiz == Guid.Empty)
         {
             throw new ArgumentException("El ID de compañía es requerido", nameof(idCompaniaRaiz));
@@ -51,12 +46,6 @@ public class ObtenerCompaniasJerarquicasCasoDeUso
                     c.CodigoCompania,
                     c.RazonSocial))
                 .ToList();
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var total = companiasDto.Count;
-                _logger.LogInformation("Compañías obtenidas exitosamente. Total: {Total}", total);
-            }
 
             return companiasDto;
         }

@@ -61,20 +61,12 @@ public class ActualizarPerfilCasoDeUso
 
         if (perfil == null)
         {
+            var idPerfilWarning = solicitud.IdPerfil;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", solicitud.IdPerfil);
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfilWarning);
             }
             throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Actualizando perfil con ID: {IdPerfil}, Codigo: {CodigoPerfil}, IdCompania del token: {IdCompaniaToken}",
-                solicitud.IdPerfil,
-                perfil.CodigoPerfil,
-                idCompaniaDelToken);
         }
 
         // 3. Validar componentes vía gRPC si hay componentes
@@ -94,15 +86,15 @@ public class ActualizarPerfilCasoDeUso
 
             if (componentesNoEncontrados.Any())
             {
+                var componentes = string.Join(", ", componentesNoEncontrados);
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    var componentes = string.Join(", ", componentesNoEncontrados);
                     _logger.LogWarning(
                         "Componentes no encontrados: {Componentes}",
                         componentes);
                 }
                 throw new ValidacionDominioExcepcion(
-                    $"Componentes no encontrados: {string.Join(", ", componentesNoEncontrados)}");
+                    $"Componentes no encontrados: {componentes}");
             }
 
             // Validar visibilidad (si el componente debe estar visible según la solicitud)
@@ -111,15 +103,15 @@ public class ActualizarPerfilCasoDeUso
                 var componente = componentesDict[componenteSolicitud.IdComponenteUI];
                 if (componenteSolicitud.EsVisible && !componente.EsVisible)
                 {
+                    var codigo = componente.Codigo;
                     if (_logger.IsEnabled(LogLevel.Warning))
                     {
-                        var codigo = componente.Codigo;
                         _logger.LogWarning(
                             "El componente {Codigo} no está visible pero se solicitó como visible",
                             codigo);
                     }
                     throw new ValidacionDominioExcepcion(
-                        $"El componente {componente.Codigo} no está visible");
+                        $"El componente {codigo} no está visible");
                 }
             }
         }
@@ -165,15 +157,6 @@ public class ActualizarPerfilCasoDeUso
         // 8. Sincronizar componentes UI con la base de datos
         await _repositorio.SincronizarComponentesAsync(perfil, cancellationToken);
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Perfil actualizado exitosamente: {CodigoPerfil} (ID: {IdPerfil}), Componentes sincronizados: {Count}",
-                perfil.CodigoPerfil,
-                perfil.IdPerfil,
-                solicitud.ComponentesUI.Count);
-        }
-
         // 9. Calcular estadísticas (obtener perfil actualizado para estadísticas)
         var perfilActualizado = await _repositorio.ObtenerPorIdConTodosLosComponentesAsync(
             solicitud.IdPerfil,
@@ -184,18 +167,6 @@ public class ActualizarPerfilCasoDeUso
             .Count(c => !componentesExistentesDict.ContainsKey(c.IdComponenteUI));
         var componentesActualizados = solicitud.ComponentesUI
             .Count(c => componentesExistentesDict.ContainsKey(c.IdComponenteUI));
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var creados = componentesCreados;
-            var actualizados = componentesActualizados;
-            var total = componentesActivosDespues;
-            _logger.LogInformation(
-                "Estadísticas: Creados={Creados}, Actualizados={Actualizados}, Total activos={Total}",
-                creados,
-                actualizados,
-                total);
-        }
 
         // 10. Retornar respuesta
         return new PerfilActualizadoDto(

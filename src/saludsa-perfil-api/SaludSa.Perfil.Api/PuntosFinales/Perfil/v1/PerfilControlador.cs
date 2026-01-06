@@ -219,16 +219,6 @@ public class PerfilControlador : ControllerBase
                 usuarioAuditoria,
                 cancellationToken);
             
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfilCreado = resultado.CodigoPerfil;
-                var idPerfilCreado = resultado.IdPerfil;
-                _logger.LogInformation(
-                    "Perfil creado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-                    codigoPerfilCreado,
-                    idPerfilCreado);
-            }
-            
             var respuesta = new RespuestaApi<PerfilCreadoDto>(resultado, 201, "Perfil creado exitosamente");
             return CreatedAtAction(
                 nameof(ObtenerPerfilPorId),

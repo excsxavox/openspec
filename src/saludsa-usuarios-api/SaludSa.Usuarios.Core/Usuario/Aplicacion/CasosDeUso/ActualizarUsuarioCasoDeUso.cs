@@ -46,11 +46,6 @@ public class ActualizarUsuarioCasoDeUso
         ActualizarUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Actualizando usuario con ID: {IdUsuario}", solicitud.IdUsuario);
-        }
-
         // Obtener usuario existente
         var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(solicitud.IdUsuario, cancellationToken);
         if (usuario == null)
@@ -93,13 +88,6 @@ public class ActualizarUsuarioCasoDeUso
                 solicitud.IdPerfil,
                 usuario.IdCompania,
                 cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idPerfil = solicitud.IdPerfil;
-                var idUsuario = usuario.IdUsuario;
-                _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", 
-                    idPerfil, idUsuario);
-            }
         }
         catch (Exception ex)
         {
@@ -174,13 +162,6 @@ public class ActualizarUsuarioCasoDeUso
             }
 
             await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idUsuario = usuario.IdUsuario;
-                var idZona = solicitud.IdZonaJerarquia.Value;
-                _logger.LogInformation("Relación UsuarioZona actualizada para usuario {IdUsuario} y zona {IdZona}",
-                    idUsuario, idZona);
-            }
         }
 
         // Manejar actualización de lugares
@@ -230,26 +211,12 @@ public class ActualizarUsuarioCasoDeUso
                                 usuarioAuditoria: "sistema"
                             );
                             await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
-                            if (_logger.IsEnabled(LogLevel.Information))
-                            {
-                                var idUsuario = usuario.IdUsuario;
-                                var idLugar = lugarSolicitud.IdLugar;
-                                _logger.LogInformation("Relación UsuarioLugar creada para usuario {IdUsuario} y lugar {IdLugar}",
-                                    idUsuario, idLugar);
-                            }
                         }
                         else if (!usuarioLugarExistente.Activo)
                         {
                             // Si existe pero está inactiva, reactivarla
                             usuarioLugarExistente.Activar("sistema");
                             await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
-                            if (_logger.IsEnabled(LogLevel.Information))
-                            {
-                                var idUsuario = usuario.IdUsuario;
-                                var idLugar = lugarSolicitud.IdLugar;
-                                _logger.LogInformation("Relación UsuarioLugar reactivada para usuario {IdUsuario} y lugar {IdLugar}",
-                                    idUsuario, idLugar);
-                            }
                         }
                         break;
 
@@ -258,13 +225,6 @@ public class ActualizarUsuarioCasoDeUso
                         {
                             usuarioLugarExistente.Desactivar("sistema");
                             await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
-                            if (_logger.IsEnabled(LogLevel.Information))
-                            {
-                                var idUsuario = usuario.IdUsuario;
-                                var idLugar = lugarSolicitud.IdLugar;
-                                _logger.LogInformation("Relación UsuarioLugar eliminada (desactivada) para usuario {IdUsuario} y lugar {IdLugar}",
-                                    idUsuario, idLugar);
-                            }
                         }
                         break;
 
@@ -274,12 +234,6 @@ public class ActualizarUsuarioCasoDeUso
             }
 
             await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var idUsuario = usuario.IdUsuario;
-            _logger.LogInformation("Usuario actualizado exitosamente: {IdUsuario}", idUsuario);
         }
 
         // Construir jerarquías de zona y lugares actualizadas

@@ -116,9 +116,9 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al consultar todos los perfiles: {Mensaje}", mensaje);
             }
             throw;
@@ -186,16 +186,6 @@ public class RepositorioPerfil : IRepositorioPerfil
         {
             await _contexto.Perfiles.AddAsync(perfil, cancellationToken);
             await _contexto.SaveChangesAsync(cancellationToken);
-            
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var codigoPerfilCreado = perfil.CodigoPerfil;
-                var idPerfilCreado = perfil.IdPerfil;
-                _logger.LogInformation(
-                    "Perfil creado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-                    codigoPerfilCreado,
-                    idPerfilCreado);
-            }
             
             return perfil;
         }

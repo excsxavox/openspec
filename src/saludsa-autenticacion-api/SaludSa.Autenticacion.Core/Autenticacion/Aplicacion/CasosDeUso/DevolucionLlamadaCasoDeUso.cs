@@ -56,14 +56,6 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
         string correlationId,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Iniciando procesamiento de callback OAuth para state: {State} desde IP: {IP}",
-                solicitud.State,
-                ipOrigen);
-        }
-
         try
         {
             // 1. Crear el contexto compartido con datos HTTP
@@ -90,9 +82,9 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             // 4. Verificar si hubo errores durante el proceso
             if (contexto.TieneErrores)
             {
+                var errores = string.Join(", ", contexto.Errores);
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    var errores = string.Join(", ", contexto.Errores);
                     _logger.LogWarning("Callback falló con errores: {Errores}", errores);
                 }
                 
@@ -147,15 +139,6 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 )
             );
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var idUsuario = contexto.Usuario.IdUsuario;
-                var idSesion = contexto.IdSesion;
-                _logger.LogInformation(
-                    "Callback OAuth procesado exitosamente para usuario: {IdUsuario} con sesión: {IdSesion}", 
-                    idUsuario,
-                    idSesion);
-            }
 
             // Registrar evento de autenticación exitosa
             var eventoExitoso = AutenticacionEvento.LoginExitoso(

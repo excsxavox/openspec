@@ -54,10 +54,12 @@ public class ServicioValidacionSesionGrpc : IServicioValidacionSesion
             {
                 var tieneSesion = respuesta.TieneSesionActiva;
                 var mensaje = respuesta.Mensaje;
+                var idSesionLog = idSesion;
+                var idUsuarioLog = idUsuario;
                 _logger.LogDebug(
                     "Validación de sesión {IdSesion} para usuario {IdUsuario}: {TieneSesion}. Mensaje: {Mensaje}",
-                    idSesion,
-                    idUsuario,
+                    idSesionLog,
+                    idUsuarioLog,
                     tieneSesion,
                     mensaje);
             }

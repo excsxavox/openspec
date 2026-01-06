@@ -70,9 +70,9 @@ public class CrearUsuarioCasoDeUso
         var correoNormalizado = solicitud.Correo.Trim().ToLowerInvariant();
         if (await _usuarioRepositorio.ExistePorCorreoAsync(correoNormalizado, cancellationToken))
         {
+            var correoDuplicado = solicitud.Correo;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                var correoDuplicado = solicitud.Correo;
                 _logger.LogWarning("Intento de crear usuario con correo duplicado: {Correo}", correoDuplicado);
             }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
@@ -82,9 +82,9 @@ public class CrearUsuarioCasoDeUso
         var hashCorreo = _servicioHash.GenerarSha256(correoNormalizado);
         if (await _usuarioRepositorio.ExistePorHashCorreoAsync(hashCorreo, cancellationToken))
         {
+            var correoHashDuplicado = solicitud.Correo;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                var correoHashDuplicado = solicitud.Correo;
                 _logger.LogWarning("Intento de crear usuario con hash de correo duplicado: {Correo}", correoHashDuplicado);
             }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
@@ -136,9 +136,9 @@ public class CrearUsuarioCasoDeUso
             }
             catch (Exception ex)
             {
+                var correoError = solicitud.Correo;
                 if (_logger.IsEnabled(LogLevel.Error))
                 {
-                    var correoError = solicitud.Correo;
                     _logger.LogError(ex, "Error al validar usuario '{Correo}' en Entra ID interno", correoError);
                 }
                 throw new ValidacionDominioExcepcion($"Error al validar el usuario en Entra ID: {ex.Message}");
@@ -292,9 +292,9 @@ public class CrearUsuarioCasoDeUso
 
                     if (string.IsNullOrEmpty(entraIdUserId))
                     {
+                        var correo = solicitud.Correo;
                         if (_logger.IsEnabled(LogLevel.Warning))
                         {
-                            var correo = solicitud.Correo;
                             _logger.LogWarning(
                                 "No se pudo crear la invitación en Entra External ID para '{Correo}', pero el usuario local fue creado exitosamente",
                                 correo);
@@ -304,9 +304,9 @@ public class CrearUsuarioCasoDeUso
             }
             catch (Exception ex)
             {
+                var correoError = solicitud.Correo;
                 if (_logger.IsEnabled(LogLevel.Error))
                 {
-                    var correoError = solicitud.Correo;
                     _logger.LogError(ex,
                         "Error al crear invitación en Entra External ID para usuario '{Correo}', pero el usuario local fue creado exitosamente",
                         correoError);

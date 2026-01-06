@@ -41,9 +41,10 @@ public class AutenticacionJwtMiddleware
 
         if (string.IsNullOrEmpty(token))
         {
+            var pathWarning = path;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("Token no proporcionado en la petición a: {Path}", path);
+                _logger.LogWarning("Token no proporcionado en la petición a: {Path}", pathWarning);
             }
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
@@ -58,9 +59,10 @@ public class AutenticacionJwtMiddleware
 
         if (principal == null)
         {
+            var pathWarning = path;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("Token inválido o expirado en petición a: {Path}", path);
+                _logger.LogWarning("Token inválido o expirado en petición a: {Path}", pathWarning);
             }
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
