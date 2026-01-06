@@ -30,6 +30,10 @@
     <PackageReference Include="Microsoft.Graph" Version="5.57.0" />
     <PackageReference Include="Azure.Identity" Version="1.17.1" />
     <PackageReference Include="ClosedXML" Version="0.104.1" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.19.1" />
+    <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.18.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.1.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>

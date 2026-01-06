@@ -26,8 +26,6 @@ public class ClienteGrpcMenu : IServicioMenuExterno
         List<Guid> idsComponentes,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Solicitando {Count} componentes vía gRPC", idsComponentes.Count);
-
         try
         {
             var request = new ObtenerComponentesSolicitud();
@@ -51,13 +49,15 @@ public class ClienteGrpcMenu : IServicioMenuExterno
                 ))
                 .ToList();
 
-            _logger.LogInformation("Recibidos {Count} componentes desde menu-api", componentes.Count);
-
             return componentes;
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error al comunicarse con menu-api vía gRPC");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al comunicarse con menu-api vía gRPC: {Mensaje}", mensaje);
+            }
             throw new InvalidOperationException(
                 "Error al obtener componentes del servicio de menú", ex);
         }

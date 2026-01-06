@@ -26,8 +26,6 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
     {
         try
         {
-            _logger.LogInformation("Llamando a Usuarios.Service gRPC para obtener usuario por correo");
-
             var solicitud = new ObtenerPorCorreoSolicitud
             {
                 Correo = correo
@@ -37,11 +35,12 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
 
             if (respuesta == null)
             {
-                _logger.LogWarning("Usuarios.Service no devolvió datos para el correo proporcionado");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Usuarios.Service no devolvió datos para el correo proporcionado");
+                }
                 return null;
             }
-
-            _logger.LogInformation("Usuario obtenido exitosamente desde Usuarios.Service: {IdUsuario}", respuesta.IdUsuario);
 
             return new UsuarioDto(
                 IdUsuario: Guid.Parse(respuesta.IdUsuario),
@@ -59,12 +58,19 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            _logger.LogWarning("Usuario no encontrado en Usuarios.Service");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Usuario no encontrado en Usuarios.Service");
+            }
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al comunicarse con Usuarios.Service vía gRPC");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al comunicarse con Usuarios.Service vía gRPC: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -75,8 +81,6 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
     {
         try
         {
-            _logger.LogInformation("Llamando a Usuarios.Service gRPC para obtener usuario por ID");
-
             var solicitud = new ObtenerPorIdSolicitud
             {
                 IdUsuario = idUsuario.ToString()
@@ -86,11 +90,12 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
 
             if (respuesta == null)
             {
-                _logger.LogWarning("Usuarios.Service no devolvió datos para el ID proporcionado");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Usuarios.Service no devolvió datos para el ID proporcionado");
+                }
                 return null;
             }
-
-            _logger.LogInformation("Usuario obtenido exitosamente desde Usuarios.Service: {IdUsuario}", respuesta.IdUsuario);
 
             return new UsuarioDto(
                 IdUsuario: Guid.Parse(respuesta.IdUsuario),
@@ -108,12 +113,19 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            _logger.LogWarning("Usuario no encontrado en Usuarios.Service");
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Usuario no encontrado en Usuarios.Service");
+            }
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al comunicarse con Usuarios.Service vía gRPC");
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al comunicarse con Usuarios.Service vía gRPC: {Mensaje}", mensaje);
+            }
             throw;
         }
     }

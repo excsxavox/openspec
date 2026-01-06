@@ -18,6 +18,14 @@ namespace SaludSa.Autenticacion.Api.PuntosFinales.Autenticacion.v1;
 [Produces("application/json")]
 public class AutenticacionControlador : ControllerBase
 {
+    private const string MensajeErrorInterno = "Error interno del servidor";
+    private const string CodigoErrorInterno = "ERROR_INTERNO";
+    private const string AccionValidarCorreo = "ValidarCorreo";
+    private const string AccionRefrescarToken = "RefrescarToken";
+    private const string AccionCerrarSesion = "CerrarSesion";
+    private const string AccionDevolucionLlamada = "DevolucionLlamada";
+    private const string ClaveAccion = "Accion";
+    
     private readonly ValidarCorreoCasoDeUso _validarCorreoCasoDeUso;
     private readonly DevolucionLlamadaCasoDeUso _devolucionLlamadaCasoDeUso;
     private readonly RefrescarTokenCasoDeUso _refrescarTokenCasoDeUso;
@@ -65,13 +73,17 @@ public class AutenticacionControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation(
-                "Solicitud de validación de correo recibida desde: {IP}",
-                HttpContext.Connection.RemoteIpAddress);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var ip = HttpContext.Connection.RemoteIpAddress;
+                _logger.LogInformation(
+                    "Solicitud de validación de correo recibida desde: {IP}",
+                    ip);
+            }
 
             _loggerEventGrid.Info("Intento de validación de correo", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { ClaveAccion, AccionValidarCorreo },
                 { "CorreoHash", solicitud.Correo?.GetHashCode().ToString() ?? "null" }
             });
 
@@ -79,7 +91,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Correo validado exitosamente", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { ClaveAccion, AccionValidarCorreo },
                 { "Resultado", "Exitoso" }
             });
 
@@ -91,7 +103,7 @@ public class AutenticacionControlador : ControllerBase
             
             _loggerEventGrid.Warning("Usuario no encontrado en validación de correo", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { ClaveAccion, AccionValidarCorreo },
                 { "Error", "UsuarioNoEncontrado" }
             });
             
@@ -103,7 +115,7 @@ public class AutenticacionControlador : ControllerBase
             
             _loggerEventGrid.Warning("Validación de dominio fallida", new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { ClaveAccion, AccionValidarCorreo },
                 { "Error", "ValidacionDominio" },
                 { "Mensaje", ex.Message }
             });
@@ -116,11 +128,11 @@ public class AutenticacionControlador : ControllerBase
             
             _loggerEventGrid.Error("Error inesperado en validación de correo", ex, new Dictionary<string, string>
             {
-                { "Accion", "ValidarCorreo" },
+                { ClaveAccion, AccionValidarCorreo },
                 { "TraceId", HttpContext.TraceIdentifier }
             });
             
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 
@@ -170,14 +182,17 @@ public class AutenticacionControlador : ControllerBase
             var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
             var correlationId = HttpContext.TraceIdentifier;
 
-            _logger.LogInformation(
-                "Callback OAuth recibido desde: {IP} - UserAgent: {UserAgent}",
-                ipOrigen,
-                userAgent);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Callback OAuth recibido desde: {IP} - UserAgent: {UserAgent}",
+                    ipOrigen,
+                    userAgent);
+            }
 
             _loggerEventGrid.Info("Callback OAuth recibido", new Dictionary<string, string>
             {
-                { "Accion", "DevolucionLlamada" },
+                { ClaveAccion, AccionDevolucionLlamada },
                 { "TieneCode", (!string.IsNullOrEmpty(solicitud.Code)).ToString() },
                 { "TieneState", (!string.IsNullOrEmpty(solicitud.State)).ToString() },
                 { "IpOrigen", ipOrigen },
@@ -195,7 +210,7 @@ public class AutenticacionControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Callback OAuth fallido", new Dictionary<string, string>
                 {
-                    { "Accion", "DevolucionLlamada" },
+                    { ClaveAccion, AccionDevolucionLlamada },
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
@@ -206,7 +221,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Autenticación OAuth exitosa", new Dictionary<string, string>
             {
-                { "Accion", "DevolucionLlamada" },
+                { ClaveAccion, AccionDevolucionLlamada },
                 { "Resultado", "Exitoso" }
             });
 
@@ -218,11 +233,11 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Error("Error en callback OAuth", ex, new Dictionary<string, string>
             {
-                { "Accion", "DevolucionLlamada" },
+                { ClaveAccion, AccionDevolucionLlamada },
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 
@@ -248,11 +263,14 @@ public class AutenticacionControlador : ControllerBase
             var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
             var correlationId = HttpContext.TraceIdentifier;
 
-            _logger.LogInformation("Solicitud de refresco de token desde IP: {IP}", ipOrigen);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Solicitud de refresco de token desde IP: {IP}", ipOrigen);
+            }
 
             _loggerEventGrid.Info("Intento de refresco de token", new Dictionary<string, string>
             {
-                { "Accion", "RefrescarToken" },
+                { ClaveAccion, AccionRefrescarToken },
                 { "IpOrigen", ipOrigen },
                 { "CorrelationId", correlationId }
             });
@@ -268,7 +286,7 @@ public class AutenticacionControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Refresco de token fallido", new Dictionary<string, string>
                 {
-                    { "Accion", "RefrescarToken" },
+                    { ClaveAccion, AccionRefrescarToken },
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
@@ -279,7 +297,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Token refrescado exitosamente", new Dictionary<string, string>
             {
-                { "Accion", "RefrescarToken" },
+                { ClaveAccion, AccionRefrescarToken },
                 { "Resultado", "Exitoso" }
             });
 
@@ -291,11 +309,11 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Error("Error al refrescar token", ex, new Dictionary<string, string>
             {
-                { "Accion", "RefrescarToken" },
+                { ClaveAccion, AccionRefrescarToken },
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 
@@ -321,11 +339,14 @@ public class AutenticacionControlador : ControllerBase
             var userAgent = HttpContext.Request.Headers.UserAgent.ToString();
             var correlationId = HttpContext.TraceIdentifier;
 
-            _logger.LogInformation("Solicitud de cierre de sesión desde IP: {IP}", ipOrigen);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Solicitud de cierre de sesión desde IP: {IP}", ipOrigen);
+            }
 
             _loggerEventGrid.Info("Intento de cierre de sesión", new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { ClaveAccion, AccionCerrarSesion },
                 { "IpOrigen", ipOrigen },
                 { "CorrelationId", correlationId }
             });
@@ -341,7 +362,7 @@ public class AutenticacionControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Cierre de sesión fallido", new Dictionary<string, string>
                 {
-                    { "Accion", "CerrarSesion" },
+                    { ClaveAccion, AccionCerrarSesion },
                     { "Errores", string.Join(", ", resultado.Errores) }
                 });
 
@@ -352,7 +373,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Info("Sesión cerrada exitosamente", new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { ClaveAccion, AccionCerrarSesion },
                 { "Resultado", "Exitoso" }
             });
 
@@ -364,7 +385,7 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Warning("Acceso no autorizado al cerrar sesión", new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { ClaveAccion, AccionCerrarSesion },
                 { "Error", "NoAutorizado" }
             });
 
@@ -376,11 +397,11 @@ public class AutenticacionControlador : ControllerBase
 
             _loggerEventGrid.Error("Error al cerrar sesión", ex, new Dictionary<string, string>
             {
-                { "Accion", "CerrarSesion" },
+                { ClaveAccion, AccionCerrarSesion },
                 { "TraceId", HttpContext.TraceIdentifier }
             });
 
-            return this.InternalServerError("Error interno del servidor", new List<string> { "ERROR_INTERNO", HttpContext.TraceIdentifier });
+            return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
         }
     }
 }

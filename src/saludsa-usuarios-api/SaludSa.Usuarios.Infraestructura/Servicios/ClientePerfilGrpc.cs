@@ -57,8 +57,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            _logger.LogInformation("Obteniendo perfil por ID vía gRPC: {IdPerfil}", idPerfil);
-
             var request = new ObtenerPerfilPorIdSolicitud
             {
                 IdPerfil = idPerfil.ToString()
@@ -66,18 +64,22 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
 
             var respuesta = await _client.ObtenerPorIdAsync(request, cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Perfil obtenido exitosamente: {CodigoPerfil}", respuesta.CodigoPerfil);
-
             return respuesta;
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+            }
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil por ID vía gRPC: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfil por ID vía gRPC: {IdPerfil}", idPerfil);
+            }
             throw;
         }
     }
@@ -88,8 +90,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            _logger.LogInformation("Verificando existencia de perfil vía gRPC: {IdPerfil}", idPerfil);
-
             var request = new ExistePerfilSolicitud
             {
                 IdPerfil = idPerfil.ToString()
@@ -101,7 +101,10 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al verificar perfil vía gRPC: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al verificar perfil vía gRPC: {IdPerfil}", idPerfil);
+            }
             return (false, false);
         }
     }
@@ -112,8 +115,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            _logger.LogInformation("Obteniendo perfil activo por usuario vía gRPC: {IdUsuario}", idUsuario);
-
             var request = new ObtenerPerfilActivoPorUsuarioSolicitud
             {
                 IdUsuario = idUsuario.ToString()
@@ -121,23 +122,31 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
 
             var respuesta = await _client.ObtenerPerfilActivoPorUsuarioAsync(request, cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Perfil activo obtenido exitosamente: {CodigoPerfil}", respuesta.CodigoPerfil);
-
             return respuesta;
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            }
             return null;
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
         {
-            _logger.LogError(ex, "El método ObtenerPerfilActivoPorUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado. Usuario: {IdUsuario}", idUsuario);
+            var idUsuarioLog = idUsuario;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "El método ObtenerPerfilActivoPorUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado. Usuario: {IdUsuario}", idUsuarioLog);
+            }
             throw new InvalidOperationException("El método gRPC ObtenerPerfilActivoPorUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil activo por usuario vía gRPC: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfil activo por usuario vía gRPC: {IdUsuario}", idUsuario);
+            }
             throw;
         }
     }
@@ -150,8 +159,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            _logger.LogInformation("Asignando perfil {IdPerfil} al usuario {IdUsuario} vía gRPC", idPerfil, idUsuario);
-
             var request = new AsignarPerfilAUsuarioSolicitud
             {
                 IdUsuario = idUsuario.ToString(),
@@ -161,18 +168,22 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
 
             var respuesta = await _client.AsignarPerfilAUsuarioAsync(request, cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Perfil asignado exitosamente: {Mensaje}", respuesta.Mensaje);
-
             return respuesta;
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
         {
-            _logger.LogError(ex, "El método AsignarPerfilAUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "El método AsignarPerfilAUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
+            }
             throw new InvalidOperationException("El método gRPC AsignarPerfilAUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al asignar perfil a usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al asignar perfil a usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
+            }
             throw;
         }
     }
@@ -185,8 +196,6 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
     {
         try
         {
-            _logger.LogInformation("Actualizando perfil {IdPerfil} del usuario {IdUsuario} vía gRPC", idPerfil, idUsuario);
-
             var request = new ActualizarPerfilUsuarioSolicitud
             {
                 IdUsuario = idUsuario.ToString(),
@@ -196,18 +205,22 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
 
             var respuesta = await _client.ActualizarPerfilUsuarioAsync(request, cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Perfil actualizado exitosamente: {Mensaje}", respuesta.Mensaje);
-
             return respuesta;
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unimplemented)
         {
-            _logger.LogError(ex, "El método ActualizarPerfilUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "El método ActualizarPerfilUsuario no está implementado en el servidor gRPC. Asegúrese de que el servicio de perfil esté corriendo y actualizado.");
+            }
             throw new InvalidOperationException("El método gRPC ActualizarPerfilUsuario no está disponible en el servidor. Verifique que el servicio de perfil esté corriendo y actualizado.", ex);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar perfil de usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar perfil de usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
+            }
             throw;
         }
     }

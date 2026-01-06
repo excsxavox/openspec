@@ -18,6 +18,8 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class CrearUsuarioCasoDeUso
 {
+    private const string UsuarioSistema = "sistema";
+    
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaRepositorio _companiaRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
@@ -25,7 +27,6 @@ public class CrearUsuarioCasoDeUso
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
     private readonly IServicioHash _servicioHash;
-    private readonly IServicioEncriptacion _servicioEncriptacion;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly IServicioExternalEntraId _servicioExternalEntraId;
     private readonly IServicioInternalEntraId _servicioInternalEntraId;
@@ -39,7 +40,6 @@ public class CrearUsuarioCasoDeUso
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
         IServicioHash servicioHash,
-        IServicioEncriptacion servicioEncriptacion,
         IServicioPerfilUsuario servicioPerfilUsuario,
         IServicioExternalEntraId servicioExternalEntraId,
         IServicioInternalEntraId servicioInternalEntraId,
@@ -52,7 +52,6 @@ public class CrearUsuarioCasoDeUso
         _usuarioZonaRepositorio = usuarioZonaRepositorio;
         _usuarioLugarRepositorio = usuarioLugarRepositorio;
         _servicioHash = servicioHash;
-        _servicioEncriptacion = servicioEncriptacion;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _servicioExternalEntraId = servicioExternalEntraId;
         _servicioInternalEntraId = servicioInternalEntraId;
@@ -63,19 +62,35 @@ public class CrearUsuarioCasoDeUso
         CrearUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Creando usuario con correo: {Correo}", solicitud.Correo);
-
         // Validar formato de correo electrónico
         if (!ValidarFormatoCorreo(solicitud.Correo))
         {
             throw new ValidacionDominioExcepcion("El formato del correo electrónico no es válido");
         }
 
+        // Validar que TipoIdentificacion y CodigoIdentificacion sean proporcionados
+        if (solicitud.TipoIdentificacion == Guid.Empty)
+        {
+            throw new ValidacionDominioExcepcion("El TipoIdentificacion es requerido");
+        }
+
+        if (string.IsNullOrWhiteSpace(solicitud.CodigoIdentificacion))
+        {
+            throw new ValidacionDominioExcepcion("El CodigoIdentificacion es requerido");
+        }
+
+        // Validar identificación según el código de identificación
+        ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
+
         // Validar que el correo sea único (validación por correo directo)
         var correoNormalizado = solicitud.Correo.Trim().ToLowerInvariant();
         if (await _usuarioRepositorio.ExistePorCorreoAsync(correoNormalizado, cancellationToken))
         {
-            _logger.LogWarning("Intento de crear usuario con correo duplicado: {Correo}", solicitud.Correo);
+            var correoDuplicado = solicitud.Correo;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Intento de crear usuario con correo duplicado: {Correo}", correoDuplicado);
+            }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
         }
 
@@ -83,7 +98,11 @@ public class CrearUsuarioCasoDeUso
         var hashCorreo = _servicioHash.GenerarSha256(correoNormalizado);
         if (await _usuarioRepositorio.ExistePorHashCorreoAsync(hashCorreo, cancellationToken))
         {
-            _logger.LogWarning("Intento de crear usuario con hash de correo duplicado: {Correo}", solicitud.Correo);
+            var correoHashDuplicado = solicitud.Correo;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Intento de crear usuario con hash de correo duplicado: {Correo}", correoHashDuplicado);
+            }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
         }
 
@@ -117,18 +136,14 @@ public class CrearUsuarioCasoDeUso
         {
             try
             {
-                _logger.LogInformation("Validando existencia del usuario '{Correo}' en Entra ID interno", solicitud.Correo);
                 var existeEnEntraId = await _servicioInternalEntraId.UsuarioExisteAsync(
                     solicitud.Correo,
                     cancellationToken);
 
                 if (!existeEnEntraId)
                 {
-                    _logger.LogWarning("El usuario '{Correo}' no se encuentra registrado en Entra ID", solicitud.Correo);
                     throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
                 }
-
-                _logger.LogInformation("Usuario '{Correo}' validado exitosamente en Entra ID interno", solicitud.Correo);
             }
             catch (ValidacionDominioExcepcion)
             {
@@ -137,7 +152,11 @@ public class CrearUsuarioCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al validar usuario '{Correo}' en Entra ID interno", solicitud.Correo);
+                var correoError = solicitud.Correo;
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError(ex, "Error al validar usuario '{Correo}' en Entra ID interno", correoError);
+                }
                 throw new ValidacionDominioExcepcion($"Error al validar el usuario en Entra ID: {ex.Message}");
             }
         }
@@ -164,13 +183,19 @@ public class CrearUsuarioCasoDeUso
             idCompania: idCompania,
             documento: solicitud.Identificacion ?? string.Empty,
             nombreUsuario: solicitud.Correo,
-            usuarioAuditoria: "sistema"
+            usuarioAuditoria: UsuarioSistema
         );
+
+        // Establecer tipo y código de identificación (requeridos)
+        usuario.EstablecerIdentificacion(
+            solicitud.TipoIdentificacion,
+            solicitud.CodigoIdentificacion,
+            UsuarioSistema);
 
         // Establecer estado
         if (!estado)
         {
-            usuario.Desactivar("sistema");
+            usuario.Desactivar(UsuarioSistema);
         }
 
         // Validar zona jerárquica si se proporciona
@@ -222,8 +247,6 @@ public class CrearUsuarioCasoDeUso
         await _usuarioRepositorio.AgregarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
 
-        _logger.LogInformation("Usuario creado exitosamente con ID: {IdUsuario}", usuario.IdUsuario);
-
         // Asignar perfil al usuario vía gRPC
         try
         {
@@ -232,14 +255,17 @@ public class CrearUsuarioCasoDeUso
                 solicitud.IdPerfil,
                 idCompania,
                 cancellationToken);
-            _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", 
-                solicitud.IdPerfil, usuario.IdUsuario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al asignar perfil {IdPerfil} al usuario {IdUsuario}. El usuario fue creado pero sin perfil asignado.", 
-                solicitud.IdPerfil, usuario.IdUsuario);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var idPerfilError = solicitud.IdPerfil;
+                var idUsuarioError = usuario.IdUsuario;
+                _logger.LogError(ex, 
+                    "Error al asignar perfil {IdPerfil} al usuario {IdUsuario}. El usuario fue creado pero sin perfil asignado.", 
+                    idPerfilError, idUsuarioError);
+            }
             // No lanzar excepción para no afectar la creación del usuario, pero registrar el error
         }
 
@@ -249,12 +275,10 @@ public class CrearUsuarioCasoDeUso
             var usuarioZona = new UsuarioZona(
                 idUsuario: usuario.IdUsuario,
                 idZona: solicitud.IdZonaJerarquia.Value,
-                usuarioAuditoria: "sistema"
+                usuarioAuditoria: UsuarioSistema
             );
             await _usuarioZonaRepositorio.AgregarAsync(usuarioZona, cancellationToken);
             await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
-            _logger.LogInformation("Relación UsuarioZona creada para usuario {IdUsuario} y zona {IdZona}", 
-                usuario.IdUsuario, solicitud.IdZonaJerarquia.Value);
         }
 
         // Crear relaciones UsuarioLugar si se proporcionan
@@ -263,13 +287,11 @@ public class CrearUsuarioCasoDeUso
             var usuarioLugares = solicitud.Lugares.Select(l => new UsuarioLugar(
                 idUsuario: usuario.IdUsuario,
                 idLugar: l.IdLugar,
-                usuarioAuditoria: "sistema"
+                usuarioAuditoria: UsuarioSistema
             )).ToList();
 
             await _usuarioLugarRepositorio.AgregarRangoAsync(usuarioLugares, cancellationToken);
             await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
-            _logger.LogInformation("Relaciones UsuarioLugar creadas para usuario {IdUsuario} con {CantidadLugares} lugares", 
-                usuario.IdUsuario, usuarioLugares.Count);
         }
 
         // Si la compañía es de tipo EXTERNO, crear invitación en Entra External ID
@@ -290,32 +312,27 @@ public class CrearUsuarioCasoDeUso
                         nombreCompleto,
                         cancellationToken);
 
-                    if (!string.IsNullOrEmpty(entraIdUserId))
+                    if (string.IsNullOrEmpty(entraIdUserId))
                     {
-                        _logger.LogInformation(
-                            "Invitación creada en Entra External ID para usuario '{Correo}'. Usuario ID: {EntraIdUserId}",
-                            solicitud.Correo,
-                            entraIdUserId);
+                        var correo = solicitud.Correo;
+                        if (_logger.IsEnabled(LogLevel.Warning))
+                        {
+                            _logger.LogWarning(
+                                "No se pudo crear la invitación en Entra External ID para '{Correo}', pero el usuario local fue creado exitosamente",
+                                correo);
+                        }
                     }
-                    else
-                    {
-                        _logger.LogWarning(
-                            "No se pudo crear la invitación en Entra External ID para '{Correo}', pero el usuario local fue creado exitosamente",
-                            solicitud.Correo);
-                    }
-                }
-                else
-                {
-                    _logger.LogInformation(
-                        "El usuario '{Correo}' ya existe en Entra External ID. No se creó invitación duplicada",
-                        solicitud.Correo);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex,
-                    "Error al crear invitación en Entra External ID para usuario '{Correo}', pero el usuario local fue creado exitosamente",
-                    solicitud.Correo);
+                var correoError = solicitud.Correo;
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError(ex,
+                        "Error al crear invitación en Entra External ID para usuario '{Correo}', pero el usuario local fue creado exitosamente",
+                        correoError);
+                }
                 // No lanzar excepción para no afectar la creación local del usuario
             }
         }
@@ -348,6 +365,7 @@ public class CrearUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
@@ -356,7 +374,9 @@ public class CrearUsuarioCasoDeUso
             usuario.FechaCreacion,
             usuario.FechaModificacion,
             zonaJerarquia,
-            lugaresJerarquia
+            lugaresJerarquia,
+            usuario.TipoIdentificacion,
+            usuario.CodigoIdentificacion
         );
     }
 
@@ -373,6 +393,59 @@ public class CrearUsuarioCasoDeUso
         catch
         {
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Valida la identificación según el código de identificación
+    /// </summary>
+    private void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
+    {
+        if (string.IsNullOrWhiteSpace(identificacion))
+        {
+            throw new ValidacionDominioExcepcion("La identificación es requerida cuando se especifica el código de identificación");
+        }
+
+        var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
+
+        switch (codigoNormalizado)
+        {
+            case "CED":
+                // Validar que sean solo números y longitud 10
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
+                }
+                if (identificacion.Length != 10)
+                {
+                    throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
+                }
+                break;
+
+            case "PAS":
+                // Validar que tenga longitud 13 exactamente
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
+                }
+                break;
+
+            case "RUC":
+                // Validar que sean solo números y longitud 13
+                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
+                }
+                if (identificacion.Length != 13)
+                {
+                    throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
+                }
+                break;
+
+            default:
+                // Si el código no es reconocido, no validamos formato específico
+                // pero permitimos que continúe
+                break;
         }
     }
 

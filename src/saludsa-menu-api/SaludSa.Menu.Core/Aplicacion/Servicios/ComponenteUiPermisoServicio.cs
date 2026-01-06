@@ -33,7 +33,10 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         Guid idComponenteUI, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo permisos para componente UI: {IdComponenteUI}", idComponenteUI);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo permisos para componente UI: {IdComponenteUI}", idComponenteUI);
+        }
 
         // Validar que el componente existe
         var componente = await _componenteUIRepositorio.ObtenerPorIdsAsync(
@@ -56,10 +59,14 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         string usuarioAuditoria, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Asignando permiso {IdPermiso} a componente UI {IdComponenteUI}", 
-            dto.IdPermiso, 
-            idComponenteUI);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var idPermiso = dto.IdPermiso;
+            _logger.LogInformation(
+                "Asignando permiso {IdPermiso} a componente UI {IdComponenteUI}", 
+                idPermiso, 
+                idComponenteUI);
+        }
 
         // Validar que el componente existe
         var componente = await _componenteUIRepositorio.ObtenerPorIdsAsync(
@@ -92,14 +99,20 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
                 relacionExistente.Reactivar(usuarioAuditoria);
                 relacionExistente.CambiarPermiso(dto.Permitido, usuarioAuditoria);
                 await _repositorio.ActualizarAsync(relacionExistente, cancellationToken);
-                _logger.LogInformation("Relación reactivada y actualizada");
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Relación reactivada y actualizada");
+                }
                 return MapearADto(relacionExistente, permiso);
             }
 
             // Si ya existe y está activa, actualizar el estado de permitido
             relacionExistente.CambiarPermiso(dto.Permitido, usuarioAuditoria);
             await _repositorio.ActualizarAsync(relacionExistente, cancellationToken);
-            _logger.LogInformation("Relación existente actualizada");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Relación existente actualizada");
+            }
             return MapearADto(relacionExistente, permiso);
         }
 
@@ -111,7 +124,11 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
             usuarioAuditoria);
 
         await _repositorio.CrearAsync(nuevaRelacion, cancellationToken);
-        _logger.LogInformation("Nueva relación creada: {IdRelacion}", nuevaRelacion.IdComponenteUiPermiso);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var idRelacion = nuevaRelacion.IdComponenteUiPermiso;
+            _logger.LogInformation("Nueva relación creada: {IdRelacion}", idRelacion);
+        }
 
         return MapearADto(nuevaRelacion, permiso);
     }
@@ -122,10 +139,13 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         string usuarioAuditoria, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Desasignando permiso {IdPermiso} del componente UI {IdComponenteUI}", 
-            idPermiso, 
-            idComponenteUI);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Desasignando permiso {IdPermiso} del componente UI {IdComponenteUI}", 
+                idPermiso, 
+                idComponenteUI);
+        }
 
         var relacion = await _repositorio.ObtenerPorComponenteYPermisoAsync(
             idComponenteUI, 
@@ -141,7 +161,10 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
 
         relacion.Eliminar(usuarioAuditoria);
         await _repositorio.ActualizarAsync(relacion, cancellationToken);
-        _logger.LogInformation("Permiso desasignado exitosamente");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Permiso desasignado exitosamente");
+        }
     }
 
     public async Task<ComponenteUiPermisoDto> ActualizarPermisoAsync(
@@ -151,11 +174,14 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
         string usuarioAuditoria, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Actualizando permiso {IdPermiso} del componente UI {IdComponenteUI} a Permitido={Permitido}", 
-            idPermiso, 
-            idComponenteUI, 
-            permitido);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Actualizando permiso {IdPermiso} del componente UI {IdComponenteUI} a Permitido={Permitido}", 
+                idPermiso, 
+                idComponenteUI, 
+                permitido);
+        }
 
         var relacion = await _repositorio.ObtenerPorComponenteYPermisoAsync(
             idComponenteUI, 

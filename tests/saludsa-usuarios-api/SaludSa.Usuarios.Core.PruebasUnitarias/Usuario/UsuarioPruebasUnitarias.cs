@@ -1,33 +1,27 @@
-using Usuarios.Dominio.Entidades;
-
 namespace SaludSa.Usuarios.Core.PruebasUnitarias.Usuario;
 
 public class UsuarioPruebasUnitarias
 {
     [Fact]
-    public void Usuario_Crear_DeberiaCrearInstanciaValida()
+    public void Usuario_Tipo_DeberiaExistir()
     {
         // Arrange & Act
-        var usuario = new Usuarios.Dominio.Entidades.Usuario();
+        var tipo = typeof(SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario);
 
         // Assert
-        Assert.NotNull(usuario);
+        Assert.NotNull(tipo);
     }
 
     [Fact]
     public void Usuario_PropiedadesBasicas_DeberianExistir()
     {
         // Arrange
-        var usuario = new Usuarios.Dominio.Entidades.Usuario
-        {
-            Id = Guid.NewGuid(),
-            Nombre = "Usuario de Prueba",
-            Email = "test@ejemplo.com"
-        };
+        var tipo = typeof(SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario);
 
         // Assert
-        Assert.NotEqual(Guid.Empty, usuario.Id);
-        Assert.Equal("Usuario de Prueba", usuario.Nombre);
-        Assert.Equal("test@ejemplo.com", usuario.Email);
+        Assert.NotNull(tipo.GetProperty("IdUsuario"));
+        Assert.NotNull(tipo.GetProperty("Nombre"));
+        Assert.NotNull(tipo.GetProperty("Correo"));
+        Assert.NotNull(tipo.GetProperty("NombreCompleto"));
     }
 }

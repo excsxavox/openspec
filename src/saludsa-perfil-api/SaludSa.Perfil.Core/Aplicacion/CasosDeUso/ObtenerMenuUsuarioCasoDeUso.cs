@@ -32,7 +32,10 @@ public class ObtenerMenuUsuarioCasoDeUso
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo menú para usuario: {IdUsuario}", idUsuario);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo menú para usuario: {IdUsuario}", idUsuario);
+        }
 
         // 1. Obtener perfil activo del usuario con sus componentes asignados
         var usuarioPerfil = await _repositorioPerfil.ObtenerPerfilActivoPorUsuarioAsync(
@@ -44,10 +47,15 @@ public class ObtenerMenuUsuarioCasoDeUso
             throw new EntidadNoEncontradaExcepcion("PerfilUsuario", idUsuario);
         }
 
-        _logger.LogInformation(
-            "Perfil encontrado: {CodigoPerfil} con {Count} componentes asignados",
-            usuarioPerfil.Perfil.CodigoPerfil,
-            usuarioPerfil.Perfil.PerfilComponentesUI.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var codigoPerfil = usuarioPerfil.Perfil.CodigoPerfil;
+            var count = usuarioPerfil.Perfil.PerfilComponentesUI.Count;
+            _logger.LogInformation(
+                "Perfil encontrado: {CodigoPerfil} con {Count} componentes asignados",
+                codigoPerfil,
+                count);
+        }
 
         // 2. Extraer IDs de componentes autorizados
         var idsComponentes = usuarioPerfil.Perfil.PerfilComponentesUI
@@ -73,15 +81,22 @@ public class ObtenerMenuUsuarioCasoDeUso
             idsComponentes, 
             cancellationToken);
 
-        _logger.LogInformation("Obtenidos {Count} componentes desde el servicio de menú", 
-            componentes.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = componentes.Count;
+            _logger.LogInformation("Obtenidos {Count} componentes desde el servicio de menú", count);
+        }
 
         // 4. Construir árbol recursivo con los componentes
         var menu = _constructorMenu.ConstruirArbolRecursivo(
             componentes, 
             usuarioPerfil.Perfil.PerfilComponentesUI.ToList());
 
-        _logger.LogInformation("Menú construido con {Count} elementos raíz", menu.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = menu.Count;
+            _logger.LogInformation("Menú construido con {Count} elementos raíz", count);
+        }
 
         return new MenuUsuarioRespuesta(
             usuarioPerfil.Perfil.IdPerfil,

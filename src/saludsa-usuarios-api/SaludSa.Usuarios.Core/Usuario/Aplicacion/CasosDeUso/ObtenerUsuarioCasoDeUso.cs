@@ -18,7 +18,6 @@ public class ObtenerUsuarioCasoDeUso
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
-    private readonly IServicioEncriptacion _servicioEncriptacion;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly ILogger<ObtenerUsuarioCasoDeUso> _logger;
 
@@ -28,7 +27,6 @@ public class ObtenerUsuarioCasoDeUso
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         ILugarRepositorio lugarRepositorio,
-        IServicioEncriptacion servicioEncriptacion,
         IServicioPerfilUsuario servicioPerfilUsuario,
         ILogger<ObtenerUsuarioCasoDeUso> logger)
     {
@@ -37,7 +35,6 @@ public class ObtenerUsuarioCasoDeUso
         _usuarioLugarRepositorio = usuarioLugarRepositorio;
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
         _lugarRepositorio = lugarRepositorio;
-        _servicioEncriptacion = servicioEncriptacion;
         _servicioPerfilUsuario = servicioPerfilUsuario;
         _logger = logger;
     }
@@ -87,6 +84,7 @@ public class ObtenerUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
@@ -95,7 +93,9 @@ public class ObtenerUsuarioCasoDeUso
             usuario.FechaCreacion,
             usuario.FechaModificacion,
             zonaJerarquia,
-            lugaresJerarquia
+            lugaresJerarquia,
+            usuario.TipoIdentificacion,
+            usuario.CodigoIdentificacion
         );
     }
 

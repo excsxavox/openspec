@@ -6,6 +6,10 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
 using SaludSa.Usuarios.Infraestructura.Servicios;
+using SaludSa.Usuarios.Infraestructura.Workers;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Validaciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
@@ -87,6 +91,24 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExternalEntraId, ServicioExternalEntraId>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioInternalEntraId, ServicioInternalEntraId>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExcelPlantilla, ServicioExcelPlantilla>();
+
+        // ============================================
+        // SERVICIOS DE CARGA MASIVA (BULK LOAD)
+        // ============================================
+        
+        // Repositorio de BulkLoadJob
+ 
+        // Chain of Responsibility para validaciones
+        services.AddScoped<IValidacionHandler>(sp =>
+        {
+            var handler1 = new ValidacionCamposRequeridosHandler();
+            var handler2 = new ValidacionDigitosCedulaHandler();
+            var handler3 = new ValidacionEmailHandler();
+            var handler4 = new ValidacionCatalogosHandler();
+
+            handler1.SetNext(handler2).SetNext(handler3).SetNext(handler4);
+            return handler1;
+        });
 
         return services;
     }

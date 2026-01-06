@@ -1,4 +1,5 @@
 using Grpc.Core;
+using Microsoft.Extensions.Logging;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Menu.Core.Puertos.Entrada;
 
@@ -30,8 +31,6 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         ObtenerComponentesSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Obteniendo {Count} componentes vía gRPC", request.Ids.Count);
-
         try
         {
             // Parsear GUIDs
@@ -66,7 +65,10 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener componentes");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener componentes");
+            }
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener componentes"));
         }
     }
@@ -75,8 +77,6 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         ObtenerPermisosPorIdsSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Obteniendo {Count} permisos vía gRPC", request.Ids.Count);
-
         try
         {
             // Parsear GUIDs
@@ -108,7 +108,10 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener permisos");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener permisos");
+            }
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener permisos"));
         }
     }
@@ -117,8 +120,6 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         ObtenerPermisosPorComponenteSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Obteniendo permisos del componente UI {IdComponente} vía gRPC", request.IdComponente);
-
         try
         {
             var idComponenteUI = Guid.Parse(request.IdComponente);
@@ -163,7 +164,10 @@ public class MenuServicioGrpc : MenuGrpc.MenuGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener permisos del componente");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener permisos del componente");
+            }
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener permisos del componente"));
         }
     }
