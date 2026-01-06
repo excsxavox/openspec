@@ -58,6 +58,7 @@ public class ObtenerPorCorreoCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
