@@ -82,7 +82,9 @@ public record UsuarioRespuesta(
     DateTime FechaCreacion,
     DateTime FechaModificacion,
     ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
-    List<LugarJerarquiaDto> Lugares // Lista de lugares con sus jerarquías hacia arriba
+    List<LugarJerarquiaDto> Lugares, // Lista de lugares con sus jerarquías hacia arriba
+    Guid? TipoIdentificacion, // Tipo de identificación del usuario
+    string? CodigoIdentificacion // Código de identificación (CED, PAS, RUC, etc.)
 );
 
 /// <summary>
