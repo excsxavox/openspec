@@ -290,12 +290,29 @@ public class ExcelReporteBuilder : IReporteBuilder
             return columnMappings[nombrePropiedad];
         }
 
-        // Mapeo específico para ReporteVentasItemDto
+        // Mapeo específico para ReporteVentasItemDto y ReporteCancelacionesItemDto
         var mapeoEspecifico = nombrePropiedad switch
         {
+            // Reporte de Ventas
             "IdentificacionVendedor" => "ID. VENDEDOR",
             "IdentificacionCliente" => "ID. CLIENTE",
             "CmpFechaVenta" => "FECHA VENTA",
+            
+            // Reporte de Cancelaciones
+            "CmpNombreGrupoProducto" => "GRUPO PRODUCTO",
+            "CmpProducto" => "PRODUCTO",
+            "CmpPlanProducto" => "PLAN",
+            "NumeroCertificado" => "NUM. CERTIFICADO",
+            "IdentificacionTitular" => "IDENTIFICACIÓN TITULAR",
+            "NombreTitular" => "NOMBRE TITULAR",
+            "FechaVenta" => "FECHA VENTA",
+            "IdentificacionVendedor" => "IDENTIFICACIÓN VENDEDOR",
+            "NombreVendedor" => "NOMBRE VENDEDOR",
+            "IdJson" => "ZONIFICACIÓN",
+            "FechaRegistro" => "FECHA REGISTRO",
+            "MotivoCancelacion" => "MOTIVO CANCELACIÓN",
+            "ResponsableCancelacion" => "RESPONSABLE CANCELACIÓN",
+            
             _ => null
         };
 

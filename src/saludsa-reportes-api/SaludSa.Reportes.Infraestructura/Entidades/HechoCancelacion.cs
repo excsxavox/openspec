@@ -17,18 +17,6 @@ public class HechoCancelacion
     [Column("CUOTAS_COBRADAS")]
     public long? CuotasCobradas { get; set; }
 
-    [Column("CIUDAD")]
-    public string? Ciudad { get; set; }
-
-    [Column("AGENCIA")]
-    public string? Agencia { get; set; }
-
-    [Column("AMOSTRAR")]
-    public string? AMostrar { get; set; }
-
-    [Column("FECHA_REGISTRO")]
-    public DateTime? FechaRegistro { get; set; }
-
     [Column("MOTIVO_CANCELACION")]
     public string? MotivoCancelacion { get; set; }
 
@@ -43,12 +31,6 @@ public class HechoCancelacion
 
     [Column("ID_CLIENTE")]
     public int? IdCliente { get; set; }
-
-    [Column("ID_EMPRESA")]
-    public short? IdEmpresa { get; set; }
-
-    [Column("ID_VENDEDOR")]
-    public short? IdVendedor { get; set; }
 
     [Column("ID_PRODUCTO")]
     public int? IdProducto { get; set; }
@@ -65,17 +47,11 @@ public class HechoCancelacion
     [Column("TIPO_VENTA")]
     public string? TipoVenta { get; set; }
 
-    [Column("FECHA_CANCELACION_DATE")]
-    public DateTime? FechaCancelacionDate { get; set; }
-
     [Column("CMP_RETENIDO")]
     public short? CmpRetenido { get; set; }
 
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }
-
-    [Column("ID_AGENCIA")]
-    public short? IdAgencia { get; set; }
 
     /// <summary>
     /// Columna JSON que contiene atributos dinámicos (región, zona, agencia, etc.)
@@ -89,17 +65,41 @@ public class HechoCancelacion
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }
 
-    [Column("PLAN")]
-    public string? Plan { get; set; }
-
-    [Column("NUM_CERTIFICADO")]
-    public string? NumCertificado { get; set; }
-
     [Column("IDENTIFICACION_TITULAR")]
     public string? IdentificacionTitular { get; set; }
 
     [Column("NOMBRE_TITULAR")]
     public string? NombreTitular { get; set; }
+
+    [Column("OBSERVACIONES")]
+    public string? Observaciones { get; set; }
+
+    [Column("FECHA_DIGITALIZACION")]
+    public DateTime? FechaDigitalizacion { get; set; }
+
+    [Column("ID_SPONSOR")]
+    public short? IdSponsor { get; set; }
+
+    [Column("NUMERO_CERTIFICADO")]
+    public string? NumeroCertificado { get; set; }
+
+    [Column("CMP_PRODUCTO")]
+    public string? CmpProducto { get; set; }
+
+    [Column("CMP_PLAN_PRODUCTO")]
+    public string? CmpPlanProducto { get; set; }
+
+    [Column("CMP_NOMBRE_GRUPO_PRODUCTO")]
+    public string? CmpNombreGrupoProducto { get; set; }
+
+    [Column("FECHA_COBERTURA_DESDE")]
+    public DateTime? FechaCoberturaDesde { get; set; }
+
+    [Column("FECHA_COBERTURA_HASTA")]
+    public DateTime? FechaCoberturaHasta { get; set; }
+
+    [Column("ID_VENDEDOR")]
+    public short? IdVendedor { get; set; }
 
     [Column("IDENTIFICACION_VENDEDOR")]
     public string? IdentificacionVendedor { get; set; }
@@ -107,8 +107,11 @@ public class HechoCancelacion
     [Column("NOMBRE_VENDEDOR")]
     public string? NombreVendedor { get; set; }
 
-    [Column("OBSERVACIONES")]
-    public string? Observaciones { get; set; }
+    [Column("ESTADO")]
+    public string? Estado { get; set; }
+
+    [Column("FECHA_REGISTRO")]
+    public DateTime? FechaRegistro { get; set; }
 
     /// <summary>
     /// Propiedad mapeada del JSON para uso en lógica de negocio (no mapeada directamente por EF como columna)
