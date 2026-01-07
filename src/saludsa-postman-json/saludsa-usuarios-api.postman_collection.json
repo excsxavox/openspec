@@ -228,6 +228,71 @@
             "description": "Obtiene la plantilla Excel para carga masiva de usuarios. El endpoint retorna directamente el archivo Excel 'plantilla-usuarios.xlsx' que se descarga automáticamente. El archivo contiene 3 hojas: 1) Guía de plantilla (descripción de campos), 2) Base - Catálogo (valores permitidos), y 3) Plantilla para Carga Masiva (500 filas vacías para llenar). Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo, o haz clic en 'Save Response' → 'Save to a file' después de enviar la solicitud."
           },
           "response": []
+        },
+        {
+          "name": "Crear Job de Carga Masiva",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "Archivo",
+                  "type": "file",
+                  "src": [],
+                  "description": "Archivo Excel con los datos de usuarios a cargar (hoja 3). Debe ser un archivo .xlsx válido."
+                },
+                {
+                  "key": "IdCompania",
+                  "value": "{{compania_id}}",
+                  "type": "text",
+                  "description": "ID de la compañía para la cual se cargarán los usuarios (GUID). Puede ser Guid.Empty, el worker lo validará."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/bulk-load",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "bulk-load"]
+            },
+            "description": "Crea un nuevo job de carga masiva de usuarios desde un archivo Excel. El job se encola automáticamente y las validaciones se realizan en el worker. Siempre devuelve el JobId, incluso si hay errores de validación. El archivo debe ser un Excel válido (.xlsx) con los datos en la hoja 3. Las validaciones de IdCompania, extensión, tamaño y formato Excel se harán en el worker. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Estado de Job de Carga Masiva",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/bulk-load/{{job_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "bulk-load", "{{job_id}}"]
+            },
+            "description": "Obtiene el estado actual de un job de carga masiva. Retorna información detallada incluyendo: JobId, Estado (EnCola, Procesando, Completado, Error), FechaCreacion, FechaInicio, FechaFinalizacion, Progreso (0-100), Mensaje, TotalFilas, FilasExitosas, FilasConErrores, y Errores de validación si los hay. Requiere autenticación JWT."
+          },
+          "response": []
         }
       ],
       "description": "Endpoints para gestión de usuarios según el prompt de jerarquía"
@@ -391,6 +456,12 @@
       "key": "compania_id",
       "value": "00000000-0000-0000-0000-000000000001",
       "type": "string"
+    },
+    {
+      "key": "job_id",
+      "value": "",
+      "type": "string",
+      "description": "ID del job de carga masiva (se obtiene al crear un job)"
     }
   ]
 }
