@@ -97,7 +97,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AllowAll");
 
 // Middleware de autenticación JWT (valida token en cada petición)
-//app.UseAutenticacionJwt();
+app.UseAutenticacionJwt();
 
 app.UseAuthorization();
 app.MapControllers();
