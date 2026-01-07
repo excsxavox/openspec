@@ -60,6 +60,7 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
+        services.AddScoped<ICatalogosApiCliente, CatalogosApiCliente>();
 
 
         //services.AddHttpClient<IVentasApiCliente, VentasApiCliente>(client =>

@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
-using SaludSa.Ventas.Nucleo;
-using SaludSa.Ventas.Infraestructura;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
