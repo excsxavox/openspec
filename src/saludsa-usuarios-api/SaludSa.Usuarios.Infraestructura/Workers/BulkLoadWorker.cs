@@ -9,6 +9,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Grpc.Clientes;
 
 namespace SaludSa.Usuarios.Infraestructura.Workers;
@@ -154,6 +155,8 @@ public class BulkLoadWorker : BackgroundService
             var serviceBusService = scope.ServiceProvider.GetRequiredService<BulkLoadServiceBusService>();
             var crearUsuarioCasoDeUso = scope.ServiceProvider.GetRequiredService<CrearUsuarioCasoDeUso>();
             var mapperService = scope.ServiceProvider.GetRequiredService<BulkLoadMapperService>();
+            var companiaRepositorio = scope.ServiceProvider.GetRequiredService<ICompaniaRepositorio>();
+            var servicioInternalEntraId = scope.ServiceProvider.GetRequiredService<IServicioInternalEntraId>();
 
             var job = await jobRepositorio.ObtenerPorIdAsync(jobId, args.CancellationToken);
             if (job == null)
@@ -163,7 +166,7 @@ public class BulkLoadWorker : BackgroundService
                 return;
             }
 
-            await ProcesarJobAsync(job, jobRepositorio, excelService, blobStorageService, serviceBusService, crearUsuarioCasoDeUso, mapperService, args.CancellationToken);
+            await ProcesarJobAsync(job, jobRepositorio, excelService, blobStorageService, serviceBusService, crearUsuarioCasoDeUso, mapperService, companiaRepositorio, servicioInternalEntraId, args.CancellationToken);
 
             await args.CompleteMessageAsync(args.Message, args.CancellationToken);
         }
@@ -199,6 +202,8 @@ public class BulkLoadWorker : BackgroundService
     BulkLoadServiceBusService serviceBusService,
     CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
     BulkLoadMapperService mapperService,
+    ICompaniaRepositorio companiaRepositorio,
+    IServicioInternalEntraId servicioInternalEntraId,
     CancellationToken cancellationToken)
     {
         try
@@ -511,6 +516,88 @@ public class BulkLoadWorker : BackgroundService
                 nivelesPorTipoZona,
                 nivelesPorNombreZona,
                 tiposIdentificacionValidos);
+
+            // Paso 6.5: Validar usuarios contra Entra ID si la compañía es INTERNA
+            var compania = await companiaRepositorio.ObtenerPorIdAsync(job.IdCompania, cancellationToken);
+            if (compania != null && compania.TipoCompania == TipoUsuario.Interno)
+            {
+                job.Progreso = 32;
+                job.Mensaje = "Validando usuarios contra Entra ID...";
+                await jobRepositorio.ActualizarAsync(job, cancellationToken);
+                await serviceBusService.PublicarEventoProgresoAsync(
+                    job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, cancellationToken);
+
+                _logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}", 
+                    job.Id, filas.Count);
+
+                // Validar cada fila válida contra Entra ID
+                var resultadosActualizados = new List<ResultadoValidacionFila>();
+                foreach (var resultado in resultadosValidacion)
+                {
+                    var fila = filas.FirstOrDefault(f => f.NumeroFila == resultado.NumeroFila);
+                    if (fila == null)
+                    {
+                        resultadosActualizados.Add(resultado);
+                        continue;
+                    }
+
+                    // Solo validar contra Entra ID si la fila pasó las validaciones anteriores y tiene email
+                    if (resultado.EsValida && !string.IsNullOrWhiteSpace(fila.Email))
+                    {
+                        try
+                        {
+                            var existeEnEntraId = await servicioInternalEntraId.UsuarioExisteAsync(
+                                fila.Email.Trim(),
+                                cancellationToken);
+
+                            if (!existeEnEntraId)
+                            {
+                                // Agregar error de Entra ID y marcar como inválida
+                                var erroresActualizados = new List<string>(resultado.Errores)
+                                {
+                                    $"Fila {fila.NumeroFila}: EMAIL - El usuario con correo {fila.Email} no se encuentra registrado en Entra ID"
+                                };
+                                resultadosActualizados.Add(new ResultadoValidacionFila(
+                                    resultado.NumeroFila,
+                                    false, // Marcar como inválida
+                                    erroresActualizados));
+                                
+                                _logger.LogWarning("Usuario no encontrado en Entra ID. Fila: {Fila}, Email: {Email}", 
+                                    fila.NumeroFila, fila.Email);
+                            }
+                            else
+                            {
+                                // Mantener el resultado válido
+                                resultadosActualizados.Add(resultado);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            // Si hay error al validar contra Entra ID, agregar error y marcar como inválida
+                            var erroresActualizados = new List<string>(resultado.Errores)
+                            {
+                                $"Fila {fila.NumeroFila}: EMAIL - Error al validar el usuario en Entra ID: {ex.Message}"
+                            };
+                            resultadosActualizados.Add(new ResultadoValidacionFila(
+                                resultado.NumeroFila,
+                                false, // Marcar como inválida
+                                erroresActualizados));
+                            
+                            _logger.LogError(ex, "Error al validar usuario contra Entra ID. Fila: {Fila}, Email: {Email}", 
+                                fila.NumeroFila, fila.Email);
+                        }
+                    }
+                    else
+                    {
+                        // Mantener el resultado original si ya tiene errores o no tiene email
+                        resultadosActualizados.Add(resultado);
+                    }
+                }
+
+                resultadosValidacion = resultadosActualizados;
+                _logger.LogInformation("Validación contra Entra ID completada. JobId: {JobId}", job.Id);
+            }
+
             var filasValidadas = resultadosValidacion
                 .Where(r => r.EsValida)
                 .Select(r => filas.First(f => f.NumeroFila == r.NumeroFila))
@@ -523,22 +610,27 @@ public class BulkLoadWorker : BackgroundService
             job.FilasConErrores = filasConErrores.Count;
             job.FilasExitosas = filasValidadas.Count;
 
-            // Verificar si hay errores críticos que detienen el proceso (jerarquía, email o zonificación)
+            // Verificar si hay errores críticos que detienen el proceso (jerarquía, email, zonificación o Entra ID)
             var erroresJerarquia = filasConErrores
                 .SelectMany(r => r.Errores.Where(e => e.Contains("JERARQUÍA", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
             var erroresEmail = filasConErrores
-                .SelectMany(r => r.Errores.Where(e => e.Contains("EMAIL", StringComparison.OrdinalIgnoreCase)))
+                .SelectMany(r => r.Errores.Where(e => e.Contains("EMAIL", StringComparison.OrdinalIgnoreCase) && 
+                    !e.Contains("Entra ID", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
             var erroresZonificacion = filasConErrores
                 .SelectMany(r => r.Errores.Where(e => e.Contains("ZONIFICACIÓN", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
-            if (erroresJerarquia.Any() || erroresEmail.Any() || erroresZonificacion.Any())
+            var erroresEntraId = filasConErrores
+                .SelectMany(r => r.Errores.Where(e => e.Contains("Entra ID", StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            if (erroresJerarquia.Any() || erroresEmail.Any() || erroresZonificacion.Any() || erroresEntraId.Any())
             {
-                // Si hay errores críticos (jerarquía, email o zonificación), detener el proceso y marcar como fallido
+                // Si hay errores críticos (jerarquía, email, zonificación o Entra ID), detener el proceso y marcar como fallido
                 var erroresDto = filasConErrores
                     .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
                     .ToList();
@@ -557,10 +649,14 @@ public class BulkLoadWorker : BackgroundService
                 {
                     mensajesError.Add($"{erroresZonificacion.Count} error(es) de zonificación");
                 }
+                if (erroresEntraId.Any())
+                {
+                    mensajesError.Add($"{erroresEntraId.Count} error(es) de Entra ID");
+                }
                 
                 var mensajeError = $"Validación fallida. Se encontraron {string.Join(", ", mensajesError)}. El proceso se ha cancelado.";
-                _logger.LogError("Validación crítica fallida. JobId: {JobId}, Errores Jerarquía: {ErroresJerarquia}, Errores Email: {ErroresEmail}, Errores Zonificación: {ErroresZonificacion}", 
-                    job.Id, erroresJerarquia.Count, erroresEmail.Count, erroresZonificacion.Count);
+                _logger.LogError("Validación crítica fallida. JobId: {JobId}, Errores Jerarquía: {ErroresJerarquia}, Errores Email: {ErroresEmail}, Errores Zonificación: {ErroresZonificacion}, Errores Entra ID: {ErroresEntraId}", 
+                    job.Id, erroresJerarquia.Count, erroresEmail.Count, erroresZonificacion.Count, erroresEntraId.Count);
                 
                 job.Estado = EstadoBulkLoadJob.Fallido;
                 job.FechaFinalizacion = DateTime.UtcNow;
