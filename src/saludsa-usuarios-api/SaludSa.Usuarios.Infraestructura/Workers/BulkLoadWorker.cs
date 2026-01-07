@@ -307,6 +307,8 @@ public class BulkLoadWorker : BackgroundService
 
             HashSet<string> tiposZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             HashSet<string> nombresZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, int> nivelesPorTipoZona = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, int> nivelesPorNombreZona = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -315,16 +317,28 @@ public class BulkLoadWorker : BackgroundService
                     var obtenerJerarquiaZonasCasoDeUso = scopeZonas.ServiceProvider.GetRequiredService<ObtenerJerarquiaZonasCasoDeUso>();
                     var jerarquiaZonas = await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(job.IdCompania, cancellationToken);
 
-                    // Extraer todos los tipos y nombres de zona de la jerarquía (recursivamente)
+                    // Extraer todos los tipos, nombres y niveles de zona de la jerarquía (recursivamente)
                     void ExtraerZonas(JerarquiaZonaDto zona)
                     {
                         if (!string.IsNullOrWhiteSpace(zona.TipoZona))
                         {
-                            tiposZonaDisponibles.Add(zona.TipoZona.Trim());
+                            var tipoNormalizado = zona.TipoZona.Trim();
+                            tiposZonaDisponibles.Add(tipoNormalizado);
+                            // Guardar el nivel asociado al tipo de zona
+                            if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
+                            {
+                                nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
+                            }
                         }
                         if (!string.IsNullOrWhiteSpace(zona.NombreZona))
                         {
-                            nombresZonaDisponibles.Add(zona.NombreZona.Trim());
+                            var nombreNormalizado = zona.NombreZona.Trim();
+                            nombresZonaDisponibles.Add(nombreNormalizado);
+                            // Guardar el nivel asociado al nombre de zona
+                            if (!nivelesPorNombreZona.ContainsKey(nombreNormalizado))
+                            {
+                                nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
+                            }
                         }
 
                         if (zona.Hijos != null)
@@ -341,8 +355,8 @@ public class BulkLoadWorker : BackgroundService
                         ExtraerZonas(zona);
                     }
 
-                    _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}", 
-                        tiposZonaDisponibles.Count, nombresZonaDisponibles.Count);
+                    _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}, Niveles: {NivelesCount}", 
+                        tiposZonaDisponibles.Count, nombresZonaDisponibles.Count, nivelesPorTipoZona.Count);
 
                     // Si no hay zonas disponibles, marcar como fallido
                     if (tiposZonaDisponibles.Count == 0 && nombresZonaDisponibles.Count == 0)
@@ -386,14 +400,73 @@ public class BulkLoadWorker : BackgroundService
                 throw new InvalidOperationException(mensajeError, ex);
             }
 
-            // Paso 5: Validar filas usando Chain of Responsibility
+            // Paso 5: Obtener lugares disponibles de la compañía para validación de zonificación
+            job.Progreso = 29;
+            job.Mensaje = "Obteniendo lugares disponibles de la compañía...";
+            await jobRepositorio.ActualizarAsync(job, cancellationToken);
+            await serviceBusService.PublicarEventoProgresoAsync(
+                job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, cancellationToken);
+
+            Dictionary<string, JerarquiaLugarDto> lugaresPorCodigo = new Dictionary<string, JerarquiaLugarDto>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                using (var scopeLugares = _serviceProvider.CreateScope())
+                {
+                    var obtenerJerarquiaLugaresCasoDeUso = scopeLugares.ServiceProvider.GetRequiredService<ObtenerJerarquiaLugaresCasoDeUso>();
+                    var jerarquiaLugares = await obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(job.IdCompania, cancellationToken);
+
+                    // Extraer todos los lugares y construir diccionario por código para validación
+                    void ProcesarLugar(JerarquiaLugarDto lugar)
+                    {
+                        // Agregar a diccionario por código (case-insensitive)
+                        if (!string.IsNullOrWhiteSpace(lugar.CodigoLugar))
+                        {
+                            var codigo = lugar.CodigoLugar.Trim();
+                            if (!lugaresPorCodigo.ContainsKey(codigo))
+                            {
+                                lugaresPorCodigo[codigo] = lugar;
+                            }
+                        }
+
+                        // Procesar hijos recursivamente
+                        if (lugar.Hijos != null)
+                        {
+                            foreach (var hijo in lugar.Hijos)
+                            {
+                                ProcesarLugar(hijo);
+                            }
+                        }
+                    }
+
+                    foreach (var lugar in jerarquiaLugares.Lugares)
+                    {
+                        ProcesarLugar(lugar);
+                    }
+
+                    _logger.LogInformation("Lugares disponibles obtenidos. Total: {Count}", lugaresPorCodigo.Count);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudieron obtener los lugares disponibles para validación. JobId: {JobId}", job.Id);
+                // Continuar sin validación de zonificación si falla
+            }
+
+            // Paso 6: Validar filas usando Chain of Responsibility
             job.Progreso = 30;
             job.Mensaje = $"Validando {filas.Count} filas...";
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
                 job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, 0, 0, job.Mensaje, cancellationToken);
 
-            var resultadosValidacion = excelService.ValidarFilas(filas, tiposZonaDisponibles, nombresZonaDisponibles);
+            var resultadosValidacion = excelService.ValidarFilas(
+                filas, 
+                tiposZonaDisponibles, 
+                nombresZonaDisponibles, 
+                lugaresPorCodigo,
+                nivelesPorTipoZona,
+                nivelesPorNombreZona);
             var filasValidadas = resultadosValidacion
                 .Where(r => r.EsValida)
                 .Select(r => filas.First(f => f.NumeroFila == r.NumeroFila))
@@ -406,7 +479,7 @@ public class BulkLoadWorker : BackgroundService
             job.FilasConErrores = filasConErrores.Count;
             job.FilasExitosas = filasValidadas.Count;
 
-            // Verificar si hay errores críticos que detienen el proceso (jerarquía o email)
+            // Verificar si hay errores críticos que detienen el proceso (jerarquía, email o zonificación)
             var erroresJerarquia = filasConErrores
                 .SelectMany(r => r.Errores.Where(e => e.Contains("JERARQUÍA", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
@@ -415,9 +488,13 @@ public class BulkLoadWorker : BackgroundService
                 .SelectMany(r => r.Errores.Where(e => e.Contains("EMAIL", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
-            if (erroresJerarquia.Any() || erroresEmail.Any())
+            var erroresZonificacion = filasConErrores
+                .SelectMany(r => r.Errores.Where(e => e.Contains("ZONIFICACIÓN", StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            if (erroresJerarquia.Any() || erroresEmail.Any() || erroresZonificacion.Any())
             {
-                // Si hay errores críticos (jerarquía o email), detener el proceso y marcar como fallido
+                // Si hay errores críticos (jerarquía, email o zonificación), detener el proceso y marcar como fallido
                 var erroresDto = filasConErrores
                     .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
                     .ToList();
@@ -432,10 +509,14 @@ public class BulkLoadWorker : BackgroundService
                 {
                     mensajesError.Add($"{erroresEmail.Count} error(es) de email");
                 }
+                if (erroresZonificacion.Any())
+                {
+                    mensajesError.Add($"{erroresZonificacion.Count} error(es) de zonificación");
+                }
                 
-                var mensajeError = $"Validación fallida. Se encontraron {string.Join(" y ", mensajesError)}. El proceso se ha cancelado.";
-                _logger.LogError("Validación crítica fallida. JobId: {JobId}, Errores Jerarquía: {ErroresJerarquia}, Errores Email: {ErroresEmail}", 
-                    job.Id, erroresJerarquia.Count, erroresEmail.Count);
+                var mensajeError = $"Validación fallida. Se encontraron {string.Join(", ", mensajesError)}. El proceso se ha cancelado.";
+                _logger.LogError("Validación crítica fallida. JobId: {JobId}, Errores Jerarquía: {ErroresJerarquia}, Errores Email: {ErroresEmail}, Errores Zonificación: {ErroresZonificacion}", 
+                    job.Id, erroresJerarquia.Count, erroresEmail.Count, erroresZonificacion.Count);
                 
                 job.Estado = EstadoBulkLoadJob.Fallido;
                 job.FechaFinalizacion = DateTime.UtcNow;
