@@ -109,6 +109,16 @@ public static class InyeccionDependencias
         services.AddScoped<BulkLoadServiceBusService>();
         services.AddScoped<ExcelBulkLoadService>();
         services.AddScoped<BulkLoadMapperService>();
+                // Servicio para consultar API de Perfiles
+        services.AddHttpClient<PerfilApiService>((sp, client) =>
+        {
+            var configuration = sp.GetRequiredService<IConfiguration>();
+            var baseUrl = configuration["PerfilApi:BaseUrl"] 
+                ?? "https://app-perfil-dev-caccdhdpdre2brfw.eastus2-01.azurewebsites.net";
+            client.BaseAddress = new Uri(baseUrl);
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddScoped<PerfilApiService>();
 
         // Chain of Responsibility para validaciones
         services.AddScoped<IValidacionHandler>(sp =>

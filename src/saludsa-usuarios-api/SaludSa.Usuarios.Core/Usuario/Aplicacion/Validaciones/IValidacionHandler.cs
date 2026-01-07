@@ -148,6 +148,53 @@ public class ValidacionEmailHandler : ValidacionHandlerBase
         }
     }
 }
+/// <summary>
+/// Valida duplicados de email y cédula dentro del archivo Excel
+/// </summary>
+public class ValidacionDuplicadosHandler : ValidacionHandlerBase
+{
+    private readonly Dictionary<string, List<int>> _emailsPorFila;
+    private readonly Dictionary<string, List<int>> _cedulasPorFila;
+
+    public ValidacionDuplicadosHandler(
+        Dictionary<string, List<int>> emailsPorFila,
+        Dictionary<string, List<int>> cedulasPorFila)
+    {
+        _emailsPorFila = emailsPorFila ?? throw new ArgumentNullException(nameof(emailsPorFila));
+        _cedulasPorFila = cedulasPorFila ?? throw new ArgumentNullException(nameof(cedulasPorFila));
+    }
+
+    protected override void ValidarEspecifico(FilaCargaMasivaDto fila, List<string> errores)
+    {
+        // Validar email duplicado
+        if (!string.IsNullOrWhiteSpace(fila.Email))
+        {
+            var emailNormalizado = fila.Email.Trim().ToLowerInvariant();
+            if (_emailsPorFila.TryGetValue(emailNormalizado, out var filasConEmail))
+            {
+                if (filasConEmail.Count > 1)
+                {
+                    var otrasFilas = filasConEmail.Where(f => f != fila.NumeroFila).ToList();
+                    errores.Add($"Fila {fila.NumeroFila}: El EMAIL '{fila.Email}' está duplicado en las filas: {string.Join(", ", otrasFilas)}");
+                }
+            }
+        }
+
+        // Validar cédula duplicada
+        if (!string.IsNullOrWhiteSpace(fila.Identificacion))
+        {
+            var identificacionNormalizada = fila.Identificacion.Trim();
+            if (_cedulasPorFila.TryGetValue(identificacionNormalizada, out var filasConCedula))
+            {
+                if (filasConCedula.Count > 1)
+                {
+                    var otrasFilas = filasConCedula.Where(f => f != fila.NumeroFila).ToList();
+                    errores.Add($"Fila {fila.NumeroFila}: La IDENTIFICACIÓN '{fila.Identificacion}' está duplicada en las filas: {string.Join(", ", otrasFilas)}");
+                }
+            }
+        }
+    }
+}
 
 /// <summary>
 /// Valida códigos contra catálogos (placeholder - implementar según necesidad)
@@ -170,5 +217,42 @@ public class ValidacionCatalogosHandler : ValidacionHandlerBase
         // Validar ZONIFICACIÓN contra catálogo
         // if (!await _catalogoService.ExisteZonificacion(fila.CodZonificacionNivel1))
         //     errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 1 '{fila.CodZonificacionNivel1}' no existe en el catálogo");
+    }
+}
+
+/// <summary>
+/// Valida que la JERARQUÍA exista en las zonas disponibles de la compañía
+/// </summary>
+public class ValidacionJerarquiaZonaHandler : ValidacionHandlerBase
+{
+    private readonly HashSet<string> _tiposZonaDisponibles;
+    private readonly HashSet<string> _nombresZonaDisponibles;
+
+    public ValidacionJerarquiaZonaHandler(
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles)
+    {
+        _tiposZonaDisponibles = tiposZonaDisponibles ?? throw new ArgumentNullException(nameof(tiposZonaDisponibles));
+        _nombresZonaDisponibles = nombresZonaDisponibles ?? throw new ArgumentNullException(nameof(nombresZonaDisponibles));
+    }
+
+    protected override void ValidarEspecifico(FilaCargaMasivaDto fila, List<string> errores)
+    {
+        if (string.IsNullOrWhiteSpace(fila.Jerarquia))
+            return; // Ya se validó en el handler de campos requeridos
+
+        var jerarquiaNormalizada = fila.Jerarquia.Trim();
+
+        // Validar contra tipos de zona y nombres de zona disponibles
+        var existeTipoZona = _tiposZonaDisponibles.Contains(jerarquiaNormalizada, StringComparer.OrdinalIgnoreCase);
+        var existeNombreZona = _nombresZonaDisponibles.Contains(jerarquiaNormalizada, StringComparer.OrdinalIgnoreCase);
+
+        if (!existeTipoZona && !existeNombreZona)
+        {
+            var tiposDisponibles = string.Join(", ", _tiposZonaDisponibles.Take(10));
+            var nombresDisponibles = string.Join(", ", _nombresZonaDisponibles.Take(10));
+            errores.Add($"Fila {fila.NumeroFila}: La JERARQUÍA '{fila.Jerarquia}' no existe en las zonas disponibles de la compañía. " +
+                       $"Tipos disponibles: {tiposDisponibles}... Nombres disponibles: {nombresDisponibles}...");
+        }
     }
 }

@@ -12,14 +12,11 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 public class ExcelBulkLoadService
 {
     private readonly ILogger<ExcelBulkLoadService> _logger;
-    private readonly IValidacionHandler _validacionHandler;
 
     public ExcelBulkLoadService(
-        ILogger<ExcelBulkLoadService> logger,
-        IValidacionHandler validacionHandler)
+        ILogger<ExcelBulkLoadService> logger)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _validacionHandler = validacionHandler ?? throw new ArgumentNullException(nameof(validacionHandler));
     }
 
     /// <summary>
@@ -120,18 +117,72 @@ public class ExcelBulkLoadService
 
     /// <summary>
     /// Valida todas las filas usando Chain of Responsibility
+    /// Primero detecta duplicados de email y cédula, luego aplica validaciones individuales
     /// </summary>
-    public List<ResultadoValidacionFila> ValidarFilas(List<FilaCargaMasivaDto> filas)
+    public List<ResultadoValidacionFila> ValidarFilas(
+        List<FilaCargaMasivaDto> filas,
+        HashSet<string>? tiposZonaDisponibles = null,
+        HashSet<string>? nombresZonaDisponibles = null)
     {
         var resultados = new List<ResultadoValidacionFila>();
 
+        // Paso 1: Detectar duplicados de email y cédula
+        var emailsPorFila = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+        var cedulasPorFila = new Dictionary<string, List<int>>();
+
+        foreach (var fila in filas)
+        {
+            // Agrupar emails (case-insensitive)
+            if (!string.IsNullOrWhiteSpace(fila.Email))
+            {
+                var emailNormalizado = fila.Email.Trim().ToLowerInvariant();
+                if (!emailsPorFila.ContainsKey(emailNormalizado))
+                {
+                    emailsPorFila[emailNormalizado] = new List<int>();
+                }
+                emailsPorFila[emailNormalizado].Add(fila.NumeroFila);
+            }
+
+            // Agrupar cédulas
+            if (!string.IsNullOrWhiteSpace(fila.Identificacion))
+            {
+                var identificacionNormalizada = fila.Identificacion.Trim();
+                if (!cedulasPorFila.ContainsKey(identificacionNormalizada))
+                {
+                    cedulasPorFila[identificacionNormalizada] = new List<int>();
+                }
+                cedulasPorFila[identificacionNormalizada].Add(fila.NumeroFila);
+            }
+        }
+
+        // Paso 2: Crear handler de duplicados y agregarlo a la cadena
+        var handlerDuplicados = new ValidacionDuplicadosHandler(emailsPorFila, cedulasPorFila);
+        
+        // Construir cadena de validación con duplicados primero
+        var handler1 = new ValidacionCamposRequeridosHandler();
+        var handler2 = new ValidacionDigitosCedulaHandler();
+        var handler3 = new ValidacionEmailHandler();
+        var handler4 = new ValidacionCatalogosHandler();
+
+        // Duplicados se valida primero, luego los demás
+        handlerDuplicados.SetNext(handler1).SetNext(handler2).SetNext(handler3).SetNext(handler4);
+
+        // Si hay zonas disponibles, agregar el handler de validación de jerarquía
+        if (tiposZonaDisponibles != null && nombresZonaDisponibles != null && 
+            (tiposZonaDisponibles.Any() || nombresZonaDisponibles.Any()))
+        {
+            var handlerJerarquia = new ValidacionJerarquiaZonaHandler(tiposZonaDisponibles, nombresZonaDisponibles);
+            handler4.SetNext(handlerJerarquia);
+        }
+
+        // Paso 3: Validar cada fila
         foreach (var fila in filas)
         {
             var erroresIniciales = new List<string>();
-            var resultado = _validacionHandler.Validar(fila, erroresIniciales);
+            var resultado = handlerDuplicados.Validar(fila, erroresIniciales);
             resultados.Add(resultado);
         }
 
         return resultados;
-    }
+}
 }
