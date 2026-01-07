@@ -241,17 +241,17 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     }
 
     /// <summary>
-    /// Procesa una nota especial en la primera hoja con formato morado claro y posición en columna E
+    /// Procesa una nota especial en la primera hoja con formato morado claro y posición en columna F
     /// La nota se posiciona en la misma fila que el párrafo anterior (introducción)
     /// </summary>
     private int ProcesarNotaPrimeraHoja(IXLWorksheet ws, SectionConfig section, int filaNota)
     {
         var text = section.Text ?? string.Empty;
         
-        // La nota va en la misma fila que el párrafo anterior, columna E (columna 5) y se extiende hasta la columna K (columna 11)
-        // Merge de E a K (7 columnas: E, F, G, H, I, J, K)
-        var columnaInicio = 5; // Columna E
-        var columnaFin = 11; // Columna K
+        // La nota va en la misma fila que el párrafo anterior, columna F (columna 6) y se extiende hasta la columna I (columna 9)
+        // Merge de F a I (4 columnas: F, G, H, I)
+        var columnaInicio = 6; // Columna F
+        var columnaFin = 12; // Columna L
         
         var cell = ws.Cell(filaNota, columnaInicio);
         cell.Value = text;
