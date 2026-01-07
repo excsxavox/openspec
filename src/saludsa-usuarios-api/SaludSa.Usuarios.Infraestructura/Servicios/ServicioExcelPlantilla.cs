@@ -394,7 +394,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
             
             if (isFirstSheetTable || contextoHoja.IsSecondSheet || contextoHoja.IsThirdSheet)
             {
-                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#0070C0"));
+                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#00338D"));
                 headerCell.Style.Font.FontColor = XLColor.White;
             }
             
@@ -575,7 +575,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
             
             if (isSecondSheet)
             {
-                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#0070C0"));
+                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#00338D"));
                 headerCell.Style.Font.FontColor = XLColor.White;
                 AplicarBordesCelda(headerCell);
             }
