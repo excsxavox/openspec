@@ -25,6 +25,7 @@ public class UsuarioControlador : ControllerBase
     private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
     private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly ObtenerPlantillaUsuarioCasoDeUso _obtenerPlantillaUsuarioCasoDeUso;
     private readonly ExportarUsuariosCasoDeUso _exportarUsuariosCasoDeUso;
     private readonly ExcelExportService _excelExportService;
     private readonly ILogger<UsuarioControlador> _logger;
@@ -37,6 +38,7 @@ public class UsuarioControlador : ControllerBase
         ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,
         CambiarEstadoUsuarioCasoDeUso cambiarEstadoUsuarioCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        ObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
         ExportarUsuariosCasoDeUso exportarUsuariosCasoDeUso,
         ExcelExportService excelExportService,
         ILogger<UsuarioControlador> logger,
@@ -48,6 +50,7 @@ public class UsuarioControlador : ControllerBase
         _actualizarUsuarioCasoDeUso = actualizarUsuarioCasoDeUso;
         _cambiarEstadoUsuarioCasoDeUso = cambiarEstadoUsuarioCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
+        _obtenerPlantillaUsuarioCasoDeUso = obtenerPlantillaUsuarioCasoDeUso;
         _exportarUsuariosCasoDeUso = exportarUsuariosCasoDeUso;
         _excelExportService = excelExportService;
         _logger = logger;
@@ -112,6 +115,63 @@ public class UsuarioControlador : ControllerBase
                 _logger.LogError(ex, "Error al listar usuarios");
             }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la lista de usuarios");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene la plantilla Excel para carga masiva de usuarios codificada en base64
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Archivo Excel codificado en base64 con la plantilla de carga masiva</returns>
+    /// <response code="200">Plantilla Excel generada exitosamente en formato base64</response>
+    /// <response code="500">Error al generar la plantilla</response>
+    [HttpGet("masivos/plantilla")]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(RespuestaApi<PlantillaExcelRespuesta>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPlantilla(CancellationToken cancellationToken)
+    {
+        try
+        {
+            _logger.LogInformation("Solicitando plantilla Excel para carga masiva de usuarios");
+
+            _loggerEventGrid.Info("Solicitud de descarga de plantilla Excel", new Dictionary<string, string>
+            {
+                { "Accion", "DescargarPlantillaExcel" },
+                { "Tipo", "CargaMasivaUsuarios" }
+            });
+
+            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(cancellationToken);
+
+            // Convertir bytes a base64
+            var archivoBase64 = Convert.ToBase64String(excelBytes);
+            const string nombreArchivo = "plantilla-usuarios.xlsx";
+            const string tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            var respuesta = new PlantillaExcelRespuesta(
+                ArchivoBase64: archivoBase64,
+                NombreArchivo: nombreArchivo,
+                TipoContenido: tipoContenido,
+                TamañoBytes: excelBytes.Length
+            );
+
+            _loggerEventGrid.Info("Plantilla Excel generada exitosamente", new Dictionary<string, string>
+            {
+                { "TamañoBytes", excelBytes.Length.ToString() },
+                { "NombreArchivo", nombreArchivo },
+                { "Formato", "Base64" }
+            });
+
+            return this.Ok(respuesta, "Plantilla Excel generada exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al generar la plantilla Excel");
+            _loggerEventGrid.Error("Error al generar plantilla Excel", ex, new Dictionary<string, string>
+            {
+                { "Accion", "DescargarPlantillaExcel" }
+            });
+            return this.ErrorDesdeExcepcion(ex, "Error al generar la plantilla Excel");
         }
     }
 
