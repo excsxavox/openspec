@@ -79,15 +79,15 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                 },
                 {
                   "type": "paragraph",
-                  "text": "Pasos recomendado para la carga:\n1. Revisar la pestaña Base - Catálogo\n2. Completar la información requerida\n3. Validar los datos antes de cargar en el sistema."
+                  "text": "Pasos recomendado para la carga: \n1. Revisar la pestaña Base - Catálogo con la información oficial de la empresa.\n2. Completar la información de los usuarios en la pestaña Plantilla para Carga Masiva.\n3. Validar que todos los códigos utilizados existan en el catálogo."
                 },
                 {
                   "type": "paragraph",
-                  "text": "Consideraciones sobre la Jerarquía:\nLa jerarquía definida debe respetar la estructura organizacional y de la región."
+                  "text": "Consideraciones sobre la Jerarquía: \nLa jerarquía define el nivel hasta elcual el usuario podrá visualizar información en el sistema.\nDependiendo del nivel jerárquico seleccionado, se deben completar los campos correspondientes.\nEjemplos:\nSi la jerarquía es Agencia (A), el usuario podrá visualizar información de su agencia.\nSi la jerarquía es Zona (Z), podrá visualizar todas las agencias asociadas a esa zona.\nSi la jerarquía es Región (R), podrá visualizar todas las zonas y agencias de la región."
                 },
                 {
                   "type": "paragraph",
-                  "text": "Reglas importantes para la carga:\n- No dejar filas vacías\n- No modificar los encabezados\n- Verificar que los códigos existan en la base"
+                  "text": "Reglas importantes para la carga: \nNo dejar filas vacías entre registros.\nNo usar fórmulas en las celdas.\nNo usar códigos que no existan en la pestaña Base - Catálogo.\nEl correo electrónico debe ser único por usuario.\nVerificar que no existan espacios adicionales antes o después de los valores."
                 },
                 {
                   "type": "table",
@@ -98,33 +98,15 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                     "ORIGEN DEL VALOR"
                   ],
                   "rows": [
-                    ["Nombres", "Nombres completos del usuario", "SI", "Texto libre"],
-                    ["Apellidos", "Apellidos completos del usuario", "SI", "Texto libre"],
-                    ["Tipo Identificación", "Tipo de identificación (cédula, pasaporte, RUC)", "SI", "Base - Catálogo"],
-                    ["Identificación", "Documento de identificación del usuario", "SI", "Texto libre"],
-                    ["Email", "Correo electrónico del usuario", "SI", "Texto libre"],
-                    ["Cod Usuario", "Código interno del usuario", "NO", "Texto libre"],
-                    ["Cod Perfil", "Código del perfil asignado", "SI", "Base - Catálogo"],
-                    ["Cod Jerarquía", "Código del nivel jerárquico", "SI", "Base - Catálogo"]
-                  ]
-                },
-                {
-                  "type": "example",
-                  "headers": [
-                    "Nombres",
-                    "Apellidos",
-                    "Tipo Identificación",
-                    "Identificación",
-                    "Email",
-                    "Cod Perfil"
-                  ],
-                  "row": [
-                    "Juan",
-                    "Pérez",
-                    "CED",
-                    "0912345678",
-                    "juan.perez@email.com",
-                    "ADMIN"
+                    ["Nombres", "Nombres completos del usuario", "Sí", "Texto libre"],
+                    ["Apellidos", "Apellidos completos del usuario", "Sí", "Texto libre"],
+                    ["Tipo de Identificación", "Tipo de identificación (cédula, pasaporte, RUC)", "Sí", "Base - Catálogo"],
+                    ["Identificación", "Documento de identificación del usuario", "Sí", "Texto libre"],
+                    ["Email", "Correo electrónico del usuario", "Sí", "Texto libre"],
+                    ["Cod Usuario", "Código interno del usuario", "No", "Texto libre"],
+                    ["Cod Perfil", "Código del perfil asignado", "Sí", "Base - Catálogo"],
+                    ["Cod Jerarquía", "Código del nivel jerárquico del usuario", "Sí", "Base - Catálogo"],
+                    ["Cod Zonificación", "Código de los niveles de zonificación", "Sí", "Base - Catálogo"]
                   ]
                 }
               ]
@@ -137,16 +119,24 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                   "text": "BASE - CATÁLOGO"
                 },
                 {
+                  "type": "paragraph",
+                  "text": "Esta pestaña contiene los catálogos oficiales que deben utilizarse para completar los campos codificados de la plantilla para carga masiva."
+                },
+                {
+                  "type": "paragraph",
+                  "text": "Catálogo de ejemplo (dinámico por sponsor)"
+                },
+                {
                   "type": "subtitle",
                   "text": "Tipos de Identificación"
                 },
                 {
                   "type": "table",
-                  "headers": ["CÓDIGO", "DESCRIPCIÓN"],
+                  "headers": ["COD", "Tipo de Identificación"],
                   "rows": [
-                    ["CED", "Cédula"],
+                    ["CED", "Cédula de Identidad"],
                     ["PAS", "Pasaporte"],
-                    ["RUC", "Registro Único de Contribuyentes"]
+                    ["RUC", "RUC"]
                   ]
                 },
                 {
@@ -155,10 +145,27 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                 },
                 {
                   "type": "table",
-                  "headers": ["CÓDIGO PERFIL", "DESCRIPCIÓN"],
+                  "headers": ["COD", "Perfiles"],
                   "rows": [
-                    ["ADMIN", "Administrador"],
-                    ["USER", "Usuario estándar"]
+                    ["AS1","Asesor"],
+                    ["SUP1","Jefe Agencia"],
+                    ["JF1","Jefe Zonal"],
+                    ["GR1", "Gerente Regional"],
+                    ["ADM1", "Administrador"]
+                  ]
+                },
+                {
+                  "type": "subtitle",
+                  "text": "Jerarquía"
+                },
+                {
+                  "type": "table",
+                  "headers": ["COD", "Jerarquía (nivel usuario)"],
+                  "rows": [
+                    ["P","País"],
+                    ["R","Región"],
+                    ["Z","Zona"],
+                    ["A", "Agencia"]
                   ]
                 },
                 {
@@ -213,7 +220,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                 },
                 {
                   "type": "paragraph",
-                  "text": "Esta pestaña contiene el formato que debe utilizarse para realizar la carga masiva de usuarios."
+                  "text": "Esta pestaña contiene el formato que debe utilizarse para realizar la carga de usuarios. Debe revisarse la pestaña base - catálogo"
                 },
                 {
                   "type": "note",
@@ -228,11 +235,12 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                     "IDENTIFICACIÓN*",
                     "EMAIL*",
                     "COD USUARIO",
-                    "COD PERFIL*",
-                    "COD ZONIFICACIÓN NIVEL 1*",
-                    "COD ZONIFICACIÓN NIVEL 2*",
-                    "COD ZONIFICACIÓN NIVEL 3*",
-                    "COD ZONIFICACIÓN NIVEL 4*"
+                    "COD PERFIL* (ver catálogo)",
+                    "JERARQUÍA* (ver catálogo)",
+                    "COD ZONIFICACIÓN NIVEL 1* (ver catálogo)",
+                    "COD ZONIFICACIÓN NIVEL 2* (ver catálogo)",
+                    "COD ZONIFICACIÓN NIVEL 3* (ver catálogo)",
+                    "COD ZONIFICACIÓN NIVEL 4* (ver catálogo)"
                   ],
                   "emptyRows": 500
                 }
