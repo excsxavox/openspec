@@ -30,6 +30,7 @@ public class BulkLoadJobService
 
     /// <summary>
     /// Crea un nuevo job de carga masiva subiendo el archivo Excel y lo encola
+    /// Las validaciones de extensión, tamaño, formato Excel e IdCompania se harán en el worker
     /// </summary>
     public async Task<CrearBulkLoadJobResponse> CrearJobConArchivoAsync(
         string nombreArchivo,
@@ -38,14 +39,8 @@ public class BulkLoadJobService
         string usuarioCreacion,
         CancellationToken cancellationToken = default)
     {
-        // Validar que sea un archivo Excel
-        if (!nombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) &&
-            !nombreArchivo.EndsWith(".xls", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException("El archivo debe ser un Excel (.xlsx o .xls)", nameof(nombreArchivo));
-        }
-
         // Subir archivo a Blob Storage
+        // Las validaciones de extensión, tamaño, etc. se harán en el worker
         var rutaBlob = await _blobStorageService.SubirArchivoAsync(
             nombreArchivo, 
             archivoBytes, 
@@ -62,7 +57,7 @@ public class BulkLoadJobService
             Estado = EstadoBulkLoadJob.EnCola,
             FechaCreacion = DateTime.UtcNow,
             Progreso = 0,
-            IdCompania = idCompania,
+            IdCompania = idCompania, // Puede ser Guid.Empty, el worker lo validará
             UsuarioCreacion = usuarioCreacion
         };
 
@@ -71,7 +66,7 @@ public class BulkLoadJobService
         // Encolar job para procesamiento
         await _serviceBusService.EnviarJobParaProcesarAsync(jobId, cancellationToken);
 
-        _logger.LogInformation("Job de carga masiva creado: {JobId}, Archivo: {RutaBlob}", jobId, rutaBlob);
+        _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {RutaBlob}", jobId, rutaBlob);
 
         return new CrearBulkLoadJobResponse(
             JobId: jobId,
@@ -110,6 +105,44 @@ public class BulkLoadJobService
         await _serviceBusService.EnviarJobParaProcesarAsync(jobId, cancellationToken);
 
         _logger.LogInformation("Job de carga masiva creado: {JobId}", jobId);
+
+        return new CrearBulkLoadJobResponse(
+            JobId: jobId,
+            Estado: job.Estado,
+            FechaCreacion: job.FechaCreacion,
+            UrlEstado: $"/api/usuarios/v1/bulk-load/{jobId}"
+        );
+    }
+
+    /// <summary>
+    /// Crea un job con error (para validaciones que fallan antes de procesar)
+    /// </summary>
+    public async Task<CrearBulkLoadJobResponse> CrearJobConErrorAsync(
+        string mensajeError,
+        string? nombreArchivo = null,
+        Guid? idCompania = null,
+        string usuarioCreacion = "sistema",
+        CancellationToken cancellationToken = default)
+    {
+        var jobId = Guid.NewGuid().ToString();
+
+        var job = new BulkLoadJob
+        {
+            Id = jobId,
+            NombreArchivo = nombreArchivo ?? "sin-archivo",
+            RutaBlob = string.Empty,
+            Estado = EstadoBulkLoadJob.Fallido,
+            FechaCreacion = DateTime.UtcNow,
+            FechaFinalizacion = DateTime.UtcNow,
+            Progreso = 0,
+            Mensaje = mensajeError,
+            IdCompania = idCompania ?? Guid.Empty,
+            UsuarioCreacion = usuarioCreacion
+        };
+
+        await _jobRepositorio.CrearAsync(job, cancellationToken);
+
+        _logger.LogWarning("Job de carga masiva creado con error: {JobId}, Error: {Error}", jobId, mensajeError);
 
         return new CrearBulkLoadJobResponse(
             JobId: jobId,

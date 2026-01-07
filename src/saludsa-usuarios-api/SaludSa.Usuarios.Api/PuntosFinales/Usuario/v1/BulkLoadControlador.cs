@@ -11,7 +11,6 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 [ApiController]
 [Route("api/usuarios/v1/bulk-load")]
 [Produces("application/json")]
-[Authorize]
 public class BulkLoadControlador : ControllerBase
 {
     private readonly BulkLoadJobService _bulkLoadJobService;
@@ -27,37 +26,29 @@ public class BulkLoadControlador : ControllerBase
 
     /// <summary>
     /// Crea un nuevo job de carga masiva de usuarios desde un archivo Excel
+    /// El job se encola automáticamente y las validaciones se realizan en el worker
+    /// Siempre devuelve el JobId, incluso si hay errores de validación
     /// </summary>
-    /// <param name="archivo">Archivo Excel con los datos de usuarios a cargar (hoja 3)</param>
-    /// <returns>Información del job creado</returns>
+    /// <param name="request">Request con el archivo Excel a cargar</param>
+    /// <returns>Información del job creado (siempre devuelve el JobId, incluso si hay errores)</returns>
     [HttpPost]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<CrearBulkLoadJobResponse>> CrearJob(
-        [FromForm] IFormFile archivo,
+        [FromForm] CrearBulkLoadJobRequest request,
         CancellationToken cancellationToken)
     {
+        var archivo = request.Archivo;
+        var idCompania = request.IdCompania;
+        var usuarioCreacion = "sistema";
+
+        // Validación mínima: que haya archivo
+        if (archivo == null || archivo.Length == 0)
+        {
+            return BadRequest(new { error = "Debe enviar un archivo Excel" });
+        }
+
         try
         {
-            // Validar que se haya enviado un archivo
-            if (archivo == null || archivo.Length == 0)
-            {
-                return BadRequest(new { error = "Debe enviar un archivo Excel" });
-            }
-
-            // Validar extensión del archivo
-            var extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
-            if (extension != ".xlsx" && extension != ".xls")
-            {
-                return BadRequest(new { error = "El archivo debe ser un Excel (.xlsx o .xls)" });
-            }
-
-            // Validar tamaño del archivo (máximo 10MB)
-            const long maxSize = 10 * 1024 * 1024; // 10MB
-            if (archivo.Length > maxSize)
-            {
-                return BadRequest(new { error = $"El archivo no puede exceder {maxSize / 1024 / 1024}MB" });
-            }
-
             // Leer archivo en memoria
             byte[] archivoBytes;
             using (var memoryStream = new MemoryStream())
@@ -66,37 +57,33 @@ public class BulkLoadControlador : ControllerBase
                 archivoBytes = memoryStream.ToArray();
             }
 
-            // Obtener información del usuario autenticado
-            var idCompania = User.ObtenerIdCompania();
-            if (!idCompania.HasValue)
-            {
-                return BadRequest(new { error = "No se encontró información de compañía en el token" });
-            }
-
-            var usuarioCreacion = User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "sistema";
-
-            // Crear job y subir archivo
+            // Crear job y subir archivo (esto lo encola automáticamente)
+            // Las validaciones de IdCompania, extensión, tamaño, formato Excel se harán en el worker
             var response = await _bulkLoadJobService.CrearJobConArchivoAsync(
                 archivo.FileName,
                 archivoBytes,
-                idCompania.Value,
+                idCompania, // Puede ser Guid.Empty, el worker lo validará
                 usuarioCreacion,
                 cancellationToken);
 
-            _logger.LogInformation("Job de carga masiva creado: {JobId}, Archivo: {Archivo}, Usuario: {Usuario}",
-                response.JobId, archivo.FileName, usuarioCreacion);
+            _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {Archivo}",
+                response.JobId, archivo.FileName);
 
             return Ok(response);
-        }
-        catch (ArgumentException ex)
-        {
-            _logger.LogWarning(ex, "Error de validación al crear job de carga masiva");
-            return BadRequest(new { error = ex.Message });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al crear job de carga masiva");
-            return StatusCode(500, new { error = "Error al crear job de carga masiva" });
+            
+            // Crear job con error pero devolver el ID
+            var responseError = await _bulkLoadJobService.CrearJobConErrorAsync(
+                mensajeError: $"Error al crear job: {ex.Message}",
+                nombreArchivo: archivo?.FileName,
+                idCompania: idCompania != Guid.Empty ? idCompania : null,
+                usuarioCreacion: usuarioCreacion,
+                cancellationToken);
+            
+            return Ok(responseError);
         }
     }
 
@@ -127,4 +114,3 @@ public class BulkLoadControlador : ControllerBase
         }
     }
 }
-
