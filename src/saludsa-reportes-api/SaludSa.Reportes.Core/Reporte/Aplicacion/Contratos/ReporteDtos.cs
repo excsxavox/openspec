@@ -128,20 +128,19 @@ public record ReporteVentasConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteVentasItemDto(
-    string? Sucursal,                    // 1. SUCURSAL
-    string? IdentificacionVendedor,     // 2. ID. VENDEDOR
-    string? Vendedor,                   // 3. VENDEDOR
-    string? IdentificacionCliente,      // 4. ID. CLIENTE
-    string? Cliente,                     // 5. CLIENTE
-    string? Certificado,                 // 6. CERTIFICADO
-    string? PrimerPago,                  // 7. PRIMER PAGO (Formato: dd/MM/yyyy HH:mm:ss)
-    string? FormaPago,                   // 8. FORMA PAGO
-    string? Cuenta,                      // 9. CUENTA
-    string? CmpFechaVenta,               // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
-    string? TipoVenta,                   // 11. TIPO VENTA
-    string? Estado,                       // 12. ESTADO
-    decimal? MontoPago,                  // 13. MONTO PAGO
-    string? Producto                     // 14. PRODUCTO
+    string? NumeroCertificado,           // 1. NUM. CERTIFICADO
+    string? IdentificacionTitular,       // 2. IDENTIFICACIÓN TITULAR
+    string? NombreTitular,               // 3. NOMBRE TITULAR
+    string? IdentificacionVendedor,       // 4. IDENTIFICACIÓN VENDEDOR
+    string? NombreVendedor,              // 5. NOMBRE VENDEDOR
+    string? Plan,                        // 6. PLAN
+    string? FormaPago,                   // 7. FORMA DE PAGO
+    string? TipoDeCuenta,               // 8. TIPO DE CUENTA
+    string? TipoVenta,                   // 9. TIPO DE VENTA
+    string? FechaVenta,                  // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    decimal? MontoPago,                  // 11. MONTO PAGO
+    string? FechaPrimerPago,             // 12. FECHA PRIMER PAGO
+    string? Estado                        // 13. ESTADO
 );
 
 /// <summary>
