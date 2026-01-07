@@ -306,6 +306,34 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    public async Task<bool> ExisteNombreAsync(
+        string nombrePerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Normalizar nombre a lowercase para comparación case-insensitive
+            var nombreNormalizado = nombrePerfil.Trim().ToLowerInvariant();
+            
+            var existe = await _contexto.Perfiles
+                .AnyAsync(p => p.NombrePerfil.ToLower() == nombreNormalizado && 
+                              p.IdCompania == idCompania, 
+                          cancellationToken);
+            
+            return existe;
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al verificar nombre de perfil: {Mensaje}", mensaje);
+            }
+            throw;
+        }
+    }
+
     public async Task<PerfilEntidad> CrearAsync(
         PerfilEntidad perfil,
         CancellationToken cancellationToken = default)

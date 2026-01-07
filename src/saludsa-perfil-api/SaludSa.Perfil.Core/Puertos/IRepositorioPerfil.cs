@@ -86,6 +86,18 @@ public interface IRepositorioPerfil
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Verifica si existe un perfil con el nombre especificado para la compañía indicada
+    /// </summary>
+    /// <param name="nombrePerfil">Nombre del perfil a verificar (comparación case-insensitive)</param>
+    /// <param name="idCompania">ID de la compañía para la cual verificar el nombre</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si existe, False en caso contrario</returns>
+    Task<bool> ExisteNombreAsync(
+        string nombrePerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Crea un nuevo perfil con sus componentes UI relacionados
     /// </summary>
     /// <param name="perfil">Perfil a crear</param>

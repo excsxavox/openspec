@@ -292,10 +292,9 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadYaExisteExcepcion ex)
         {
-            var codigo = solicitud.CodigoPerfil;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning(ex, "Intento de crear perfil con código duplicado: {Codigo}", codigo);
+                _logger.LogWarning(ex, "Intento de crear perfil duplicado: {Mensaje}", ex.Message);
             }
             return this.BadRequest("El perfil ya existe", ex.Message);
         }
