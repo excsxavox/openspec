@@ -109,6 +109,9 @@ public static class InyeccionDependencias
             return handler1;
         });
 
+        // Servicio de exportación a Excel
+        services.AddScoped<ExcelExportService>();
+
         return services;
     }
 }
