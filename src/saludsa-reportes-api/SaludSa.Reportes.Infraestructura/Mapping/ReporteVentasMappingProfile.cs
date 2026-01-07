@@ -49,27 +49,21 @@ public class ReporteVentasMappingProfile : Profile
     public ReporteVentasMappingProfile()
     {
         CreateMap<DetalleVenta, ReporteVentasItemDto>()
-            // Mapeo automático de DateTime? a string? para todas las propiedades con el mismo nombre
-            // Ejemplo: DetalleVenta.CmpFechaVenta (DateTime?) → ReporteVentasItemDto.CmpFechaVenta (string?)
-            .AutoMapDateTimeToString()
-            
-            // Ignorar propiedades del destino que no existen en el origen
-            // Esto evita errores si el DTO tiene campos que no están en la entidad
-            .IgnoreNonMatchingProperties();
-            
-            // EJEMPLOS DE MAPEOS PERSONALIZADOS (descomentar y modificar según necesidad):
-            
-            // Ejemplo 1: Mapear a otro nombre de campo
-            // .ForMember(dest => dest.IdVendedor, opt => opt.MapFrom(src => src.IdentificacionVendedor))
-            
-            // Ejemplo 2: Conversión personalizada de tipo
-            // .ForMember(dest => dest.MontoFormateado, opt => opt.MapFrom(src => src.MontoPago.HasValue ? $"${src.MontoPago:N2}" : null))
-            
-            // Ejemplo 3: Ignorar un campo específico del destino
-            // .ForMember(dest => dest.CampoQueNoQuieroMapear, opt => opt.Ignore())
-            
-            // Ejemplo 4: Mapeo condicional
-            // .ForMember(dest => dest.EstadoTexto, opt => opt.MapFrom(src => src.Estado == "A" ? "Activo" : "Inactivo"))
+            .ConstructUsing(src => new ReporteVentasItemDto(
+                NumeroCertificado: src.NumeroCertificado,
+                IdentificacionTitular: src.IdentificacionTitular,
+                NombreTitular: src.NombreTitular,
+                IdentificacionVendedor: src.IdentificacionVendedor,
+                NombreVendedor: src.NombreVendedor,
+                Plan: src.Plan,
+                FormaPago: src.FormaPago,
+                TipoDeCuenta: src.TipoDeCuenta,
+                TipoVenta: src.TipoVenta,
+                FechaVenta: Formato.DateTimeToString(src.FechaVenta),
+                MontoPago: src.MontoPago,
+                FechaPrimerPago: src.FechaPrimerPago,
+                Estado: src.Estado
+            ));
     }
 }
 
