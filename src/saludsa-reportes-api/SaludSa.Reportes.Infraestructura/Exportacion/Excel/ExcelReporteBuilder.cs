@@ -294,7 +294,6 @@ public class ExcelReporteBuilder : IReporteBuilder
         var mapeoEspecifico = nombrePropiedad switch
         {
             // Reporte de Ventas
-            "IdentificacionVendedor" => "ID. VENDEDOR",
             "IdentificacionCliente" => "ID. CLIENTE",
             "CmpFechaVenta" => "FECHA VENTA",
             
