@@ -856,6 +856,266 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte Total.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas usando CMP_FECHA_VENTA. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) y el TipoFecha (\"venta\" vs \"cobro\") se implementarán en el futuro."
+		},
+		{
+			"name": "Reporte de Ventas y Desempeño",
+			"item": [
+				{
+					"name": "Obtener Filtros",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Ventas y Desempeño.\n\nEste endpoint retorna los filtros disponibles (Sponsors, Tipos de Producto, Productos, Planes) para el reporte de ventas y desempeño."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño con paginación.\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, incluyendo COBROS_PERIODOS_ANTERIORES.\n\n**Ejemplo de uso:**\nEste ejemplo usa las fechas del 01/10/2025 al 31/10/2025 (octubre 2025), equivalente al query SQL:\n```sql\nSELECT * FROM sl_rp_metricas_ventas_ejecutivo MV\nWHERE MV.FECHA_VIGENCIA >= '2025-10-01' AND MV.FECHA_VIGENCIA < '2025-11-01'\n```\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Filtros opcionales:**\n- `productos`: Lista de IDs de productos (ej: [\"1\", \"2\"])\n- `planes`: Lista de IDs de planes (ej: [\"10\", \"20\"])\n- `sponsors`: Lista de sponsors (ej: [\"Banco Internacional\"])\n- `vendedores`: Lista de identificaciones de vendedores/asesores (ej: [\"1804428710\", \"1104684848\"])\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional enviado en el JSON se aplicará como filtro sobre la columna `ID_JSON`.\n\n**Estructura del JSON en ID_JSON:** `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`\n\n**Filtros disponibles:**\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Ejemplo de request con zonificación:**\n```json\n{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Respuesta (valores reales):**\n- `zonificacionSponsor`: Zonificación extraída del JSON (ej: \"14 - 38 - 108\")\n- `identificacionVendedor`: Cédula del vendedor (ej: \"1804428710\")\n- `nombreVendedor`: Nombre completo del vendedor (ej: \"GARCIA CARRERA GUADALUPE KARIN\")\n- `cargoVendedor`: Cargo del vendedor (ej: \"Ventas Asesor\")\n- `vendidos`: Total vendidos (excluyendo anulados) (ej: 19)\n- `cobrados`: Productos con estado ACTIVO (ej: 19)\n- `noCobrados`: Productos en otros estados (EN GRACIA, MOROSO, etc.) (ej: 0)\n- `anulados`: Productos con estado ANULADA (ej: 0)\n- `cobrosPeriodosAnteriores`: Cobros históricos de meses anteriores (ej: 8)\n\n**Validación:** Vendidos = Cobrados + NoCobrados (excluyendo anulados)\n\n**Nota:** Ver el ejemplo de respuesta incluido para ver valores reales de octubre 2025."
+					},
+					"response": [
+						{
+							"name": "Ejemplo de respuesta exitosa (Octubre 2025)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "reportes", "v1", "ventas-desempeno", "consultar"],
+									"query": [
+										{"key": "pagina", "value": "1"},
+										{"key": "tamanoPagina", "value": "25"}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"body": "{\n  \"exito\": true,\n  \"mensaje\": \"Consulta completada exitosamente\",\n  \"datos\": {\n    \"datos\": [\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1804428710\",\n        \"nombreVendedor\": \"GARCIA CARRERA GUADALUPE KARIN\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 19,\n        \"cobrados\": 19,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 8\n      },\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1104684848\",\n        \"nombreVendedor\": \"CASTILLO CASTRO CLAUDIA MARTINA\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 2,\n        \"cobrados\": 2,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 0\n      },\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1724193865\",\n        \"nombreVendedor\": \"DUEÑAS YUGCHA CYNTHIA PACLA\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 1,\n        \"cobrados\": 1,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 0\n      }\n    ],\n    \"paginado\": {\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalRegistros\": 150,\n      \"totalPaginas\": 6\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Con Filtros de Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": [\"Banco Internacional\"],\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño con filtros de zonificación.\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas.\n\n**Filtros aplicados:**\n- `sponsors`: Filtra por sponsor específico\n- `vendedores`: Lista de identificaciones de vendedores/asesores (opcional)\n- `zona`: Filtra por zona (filtro dinámico sobre ID_JSON)\n- `sucursal`: Filtra por sucursal (filtro dinámico sobre ID_JSON)\n- `agencia`: Filtra por agencia (filtro dinámico sobre ID_JSON)\n\n**Estructura del JSON en ID_JSON:**\nLa tabla almacena la zonificación en el campo `ID_JSON` con esta estructura:\n```json\n{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}\n```\n\n**Nota sobre zonificación:**\nLos filtros dinámicos de zonificación se aplican usando LIKE sobre la columna ID_JSON en la base de datos. Esto permite filtrar por niveles jerárquicos de zonificación (zona → sucursal → agencia) según la estructura del JSON almacenado.\n\n**Ejemplo de filtrado:**\n- Si envías `\"zona\": \"14\"`, filtrará todos los registros donde ID_JSON contenga `\"zona\":\"14\"`\n- Si envías `\"zona\": \"14\"` y `\"sucursal\": \"38\"`, filtrará registros que tengan ambos valores\n\n**Campos de respuesta:**\nTodos los campos están completamente implementados y contienen valores reales:\n- `cargoVendedor`: Cargo del vendedor (valores reales)\n- `cobrosPeriodosAnteriores`: Cobros históricos de meses anteriores (valores correctos)"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño SIN paginación (retorna todos los datos).\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas y Desempeño",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptVentasyDesempeno_BcoInternacional_aleon_01102025_001.xlsx\",\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas y Desempeño a Excel (.xlsx).\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, garantizando datos completos y precisos.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreArchivo`: Nombre del archivo a descargar (formato: RptVentasyDesempeno_Sponsor_usuario_fecha_num.xlsx)\n- `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos` (opcional): Lista de IDs de productos\n- `planes` (opcional): Lista de IDs de planes\n- `sponsors` (opcional): Lista de sponsors\n- `vendedores` (opcional): Lista de identificaciones de vendedores/asesores\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional se aplicará como filtro sobre ID_JSON:\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Estructura del JSON en ID_JSON:** `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`\n\n**Columnas del reporte (todas con valores reales):**\n1. ZONIFICACIÓN SEGÚN SPONSOR (ej: \"14 - 38 - 108\")\n2. IDENTIFICACIÓN VENDEDOR\n3. NOMBRE VENDEDOR\n4. CARGO VENDEDOR (valores reales)\n5. VENDIDOS\n6. COBRADOS\n7. NO COBRADOS\n8. ANULADOS\n9. COBROS PERÍODOS ANTERIORES (valores correctos)\n\nEl archivo se descarga automáticamente con el nombre especificado."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Ventas y Desempeño.\n\n**Fuente de datos:**\nEste reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, garantizando:\n- Alto rendimiento (datos pre-agregados)\n- Datos completos y precisos\n- Todos los campos con valores reales\n\n**Métricas del reporte:**\n- Vendidos: Total de productos vendidos (excluyendo ANULADA)\n- Cobrados: Productos con estado ACTIVO\n- No Cobrados: Productos en otros estados (EN GRACIA, MOROSO, CANCELADO, etc.)\n- Anulados: Productos con estado ANULADA\n- Cobros Períodos Anteriores: Cobros históricos de meses anteriores (valores correctos)\n\n**Regla de negocio:** Vendidos = Cobrados + NoCobrados (excluyendo anulados)\n\n**Campos implementados:**\n- CARGO_VENDEDOR: Cargo del vendedor (valores reales desde la tabla pre-agregada)\n- COBROS_PERIODOS_ANTERIORES: Cobros históricos de meses anteriores (valores correctos desde la tabla pre-agregada)\n- ZONIFICACIÓN: Extraída del campo ID_JSON con estructura `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`"
 		}
 	],
 	"event": [
@@ -881,7 +1141,7 @@
 	"variable": [
 		{
 			"key": "baseUrl",
-			"value": "http://localhost:7002",
+			"value": "https://localhost:7002",
 			"type": "string"
 		}
 	]

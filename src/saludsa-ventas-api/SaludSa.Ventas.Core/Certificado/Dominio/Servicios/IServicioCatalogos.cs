@@ -66,6 +66,10 @@ public record PlanDetalle
     public decimal Precio { get; init; }
     public string? CodigoImagen { get; init; }
     public List<Cobertura> Coberturas { get; init; } = new();
+    /// <summary>
+    /// HTML de coberturas si viene directamente desde el catálogo (en lugar de lista de objetos)
+    /// </summary>
+    public string? HtmlCoberturas { get; init; }
 }
 
 /// <summary>

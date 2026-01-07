@@ -3,8 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using DinkToPdf;
-using DinkToPdf.Contracts;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
@@ -140,18 +138,11 @@ public static class InyeccionDependencias
             return new ServicioEncriptacion(claveEncriptacion);
         });
 
-        // Servicio PDF (DinkToPdf)
-        services.AddSingleton<IConverter>(sp =>
-        {
-            // Para Linux/Mac usar: new SynchronizedConverter(new PdfTools())
-            // Para Windows usar: new SynchronizedConverter(new PdfTools())
-            return new SynchronizedConverter(new PdfTools());
-        });
-
+        // Servicio PDF (PuppeteerSharp - Chromium moderno)
         // Registrar opciones de PDF desde configuración (opcional, si no existe usa valores por defecto)
         services.Configure<OpcionesPdf>(configuration.GetSection("Pdf"));
 
-        // Registrar servicio PDF
+        // Registrar servicio PDF (Puppeteer Sharp descarga Chromium automáticamente la primera vez)
         services.AddScoped<IServicioPdf, ServicioPdf>();
 
         return services;

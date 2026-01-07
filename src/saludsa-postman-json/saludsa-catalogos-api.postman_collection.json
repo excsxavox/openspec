@@ -129,14 +129,28 @@
 				{
 					"name": "Obtener Empresas",
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Accept",
 								"value": "application/json",
 								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
 							}
 						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"classificationId\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/empresas",
 							"host": [
@@ -150,7 +164,7 @@
 								"empresas"
 							]
 						},
-						"description": "Obtiene la lista de empresas desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+						"description": "Obtiene la lista de empresas filtradas por classificationId desde cache Redis.\n\n**Parámetro en el body:**\n- `classificationId` (int): ID de clasificación para filtrar empresas (ej: 5)\n\n**Ejemplo de uso:**\n```\nPOST /api/catalogos/v1/catalogo/empresas\nContent-Type: application/json\n\n{\n  \"classificationId\": 5\n}\n```\n\nLa precarga se ejecuta automáticamente al iniciar la API."
 					},
 					"response": []
 				},
@@ -360,16 +374,30 @@
 				{
 					"name": "Obtener Planes por Sponsor",
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Accept",
 								"value": "application/json",
 								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
 							}
 						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": [16, 25]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?idSponsor=9",
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -379,16 +407,9 @@
 								"v1",
 								"catalogo",
 								"planes"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "9",
-									"description": "ID del Sponsor (CompanyId)"
-								}
 							]
 						},
-						"description": "Obtiene la lista de planes de producto de un sponsor especifico.\n\nRequiere parametro idSponsor (CompanyId del Sponsor)\n\nNota: Solo se precargan planes para sponsors activos.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
+						"description": "Obtiene la lista de planes de producto filtrados por sponsor y productos.\n\n**Parámetros obligatorios en el body:**\n- `idSponsor` (long): ID del Sponsor (CompanyId)\n- `idProductos` (List<long>): Lista de IDs de productos (product_id, NO plan_id)\n\n**Ejemplo de uso:**\n```\nPOST /api/catalogos/v1/catalogo/planes\nContent-Type: application/json\n\n{\n  \"idSponsor\": 9,\n  \"idProductos\": [16, 25]\n}\n```\n\n**⚠️ IMPORTANTE:**\n- `idProductos` debe contener `product_id` (ej: 16, 25), **NO** `plan_id` (ej: 26, 42)\n- El endpoint filtra planes por `product_id` y retorna `plan_id` como ID del plan\n\n**Nota:** Solo se precargan planes para sponsors activos.\n\nLa precarga se ejecuta automáticamente al iniciar la API."
 					},
 					"response": []
 				},

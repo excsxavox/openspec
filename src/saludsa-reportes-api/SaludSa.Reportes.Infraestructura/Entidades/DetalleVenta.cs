@@ -20,6 +20,9 @@ public class DetalleVenta
     [Column("NOMBRE_VENDEDOR")]
     public string? NombreVendedor { get; set; }
 
+    [Column("CARGO_VENDEDOR")]
+    public string? CargoVendedor { get; set; }
+
     [Column("IDENTIFICACION_TITULAR")]
     public string? IdentificacionTitular { get; set; }
 

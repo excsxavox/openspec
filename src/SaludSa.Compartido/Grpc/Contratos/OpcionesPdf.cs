@@ -9,6 +9,14 @@ public class OpcionesPdf
     public const string SectionName = "Pdf";
 
     /// <summary>
+    /// Ruta al ejecutable de Chrome/Chromium.
+    /// Si está vacío o nulo, se detectará automáticamente o se descargará Chromium.
+    /// En producción (Docker), configurar con la ruta del Chromium instalado: /usr/bin/chromium-browser
+    /// También se puede configurar via variable de entorno PUPPETEER_EXECUTABLE_PATH
+    /// </summary>
+    public string? ChromiumPath { get; set; }
+
+    /// <summary>
     /// Orientación del documento: "Portrait" o "Landscape"
     /// </summary>
     public string Orientacion { get; set; } = "Portrait";
@@ -21,22 +29,22 @@ public class OpcionesPdf
     /// <summary>
     /// Margen superior en milímetros
     /// </summary>
-    public int MargenSuperior { get; set; } = 10;
+    public int MargenSuperior { get; set; } = 20;
 
     /// <summary>
     /// Margen inferior en milímetros
     /// </summary>
-    public int MargenInferior { get; set; } = 10;
+    public int MargenInferior { get; set; } = 20;
 
     /// <summary>
     /// Margen izquierdo en milímetros
     /// </summary>
-    public int MargenIzquierdo { get; set; } = 10;
+    public int MargenIzquierdo { get; set; } = 20;
 
     /// <summary>
     /// Margen derecho en milímetros
     /// </summary>
-    public int MargenDerecho { get; set; } = 10;
+    public int MargenDerecho { get; set; } = 20;
 
     /// <summary>
     /// Indica si se debe incluir encabezado en cada página

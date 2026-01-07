@@ -54,25 +54,37 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         // Configurar TokenCredential según el tipo de autenticación
         if (_options.UseManagedIdentity)
         {
-            _tokenCredential = new DefaultAzureCredential();
+            // Producción: Usar Managed Identity
+            _tokenCredential = new ManagedIdentityCredential();
             _logger?.LogInformation("Configurado FabricSqlConnectionFactory con Managed Identity para {Database}", _options.Database);
         }
         else
         {
-            if (string.IsNullOrWhiteSpace(_options.TenantId))
-                throw new ArgumentException("TenantId es requerido cuando no se usa Managed Identity", nameof(options));
-            
-            if (string.IsNullOrWhiteSpace(_options.ClientId))
-                throw new ArgumentException("ClientId es requerido cuando no se usa Managed Identity", nameof(options));
-            
-            if (string.IsNullOrWhiteSpace(_options.ClientSecret))
-                throw new ArgumentException("ClientSecret es requerido cuando no se usa Managed Identity", nameof(options));
+            // Desarrollo local: Si hay ClientSecret, usar Service Principal; si no, usar DefaultAzureCredential (Azure CLI)
+            if (!string.IsNullOrWhiteSpace(_options.ClientSecret))
+            {
+                // Service Principal con ClientSecret
+                if (string.IsNullOrWhiteSpace(_options.TenantId))
+                    throw new ArgumentException("TenantId es requerido cuando se usa Service Principal", nameof(options));
+                
+                if (string.IsNullOrWhiteSpace(_options.ClientId))
+                    throw new ArgumentException("ClientId es requerido cuando se usa Service Principal", nameof(options));
 
-            _tokenCredential = new ClientSecretCredential(
-                _options.TenantId,
-                _options.ClientId,
-                _options.ClientSecret);
-            _logger?.LogInformation("Configurado FabricSqlConnectionFactory con Service Principal para {Database}", _options.Database);
+                _tokenCredential = new ClientSecretCredential(
+                    _options.TenantId,
+                    _options.ClientId,
+                    _options.ClientSecret);
+                _logger?.LogInformation("Configurado FabricSqlConnectionFactory con Service Principal para {Database}", _options.Database);
+            }
+            else
+            {
+                // DefaultAzureCredential: Intenta Azure CLI, Visual Studio, etc. (desarrollo local)
+                _tokenCredential = new DefaultAzureCredential(new DefaultAzureCredentialOptions
+                {
+                    ExcludeInteractiveBrowserCredential = true
+                });
+                _logger?.LogInformation("Configurado FabricSqlConnectionFactory con DefaultAzureCredential (Azure CLI) para {Database}", _options.Database);
+            }
         }
 
         // Construir connection string base
