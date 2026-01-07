@@ -64,15 +64,61 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
         var sections = sheet.Sections ?? new List<SectionConfig>();
         var totalSections = sections.Count;
 
+        int? filaParrafoAnterior = null;
         for (int sectionIndex = 0; sectionIndex < totalSections; sectionIndex++)
         {
             var section = sections[sectionIndex];
             var isLastSection = sectionIndex == totalSections - 1;
             
-            row = ProcesarSeccion(ws, section, row, contextoHoja, isLastSection);
+            var nuevaFila = ProcesarSeccion(ws, section, row, contextoHoja, isLastSection, filaParrafoAnterior);
+            
+            // Si es un párrafo, guardar la fila donde se escribió (no la siguiente)
+            if (section.Type == "paragraph")
+            {
+                filaParrafoAnterior = row;
+            }
+            
+            // Si no es una nota en primera hoja, avanzar la fila normalmente
+            if (!(contextoHoja.IsFirstSheet && section.Type == "note"))
+            {
+                row = nuevaFila;
+            }
         }
 
-        ws.Columns().AdjustToContents();
+        // Ajustar columnas según el tipo de hoja
+        if (contextoHoja.IsThirdSheet)
+        {
+            AjustarColumnasTerceraHoja(ws);
+        }
+        else
+        {
+            ws.Columns().AdjustToContents();
+        }
+    }
+
+    /// <summary>
+    /// Ajusta las columnas de la tercera hoja: columna A reducida y vacía, columnas de tabla ampliadas
+    /// </summary>
+    private void AjustarColumnasTerceraHoja(IXLWorksheet ws)
+    {
+        // Reducir columna A (dejar vacía y con ancho mínimo)
+        ws.Column(1).Width = 3;
+        
+        // Ajustar automáticamente las columnas de la tabla (desde columna B en adelante)
+        var columnasUsadas = ws.ColumnsUsed().Where(c => c.ColumnNumber() > 1);
+        foreach (var columna in columnasUsadas)
+        {
+            columna.AdjustToContents();
+            // Ampliar un poco más las columnas para mejor legibilidad
+            if (columna.Width < 15)
+            {
+                columna.Width = 15;
+            }
+            else
+            {
+                columna.Width += 3;
+            }
+        }
     }
 
     /// <summary>
@@ -91,13 +137,21 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa una sección individual y retorna la siguiente fila disponible
     /// </summary>
     private int ProcesarSeccion(IXLWorksheet ws, SectionConfig section, int row, 
-        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isLastSection)
+        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isLastSection, int? filaAnterior = null)
     {
+        var columnaInicio = contextoHoja.IsThirdSheet ? 2 : 1; // Columna B para tercera hoja
+        
+        // Para notas en la primera hoja, usar la fila anterior (misma fila que el párrafo anterior)
+        if (contextoHoja.IsFirstSheet && section.Type == "note" && filaAnterior.HasValue)
+        {
+            return ProcesarParrafo(ws, section, filaAnterior.Value, contextoHoja.IsFirstSheet, columnaInicio, contextoHoja.IsThirdSheet);
+        }
+        
         return section.Type switch
         {
-            "title" => ProcesarTitulo(ws, section, row),
-            "subtitle" => ProcesarSubtitulo(ws, section, row, contextoHoja.IsSecondSheet),
-            "paragraph" or "note" => ProcesarParrafo(ws, section, row, contextoHoja.IsFirstSheet),
+            "title" => ProcesarTitulo(ws, section, row, columnaInicio),
+            "subtitle" => ProcesarSubtitulo(ws, section, row, contextoHoja.IsSecondSheet, columnaInicio),
+            "paragraph" or "note" => ProcesarParrafo(ws, section, row, contextoHoja.IsFirstSheet, columnaInicio, contextoHoja.IsThirdSheet),
             "table" => ProcesarTabla(ws, section, row, contextoHoja),
             "example" => ProcesarEjemplo(ws, section, row, contextoHoja.IsSecondSheet),
             _ => row
@@ -107,12 +161,12 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo título
     /// </summary>
-    private int ProcesarTitulo(IXLWorksheet ws, SectionConfig section, int row)
+    private int ProcesarTitulo(IXLWorksheet ws, SectionConfig section, int row, int columnaInicio = 1)
     {
-        ws.Cell(row, 1).Value = section.Text;
-        ws.Range(row, 1, row, 6).Merge();
-        ws.Cell(row, 1).Style.Font.Bold = true;
-        ws.Cell(row, 1).Style.Font.FontSize = 16;
+        ws.Cell(row, columnaInicio).Value = section.Text;
+        ws.Range(row, columnaInicio, row, columnaInicio + 5).Merge();
+        ws.Cell(row, columnaInicio).Style.Font.Bold = true;
+        ws.Cell(row, columnaInicio).Style.Font.FontSize = 16;
         ws.Row(row).Height = 30;
         return row + 2;
     }
@@ -120,11 +174,11 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo subtítulo
     /// </summary>
-    private int ProcesarSubtitulo(IXLWorksheet ws, SectionConfig section, int row, bool isSecondSheet)
+    private int ProcesarSubtitulo(IXLWorksheet ws, SectionConfig section, int row, bool isSecondSheet, int columnaInicio = 1)
     {
-        var subtitleCell = ws.Cell(row, 1);
+        var subtitleCell = ws.Cell(row, columnaInicio);
         subtitleCell.Value = section.Text;
-        ws.Range(row, 1, row, 6).Merge();
+        ws.Range(row, columnaInicio, row, columnaInicio + 5).Merge();
         
         if (!isSecondSheet)
         {
@@ -137,14 +191,37 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo párrafo o nota
     /// </summary>
-    private int ProcesarParrafo(IXLWorksheet ws, SectionConfig section, int row, bool isFirstSheet)
+    private int ProcesarParrafo(IXLWorksheet ws, SectionConfig section, int row, bool isFirstSheet, int columnaInicio = 1, bool isThirdSheet = false)
     {
-        var cell = ws.Cell(row, 1);
         var text = section.Text ?? string.Empty;
+        
+        // Para notas en la primera hoja, posición especial en columna E con fondo morado claro
+        if (isFirstSheet && section.Type == "note")
+        {
+            return ProcesarNotaPrimeraHoja(ws, section, row);
+        }
+        
+        // Para la tercera hoja, las notas van en la columna E (columna 5)
+        var columnaNota = isThirdSheet && section.Type == "note" ? 5 : columnaInicio;
+        var cell = ws.Cell(row, columnaNota);
         
         AplicarFormatoTextoConPrefijos(cell, text);
         
-        ws.Range(row, 1, row, 6).Merge();
+        // Para notas en tercera hoja, no hacer merge, solo usar la celda E
+        if (isThirdSheet && section.Type == "note")
+        {
+            // No hacer merge, solo usar la celda E
+        }
+        else if (isFirstSheet && section.Type == "paragraph")
+        {
+            // Para párrafos en la primera hoja, hacer merge solo hasta la columna D (4) para dejar espacio para la nota
+            ws.Range(row, columnaInicio, row, 4).Merge(); // A-D
+        }
+        else
+        {
+            ws.Range(row, columnaInicio, row, columnaInicio + 5).Merge();
+        }
+        
         cell.Style.Alignment.WrapText = true;
         cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         
@@ -161,6 +238,50 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
         }
         
         return row + 2;
+    }
+
+    /// <summary>
+    /// Procesa una nota especial en la primera hoja con formato morado claro y posición en columna F
+    /// La nota se posiciona en la misma fila que el párrafo anterior (introducción)
+    /// </summary>
+    private int ProcesarNotaPrimeraHoja(IXLWorksheet ws, SectionConfig section, int filaNota)
+    {
+        var text = section.Text ?? string.Empty;
+        
+        // La nota va en la misma fila que el párrafo anterior, columna F (columna 6) y se extiende hasta la columna I (columna 9)
+        // Merge de F a I (4 columnas: F, G, H, I)
+        var columnaInicio = 6; // Columna F
+        var columnaFin = 12; // Columna L
+        
+        var cell = ws.Cell(filaNota, columnaInicio);
+        cell.Value = text;
+        ws.Range(filaNota, columnaInicio, filaNota, columnaFin).Merge();
+        
+        // Aplicar formato: fondo morado claro, bordes negros
+        cell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#E7E6F7")); // Morado claro
+        cell.Style.Border.SetTopBorder(XLBorderStyleValues.Thin);
+        cell.Style.Border.SetBottomBorder(XLBorderStyleValues.Thin);
+        cell.Style.Border.SetLeftBorder(XLBorderStyleValues.Thin);
+        cell.Style.Border.SetRightBorder(XLBorderStyleValues.Thin);
+        cell.Style.Border.TopBorderColor = XLColor.Black;
+        cell.Style.Border.BottomBorderColor = XLColor.Black;
+        cell.Style.Border.LeftBorderColor = XLColor.Black;
+        cell.Style.Border.RightBorderColor = XLColor.Black;
+        
+        cell.Style.Alignment.WrapText = true;
+        cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+        cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+        
+        // Ajustar altura de la fila si es necesario
+        var lineCount = text.Split('\n').Length;
+        var estimatedHeight = Math.Max(30, lineCount * 15 + 10);
+        if (ws.Row(filaNota).Height < estimatedHeight)
+        {
+            ws.Row(filaNota).Height = estimatedHeight;
+        }
+        
+        // No avanzar la fila, retornar la misma para que el siguiente elemento continúe normalmente
+        return filaNota;
     }
 
     /// <summary>
@@ -218,22 +339,29 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     private int ProcesarTabla(IXLWorksheet ws, SectionConfig section, int row, 
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja)
     {
+        // Para la tercera hoja, la tabla debe comenzar en la fila 6 y desde la columna B
+        if (contextoHoja.IsThirdSheet)
+        {
+            row = 6;
+        }
+        
         var isFirstSheetTable = EsTablaPrimeraHoja(section, contextoHoja.IsFirstSheet);
         var headerRowStart = row;
+        var columnaInicio = contextoHoja.IsThirdSheet ? 2 : 1; // Columna B para tercera hoja, A para las demás
 
         if (section.Headers != null && section.Headers.Count > 0)
         {
-            ProcesarHeadersTabla(ws, section.Headers, row, isFirstSheetTable, contextoHoja);
+            ProcesarHeadersTabla(ws, section.Headers, row, isFirstSheetTable, contextoHoja, columnaInicio);
             row++;
         }
 
         if (section.Rows != null && section.Rows.Count > 0)
         {
-            row = ProcesarFilasTabla(ws, section, row, contextoHoja, isFirstSheetTable);
+            row = ProcesarFilasTabla(ws, section, row, contextoHoja, isFirstSheetTable, columnaInicio);
         }
         
-        AplicarBordesHeaders(ws, section.Headers, headerRowStart, contextoHoja);
-        row = ProcesarFilasVacias(ws, section, row, contextoHoja);
+        AplicarBordesHeaders(ws, section.Headers, headerRowStart, contextoHoja, columnaInicio);
+        row = ProcesarFilasVacias(ws, section, row, contextoHoja, columnaInicio);
         
         return row;
     }
@@ -256,17 +384,17 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa los headers de una tabla
     /// </summary>
     private void ProcesarHeadersTabla(IXLWorksheet ws, List<string> headers, int row, 
-        bool isFirstSheetTable, (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja)
+        bool isFirstSheetTable, (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, int columnaInicio = 1)
     {
         for (int i = 0; i < headers.Count; i++)
         {
-            var headerCell = ws.Cell(row, i + 1);
+            var headerCell = ws.Cell(row, columnaInicio + i);
             headerCell.Value = headers[i];
             headerCell.Style.Font.Bold = true;
             
             if (isFirstSheetTable || contextoHoja.IsSecondSheet || contextoHoja.IsThirdSheet)
             {
-                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#0070C0"));
+                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#00338D"));
                 headerCell.Style.Font.FontColor = XLColor.White;
             }
             
@@ -287,17 +415,17 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa las filas de datos de una tabla
     /// </summary>
     private int ProcesarFilasTabla(IXLWorksheet ws, SectionConfig section, int row, 
-        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isFirstSheetTable)
+        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isFirstSheetTable, int columnaInicio = 1)
     {
         var isZonificacionTable = EsTablaZonificacion(section, contextoHoja.IsSecondSheet);
 
         if (isZonificacionTable)
         {
-            ProcesarTablaZonificacionConAgrupacion(ws, section.Rows!, row, section.Headers?.Count ?? 0);
+            ProcesarTablaZonificacionConAgrupacion(ws, section.Rows!, row, section.Headers?.Count ?? 0, columnaInicio);
             return row + section.Rows!.Count;
         }
 
-        return ProcesarFilasTablaNormal(ws, section.Rows!, row, contextoHoja, isFirstSheetTable);
+        return ProcesarFilasTablaNormal(ws, section.Rows!, row, contextoHoja, isFirstSheetTable, columnaInicio);
     }
 
     /// <summary>
@@ -316,13 +444,13 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa las filas de una tabla normal (sin agrupación)
     /// </summary>
     private int ProcesarFilasTablaNormal(IXLWorksheet ws, List<List<string>> rows, int row, 
-        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isFirstSheetTable)
+        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isFirstSheetTable, int columnaInicio = 1)
     {
         foreach (var r in rows)
         {
             for (int i = 0; i < r.Count; i++)
             {
-                var dataCell = ws.Cell(row, i + 1);
+                var dataCell = ws.Cell(row, columnaInicio + i);
                 dataCell.Value = r[i];
                 
                 if (isFirstSheetTable && i == 0)
@@ -368,7 +496,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Aplica bordes a los headers de una tabla
     /// </summary>
     private void AplicarBordesHeaders(IXLWorksheet ws, List<string>? headers, int headerRowStart, 
-        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja)
+        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, int columnaInicio = 1)
     {
         if ((!contextoHoja.IsSecondSheet && !contextoHoja.IsThirdSheet) || headers == null || headers.Count == 0)
         {
@@ -377,7 +505,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
 
         for (int i = 0; i < headers.Count; i++)
         {
-            AplicarBordesCelda(ws.Cell(headerRowStart, i + 1));
+            AplicarBordesCelda(ws.Cell(headerRowStart, columnaInicio + i));
         }
     }
 
@@ -385,7 +513,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa las filas vacías de una tabla
     /// </summary>
     private int ProcesarFilasVacias(IXLWorksheet ws, SectionConfig section, int row, 
-        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja)
+        (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, int columnaInicio = 1)
     {
         if (!section.EmptyRows.HasValue || section.EmptyRows.Value <= 0)
         {
@@ -398,9 +526,9 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
         {
             if (section.Headers == null) continue;
             
-            for (int col = 1; col <= section.Headers.Count; col++)
+            for (int i = 0; i < section.Headers.Count; i++)
             {
-                var emptyCell = ws.Cell(row, col);
+                var emptyCell = ws.Cell(row, columnaInicio + i);
                 emptyCell.Value = string.Empty;
                 
                 if (contextoHoja.IsSecondSheet || (contextoHoja.IsThirdSheet && emptyRow < rowsToBorder))
@@ -447,7 +575,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
             
             if (isSecondSheet)
             {
-                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#0070C0"));
+                headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#00338D"));
                 headerCell.Style.Font.FontColor = XLColor.White;
                 AplicarBordesCelda(headerCell);
             }
@@ -475,28 +603,28 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa la tabla de zonificación con agrupación de celdas para valores repetidos
     /// Agrupa jerárquicamente: las regiones agrupan sus zonas y agencias, las zonas agrupan sus agencias
     /// </summary>
-    private void ProcesarTablaZonificacionConAgrupacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount)
+    private void ProcesarTablaZonificacionConAgrupacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
     {
         if (rows == null || !rows.Any() || columnCount == 0)
         {
             return;
         }
 
-        EscribirFilasZonificacion(ws, rows, startRow, columnCount);
-        AplicarAgrupacionCeldas(ws, rows, startRow, columnCount);
+        EscribirFilasZonificacion(ws, rows, startRow, columnCount, columnaInicio);
+        AplicarAgrupacionCeldas(ws, rows, startRow, columnCount, columnaInicio);
     }
 
     /// <summary>
     /// Escribe todas las filas de zonificación con formato
     /// </summary>
-    private void EscribirFilasZonificacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount)
+    private void EscribirFilasZonificacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
     {
         int currentRow = startRow;
         foreach (var row in rows)
         {
             for (int col = 0; col < row.Count && col < columnCount; col++)
             {
-                var cell = ws.Cell(currentRow, col + 1);
+                var cell = ws.Cell(currentRow, columnaInicio + col);
                 cell.Value = row[col];
                 AplicarBordesCelda(cell);
                 cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
@@ -509,20 +637,20 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica la agrupación de celdas para valores repetidos jerárquicamente
     /// </summary>
-    private void AplicarAgrupacionCeldas(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount)
+    private void AplicarAgrupacionCeldas(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
     {
         for (int nivel = 0; nivel < columnCount; nivel += 2)
         {
             if (nivel + 1 >= columnCount) break;
             
-            AgruparNivel(ws, rows, startRow, nivel);
+            AgruparNivel(ws, rows, startRow, nivel, columnaInicio);
         }
     }
 
     /// <summary>
     /// Agrupa las celdas de un nivel específico
     /// </summary>
-    private void AgruparNivel(IXLWorksheet ws, List<List<string>> rows, int startRow, int nivel)
+    private void AgruparNivel(IXLWorksheet ws, List<List<string>> rows, int startRow, int nivel, int columnaInicio = 1)
     {
         int inicioGrupo = startRow;
         
@@ -537,14 +665,14 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
                     int finGrupo = startRow + fila - 1;
                     if (finGrupo >= inicioGrupo)
                     {
-                        AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel);
+                        AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel, columnaInicio);
                     }
                     inicioGrupo = startRow + fila;
                 }
             }
         }
         
-        AplicarMergeUltimoGrupo(ws, rows, startRow, inicioGrupo, nivel);
+        AplicarMergeUltimoGrupo(ws, rows, startRow, inicioGrupo, nivel, columnaInicio);
     }
 
     /// <summary>
@@ -568,14 +696,14 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica merge al último grupo de un nivel
     /// </summary>
-    private void AplicarMergeUltimoGrupo(IXLWorksheet ws, List<List<string>> rows, int startRow, int inicioGrupo, int nivel)
+    private void AplicarMergeUltimoGrupo(IXLWorksheet ws, List<List<string>> rows, int startRow, int inicioGrupo, int nivel, int columnaInicio = 1)
     {
         if (rows.Count == 0) return;
         
         int finGrupo = startRow + rows.Count - 1;
         if (finGrupo >= inicioGrupo)
         {
-            AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel);
+            AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel, columnaInicio);
         }
     }
 
@@ -596,17 +724,19 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica merge a las celdas COD y NOMBRE de un nivel específico
     /// </summary>
-    private void AplicarMergeCelda(IXLWorksheet ws, int inicioFila, int finFila, int nivel)
+    private void AplicarMergeCelda(IXLWorksheet ws, int inicioFila, int finFila, int nivel, int columnaInicio = 1)
     {
-        // Merge de COD (columna nivel + 1 porque Excel es 1-based)
-        ws.Range(inicioFila, nivel + 1, finFila, nivel + 1).Merge();
-        var cellCod = ws.Cell(inicioFila, nivel + 1);
+        // Merge de COD (columna nivel + columnaInicio porque Excel es 1-based)
+        var columnaCod = columnaInicio + nivel;
+        ws.Range(inicioFila, columnaCod, finFila, columnaCod).Merge();
+        var cellCod = ws.Cell(inicioFila, columnaCod);
         cellCod.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         cellCod.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         
-        // Merge de NOMBRE (columna nivel + 2)
-        ws.Range(inicioFila, nivel + 2, finFila, nivel + 2).Merge();
-        var cellNombre = ws.Cell(inicioFila, nivel + 2);
+        // Merge de NOMBRE (columna nivel + columnaInicio + 1)
+        var columnaNombre = columnaInicio + nivel + 1;
+        ws.Range(inicioFila, columnaNombre, finFila, columnaNombre).Merge();
+        var cellNombre = ws.Cell(inicioFila, columnaNombre);
         cellNombre.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
         cellNombre.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
     }
