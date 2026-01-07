@@ -5,7 +5,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
@@ -22,7 +22,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly IConstructorPlantillaUsuarioExcel _constructorPlantillaUsuarioExcel;
-    private readonly ILogger<ObtenerPlantillaUsuarioCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerPlantillaUsuarioCasoDeUso(
         IServicioExcelPlantilla servicioExcelPlantilla,
@@ -32,7 +32,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         IServicioJerarquiaLugar servicioJerarquiaLugar,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         IConstructorPlantillaUsuarioExcel constructorPlantillaUsuarioExcel,
-        ILogger<ObtenerPlantillaUsuarioCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _servicioExcelPlantilla = servicioExcelPlantilla ?? throw new ArgumentNullException(nameof(servicioExcelPlantilla));
         _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
@@ -41,7 +41,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         _servicioJerarquiaLugar = servicioJerarquiaLugar ?? throw new ArgumentNullException(nameof(servicioJerarquiaLugar));
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
         _constructorPlantillaUsuarioExcel = constructorPlantillaUsuarioExcel ?? throw new ArgumentNullException(nameof(constructorPlantillaUsuarioExcel));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -78,10 +78,11 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error("Error al generar plantilla Excel dinámica para compañía", ex, new Dictionary<string, string>
             {
-                _logger.LogError(ex, "Error al generar plantilla Excel dinámica para compañía: {IdCompania}", idCompania);
-            }
+                { "Accion", "GenerarPlantillaExcel" },
+                { "IdCompania", idCompania.ToString() }
+            });
             throw;
         }
     }
@@ -98,13 +99,11 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
             if (!respuesta.Exito)
             {
-                LogError("Error al obtener tipos de identificación: {Mensaje}", respuesta.Mensaje);
                 return new List<(string, string)>();
             }
 
             if (string.IsNullOrEmpty(respuesta.DatosJson))
             {
-                LogError("Respuesta gRPC exitosa pero DatosJson está vacío");
                 return new List<(string, string)>();
             }
 
@@ -118,7 +117,10 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         }
         catch (Exception ex)
         {
-            LogError(ex, "Error al obtener tipos de identificación desde el catálogo gRPC");
+            _loggerEventGrid.Error("Error al obtener tipos de identificación desde el catálogo gRPC", ex, new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerTiposIdentificacion" }
+            });
             return new List<(string, string)>();
         }
     }
@@ -135,7 +137,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
         if (catalogoCompleto == null)
         {
-            LogError("No se pudo deserializar el catálogo completo. JSON: {Json}", datosJson);
             return null;
         }
 
@@ -149,7 +150,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     {
         if (catalogoCompleto.Detalles == null || !catalogoCompleto.Detalles.Any())
         {
-            LogError("Catálogo deserializado pero sin detalles. TotalDetalles: {Total}", catalogoCompleto.TotalDetalles);
             return new List<(string, string)>();
         }
 
@@ -170,7 +170,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
             if (perfiles == null || !perfiles.Any())
             {
-                LogError("No se encontraron perfiles activos para la compañía: {IdCompania}", idCompania);
                 return new List<(string, string)>();
             }
 
@@ -181,7 +180,11 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         }
         catch (Exception ex)
         {
-            LogError(ex, "Error al obtener perfiles por compañía: {IdCompania}", idCompania);
+            _loggerEventGrid.Error("Error al obtener perfiles por compañía", ex, new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerPerfiles" },
+                { "IdCompania", idCompania.ToString() }
+            });
             return new List<(string, string)>();
         }
     }
@@ -197,7 +200,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
             if (!zonas.Any())
             {
-                LogError("No se encontraron zonas activas para la compañía: {IdCompania}", idCompania);
                 return new List<(string, string)>();
             }
 
@@ -205,7 +207,11 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         }
         catch (Exception ex)
         {
-            LogError(ex, "Error al obtener jerarquías desde JerarquiaZonas para compañía: {IdCompania}", idCompania);
+            _loggerEventGrid.Error("Error al obtener jerarquías desde JerarquiaZonas para compañía", ex, new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerJerarquias" },
+                { "IdCompania", idCompania.ToString() }
+            });
             return new List<(string, string)>();
         }
     }
@@ -245,7 +251,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
             if (!todasLasZonas.Any())
             {
-                LogError("No se encontraron zonas activas para la compañía: {IdCompania}", idCompania);
                 return (new List<List<string>>(), new List<string>());
             }
 
@@ -254,7 +259,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
             if (!componentesLugar.Any())
             {
-                LogError("No se encontraron lugares activos para la compañía: {IdCompania}", idCompania);
                 return (new List<List<string>>(), tiposZonaPorNivel);
             }
 
@@ -265,7 +269,11 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         }
         catch (Exception ex)
         {
-            LogError(ex, "Error al obtener zonificación para compañía: {IdCompania}", idCompania);
+            _loggerEventGrid.Error("Error al obtener zonificación para compañía", ex, new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerZonificacion" },
+                { "IdCompania", idCompania.ToString() }
+            });
             return (new List<List<string>>(), new List<string>());
         }
     }
@@ -441,27 +449,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         return fila;
     }
 
-    /// <summary>
-    /// Método auxiliar para logging de errores
-    /// </summary>
-    private void LogError(string message, params object[] args)
-    {
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError(message, args);
-        }
-    }
-
-    /// <summary>
-    /// Método auxiliar para logging de errores con excepción
-    /// </summary>
-    private void LogError(Exception ex, string message, params object[] args)
-    {
-        if (_logger.IsEnabled(LogLevel.Error))
-        {
-            _logger.LogError(ex, message, args);
-        }
-    }
 
 
 }

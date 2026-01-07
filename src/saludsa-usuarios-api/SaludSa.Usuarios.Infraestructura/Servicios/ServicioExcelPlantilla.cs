@@ -63,6 +63,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
                     ws.Range(row, 1, row, 6).Merge();
                     ws.Cell(row, 1).Style.Font.Bold = true;
                     ws.Cell(row, 1).Style.Font.FontSize = 16;
+                    ws.Row(row).Height = 30;
                     row += 2;
                 }
 
@@ -85,6 +86,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
                 {
                     var cell = ws.Cell(row, 1);
                     var text = section.Text ?? string.Empty;
+                    var isFirstSheet = sheet.Name == "1.Guía de plantilla";
                     
                     // Prefijos que deben tener formato especial (bold y color verde azulado oscuro)
                     var prefixesToFormat = new[]
@@ -141,6 +143,17 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
                     
                     ws.Range(row, 1, row, 6).Merge();
                     cell.Style.Alignment.WrapText = true;
+                    cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+                    
+                    // Configurar altura de fila para la primera hoja
+                    if (isFirstSheet)
+                    {
+                        // Calcular altura basada en el número de líneas del texto
+                        var lineCount = text.Split('\n').Length;
+                        var estimatedHeight = Math.Max(30, lineCount * 15 + 10); // Mínimo 30, más altura por línea
+                        ws.Row(row).Height = estimatedHeight;
+                    }
+                    
                     if (section.Type == "note")
                     {
                         cell.Style.Font.Italic = true;
@@ -177,7 +190,21 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
                                 headerCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#0070C0")); // Azul
                                 headerCell.Style.Font.FontColor = XLColor.White; // Texto blanco
                             }
+                            
+                            // Configurar wrap text y altura para headers de la primera hoja
+                            if (isFirstSheetTable)
+                            {
+                                headerCell.Style.Alignment.WrapText = true;
+                                headerCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                            }
                         }
+                        
+                        // Configurar altura de fila para headers de la primera hoja
+                        if (isFirstSheetTable)
+                        {
+                            ws.Row(row).Height = 30;
+                        }
+                        
                         headerRowEnd = row;
                         row++;
                     }
@@ -205,7 +232,21 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
                                     dataCell.Style.Border.SetLeftBorder(XLBorderStyleValues.Thin);
                                     dataCell.Style.Border.SetRightBorder(XLBorderStyleValues.Thin);
                                 }
+                                
+                                // Configurar wrap text y altura para la primera hoja
+                                if (isFirstSheetTable)
+                                {
+                                    dataCell.Style.Alignment.WrapText = true;
+                                    dataCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+                                }
                             }
+                            
+                            // Configurar altura de fila para la tabla de la primera hoja
+                            if (isFirstSheetTable)
+                            {
+                                ws.Row(row).Height = 25;
+                            }
+                            
                             row++;
                         }
                     }
