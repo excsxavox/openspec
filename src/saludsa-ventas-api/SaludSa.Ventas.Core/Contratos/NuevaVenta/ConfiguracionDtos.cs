@@ -28,8 +28,22 @@ public record AgenciaCardConfigRespuesta
 public record GruposProductosConfigRespuesta
 {
     public string TipoCliente { get; init; } = string.Empty;
+    /// <summary>
+    /// Lista de grupos (vacía - los grupos se obtienen desde el API de catálogos)
+    /// </summary>
     public List<GrupoProducto> Grupos { get; init; } = new();
+    /// <summary>
+    /// Items del accordion por ID de grupo (para compatibilidad con grupos dinámicos)
+    /// </summary>
     public Dictionary<string, List<AccordionItem>> AccordionItemsByGrupo { get; init; } = new();
+    /// <summary>
+    /// Items del accordion por tipo de producto (PERSONA, BIENES)
+    /// </summary>
+    public Dictionary<string, List<AccordionItem>> AccordionItemsByTipoProducto { get; init; } = new();
+    /// <summary>
+    /// Descripciones por tipo de producto (PERSONA, BIENES)
+    /// </summary>
+    public Dictionary<string, string> DescripcionesPorTipoProducto { get; init; } = new();
 }
 
 /// <summary>

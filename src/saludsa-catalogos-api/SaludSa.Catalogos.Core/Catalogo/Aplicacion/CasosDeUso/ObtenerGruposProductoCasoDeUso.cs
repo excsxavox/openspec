@@ -77,8 +77,8 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
                 );
             }
 
-            // 4. Extraer grupos de productos
-            var grupos = ExtraerGruposDeProductos(planesArray, validacionSponsor.nombreSponsor);
+            // 4. Extraer grupos de productos (con filtro opcional por tipoCliente)
+            var grupos = ExtraerGruposDeProductos(planesArray, validacionSponsor.nombreSponsor, request.tipoCliente);
 
             // Validar si hay resultados
             if (grupos == null || grupos.Count == 0)
@@ -190,9 +190,13 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// <summary>
     /// Extrae y agrupa los productos desde los planes
     /// </summary>
+    /// <param name="planesArray">Array de planes desde el caché</param>
+    /// <param name="nombreSponsor">Nombre del sponsor</param>
+    /// <param name="tipoCliente">Filtro opcional: NATURAL, JURIDICO o null para todos</param>
     private List<GrupoProductoDto> ExtraerGruposDeProductos(
         JsonElement planesArray,
-        string? nombreSponsor)
+        string? nombreSponsor,
+        string? tipoCliente = null)
     {
         var gruposDict = new Dictionary<long, GrupoProductoDto>();
 
@@ -220,6 +224,17 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
                 if (grupo == null)
                 {
                     continue;
+                }
+
+                // Filtrar por tipoCliente si se especificó
+                if (!string.IsNullOrWhiteSpace(tipoCliente))
+                {
+                    // Si el grupo no tiene tipoCliente definido o no coincide con el filtro, omitirlo
+                    if (string.IsNullOrWhiteSpace(grupo.TipoCliente) ||
+                        !grupo.TipoCliente.Equals(tipoCliente, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
                 }
 
                 // Agregar o actualizar el grupo (agregar productos del mismo grupo)
