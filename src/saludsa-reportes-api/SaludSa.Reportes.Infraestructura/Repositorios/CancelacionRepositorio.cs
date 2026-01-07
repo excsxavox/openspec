@@ -195,7 +195,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
             }
         }
 
-        // Filtro por sponsors (ID_EMPRESA)
+        // Filtro por sponsors (ID_SPONSOR)
         if (sponsors != null && sponsors.Any())
         {
             var idsValidos = sponsors
@@ -205,7 +205,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
             if (idsValidos.Any())
             {
-                query = query.Where(c => c.IdEmpresa != null && idsValidos.Contains(c.IdEmpresa.Value));
+                query = query.Where(c => c.IdSponsor != null && idsValidos.Contains(c.IdSponsor.Value));
             }
         }
 

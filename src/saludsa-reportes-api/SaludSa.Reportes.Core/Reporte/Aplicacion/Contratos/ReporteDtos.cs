@@ -331,20 +331,18 @@ public record ReporteCancelacionesConsultaRequest(
 public record ReporteCancelacionesItemDto(
     string? ResponsableCancelacion,      // 1. RESPONSABLE CANCELACIÓN
     string? Sponsor,                      // 2. SPONSOR
-    string? GrupoProducto,                // 3. GRUPO PRODUCTO (pendiente: obtener nombre)
-    string? Producto,                     // 4. PRODUCTO (pendiente: obtener nombre)
-    string? Plan,                         // 5. PLAN
-    string? NumCertificado,               // 6. NUM. CERTIFICADO
+    string? CmpNombreGrupoProducto,      // 3. GRUPO PRODUCTO
+    string? CmpProducto,                  // 4. PRODUCTO
+    string? CmpPlanProducto,              // 5. PLAN
+    string? NumeroCertificado,            // 6. NUM. CERTIFICADO
     string? IdentificacionTitular,        // 7. IDENTIFICACIÓN TITULAR
     string? NombreTitular,                // 8. NOMBRE TITULAR
     string? FechaVenta,                   // 9. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
     long? CuotasCobradas,                  // 10. CUOTAS COBRADAS
     string? IdentificacionVendedor,       // 11. IDENTIFICACIÓN VENDEDOR
     string? NombreVendedor,               // 12. NOMBRE VENDEDOR
-    string? Region,                        // 13. REGION (de ID_JSON)
-    string? Zona,                          // 13. ZONA (de ID_JSON)
-    string? AgenciaZonificacion,           // 13. AGENCIA (de ID_JSON)
-    string? Estado,                        // 14. ESTADO (pendiente: obtener descripción)
+    string? IdJson,                        // 13. ZONIFICACIÓN (JSON completo desde ID_JSON)
+    string? Estado,                        // 14. ESTADO
     string? FechaRegistro,                 // 15. FECHA REGISTRO (Formato: dd/MM/yyyy HH:mm:ss)
     string? MotivoCancelacion,             // 16. MOTIVO CANCELACIÓN
     string? Observaciones,                 // 17. OBSERVACIONES
