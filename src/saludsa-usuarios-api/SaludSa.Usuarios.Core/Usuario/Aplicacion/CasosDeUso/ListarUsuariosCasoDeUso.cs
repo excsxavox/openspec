@@ -28,11 +28,6 @@ public class ListarUsuariosCasoDeUso
         ListarUsuariosSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Listando usuarios. Página: {Page}, Tamaño: {PageSize}",
-            solicitud.Page,
-            solicitud.PageSize);
-
         var (usuarios, total) = await _usuarioRepositorio.ObtenerConPaginacionAsync(
             solicitud.Page,
             solicitud.PageSize,

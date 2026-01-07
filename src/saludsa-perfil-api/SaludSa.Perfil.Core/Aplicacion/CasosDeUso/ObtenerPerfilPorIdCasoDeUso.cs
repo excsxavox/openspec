@@ -39,21 +39,32 @@ public class ObtenerPerfilPorIdCasoDeUso
         Guid idPerfil,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo perfil por ID: {IdPerfil}", idPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Obteniendo perfil por ID: {IdPerfil}", idPerfil);
+        }
 
         // 1. Obtener perfil con relaciones desde repositorio
         var perfil = await _repositorio.ObtenerPorIdConComponentesAsync(idPerfil, cancellationToken);
 
         if (perfil == null)
         {
-            _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+            }
             throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
         }
 
-        _logger.LogInformation(
-            "Perfil encontrado: {CodigoPerfil} con {Count} componentes asignados",
-            perfil.CodigoPerfil,
-            perfil.PerfilComponentesUI.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var codigoPerfil = perfil.CodigoPerfil;
+            var count = perfil.PerfilComponentesUI.Count;
+            _logger.LogInformation(
+                "Perfil encontrado: {CodigoPerfil} con {Count} componentes asignados",
+                codigoPerfil,
+                count);
+        }
 
         // 2. Extraer IDs de componentes activos
         var idsComponentes = perfil.PerfilComponentesUI
@@ -66,17 +77,25 @@ public class ObtenerPerfilPorIdCasoDeUso
         // 3. Si hay componentes, obtener datos completos vía gRPC
         if (idsComponentes.Any())
         {
-            _logger.LogInformation(
-                "Obteniendo datos de {Count} componentes vía gRPC",
-                idsComponentes.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = idsComponentes.Count;
+                _logger.LogInformation(
+                    "Obteniendo datos de {Count} componentes vía gRPC",
+                    count);
+            }
 
             var componentesMenu = await _servicioMenu.ObtenerComponentesPorIdsAsync(
                 idsComponentes,
                 cancellationToken);
 
-            _logger.LogInformation(
-                "Recibidos {Count} componentes desde menu-api",
-                componentesMenu.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = componentesMenu.Count;
+                _logger.LogInformation(
+                    "Recibidos {Count} componentes desde menu-api",
+                    count);
+            }
 
             // 4. Combinar datos usando el servicio de mapeo
             var relacionesActivas = perfil.PerfilComponentesUI
@@ -87,7 +106,11 @@ public class ObtenerPerfilPorIdCasoDeUso
         }
         else
         {
-            _logger.LogInformation("El perfil {CodigoPerfil} no tiene componentes asignados", perfil.CodigoPerfil);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var codigoPerfil = perfil.CodigoPerfil;
+                _logger.LogInformation("El perfil {CodigoPerfil} no tiene componentes asignados", codigoPerfil);
+            }
         }
 
         // 5. Construir y retornar DTO completo
@@ -101,9 +124,13 @@ public class ObtenerPerfilPorIdCasoDeUso
             ComponentesUI: componentesUI
         );
 
-        _logger.LogInformation(
-            "Perfil obtenido exitosamente con {Count} componentes UI",
-            componentesUI.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = componentesUI.Count;
+            _logger.LogInformation(
+                "Perfil obtenido exitosamente con {Count} componentes UI",
+                count);
+        }
 
         return resultado;
     }

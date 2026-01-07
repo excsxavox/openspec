@@ -25,7 +25,11 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         List<Guid> idsPermisos,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Solicitando {Count} permisos vía gRPC", idsPermisos.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = idsPermisos.Count;
+            _logger.LogInformation("Solicitando {Count} permisos vía gRPC", count);
+        }
 
         try
         {
@@ -49,14 +53,23 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
                 ))
                 .ToList();
 
-            _logger.LogInformation("Recibidos {Count} permisos desde menu-api", permisos.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = permisos.Count;
+                _logger.LogInformation("Recibidos {Count} permisos desde menu-api", count);
+            }
 
             return permisos;
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener permisos: {Status}", ex.Status);
-            throw new InvalidOperationException($"Error al obtener permisos desde Menu API: {ex.Message}", ex);
+            var status = ex.Status;
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error gRPC al obtener permisos: {Status}", status);
+            }
+            throw new InvalidOperationException($"Error al obtener permisos desde Menu API: {mensaje}", ex);
         }
         catch (Exception ex)
         {
@@ -69,7 +82,10 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         Guid idComponenteUI,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Solicitando permisos del componente UI {IdComponenteUI} vía gRPC", idComponenteUI);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Solicitando permisos del componente UI {IdComponenteUI} vía gRPC", idComponenteUI);
+        }
 
         try
         {
@@ -108,14 +124,23 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
                 })
                 .ToList();
 
-            _logger.LogInformation("Recibidos {Count} permisos del componente desde menu-api", permisos.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var count = permisos.Count;
+                _logger.LogInformation("Recibidos {Count} permisos del componente desde menu-api", count);
+            }
 
             return permisos;
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener permisos del componente: {Status}", ex.Status);
-            throw new InvalidOperationException($"Error al obtener permisos del componente desde Menu API: {ex.Message}", ex);
+            var status = ex.Status;
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error gRPC al obtener permisos del componente: {Status}", status);
+            }
+            throw new InvalidOperationException($"Error al obtener permisos del componente desde Menu API: {mensaje}", ex);
         }
         catch (Exception ex)
         {

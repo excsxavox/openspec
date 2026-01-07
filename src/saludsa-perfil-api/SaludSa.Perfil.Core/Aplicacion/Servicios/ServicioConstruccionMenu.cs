@@ -24,7 +24,11 @@ public class ServicioConstruccionMenu
         List<ComponenteMenuVO> componentes,
         List<PerfilComponenteUI> perfilComponentes)
     {
-        _logger.LogInformation("Construyendo árbol recursivo con {Count} componentes", componentes.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = componentes.Count;
+            _logger.LogInformation("Construyendo árbol recursivo con {Count} componentes", count);
+        }
 
         // Crear diccionario de visibilidad por componente según el perfil
         var visibilidadPorComponente = perfilComponentes
@@ -50,7 +54,11 @@ public class ServicioConstruccionMenu
             .OrderBy(c => c.Orden)
             .ToList();
 
-        _logger.LogInformation("Encontradas {Count} raíces", raices.Count);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var count = raices.Count;
+            _logger.LogInformation("Encontradas {Count} raíces", count);
+        }
 
         // Construir árbol recursivamente
         var arbol = raices
@@ -79,7 +87,12 @@ public class ServicioConstruccionMenu
                 children.Add(hijoDto);
             }
 
-            _logger.LogDebug("Componente {Codigo} tiene {Count} hijos", componente.Codigo, children.Count);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                var codigo = componente.Codigo;
+                var count = children.Count;
+                _logger.LogDebug("Componente {Codigo} tiene {Count} hijos", codigo, count);
+            }
         }
 
         // Obtener visibilidad del perfil para este componente (si no está en el diccionario, usar la visibilidad global)

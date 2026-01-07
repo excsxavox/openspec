@@ -1,0 +1,148 @@
+trigger:
+  branches:
+    include:
+      - feat/initial_version
+  paths:
+    include:
+      - src/saludsa-perfil-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/perfil-dev.yml
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+- name: buildConfiguration
+  value: 'Release'
+- name: appServiceName
+  value: 'app-perfil-dev'
+- name: artifactZipName
+  value: 'perfil-$(Build.BuildId).zip'
+- name: sonarQubeServiceConnection
+  value: 'Sonarqube'
+- name: sonarQubeProjectKey
+  value: 'api-nexsa'
+- name: sonarQubeProjectName
+  value: 'api-nexsa'
+
+steps:
+# -------------------------------------------------
+# Checkout
+# -------------------------------------------------
+- checkout: self
+  fetchDepth: 0
+
+# -------------------------------------------------
+# Use .NET SDK
+# -------------------------------------------------
+- task: UseDotNet@2
+  displayName: 'Use .NET SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '10.x'
+
+# -------------------------------------------------
+# Detectar proyecto del API (NO solución)
+# -------------------------------------------------
+- script: |
+    set -euo pipefail
+    echo "Repo root:"
+    pwd
+    echo "Listing root:"
+    ls -la
+
+    echo "Detecting Perfil API csproj..."
+    PROJECT=$(find src/saludsa-perfil-api -type f -name "*.Api.csproj" | head -n 1)
+
+    if [ -z "$PROJECT" ]; then
+      echo "❌ No se encontró el csproj del Perfil API"
+      exit 1
+    fi
+
+    echo "✅ Perfil API project: $PROJECT"
+    echo "##vso[task.setvariable variable=PerfilApiProject]$PROJECT"
+  displayName: 'Detect Perfil API project'
+
+# -------------------------------------------------
+# Preparar SonarQube (solo API)
+# -------------------------------------------------
+- task: SonarQubePrepare@5
+  displayName: 'Preparar SonarQube'
+  inputs:
+    SonarQube: '$(sonarQubeServiceConnection)'
+    scannerMode: 'MSBuild'
+    projectKey: '$(sonarQubeProjectKey)'
+    projectName: '$(sonarQubeProjectName)'
+    projectVersion: '$(Build.BuildNumber)'
+    extraProperties: |
+      sonar.sources=src/saludsa-perfil-api
+      sonar.inclusions=src/saludsa-perfil-api/**
+      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**
+      sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
+      sonar.qualitygate.wait=true
+
+# -------------------------------------------------
+# Restore & Build (SOLO API)
+# -------------------------------------------------
+- script: |
+    set -euo pipefail
+    dotnet restore "$(PerfilApiProject)"
+    dotnet build "$(PerfilApiProject)" -c $(buildConfiguration) --no-restore
+  displayName: 'Restore & Build (API only)'
+
+# -------------------------------------------------
+# Sonar Analyze
+# -------------------------------------------------
+- task: SonarQubeAnalyze@5
+  displayName: 'Analizar con SonarQube'
+
+# -------------------------------------------------
+# Sonar Quality Gate
+# -------------------------------------------------
+- task: SonarQubePublish@5
+  displayName: 'Publicar SonarQube'
+  inputs:
+    pollingTimeoutSec: '300'
+
+# -------------------------------------------------
+# Publish API
+# -------------------------------------------------
+- script: |
+    set -euo pipefail
+    dotnet publish "$(PerfilApiProject)" \
+      -c $(buildConfiguration) \
+      -o "$(Build.ArtifactStagingDirectory)/publish" \
+      --no-build
+  displayName: 'Publish API'
+
+# -------------------------------------------------
+# Zip Artifact
+# -------------------------------------------------
+- task: ArchiveFiles@2
+  displayName: 'Archive publish output'
+  inputs:
+    rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/publish'
+    includeRootFolder: false
+    archiveType: 'zip'
+    archiveFile: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+    replaceExistingArchive: true
+
+# -------------------------------------------------
+# Publish Artifact
+# -------------------------------------------------
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish artifact'
+  inputs:
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+    ArtifactName: 'drop'
+
+# -------------------------------------------------
+# Deploy Azure Web App (Linux)
+# -------------------------------------------------
+- task: AzureWebApp@1
+  displayName: 'Deploy to app-perfil-dev'
+  inputs:
+    azureSubscription: 'Nexsa dev'
+    appType: 'webAppLinux'
+    appName: '$(appServiceName)'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'

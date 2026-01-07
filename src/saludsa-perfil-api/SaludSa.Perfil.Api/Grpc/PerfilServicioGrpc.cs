@@ -12,18 +12,17 @@ namespace SaludSa.Perfil.Api.Grpc;
 /// </summary>
 public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 {
-    private readonly ObtenerPerfilPorIdCasoDeUso _obtenerPerfilPorIdCasoDeUso;
+    private const string MensajeIdsInvalidos = "IDs inválidos en la solicitud";
+    
     private readonly IRepositorioPerfil _repositorioPerfil;
     private readonly IRepositorioUsuarioPerfil _repositorioUsuarioPerfil;
     private readonly ILogger<PerfilServicioGrpc> _logger;
 
     public PerfilServicioGrpc(
-        ObtenerPerfilPorIdCasoDeUso obtenerPerfilPorIdCasoDeUso,
         IRepositorioPerfil repositorioPerfil,
         IRepositorioUsuarioPerfil repositorioUsuarioPerfil,
         ILogger<PerfilServicioGrpc> logger)
     {
-        _obtenerPerfilPorIdCasoDeUso = obtenerPerfilPorIdCasoDeUso;
         _repositorioPerfil = repositorioPerfil;
         _repositorioUsuarioPerfil = repositorioUsuarioPerfil;
         _logger = logger;
@@ -33,13 +32,15 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ObtenerPerfilPorIdSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPerfilPorId con ID: {IdPerfil}", request.IdPerfil);
-
         try
         {
             if (!Guid.TryParse(request.IdPerfil, out var idPerfil))
             {
-                _logger.LogWarning("ID de perfil inválido: {IdPerfil}", request.IdPerfil);
+                var idPerfilInvalido = request.IdPerfil;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("ID de perfil inválido: {IdPerfil}", idPerfilInvalido);
+                }
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de perfil inválido"));
             }
 
@@ -47,7 +48,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 
             if (perfil == null)
             {
-                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                }
                 throw new RpcException(new Status(StatusCode.NotFound, $"Perfil con ID {idPerfil} no encontrado"));
             }
 
@@ -63,14 +67,24 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener perfil por ID: {IdPerfil}. Status: {StatusCode}, Mensaje: {Mensaje}", 
-                request.IdPerfil, ex.StatusCode, ex.Status.Detail);
-            throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil por ID: {ex.Status.Detail}"));
+            var statusCode = ex.StatusCode;
+            var mensaje = ex.Status.Detail;
+            var idPerfilRequest = request.IdPerfil;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error gRPC al obtener perfil por ID: {IdPerfil}. Status: {StatusCode}, Mensaje: {Mensaje}", 
+                    idPerfilRequest, statusCode, mensaje);
+            }
+            throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil por ID: {mensaje}"));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil por ID");
-            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {ex.Message}"));
+            var mensajeEx = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfil por ID");
+            }
+            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {mensajeEx}"));
         }
     }
 
@@ -78,13 +92,15 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ExistePerfilSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ExisteYActivo con ID: {IdPerfil}", request.IdPerfil);
-
         try
         {
             if (!Guid.TryParse(request.IdPerfil, out var idPerfil))
             {
-                _logger.LogWarning("ID de perfil inválido: {IdPerfil}", request.IdPerfil);
+                var idPerfilInvalido = request.IdPerfil;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("ID de perfil inválido: {IdPerfil}", idPerfilInvalido);
+                }
                 return new ExistePerfilRespuesta
                 {
                     Existe = false,
@@ -102,7 +118,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al verificar existencia de perfil");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al verificar existencia de perfil");
+            }
             return new ExistePerfilRespuesta
             {
                 Existe = false,
@@ -115,13 +134,15 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ObtenerPerfilActivoPorUsuarioSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPerfilActivoPorUsuario con ID: {IdUsuario}", request.IdUsuario);
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
             {
-                _logger.LogWarning("ID de usuario inválido: {IdUsuario}", request.IdUsuario);
+                var idUsuarioInvalido = request.IdUsuario;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("ID de usuario inválido: {IdUsuario}", idUsuarioInvalido);
+                }
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de usuario inválido"));
             }
 
@@ -131,7 +152,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 
             if (perfilUsuario == null)
             {
-                _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+                }
                 throw new RpcException(new Status(StatusCode.NotFound, $"No se encontró perfil activo para el usuario {idUsuario}"));
             }
 
@@ -139,8 +163,12 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
 
             if (perfil == null)
             {
-                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", perfilUsuario.IdPerfil);
-                throw new RpcException(new Status(StatusCode.NotFound, $"Perfil con ID {perfilUsuario.IdPerfil} no encontrado"));
+                var idPerfilNoEncontrado = perfilUsuario.IdPerfil;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfilNoEncontrado);
+                }
+                throw new RpcException(new Status(StatusCode.NotFound, $"Perfil con ID {idPerfilNoEncontrado} no encontrado"));
             }
 
             return new PerfilRespuestaGrpc
@@ -155,14 +183,24 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al obtener perfil activo por usuario: {IdUsuario}. Status: {StatusCode}, Mensaje: {Mensaje}", 
-                request.IdUsuario, ex.StatusCode, ex.Status.Detail);
-            throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil activo por usuario: {ex.Status.Detail}"));
+            var statusCode = ex.StatusCode;
+            var mensaje = ex.Status.Detail;
+            var idUsuarioRequest = request.IdUsuario;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error gRPC al obtener perfil activo por usuario: {IdUsuario}. Status: {StatusCode}, Mensaje: {Mensaje}", 
+                    idUsuarioRequest, statusCode, mensaje);
+            }
+            throw new RpcException(new Status(ex.StatusCode, $"Error al obtener perfil activo por usuario: {mensaje}"));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfil activo por usuario");
-            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {ex.Message}"));
+            var mensajeEx = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfil activo por usuario");
+            }
+            throw new RpcException(new Status(StatusCode.Internal, $"Error interno: {mensajeEx}"));
         }
     }
 
@@ -170,20 +208,20 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         AsignarPerfilAUsuarioSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: AsignarPerfilAUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
-            request.IdUsuario, request.IdPerfil);
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario) ||
                 !Guid.TryParse(request.IdPerfil, out var idPerfil) ||
                 !Guid.TryParse(request.IdCompania, out var idCompania))
             {
-                _logger.LogWarning("IDs inválidos en la solicitud");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(MensajeIdsInvalidos);
+                }
                 return new AsignarPerfilAUsuarioRespuesta
                 {
                     Exito = false,
-                    Mensaje = "IDs inválidos en la solicitud"
+                    Mensaje = MensajeIdsInvalidos
                 };
             }
 
@@ -191,7 +229,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             var perfil = await _repositorioPerfil.ObtenerPorIdAsync(idPerfil, context.CancellationToken);
             if (perfil == null || !perfil.Activo)
             {
-                _logger.LogWarning("Perfil no encontrado o inactivo: {IdPerfil}", idPerfil);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Perfil no encontrado o inactivo: {IdPerfil}", idPerfil);
+                }
                 return new AsignarPerfilAUsuarioRespuesta
                 {
                     Exito = false,
@@ -202,7 +243,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // Verificar que el perfil pertenece a la compañía
             if (perfil.IdCompania != idCompania)
             {
-                _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                }
                 return new AsignarPerfilAUsuarioRespuesta
                 {
                     Exito = false,
@@ -213,8 +257,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // Asignar perfil al usuario (el repositorio maneja la desactivación de perfiles anteriores)
             await _repositorioUsuarioPerfil.AsignarPerfilAUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
 
-            _logger.LogInformation("Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}", idPerfil, idUsuario);
-
             return new AsignarPerfilAUsuarioRespuesta
             {
                 Exito = true,
@@ -223,11 +265,15 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al asignar perfil a usuario");
+            var mensajeEx = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al asignar perfil a usuario");
+            }
             return new AsignarPerfilAUsuarioRespuesta
             {
                 Exito = false,
-                Mensaje = $"Error interno: {ex.Message}"
+                Mensaje = $"Error interno: {mensajeEx}"
             };
         }
     }
@@ -236,20 +282,20 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         ActualizarPerfilUsuarioSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ActualizarPerfilUsuario. Usuario: {IdUsuario}, Perfil: {IdPerfil}", 
-            request.IdUsuario, request.IdPerfil);
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario) ||
                 !Guid.TryParse(request.IdPerfil, out var idPerfil) ||
                 !Guid.TryParse(request.IdCompania, out var idCompania))
             {
-                _logger.LogWarning("IDs inválidos en la solicitud");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(MensajeIdsInvalidos);
+                }
                 return new ActualizarPerfilUsuarioRespuesta
                 {
                     Exito = false,
-                    Mensaje = "IDs inválidos en la solicitud"
+                    Mensaje = MensajeIdsInvalidos
                 };
             }
 
@@ -257,7 +303,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             var perfil = await _repositorioPerfil.ObtenerPorIdAsync(idPerfil, context.CancellationToken);
             if (perfil == null || !perfil.Activo)
             {
-                _logger.LogWarning("Perfil no encontrado o inactivo: {IdPerfil}", idPerfil);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Perfil no encontrado o inactivo: {IdPerfil}", idPerfil);
+                }
                 return new ActualizarPerfilUsuarioRespuesta
                 {
                     Exito = false,
@@ -268,7 +317,10 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // Verificar que el perfil pertenece a la compañía
             if (perfil.IdCompania != idCompania)
             {
-                _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                }
                 return new ActualizarPerfilUsuarioRespuesta
                 {
                     Exito = false,
@@ -279,8 +331,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // Actualizar el perfil del usuario (desactiva anteriores y crea uno nuevo)
             await _repositorioUsuarioPerfil.ActualizarPerfilUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
 
-            _logger.LogInformation("Perfil {IdPerfil} actualizado exitosamente para el usuario {IdUsuario}", idPerfil, idUsuario);
-
             return new ActualizarPerfilUsuarioRespuesta
             {
                 Exito = true,
@@ -289,11 +339,15 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar perfil de usuario");
+            var mensajeEx = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar perfil de usuario");
+            }
             return new ActualizarPerfilUsuarioRespuesta
             {
                 Exito = false,
-                Mensaje = $"Error interno: {ex.Message}"
+                Mensaje = $"Error interno: {mensajeEx}"
             };
         }
     }

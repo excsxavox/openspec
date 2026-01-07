@@ -100,7 +100,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 return _token;
             }
 
-            throw new Exception("No se pudo obtener el token de autenticación");
+            throw new InvalidOperationException("No se pudo obtener el token de autenticación");
         }
         catch (Exception ex)
         {

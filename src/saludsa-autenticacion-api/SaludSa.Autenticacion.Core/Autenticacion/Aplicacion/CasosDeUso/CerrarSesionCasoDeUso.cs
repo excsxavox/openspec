@@ -49,7 +49,10 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<ClaimsPrincipal, Resultado<bool>
             // 1. Extraer ID de usuario desde los claims usando extension method
             var idUsuario = usuario.ObtenerIdUsuario();
 
-            _logger.LogInformation("Cerrando sesión para usuario: {IdUsuario} desde IP: {IP}", idUsuario, ipOrigen);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Cerrando sesión para usuario: {IdUsuario} desde IP: {IP}", idUsuario, ipOrigen);
+            }
 
             // 2. Buscar sesión activa del usuario
             var sesionActiva = await _sesionRepositorio.ObtenerSesionActivaPorUsuarioAsync(idUsuario, cancellationToken);
@@ -83,14 +86,22 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<ClaimsPrincipal, Resultado<bool>
                 sesionActiva.IdSesion, 
                 "LOGOUT", 
                 cancellationToken);
-            _logger.LogInformation("Tokens de sesión {IdSesion} revocados", sesionActiva.IdSesion);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idSesion = sesionActiva.IdSesion;
+                _logger.LogInformation("Tokens de sesión {IdSesion} revocados", idSesion);
+            }
 
             // 4. Finalizar la sesión
             await _sesionRepositorio.FinalizarSesionAsync(
                 sesionActiva.IdSesion, 
                 "LOGOUT", 
                 cancellationToken);
-            _logger.LogInformation("Sesión {IdSesion} finalizada", sesionActiva.IdSesion);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idSesion = sesionActiva.IdSesion;
+                _logger.LogInformation("Sesión {IdSesion} finalizada", idSesion);
+            }
 
             // 5. Registrar evento de logout en auditoría
             await _historialAccesoRepositorio.RegistrarEventoAsync(new UsuarioHistorialAcceso
@@ -114,7 +125,10 @@ public class CerrarSesionCasoDeUso : ICasoDeUso<ClaimsPrincipal, Resultado<bool>
                 CodigoRespuesta = 200
             }, cancellationToken);
 
-            _logger.LogInformation("Sesión cerrada exitosamente para usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Sesión cerrada exitosamente para usuario: {IdUsuario}", idUsuario);
+            }
 
             // Registrar evento de logout en EventGrid
             var eventoLogout = AutenticacionEvento.Logout(

@@ -25,11 +25,7 @@ public class ObtenerComponentesServicio : IObtenerComponentesServicio
         IEnumerable<Guid> ids,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo {Count} componentes", ids.Count());
-
         var componentes = await _repositorio.ObtenerPorIdsAsync(ids, cancellationToken);
-
-        _logger.LogInformation("Encontrados {Count} componentes", componentes.Count());
 
         return componentes.Select(c => new ComponenteUIDto
         {

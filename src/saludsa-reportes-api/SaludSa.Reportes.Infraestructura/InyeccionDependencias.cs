@@ -5,7 +5,9 @@ using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Exportacion.Excel;
 using Reportes.Infraestructura.Mapping;
 using Reportes.Infraestructura.Repositorios;
+using Reportes.Infraestructura.Servicios;
 using SaludSa.Compartido.Infraestructura;
+using Reportes.Infraestructura.Workers;
 
 namespace Reportes.Infraestructura;
 
@@ -14,6 +16,7 @@ public static class InyeccionDependencias
     public static IServiceCollection AgregarInfraestructura(this IServiceCollection services)
     {
         // Registrar AutoMapper con los perfiles de este proyecto
+        services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteCancelacionesMappingProfile));
         services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteVentasDesempenoMappingProfile));
 
         // Registrar DbContext factory para Entity Framework
@@ -22,12 +25,21 @@ public static class InyeccionDependencias
         // Registrar repositorios
         services.AddScoped<IVentaRepositorio, VentaRepositorio>();
         services.AddScoped<ITotalRepositorio, TotalRepositorio>();
+        services.AddSingleton<IExportJobRepositorio, ExportJobRepositorio>();
+        services.AddScoped<ICancelacionRepositorio, CancelacionRepositorio>();
+        
+        // Registrar servicios de infraestructura
+        services.AddScoped<IBlobStorageService, BlobStorageService>();
+        services.AddSingleton<ServiceBusService>();
+        services.AddHostedService<ServiceBusWorker>();
+        services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
+
         services.AddScoped<IVentasDesempenoRepositorio, VentasDesempenoRepositorio>();
         
         // Registrar implementaciones de exportación
-        services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
-        
+        services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"
+    
         return services;
     }
 }

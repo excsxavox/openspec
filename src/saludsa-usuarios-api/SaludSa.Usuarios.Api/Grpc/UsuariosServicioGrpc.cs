@@ -28,8 +28,6 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         ObtenerPorCorreoSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPorCorreo con correo: {Correo}", request.Correo);
-
         try
         {
             var solicitud = new Contratos.ObtenerPorCorreoSolicitud(request.Correo);
@@ -39,8 +37,12 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener usuario por correo");
-            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener usuario por correo: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
         }
     }
 
@@ -48,8 +50,6 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         ObtenerPorIdSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPorId con ID: {IdUsuario}", request.IdUsuario);
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
@@ -63,8 +63,12 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener usuario por ID");
-            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener usuario por ID: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
         }
     }
 

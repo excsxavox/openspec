@@ -60,8 +60,11 @@ public static class AutenticacionJwtExtensions
         IConfiguration configuration,
         string autenticacionGrpcUrlKey = "gRPC:ServicioAutenticacionUrl")
     {
-        var autenticacionGrpcUrl = configuration[autenticacionGrpcUrlKey]
-            ?? "http://localhost:7001"; // Puerto por defecto de autenticacion-api
+        if (string.IsNullOrWhiteSpace(autenticacionGrpcUrlKey))
+        {
+            throw new ArgumentNullException(nameof(autenticacionGrpcUrlKey), "La clave de configuración para la URL del servicio gRPC de autenticación es requerida");
+        }
+        var autenticacionGrpcUrl = configuration[autenticacionGrpcUrlKey]; // Puerto por defecto de autenticacion-api
 
         // Registrar cliente gRPC de autenticación
         services.AddGrpcClient<AutenticacionGrpc.AutenticacionGrpcClient>(options =>

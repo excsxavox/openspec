@@ -1,5 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Infraestructura.Servicios;
+using SaludSa.Compartido.Logging.KeyVault;
 
 namespace SaludSa.Autenticacion.Core.PruebasUnitarias;
 
@@ -13,7 +16,9 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     {
         // Arrange
         var configuration = CrearConfiguracionPrueba();
-        var proveedorJwt = new ProveedorConfiguracionJwt(null!, configuration);
+        var servicioKeyVault = CrearMockKeyVault();
+        var loggerProveedor = Microsoft.Extensions.Logging.Abstractions.NullLogger<ProveedorConfiguracionJwt>.Instance;
+        var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
         
         var servicio = new ServicioGeneradorTokenJwtEncriptado(
@@ -46,7 +51,9 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     {
         // Arrange
         var configuration = CrearConfiguracionPrueba();
-        var proveedorJwt = new ProveedorConfiguracionJwt(null!, configuration);
+        var servicioKeyVault = CrearMockKeyVault();
+        var loggerProveedor = Microsoft.Extensions.Logging.Abstractions.NullLogger<ProveedorConfiguracionJwt>.Instance;
+        var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
         
         var servicio = new ServicioGeneradorTokenJwtEncriptado(
@@ -74,7 +81,9 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     {
         // Arrange
         var configuration = CrearConfiguracionPrueba();
-        var proveedorJwt = new ProveedorConfiguracionJwt(null!, configuration);
+        var servicioKeyVault = CrearMockKeyVault();
+        var loggerProveedor = Microsoft.Extensions.Logging.Abstractions.NullLogger<ProveedorConfiguracionJwt>.Instance;
+        var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
         
         var servicio = new ServicioGeneradorTokenJwtEncriptado(
@@ -99,7 +108,9 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     {
         // Arrange
         var configuration = CrearConfiguracionPrueba();
-        var proveedorJwt = new ProveedorConfiguracionJwt(null!, configuration);
+        var servicioKeyVault = CrearMockKeyVault();
+        var loggerProveedor = Microsoft.Extensions.Logging.Abstractions.NullLogger<ProveedorConfiguracionJwt>.Instance;
+        var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
         
         var servicio = new ServicioGeneradorTokenJwtEncriptado(
@@ -126,7 +137,9 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     {
         // Arrange
         var configuration = CrearConfiguracionPrueba();
-        var proveedorJwt = new ProveedorConfiguracionJwt(null!, configuration);
+        var servicioKeyVault = CrearMockKeyVault();
+        var loggerProveedor = Microsoft.Extensions.Logging.Abstractions.NullLogger<ProveedorConfiguracionJwt>.Instance;
+        var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
         
         var servicio = new ServicioGeneradorTokenJwtEncriptado(
@@ -159,7 +172,9 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     {
         // Arrange
         var configuration = CrearConfiguracionConExpiracionCorta();
-        var proveedorJwt = new ProveedorConfiguracionJwt(null!, configuration);
+        var servicioKeyVault = CrearMockKeyVault();
+        var loggerProveedor = Microsoft.Extensions.Logging.Abstractions.NullLogger<ProveedorConfiguracionJwt>.Instance;
+        var proveedorJwt = new ProveedorConfiguracionJwt(servicioKeyVault, configuration, loggerProveedor);
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ServicioGeneradorTokenJwtEncriptado>.Instance;
         
         var servicio = new ServicioGeneradorTokenJwtEncriptado(
@@ -179,34 +194,85 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         Assert.Null(claims);
     }
 
-    private Microsoft.Extensions.Configuration.IConfiguration CrearConfiguracionPrueba()
+    private IConfiguration CrearConfiguracionPrueba()
     {
         var configData = new Dictionary<string, string>
         {
             ["Jwt:Issuer"] = "https://test.com",
             ["Jwt:Audience"] = "https://test.com",
             ["Jwt:AccessTokenExpirationMinutes"] = "60",
+            ["Jwt:SecretKey"] = "clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!",
             ["KeyVault:JwtSecretKey"] = "clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!"
         };
 
-        return new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+        return new ConfigurationBuilder()
             .AddInMemoryCollection(configData!)
             .Build();
     }
 
-    private Microsoft.Extensions.Configuration.IConfiguration CrearConfiguracionConExpiracionCorta()
+    private IConfiguration CrearConfiguracionConExpiracionCorta()
     {
         var configData = new Dictionary<string, string>
         {
             ["Jwt:Issuer"] = "https://test.com",
             ["Jwt:Audience"] = "https://test.com",
             ["Jwt:AccessTokenExpirationMinutes"] = "-1",
+            ["Jwt:SecretKey"] = "clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!",
             ["KeyVault:JwtSecretKey"] = "clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!"
         };
 
-        return new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+        return new ConfigurationBuilder()
             .AddInMemoryCollection(configData!)
             .Build();
+    }
+
+    private IServicioKeyVault CrearMockKeyVault()
+    {
+        return new MockServicioKeyVault();
+    }
+
+    private class MockServicioKeyVault : IServicioKeyVault
+    {
+        public Task<string> ObtenerSecretoAsync(string nombreSecreto)
+        {
+            // Retornar la clave de prueba directamente sin usar Key Vault
+            return Task.FromResult("clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!");
+        }
+
+        public Task<string?> ObtenerSecretoONuloAsync(string nombreSecreto)
+        {
+            return Task.FromResult<string?>("clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!");
+        }
+
+        public Task<IDictionary<string, string>> ObtenerSecretosAsync(IEnumerable<string> nombresSecretos)
+        {
+            var resultado = new Dictionary<string, string>();
+            foreach (var nombre in nombresSecretos)
+            {
+                resultado[nombre] = "clave_jwt_secreta_de_prueba_32_caracteres_minimo_para_test_ok!";
+            }
+            return Task.FromResult<IDictionary<string, string>>(resultado);
+        }
+
+        public Task<bool> ExisteSecretoAsync(string nombreSecreto)
+        {
+            return Task.FromResult(true);
+        }
+
+        public Task<IEnumerable<string>> ListarSecretosAsync()
+        {
+            return Task.FromResult<IEnumerable<string>>(new[] { "JwtSecretKey" });
+        }
+
+        public Task<bool> EstablecerSecretoAsync(string nombreSecreto, string valor)
+        {
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> EliminarSecretoAsync(string nombreSecreto)
+        {
+            return Task.FromResult(true);
+        }
     }
 }
 

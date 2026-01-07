@@ -213,7 +213,9 @@ public record TipoFechaDto(
 /// </summary>
 public record ReporteTotalConsultaRequest(
     string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string FechaHasta   // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors (CmpNickUsuario)
+    List<string>? GruposProducto = null  // Filtro opcional: lista de IDs de grupos de producto
 );
 
 /// <summary>
@@ -221,7 +223,9 @@ public record ReporteTotalConsultaRequest(
 /// </summary>
 public record ReporteTotalExportarRequest(
     string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string FechaHasta   // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors (CmpNickUsuario)
+    List<string>? GruposProducto = null  // Filtro opcional: lista de IDs de grupos de producto
 );
 
 /// <summary>
@@ -279,6 +283,92 @@ public record ReporteTotalConsultaResponse(
     List<ReporteTotalItemDto> Datos,
     PaginacionDto Paginado
 );
+
+#endregion
+
+#region Reporte de Cancelaciones - DTOs
+
+/// <summary>
+/// Respuesta con todas las opciones de filtros para Reporte de Cancelaciones
+/// </summary>
+public record ReporteCancelacionesFiltrosDto(
+    List<SponsorFiltroDto> Sponsors,
+    List<TipoProductoFiltroDto> TiposProducto,
+    List<ProductoFiltroDto> Productos,
+    List<PlanFiltroDto> Planes,
+    List<AgenciaFiltroDto> Agencias,
+    List<CiudadFiltroDto> Ciudades,
+    List<ProvinciaFiltroDto> Provincias
+);
+
+/// <summary>
+/// Request para consultar Reporte de Cancelaciones (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteCancelacionesConsultaRequest(
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? GruposProducto = null,  // Filtro opcional: lista de grupos de producto
+    List<string>? Productos = null,       // Filtro opcional: lista de productos
+    List<string>? Planes = null,          // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
+    List<string>? Vendedores = null,     // Filtro opcional: lista de vendedores (IDs)
+    int? TipoReporte = null              // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Cancelaciones
+/// Contiene los campos necesarios para el reporte según el requerimiento
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// </summary>
+public record ReporteCancelacionesItemDto(
+    string? ResponsableCancelacion,      // 1. RESPONSABLE CANCELACIÓN
+    string? Sponsor,                      // 2. SPONSOR
+    string? CmpNombreGrupoProducto,      // 3. GRUPO PRODUCTO
+    string? CmpProducto,                  // 4. PRODUCTO
+    string? CmpPlanProducto,              // 5. PLAN
+    string? NumeroCertificado,            // 6. NUM. CERTIFICADO
+    string? IdentificacionTitular,        // 7. IDENTIFICACIÓN TITULAR
+    string? NombreTitular,                // 8. NOMBRE TITULAR
+    string? FechaVenta,                   // 9. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    long? CuotasCobradas,                  // 10. CUOTAS COBRADAS
+    string? IdentificacionVendedor,       // 11. IDENTIFICACIÓN VENDEDOR
+    string? NombreVendedor,               // 12. NOMBRE VENDEDOR
+    string? IdJson,                        // 13. ZONIFICACIÓN (JSON completo desde ID_JSON)
+    string? Estado,                        // 14. ESTADO
+    string? FechaRegistro,                 // 15. FECHA REGISTRO (Formato: dd/MM/yyyy HH:mm:ss)
+    string? MotivoCancelacion,             // 16. MOTIVO CANCELACIÓN
+    string? Observaciones,                 // 17. OBSERVACIONES
+    string? Canal                          // 18. CANAL
+);
+
+/// <summary>
+/// Request para exportar Reporte de Cancelaciones
+/// </summary>
+public record ReporteCancelacionesExportarRequest(
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? GruposProducto = null,  // Filtro opcional: lista de grupos de producto
+    List<string>? Productos = null,       // Filtro opcional: lista de productos
+    List<string>? Planes = null,          // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
+    List<string>? Vendedores = null,      // Filtro opcional: lista de vendedores (IDs)
+    int? TipoReporte = null               // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 #endregion
 

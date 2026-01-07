@@ -126,13 +126,14 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
             // Parsear JSON
             object datos;
+            JsonElement elementoJson;
 
             // Agregar hierarchy_code recursivamente si está configurado (100% dinámico)
             if (config.AgregarHierarchyCode)
             {
                 try
                 {
-                    var elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
+                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
                     
                     // Usar método genérico del proyecto común
                     var elementoConHierarchyCode = FormatoTexto.AgregarCampoDerivadoCamelCase(
@@ -142,17 +143,96 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                     
                     var jsonFinal = JsonSerializer.Serialize(elementoConHierarchyCode);
                     datos = JsonSerializer.Deserialize<object>(jsonFinal)!;
+                    elementoJson = elementoConHierarchyCode;
                 }
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex, "Error al agregar hierarchy_code a {TipoCatalogo}, retornando datos originales", request.TipoCatalogo);
                     // Continuar con datos originales si falla
+                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
                     datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
                 }
             }
             else
             {
+                elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
                 datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+            }
+
+            // Aplicar filtro por classification_id si se especificó
+            if (request.ClassificationId.HasValue)
+            {
+                _logger.LogInformation("Aplicando filtro por classification_id={ClassificationId} para catálogo {TipoCatalogo}", 
+                    request.ClassificationId.Value, request.TipoCatalogo);
+                
+                if (elementoJson.ValueKind != JsonValueKind.Array)
+                {
+                    _logger.LogWarning("Los datos del catálogo {TipoCatalogo} no son un array (tipo: {TipoValor}), no se puede aplicar filtro", 
+                        request.TipoCatalogo, elementoJson.ValueKind);
+                }
+                else
+                {
+                    try
+                    {
+                        var elementosFiltrados = new List<JsonElement>();
+                        var totalElementos = 0;
+                        
+                        foreach (var elemento in elementoJson.EnumerateArray())
+                        {
+                            totalElementos++;
+                            
+                            // Buscar classification_id en diferentes formatos (snake_case y camelCase)
+                            JsonElement classificationIdProp;
+                            bool tieneClassificationId = elemento.TryGetProperty("classification_id", out classificationIdProp) ||
+                                                       elemento.TryGetProperty("classificationId", out classificationIdProp);
+                            
+                            if (tieneClassificationId)
+                            {
+                                long? classId = null;
+                                
+                                // Intentar obtener como long primero
+                                if (classificationIdProp.TryGetInt64(out var classIdLong))
+                                {
+                                    classId = classIdLong;
+                                }
+                                // Si no es long, intentar como int
+                                else if (classificationIdProp.TryGetInt32(out var classIdInt))
+                                {
+                                    classId = classIdInt;
+                                }
+                                
+                                // Comparar si se obtuvo un valor válido (comparar como long para evitar problemas de tipo)
+                                if (classId.HasValue && classId.Value == (long)request.ClassificationId.Value)
+                                {
+                                    elementosFiltrados.Add(elemento);
+                                }
+                            }
+                        }
+                        
+                        _logger.LogInformation("Filtrado completado. Total elementos: {Total}, Filtrados: {Filtrados}, classification_id buscado: {ClassificationId}", 
+                            totalElementos, elementosFiltrados.Count, request.ClassificationId.Value);
+                        
+                        // Siempre actualizar los datos con el resultado del filtro (puede estar vacío)
+                        if (elementosFiltrados.Count > 0)
+                        {
+                            var jsonFiltrado = JsonSerializer.Serialize(elementosFiltrados);
+                            datos = JsonSerializer.Deserialize<object>(jsonFiltrado)!;
+                            _logger.LogInformation("Filtrado aplicado exitosamente. Resultados: {Total}", elementosFiltrados.Count);
+                        }
+                        else
+                        {
+                            // Si no hay resultados después del filtro, retornar array vacío
+                            datos = new List<object>();
+                            _logger.LogInformation("No se encontraron elementos con classification_id={ClassificationId}", request.ClassificationId.Value);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error al aplicar filtro por classification_id={ClassificationId}, retornando datos sin filtrar", 
+                            request.ClassificationId.Value);
+                        // Continuar con datos sin filtrar si falla el filtrado
+                    }
+                }
             }
 
             if (datos == null)
@@ -172,9 +252,13 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
             if (datosEstanVacios)
             {
+                var mensaje = request.ClassificationId.HasValue
+                    ? $"No se encontraron resultados con classification_id={request.ClassificationId.Value}"
+                    : "No se encontraron resultados";
+                
                 return new ObtenerCatalogoDinamicoResultado(
                     Exitoso: false,
-                    Mensaje: "No se encontraron resultados",
+                    Mensaje: mensaje,
                     CodigoError: "SIN_RESULTADOS",
                     CodigoHttp: 404
                 );

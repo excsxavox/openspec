@@ -11,9 +11,14 @@ public enum TipoReporte
     Ventas,
 
     /// <summary>
-    /// Reporte Total (futuro)
+    /// Reporte Total
     /// </summary>
     Totales,
+
+    /// <summary>
+    /// Reporte de Cancelaciones
+    /// </summary>
+    Cancelaciones
 
     /// <summary>
     /// Reporte de Ventas y Desempeño

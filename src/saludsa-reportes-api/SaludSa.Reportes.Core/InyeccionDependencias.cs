@@ -14,16 +14,20 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerFiltrosVentasCasoDeUso>();
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ConsultarTotalesCasoDeUso>();
+        services.AddScoped<ObtenerFiltrosCancelacionesCasoDeUso>();
+        services.AddScoped<ConsultarCancelacionesCasoDeUso>();
         services.AddScoped<ObtenerFiltrosVentasDesempenoCasoDeUso>();
         services.AddScoped<ConsultarVentasDesempenoCasoDeUso>();
         
         // Registrar servicios de exportación
         services.AddScoped<ExportService>();
         services.AddScoped<ExportStrategyFactory>();
+        services.AddScoped<ExportJobService>();
         
         // Registrar providers de datos
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>, ReporteVentasDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>, ReporteTotalDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>, ReporteCancelacionesDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>, VentasDesempenoDataProvider>();
         
         return services;

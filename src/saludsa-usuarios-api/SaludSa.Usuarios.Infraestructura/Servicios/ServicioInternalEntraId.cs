@@ -106,7 +106,10 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
     {
         try
         {
-            _logger.LogInformation("Verificando existencia del usuario '{Email}' en Entra ID interno", email);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Verificando existencia del usuario '{Email}' en Entra ID interno", email);
+            }
 
             var graphClient = await GetGraphClientAsync();
             if (graphClient == null)
@@ -123,20 +126,24 @@ public class ServicioInternalEntraId : IServicioInternalEntraId
 
             var existe = users?.Value?.Count > 0;
             
-            if (existe)
+            if (!existe)
             {
-                _logger.LogInformation("Usuario '{Email}' encontrado en Entra ID interno", email);
-            }
-            else
-            {
-                _logger.LogWarning("Usuario '{Email}' no encontrado en Entra ID interno", email);
+                var emailWarning = email;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Usuario '{Email}' no encontrado en Entra ID interno", emailWarning);
+                }
             }
 
             return existe;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al verificar existencia del usuario '{Email}' en Entra ID interno", email);
+            var emailError = email;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al verificar existencia del usuario '{Email}' en Entra ID interno", emailError);
+            }
             throw;
         }
     }

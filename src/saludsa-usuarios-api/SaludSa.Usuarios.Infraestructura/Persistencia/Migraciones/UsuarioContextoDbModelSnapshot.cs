@@ -437,6 +437,11 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("Apellido");
 
+                    b.Property<string>("CodigoIdentificacion")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("CodigoIdentificacion");
+
                     b.Property<string>("Correo")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -486,6 +491,10 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                     b.Property<int>("Tipo")
                         .HasColumnType("int")
                         .HasColumnName("Tipo");
+
+                    b.Property<Guid?>("TipoIdentificacion")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("TipoIdentificacion");
 
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()

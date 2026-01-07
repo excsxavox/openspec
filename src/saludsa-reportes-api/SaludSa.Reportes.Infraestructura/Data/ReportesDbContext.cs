@@ -13,6 +13,9 @@ public class ReportesDbContext : DbContext
     public DbSet<DetalleVenta> DetalleVentas { get; set; }
     public DbSet<MetricaVentaEjecutivo> MetricasVentasEjecutivo { get; set; }
 
+    // Entidades para Reporte de Cancelaciones
+    public DbSet<HechoCancelacion> HechosCancelaciones { get; set; }
+
     // Entidades para Reporte Total
     public DbSet<HechoContrato> HechosContratos { get; set; }
     public DbSet<DimCliente> DimClientes { get; set; }
@@ -37,6 +40,18 @@ public class ReportesDbContext : DbContext
         modelBuilder.Entity<DetalleVenta>(entity =>
         {
             entity.ToTable("sl_rp_detalle_ventas");
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico
+            entity.Property(e => e.IdJson)
+                .HasColumnName("ID_JSON")
+                .HasColumnType("nvarchar(max)");
+        });
+
+        // Configurar la entidad HechoCancelacion (Reporte de Cancelaciones)
+        modelBuilder.Entity<HechoCancelacion>(entity =>
+        {
+            entity.ToTable("sl_rp_hechos_cancelaciones");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
             // Configuración del campo JSON dinámico

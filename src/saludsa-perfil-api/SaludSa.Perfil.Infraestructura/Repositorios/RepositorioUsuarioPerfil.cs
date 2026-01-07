@@ -11,6 +11,8 @@ namespace SaludSa.Perfil.Infraestructura.Repositorios;
 /// </summary>
 public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
 {
+    private const string UsuarioSistema = "sistema";
+    
     private readonly PerfilContextoDb _contexto;
     private readonly ILogger<RepositorioUsuarioPerfil> _logger;
 
@@ -26,7 +28,10 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Buscando perfil activo para usuario: {IdUsuario}", idUsuario);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Buscando perfil activo para usuario: {IdUsuario}", idUsuario);
+        }
 
         var ahora = DateTime.UtcNow;
 
@@ -42,13 +47,20 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
 
         if (usuarioPerfil != null)
         {
-            _logger.LogInformation(
-                "Perfil activo encontrado: {CodigoPerfil}",
-                usuarioPerfil.Perfil.CodigoPerfil);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var codigoPerfil = usuarioPerfil.Perfil.CodigoPerfil;
+                _logger.LogInformation(
+                    "Perfil activo encontrado: {CodigoPerfil}",
+                    codigoPerfil);
+            }
         }
         else
         {
-            _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+            }
         }
 
         return usuarioPerfil;
@@ -72,10 +84,15 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         await _contexto.UsuarioPerfiles.AddAsync(usuarioPerfil, cancellationToken);
         await _contexto.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(
-            "Perfil asignado al usuario {IdUsuario}: {IdPerfil}",
-            usuarioPerfil.IdUsuario,
-            usuarioPerfil.IdPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var idUsuario = usuarioPerfil.IdUsuario;
+            var idPerfil = usuarioPerfil.IdPerfil;
+            _logger.LogInformation(
+                "Perfil asignado al usuario {IdUsuario}: {IdPerfil}",
+                idUsuario,
+                idPerfil);
+        }
 
         return usuarioPerfil;
     }
@@ -86,7 +103,10 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Actualizando perfil del usuario {IdUsuario} a {IdPerfil}", idUsuario, idPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Actualizando perfil del usuario {IdUsuario} a {IdPerfil}", idUsuario, idPerfil);
+        }
 
         // Desactivar todos los perfiles activos del usuario
         var perfilesActivos = await _contexto.UsuarioPerfiles
@@ -95,7 +115,7 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
 
         foreach (var perfilUsuario in perfilesActivos)
         {
-            perfilUsuario.Eliminar("sistema");
+            perfilUsuario.Eliminar(UsuarioSistema);
             _contexto.UsuarioPerfiles.Update(perfilUsuario);
         }
 
@@ -107,16 +127,19 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
             idCompania: idCompania,
             vigenteDesde: ahora,
             vigenteHasta: null, // Sin fecha de vencimiento
-            usuarioAuditoria: "sistema"
+            usuarioAuditoria: UsuarioSistema
         );
 
         await _contexto.UsuarioPerfiles.AddAsync(nuevoPerfilUsuario, cancellationToken);
         await _contexto.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(
-            "Perfil actualizado para usuario {IdUsuario}: nuevo perfil {IdPerfil}",
-            idUsuario,
-            idPerfil);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Perfil actualizado para usuario {IdUsuario}: nuevo perfil {IdPerfil}",
+                idUsuario,
+                idPerfil);
+        }
     }
 
     public async Task AsignarPerfilAUsuarioAsync(
@@ -125,7 +148,10 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Asignando perfil {IdPerfil} al usuario {IdUsuario}", idPerfil, idUsuario);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Asignando perfil {IdPerfil} al usuario {IdUsuario}", idPerfil, idUsuario);
+        }
 
         // Desactivar todos los perfiles activos del usuario (si existen)
         var perfilesActivos = await _contexto.UsuarioPerfiles
@@ -134,7 +160,7 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
 
         foreach (var perfilUsuario in perfilesActivos)
         {
-            perfilUsuario.Eliminar("sistema");
+            perfilUsuario.Eliminar(UsuarioSistema);
             _contexto.UsuarioPerfiles.Update(perfilUsuario);
         }
 
@@ -146,16 +172,19 @@ public class RepositorioUsuarioPerfil : IRepositorioUsuarioPerfil
             idCompania: idCompania,
             vigenteDesde: ahora,
             vigenteHasta: null, // Sin fecha de vencimiento
-            usuarioAuditoria: "sistema"
+            usuarioAuditoria: UsuarioSistema
         );
 
         await _contexto.UsuarioPerfiles.AddAsync(nuevoPerfilUsuario, cancellationToken);
         await _contexto.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation(
-            "Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}",
-            idPerfil,
-            idUsuario);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Perfil {IdPerfil} asignado exitosamente al usuario {IdUsuario}",
+                idPerfil,
+                idUsuario);
+        }
     }
 }
 

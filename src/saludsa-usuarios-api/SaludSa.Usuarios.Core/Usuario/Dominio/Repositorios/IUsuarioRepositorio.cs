@@ -40,6 +40,15 @@ public interface IUsuarioRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene todos los usuarios con filtros (sin paginación, para exportación)
+    /// </summary>
+    Task<List<Entidades.Usuario>> ObtenerTodosConFiltrosAsync(
+        string? estado = null,
+        string? identificacion = null,
+        string? correo = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Agrega un nuevo usuario
     /// </summary>
     Task AgregarAsync(Entidades.Usuario usuario, CancellationToken cancellationToken = default);
