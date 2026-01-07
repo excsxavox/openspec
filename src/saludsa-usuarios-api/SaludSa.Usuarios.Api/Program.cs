@@ -5,6 +5,7 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,41 +39,15 @@ builder.Services.AddEndpointsApiExplorer();
 
 // SignalR para notificaciones en tiempo real
 builder.Services.AddSignalR();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo
+    builder.Services.AddSwaggerGen(c =>
     {
-        Title = "SaludSa Usuarios API",
-        Version = "v1",
-        Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
-    });
-
-    // Configurar autenticación Bearer JWT en Swagger
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Description = "Ingrese el token JWT en el formato: Bearer {token}",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer",
-        BearerFormat = "JWT"
-    });
-
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+        c.SwaggerDoc("v1", new OpenApiInfo
         {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
+            Title = "SaludSa Usuarios API",
+            Version = "v1",
+            Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
+        });
     });
-});
 
 // gRPC
 builder.Services.AddGrpc();
@@ -123,7 +98,10 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AllowAll");
 
 // Middleware de autenticación JWT (valida token en cada petición)
-//app.UseAutenticacionJwt();
+app.UseAutenticacionJwt();
+
+// Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
+app.UseAuthentication();
 
 app.UseAuthorization();
 app.MapControllers();

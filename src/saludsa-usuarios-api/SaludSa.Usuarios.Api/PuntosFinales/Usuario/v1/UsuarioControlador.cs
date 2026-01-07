@@ -119,50 +119,52 @@ public class UsuarioControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene la plantilla Excel para carga masiva de usuarios codificada en base64
+    /// Obtiene la plantilla Excel para carga masiva de usuarios
     /// </summary>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Archivo Excel codificado en base64 con la plantilla de carga masiva</returns>
-    /// <response code="200">Plantilla Excel generada exitosamente en formato base64</response>
+    /// <returns>Archivo Excel con la plantilla de carga masiva</returns>
+    /// <response code="200">Plantilla Excel generada exitosamente</response>
+    /// <response code="400">Error si no se encuentra IdCompania en el token</response>
     /// <response code="500">Error al generar la plantilla</response>
     [HttpGet("masivos/plantilla")]
-    [Produces("application/json")]
-    [ProducesResponseType(typeof(RespuestaApi<PlantillaExcelRespuesta>), StatusCodes.Status200OK)]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerPlantilla(CancellationToken cancellationToken)
     {
         try
         {
-            _logger.LogInformation("Solicitando plantilla Excel para carga masiva de usuarios");
+            // Obtener IdCompania del token
+            var idCompania = User.ObtenerIdCompania();
+            
+            if (!idCompania.HasValue)
+            {
+                _logger.LogWarning("No se encontró IdCompania en el token del usuario");
+                return this.BadRequest("IdCompania requerido", "No se encontró información de compañía en el token");
+            }
+
+            _logger.LogInformation("Solicitando plantilla Excel para carga masiva de usuarios. IdCompania: {IdCompania}", idCompania.Value);
 
             _loggerEventGrid.Info("Solicitud de descarga de plantilla Excel", new Dictionary<string, string>
             {
                 { "Accion", "DescargarPlantillaExcel" },
-                { "Tipo", "CargaMasivaUsuarios" }
+                { "Tipo", "CargaMasivaUsuarios" },
+                { "IdCompania", idCompania.Value.ToString() }
             });
 
-            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(cancellationToken);
+            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(idCompania.Value, cancellationToken);
 
-            // Convertir bytes a base64
-            var archivoBase64 = Convert.ToBase64String(excelBytes);
-            const string nombreArchivo = "plantilla-usuarios.xlsx";
+            const string nombreArchivo = "plantilla usuarios.xlsx";
             const string tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-            var respuesta = new PlantillaExcelRespuesta(
-                ArchivoBase64: archivoBase64,
-                NombreArchivo: nombreArchivo,
-                TipoContenido: tipoContenido,
-                TamañoBytes: excelBytes.Length
-            );
 
             _loggerEventGrid.Info("Plantilla Excel generada exitosamente", new Dictionary<string, string>
             {
                 { "TamañoBytes", excelBytes.Length.ToString() },
-                { "NombreArchivo", nombreArchivo },
-                { "Formato", "Base64" }
+                { "NombreArchivo", nombreArchivo }
             });
 
-            return this.Ok(respuesta, "Plantilla Excel generada exitosamente");
+            return File(excelBytes, tipoContenido, nombreArchivo);
         }
         catch (Exception ex)
         {

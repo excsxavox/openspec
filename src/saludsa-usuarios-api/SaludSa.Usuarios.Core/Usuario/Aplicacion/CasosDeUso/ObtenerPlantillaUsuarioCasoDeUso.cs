@@ -1,5 +1,12 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Compartido.Grpc.Clientes;
 using Microsoft.Extensions.Logging;
+using System.Text.Json;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -9,246 +16,453 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerPlantillaUsuarioCasoDeUso
 {
     private readonly IServicioExcelPlantilla _servicioExcelPlantilla;
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
+    private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
+    private readonly IServicioJerarquiaZona _servicioJerarquiaZona;
+    private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
+    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
+    private readonly IConstructorPlantillaUsuarioExcel _constructorPlantillaUsuarioExcel;
     private readonly ILogger<ObtenerPlantillaUsuarioCasoDeUso> _logger;
 
     public ObtenerPlantillaUsuarioCasoDeUso(
         IServicioExcelPlantilla servicioExcelPlantilla,
+        ICatalogosGrpcClient catalogosGrpcClient,
+        IServicioPerfilUsuario servicioPerfilUsuario,
+        IServicioJerarquiaZona servicioJerarquiaZona,
+        IServicioJerarquiaLugar servicioJerarquiaLugar,
+        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
+        IConstructorPlantillaUsuarioExcel constructorPlantillaUsuarioExcel,
         ILogger<ObtenerPlantillaUsuarioCasoDeUso> logger)
     {
         _servicioExcelPlantilla = servicioExcelPlantilla ?? throw new ArgumentNullException(nameof(servicioExcelPlantilla));
+        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
+        _servicioPerfilUsuario = servicioPerfilUsuario ?? throw new ArgumentNullException(nameof(servicioPerfilUsuario));
+        _servicioJerarquiaZona = servicioJerarquiaZona ?? throw new ArgumentNullException(nameof(servicioJerarquiaZona));
+        _servicioJerarquiaLugar = servicioJerarquiaLugar ?? throw new ArgumentNullException(nameof(servicioJerarquiaLugar));
+        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
+        _constructorPlantillaUsuarioExcel = constructorPlantillaUsuarioExcel ?? throw new ArgumentNullException(nameof(constructorPlantillaUsuarioExcel));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
-    /// Genera la plantilla Excel de usuarios usando la configuración por defecto
+    /// Genera la plantilla Excel de usuarios usando datos dinámicos
     /// </summary>
+    /// <param name="idCompania">ID de la compañía para filtrar datos</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Array de bytes con el contenido del archivo Excel</returns>
-    public Task<byte[]> EjecutarAsync(CancellationToken cancellationToken = default)
+    public async Task<byte[]> EjecutarAsync(Guid idCompania, CancellationToken cancellationToken = default)
     {
-        var jsonConfig = ObtenerConfiguracionPorDefecto();
-        return EjecutarAsync(jsonConfig, cancellationToken);
-    }
-
-    /// <summary>
-    /// Genera la plantilla Excel de usuarios a partir de la configuración JSON proporcionada
-    /// </summary>
-    /// <param name="jsonConfig">Configuración JSON con la estructura de la plantilla</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Array de bytes con el contenido del archivo Excel</returns>
-    public Task<byte[]> EjecutarAsync(string jsonConfig, CancellationToken cancellationToken = default)
-    {
-        _logger.LogInformation("Generando plantilla Excel de usuarios");
-
         try
         {
+            // Obtener datos dinámicos
+            var tiposIdentificacion = await ObtenerTiposIdentificacionAsync(cancellationToken);
+            var perfiles = await ObtenerPerfilesAsync(idCompania, cancellationToken);
+            var jerarquias = await ObtenerJerarquiasAsync(idCompania, cancellationToken);
+            var (zonificacionFilas, tiposZonaPorNivel) = await ObtenerZonificacionAsync(idCompania, cancellationToken);
+
+            // Construir configuración JSON usando el servicio de infraestructura
+            var datosPlantilla = new DatosPlantillaUsuarioExcel
+            {
+                TiposIdentificacion = tiposIdentificacion,
+                Perfiles = perfiles,
+                Jerarquias = jerarquias,
+                ZonificacionFilas = zonificacionFilas,
+                TiposZonaPorNivel = tiposZonaPorNivel
+            };
+
+            var jsonConfig = _constructorPlantillaUsuarioExcel.ConstruirConfiguracion(datosPlantilla);
+
+            // Generar Excel desde la configuración JSON
             var excelBytes = _servicioExcelPlantilla.GenerarExcelDesdeJson(jsonConfig);
-
-            _logger.LogInformation(
-                "Plantilla Excel generada exitosamente. Tamaño: {TamañoBytes} bytes",
-                excelBytes.Length);
-
-            return Task.FromResult(excelBytes);
+            return excelBytes;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al generar la plantilla Excel");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al generar plantilla Excel dinámica para compañía: {IdCompania}", idCompania);
+            }
             throw;
         }
     }
 
+
     /// <summary>
-    /// Obtiene la configuración JSON por defecto para la plantilla de usuarios
+    /// Obtiene los tipos de identificación desde el catálogo vía gRPC
     /// </summary>
-    /// <returns>Configuración JSON como string</returns>
-    private static string ObtenerConfiguracionPorDefecto()
+    private async Task<List<(string Codigo, string Descripcion)>> ObtenerTiposIdentificacionAsync(CancellationToken cancellationToken)
     {
-        return """
+        try
         {
-          "sheets": [
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
+
+            if (!respuesta.Exito)
             {
-              "name": "1.Guía de plantilla",
-              "sections": [
-                {
-                  "type": "title",
-                  "text": "GUÍA DE PLANTILLA"
-                },
-                {
-                  "type": "paragraph",
-                  "text": "Introducción: La presente guía tiene como objetivo explicar el uso correcto de la plantilla para carga masiva de usuarios y proporcionar un ejemplo de cómo se llena la matriz."
-                },
-                {
-                  "type": "paragraph",
-                  "text": "Pasos recomendado para la carga: \n1. Revisar la pestaña Base - Catálogo con la información oficial de la empresa.\n2. Completar la información de los usuarios en la pestaña Plantilla para Carga Masiva.\n3. Validar que todos los códigos utilizados existan en el catálogo."
-                },
-                {
-                  "type": "paragraph",
-                  "text": "Consideraciones sobre la Jerarquía: \nLa jerarquía define el nivel hasta elcual el usuario podrá visualizar información en el sistema.\nDependiendo del nivel jerárquico seleccionado, se deben completar los campos correspondientes.\nEjemplos:\nSi la jerarquía es Agencia (A), el usuario podrá visualizar información de su agencia.\nSi la jerarquía es Zona (Z), podrá visualizar todas las agencias asociadas a esa zona.\nSi la jerarquía es Región (R), podrá visualizar todas las zonas y agencias de la región."
-                },
-                {
-                  "type": "paragraph",
-                  "text": "Reglas importantes para la carga: \nNo dejar filas vacías entre registros.\nNo usar fórmulas en las celdas.\nNo usar códigos que no existan en la pestaña Base - Catálogo.\nEl correo electrónico debe ser único por usuario.\nVerificar que no existan espacios adicionales antes o después de los valores."
-                },
-                {
-                  "type": "table",
-                  "headers": [
-                    "NOMBRE DEL CAMPO",
-                    "DESCRIPCIÓN",
-                    "OBLIGATORIO",
-                    "ORIGEN DEL VALOR"
-                  ],
-                  "rows": [
-                    ["Nombres", "Nombres completos del usuario", "Sí", "Texto libre"],
-                    ["Apellidos", "Apellidos completos del usuario", "Sí", "Texto libre"],
-                    ["Tipo de Identificación", "Tipo de identificación (cédula, pasaporte, RUC)", "Sí", "Base - Catálogo"],
-                    ["Identificación", "Documento de identificación del usuario", "Sí", "Texto libre"],
-                    ["Email", "Correo electrónico del usuario", "Sí", "Texto libre"],
-                    ["Cod Usuario", "Código interno del usuario", "No", "Texto libre"],
-                    ["Cod Perfil", "Código del perfil asignado", "Sí", "Base - Catálogo"],
-                    ["Cod Jerarquía", "Código del nivel jerárquico del usuario", "Sí", "Base - Catálogo"],
-                    ["Cod Zonificación", "Código de los niveles de zonificación", "Sí", "Base - Catálogo"]
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "2.Base - Catálogo",
-              "sections": [
-                {
-                  "type": "title",
-                  "text": "BASE - CATÁLOGO"
-                },
-                {
-                  "type": "paragraph",
-                  "text": "Esta pestaña contiene los catálogos oficiales que deben utilizarse para completar los campos codificados de la plantilla para carga masiva."
-                },
-                {
-                  "type": "paragraph",
-                  "text": "Catálogo de ejemplo (dinámico por sponsor)"
-                },
-                {
-                  "type": "subtitle",
-                  "text": "Tipos de Identificación"
-                },
-                {
-                  "type": "table",
-                  "headers": ["COD", "Tipo de Identificación"],
-                  "rows": [
-                    ["CED", "Cédula de Identidad"],
-                    ["PAS", "Pasaporte"],
-                    ["RUC", "RUC"]
-                  ]
-                },
-                {
-                  "type": "subtitle",
-                  "text": "Perfiles"
-                },
-                {
-                  "type": "table",
-                  "headers": ["COD", "Perfiles"],
-                  "rows": [
-                    ["AS1","Asesor"],
-                    ["SUP1","Jefe Agencia"],
-                    ["JF1","Jefe Zonal"],
-                    ["GR1", "Gerente Regional"],
-                    ["ADM1", "Administrador"]
-                  ]
-                },
-                {
-                  "type": "subtitle",
-                  "text": "Jerarquía"
-                },
-                {
-                  "type": "table",
-                  "headers": ["COD", "Jerarquía (nivel usuario)"],
-                  "rows": [
-                    ["P","País"],
-                    ["R","Región"],
-                    ["Z","Zona"],
-                    ["A", "Agencia"]
-                  ]
-                },
-                {
-                  "type": "subtitle",
-                  "text": "Zonificación / Jerarquía"
-                },
-                {
-                  "type": "table",
-                  "headers": [
-                    "COD NIVEL 1",
-                    "COD NIVEL 2",
-                    "COD NIVEL 3",
-                    "COD NIVEL 4",
-                    "DESCRIPCIÓN"
-                  ],
-                  "rows": [
-                    ["REG01", "ZON01", "SUB01", "AGE01", "Región Sierra - Zona Norte"],
-                    ["REG02", "ZON02", "SUB02", "AGE02", "Región Costa - Zona Sur"]
-                  ]
-                },
-                {
-                  "type": "subtitle",
-                  "text": "Ejemplo de uso en la plantilla"
-                },
-                {
-                  "type": "example",
-                  "headers": [
-                    "Nombres",
-                    "Apellidos",
-                    "Tipo Identificación",
-                    "Identificación",
-                    "Email",
-                    "Cod Perfil"
-                  ],
-                  "row": [
-                    "Juan",
-                    "Pérez",
-                    "CED",
-                    "0912345678",
-                    "juan.perez@email.com",
-                    "ADMIN"
-                  ]
-                }
-              ]
-            },
-            {
-              "name": "3.Plantilla para Carga Masiva",
-              "sections": [
-                {
-                  "type": "title",
-                  "text": "PLANTILLA CARGA MASIVA USUARIOS"
-                },
-                {
-                  "type": "paragraph",
-                  "text": "Esta pestaña contiene el formato que debe utilizarse para realizar la carga de usuarios. Debe revisarse la pestaña base - catálogo"
-                },
-                {
-                  "type": "note",
-                  "text": "Nota: se debe validar número de dígitos de cédula."
-                },
-                {
-                  "type": "table",
-                  "headers": [
-                    "NOMBRES*",
-                    "APELLIDOS*",
-                    "TIPO IDENTIFICACIÓN*",
-                    "IDENTIFICACIÓN*",
-                    "EMAIL*",
-                    "COD USUARIO",
-                    "COD PERFIL* (ver catálogo)",
-                    "JERARQUÍA* (ver catálogo)",
-                    "COD ZONIFICACIÓN NIVEL 1* (ver catálogo)",
-                    "COD ZONIFICACIÓN NIVEL 2* (ver catálogo)",
-                    "COD ZONIFICACIÓN NIVEL 3* (ver catálogo)",
-                    "COD ZONIFICACIÓN NIVEL 4* (ver catálogo)"
-                  ],
-                  "emptyRows": 500
-                }
-              ]
+                LogError("Error al obtener tipos de identificación: {Mensaje}", respuesta.Mensaje);
+                return new List<(string, string)>();
             }
-          ]
+
+            if (string.IsNullOrEmpty(respuesta.DatosJson))
+            {
+                LogError("Respuesta gRPC exitosa pero DatosJson está vacío");
+                return new List<(string, string)>();
+            }
+
+            var catalogoCompleto = DeserializarCatalogo(respuesta.DatosJson);
+            if (catalogoCompleto == null)
+            {
+                return new List<(string, string)>();
+            }
+
+            return ExtraerDetallesActivos(catalogoCompleto);
         }
-        """;
+        catch (Exception ex)
+        {
+            LogError(ex, "Error al obtener tipos de identificación desde el catálogo gRPC");
+            return new List<(string, string)>();
+        }
     }
+
+    /// <summary>
+    /// Deserializa el JSON del catálogo
+    /// </summary>
+    private CatalogoCompletoDto? DeserializarCatalogo(string datosJson)
+    {
+        var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        });
+
+        if (catalogoCompleto == null)
+        {
+            LogError("No se pudo deserializar el catálogo completo. JSON: {Json}", datosJson);
+            return null;
+        }
+
+        return catalogoCompleto;
+    }
+
+    /// <summary>
+    /// Extrae los detalles activos del catálogo
+    /// </summary>
+    private List<(string Codigo, string Descripcion)> ExtraerDetallesActivos(CatalogoCompletoDto catalogoCompleto)
+    {
+        if (catalogoCompleto.Detalles == null || !catalogoCompleto.Detalles.Any())
+        {
+            LogError("Catálogo deserializado pero sin detalles. TotalDetalles: {Total}", catalogoCompleto.TotalDetalles);
+            return new List<(string, string)>();
+        }
+
+        return catalogoCompleto.Detalles
+            .Where(d => d.EstaActivo)
+            .Select(d => (d.CodigoDetalle, d.Valor))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Obtiene los perfiles por compañía vía gRPC
+    /// </summary>
+    private async Task<List<(string Codigo, string Descripcion)>> ObtenerPerfilesAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var perfiles = await _servicioPerfilUsuario.ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
+
+            if (perfiles == null || !perfiles.Any())
+            {
+                LogError("No se encontraron perfiles activos para la compañía: {IdCompania}", idCompania);
+                return new List<(string, string)>();
+            }
+
+            return perfiles
+                .Where(p => p.Activo)
+                .Select(p => (p.CodigoPerfil, p.NombrePerfil))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            LogError(ex, "Error al obtener perfiles por compañía: {IdCompania}", idCompania);
+            return new List<(string, string)>();
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las jerarquías desde la tabla JerarquiaZonas
+    /// </summary>
+    private async Task<List<(string Codigo, string Descripcion)>> ObtenerJerarquiasAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+
+            if (!zonas.Any())
+            {
+                LogError("No se encontraron zonas activas para la compañía: {IdCompania}", idCompania);
+                return new List<(string, string)>();
+            }
+
+            return ConvertirZonasEnJerarquias(zonas);
+        }
+        catch (Exception ex)
+        {
+            LogError(ex, "Error al obtener jerarquías desde JerarquiaZonas para compañía: {IdCompania}", idCompania);
+            return new List<(string, string)>();
+        }
+    }
+
+    /// <summary>
+    /// Convierte las zonas en jerarquías con código y descripción
+    /// </summary>
+    private List<(string Codigo, string Descripcion)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
+    {
+        return zonas
+            .GroupBy(z => z.TipoZona)
+            .OrderBy(g => g.First().Nivel)
+            .Select(g => ConvertirTipoZonaEnJerarquia(g.Key))
+            .Distinct()
+            .ToList();
+    }
+
+    /// <summary>
+    /// Convierte un tipo de zona en una tupla de jerarquía (código, descripción)
+    /// </summary>
+    private (string Codigo, string Descripcion) ConvertirTipoZonaEnJerarquia(string tipoZona)
+    {
+        var codigo = tipoZona.Length > 0 ? tipoZona.Substring(0, 1).ToUpper() : tipoZona.ToUpper();
+        return (Codigo: codigo, Descripcion: tipoZona);
+    }
+
+    /// <summary>
+    /// Obtiene la zonificación desde la tabla de Lugares asociados a las zonas
+    /// Respetando la arquitectura hexagonal: usa los servicios de dominio
+    /// Retorna las filas y los tipos de zona por nivel para las cabeceras
+    /// </summary>
+    private async Task<(List<List<string>> Filas, List<string> TiposZonaPorNivel)> ObtenerZonificacionAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var todasLasZonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+
+            if (!todasLasZonas.Any())
+            {
+                LogError("No se encontraron zonas activas para la compañía: {IdCompania}", idCompania);
+                return (new List<List<string>>(), new List<string>());
+            }
+
+            var tiposZonaPorNivel = ObtenerTiposZonaPorNivel(todasLasZonas);
+            var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(idCompania, cancellationToken);
+
+            if (!componentesLugar.Any())
+            {
+                LogError("No se encontraron lugares activos para la compañía: {IdCompania}", idCompania);
+                return (new List<List<string>>(), tiposZonaPorNivel);
+            }
+
+            var diccionarioZonas = CrearDiccionarioZonas(todasLasZonas);
+            var filas = ConstruirFilasZonificacion(componentesLugar, diccionarioZonas, tiposZonaPorNivel);
+
+            return (filas, tiposZonaPorNivel);
+        }
+        catch (Exception ex)
+        {
+            LogError(ex, "Error al obtener zonificación para compañía: {IdCompania}", idCompania);
+            return (new List<List<string>>(), new List<string>());
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los tipos de zona únicos ordenados por nivel
+    /// </summary>
+    private List<string> ObtenerTiposZonaPorNivel(List<JerarquiaZona> zonas)
+    {
+        return zonas
+            .GroupBy(z => z.Nivel)
+            .OrderBy(g => g.Key)
+            .Select(g => g.First().TipoZona)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Crea un diccionario de IdZona -> Zona para búsquedas rápidas
+    /// </summary>
+    private Dictionary<Guid, JerarquiaZona> CrearDiccionarioZonas(List<JerarquiaZona> zonas)
+    {
+        return zonas.ToDictionary(z => z.IdZona);
+    }
+
+    /// <summary>
+    /// Construye las filas de zonificación desde los componentes de lugar
+    /// </summary>
+    private List<List<string>> ConstruirFilasZonificacion(
+        List<ILugarComponente> componentesLugar,
+        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
+        List<string> tiposZonaPorNivel)
+    {
+        var resultado = new List<List<string>>();
+
+        foreach (var componenteRaiz in componentesLugar)
+        {
+            ConstruirFilasDesdeLugares(componenteRaiz, resultado, diccionarioZonas, tiposZonaPorNivel, new List<(string Codigo, string Nombre, Guid IdZona)>());
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Construye las filas de zonificación desde los lugares usando el patrón Composite
+    /// Cada fila representa un lugar hoja con su jerarquía completa de zonas
+    /// </summary>
+    private void ConstruirFilasDesdeLugares(
+        ILugarComponente componenteLugar,
+        List<List<string>> resultado,
+        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
+        List<string> tiposZonaPorNivel,
+        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel)
+    {
+        if (!diccionarioZonas.TryGetValue(componenteLugar.IdZona, out var zona))
+        {
+            return;
+        }
+
+        var lugaresActuales = AgregarLugarActual(lugaresPorNivel, componenteLugar);
+        var hijos = ObtenerHijosComponente(componenteLugar);
+
+        if (!hijos.Any())
+        {
+            var fila = ConstruirFilaDesdeLugaresHoja(lugaresActuales, zona, diccionarioZonas, tiposZonaPorNivel);
+            resultado.Add(fila);
+            return;
+        }
+
+        ProcesarHijosRecursivamente(hijos, resultado, diccionarioZonas, tiposZonaPorNivel, lugaresActuales);
+    }
+
+    /// <summary>
+    /// Agrega el lugar actual a la lista de lugares por nivel
+    /// </summary>
+    private List<(string Codigo, string Nombre, Guid IdZona)> AgregarLugarActual(
+        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
+        ILugarComponente componenteLugar)
+    {
+        var lugaresActuales = new List<(string Codigo, string Nombre, Guid IdZona)>(lugaresPorNivel)
+        {
+            (componenteLugar.CodigoLugar, componenteLugar.NombreLugar, componenteLugar.IdZona)
+        };
+        return lugaresActuales;
+    }
+
+    /// <summary>
+    /// Obtiene los hijos del componente si es Composite
+    /// </summary>
+    private List<ILugarComponente> ObtenerHijosComponente(ILugarComponente componenteLugar)
+    {
+        return componenteLugar is LugarComposite composite 
+            ? composite.ObtenerHijos().ToList() 
+            : new List<ILugarComponente>();
+    }
+
+    /// <summary>
+    /// Procesa los hijos recursivamente
+    /// </summary>
+    private void ProcesarHijosRecursivamente(
+        List<ILugarComponente> hijos,
+        List<List<string>> resultado,
+        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
+        List<string> tiposZonaPorNivel,
+        List<(string Codigo, string Nombre, Guid IdZona)> lugaresActuales)
+    {
+        foreach (var hijo in hijos)
+        {
+            ConstruirFilasDesdeLugares(hijo, resultado, diccionarioZonas, tiposZonaPorNivel, lugaresActuales);
+        }
+    }
+
+    /// <summary>
+    /// Construye una fila completa desde los lugares hoja, incluyendo toda la jerarquía de zonas
+    /// </summary>
+    private List<string> ConstruirFilaDesdeLugaresHoja(
+        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
+        JerarquiaZona zonaHoja,
+        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
+        List<string> tiposZonaPorNivel)
+    {
+        var lugaresPorTipoZona = MapearLugaresPorTipoZona(lugaresPorNivel, diccionarioZonas);
+        return ConstruirFilaDesdeMapeo(lugaresPorTipoZona, tiposZonaPorNivel);
+    }
+
+    /// <summary>
+    /// Mapea los lugares por tipo de zona usando el diccionario de zonas
+    /// </summary>
+    private Dictionary<string, (string Codigo, string Nombre)> MapearLugaresPorTipoZona(
+        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
+        Dictionary<Guid, JerarquiaZona> diccionarioZonas)
+    {
+        var lugaresPorTipoZona = new Dictionary<string, (string Codigo, string Nombre)>();
+
+        foreach (var lugar in lugaresPorNivel)
+        {
+            if (!diccionarioZonas.TryGetValue(lugar.IdZona, out var zona))
+            {
+                continue;
+            }
+
+            if (!lugaresPorTipoZona.ContainsKey(zona.TipoZona))
+            {
+                lugaresPorTipoZona[zona.TipoZona] = (lugar.Codigo, lugar.Nombre);
+            }
+        }
+
+        return lugaresPorTipoZona;
+    }
+
+    /// <summary>
+    /// Construye la fila final desde el mapeo de lugares por tipo de zona
+    /// </summary>
+    private List<string> ConstruirFilaDesdeMapeo(
+        Dictionary<string, (string Codigo, string Nombre)> lugaresPorTipoZona,
+        List<string> tiposZonaPorNivel)
+    {
+        var fila = new List<string>();
+
+        foreach (var tipoZona in tiposZonaPorNivel)
+        {
+            if (lugaresPorTipoZona.TryGetValue(tipoZona, out var lugar))
+            {
+                fila.Add(lugar.Codigo);
+                fila.Add(lugar.Nombre);
+            }
+            else
+            {
+                fila.Add("");
+                fila.Add("");
+            }
+        }
+
+        return fila;
+    }
+
+    /// <summary>
+    /// Método auxiliar para logging de errores
+    /// </summary>
+    private void LogError(string message, params object[] args)
+    {
+        if (_logger.IsEnabled(LogLevel.Error))
+        {
+            _logger.LogError(message, args);
+        }
+    }
+
+    /// <summary>
+    /// Método auxiliar para logging de errores con excepción
+    /// </summary>
+    private void LogError(Exception ex, string message, params object[] args)
+    {
+        if (_logger.IsEnabled(LogLevel.Error))
+        {
+            _logger.LogError(ex, message, args);
+        }
+    }
+
+
 }
 

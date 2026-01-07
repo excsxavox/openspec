@@ -203,5 +203,51 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
             throw;
         }
     }
+
+    public async Task<List<PerfilDto>> ObtenerPerfilesPorCompaniaAsync(
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await _clientePerfilGrpc.ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Error al obtener perfiles por compañía: {Mensaje}", respuesta.Mensaje);
+                }
+                return new List<PerfilDto>();
+            }
+
+            var perfiles = new List<PerfilDto>();
+            foreach (var perfilGrpc in respuesta.Perfiles)
+            {
+                if (Guid.TryParse(perfilGrpc.IdPerfil, out var idPerfilGuid) &&
+                    Guid.TryParse(perfilGrpc.IdCompania, out var idCompaniaGuid))
+                {
+                    perfiles.Add(new PerfilDto(
+                        idPerfilGuid,
+                        perfilGrpc.CodigoPerfil,
+                        perfilGrpc.NombrePerfil,
+                        perfilGrpc.DescripcionPerfil,
+                        idCompaniaGuid,
+                        perfilGrpc.Activo
+                    ));
+                }
+            }
+
+            return perfiles;
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfiles por compañía: {IdCompania}", idCompania);
+            }
+            return new List<PerfilDto>();
+        }
+    }
 }
 

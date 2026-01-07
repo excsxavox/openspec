@@ -225,7 +225,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "usuarios", "v1", "masivos", "plantilla"]
             },
-            "description": "Obtiene la plantilla Excel para carga masiva de usuarios. El archivo contiene 3 hojas: 1) Guía de plantilla (descripción de campos), 2) Base - Catálogo (valores permitidos), y 3) Plantilla para Carga Masiva (500 filas vacías para llenar). El archivo se descarga automáticamente como 'plantilla-usuarios.xlsx'. Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo, o haz clic en 'Save Response' → 'Save to a file' después de enviar la solicitud."
+            "description": "Obtiene la plantilla Excel para carga masiva de usuarios. El endpoint retorna directamente el archivo Excel 'plantilla-usuarios.xlsx' que se descarga automáticamente. El archivo contiene 3 hojas: 1) Guía de plantilla (descripción de campos), 2) Base - Catálogo (valores permitidos), y 3) Plantilla para Carga Masiva (500 filas vacías para llenar). Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo, o haz clic en 'Save Response' → 'Save to a file' después de enviar la solicitud."
           },
           "response": []
         }
