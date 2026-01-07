@@ -6,7 +6,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
 using SaludSa.Usuarios.Infraestructura.Servicios;
-using SaludSa.Usuarios.Infraestructura.Workers;
+// using SaludSa.Usuarios.Infraestructura.Workers; // Para BulkLoadWorker
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Validaciones;
@@ -97,7 +97,20 @@ public static class InyeccionDependencias
         // ============================================
         
         // Repositorio de BulkLoadJob
- 
+        // services.AddScoped<IBulkLoadJobRepositorio, BulkLoadJobRepositorio>();
+
+        // Servicios de BulkLoad
+        // services.AddScoped<BulkLoadJobService>();
+        // services.AddScoped<BulkLoadServiceBusService>();
+        // services.AddScoped<BulkLoadMapperService>();
+        // services.AddScoped<ExcelBulkLoadService>();
+
+        // Blob Storage Service (si no está registrado en otro lugar)
+        // services.AddScoped<IBlobStorageService, BlobStorageService>();
+
+        // Worker para procesar jobs de carga masiva (Background Service)
+        // services.AddHostedService<BulkLoadWorker>();
+
         // Chain of Responsibility para validaciones
         services.AddScoped<IValidacionHandler>(sp =>
         {
