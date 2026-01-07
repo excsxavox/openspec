@@ -125,7 +125,8 @@ public class ExcelBulkLoadService
         HashSet<string>? nombresZonaDisponibles = null,
         Dictionary<string, JerarquiaLugarDto>? lugaresPorCodigo = null,
         Dictionary<string, int>? nivelesPorTipoZona = null,
-        Dictionary<string, int>? nivelesPorNombreZona = null)
+        Dictionary<string, int>? nivelesPorNombreZona = null,
+        HashSet<string>? tiposIdentificacionValidos = null)
     {
         var resultados = new List<ResultadoValidacionFila>();
 
@@ -170,13 +171,21 @@ public class ExcelBulkLoadService
         // Duplicados se valida primero, luego los demás
         handlerDuplicados.SetNext(handler1).SetNext(handler2).SetNext(handler3).SetNext(handler4);
 
-        // Si hay zonas disponibles, agregar el handler de validación de jerarquía
+        // Si hay tipos de identificación válidos, agregar el handler de validación de tipo de identificación
         IValidacionHandler ultimoHandler = handler4;
+        if (tiposIdentificacionValidos != null && tiposIdentificacionValidos.Any())
+        {
+            var handlerTipoIdentificacion = new ValidacionTipoIdentificacionHandler(tiposIdentificacionValidos);
+            ultimoHandler.SetNext(handlerTipoIdentificacion);
+            ultimoHandler = handlerTipoIdentificacion;
+        }
+
+        // Si hay zonas disponibles, agregar el handler de validación de jerarquía
         if (tiposZonaDisponibles != null && nombresZonaDisponibles != null && 
             (tiposZonaDisponibles.Any() || nombresZonaDisponibles.Any()))
         {
             var handlerJerarquia = new ValidacionJerarquiaZonaHandler(tiposZonaDisponibles, nombresZonaDisponibles);
-            handler4.SetNext(handlerJerarquia);
+            ultimoHandler.SetNext(handlerJerarquia);
             ultimoHandler = handlerJerarquia;
         }
 

@@ -9,6 +9,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Compartido.Grpc.Clientes;
 
 namespace SaludSa.Usuarios.Infraestructura.Workers;
 
@@ -453,6 +454,48 @@ public class BulkLoadWorker : BackgroundService
                 // Continuar sin validación de zonificación si falla
             }
 
+            // Paso 5.5: Obtener tipos de identificación válidos desde el catálogo para validación
+            HashSet<string> tiposIdentificacionValidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                using (var scopeCatalogos = _serviceProvider.CreateScope())
+                {
+                    var catalogosGrpcClient = scopeCatalogos.ServiceProvider.GetRequiredService<ICatalogosGrpcClient>();
+                    var respuesta = await catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
+
+                    if (respuesta.Exito && !string.IsNullOrEmpty(respuesta.DatosJson))
+                    {
+                        var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true
+                        });
+
+                        if (catalogoCompleto?.Detalles != null)
+                        {
+                            foreach (var detalle in catalogoCompleto.Detalles.Where(d => d.EstaActivo))
+                            {
+                                if (!string.IsNullOrWhiteSpace(detalle.CodigoDetalle))
+                                {
+                                    tiposIdentificacionValidos.Add(detalle.CodigoDetalle.Trim().ToUpperInvariant());
+                                }
+                            }
+                        }
+
+                        _logger.LogInformation("Tipos de identificación válidos obtenidos. Total: {Count}", tiposIdentificacionValidos.Count);
+                    }
+                    else
+                    {
+                        _logger.LogWarning("No se pudo obtener el catálogo TIPOS_IDENTIFICACION. Mensaje: {Mensaje}", respuesta.Mensaje);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudieron obtener los tipos de identificación para validación. JobId: {JobId}", job.Id);
+                // Continuar sin validación de tipos de identificación si falla
+            }
+
             // Paso 6: Validar filas usando Chain of Responsibility
             job.Progreso = 30;
             job.Mensaje = $"Validando {filas.Count} filas...";
@@ -466,7 +509,8 @@ public class BulkLoadWorker : BackgroundService
                 nombresZonaDisponibles, 
                 lugaresPorCodigo,
                 nivelesPorTipoZona,
-                nivelesPorNombreZona);
+                nivelesPorNombreZona,
+                tiposIdentificacionValidos);
             var filasValidadas = resultadosValidacion
                 .Where(r => r.EsValida)
                 .Select(r => filas.First(f => f.NumeroFila == r.NumeroFila))
