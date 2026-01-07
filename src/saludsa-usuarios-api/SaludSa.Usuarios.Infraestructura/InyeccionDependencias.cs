@@ -91,6 +91,9 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExternalEntraId, ServicioExternalEntraId>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioInternalEntraId, ServicioInternalEntraId>();
 
+        // Servicio de exportación a Excel
+        services.AddScoped<ExcelExportService>();
+
         // ============================================
         // SERVICIOS DE CARGA MASIVA (BULK LOAD)
         // ============================================
