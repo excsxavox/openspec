@@ -125,6 +125,134 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
     }
 
+    public async Task<(List<PerfilItemDto> datos, int totalRegistros)> BuscarPerfilesAsync(
+        Guid? idCompania = null,
+        string? nombre = null,
+        bool? esActivo = null,
+        int? pagina = null,
+        int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Construir consulta base
+            var query = _contexto.Perfiles
+                .AsQueryable();
+
+            // Aplicar filtro por compañía si se proporciona
+            if (idCompania.HasValue)
+            {
+                query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            // Aplicar filtro por nombre si se proporciona (búsqueda parcial, case-insensitive)
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                query = query.Where(p => p.NombrePerfil.Contains(nombre));
+            }
+
+            // Aplicar filtro por estado activo si se proporciona
+            if (esActivo.HasValue)
+            {
+                query = query.Where(p => p.Activo == esActivo.Value);
+            }
+
+            // Contar total antes de paginación
+            var totalRegistros = await query.CountAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación si se proporciona
+            if (pagina.HasValue && tamanoPagina.HasValue)
+            {
+                query = query
+                    .OrderBy(p => p.CodigoPerfil)
+                    .Skip((pagina.Value - 1) * tamanoPagina.Value)
+                    .Take(tamanoPagina.Value);
+            }
+            else
+            {
+                // Sin paginación, solo ordenar
+                query = query.OrderBy(p => p.CodigoPerfil);
+            }
+
+            // Ejecutar consulta y mapear a DTO
+            var resultados = await query
+                .Select(p => new PerfilItemDto(
+                    IdPerfil: p.IdPerfil,
+                    CodigoPerfil: p.CodigoPerfil,
+                    NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
+                    Activo: p.Activo,
+                    IdCompania: p.IdCompania
+                ))
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al buscar perfiles: {Mensaje}", mensaje);
+            }
+            throw;
+        }
+    }
+
+    public async Task<List<PerfilItemDto>> BuscarTodosLosPerfilesAsync(
+        Guid? idCompania = null,
+        string? nombre = null,
+        bool? esActivo = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var query = _contexto.Perfiles
+                .AsQueryable();
+
+            // Aplicar filtro por compañía si se proporciona
+            if (idCompania.HasValue)
+            {
+                query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            // Aplicar filtro por nombre si se proporciona (búsqueda parcial, case-insensitive)
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                query = query.Where(p => p.NombrePerfil.Contains(nombre));
+            }
+
+            // Aplicar filtro por estado activo si se proporciona
+            if (esActivo.HasValue)
+            {
+                query = query.Where(p => p.Activo == esActivo.Value);
+            }
+
+            var resultados = await query
+                .OrderBy(p => p.CodigoPerfil)
+                .Select(p => new PerfilItemDto(
+                    IdPerfil: p.IdPerfil,
+                    CodigoPerfil: p.CodigoPerfil,
+                    NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
+                    Activo: p.Activo,
+                    IdCompania: p.IdCompania
+                ))
+                .ToListAsync(cancellationToken);
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al buscar todos los perfiles: {Mensaje}", mensaje);
+            }
+            throw;
+        }
+    }
+
     public async Task<PerfilEntidad?> ObtenerPorIdConComponentesAsync(
         Guid idPerfil,
         CancellationToken cancellationToken = default)
@@ -173,6 +301,34 @@ public class RepositorioPerfil : IRepositorioPerfil
             if (_logger.IsEnabled(LogLevel.Error))
             {
                 _logger.LogError(ex, "Error al verificar código de perfil: {Mensaje}", mensaje);
+            }
+            throw;
+        }
+    }
+
+    public async Task<bool> ExisteNombreAsync(
+        string nombrePerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Normalizar nombre a lowercase para comparación case-insensitive
+            var nombreNormalizado = nombrePerfil.Trim().ToLowerInvariant();
+            
+            var existe = await _contexto.Perfiles
+                .AnyAsync(p => p.NombrePerfil.ToLower() == nombreNormalizado && 
+                              p.IdCompania == idCompania, 
+                          cancellationToken);
+            
+            return existe;
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al verificar nombre de perfil: {Mensaje}", mensaje);
             }
             throw;
         }

@@ -21,6 +21,7 @@ public class PerfilControlador : ControllerBase
 {
     private readonly ObtenerMenuUsuarioCasoDeUso _obtenerMenuCasoDeUso;
     private readonly ListarPerfilesCasoDeUso _listarPerfilesCasoDeUso;
+    private readonly BuscarPerfilesCasoDeUso _buscarPerfilesCasoDeUso;
     private readonly ObtenerPerfilPorIdCasoDeUso _obtenerPerfilPorIdCasoDeUso;
     private readonly CrearPerfilCasoDeUso _crearPerfilCasoDeUso;
     private readonly ActualizarPerfilCasoDeUso _actualizarPerfilCasoDeUso;
@@ -30,6 +31,7 @@ public class PerfilControlador : ControllerBase
     public PerfilControlador(
         ObtenerMenuUsuarioCasoDeUso obtenerMenuCasoDeUso,
         ListarPerfilesCasoDeUso listarPerfilesCasoDeUso,
+        BuscarPerfilesCasoDeUso buscarPerfilesCasoDeUso,
         ObtenerPerfilPorIdCasoDeUso obtenerPerfilPorIdCasoDeUso,
         CrearPerfilCasoDeUso crearPerfilCasoDeUso,
         ActualizarPerfilCasoDeUso actualizarPerfilCasoDeUso,
@@ -38,6 +40,7 @@ public class PerfilControlador : ControllerBase
     {
         _obtenerMenuCasoDeUso = obtenerMenuCasoDeUso;
         _listarPerfilesCasoDeUso = listarPerfilesCasoDeUso;
+        _buscarPerfilesCasoDeUso = buscarPerfilesCasoDeUso;
         _obtenerPerfilPorIdCasoDeUso = obtenerPerfilPorIdCasoDeUso;
         _crearPerfilCasoDeUso = crearPerfilCasoDeUso;
         _actualizarPerfilCasoDeUso = actualizarPerfilCasoDeUso;
@@ -146,6 +149,68 @@ public class PerfilControlador : ControllerBase
     }
 
     /// <summary>
+    /// Busca perfiles del sistema con filtros avanzados (nombre y estado activo) y paginación opcional.
+    /// Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
+    /// Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía</param>
+    /// <param name="nombre">Filtro opcional por nombre de perfil (búsqueda parcial, case-insensitive)</param>
+    /// <param name="esActivo">Filtro opcional por estado activo (true = activos, false = inactivos, null = todos)</param>
+    /// <param name="pagina">Número de página (opcional)</param>
+    /// <param name="tamanoPagina">Tamaño de página (opcional)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de perfiles paginada o sin paginación según corresponda</returns>
+    /// <response code="200">Lista de perfiles obtenida exitosamente</response>
+    /// <response code="400">Error de validación en los parámetros de paginación</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("perfiles/buscar")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<PerfilItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<PerfilItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> BuscarPerfiles(
+        [FromQuery] Guid? idCompania = null,
+        [FromQuery] string? nombre = null,
+        [FromQuery] bool? esActivo = null,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Un solo método que determina automáticamente si debe paginar o no
+            var respuestaRepositorio = await _buscarPerfilesCasoDeUso.EjecutarAsync(
+                idCompania,
+                nombre,
+                esActivo,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+
+            // El método de extensión recibe solo la respuesta del repositorio y construye todo automáticamente
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+        }
+        catch (ArgumentException ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error de validación en búsqueda de perfiles: {Mensaje}", mensaje);
+            }
+            return this.BadRequest("Error de validación", mensaje);
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al buscar perfiles: {Mensaje}", mensaje);
+            }
+            return this.ErrorDesdeExcepcion(ex, "Error al buscar los perfiles del sistema");
+        }
+    }
+
+    /// <summary>
     /// Obtiene un perfil por su ID incluyendo todos sus componentes UI relacionados.
     /// Los datos de los componentes se obtienen vía gRPC desde el servicio de Menú.
     /// </summary>
@@ -227,10 +292,9 @@ public class PerfilControlador : ControllerBase
         }
         catch (EntidadYaExisteExcepcion ex)
         {
-            var codigo = solicitud.CodigoPerfil;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning(ex, "Intento de crear perfil con código duplicado: {Codigo}", codigo);
+                _logger.LogWarning(ex, "Intento de crear perfil duplicado: {Mensaje}", ex.Message);
             }
             return this.BadRequest("El perfil ya existe", ex.Message);
         }

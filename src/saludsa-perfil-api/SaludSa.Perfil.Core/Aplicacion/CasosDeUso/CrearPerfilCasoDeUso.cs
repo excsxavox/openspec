@@ -67,7 +67,34 @@ public class CrearPerfilCasoDeUso
             _logger.LogInformation("Usando IdCompania: {IdCompania}", idCompania.Value);
         }
 
-        // 2. Validar componentes vía gRPC si hay componentes
+        // 2. Validar que no exista un perfil con el mismo código
+        if (await _repositorio.ExisteCodigoAsync(solicitud.CodigoPerfil, cancellationToken))
+        {
+            var codigoDuplicado = solicitud.CodigoPerfil;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Intento de crear perfil con código duplicado: {CodigoPerfil}", codigoDuplicado);
+            }
+            throw new EntidadYaExisteExcepcion("Perfil", $"Ya existe un perfil con el código '{solicitud.CodigoPerfil}'");
+        }
+
+        // 3. Validar que no exista un perfil con el mismo nombre para esta compañía
+        if (await _repositorio.ExisteNombreAsync(solicitud.NombrePerfil, idCompania.Value, cancellationToken))
+        {
+            var nombreDuplicado = solicitud.NombrePerfil;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(
+                    "Intento de crear perfil con nombre duplicado: {NombrePerfil} para la compañía {IdCompania}",
+                    nombreDuplicado,
+                    idCompania.Value);
+            }
+            throw new EntidadYaExisteExcepcion(
+                "Perfil", 
+                $"Ya existe un perfil con el nombre '{solicitud.NombrePerfil}' para esta compañía");
+        }
+
+        // 4. Validar componentes vía gRPC si hay componentes
         if (solicitud.ComponentesUI.Any())
         {
             var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();
@@ -130,7 +157,7 @@ public class CrearPerfilCasoDeUso
             }
         }
 
-        // 4. Crear entidad Perfil
+        // 5. Crear entidad Perfil
         var perfil = new PerfilEntidad(
             solicitud.CodigoPerfil,
             solicitud.NombrePerfil,
@@ -138,7 +165,7 @@ public class CrearPerfilCasoDeUso
             solicitud.DescripcionPerfil,
             usuarioAuditoria);
 
-        // 5. Establecer estado activo/inactivo
+        // 6. Establecer estado activo/inactivo
         if (!solicitud.Activo)
         {
             perfil.Eliminar(usuarioAuditoria); // Esto lo marca como inactivo
@@ -148,7 +175,7 @@ public class CrearPerfilCasoDeUso
             }
         }
 
-        // 6. Asignar componentes si hay
+        // 7. Asignar componentes si hay
         if (solicitud.ComponentesUI.Any())
         {
             var componentesParaAsignar = solicitud.ComponentesUI
@@ -166,7 +193,7 @@ public class CrearPerfilCasoDeUso
             }
         }
 
-        // 7. Persistir
+        // 8. Persistir
         var perfilCreado = await _repositorio.CrearAsync(perfil, cancellationToken);
 
         if (_logger.IsEnabled(LogLevel.Information))
@@ -179,7 +206,7 @@ public class CrearPerfilCasoDeUso
                 idPerfil);
         }
 
-        // 8. Retornar respuesta
+        // 9. Retornar respuesta
         return new PerfilCreadoDto(
             perfilCreado.IdPerfil,
             perfilCreado.CodigoPerfil,
