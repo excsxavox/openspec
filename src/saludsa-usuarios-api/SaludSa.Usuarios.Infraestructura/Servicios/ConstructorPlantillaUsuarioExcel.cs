@@ -100,9 +100,9 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         new SectionConfig
                         {
                             Type = "table",
-                            Headers = new List<string> { "COD", "Jerarquía (nivel usuario)" },
+                            Headers = new List<string> { "TipoZona", "NombreZona" },
                             Rows = datosPlantilla.Jerarquias
-                                .Select(j => new List<string> { j.Codigo, j.Descripcion })
+                                .Select(j => new List<string> { j.TipoZona, j.NombreZona })
                                 .ToList()
                         },
                         new SectionConfig { Type = "subtitle", Text = "Zonificación / Jerarquía" },
@@ -185,7 +185,8 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     {
         var cabeceras = new List<string>
         {
-            "NOMBRES Y APELLIDOS*",
+            "NOMBRES*",
+            "APELLIDOS*",
             "IDENTIFICACIÓN*",
             "EMAIL*",
             "COD USUARIO",
@@ -209,7 +210,8 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     {
         var cabeceras = new List<string>
         {
-            "NOMBRES Y APELLIDOS",
+            "NOMBRES",
+            "APELLIDOS",
             "IDENTIFICACIÓN",
             "EMAIL",
             "COD USUARIO",
@@ -233,8 +235,11 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     {
         var fila = new List<string>();
 
-        // Nombres y apellidos (ejemplo)
-        fila.Add("Alejandra León");
+        // Nombres (ejemplo)
+        fila.Add("Alejandra");
+        
+        // Apellidos (ejemplo)
+        fila.Add("León");
 
         // Identificación (usar código del primer tipo de identificación)
         var tipoIdentificacion = datosPlantilla.TiposIdentificacion.FirstOrDefault();
@@ -250,13 +255,13 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         var perfil = datosPlantilla.Perfiles.FirstOrDefault();
         fila.Add(perfil.Codigo ?? "");
 
-        // Jerarquía (usar código de Agencia si existe, sino el primero)
-        var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.Codigo == "A");
-        if (string.IsNullOrEmpty(jerarquia.Codigo))
+        // Jerarquía (usar TipoZona de Agencia si existe, sino el primero)
+        var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.TipoZona.Equals("AGENCIA", StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrEmpty(jerarquia.TipoZona))
         {
             jerarquia = datosPlantilla.Jerarquias.FirstOrDefault();
         }
-        fila.Add(!string.IsNullOrEmpty(jerarquia.Codigo) ? jerarquia.Codigo : "");
+        fila.Add(!string.IsNullOrEmpty(jerarquia.TipoZona) ? jerarquia.TipoZona : "");
 
         // Valores de zonificación (usar la primera fila de zonificación si existe)
         if (datosPlantilla.ZonificacionFilas.Any() && datosPlantilla.TiposZonaPorNivel.Any())
