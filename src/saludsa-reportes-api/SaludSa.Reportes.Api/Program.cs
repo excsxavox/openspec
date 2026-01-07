@@ -23,6 +23,16 @@ builder.Configuration.AddKeyVaultIfConfigured();
 builder.Services.AddMemoryCache();
 builder.Services.Configure<OpcionesKeyVault>(
     builder.Configuration.GetSection("KeyVault"));
+    
+// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+{
+    if (string.IsNullOrEmpty(options.UrlKeyVault))
+    {
+        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+    }
+});
+
 builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
 // Agregar servicios al contenedor
@@ -100,7 +110,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-
+app.UseRouting();
 
 app.UseCors("PermitirTodo");
 
@@ -117,6 +127,17 @@ app.MapGet("/", () => Results.Ok(new
     Timestamp = DateTime.Now
 }))
 .WithName("Root")
+.WithTags("Info")
+.ExcludeFromDescription();
+
+// Health check endpoint
+app.MapGet("/api/reportes/salud", () => Results.Ok(new
+{
+    Estado = "Saludable",
+    Servicio = "SaludSa.Reportes.Api",
+    Timestamp = DateTime.Now
+}))
+.WithName("HealthCheck")
 .WithTags("Info")
 .ExcludeFromDescription();
 

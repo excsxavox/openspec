@@ -13,7 +13,12 @@ public enum TipoReporte
     /// <summary>
     /// Reporte Total (futuro)
     /// </summary>
-    Totales
+    Totales,
+
+    /// <summary>
+    /// Reporte de Ventas y Desempeño
+    /// </summary>
+    VentasDesempeno
 }
 
 

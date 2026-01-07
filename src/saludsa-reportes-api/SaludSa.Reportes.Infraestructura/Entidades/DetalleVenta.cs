@@ -20,7 +20,8 @@ public class DetalleVenta
     [Column("NOMBRE_VENDEDOR")]
     public string? Vendedor { get; set; }
 
-    [Column("CARGO_VENDEDOR")]
+    // Columna CARGO_VENDEDOR no disponible aún en BD - se envía vacío al frontend
+    [NotMapped]
     public string? CargoVendedor { get; set; }
 
     [Column("IDENTIFICACION_TITULAR")]
@@ -35,13 +36,13 @@ public class DetalleVenta
     [Column("ID_PRODUCTO")]
     public int? IdProducto { get; set; }
 
-    [Column("PLAN_PRODUCTO")]
+    [Column("PLAN")]
     public string? PlanProducto { get; set; }
 
-    [Column("ID_PLAN_PRODUCTO")]
+    [Column("ID_PLAN")]
     public int? IdPlanProducto { get; set; }
 
-    [Column("NUM_CERTIFICADO")]
+    [Column("NUMERO_CERTIFICADO")]
     public string? Certificado { get; set; }
 
     [Column("FECHA_ACTIVACION_PLAN")]
@@ -59,22 +60,22 @@ public class DetalleVenta
     [Column("FECHA_DIGITALIZACION")]
     public DateTime? FechaDigitalizacion { get; set; }
 
-    [Column("FECHA_VIGENCIA")]
+    [Column("FECHA_COBERTURA_DESDE")]
     public DateTime? FechaVigencia { get; set; }
 
-    [Column("CMP_FECHA_VENTA")]
+    [Column("FECHA_VENTA")]
     public DateTime? CmpFechaVenta { get; set; }
 
     [Column("TIPO_VENTA")]
     public string? TipoVenta { get; set; }
 
-    [Column("CUENTA")]
+    [Column("TIPO_DE_CUENTA")]
     public string? Cuenta { get; set; }
 
     [Column("IMPRESO")]
     public string? Impreso { get; set; }
 
-    [Column("PRIMER_PAGO")]
+    [Column("FECHA_PRIMER_PAGO")]
     public string? PrimerPago { get; set; }
 
     [Column("FORMA_PAGO")]

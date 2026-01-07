@@ -11,6 +11,7 @@ public class ReportesDbContext : DbContext
 {
     // Entidades para Reporte de Ventas
     public DbSet<DetalleVenta> DetalleVentas { get; set; }
+    public DbSet<MetricaVentaEjecutivo> MetricasVentasEjecutivo { get; set; }
 
     // Entidades para Reporte Total
     public DbSet<HechoContrato> HechosContratos { get; set; }
@@ -97,6 +98,18 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_metricas_devolucion");
             entity.HasNoKey();
+        });
+
+        // Configurar la entidad MetricaVentaEjecutivo (vista/tabla pre-agregada)
+        modelBuilder.Entity<MetricaVentaEjecutivo>(entity =>
+        {
+            entity.ToTable("sl_rp_metricas_ventas_ejecutivo");
+            entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico
+            entity.Property(e => e.IdJson)
+                .HasColumnName("ID_JSON")
+                .HasColumnType("nvarchar(max)");
         });
     }
 }
