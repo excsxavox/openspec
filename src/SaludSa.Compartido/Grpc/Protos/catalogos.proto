@@ -9,6 +9,9 @@ service CatalogosGrpc {
   // Obtiene un catalogo por tipo
   rpc ObtenerCatalogo (ObtenerCatalogoSolicitud) returns (CatalogoRespuesta);
   
+  // Obtiene un catálogo maestro con detalles por código (ej: TIPOS_IDENTIFICACION)
+  rpc ObtenerCatalogoPorCodigo (ObtenerCatalogoPorCodigoSolicitud) returns (CatalogoRespuesta);
+  
   // Ejecuta la precarga de todos los catalogos en Redis
   rpc PrecargarCatalogos (PrecargarSolicitud) returns (PrecargarRespuesta);
 }
@@ -30,6 +33,15 @@ message CatalogoRespuesta {
   string mensaje = 2;
   string datos_json = 3;  // JSON serializado del catalogo
   int32 total_registros = 4;
+}
+
+// Solicitud para obtener un catálogo por código
+message ObtenerCatalogoPorCodigoSolicitud {
+  // Código del catálogo maestro (ej: TIPOS_IDENTIFICACION)
+  string codigo_catalogo = 1;
+  
+  // ID de empresa opcional (si no se proporciona, busca catálogos globales)
+  string id_empresa = 2;
 }
 
 // Solicitud para precargar catalogos (vacia, precarga todo automaticamente)

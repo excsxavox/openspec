@@ -158,6 +158,34 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
     /// <inheritdoc />
     public Task<CatalogoRespuestaDto<List<T>>> ObtenerZonificacionAsync<T>(long empresaId, CancellationToken cancellationToken = default)
         => ObtenerCatalogoAsync<List<T>>("zonificacion", empresaId, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<CatalogoRespuestaDto> ObtenerCatalogoPorCodigoAsync(
+        string codigoCatalogo, 
+        Guid? idEmpresa = null, 
+        CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Llamando a Catalogos.Service gRPC: ObtenerCatalogoPorCodigo codigo={Codigo}, idEmpresa={IdEmpresa}", 
+            codigoCatalogo, idEmpresa);
+
+        var solicitud = new ObtenerCatalogoPorCodigoSolicitud
+        {
+            CodigoCatalogo = codigoCatalogo,
+            IdEmpresa = idEmpresa?.ToString() ?? string.Empty
+        };
+
+        var respuesta = await _cliente.ObtenerCatalogoPorCodigoAsync(solicitud, cancellationToken: cancellationToken);
+
+        _logger.LogInformation("Catálogo por código obtenido: {Codigo}, registros: {Total}", 
+            codigoCatalogo, respuesta.TotalRegistros);
+
+        return new CatalogoRespuestaDto(
+            Exito: respuesta.Exito,
+            Mensaje: respuesta.Mensaje,
+            DatosJson: respuesta.DatosJson,
+            TotalRegistros: respuesta.TotalRegistros
+        );
+    }
 }
 
 
