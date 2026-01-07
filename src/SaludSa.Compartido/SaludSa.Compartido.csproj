@@ -32,16 +32,8 @@
 
   <ItemGroup>
     <Protobuf Include="..\saludsa-autenticacion-api\SaludSa.Autenticacion.Api\Protos\autenticacion.proto" GrpcServices="Client" Link="Protos\autenticacion.proto" />
-    <!-- gRPC Cliente -->
-    <PackageReference Include="Grpc.Net.Client" Version="2.70.0" />
-    <PackageReference Include="Grpc.Net.ClientFactory" Version="2.70.0" />
-    <PackageReference Include="Grpc.Tools" Version="2.70.0">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Google.Protobuf" Version="3.29.3" />
-    <!-- PDF Generation -->
-    <PackageReference Include="DinkToPdf" Version="1.0.8" />
+    <!-- PDF Generation - Puppeteer Sharp (Chromium moderno) -->
+    <PackageReference Include="PuppeteerSharp" Version="20.1.1" />
   </ItemGroup>
 
   <!-- Archivos Proto para Clientes gRPC -->

@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SaludSa.Ventas.Core\SaludSa.Ventas.Core.csproj" />
+    <ProjectReference Include="..\..\saludsa-catalogos-api\SaludSa.Catalogos.Core\SaludSa.Catalogos.Core.csproj" />
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -17,6 +19,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.22.0" />
   </ItemGroup>
 
 </Project>
