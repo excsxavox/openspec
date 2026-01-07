@@ -34,6 +34,38 @@ public interface IRepositorioPerfil
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Busca perfiles con paginación opcional y filtros avanzados (compañía, nombre y estado activo)
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía (si es null, retorna todos)</param>
+    /// <param name="nombre">Filtro opcional por nombre de perfil (búsqueda parcial, case-insensitive)</param>
+    /// <param name="esActivo">Filtro opcional por estado activo (true = activos, false = inactivos, null = todos)</param>
+    /// <param name="pagina">Número de página (opcional, null si no hay paginación)</param>
+    /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de perfiles y total de registros</returns>
+    Task<(List<PerfilItemDto> datos, int totalRegistros)> BuscarPerfilesAsync(
+        Guid? idCompania = null,
+        string? nombre = null,
+        bool? esActivo = null,
+        int? pagina = null,
+        int? tamanoPagina = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Busca todos los perfiles sin paginación con filtros avanzados (compañía, nombre y estado activo)
+    /// </summary>
+    /// <param name="idCompania">Filtro opcional por ID de compañía (si es null, retorna todos)</param>
+    /// <param name="nombre">Filtro opcional por nombre de perfil (búsqueda parcial, case-insensitive)</param>
+    /// <param name="esActivo">Filtro opcional por estado activo (true = activos, false = inactivos, null = todos)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista completa de perfiles</returns>
+    Task<List<PerfilItemDto>> BuscarTodosLosPerfilesAsync(
+        Guid? idCompania = null,
+        string? nombre = null,
+        bool? esActivo = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene un perfil por su ID incluyendo sus relaciones con ComponentesUI activos
     /// </summary>
     /// <param name="idPerfil">ID del perfil a obtener</param>
