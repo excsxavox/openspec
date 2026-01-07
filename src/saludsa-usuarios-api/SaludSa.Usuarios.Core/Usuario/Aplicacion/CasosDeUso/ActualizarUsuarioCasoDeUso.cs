@@ -151,34 +151,38 @@ public class ActualizarUsuarioCasoDeUso
                 throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece a la compañía del usuario");
             }
 
-            // Obtener relación existente
-            var usuarioZonaExistente = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(
+            // Primero verificar si ya existe una relación con el par exacto (IdUsuario, IdZona) solicitado
+            var usuarioZonaSolicitada = await _usuarioZonaRepositorio.ObtenerPorUsuarioYZonaAsync(
                 usuario.IdUsuario,
+                solicitud.IdZonaJerarquia.Value,
                 cancellationToken);
 
-            if (usuarioZonaExistente != null)
+            if (usuarioZonaSolicitada != null)
             {
-                // Si ya existe una relación activa diferente, desactivarla
-                if (usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value && usuarioZonaExistente.Activo)
+                // Si existe la relación con el par solicitado pero está inactiva, reactivarla
+                if (!usuarioZonaSolicitada.Activo)
+                {
+                    usuarioZonaSolicitada.Activar(UsuarioSistema);
+                    await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaSolicitada, cancellationToken);
+                }
+                // Si ya está activa, no hacer nada (ya está correcta)
+            }
+            else
+            {
+                // No existe relación con el par solicitado, buscar si hay otra relación activa para este usuario
+                var usuarioZonaExistente = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(
+                    usuario.IdUsuario,
+                    cancellationToken);
+
+                // Si existe otra relación activa diferente, desactivarla
+                if (usuarioZonaExistente != null && usuarioZonaExistente.Activo)
                 {
                     usuarioZonaExistente.Desactivar(UsuarioSistema);
                     await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaExistente, cancellationToken);
                 }
 
-                // Si la relación existe pero está inactiva o es diferente, crear nueva
-                if (!usuarioZonaExistente.Activo || usuarioZonaExistente.IdZona != solicitud.IdZonaJerarquia.Value)
-                {
-                    var nuevaUsuarioZona = new UsuarioZona(
-                        idUsuario: usuario.IdUsuario,
-                        idZona: solicitud.IdZonaJerarquia.Value,
-                        usuarioAuditoria: UsuarioSistema
-                    );
-                    await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
-                }
-            }
-            else
-            {
-                // Crear nueva relación
+                // Crear nueva relación con el par (IdUsuario, IdZona) solicitado
+                // Solo se crea si no existe ninguna relación con ese par (verificado arriba)
                 var nuevaUsuarioZona = new UsuarioZona(
                     idUsuario: usuario.IdUsuario,
                     idZona: solicitud.IdZonaJerarquia.Value,
