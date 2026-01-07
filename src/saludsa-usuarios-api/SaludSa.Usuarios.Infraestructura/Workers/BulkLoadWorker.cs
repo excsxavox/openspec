@@ -33,112 +33,112 @@ public class BulkLoadWorker : BackgroundService
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-{
-    // Log inmediato para confirmar que el worker se está ejecutando
-    _logger.LogInformation("=== BulkLoadWorker: ExecuteAsync iniciado ===");
-    
-    // Obtener la cadena de conexión desde Key Vault
-    // El secreto "ServiceBus--ConnectionString" se mapea automáticamente a "ServiceBus:ConnectionString"
-    var connectionString = _configuration["ServiceBus:ConnectionString"];
-    
-    _logger.LogInformation("BulkLoadWorker: Verificando configuración de ServiceBus:ConnectionString...");
-    
-    // Validar que la cadena de conexión esté presente
-    if (string.IsNullOrWhiteSpace(connectionString))
     {
-        _logger.LogWarning("=== BulkLoadWorker: ServiceBus:ConnectionString NO está configurado ===");
-        _logger.LogWarning("BulkLoadWorker no se iniciará. Verifica que el secreto 'ServiceBus--ConnectionString' esté configurado en Key Vault");
+        // Log inmediato para confirmar que el worker se está ejecutando
+        _logger.LogInformation("=== BulkLoadWorker: ExecuteAsync iniciado ===");
         
-        // Listar configuraciones relacionadas para diagnóstico
-        _logger.LogInformation("Buscando configuraciones de ServiceBus:");
-        var serviceBusSection = _configuration.GetSection("ServiceBus");
-        foreach (var item in serviceBusSection.GetChildren())
+        // Obtener la cadena de conexión desde Key Vault
+        // El secreto "ServiceBus--ConnectionString" se mapea automáticamente a "ServiceBus:ConnectionString"
+        var connectionString = _configuration["ServiceBus:ConnectionString"];
+        
+        _logger.LogInformation("BulkLoadWorker: Verificando configuración de ServiceBus:ConnectionString...");
+        
+        // Validar que la cadena de conexión esté presente
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
-            var value = item.Key.Contains("Connection", StringComparison.OrdinalIgnoreCase) 
-                ? "[NO CONFIGURADO]" 
-                : item.Value ?? "[NULL]";
-            _logger.LogInformation("  ServiceBus:{Key} = {Value}", item.Key, value);
+            _logger.LogWarning("=== BulkLoadWorker: ServiceBus:ConnectionString NO está configurado ===");
+            _logger.LogWarning("BulkLoadWorker no se iniciará. Verifica que el secreto 'ServiceBus--ConnectionString' esté configurado en Key Vault");
+            
+            // Listar configuraciones relacionadas para diagnóstico
+            _logger.LogInformation("Buscando configuraciones de ServiceBus:");
+            var serviceBusSection = _configuration.GetSection("ServiceBus");
+            foreach (var item in serviceBusSection.GetChildren())
+            {
+                var value = item.Key.Contains("Connection", StringComparison.OrdinalIgnoreCase) 
+                    ? "[NO CONFIGURADO]" 
+                    : item.Value ?? "[NULL]";
+                _logger.LogInformation("  ServiceBus:{Key} = {Value}", item.Key, value);
+            }
+            
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+            return;
         }
-        
-        await Task.Delay(Timeout.Infinite, stoppingToken);
-        return;
-    }
 
-    _logger.LogInformation("BulkLoadWorker: ServiceBus:ConnectionString encontrado (longitud: {Length} caracteres)", connectionString.Length);
+        _logger.LogInformation("BulkLoadWorker: ServiceBus:ConnectionString encontrado (longitud: {Length} caracteres)", connectionString.Length);
 
-    // Validar formato básico de la cadena de conexión
-    if (!connectionString.Contains("Endpoint=sb://") && !connectionString.Contains("Endpoint=https://"))
-    {
-        _logger.LogError("=== BulkLoadWorker: ServiceBus:ConnectionString tiene formato inválido ===");
-        _logger.LogError("Debe empezar con 'Endpoint=sb://' o 'Endpoint=https://'");
-        _logger.LogError("Valor recibido (primeros 50 caracteres): {ConnectionStringPreview}", 
-            connectionString.Length > 50 ? connectionString.Substring(0, 50) + "..." : connectionString);
-        await Task.Delay(Timeout.Infinite, stoppingToken);
-        return;
-    }
-
-    var queueName = _configuration["ServiceBus:BulkLoadJobsQueue"] ?? "bulk-load-jobs-queue";
-    _logger.LogInformation("BulkLoadWorker: Queue configurada: {QueueName}", queueName);
-
-    try
-    {
-        _logger.LogInformation("=== BulkLoadWorker: Iniciando conexión a Service Bus ===");
-        _logger.LogInformation("Queue: {QueueName}", queueName);
-        _logger.LogInformation("ConnectionString (primeros 30 caracteres): {Preview}", 
-            connectionString.Substring(0, Math.Min(30, connectionString.Length)) + "...");
-
-        var client = new ServiceBusClient(connectionString);
-        _processor = client.CreateProcessor(queueName, new ServiceBusProcessorOptions
+        // Validar formato básico de la cadena de conexión
+        if (!connectionString.Contains("Endpoint=sb://") && !connectionString.Contains("Endpoint=https://"))
         {
-            MaxConcurrentCalls = 2,
-            AutoCompleteMessages = false
-        });
+            _logger.LogError("=== BulkLoadWorker: ServiceBus:ConnectionString tiene formato inválido ===");
+            _logger.LogError("Debe empezar con 'Endpoint=sb://' o 'Endpoint=https://'");
+            _logger.LogError("Valor recibido (primeros 50 caracteres): {ConnectionStringPreview}", 
+                connectionString.Length > 50 ? connectionString.Substring(0, 50) + "..." : connectionString);
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+            return;
+        }
 
-        _processor.ProcessMessageAsync += ProcesarMensajeAsync;
-        _processor.ProcessErrorAsync += ProcesarErrorAsync;
-
-        _logger.LogInformation("=== BulkLoadWorker INICIADO CORRECTAMENTE ===");
-        _logger.LogInformation("Escuchando cola: {QueueName}", queueName);
-        _logger.LogInformation("MaxConcurrentCalls: 2");
-
-        await _processor.StartProcessingAsync(stoppingToken);
-
-        _logger.LogInformation("BulkLoadWorker: Processor iniciado, esperando mensajes...");
+        var queueName = _configuration["ServiceBus:BulkLoadJobsQueue"] ?? "bulk-load-jobs-queue";
+        _logger.LogInformation("BulkLoadWorker: Queue configurada: {QueueName}", queueName);
 
         try
         {
+            _logger.LogInformation("=== BulkLoadWorker: Iniciando conexión a Service Bus ===");
+            _logger.LogInformation("Queue: {QueueName}", queueName);
+            _logger.LogInformation("ConnectionString (primeros 30 caracteres): {Preview}", 
+                connectionString.Substring(0, Math.Min(30, connectionString.Length)) + "...");
+
+            var client = new ServiceBusClient(connectionString);
+            _processor = client.CreateProcessor(queueName, new ServiceBusProcessorOptions
+            {
+                MaxConcurrentCalls = 2,
+                AutoCompleteMessages = false
+            });
+
+            _processor.ProcessMessageAsync += ProcesarMensajeAsync;
+            _processor.ProcessErrorAsync += ProcesarErrorAsync;
+
+            _logger.LogInformation("=== BulkLoadWorker INICIADO CORRECTAMENTE ===");
+            _logger.LogInformation("Escuchando cola: {QueueName}", queueName);
+            _logger.LogInformation("MaxConcurrentCalls: 2");
+
+            await _processor.StartProcessingAsync(stoppingToken);
+
+            _logger.LogInformation("BulkLoadWorker: Processor iniciado, esperando mensajes...");
+
+            try
+            {
+                await Task.Delay(Timeout.Infinite, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                _logger.LogInformation("BulkLoadWorker recibió señal de cancelación");
+            }
+
+            _logger.LogInformation("BulkLoadWorker detenido");
+        }
+        catch (FormatException ex)
+        {
+            _logger.LogError(ex, "=== BulkLoadWorker: Error al parsear ServiceBus:ConnectionString ===");
+            _logger.LogError("Verifica que el valor en Key Vault sea una cadena de conexión válida.");
+            _logger.LogError("Valor recibido (primeros 100 caracteres): {ConnectionStringPreview}", 
+                connectionString.Length > 100 ? connectionString.Substring(0, 100) + "..." : connectionString);
             await Task.Delay(Timeout.Infinite, stoppingToken);
         }
-        catch (OperationCanceledException)
+        catch (Azure.Messaging.ServiceBus.ServiceBusException ex)
         {
-            _logger.LogInformation("BulkLoadWorker recibió señal de cancelación");
+            _logger.LogError(ex, "=== BulkLoadWorker: Error de Service Bus ===");
+            _logger.LogError("Reason: {Reason}, Queue: {QueueName}", ex.Reason, queueName);
+            _logger.LogError("Verifica que la cola '{QueueName}' exista y que la cadena de conexión tenga permisos", queueName);
+            await Task.Delay(Timeout.Infinite, stoppingToken);
         }
-
-        _logger.LogInformation("BulkLoadWorker detenido");
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "=== BulkLoadWorker: Error inesperado ===");
+            _logger.LogError("Tipo de excepción: {ExceptionType}", ex.GetType().Name);
+            _logger.LogError("Mensaje: {Message}", ex.Message);
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
     }
-    catch (FormatException ex)
-    {
-        _logger.LogError(ex, "=== BulkLoadWorker: Error al parsear ServiceBus:ConnectionString ===");
-        _logger.LogError("Verifica que el valor en Key Vault sea una cadena de conexión válida.");
-        _logger.LogError("Valor recibido (primeros 100 caracteres): {ConnectionStringPreview}", 
-            connectionString.Length > 100 ? connectionString.Substring(0, 100) + "..." : connectionString);
-        await Task.Delay(Timeout.Infinite, stoppingToken);
-    }
-    catch (Azure.Messaging.ServiceBus.ServiceBusException ex)
-    {
-        _logger.LogError(ex, "=== BulkLoadWorker: Error de Service Bus ===");
-        _logger.LogError("Reason: {Reason}, Queue: {QueueName}", ex.Reason, queueName);
-        _logger.LogError("Verifica que la cola '{QueueName}' exista y que la cadena de conexión tenga permisos", queueName);
-        await Task.Delay(Timeout.Infinite, stoppingToken);
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "=== BulkLoadWorker: Error inesperado ===");
-        _logger.LogError("Tipo de excepción: {ExceptionType}", ex.GetType().Name);
-        _logger.LogError("Mensaje: {Message}", ex.Message);
-        await Task.Delay(Timeout.Infinite, stoppingToken);
-    }
-}
     private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
     {
         var jobId = args.Message.Body.ToString();
@@ -406,22 +406,36 @@ public class BulkLoadWorker : BackgroundService
             job.FilasConErrores = filasConErrores.Count;
             job.FilasExitosas = filasValidadas.Count;
 
-            // Verificar si hay errores de jerarquía (errores críticos que detienen el proceso)
+            // Verificar si hay errores críticos que detienen el proceso (jerarquía o email)
             var erroresJerarquia = filasConErrores
                 .SelectMany(r => r.Errores.Where(e => e.Contains("JERARQUÍA", StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
-            if (erroresJerarquia.Any())
+            var erroresEmail = filasConErrores
+                .SelectMany(r => r.Errores.Where(e => e.Contains("EMAIL", StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            if (erroresJerarquia.Any() || erroresEmail.Any())
             {
-                // Si hay errores de jerarquía, detener el proceso y marcar como fallido
+                // Si hay errores críticos (jerarquía o email), detener el proceso y marcar como fallido
                 var erroresDto = filasConErrores
                     .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
                     .ToList();
                 job.ErroresJson = JsonSerializer.Serialize(erroresDto);
                 
-                var mensajeError = $"Validación de jerarquía fallida. Se encontraron {erroresJerarquia.Count} error(es) de jerarquía. El proceso se ha cancelado.";
-                _logger.LogError("Validación de jerarquía fallida. JobId: {JobId}, Errores: {Errores}", 
-                    job.Id, string.Join("; ", erroresJerarquia.Take(5)));
+                var mensajesError = new List<string>();
+                if (erroresJerarquia.Any())
+                {
+                    mensajesError.Add($"{erroresJerarquia.Count} error(es) de jerarquía");
+                }
+                if (erroresEmail.Any())
+                {
+                    mensajesError.Add($"{erroresEmail.Count} error(es) de email");
+                }
+                
+                var mensajeError = $"Validación fallida. Se encontraron {string.Join(" y ", mensajesError)}. El proceso se ha cancelado.";
+                _logger.LogError("Validación crítica fallida. JobId: {JobId}, Errores Jerarquía: {ErroresJerarquia}, Errores Email: {ErroresEmail}", 
+                    job.Id, erroresJerarquia.Count, erroresEmail.Count);
                 
                 job.Estado = EstadoBulkLoadJob.Fallido;
                 job.FechaFinalizacion = DateTime.UtcNow;
