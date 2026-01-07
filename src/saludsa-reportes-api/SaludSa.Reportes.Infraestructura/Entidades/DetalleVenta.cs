@@ -18,17 +18,16 @@ public class DetalleVenta
     public string? IdentificacionVendedor { get; set; }
 
     [Column("NOMBRE_VENDEDOR")]
-    public string? Vendedor { get; set; }
+    public string? NombreVendedor { get; set; }
 
-    // Columna CARGO_VENDEDOR no disponible aún en BD - se envía vacío al frontend
-    [NotMapped]
+    [Column("CARGO_VENDEDOR")]
     public string? CargoVendedor { get; set; }
 
     [Column("IDENTIFICACION_TITULAR")]
-    public string? IdentificacionCliente { get; set; }
+    public string? IdentificacionTitular { get; set; }
 
     [Column("NOMBRE_TITULAR")]
-    public string? Cliente { get; set; }
+    public string? NombreTitular { get; set; }
 
     [Column("PRODUCTO")]
     public string? Producto { get; set; }
@@ -36,14 +35,20 @@ public class DetalleVenta
     [Column("ID_PRODUCTO")]
     public int? IdProducto { get; set; }
 
+    [Column("ID_GRUPO_PRODUCTO")]
+    public short? IdGrupoProducto { get; set; }
+
+    [Column("GRUPO_PRODUCTO")]
+    public string? GrupoProducto { get; set; }
+
     [Column("PLAN")]
-    public string? PlanProducto { get; set; }
+    public string? Plan { get; set; }
 
     [Column("ID_PLAN")]
-    public int? IdPlanProducto { get; set; }
+    public int? IdPlan { get; set; }
 
     [Column("NUMERO_CERTIFICADO")]
-    public string? Certificado { get; set; }
+    public string? NumeroCertificado { get; set; }
 
     [Column("FECHA_ACTIVACION_PLAN")]
     public DateTime? FechaActivacionPlan { get; set; }
@@ -54,35 +59,47 @@ public class DetalleVenta
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }
 
+    [Column("ID_SPONSOR")]
+    public short? IdSponsor { get; set; }
+
     [Column("ESTADO")]
     public string? Estado { get; set; }
 
     [Column("FECHA_DIGITALIZACION")]
     public DateTime? FechaDigitalizacion { get; set; }
 
-    [Column("FECHA_COBERTURA_DESDE")]
-    public DateTime? FechaVigencia { get; set; }
-
-    [Column("FECHA_VENTA")]
-    public DateTime? CmpFechaVenta { get; set; }
-
     [Column("TIPO_VENTA")]
     public string? TipoVenta { get; set; }
 
-    [Column("TIPO_DE_CUENTA")]
-    public string? Cuenta { get; set; }
-
     [Column("IMPRESO")]
     public string? Impreso { get; set; }
-
-    [Column("FECHA_PRIMER_PAGO")]
-    public string? PrimerPago { get; set; }
 
     [Column("FORMA_PAGO")]
     public string? FormaPago { get; set; }
 
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }
+
+    [Column("FECHA_VENTA")]
+    public DateTime? FechaVenta { get; set; }
+
+    [Column("TIPO_DE_CUENTA")]
+    public string? TipoDeCuenta { get; set; }
+
+    [Column("ID_SUCURSAL")]
+    public short? IdSucursal { get; set; }
+
+    [Column("FECHA_COBERTURA_DESDE")]
+    public DateTime? FechaCoberturaDesde { get; set; }
+
+    [Column("FECHA_COBERTURA_HASTA")]
+    public DateTime? FechaCoberturaHasta { get; set; }
+
+    [Column("ID_VENDEDOR")]
+    public short? IdVendedor { get; set; }
+
+    [Column("FECHA_PRIMER_PAGO")]
+    public string? FechaPrimerPago { get; set; }
 
     /// <summary>
     /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.)
