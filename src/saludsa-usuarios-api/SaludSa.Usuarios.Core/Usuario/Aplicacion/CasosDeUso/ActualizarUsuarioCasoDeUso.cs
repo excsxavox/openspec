@@ -290,6 +290,7 @@ public class ActualizarUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
@@ -298,7 +299,9 @@ public class ActualizarUsuarioCasoDeUso
             usuario.FechaCreacion,
             usuario.FechaModificacion,
             zonaJerarquia,
-            lugaresJerarquia
+            lugaresJerarquia,
+            usuario.TipoIdentificacion,
+            usuario.CodigoIdentificacion
         );
     }
 

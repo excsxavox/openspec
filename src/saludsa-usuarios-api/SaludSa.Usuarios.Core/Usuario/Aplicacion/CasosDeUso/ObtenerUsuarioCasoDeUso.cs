@@ -84,6 +84,7 @@ public class ObtenerUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
@@ -92,7 +93,9 @@ public class ObtenerUsuarioCasoDeUso
             usuario.FechaCreacion,
             usuario.FechaModificacion,
             zonaJerarquia,
-            lugaresJerarquia
+            lugaresJerarquia,
+            usuario.TipoIdentificacion,
+            usuario.CodigoIdentificacion
         );
     }
 

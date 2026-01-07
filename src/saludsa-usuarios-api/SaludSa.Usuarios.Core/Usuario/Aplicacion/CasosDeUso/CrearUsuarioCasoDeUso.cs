@@ -365,6 +365,7 @@ public class CrearUsuarioCasoDeUso
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,
+            usuario.Documento,
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
@@ -373,7 +374,9 @@ public class CrearUsuarioCasoDeUso
             usuario.FechaCreacion,
             usuario.FechaModificacion,
             zonaJerarquia,
-            lugaresJerarquia
+            lugaresJerarquia,
+            usuario.TipoIdentificacion,
+            usuario.CodigoIdentificacion
         );
     }
 
