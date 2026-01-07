@@ -22,16 +22,8 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 builder.Services.AddMemoryCache();
 builder.Services.Configure<OpcionesKeyVault>(
-    builder.Configuration.GetSection("KeyVault"));
-    
-// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
-builder.Services.PostConfigure<OpcionesKeyVault>(options =>
-{
-    if (string.IsNullOrEmpty(options.UrlKeyVault))
-    {
-        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
-    }
-});
+    builder.Configuration.GetSection("KeyVault"));    
+
 
 builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
