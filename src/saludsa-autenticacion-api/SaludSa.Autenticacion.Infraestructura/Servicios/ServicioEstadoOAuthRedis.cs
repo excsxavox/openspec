@@ -308,12 +308,12 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         public string State { get; set; } = string.Empty;
         public string Nonce { get; set; } = string.Empty;
         public string HashCorreo { get; set; } = string.Empty;
-        public Guid IdUsuario { get; }
-        public int Tipo { get; }
-        public Guid IdCompania { get; }
+        public Guid IdUsuario { get; set; }
+        public int Tipo { get; set; }
+        public Guid IdCompania { get; set; }
         public string RedirectUri { get; set; } = string.Empty;
-        public string? CodeVerifier { get; }
-        public long Timestamp { get; }
-        public int TtlSegundos { get; }
+        public string? CodeVerifier { get; set; }
+        public long Timestamp { get; set; }
+        public int TtlSegundos { get; set; }
     }
 }
