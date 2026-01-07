@@ -12,7 +12,7 @@ public class DimProducto
     public int? IdProducto { get; set; }
 
     [Column("CMP_PRODUCTO")]
-    public string? CmpProducto { get; set; }
+    public string? Producto { get; set; }
 
     [Column("ID_EMPRESA")]
     public short? IdEmpresa { get; set; }
@@ -24,7 +24,7 @@ public class DimProducto
     public int? IdPlanProducto { get; set; }
 
     [Column("CMP_PLAN_PRODUCTO")]
-    public string? CmpPlanProducto { get; set; }
+    public string? PlanProducto { get; set; }
 
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }
@@ -39,6 +39,6 @@ public class DimProducto
     public string? CmpDescripcionGrupoProducto { get; set; }
 
     [Column("CMP_FECHA_INICIO_VENTAS")]
-    public DateTime? CmpFechaInicioVentas { get; set; }
+    public DateTime? FechaActivacionPlan { get; set; }
 }
 
