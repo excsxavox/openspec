@@ -1,9 +1,7 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Perfil.Api.Grpc;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
@@ -31,33 +29,23 @@ public record PerfilItemDtoLocal(
 );
 
 /// <summary>
-/// Servicio para consultar perfiles desde el API de Perfiles
+/// Servicio para consultar perfiles desde el API de Perfiles vía gRPC
 /// </summary>
 public class PerfilApiService
 {
-    private readonly HttpClient _httpClient;
+    private readonly IClientePerfilGrpc _clientePerfilGrpc;
     private readonly ILogger<PerfilApiService> _logger;
-    private readonly string _perfilApiBaseUrl;
 
     public PerfilApiService(
-        HttpClient httpClient,
-        IConfiguration configuration,
+        IClientePerfilGrpc clientePerfilGrpc,
         ILogger<PerfilApiService> logger)
     {
-        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+        _clientePerfilGrpc = clientePerfilGrpc ?? throw new ArgumentNullException(nameof(clientePerfilGrpc));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        
-        _perfilApiBaseUrl = configuration["PerfilApi:BaseUrl"] 
-            ?? "https://app-perfil-dev-caccdhdpdre2brfw.eastus2-01.azurewebsites.net";
-        
-        if (!_perfilApiBaseUrl.EndsWith("/"))
-        {
-            _perfilApiBaseUrl = _perfilApiBaseUrl.TrimEnd('/');
-        }
     }
 
     /// <summary>
-    /// Obtiene todos los perfiles de una compañía
+    /// Obtiene todos los perfiles de una compañía vía gRPC
     /// </summary>
     public async Task<List<PerfilItemDtoLocal>> ObtenerPerfilesPorCompaniaAsync(
         Guid idCompania, 
@@ -65,44 +53,62 @@ public class PerfilApiService
     {
         try
         {
-            var url = $"{_perfilApiBaseUrl}/api/perfil/v1/perfiles?idCompania={idCompania}";
-            _logger.LogInformation("Consultando perfiles desde: {Url}", url);
+            _logger.LogInformation("Consultando perfiles por compañía vía gRPC: {IdCompania}", idCompania);
 
-            var response = await _httpClient.GetAsync(url, cancellationToken);
-            
-            if (!response.IsSuccessStatusCode)
+            var respuesta = await _clientePerfilGrpc.ObtenerPerfilesPorCompaniaAsync(
+                idCompania, 
+                cancellationToken);
+
+            if (respuesta == null || !respuesta.Exito)
             {
-                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                _logger.LogError("Error al consultar perfiles. Status: {Status}, Response: {Response}", 
-                    response.StatusCode, errorContent);
-                throw new HttpRequestException(
-                    $"Error al consultar perfiles: {response.StatusCode}. {errorContent}");
-            }
-
-            var content = await response.Content.ReadAsStringAsync(cancellationToken);
-            var respuesta = JsonSerializer.Deserialize<RespuestaApi<List<PerfilItemDtoLocal>>>(
-                content, 
-                new JsonSerializerOptions 
-                { 
-                    PropertyNameCaseInsensitive = true 
-                });
-
-            if (respuesta?.Data == null)
-            {
-                _logger.LogWarning("La respuesta del API de perfiles no contiene datos");
+                var mensaje = respuesta?.Mensaje ?? "No se recibió respuesta del servicio gRPC";
+                _logger.LogWarning("Error al obtener perfiles por compañía. Mensaje: {Mensaje}", mensaje);
                 return new List<PerfilItemDtoLocal>();
             }
 
+            var perfiles = respuesta.Perfiles
+                .Select(p => MapearAGrpc(p))
+                .Where(p => p != null)
+                .ToList()!;
+
             _logger.LogInformation("Se obtuvieron {Count} perfiles para la compañía {IdCompania}", 
-                respuesta.Data.Count, idCompania);
+                perfiles.Count, idCompania);
             
-            return respuesta.Data;
+            return perfiles;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfiles para la compañía {IdCompania}", idCompania);
+            _logger.LogError(ex, "Error al obtener perfiles para la compañía {IdCompania} vía gRPC", idCompania);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Mapea un PerfilRespuestaGrpc a PerfilItemDtoLocal
+    /// </summary>
+    private static PerfilItemDtoLocal? MapearAGrpc(PerfilRespuestaGrpc perfilGrpc)
+    {
+        if (perfilGrpc == null)
+        {
+            return null;
+        }
+
+        if (!Guid.TryParse(perfilGrpc.IdPerfil, out var idPerfil) ||
+            !Guid.TryParse(perfilGrpc.IdCompania, out var idCompania))
+        {
+            return null;
+        }
+
+        return new PerfilItemDtoLocal(
+            IdPerfil: idPerfil,
+            CodigoPerfil: perfilGrpc.CodigoPerfil,
+            NombrePerfil: perfilGrpc.NombrePerfil,
+            DescripcionPerfil: string.IsNullOrWhiteSpace(perfilGrpc.DescripcionPerfil) 
+                ? null 
+                : perfilGrpc.DescripcionPerfil,
+            Activo: perfilGrpc.Activo,
+            IdCompania: idCompania
+        );
     }
 
     /// <summary>
