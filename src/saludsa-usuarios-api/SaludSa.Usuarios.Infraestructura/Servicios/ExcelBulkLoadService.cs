@@ -122,7 +122,10 @@ public class ExcelBulkLoadService
     public List<ResultadoValidacionFila> ValidarFilas(
         List<FilaCargaMasivaDto> filas,
         HashSet<string>? tiposZonaDisponibles = null,
-        HashSet<string>? nombresZonaDisponibles = null)
+        HashSet<string>? nombresZonaDisponibles = null,
+        Dictionary<string, JerarquiaLugarDto>? lugaresPorCodigo = null,
+        Dictionary<string, int>? nivelesPorTipoZona = null,
+        Dictionary<string, int>? nivelesPorNombreZona = null)
     {
         var resultados = new List<ResultadoValidacionFila>();
 
@@ -168,11 +171,23 @@ public class ExcelBulkLoadService
         handlerDuplicados.SetNext(handler1).SetNext(handler2).SetNext(handler3).SetNext(handler4);
 
         // Si hay zonas disponibles, agregar el handler de validación de jerarquía
+        IValidacionHandler ultimoHandler = handler4;
         if (tiposZonaDisponibles != null && nombresZonaDisponibles != null && 
             (tiposZonaDisponibles.Any() || nombresZonaDisponibles.Any()))
         {
             var handlerJerarquia = new ValidacionJerarquiaZonaHandler(tiposZonaDisponibles, nombresZonaDisponibles);
             handler4.SetNext(handlerJerarquia);
+            ultimoHandler = handlerJerarquia;
+        }
+
+        // Si hay lugares disponibles, agregar el handler de validación de zonificación
+        if (lugaresPorCodigo != null && lugaresPorCodigo.Any())
+        {
+            var handlerZonificacion = new ValidacionZonificacionLugaresHandler(
+                lugaresPorCodigo,
+                nivelesPorTipoZona ?? new Dictionary<string, int>(),
+                nivelesPorNombreZona ?? new Dictionary<string, int>());
+            ultimoHandler.SetNext(handlerZonificacion);
         }
 
         // Paso 3: Validar cada fila
