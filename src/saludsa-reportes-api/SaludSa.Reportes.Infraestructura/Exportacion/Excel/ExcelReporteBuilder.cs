@@ -294,20 +294,24 @@ public class ExcelReporteBuilder : IReporteBuilder
         var mapeoEspecifico = nombrePropiedad switch
         {
             // Reporte de Ventas
-            "IdentificacionVendedor" => "ID. VENDEDOR",
-            "IdentificacionCliente" => "ID. CLIENTE",
-            "CmpFechaVenta" => "FECHA VENTA",
+            "NumeroCertificado" => "NUM. CERTIFICADO",
+            "IdentificacionTitular" => "IDENTIFICACIÓN TITULAR",
+            "NombreTitular" => "NOMBRE TITULAR",
+            "IdentificacionVendedor" => "IDENTIFICACIÓN VENDEDOR",
+            "NombreVendedor" => "NOMBRE VENDEDOR",
+            "Plan" => "PLAN",
+            "FormaPago" => "FORMA DE PAGO",
+            "TipoDeCuenta" => "TIPO DE CUENTA",
+            "TipoVenta" => "TIPO DE VENTA",
+            "FechaVenta" => "FECHA VENTA",
+            "MontoPago" => "MONTO PAGO",
+            "FechaPrimerPago" => "FECHA PRIMER PAGO",
+            "Estado" => "ESTADO",
             
             // Reporte de Cancelaciones
             "CmpNombreGrupoProducto" => "GRUPO PRODUCTO",
             "CmpProducto" => "PRODUCTO",
             "CmpPlanProducto" => "PLAN",
-            "NumeroCertificado" => "NUM. CERTIFICADO",
-            "IdentificacionTitular" => "IDENTIFICACIÓN TITULAR",
-            "NombreTitular" => "NOMBRE TITULAR",
-            "FechaVenta" => "FECHA VENTA",
-            "IdentificacionVendedor" => "IDENTIFICACIÓN VENDEDOR",
-            "NombreVendedor" => "NOMBRE VENDEDOR",
             "IdJson" => "ZONIFICACIÓN",
             "FechaRegistro" => "FECHA REGISTRO",
             "MotivoCancelacion" => "MOTIVO CANCELACIÓN",
