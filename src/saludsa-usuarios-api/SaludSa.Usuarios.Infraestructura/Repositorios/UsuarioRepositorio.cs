@@ -90,6 +90,43 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         return (usuarios, total);
     }
 
+    public async Task<List<UsuarioEntidad>> ObtenerTodosConFiltrosAsync(
+        string? estado = null,
+        string? identificacion = null,
+        string? correo = null,
+        CancellationToken cancellationToken = default)
+    {
+        var consulta = _contexto.Usuarios.AsQueryable();
+
+        // Filtrar por estado (ACTIVO/INACTIVO)
+        if (!string.IsNullOrWhiteSpace(estado))
+        {
+            var esActivo = estado.ToUpperInvariant() == "ACTIVO";
+            consulta = consulta.Where(u => u.Activo == esActivo);
+        }
+
+        // Filtrar por identificación
+        if (!string.IsNullOrWhiteSpace(identificacion))
+        {
+            consulta = consulta.Where(u => u.Documento.Contains(identificacion));
+        }
+
+        // Filtrar por correo (usando hash)
+        if (!string.IsNullOrWhiteSpace(correo))
+        {
+            // Buscar por hash del correo si está disponible
+            consulta = consulta.Where(u => u.HashCorreo.Contains(correo) || u.Correo.Contains(correo));
+        }
+
+        // Obtener todos los usuarios ordenados
+        var usuarios = await consulta
+            .OrderBy(u => u.Apellido)
+            .ThenBy(u => u.Nombre)
+            .ToListAsync(cancellationToken);
+
+        return usuarios;
+    }
+
     public async Task AgregarAsync(UsuarioEntidad usuario, CancellationToken cancellationToken = default)
     {
         await _contexto.Usuarios.AddAsync(usuario, cancellationToken);
