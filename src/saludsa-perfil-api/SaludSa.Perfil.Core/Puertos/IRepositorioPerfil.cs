@@ -98,6 +98,21 @@ public interface IRepositorioPerfil
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Verifica si existe otro perfil (diferente al especificado) con el nombre dado para una compañía.
+    /// Útil para validar duplicados al actualizar un perfil.
+    /// </summary>
+    /// <param name="nombrePerfil">Nombre del perfil a verificar</param>
+    /// <param name="idCompania">ID de la compañía a la que pertenece el perfil</param>
+    /// <param name="idPerfilExcluir">ID del perfil a excluir de la búsqueda (el que se está actualizando)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si existe otro perfil con el mismo nombre, False en caso contrario</returns>
+    Task<bool> ExisteNombreParaOtroPerfilAsync(
+        string nombrePerfil,
+        Guid idCompania,
+        Guid idPerfilExcluir,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Crea un nuevo perfil con sus componentes UI relacionados
     /// </summary>
     /// <param name="perfil">Perfil a crear</param>

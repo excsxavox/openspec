@@ -70,6 +70,41 @@ public static class FormatoTexto
     }
 
     /// <summary>
+    /// Convierte un nombre de propiedad en PascalCase a formato de encabezado con espacios y mayúsculas.
+    /// Detecta letras mayúsculas y antepone un espacio antes de cada una (excepto la primera), luego convierte todo a mayúsculas.
+    /// </summary>
+    /// <param name="nombrePropiedad">Nombre de la propiedad en PascalCase (ej: "NumeroCertificado")</param>
+    /// <returns>Nombre formateado para encabezado (ej: "NUMERO CERTIFICADO")</returns>
+    /// <example>
+    /// "NumeroCertificado" → "NUMERO CERTIFICADO"
+    /// "FechaPrimerPago" → "FECHA PRIMER PAGO"
+    /// "IdentificacionTitular" → "IDENTIFICACION TITULAR"
+    /// </example>
+    public static string ConvertirAFormatoEncabezado(string? nombrePropiedad)
+    {
+        if (string.IsNullOrWhiteSpace(nombrePropiedad))
+            return string.Empty;
+
+        var resultado = new StringBuilder();
+        
+        for (int i = 0; i < nombrePropiedad.Length; i++)
+        {
+            char caracter = nombrePropiedad[i];
+            
+            // Si es una letra mayúscula y no es el primer carácter, agregar un espacio antes
+            if (char.IsUpper(caracter) && i > 0)
+            {
+                resultado.Append(' ');
+            }
+            
+            resultado.Append(caracter);
+        }
+        
+        // Convertir todo a mayúsculas
+        return resultado.ToString().ToUpperInvariant();
+    }
+
+    /// <summary>
     /// Agrega un campo derivado en camelCase a objetos JSON recursivamente.
     /// Busca el campo origen y agrega el campo destino con el valor convertido a camelCase justo después del origen.
     /// </summary>

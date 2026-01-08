@@ -377,17 +377,17 @@ public class ReporteControlador : ControllerBase
         });
 
         var filtros = new ReporteTotalFiltrosDto(
-            Sponsors: new List<SponsorFiltroDto> { new("1", "SPO001", "Sponsor ABC") },
-            TiposProducto: new List<TipoProductoFiltroDto> { new("1", "Seguro Individual") },
-            Productos: new List<ProductoFiltroDto> { new("1", "PROD001", "Producto Salud Plus", "1") },
-            Planes: new List<PlanFiltroDto> { new("1", "PLAN001", "Plan Básico", "1") },
-            Agencias: new List<AgenciaFiltroDto> { new("1", "AGE001", "Agencia Centro", "Quito", "Pichincha") },
-            Ciudades: new List<CiudadFiltroDto> { new("Quito") },
-            Provincias: new List<ProvinciaFiltroDto> { new("Pichincha") },
+            Sponsors: new List<SponsorFiltroDto>(),
+            TiposProducto: new List<TipoProductoFiltroDto>(),
+            Productos: new List<ProductoFiltroDto>(),
+            Planes: new List<PlanFiltroDto>(),
+            Agencias: new List<AgenciaFiltroDto>(),
+            Ciudades: new List<CiudadFiltroDto>(),
+            Provincias: new List<ProvinciaFiltroDto>(),
             TiposFecha: new List<TipoFechaDto>
             {
-                new("venta", "Fecha de Venta"),
-                new("cobro", "Fecha de Cobro")
+                new("1", "Fecha de Venta"),  // TipoFecha.FechaVenta = 1
+                new("2", "Fecha de Cobro")   // TipoFecha.FechaCobro = 2
             }
         );
 
