@@ -118,6 +118,9 @@ public static class InyeccionDependencias
         services.AddScoped<BulkLoadServiceBusService>();
         services.AddScoped<ExcelBulkLoadService>();
         services.AddScoped<BulkLoadMapperService>();
+        
+        // Servicio para consultar API de Perfiles vía gRPC
+        services.AddScoped<PerfilApiService>();
 
         // Chain of Responsibility para validaciones
         services.AddScoped<IValidacionHandler>(sp =>

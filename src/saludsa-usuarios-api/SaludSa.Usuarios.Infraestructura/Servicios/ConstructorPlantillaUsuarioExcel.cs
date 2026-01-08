@@ -30,12 +30,17 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         new SectionConfig
                         {
                             Type = "paragraph",
-                            Text = "Introducción: La presente guía tiene como objetivo explicar el uso correcto de la plantilla para carga masiva de usuarios y proporcionar un ejemplo de cómo se llena la matriz."
+                            Text = "Introducción: La presente guía tiene como objetivo explicar el uso correcto del archivo Plantilla para Carga Masiva de Usuarios, el cual permite registrar múltiples usuarios en el sistema de forma simultánea mediante un archivo Excel."
+                        },
+                        new SectionConfig
+                        {
+                            Type = "note",
+                            Text = "Ver ejemplo en la pestaña Plantilla para Carga Masiva. En la base-catálogo se encontrará un ejemplo de como se llena la matriz"
                         },
                         new SectionConfig
                         {
                             Type = "paragraph",
-                            Text = "Pasos recomendado para la carga: \n1. Revisar la pestaña Base - Catálogo con la información oficial de la empresa.\n2. Completar la información de los usuarios en la pestaña Plantilla para Carga Masiva.\n3. Validar que todos los códigos utilizados existan en el catálogo."
+                            Text = "Pasos recomendado para la carga: \n1. Revisar la pestaña Base - Catálogo con la información oficial de la empresa.\n2. Completar la información de los usuarios en la pestaña Plantilla para Carga Masiva.\n3. Validar que todos los códigos utilizados existan en el catálogo.\n4. Guardar el archivo y proceder con la carga en el sistema."
                         },
                         new SectionConfig
                         {
@@ -100,9 +105,9 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         new SectionConfig
                         {
                             Type = "table",
-                            Headers = new List<string> { "COD", "Jerarquía (nivel usuario)" },
+                            Headers = new List<string> { "TipoZona", "NombreZona" },
                             Rows = datosPlantilla.Jerarquias
-                                .Select(j => new List<string> { j.Codigo, j.Descripcion })
+                                .Select(j => new List<string> { j.TipoZona, j.NombreZona })
                                 .ToList()
                         },
                         new SectionConfig { Type = "subtitle", Text = "Zonificación / Jerarquía" },
@@ -136,7 +141,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         new SectionConfig
                         {
                             Type = "note",
-                            Text = "Nota: se debe validar número de dígitos de cédula."
+                            Text = "Nota: se debe validar número de digitos de cedula"
                         },
                         new SectionConfig
                         {
@@ -179,24 +184,29 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     /// <summary>
     /// Construye las cabeceras para la plantilla de carga masiva
     /// Incluye las columnas de zonificación dinámicas después de JERARQUÍA
-    /// Formato: COD ZONIFICACIÓN [TIPO_ZONA]* (ver catálogo)
+    /// Formato: COD. ZONIFICACIÓN NIVEL {NÚMERO}* (ver catálogo) - solo el primer nivel tiene asterisco
     /// </summary>
     private List<string> ConstruirCabecerasPlantillaCargaMasiva(List<string> tiposZonaPorNivel)
     {
         var cabeceras = new List<string>
         {
-            "NOMBRES Y APELLIDOS*",
+            "NOMBRES*",
+            "APELLIDOS*",
+            "TIPO IDENTIFICACIÓN*",
             "IDENTIFICACIÓN*",
             "EMAIL*",
-            "COD USUARIO",
-            "COD. PERFIL* (ver catálogo)",
+            "CÓD USUARIO",
+            "COD PERFIL* (ver catálogo)",
             "JERARQUÍA* (ver catálogo)"
         };
 
         // Agregar columnas de zonificación dinámicas según los tipos de zona encontrados
-        foreach (var tipoZona in tiposZonaPorNivel)
+        // Solo el primer nivel tiene asterisco
+        for (int i = 0; i < tiposZonaPorNivel.Count; i++)
         {
-            cabeceras.Add($"COD ZONIFICACIÓN {tipoZona.ToUpper()}* (ver catálogo)");
+            var nivel = i + 1;
+            var asterisco = i == 0 ? "*" : "";
+            cabeceras.Add($"COD. ZONIFICACIÓN NIVEL {nivel}{asterisco} (ver catálogo)");
         }
 
         return cabeceras;
@@ -209,7 +219,8 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     {
         var cabeceras = new List<string>
         {
-            "NOMBRES Y APELLIDOS",
+            "NOMBRES",
+            "APELLIDOS",
             "IDENTIFICACIÓN",
             "EMAIL",
             "COD USUARIO",
@@ -233,8 +244,11 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     {
         var fila = new List<string>();
 
-        // Nombres y apellidos (ejemplo)
-        fila.Add("Alejandra León");
+        // Nombres (ejemplo)
+        fila.Add("Alejandra");
+        
+        // Apellidos (ejemplo)
+        fila.Add("León");
 
         // Identificación (usar código del primer tipo de identificación)
         var tipoIdentificacion = datosPlantilla.TiposIdentificacion.FirstOrDefault();
@@ -250,13 +264,13 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         var perfil = datosPlantilla.Perfiles.FirstOrDefault();
         fila.Add(perfil.Codigo ?? "");
 
-        // Jerarquía (usar código de Agencia si existe, sino el primero)
-        var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.Codigo == "A");
-        if (string.IsNullOrEmpty(jerarquia.Codigo))
+        // Jerarquía (usar TipoZona de Agencia si existe, sino el primero)
+        var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.TipoZona.Equals("AGENCIA", StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrEmpty(jerarquia.TipoZona))
         {
             jerarquia = datosPlantilla.Jerarquias.FirstOrDefault();
         }
-        fila.Add(!string.IsNullOrEmpty(jerarquia.Codigo) ? jerarquia.Codigo : "");
+        fila.Add(!string.IsNullOrEmpty(jerarquia.TipoZona) ? jerarquia.TipoZona : "");
 
         // Valores de zonificación (usar la primera fila de zonificación si existe)
         if (datosPlantilla.ZonificacionFilas.Any() && datosPlantilla.TiposZonaPorNivel.Any())

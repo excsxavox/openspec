@@ -6,11 +6,8 @@
     "placeholder": "Seleccione tipo de documento",
     "required": true,
     "validators": { "required": true },
-    "options": [
-      { "value": "cedula", "label": "Cédula de ciudadanía" },
-      { "value": "pasaporte", "label": "Pasaporte" },
-      { "value": "ruc", "label": "RUC" }
-    ],
+    "options": [],
+    "optionsSource": "catalogos/tiposIdentificacion",
     "labelColor": "primary",
     "labelSize": "xs"
   },
@@ -26,8 +23,9 @@
     "labelSize": "xs"
   },
   "validacionesPorTipo": {
-    "cedula": { "required": true, "minLength": 10, "maxLength": 10, "pattern": "^[0-9]+$" },
+    "ced": { "required": true, "minLength": 10, "maxLength": 10, "pattern": "^[0-9]+$" },
     "ruc": { "required": true, "minLength": 13, "maxLength": 13, "pattern": "^[0-9]+$" },
-    "pasaporte": { "required": true, "minLength": 6, "maxLength": 20 }
+    "pas": { "required": true, "minLength": 6, "maxLength": 20 },
+    "cie": { "required": true, "minLength": 6, "maxLength": 20 }
   }
 }

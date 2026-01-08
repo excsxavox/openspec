@@ -192,7 +192,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Obtiene las jerarquías desde la tabla JerarquiaZonas
     /// </summary>
-    private async Task<List<(string Codigo, string Descripcion)>> ObtenerJerarquiasAsync(Guid idCompania, CancellationToken cancellationToken)
+    private async Task<List<(string TipoZona, string NombreZona)>> ObtenerJerarquiasAsync(Guid idCompania, CancellationToken cancellationToken)
     {
         try
         {
@@ -217,25 +217,16 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     }
 
     /// <summary>
-    /// Convierte las zonas en jerarquías con código y descripción
+    /// Convierte las zonas en jerarquías con TipoZona y NombreZona
     /// </summary>
-    private List<(string Codigo, string Descripcion)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
+    private List<(string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
     {
         return zonas
             .GroupBy(z => z.TipoZona)
             .OrderBy(g => g.First().Nivel)
-            .Select(g => ConvertirTipoZonaEnJerarquia(g.Key))
+            .Select(g => (TipoZona: g.Key, NombreZona: g.First().NombreZona))
             .Distinct()
             .ToList();
-    }
-
-    /// <summary>
-    /// Convierte un tipo de zona en una tupla de jerarquía (código, descripción)
-    /// </summary>
-    private (string Codigo, string Descripcion) ConvertirTipoZonaEnJerarquia(string tipoZona)
-    {
-        var codigo = tipoZona.Length > 0 ? tipoZona.Substring(0, 1).ToUpper() : tipoZona.ToUpper();
-        return (Codigo: codigo, Descripcion: tipoZona);
     }
 
     /// <summary>
