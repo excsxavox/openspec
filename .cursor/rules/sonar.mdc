@@ -1,0 +1,13 @@
+---
+name: sonar
+applies_to: project
+rules:
+  - id: complejidad-ciclomatica-cognitiva
+    description: "Reglas de complejidad ciclomática y cognitiva para mantener código limpio y mantenible."
+    value: |
+      - Siempre respetar la complejidad ciclomática al generar código. Los métodos deben tener una complejidad ciclomática máxima de 10. Si un método excede este límite, debe refactorizarse dividiéndolo en métodos más pequeños y específicos.
+      - Siempre respetar la complejidad cognitiva al generar código. Los métodos deben tener una complejidad cognitiva máxima de 15. Evitar anidaciones profundas, condiciones complejas y lógica difícil de seguir.
+      - Antes de generar código nuevo, evaluar si la complejidad ciclomática y cognitiva se mantendrán dentro de los límites establecidos.
+      - Si es necesario implementar lógica compleja, dividirla en múltiples métodos privados con responsabilidades claras y nombres descriptivos.
+      - Preferir early returns y guard clauses para reducir la complejidad ciclomática y mejorar la legibilidad.
+---

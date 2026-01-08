@@ -10,4 +10,12 @@ rules:
       - El código compartido vive en `saludsa-compartido/` con utilidades de dominio, infraestructura y resultados.
       - Los entrypoints (`Program.cs`) e inyecciones (`InyeccionDependencias.cs`) coordinan logging, persistencia y servicios comunes.
       - Nuevas implementaciones deben seguir la misma estructura por dominio y patrones actuales (Controladores / Core / Infraestructura).
+  - id: arquitectura-hexagonal-grpc
+    description: "Reglas de arquitectura hexagonal y comunicación entre microservicios."
+    value: |
+      - Siempre respetar la arquitectura hexagonal en el proyecto. Separar claramente el dominio (Core), la infraestructura (Infraestructura) y la capa de aplicación (Api).
+      - El dominio debe ser independiente de frameworks y tecnologías externas.
+      - Siempre usar gRPC para comunicación entre microservicios. No usar HTTP REST u otros protocolos para comunicación inter-servicios.
+      - Los contratos gRPC deben definirse en archivos `.proto` y estar ubicados en el proyecto compartido o en cada dominio según corresponda.
+      - Siempre valida los gRPC actuales antes de implementar uno nuevo
 ---
