@@ -69,6 +69,30 @@ public class ActualizarPerfilCasoDeUso
             throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
+        // 2.5. Validar que no exista otro perfil con el mismo nombre para esta compañía
+        // Solo validar si el nombre está cambiando
+        if (perfil.NombrePerfil != solicitud.NombrePerfil)
+        {
+            if (await _repositorio.ExisteNombreParaOtroPerfilAsync(
+                solicitud.NombrePerfil, 
+                idCompaniaDelToken.Value, 
+                solicitud.IdPerfil, 
+                cancellationToken))
+            {
+                var nombreDuplicado = solicitud.NombrePerfil;
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(
+                        "Intento de actualizar perfil con nombre duplicado: {NombrePerfil} para la compañía {IdCompania}",
+                        nombreDuplicado,
+                        idCompaniaDelToken.Value);
+                }
+                throw new EntidadYaExisteExcepcion(
+                    "Perfil", 
+                    $"Ya existe otro perfil con el nombre '{solicitud.NombrePerfil}' para esta compañía");
+            }
+        }
+
         // 3. Validar componentes vía gRPC si hay componentes
         if (solicitud.ComponentesUI.Any())
         {
