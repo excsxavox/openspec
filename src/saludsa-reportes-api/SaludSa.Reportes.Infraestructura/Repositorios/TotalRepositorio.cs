@@ -6,6 +6,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -180,8 +181,11 @@ public class TotalRepositorio : ITotalRepositorio
                 }
             }
 
-            // Contar total antes de paginación
-            var totalRegistros = await queryBase.CountAsync(cancellationToken);
+            // Optimización: Contar total usando proyección mínima (solo clave única)
+            // Esto evita traer todos los campos de todas las tablas en los JOINs, mejorando significativamente el performance
+            var totalRegistros = await queryBase.CountOptimizadoConClaveAsync(
+                x => x.hechos.IdClientePlanProducto, 
+                cancellationToken);
 
             // Aplicar ordenamiento ANTES de la proyección
             var queryOrdenada = queryBase

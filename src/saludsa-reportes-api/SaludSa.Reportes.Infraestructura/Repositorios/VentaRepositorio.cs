@@ -8,6 +8,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -74,7 +75,8 @@ public class VentaRepositorio : IVentaRepositorio
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            // Optimización: Usar helper centralizado para COUNT optimizado
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
             var resultados = await query
                 .OrderByDescending(dv => dv.FechaVenta)
@@ -140,7 +142,8 @@ public class VentaRepositorio : IVentaRepositorio
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        var query = context.DetalleVentas.AsQueryable();
+        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
+        var query = context.DetalleVentas.AsNoTracking().AsQueryable();
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
         query = query.Where(dv => dv.FechaVenta >= fechaDesde && dv.FechaVenta < fechaHastaExclusiva);
