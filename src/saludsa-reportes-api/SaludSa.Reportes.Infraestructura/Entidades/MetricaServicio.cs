@@ -11,11 +11,11 @@ public class MetricaServicio
     [Column("ID_CLIENTE_PLAN_PRODUCTO")]
     public int? IdClientePlanProducto { get; set; }
 
-    [Column("TOTAL_CITAS")]
-    public long? TotalCitas { get; set; }
+    [Column("NUM_CITAS")]
+    public long? Citas { get; set; }
 
-    [Column("TOTAL_QUEJAS")]
-    public long? TotalQuejas { get; set; }
+    [Column("NUM_QUEJAS")]
+    public long? Quejas { get; set; }
 
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }

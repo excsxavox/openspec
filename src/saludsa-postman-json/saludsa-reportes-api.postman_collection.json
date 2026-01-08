@@ -670,7 +670,7 @@
 								"filtros"
 							]
 						},
-						"description": "Obtiene las opciones disponibles para los filtros del Reporte Total"
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte Total.\n\n**Respuesta incluye:**\n- `sponsors`: Lista de sponsors disponibles\n- `tiposProducto`: Lista de tipos de producto\n- `productos`: Lista de productos\n- `planes`: Lista de planes\n- `agencias`: Lista de agencias\n- `ciudades`: Lista de ciudades\n- `provincias`: Lista de provincias\n- `tiposFecha`: Lista de tipos de fecha disponibles\n  - `codigo: \"1\"`, `nombre: \"Fecha de Venta\"` (TipoFecha.FechaVenta)\n  - `codigo: \"2\"`, `nombre: \"Fecha de Cobro\"` (TipoFecha.FechaCobro)"
 					},
 					"response": []
 				},
@@ -692,7 +692,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"tipoFecha\": 1,\n  \"productos\": [\"1\", \"5\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"vendedores\": [\"10\", \"25\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -724,7 +724,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) se implementarán en el futuro."
+						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
 					},
 					"response": []
 				},
@@ -746,7 +746,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"tipoFecha\": 1,\n  \"productos\": [\"1\", \"5\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"vendedores\": [\"10\", \"25\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -766,7 +766,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
 					},
 					"response": []
 				},
@@ -788,7 +788,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"tipoFecha\": 1,\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -808,7 +808,7 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Por ahora solo se implementa el filtro de fechas. Los filtros adicionales se implementarán en el futuro.\n\nEl archivo se descarga automáticamente con el nombre especificado.\n\n**Campos del Reporte Total:**\n- Datos Identificación: TipoIdentificacion, Identificacion, NombresApellidos, NumeroCertificado, Nacionalidad\n- Datos Comerciales: Agencia, CedulaEjecutivo, EjecutivoSponsor, CargoEjecutivo\n- Métricas Financieras: CuotasCobradas, CuotasDevueltas, FechaCoberturaDesde, FechaRealPrimerPago, FechaRealUltimoPago\n- Estados y Fechas: Estado, Citas, Quejas, FechaCoberturaHasta, FechaCancelacion, MotivoCancelacion\n- Información Adicional: TipoVenta, CedulaTitularPagador, TitularPagador, Producto, PlanProducto, FechaActivacionPlan\n- Otros: FechaDigitalizacion, ValoresDevueltos, UltimaFechaDevolucion"
+						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `tipoFecha` (obligatorio): Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n    - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n    - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n  - `productos` (opcional): Lista de IDs de productos para filtrar\n  - `planes` (opcional): Lista de IDs de planes para filtrar\n  - `sponsors` (opcional): Lista de IDs de sponsors (números, no texto)\n  - `vendedores` (opcional): Lista de IDs de vendedores para filtrar\n  - `filtrosDinamicos` (opcional): Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\nEl archivo se descarga automáticamente con el nombre especificado.\n\n**Campos del Reporte Total (27 campos):**\n- Datos Identificación (5): TipoIdentificacion, Identificacion, NombresApellidos, NumeroCertificado, Nacionalidad\n- Datos Comerciales (3): CedulaEjecutivo, EjecutivoSponsor, CargoEjecutivo\n- Métricas Financieras (5): CuotasCobradas, CuotasDevueltas, FechaCoberturaDesde, FechaRealPrimerPago, FechaRealUltimoPago\n- Estados y Fechas (6): Estado, Citas, Quejas, FechaCoberturaHasta, FechaCancelacion, MotivoCancelacion\n- Información Adicional (6): TipoVenta, CedulaTitularPagador, TitularPagador, Producto, PlanProducto, FechaActivacionPlan\n- Otros (3): FechaDigitalizacion, ValoresDevueltos, UltimaFechaDevolucion"
 					},
 					"response": []
 				},
@@ -830,7 +830,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\"\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"tipoFecha\": 1,\n    \"productos\": [\"1\", \"5\"],\n    \"planes\": [\"1\", \"37\"],\n    \"sponsors\": [\"1\", \"2\"],\n    \"vendedores\": [\"10\", \"25\"]\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
