@@ -1,40 +1,34 @@
+using Microsoft.Extensions.Logging;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Ventas.Infraestructura.Clientes;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
+namespace SaludSa.Ventas.Infraestructura.Clientes;
+
 public class VentasPendientesApiCliente : IVentasPendientesApiCliente
 {
+    private readonly IVentasPendientesRepositorio _repositorio;
+    private readonly ILogger<VentasPendientesApiCliente> _logger;
+
+    public VentasPendientesApiCliente(
+        IVentasPendientesRepositorio repositorio,
+        ILogger<VentasPendientesApiCliente> logger)
+    {
+        _repositorio = repositorio;
+        _logger = logger;
+    }
+
     public Task<IReadOnlyCollection<VentaPendiente>> ObtenerPendientesAsync(
         int usuarioId,
         CancellationToken cancellationToken)
     {
-        var mock = new List<VentaPendiente>
-        {
-            new()
-            {
-                VentaId = 101,
-                UsuarioId = usuarioId,
-                Estado = "PENDIENTE",
-                FechaCreacion = DateTime.UtcNow.AddDays(-2),
-                Monto = 150.75m,
-                Producto = "Seguro de Salud",
-                Canal = "WEB"
-            },
-            new()
-            {
-                VentaId = 102,
-                UsuarioId = usuarioId,
-                Estado = "PENDIENTE",
-                FechaCreacion = DateTime.UtcNow.AddDays(-1),
-                Monto = 89.99m,
-                Producto = "Seguro Vehicular",
-                Canal = "APP"
-            }
-        };
+        _logger.LogInformation(
+            "Obteniendo ventas pendientes para usuario {UsuarioId} desde repositorio",
+            usuarioId);
 
-        return Task.FromResult<IReadOnlyCollection<VentaPendiente>>(mock);
+        return _repositorio.ObtenerPendientesAsync(usuarioId, cancellationToken);
     }
 
     public Task<bool> ReabrirAsync(
@@ -42,7 +36,11 @@ public class VentasPendientesApiCliente : IVentasPendientesApiCliente
         int usuarioId,
         CancellationToken cancellationToken)
     {
-        // mock de éxito
-        return Task.FromResult(true);
+        _logger.LogInformation(
+            "Reabriendo venta {VentaId} para usuario {UsuarioId} desde repositorio",
+            ventaId,
+            usuarioId);
+
+        return _repositorio.ReabrirAsync(ventaId, usuarioId, cancellationToken);
     }
 }

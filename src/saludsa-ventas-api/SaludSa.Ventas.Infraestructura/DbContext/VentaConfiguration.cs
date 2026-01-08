@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
@@ -13,6 +13,23 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.Property(v => v.Monto)
                .HasPrecision(18, 2)
                .IsRequired();
+
+        // Campos adicionales según modelo MMD
+        builder.Property(v => v.Estado)
+               .HasMaxLength(50)
+               .IsRequired()
+               .HasDefaultValue("PENDIENTE");
+
+        builder.Property(v => v.FechaModificacion)
+               .IsRequired(false);
+
+        builder.Property(v => v.UsuarioModificacion)
+               .HasMaxLength(100)
+               .IsRequired(false);
+
+        builder.Property(v => v.Activo)
+               .IsRequired()
+               .HasDefaultValue(true);
 
         builder.HasOne(v => v.Contratante)
                .WithMany(c => c.Ventas)
