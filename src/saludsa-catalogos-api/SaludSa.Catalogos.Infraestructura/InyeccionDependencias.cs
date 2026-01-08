@@ -47,7 +47,7 @@ public static class InyeccionDependencias
 
         // Entity Framework - DbContext para Catálogos
         // La cadena de conexión viene de Key Vault con la clave AZURE-SQ--CONS
-        var connectionString = configuration["AZURE-SQ:CONS"];
+        var connectionString = configuration["KeyVault:SqlConnectionSecretName"];
         if (!string.IsNullOrEmpty(connectionString))
         {
             services.AddDbContext<CatalogosDbContext>(options =>
