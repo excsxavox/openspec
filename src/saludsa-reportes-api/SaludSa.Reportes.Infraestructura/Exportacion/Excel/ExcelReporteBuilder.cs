@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Reflection;
 using ClosedXML.Excel;
 using Reportes.Aplicacion.Puertos;
+using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Infraestructura.Exportacion.Excel;
 
@@ -290,25 +291,14 @@ public class ExcelReporteBuilder : IReporteBuilder
             return columnMappings[nombrePropiedad];
         }
 
-        // Mapeo específico para ReporteVentasItemDto y ReporteCancelacionesItemDto
+        // Mapeo específico solo para campos que requieren tratamiento especial
+        // (campos que no siguen la convención PascalCase estándar o tienen nombres especiales)
         var mapeoEspecifico = nombrePropiedad switch
         {
-            // Reporte de Ventas
-            "NumeroCertificado" => "NUM. CERTIFICADO",
-            "IdentificacionTitular" => "IDENTIFICACIÓN TITULAR",
-            "NombreTitular" => "NOMBRE TITULAR",
-            "IdentificacionVendedor" => "IDENTIFICACIÓN VENDEDOR",
-            "NombreVendedor" => "NOMBRE VENDEDOR",
-            "Plan" => "PLAN",
-            "FormaPago" => "FORMA DE PAGO",
-            "TipoDeCuenta" => "TIPO DE CUENTA",
-            "TipoVenta" => "TIPO DE VENTA",
-            "FechaVenta" => "FECHA VENTA",
-            "MontoPago" => "MONTO PAGO",
-            "FechaPrimerPago" => "FECHA PRIMER PAGO",
-            "Estado" => "ESTADO",
+            // Casos especiales que no pueden generarse automáticamente
+            "NumeroCertificado" => "NUM. CERTIFICADO", // Requiere punto después de NUM
             
-            // Reporte de Cancelaciones
+            // Reporte de Cancelaciones (mantener hasta que se refactorice)
             "CmpNombreGrupoProducto" => "GRUPO PRODUCTO",
             "CmpProducto" => "PRODUCTO",
             "CmpPlanProducto" => "PLAN",
@@ -325,19 +315,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             return mapeoEspecifico;
         }
 
-        // Mapeo automático
-        var resultado = "";
-        for (int i = 0; i < nombrePropiedad.Length; i++)
-        {
-            if (i > 0 && char.IsUpper(nombrePropiedad[i]))
-            {
-                resultado += " ";
-            }
-            resultado += nombrePropiedad[i];
-        }
-
-        // Convertir a mayúsculas
-        resultado = resultado.ToUpperInvariant();
+        // Usar método del proyecto compartido para conversión automática
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado(nombrePropiedad);
 
         // Si empieza con "ID", cambiar a "ID."
         if (resultado.StartsWith("ID "))
