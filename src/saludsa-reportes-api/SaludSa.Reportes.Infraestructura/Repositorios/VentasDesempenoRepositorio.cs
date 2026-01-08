@@ -5,6 +5,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -92,8 +93,9 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
 
+        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
         // Usar FECHA_VIGENCIA como campo de filtro (según el query del usuario)
-        var query = context.MetricasVentasEjecutivo.AsQueryable()
+        var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable()
             .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
 
         // Aplicar filtros
@@ -176,7 +178,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             }
         }
 
-        // OPTIMIZACIÓN: Contar total en paralelo (consulta optimizada sin agrupar)
+        // OPTIMIZACIÓN: Contar total usando helper centralizado
         var queryParaContar = query
             .GroupBy(mv => new
             {
@@ -186,7 +188,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 IdJson = mv.IdJson ?? string.Empty
             });
         
-        var totalRegistros = await queryParaContar.CountAsync(cancellationToken);
+        var totalRegistros = await queryParaContar.CountOptimizadoAsync(cancellationToken);
 
         // OPTIMIZACIÓN: Agrupar, ordenar y paginar en SQL (solo traer los datos necesarios)
         // Ordenar por NombreVendedor en SQL (no podemos ordenar por zonificación porque requiere parsear JSON)
@@ -299,8 +301,9 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
 
+        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
         // Usar FECHA_VIGENCIA como campo de filtro
-        var query = context.MetricasVentasEjecutivo.AsQueryable()
+        var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable()
             .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
 
         // Aplicar filtros (misma lógica que el método paginado)
