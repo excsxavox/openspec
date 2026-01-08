@@ -18,6 +18,7 @@ public static class InyeccionDependenciasCore
         // Casos de uso
         services.AddScoped<ObtenerMenuUsuarioCasoDeUso>();
         services.AddScoped<ListarPerfilesCasoDeUso>();
+        services.AddScoped<BuscarPerfilesCasoDeUso>();
         services.AddScoped<ObtenerPerfilPorIdCasoDeUso>();
         services.AddScoped<CrearPerfilCasoDeUso>();
         services.AddScoped<ActualizarPerfilCasoDeUso>();

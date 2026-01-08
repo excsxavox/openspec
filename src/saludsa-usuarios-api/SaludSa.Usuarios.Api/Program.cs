@@ -5,6 +5,7 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,15 +39,15 @@ builder.Services.AddEndpointsApiExplorer();
 
 // SignalR para notificaciones en tiempo real
 builder.Services.AddSignalR();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo
+    builder.Services.AddSwaggerGen(c =>
     {
-        Title = "SaludSa Usuarios API",
-        Version = "v1",
-        Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
+        c.SwaggerDoc("v1", new OpenApiInfo
+        {
+            Title = "SaludSa Usuarios API",
+            Version = "v1",
+            Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
+        });
     });
-});
 
 // gRPC
 builder.Services.AddGrpc();
@@ -98,6 +99,9 @@ app.UseCors("AllowAll");
 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
+
+// Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
+app.UseAuthentication();
 
 app.UseAuthorization();
 app.MapControllers();

@@ -1,75 +1,126 @@
-using System.Runtime.Loader;
-using DinkToPdf;
-using DinkToPdf.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PuppeteerSharp;
+using PuppeteerSharp.Media;
 using SaludSa.Compartido.Grpc.Contratos;
 
 namespace SaludSa.Compartido.Infraestructura.Servicios;
 
 /// <summary>
-/// Servicio para convertir HTML a PDF usando DinkToPdf
+/// Servicio para convertir HTML a PDF usando PuppeteerSharp (Chromium moderno)
+/// Soporta CSS moderno completo incluyendo flexbox, grid y porcentajes
 /// </summary>
 public class ServicioPdf : IServicioPdf
 {
-    private readonly IConverter _converter;
     private readonly ILogger<ServicioPdf> _logger;
     private readonly OpcionesPdf _opcionesPorDefecto;
-    private static bool _dllCargado = false;
-    private static readonly object _lockObject = new object();
+    private static bool _browserListo = false;
+    private static string? _chromiumPath = null;
+    private static readonly SemaphoreSlim _semaphore = new(1, 1);
+    
+    /// <summary>
+    /// Rutas comunes de Chrome/Chromium en diferentes sistemas operativos
+    /// </summary>
+    private static readonly string[] RutasChromiumComunes = 
+    {
+        // Linux (Docker/Alpine/Ubuntu)
+        "/usr/bin/chromium-browser",
+        "/usr/bin/chromium",
+        "/usr/bin/google-chrome",
+        "/usr/bin/google-chrome-stable",
+        // Windows
+        @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        @"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        // macOS
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium"
+    };
 
     public ServicioPdf(
-        IConverter converter,
         ILogger<ServicioPdf> logger,
         IOptions<OpcionesPdf>? opcionesPdf = null)
     {
-        _converter = converter;
         _logger = logger;
         _opcionesPorDefecto = opcionesPdf?.Value ?? new OpcionesPdf();
-        
-        // Cargar el DLL de wkhtmltopdf si aún no se ha cargado
-        CargarLibreriaNativa();
     }
 
     /// <summary>
-    /// Carga la librería nativa de wkhtmltopdf desde el directorio de salida
+    /// Obtiene la ruta del ejecutable de Chromium.
+    /// Prioridad: 1) Configuración, 2) Variable de entorno, 3) Rutas comunes del sistema, 4) Descarga automática
     /// </summary>
-    private void CargarLibreriaNativa()
+    private async Task<string?> ObtenerRutaChromiumAsync()
     {
-        if (_dllCargado)
-            return;
+        if (_browserListo && _chromiumPath != null)
+            return _chromiumPath;
 
-        lock (_lockObject)
+        await _semaphore.WaitAsync();
+        try
         {
-            if (_dllCargado)
-                return;
+            if (_browserListo && _chromiumPath != null)
+                return _chromiumPath;
 
-            try
+            _logger.LogInformation("Buscando ejecutable de Chrome/Chromium...");
+
+            // 1. Verificar configuración en appsettings.json
+            if (!string.IsNullOrWhiteSpace(_opcionesPorDefecto.ChromiumPath))
             {
-                var baseDirectory = AppContext.BaseDirectory;
-                var dllPath = Path.Combine(baseDirectory, "libwkhtmltox.dll");
-
-                if (File.Exists(dllPath))
+                if (File.Exists(_opcionesPorDefecto.ChromiumPath))
                 {
-                    _logger.LogInformation("Cargando librería nativa de wkhtmltopdf desde: {Ruta}", dllPath);
-                    
-                    // DinkToPdf carga automáticamente el DLL si está en el directorio de salida
-                    // Solo verificamos que exista y registramos
-                    _dllCargado = true;
-                    _logger.LogInformation("Librería nativa de wkhtmltopdf lista para usar");
+                    _chromiumPath = _opcionesPorDefecto.ChromiumPath;
+                    _browserListo = true;
+                    _logger.LogInformation("Usando Chromium desde configuración: {Path}", _chromiumPath);
+                    return _chromiumPath;
                 }
-                else
+                _logger.LogWarning("Ruta configurada de Chromium no existe: {Path}", _opcionesPorDefecto.ChromiumPath);
+            }
+
+            // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
+            var envPath = Environment.GetEnvironmentVariable("PUPPETEER_EXECUTABLE_PATH");
+            if (!string.IsNullOrWhiteSpace(envPath) && File.Exists(envPath))
+            {
+                _chromiumPath = envPath;
+                _browserListo = true;
+                _logger.LogInformation("Usando Chromium desde variable de entorno: {Path}", _chromiumPath);
+                return _chromiumPath;
+            }
+
+            // 3. Buscar en rutas comunes del sistema (producción/Docker)
+            foreach (var ruta in RutasChromiumComunes)
+            {
+                if (File.Exists(ruta))
                 {
-                    _logger.LogWarning(
-                        "No se encontró libwkhtmltox.dll en: {Ruta}. " +
-                        "Asegúrate de que el archivo esté en el directorio de salida de la aplicación.",
-                        dllPath);
+                    _chromiumPath = ruta;
+                    _browserListo = true;
+                    _logger.LogInformation("Chromium detectado en el sistema: {Path}", _chromiumPath);
+                    return _chromiumPath;
                 }
             }
-            catch (Exception ex)
+
+            // 4. Usar BrowserFetcher para descargar o encontrar Chromium instalado por Puppeteer
+            var browserFetcher = new BrowserFetcher();
+            var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+            
+            if (installedBrowser == null)
             {
-                _logger.LogError(ex, "Error al cargar la librería nativa de wkhtmltopdf");
+                _logger.LogInformation("No se encontró Chrome/Chromium. Descargando (~300MB, solo una vez)...");
+                await browserFetcher.DownloadAsync();
+                installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                _logger.LogInformation("Chromium descargado exitosamente");
             }
+
+            if (installedBrowser != null)
+            {
+                _chromiumPath = installedBrowser.GetExecutablePath();
+                _browserListo = true;
+                _logger.LogInformation("Usando Chromium de Puppeteer: {Path}", _chromiumPath);
+                return _chromiumPath;
+            }
+
+            throw new InvalidOperationException("No se pudo encontrar ni descargar Chrome/Chromium");
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
@@ -81,70 +132,69 @@ public class ServicioPdf : IServicioPdf
         try
         {
             _logger.LogInformation(
-                "Convirtiendo {Total} plantilla(s) HTML a PDF. Tamaño promedio: {TamañoPromedio} caracteres",
-                htmlPlantillas.Count,
-                htmlPlantillas.Count > 0 ? (int)htmlPlantillas.Average(h => h.Length) : 0);
+                "Convirtiendo {Total} plantilla(s) HTML a PDF con Chromium",
+                htmlPlantillas.Count);
+
+            // Obtener ruta de Chromium (detecta automáticamente o descarga si es necesario)
+            var chromiumPath = await ObtenerRutaChromiumAsync();
 
             // Usar opciones personalizadas si se proporcionan, sino las del appsettings.json
             var opcionesFinales = opciones ?? _opcionesPorDefecto;
 
             // Preparar HTML combinado con page-break entre plantillas
-            var htmlCombinado = PrepararHtmlConPageBreaks(htmlPlantillas);
+            var htmlCombinado = PrepararHtmlCompleto(htmlPlantillas, opcionesFinales);
 
-            // Configurar opciones de conversión
-            var doc = new HtmlToPdfDocument
+            // Lanzar navegador headless con la ruta detectada
+            var launchOptions = new LaunchOptions
             {
-                GlobalSettings = {
-                    ColorMode = ColorMode.Color,
-                    Orientation = opcionesFinales.Orientacion == "Landscape" 
-                        ? Orientation.Landscape 
-                        : Orientation.Portrait,
-                    PaperSize = ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
-                    Margins = new MarginSettings
-                    {
-                        Top = opcionesFinales.MargenSuperior,
-                        Right = opcionesFinales.MargenDerecho,
-                        Bottom = opcionesFinales.MargenInferior,
-                        Left = opcionesFinales.MargenIzquierdo
-                    },
-                    DPI = 96,
-                    ImageDPI = 96,
-                    ImageQuality = 100
-                },
-                Objects = {
-                    new ObjectSettings
-                    {
-                        HtmlContent = htmlCombinado,
-                        WebSettings = {
-                            DefaultEncoding = "utf-8",
-                            EnableIntelligentShrinking = true,
-                            LoadImages = true,
-                            PrintMediaType = true
-                        },
-                        HeaderSettings = opcionesFinales.IncluirHeader ? new HeaderSettings
-                        {
-                            FontSize = 9,
-                            Right = opcionesFinales.TextoHeader ?? "Página [page] de [toPage]",
-                            Line = true,
-                            Spacing = 2.812
-                        } : null,
-                        FooterSettings = opcionesFinales.IncluirFooter ? new FooterSettings
-                        {
-                            FontSize = 9,
-                            Center = opcionesFinales.TextoFooter ?? "Generado el [date]",
-                            Line = true,
-                            Spacing = 2.812
-                        } : null
-                    }
+                Headless = true,
+                Args = new[] 
+                { 
+                    "--no-sandbox", 
+                    "--disable-setuid-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-gpu"
                 }
             };
+            
+            // Usar ejecutable del sistema si está disponible
+            if (!string.IsNullOrEmpty(chromiumPath))
+            {
+                launchOptions.ExecutablePath = chromiumPath;
+            }
 
-            var pdfBytes = await Task.Run(
-                () => _converter.Convert(doc),
-                cancellationToken);
+            await using var browser = await Puppeteer.LaunchAsync(launchOptions);
+
+            await using var page = await browser.NewPageAsync();
+
+            // Cargar el HTML
+            await page.SetContentAsync(htmlCombinado, new NavigationOptions
+            {
+                WaitUntil = new[] { WaitUntilNavigation.Networkidle0 },
+                Timeout = 30000
+            });
+
+            // Esperar a que las imágenes Base64 se rendericen
+            await Task.Delay(300, cancellationToken);
+
+            // Generar PDF usando configuración de appsettings.json
+            var pdfBytes = await page.PdfDataAsync(new PdfOptions
+            {
+                Format = ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
+                Landscape = opcionesFinales.Orientacion?.Equals("Landscape", StringComparison.OrdinalIgnoreCase) == true,
+                PrintBackground = true,
+                MarginOptions = new MarginOptions
+                {
+                    Top = $"{opcionesFinales.MargenSuperior}mm",
+                    Right = $"{opcionesFinales.MargenDerecho}mm",
+                    Bottom = $"{opcionesFinales.MargenInferior}mm",
+                    Left = $"{opcionesFinales.MargenIzquierdo}mm"
+                },
+                DisplayHeaderFooter = opcionesFinales.IncluirHeader || opcionesFinales.IncluirFooter
+            });
 
             _logger.LogInformation(
-                "PDF generado exitosamente. Tamaño: {Tamaño} bytes, Total páginas: {Paginas}",
+                "PDF generado exitosamente con Chromium. Tamaño: {Tamaño} bytes, Total páginas: {Paginas}",
                 pdfBytes.Length,
                 htmlPlantillas.Count);
 
@@ -152,32 +202,45 @@ public class ServicioPdf : IServicioPdf
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al convertir HTML a PDF");
+            _logger.LogError(ex, "Error al convertir HTML a PDF con Chromium");
             throw;
         }
     }
 
     /// <summary>
-    /// Prepara el HTML combinando todas las plantillas con page-break entre ellas
-    /// Cada plantilla será una página separada en el PDF
+    /// Prepara el HTML completo SIN modificar los estilos del HTML original.
+    /// Solo agrega estructura mínima y page-break entre plantillas.
     /// </summary>
-    private string PrepararHtmlConPageBreaks(List<string> plantillas)
+    private string PrepararHtmlCompleto(List<string> plantillas, OpcionesPdf opciones)
     {
         var sb = new System.Text.StringBuilder();
         
+        // Estructura HTML mínima - NO agregar estilos que puedan afectar el diseño original
+        sb.AppendLine("<!DOCTYPE html>");
+        sb.AppendLine("<html>");
+        sb.AppendLine("<head>");
+        sb.AppendLine("<meta charset=\"UTF-8\">");
+        sb.AppendLine("<style>");
+        sb.AppendLine("  body { margin: 0; padding: 0; }");
+        sb.AppendLine("  .page-break { page-break-after: always; }");
+        sb.AppendLine("</style>");
+        sb.AppendLine("</head>");
+        sb.AppendLine("<body>");
+        
         for (int i = 0; i < plantillas.Count; i++)
         {
-            var plantilla = plantillas[i];
-            
-            // Agregar la plantilla
-            sb.AppendLine(plantilla);
+            // Insertar el HTML tal cual viene del proveedor
+            sb.AppendLine(plantillas[i]);
             
             // Agregar page-break después de cada plantilla (excepto la última)
             if (i < plantillas.Count - 1)
             {
-                sb.AppendLine("<div style='page-break-after: always;'></div>");
+                sb.AppendLine("<div class=\"page-break\"></div>");
             }
         }
+        
+        sb.AppendLine("</body>");
+        sb.AppendLine("</html>");
 
         return sb.ToString();
     }
@@ -185,17 +248,16 @@ public class ServicioPdf : IServicioPdf
     /// <summary>
     /// Obtiene el tamaño de papel según la configuración
     /// </summary>
-    private PaperKind ObtenerTamanoPapel(string tamanoPapel)
+    private PaperFormat ObtenerTamanoPapel(string tamanoPapel)
     {
         return tamanoPapel?.ToUpperInvariant() switch
         {
-            "A4" => PaperKind.A4,
-            "LETTER" => PaperKind.Letter,
-            "LEGAL" => PaperKind.Legal,
-            "A3" => PaperKind.A3,
-            "A5" => PaperKind.A5,
-            _ => PaperKind.A4
+            "A4" => PaperFormat.A4,
+            "LETTER" => PaperFormat.Letter,
+            "LEGAL" => PaperFormat.Legal,
+            "A3" => PaperFormat.A3,
+            "A5" => PaperFormat.A5,
+            _ => PaperFormat.A4
         };
     }
 }
-

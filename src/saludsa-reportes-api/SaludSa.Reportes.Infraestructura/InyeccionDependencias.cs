@@ -17,6 +17,7 @@ public static class InyeccionDependencias
     {
         // Registrar AutoMapper con los perfiles de este proyecto
         services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteCancelacionesMappingProfile));
+        services.AddAutoMapper(typeof(ReporteVentasMappingProfile), typeof(ReporteVentasDesempenoMappingProfile));
 
         // Registrar DbContext factory para Entity Framework
         services.AgregarFabricDbContext<ReportesDbContext>(options => new ReportesDbContext(options));
@@ -33,6 +34,8 @@ public static class InyeccionDependencias
         services.AddHostedService<ServiceBusWorker>();
         services.AddScoped<IRealtimeNotificationService, SignalRNotificationService>();
 
+        services.AddScoped<IVentasDesempenoRepositorio, VentasDesempenoRepositorio>();
+        
         // Registrar implementaciones de exportación
         services.AddScoped<IExportStrategy, ExportExcelStrategy>();
         services.AddScoped<IReporteBuilder, ExcelReporteBuilder>();  // Era "ExceslReporteBuilder"

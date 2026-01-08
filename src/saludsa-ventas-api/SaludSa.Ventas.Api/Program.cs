@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
-using SaludSa.Ventas.Nucleo;
-using SaludSa.Ventas.Infraestructura;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
@@ -46,7 +45,27 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
+    c.SwaggerDoc("v1", new OpenApiInfo 
+    { 
+        Title = "SaludSa Ventas API", 
+        Version = "v1",
+        Description = "API para gestión de ventas, certificados y digitalización"
+    });
+    
+    // Incluir comentarios XML si están disponibles
+    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+    {
+        c.IncludeXmlComments(xmlPath);
+    }
+    
+    // Ignorar errores al generar el schema
+    c.IgnoreObsoleteActions();
+    c.IgnoreObsoleteProperties();
+    
+    // Configurar para manejar errores de schema
+    c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
 });
 
 //Configuracion Base de Datos

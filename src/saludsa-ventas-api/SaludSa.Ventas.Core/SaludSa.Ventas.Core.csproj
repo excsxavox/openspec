@@ -10,6 +10,10 @@
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.22.0" />
+  </ItemGroup>
+
 </Project>
 
 

@@ -1,6 +1,7 @@
 using Grpc.Core;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using System.Text.Json;
 
 namespace SaludSa.Catalogos.Api.Grpc;
 
@@ -11,15 +12,18 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
 {
     private readonly IPrecargarCatalogosCasoDeUso _precargarCatalogos;
     private readonly IObtenerCatalogoPorClaveGrpcCasoDeUso _obtenerCatalogoGrpc;
+    private readonly IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetalles;
     private readonly ILogger<CatalogosServicioGrpc> _logger;
 
     public CatalogosServicioGrpc(
         IPrecargarCatalogosCasoDeUso precargarCatalogos,
         IObtenerCatalogoPorClaveGrpcCasoDeUso obtenerCatalogoGrpc,
+        IObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetalles,
         ILogger<CatalogosServicioGrpc> logger)
     {
         _precargarCatalogos = precargarCatalogos;
         _obtenerCatalogoGrpc = obtenerCatalogoGrpc;
+        _obtenerCatalogoDetalles = obtenerCatalogoDetalles;
         _logger = logger;
     }
 
@@ -90,6 +94,69 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener catálogo gRPC");
+            throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un catálogo maestro con detalles por código (ej: TIPOS_IDENTIFICACION)
+    /// </summary>
+    public override async Task<CatalogoRespuesta> ObtenerCatalogoPorCodigo(
+        ObtenerCatalogoPorCodigoSolicitud request,
+        ServerCallContext context)
+    {
+        _logger.LogInformation("Solicitud gRPC: ObtenerCatalogoPorCodigo codigo={Codigo}, idEmpresa={IdEmpresa}", 
+            request.CodigoCatalogo, request.IdEmpresa);
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.CodigoCatalogo))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El código del catálogo es requerido"));
+            }
+
+            Guid? idEmpresa = null;
+            if (!string.IsNullOrWhiteSpace(request.IdEmpresa) && Guid.TryParse(request.IdEmpresa, out var idEmpresaParsed))
+            {
+                idEmpresa = idEmpresaParsed;
+            }
+
+            var resultado = await _obtenerCatalogoDetalles.EjecutarAsync(
+                request.CodigoCatalogo,
+                idEmpresa,
+                context.CancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                throw new RpcException(new Status(StatusCode.NotFound, resultado.Error ?? "Catálogo no encontrado"));
+            }
+
+            // Serializar el catálogo completo a JSON
+            var catalogoCompleto = resultado.Valor!;
+            var datosJson = JsonSerializer.Serialize(catalogoCompleto, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                WriteIndented = false
+            });
+
+            _logger.LogInformation("Catálogo por código obtenido: {Codigo}, detalles: {Total}", 
+                request.CodigoCatalogo, catalogoCompleto.TotalDetalles);
+
+            return new CatalogoRespuesta
+            {
+                Exito = true,
+                Mensaje = $"Catálogo '{request.CodigoCatalogo}' obtenido exitosamente",
+                DatosJson = datosJson,
+                TotalRegistros = catalogoCompleto.TotalDetalles
+            };
+        }
+        catch (RpcException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener catálogo por código gRPC");
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }

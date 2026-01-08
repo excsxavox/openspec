@@ -22,7 +22,9 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 builder.Services.AddMemoryCache();
 builder.Services.Configure<OpcionesKeyVault>(
-    builder.Configuration.GetSection("KeyVault"));
+    builder.Configuration.GetSection("KeyVault"));    
+
+
 builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
 // Agregar servicios al contenedor
@@ -104,7 +106,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-
+app.UseRouting();
 
 app.UseCors("PermitirTodo");
 
@@ -126,5 +128,16 @@ app.MapGet("/", () => Results.Ok(new
 
 // Mapear SignalR Hub
 app.MapHub<Reportes.Infraestructura.Servicios.ExportJobHub>("/hubs/exports");
+
+// Health check endpoint
+app.MapGet("/api/reportes/salud", () => Results.Ok(new
+{
+    Estado = "Saludable",
+    Servicio = "SaludSa.Reportes.Api",
+    Timestamp = DateTime.Now
+}))
+.WithName("HealthCheck")
+.WithTags("Info")
+.ExcludeFromDescription();
 
 app.Run();

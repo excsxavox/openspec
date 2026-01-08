@@ -448,6 +448,85 @@ public record ReporteCancelacionesExportarRequest(
 
 #endregion
 
+#region Reporte de Ventas y Desempeño - DTOs
+
+/// <summary>
+/// Respuesta con todas las opciones de filtros para Reporte de Ventas y Desempeño
+/// </summary>
+public record ReporteVentasDesempenoFiltrosDto(
+    List<SponsorFiltroDto> Sponsors,
+    List<TipoProductoFiltroDto> TiposProducto,
+    List<ProductoFiltroDto> Productos,
+    List<PlanFiltroDto> Planes
+);
+
+/// <summary>
+/// Request para consultar Reporte de Ventas y Desempeño (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteVentasDesempenoConsultaRequest(
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de identificaciones de vendedores/asesores
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// Usado para zonificación (región, ciudad, agencia, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Ventas y Desempeño
+/// Contiene métricas agregadas por vendedor
+/// </summary>
+public record ReporteVentasDesempenoItemDto(
+    string? ZonificacionSponsor,        // ZONIFICACIÓN SEGÚN SPONSOR (ej: región, ciudad y agencia)
+    string? IdentificacionVendedor,     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
+    string? NombreVendedor,             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
+    string? CargoVendedor,               // CARGO VENDEDOR (actual: cargo Ejecutivo)
+    int Vendidos,                        // VENDIDOS (actual: total_vendidos) - en el rango de fechas seleccionado
+    int Cobrados,                        // COBRADOS (actual: productos_cobrados) - en el rango de fechas seleccionado
+    int NoCobrados,                      // NO COBRADOS (actual: productos_no_cobrados) - en el rango de fechas seleccionado
+    int Anulados,                        // ANULADOS (actual: productos_anulados) - en el rango de fechas seleccionado
+    int CobrosPeriodosAnteriores         // COBROS PERÍODOS ANTERIORES (actual: cobrados_meses_anteriores) - cobros históricos de meses anteriores
+);
+
+/// <summary>
+/// Respuesta paginada de Reporte de Ventas y Desempeño
+/// </summary>
+public record ReporteVentasDesempenoConsultaResponse(
+    List<ReporteVentasDesempenoItemDto> Datos,
+    PaginacionDto Paginado
+);
+
+/// <summary>
+/// Request para exportar Reporte de Ventas y Desempeño
+/// </summary>
+public record ReporteVentasDesempenoExportarRequest(
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de identificaciones de vendedores/asesores
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// Usado para zonificación (región, ciudad, agencia, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
 #region DTOs de Respuesta Común
 
 /// <summary>

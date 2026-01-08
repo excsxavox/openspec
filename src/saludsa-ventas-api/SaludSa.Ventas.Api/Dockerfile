@@ -22,8 +22,37 @@ RUN dotnet build "SaludSa.Ventas.Api.csproj" -c Release -o /app/build
 FROM build AS publish
 RUN dotnet publish "SaludSa.Ventas.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-# Etapa final
+# Etapa final con Chromium para generación de PDF
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+
+# Instalar Chromium y dependencias necesarias para PuppeteerSharp
+RUN apt-get update && apt-get install -y \
+    chromium \
+    fonts-liberation \
+    fonts-noto-color-emoji \
+    fonts-noto-cjk \
+    libasound2 \
+    libatk-bridge2.0-0 \
+    libatk1.0-0 \
+    libcups2 \
+    libdbus-1-3 \
+    libdrm2 \
+    libgbm1 \
+    libgtk-3-0 \
+    libnspr4 \
+    libnss3 \
+    libx11-xcb1 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxrandr2 \
+    xdg-utils \
+    --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Configurar variable de entorno para que PuppeteerSharp use Chromium del sistema
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
 WORKDIR /app
 COPY --from=publish /app/publish .
 

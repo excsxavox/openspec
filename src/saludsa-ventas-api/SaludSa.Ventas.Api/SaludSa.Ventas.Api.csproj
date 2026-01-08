@@ -19,8 +19,8 @@
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
   </ItemGroup>
 
-  <!-- Copiar librerÃ­a nativa de wkhtmltopdf al directorio de salida -->
-  <!-- El DLL estÃ¡ incluido en el repositorio Git y se copia automÃ¡ticamente al compilar -->
+  <!-- Copiar librería nativa de wkhtmltopdf al directorio de salida -->
+  <!-- El DLL está incluido en el repositorio Git y se copia automáticamente al compilar -->
   <ItemGroup>
     <None Include="libs\libwkhtmltox.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -28,7 +28,7 @@
     </None>
   </ItemGroup>
 
-  <!-- Copiar archivos JSON de configuraciÃ³n de nueva venta al directorio de salida -->
+  <!-- Copiar archivos JSON de configuración de nueva venta al directorio de salida -->
   <ItemGroup>
     <None Include="Configuraciones\NuevaVenta\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -36,7 +36,7 @@
     </None>
   </ItemGroup>
 
-  <!-- Target para asegurar que el DLL se copie incluso si EnableDefaultNoneItems estÃ¡ deshabilitado -->
+  <!-- Target para asegurar que el DLL se copie incluso si EnableDefaultNoneItems está deshabilitado -->
   <Target Name="CopyWkhtmltoxDll" AfterTargets="Build">
     <Copy SourceFiles="$(MSBuildProjectDirectory)\libs\libwkhtmltox.dll" 
           DestinationFolder="$(OutDir)" 
