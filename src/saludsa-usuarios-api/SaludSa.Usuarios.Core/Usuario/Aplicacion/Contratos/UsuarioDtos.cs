@@ -70,7 +70,6 @@ public record UsuarioListadoRespuesta(
 public record UsuarioRespuesta(
     Guid IdUsuario,
     string Correo,
-    string HashCorreo,
     string Nombre,
     string Apellido,
     string NombreCompleto,

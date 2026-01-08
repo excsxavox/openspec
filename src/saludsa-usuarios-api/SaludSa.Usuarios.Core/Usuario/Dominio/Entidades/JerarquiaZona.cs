@@ -37,6 +37,11 @@ public class JerarquiaZona : EntidadAuditableConCompania
     /// </summary>
     public int Nivel { get; private set; }
 
+    /// <summary>
+    /// Identificador de Affinity (nullable)
+    /// </summary>
+    public Guid? IdAffinity { get; private set; }
+
     // Constructor privado para Entity Framework
     private JerarquiaZona()
     {
@@ -142,6 +147,15 @@ public class JerarquiaZona : EntidadAuditableConCompania
     public void Activar(string usuarioAuditoria)
     {
         MarcarReactivacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece el IdAffinity de la zona
+    /// </summary>
+    public void EstablecerIdAffinity(Guid? idAffinity, string usuarioAuditoria)
+    {
+        IdAffinity = idAffinity;
+        MarcarModificacion(usuarioAuditoria);
     }
 }
 

@@ -27,12 +27,11 @@ message ObtenerPorIdSolicitud {
 message UsuarioRespuestaGrpc {
   string id_usuario = 1;
   string correo = 2;
-  string hash_correo = 3;
-  string nombre = 4;
-  string apellido = 5;
-  int32 tipo = 6; // 1=INTERNO, 2=EXTERNO
-  string id_compania = 7;
-  bool es_activo = 8;
-  string fecha_creacion = 9;
-  string fecha_modificacion = 10;
+  string nombre = 3;
+  string apellido = 4;
+  int32 tipo = 5; // 1=INTERNO, 2=EXTERNO
+  string id_compania = 6;
+  bool es_activo = 7;
+  string fecha_creacion = 8;
+  string fecha_modificacion = 9;
 }

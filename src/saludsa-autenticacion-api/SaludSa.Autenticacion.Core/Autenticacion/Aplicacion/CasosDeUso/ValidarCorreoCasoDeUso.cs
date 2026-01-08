@@ -60,12 +60,8 @@ public class ValidarCorreoCasoDeUso
         }
 
         var correoLimpio = solicitud.Correo.Trim();
-        var correoNormalizado = correoLimpio.ToLowerInvariant();
 
-        // PASO 2: Calcular hash SHA-256 del correo
-        var hashCorreo = _servicioHash.GenerarSha256(correoNormalizado);
-
-        // PASO 3: Consultar usuario mediante gRPC a Usuarios.Service
+        // PASO 2: Consultar usuario mediante gRPC a Usuarios.Service
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Consultando usuario en Usuarios.Service por correo");
@@ -112,7 +108,6 @@ public class ValidarCorreoCasoDeUso
         var sesion = new SesionOAuth(
             state,
             nonce,
-            hashCorreo,
             usuario.IdUsuario,
             tipoNumerico,
             usuario.IdCompania ?? Guid.Empty,

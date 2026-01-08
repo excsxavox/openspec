@@ -26,6 +26,9 @@ public class JerarquiaZonaMapeoConfigurador : IEntityTypeConfiguration<Jerarquia
             .HasColumnName("IdCompania")
             .IsRequired();
 
+        builder.Property(e => e.IdAffinity)
+            .HasColumnName("IdAffinity");
+
         builder.Property(e => e.IdZonaPadre)
             .HasColumnName("IdZonaPadre");
 

@@ -82,7 +82,7 @@ public class CrearUsuarioCasoDeUso
         // Validar identificación según el código de identificación
         ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
 
-        // Validar que el correo sea único (validación por correo directo)
+        // Validar que el correo sea único
         var correoNormalizado = solicitud.Correo.Trim().ToLowerInvariant();
         if (await _usuarioRepositorio.ExistePorCorreoAsync(correoNormalizado, cancellationToken))
         {
@@ -90,18 +90,6 @@ public class CrearUsuarioCasoDeUso
             if (_logger.IsEnabled(LogLevel.Warning))
             {
                 _logger.LogWarning("Intento de crear usuario con correo duplicado: {Correo}", correoDuplicado);
-            }
-            throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
-        }
-
-        // Validar que el correo sea único (validación por hash para mayor seguridad)
-        var hashCorreo = _servicioHash.GenerarSha256(correoNormalizado);
-        if (await _usuarioRepositorio.ExistePorHashCorreoAsync(hashCorreo, cancellationToken))
-        {
-            var correoHashDuplicado = solicitud.Correo;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Intento de crear usuario con hash de correo duplicado: {Correo}", correoHashDuplicado);
             }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
         }
@@ -176,7 +164,6 @@ public class CrearUsuarioCasoDeUso
         var estado = solicitud.Estado ?? true; // Por defecto ACTIVO si no se envía
         var usuario = new UsuarioEntidad(
             correo: solicitud.Correo,
-            hashCorreo: hashCorreo,
             nombre: solicitud.Nombres,
             apellido: solicitud.Apellidos,
             tipo: compania.TipoCompania, // Tomar el TipoCompania de la compañía
@@ -361,7 +348,6 @@ public class CrearUsuarioCasoDeUso
         return new UsuarioRespuesta(
             usuario.IdUsuario,
             solicitud.Correo,
-            usuario.HashCorreo,
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,

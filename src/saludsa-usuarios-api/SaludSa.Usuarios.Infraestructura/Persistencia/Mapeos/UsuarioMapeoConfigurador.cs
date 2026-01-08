@@ -27,11 +27,6 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
             .HasMaxLength(500)
             .IsRequired();
 
-        builder.Property(u => u.HashCorreo)
-            .HasColumnName("HashCorreo")
-            .HasMaxLength(64)
-            .IsRequired();
-
         builder.Property(u => u.Nombre)
             .HasColumnName("Nombre")
             .HasMaxLength(100)
@@ -50,6 +45,9 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
         builder.Property(u => u.IdCompania)
             .HasColumnName("IdCompania")
             .IsRequired();
+
+        builder.Property(u => u.IdAffinity)
+            .HasColumnName("IdAffinity");
 
         builder.Property(u => u.Documento)
             .HasColumnName("Documento")
@@ -101,10 +99,6 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
         builder.Ignore(u => u.NombreCompleto);
 
         // Índices
-        builder.HasIndex(u => u.HashCorreo)
-            .IsUnique()
-            .HasDatabaseName("IX_Usuarios_HashCorreo");
-
         builder.HasIndex(u => u.IdCompania)
             .HasDatabaseName("IX_Usuarios_IdCompania");
 

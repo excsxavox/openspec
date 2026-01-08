@@ -290,7 +290,6 @@ public class ActualizarUsuarioCasoDeUso
         return new UsuarioRespuesta(
             usuario.IdUsuario,
             usuario.Correo,
-            usuario.HashCorreo,
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,

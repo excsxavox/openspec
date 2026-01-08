@@ -26,6 +26,9 @@ public class LugarMapeoConfigurador : IEntityTypeConfiguration<Lugar>
             .HasColumnName("IdCompania")
             .IsRequired();
 
+        builder.Property(e => e.IdAffinity)
+            .HasColumnName("IdAffinity");
+
         builder.Property(e => e.IdZona)
             .HasColumnName("IdZona")
             .IsRequired();

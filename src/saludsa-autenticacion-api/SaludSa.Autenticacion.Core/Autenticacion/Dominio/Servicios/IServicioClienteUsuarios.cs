@@ -22,7 +22,6 @@ public interface IServicioClienteUsuarios
 public record UsuarioDto(
     Guid IdUsuario,
     string Correo,
-    string HashCorreo,
     string Nombre,
     string Apellido,
     string? NombreCompleto,

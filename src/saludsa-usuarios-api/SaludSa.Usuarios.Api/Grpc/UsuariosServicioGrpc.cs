@@ -78,7 +78,6 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         {
             IdUsuario = usuario.IdUsuario.ToString(),
             Correo = usuario.Correo,
-            HashCorreo = usuario.HashCorreo,
             Nombre = usuario.Nombre,
             Apellido = usuario.Apellido,
             Tipo = (int)usuario.Tipo,

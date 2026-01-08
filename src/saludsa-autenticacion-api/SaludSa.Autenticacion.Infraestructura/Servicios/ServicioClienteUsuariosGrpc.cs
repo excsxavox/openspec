@@ -45,7 +45,6 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
             return new UsuarioDto(
                 IdUsuario: Guid.Parse(respuesta.IdUsuario),
                 Correo: respuesta.Correo,
-                HashCorreo: respuesta.HashCorreo,
                 Nombre: respuesta.Nombre,
                 Apellido: respuesta.Apellido,
                 NombreCompleto: !string.IsNullOrWhiteSpace(respuesta.Nombre) && !string.IsNullOrWhiteSpace(respuesta.Apellido) 
@@ -100,7 +99,6 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
             return new UsuarioDto(
                 IdUsuario: Guid.Parse(respuesta.IdUsuario),
                 Correo: respuesta.Correo,
-                HashCorreo: respuesta.HashCorreo,
                 Nombre: respuesta.Nombre,
                 Apellido: respuesta.Apellido,
                 NombreCompleto: !string.IsNullOrWhiteSpace(respuesta.Nombre) && !string.IsNullOrWhiteSpace(respuesta.Apellido) 
