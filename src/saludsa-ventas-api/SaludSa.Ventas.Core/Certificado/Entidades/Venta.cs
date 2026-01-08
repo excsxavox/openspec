@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -14,6 +14,12 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
 
         public DateTime Fecha { get; set; }
         public decimal Monto { get; set; }
+
+        // Campos adicionales según modelo MMD
+        public string Estado { get; set; } = "PENDIENTE";
+        public DateTime? FechaModificacion { get; set; }
+        public string? UsuarioModificacion { get; set; }
+        public bool Activo { get; set; } = true;
 
         public Contratante Contratante { get; set; }
         public Usuario Usuario { get; set; }
