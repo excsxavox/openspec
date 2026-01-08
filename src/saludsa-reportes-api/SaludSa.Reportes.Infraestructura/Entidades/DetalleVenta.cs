@@ -20,7 +20,11 @@ public class DetalleVenta
     [Column("NOMBRE_VENDEDOR")]
     public string? NombreVendedor { get; set; }
 
-    [Column("CARGO_VENDEDOR")]
+    /// <summary>
+    /// Campo no mapeado - La columna CARGO_VENDEDOR no existe en la tabla sl_rp_detalle_ventas
+    /// Se mantiene aquí por compatibilidad pero no se usa en consultas
+    /// </summary>
+    [NotMapped]
     public string? CargoVendedor { get; set; }
 
     [Column("IDENTIFICACION_TITULAR")]
