@@ -382,6 +382,14 @@ public class PerfilControlador : ControllerBase
             }
             return this.NotFound("Perfil no encontrado", new List<string> { mensajeEx });
         }
+        catch (EntidadYaExisteExcepcion ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Intento de actualizar perfil con datos duplicados: {Mensaje}", ex.Message);
+            }
+            return this.BadRequest("El perfil ya existe", ex.Message);
+        }
         catch (ValidacionDominioExcepcion ex)
         {
             var mensaje = ex.Message;
