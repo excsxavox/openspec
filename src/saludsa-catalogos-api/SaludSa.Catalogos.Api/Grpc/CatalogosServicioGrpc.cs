@@ -1,6 +1,7 @@
 using Grpc.Core;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using SaludSa.Compartido.Grpc.Contratos;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Api.Grpc;

@@ -61,10 +61,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
             var htmlTemplates = resultadoPlantillasAffinity.Valor;
 
-            _logger.LogInformation(
-                "Se obtuvieron {Count} plantillas desde Affinity. Procesando...",
-                htmlTemplates.Count);
-
             // 2. Obtener catálogo de variables desde Catalogos
             var catalogoVariables = await ObtenerCatalogoVariablesAsync(cancellationToken);
             if (catalogoVariables == null)
@@ -73,53 +69,22 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                     "No se pudo obtener el catálogo de variables CERTIFICADOS");
             }
 
-            _logger.LogInformation(
-                "Catálogo CERTIFICADOS obtenido con {Count} variables",
-                catalogoVariables.Variables.Count);
-
-            // Verificar configuración de imágenes
-            var baseUrl = _configuration["CDN:BaseUrl"];
-            var rutaLocal = _configuration["CDN:RutaLocal"];
-            _logger.LogInformation(
-                "Configuración de imágenes - BaseUrl: {BaseUrl}, RutaLocal: {RutaLocal}",
-                string.IsNullOrWhiteSpace(baseUrl) ? "(vacío)" : baseUrl,
-                string.IsNullOrWhiteSpace(rutaLocal) ? "(vacío)" : rutaLocal);
-
             // 2.5 Si no hay HTML de coberturas en el request, obtenerlo automáticamente
             if (string.IsNullOrWhiteSpace(request.HtmlCoberturas))
             {
-                _logger.LogInformation(
-                    "HtmlCoberturas no proporcionado. Obteniendo automáticamente desde catálogo de planes...");
-
                 var coberturasHtml = await ObtenerCoberturasAutomaticamenteAsync(
                     request.idPlan,
                     request.idEmpresa,
                     cancellationToken);
 
                 // SIEMPRE establecer HtmlCoberturas (string vacío si no hay coberturas)
-                // Esto asegura que [@prmCoberturas] se reemplace correctamente
                 var htmlCoberturasFinal = coberturasHtml ?? string.Empty;
                 request = request with { HtmlCoberturas = htmlCoberturasFinal };
-                
-                if (!string.IsNullOrWhiteSpace(coberturasHtml))
-                {
-                    _logger.LogInformation(
-                        "Coberturas obtenidas automáticamente del catálogo de planes (tamaño: {Tamaño} chars)",
-                        coberturasHtml.Length);
-                }
-                else
-                {
-                    _logger.LogInformation(
-                        "No se encontraron coberturas. [@prmCoberturas] se reemplazará con string vacío");
-                }
             }
 
             // 2.6 Si no hay CodigoImagenPlan en el request, obtenerlo automáticamente del plan
             if (string.IsNullOrWhiteSpace(request.CodigoImagenPlan))
             {
-                _logger.LogInformation(
-                    "CodigoImagenPlan no proporcionado. Obteniendo automáticamente desde catálogo de planes...");
-
                 var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(
                     request.idPlan,
                     request.idEmpresa,
@@ -128,15 +93,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 if (plan != null && !string.IsNullOrWhiteSpace(plan.CodigoImagen))
                 {
                     request = request with { CodigoImagenPlan = plan.CodigoImagen };
-                    _logger.LogInformation(
-                        "Código de imagen obtenido automáticamente del catálogo de planes: {CodigoImagen}",
-                        plan.CodigoImagen);
-                }
-                else
-                {
-                    _logger.LogWarning(
-                        "No se pudo obtener el código de imagen del plan {PlanId}. [@imgxplan] se reemplazará con string vacío. ImageCode del plan: {ImageCode}",
-                        request.idPlan, plan?.CodigoImagen ?? "null");
                 }
             }
 
@@ -250,74 +206,28 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo plan {PlanId} para empresa {EmpresaId} desde catálogo de planes...",
-                planId, empresaId);
-
-            // Obtener el plan desde el catálogo (Redis)
-            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(
-                planId,
-                empresaId,
-                cancellationToken);
+            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(planId, empresaId, cancellationToken);
 
             if (plan == null)
-            {
-                _logger.LogWarning(
-                    "Plan {PlanId} no encontrado en el catálogo de planes",
-                    planId);
                 return null;
-            }
 
-            // Si el plan tiene HTML de coberturas directamente, limpiarlo para extraer solo las filas
+            // Si el plan tiene HTML de coberturas directamente, extraer solo las filas
             if (!string.IsNullOrWhiteSpace(plan.HtmlCoberturas))
             {
-                _logger.LogInformation(
-                    "Plan {PlanId} tiene coberturas como HTML directo (tamaño: {Tamaño} chars)",
-                    planId, plan.HtmlCoberturas.Length);
-                
-                // Log del HTML original para debugging
-                _logger.LogDebug(
-                    "HTML original de coberturas (primeros 500 chars): {HtmlPreview}",
-                    plan.HtmlCoberturas.Length > 500 
-                        ? plan.HtmlCoberturas.Substring(0, 500) + "..." 
-                        : plan.HtmlCoberturas);
-                
-                // Limpiar el HTML para extraer solo las filas del tbody (sin headers duplicados)
-                var htmlLimpio = ExtraerFilasTablaCoberturas(plan.HtmlCoberturas);
-                
-                _logger.LogDebug(
-                    "HTML procesado de coberturas (primeros 500 chars): {HtmlPreview}",
-                    htmlLimpio.Length > 500 
-                        ? htmlLimpio.Substring(0, 500) + "..." 
-                        : htmlLimpio);
-                
-                return htmlLimpio;
+                return ExtraerFilasTablaCoberturas(plan.HtmlCoberturas);
             }
 
-            // Si no tiene HTML pero tiene lista de coberturas, convertirla
+            // Si tiene lista de coberturas, convertirla a HTML
             if (plan.Coberturas != null && plan.Coberturas.Any())
             {
-                // Convertir las coberturas a HTML (formato de tabla)
-                var htmlCoberturas = ConvertirCoberturasAHtml(plan.Coberturas);
-
-                _logger.LogInformation(
-                    "Coberturas convertidas a HTML desde lista. Total: {Total}",
-                    plan.Coberturas.Count);
-
-                return htmlCoberturas;
+                return ConvertirCoberturasAHtml(plan.Coberturas);
             }
 
-            _logger.LogWarning(
-                "Plan {PlanId} no tiene coberturas definidas (ni HTML ni lista)",
-                planId);
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Error al obtener coberturas automáticamente para plan {PlanId}",
-                planId);
+            _logger.LogError(ex, "Error al obtener coberturas para plan {PlanId}", planId);
             return null;
         }
     }
@@ -385,7 +295,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 if (filasTbody.Count > 0)
                 {
                     var sb = new StringBuilder();
-                    int filasValidas = 0;
                     foreach (Match fila in filasTbody)
                     {
                         var filaHtml = fila.Value;
@@ -393,13 +302,11 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                         if (!filaHtml.Contains("<th", StringComparison.OrdinalIgnoreCase))
                         {
                             sb.Append(filaHtml);
-                            filasValidas++;
                         }
                     }
                     
                     if (sb.Length > 0)
                     {
-                        _logger.LogInformation("Extraídas {Count} filas de datos del <tbody> (de {Total} filas encontradas)", filasValidas, filasTbody.Count);
                         return sb.ToString();
                     }
                 }
@@ -418,7 +325,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             if (filasMatch.Count > 0)
             {
                 var sb = new StringBuilder();
-                int filasValidas = 0;
                 foreach (Match match in filasMatch)
                 {
                     var fila = match.Value;
@@ -426,25 +332,20 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                     if (!fila.Contains("<th", StringComparison.OrdinalIgnoreCase))
                     {
                         sb.Append(fila);
-                        filasValidas++;
                     }
                 }
                 
                 if (sb.Length > 0)
                 {
-                    _logger.LogInformation("Extraídas {Count} filas de datos del HTML (de {Total} filas encontradas, sin thead/tbody)", filasValidas, filasMatch.Count);
                     return sb.ToString();
                 }
             }
 
-            // PASO 4: Si no tiene estructura de tabla reconocible, retornar tal cual
-            _logger.LogWarning("HTML de coberturas no tiene estructura de tabla reconocible. Retornando tal cual. HTML (primeros 200 chars): {Preview}",
-                htmlLimpio.Length > 200 ? htmlLimpio.Substring(0, 200) + "..." : htmlLimpio);
+            // Si no tiene estructura de tabla reconocible, retornar tal cual
             return htmlLimpio;
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogError(ex, "Error al extraer filas de tabla de coberturas, retornando HTML original");
             return htmlCoberturas.Trim();
         }
     }
@@ -466,24 +367,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             // Esto asegura que los placeholders no queden en el HTML final
             var valorFinal = valorVariable ?? string.Empty;
             
-            // Para coberturas, SIEMPRE procesar para asegurar que solo se inserten las filas (sin headers duplicados)
+            // Para coberturas, procesar para extraer solo las filas (sin headers duplicados)
             if (codigoVariable.Equals("[@prmCoberturas]", StringComparison.OrdinalIgnoreCase) ||
                 codigoVariable.Equals("@prmCoberturas", StringComparison.OrdinalIgnoreCase))
             {
                 if (!string.IsNullOrWhiteSpace(valorFinal))
                 {
-                    // SIEMPRE procesar el HTML de coberturas para extraer solo las filas
-                    // Esto asegura que no se inserten headers duplicados ni estructuras de tabla completas
-                    var valorProcesado = ExtraerFilasTablaCoberturas(valorFinal);
-                    
-                    if (valorProcesado != valorFinal)
-                    {
-                        _logger.LogInformation(
-                            "HTML de coberturas procesado: tamaño original {Original} chars → tamaño procesado {Procesado} chars",
-                            valorFinal.Length, valorProcesado.Length);
-                    }
-                    
-                    valorFinal = valorProcesado;
+                    valorFinal = ExtraerFilasTablaCoberturas(valorFinal);
                 }
             }
             
@@ -507,14 +397,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 // Obtener de configuración: CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json)
                 // Formato esperado: https://blnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados
                 var baseUrl = _configuration["CDN:BaseUrl"];
-                if (!string.IsNullOrWhiteSpace(baseUrl))
-                {
-                    return baseUrl;
-                }
-                
-                _logger.LogWarning("No se encontró BaseUrl en configuración (CDN:BaseUrl) para [@directorio]. Verificar Key Vault (CDN--BaseUrl) o appsettings.Development.json");
-                // Retornar string vacío para que se reemplace el placeholder
-                return string.Empty;
+                return !string.IsNullOrWhiteSpace(baseUrl) ? baseUrl : string.Empty;
             }
 
             // Manejo especial para [@prmCoberturas]: mapear a HtmlCoberturas del request
@@ -605,13 +488,11 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 return ObtenerValorPropiedad(propiedadSimilar, datos);
             }
 
-            // Retornar string vacío en lugar de null para que siempre se reemplace el placeholder
             return string.Empty;
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogWarning(ex, "Error al obtener valor para variable {Variable}", codigoVariable);
-            return null;
+            return string.Empty;
         }
     }
 
@@ -666,17 +547,12 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             return html;
 
         // Reemplazar [@directorio] si aún no fue reemplazado
-        // La URL completa debe venir desde Key Vault: CDN--BaseUrl = https://blnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados
         if (html.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
         {
             var baseUrl = _configuration["CDN:BaseUrl"];
             if (!string.IsNullOrWhiteSpace(baseUrl))
             {
                 html = html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
-            }
-            else
-            {
-                _logger.LogWarning("No se encontró BaseUrl para reemplazar [@directorio]. Las imágenes pueden no funcionar.");
             }
         }
 
@@ -701,21 +577,16 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             var baseUrl = _configuration["CDN:BaseUrl"];
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
-                _logger.LogWarning("No se encontró BaseUrl en configuración (CDN:BaseUrl) para procesar imágenes. Las rutas relativas no se convertirán. Verificar Key Vault (CDN--BaseUrl) o appsettings.Development.json");
                 return html;
             }
 
-
-            // Asegurar que la base URL termine con / (la URL completa debe venir desde Key Vault)
+            // Asegurar que la base URL termine con /
             if (!baseUrl.EndsWith("/"))
             {
                 baseUrl = baseUrl + "/";
             }
 
             var htmlProcesado = html;
-
-            // Contar cuántas imágenes hay antes de procesar
-            var imgPatternCount = Regex.Matches(html, @"<img\s+[^>]*?src\s*=\s*[""'][^""']+[""'][^>]*?>", RegexOptions.IgnoreCase | RegexOptions.Multiline).Count;
 
             // Procesar todas las etiquetas <img> con src
             // Usar un patrón que capture toda la etiqueta para preservar el orden exacto de atributos
@@ -765,23 +636,17 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                         }
                         else
                         {
-                            _logger.LogWarning("No se pudo descargar la imagen desde URL: {Url}", src);
-                            // Si no se pudo descargar, mantener la URL original para que el HTML intente cargarla
                             continue;
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
-                        _logger.LogWarning(ex, "Error al descargar imagen desde URL: {Url}. Se mantendrá la URL original.", src);
-                        // Si hay error, mantener la URL original
                         continue;
                     }
                 }
-                // Si contiene [@directorio], aún no fue procesado - esto no debería pasar
+                // Si contiene [@directorio], intentar reemplazar como fallback
                 else if (src.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
                 {
-                    _logger.LogWarning("Imagen contiene [@directorio] sin reemplazar: {Src}. Esto indica que ReemplazarVariablesEspeciales no funcionó correctamente.", src);
-                    // Intentar reemplazar aquí como fallback
                     var baseUrlTemp = _configuration["CDN:BaseUrl"];
                     if (!string.IsNullOrWhiteSpace(baseUrlTemp))
                     {
@@ -835,9 +700,9 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                             nuevaSrc = imagenBase64;
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
-                        _logger.LogWarning(ex, "Error al descargar imagen convertida desde URL: {Url}. Se usará la URL.", nuevaSrc);
+                        // Si hay error, usar la URL sin convertir a base64
                     }
                 }
 
@@ -892,21 +757,10 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 return $"url('{nuevaUrl}')";
             }, RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
-            // Verificar que no queden placeholders sin reemplazar
-            if (htmlProcesado.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("ADVERTENCIA: El HTML procesado aún contiene [@directorio] sin reemplazar. Las imágenes pueden no funcionar.");
-            }
-            if (htmlProcesado.Contains("[@imgxplan]", StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("ADVERTENCIA: El HTML procesado aún contiene [@imgxplan] sin reemplazar.");
-            }
-
             return htmlProcesado;
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogError(ex, "Error al procesar referencias de imágenes en HTML. Retornando HTML original.");
             return html;
         }
     }
@@ -915,20 +769,12 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         try
         {
-            // Parsear la URL del blob storage
-            // Formato: https://{account}.blob.core.windows.net/{container}/{blob}
             if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
-            {
-                _logger.LogWarning("URL de imagen inválida: {Url}", urlImagen);
                 return string.Empty;
-            }
 
             var segments = uri.Segments;
             if (segments.Length < 3)
-            {
-                _logger.LogWarning("URL de blob storage no tiene el formato esperado: {Url}", urlImagen);
                 return string.Empty;
-            }
 
             var accountName = uri.Host.Split('.')[0];
             var containerName = segments[1].TrimEnd('/');
@@ -944,12 +790,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 
                 var response = await httpClient.GetAsync(urlImagen, cancellationToken);
                 
-                // Si es 404, el blob no existe - no intentar con Managed Identity
                 if (response.StatusCode == HttpStatusCode.NotFound)
-                {
-                    _logger.LogWarning("Imagen no encontrada (404) en blob storage: {Url}. No se intentará con Managed Identity.", urlImagen);
                     return string.Empty;
-                }
                 
                 response.EnsureSuccessStatusCode();
                 
@@ -957,14 +799,11 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             }
             catch (HttpRequestException httpEx) when (httpEx.Message.Contains("404") || httpEx.Message.Contains("Not Found"))
             {
-                // Si es específicamente un 404, no intentar con Managed Identity
-                _logger.LogWarning("Imagen no encontrada (404) en blob storage: {Url}. No se intentará con Managed Identity.", urlImagen);
                 return string.Empty;
             }
             catch (HttpRequestException)
             {
-                // Solo intentar con Managed Identity si NO es un 404 (puede ser un problema de autenticación)
-                
+                // Intentar con Managed Identity
                 try
                 {
                     var blobServiceClient = new BlobServiceClient(
@@ -983,9 +822,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                     
                     imageBytes = memoryStream.ToArray();
                 }
-                catch (Exception authEx)
+                catch
                 {
-                    _logger.LogWarning(authEx, "No se pudo descargar imagen con Managed Identity: {Url}", urlImagen);
                     return string.Empty;
                 }
             }
@@ -1008,9 +846,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
             return dataUri;
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogError(ex, "Error al descargar imagen desde blob storage: {Url}", urlImagen);
             return string.Empty;
         }
     }
@@ -1020,10 +857,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         try
         {
             if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
-            {
-                _logger.LogWarning("URL de imagen inválida: {Url}", urlImagen);
                 return string.Empty;
-            }
 
             using var httpClient = new HttpClient();
             httpClient.Timeout = TimeSpan.FromSeconds(10);
@@ -1031,10 +865,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             var response = await httpClient.GetAsync(urlImagen, cancellationToken);
             
             if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                _logger.LogWarning("Imagen no encontrada (404) en URL: {Url}", urlImagen);
                 return string.Empty;
-            }
             
             response.EnsureSuccessStatusCode();
             
@@ -1065,14 +896,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
             return dataUri;
         }
-        catch (HttpRequestException httpEx) when (httpEx.Message.Contains("404") || httpEx.Message.Contains("Not Found"))
+        catch
         {
-            _logger.LogWarning("Imagen no encontrada (404) en URL: {Url}", urlImagen);
-            return string.Empty;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al descargar imagen desde URL externa: {Url}", urlImagen);
             return string.Empty;
         }
     }

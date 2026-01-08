@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using Grpc.Core;
 using System.Text.Json;
 

@@ -1,19 +1,8 @@
+using SaludSa.Compartido.Grpc.Contratos;
+
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 
-/// <summary>
-/// DTO para Catálogo Maestro
-/// </summary>
-public record CatalogoMaestroDto
-{
-    public Guid IdCatalogoMaestro { get; init; }
-    public Guid? IdEmpresa { get; init; }
-    public string Codigo { get; init; } = string.Empty;
-    public string Valor { get; init; } = string.Empty;
-    public int OrdenNivel { get; init; }
-    public bool EstaActivo { get; init; }
-    public DateTime FechaCreacion { get; init; }
-    public DateTime FechaActualizacion { get; init; }
-}
+// CatalogoMaestroDto ahora está en SaludSa.Compartido.Grpc.Contratos
 
 /// <summary>
 /// DTO para crear un Catálogo Maestro
