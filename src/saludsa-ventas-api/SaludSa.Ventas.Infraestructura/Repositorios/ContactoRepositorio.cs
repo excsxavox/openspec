@@ -131,6 +131,22 @@ public class ContactoRepositorio : IContactoRepositorio
         }
     }
 
+    public async Task<Contacto?> ObtenerPorIdConTrackingAsync(
+        Guid idContacto,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Contactos
+                .FirstOrDefaultAsync(c => c.IdContactos == idContacto && c.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener contacto por ID con tracking: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
     public async Task<Contacto> CrearAsync(
         Contacto contacto,
         CancellationToken cancellationToken = default)
@@ -154,7 +170,8 @@ public class ContactoRepositorio : IContactoRepositorio
     {
         try
         {
-            _contexto.Contactos.Update(contacto);
+            // La entidad ya debe estar siendo trackeada cuando llega aquí
+            // Solo guardar cambios
             await _contexto.SaveChangesAsync(cancellationToken);
             return contacto;
         }

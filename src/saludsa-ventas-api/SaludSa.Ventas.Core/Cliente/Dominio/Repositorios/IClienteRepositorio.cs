@@ -24,9 +24,16 @@ public interface IClienteRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene un cliente por su ID
+    /// Obtiene un cliente por su ID (sin tracking, para consultas)
     /// </summary>
     Task<Entidades.Cliente?> ObtenerPorIdAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un cliente por su ID con tracking (para actualizaciones)
+    /// </summary>
+    Task<Entidades.Cliente?> ObtenerPorIdConTrackingAsync(
         Guid idCliente,
         CancellationToken cancellationToken = default);
 

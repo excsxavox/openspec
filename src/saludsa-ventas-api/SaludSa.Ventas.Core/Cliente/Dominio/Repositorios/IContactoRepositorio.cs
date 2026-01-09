@@ -26,9 +26,16 @@ public interface IContactoRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene un contacto por su ID
+    /// Obtiene un contacto por su ID (sin tracking, para consultas)
     /// </summary>
     Task<Contacto?> ObtenerPorIdAsync(
+        Guid idContacto,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un contacto por su ID con tracking (para actualizaciones)
+    /// </summary>
+    Task<Contacto?> ObtenerPorIdConTrackingAsync(
         Guid idContacto,
         CancellationToken cancellationToken = default);
 

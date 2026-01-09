@@ -149,6 +149,22 @@ public class ClienteRepositorio : IClienteRepositorio
         }
     }
 
+    public async Task<Entidades.Cliente?> ObtenerPorIdConTrackingAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Clientes
+                .FirstOrDefaultAsync(c => c.IdClientes == idCliente && c.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener cliente por ID con tracking: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
     public async Task<Entidades.Cliente?> ObtenerPorIdPersonaAsync(
         Guid idPersona,
         CancellationToken cancellationToken = default)
@@ -189,7 +205,8 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         try
         {
-            _contexto.Clientes.Update(cliente);
+            // La entidad ya debe estar siendo trackeada cuando llega aquí
+            // Solo guardar cambios
             await _contexto.SaveChangesAsync(cancellationToken);
             return cliente;
         }

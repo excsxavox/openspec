@@ -1,0 +1,17 @@
+using System;
+
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
+
+public record ActualizarMetodoPagoRequest
+{
+    public Guid IdMetodosPago { get; init; }
+    public int IdVentas { get; init; }
+    public Guid IdCatTipoMetodoPago { get; init; }
+    public string? Observaciones { get; init; }
+    
+    // Datos de tarjeta de crédito (opcional si Tipo es "TARJETA_CREDITO")
+    public TarjetaCreditoRequest? TarjetaCredito { get; init; }
+    
+    // Datos de transferencia bancaria (opcional si Tipo es "TRANSFERENCIA_BANCARIA")
+    public TransferenciaBancariaRequest? TransferenciaBancaria { get; init; }
+}

@@ -1,6 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
 namespace SaludSa.Ventas.Nucleo;
 
@@ -18,12 +24,46 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarPersonaCasoDeUso>();
         services.AddScoped<EliminarPersonaCasoDeUso>();
 
+        // Casos de uso de Clientes
+        services.AddScoped<ConsultarClientesCasoDeUso>();
+        services.AddScoped<ObtenerClienteCasoDeUso>();
+        services.AddScoped<CrearClienteCasoDeUso>();
+        services.AddScoped<ActualizarClienteCasoDeUso>();
+        services.AddScoped<EliminarClienteCasoDeUso>();
+
+        // Casos de uso de Contactos
+        services.AddScoped<ConsultarContactosCasoDeUso>();
+        services.AddScoped<ObtenerContactoCasoDeUso>();
+        services.AddScoped<CrearContactoCasoDeUso>();
+        services.AddScoped<ActualizarContactoCasoDeUso>();
+        services.AddScoped<EliminarContactoCasoDeUso>();
+
         // Casos de uso de Ventas
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
         services.AddScoped<ActualizarVentaCasoDeUso>();
         services.AddScoped<EliminarVentaCasoDeUso>();
+
+        // Casos de uso de Documentos
+        services.AddScoped<ConsultarDocumentosCasoDeUso>();
+        services.AddScoped<ObtenerDocumentoCasoDeUso>();
+        services.AddScoped<CrearDocumentoCasoDeUso>();
+        services.AddScoped<ActualizarDocumentoCasoDeUso>();
+        services.AddScoped<EliminarDocumentoCasoDeUso>();
+
+        // Casos de uso de MetodosPago
+        services.AddScoped<IConsultarMetodosPagoCasoDeUso, ConsultarMetodosPagoCasoDeUso>();
+        services.AddScoped<IAgregarMetodoPagoCasoDeUso, AgregarMetodoPagoCasoDeUso>();
+        services.AddScoped<IActualizarMetodoPagoCasoDeUso, ActualizarMetodoPagoCasoDeUso>();
+        services.AddScoped<IEliminarMetodoPagoCasoDeUso, EliminarMetodoPagoCasoDeUso>();
+
+        // Casos de uso de Inmuebles
+        services.AddScoped<ConsultarInmueblesCasoDeUso>();
+        services.AddScoped<ObtenerInmuebleCasoDeUso>();
+        services.AddScoped<CrearInmuebleCasoDeUso>();
+        services.AddScoped<ActualizarInmuebleCasoDeUso>();
+        services.AddScoped<EliminarInmuebleCasoDeUso>();
 
         return services;
     }

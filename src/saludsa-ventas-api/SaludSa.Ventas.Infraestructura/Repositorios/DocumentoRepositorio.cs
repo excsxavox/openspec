@@ -225,6 +225,8 @@ public class DocumentoRepositorio : IDocumentoRepositorio
     {
         try
         {
+            // La entidad ya debe estar siendo trackeada cuando llega aquí
+            // Solo guardar cambios
             await _contexto.SaveChangesAsync(cancellationToken);
             return documento;
         }
