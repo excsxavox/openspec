@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -21,31 +23,50 @@ public class ConsultarMetodosPagoCasoDeUso : IConsultarMetodosPagoCasoDeUso
         ConsultarMetodosPagoRequest request,
         CancellationToken cancellationToken)
     {
-        var metodosPago = await _repositorio.ObtenerPorClienteAsync(
-            request.ClienteId,
+        var metodosPago = await _repositorio.ObtenerPorVentaAsync(
+            request.IdVentas,
             cancellationToken);
 
-        var metodosPagoDto = metodosPago.Select(mp => new MetodoPagoDto
+        var metodosPagoDto = metodosPago.Select(mp =>
         {
-            Id = mp.Id,
-            Tipo = mp.Tipo,
-            Activo = mp.Activo,
-            FechaCreacion = mp.FechaCreacion,
-            TarjetaCredito = mp.TarjetaCredito != null ? new TarjetaCreditoDto
+            TarjetaCreditoDto? tarjetaCredito = null;
+            TransferenciaBancariaDto? transferenciaBancaria = null;
+
+            // Intentar deserializar la información del método de pago
+            if (!string.IsNullOrWhiteSpace(mp.InformacionMetodoPago))
             {
-                Id = mp.TarjetaCredito.Id,
-                NumeroTarjeta = mp.TarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = mp.TarjetaCredito.TitularTarjeta,
-                FechaExpiracion = mp.TarjetaCredito.FechaExpiracion,
-                TipoTarjeta = mp.TarjetaCredito.TipoTarjeta
-            } : null,
-            TransferenciaBancaria = mp.TransferenciaBancaria != null ? new TransferenciaBancariaDto
+                try
+                {
+                    // Intentar deserializar como tarjeta de crédito
+                    var tarjetaInfo = JsonSerializer.Deserialize<JsonElement>(mp.InformacionMetodoPago);
+                    if (tarjetaInfo.TryGetProperty("NumeroTarjeta", out _))
+                    {
+                        tarjetaCredito = JsonSerializer.Deserialize<TarjetaCreditoDto>(mp.InformacionMetodoPago);
+                    }
+                    // Intentar deserializar como transferencia bancaria
+                    else if (tarjetaInfo.TryGetProperty("NombreBanco", out _))
+                    {
+                        transferenciaBancaria = JsonSerializer.Deserialize<TransferenciaBancariaDto>(mp.InformacionMetodoPago);
+                    }
+                }
+                catch
+                {
+                    // Si falla la deserialización, se dejan como null
+                }
+            }
+
+            return new MetodoPagoDto
             {
-                Id = mp.TransferenciaBancaria.Id,
-                NombreBanco = mp.TransferenciaBancaria.NombreBanco,
-                NumeroCuenta = mp.TransferenciaBancaria.NumeroCuenta,
-                TipoCuenta = mp.TransferenciaBancaria.TipoCuenta
-            } : null
+                IdMetodosPago = mp.IdMetodosPago,
+                IdVentas = mp.IdVentas,
+                IdCatTipoMetodoPago = mp.IdCatTipoMetodoPago,
+                InformacionMetodoPago = mp.InformacionMetodoPago,
+                Observaciones = mp.Observaciones,
+                Activo = mp.Activo,
+                FechaCreacion = mp.FechaCreacion,
+                TarjetaCredito = tarjetaCredito,
+                TransferenciaBancaria = transferenciaBancaria
+            };
         }).ToList();
 
         var response = new ConsultarMetodosPagoResponse

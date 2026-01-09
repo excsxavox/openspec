@@ -25,15 +25,15 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         _logger.LogInformation("MetodoPagoRepositorio inicializado - Usando base de datos REAL");
     }
 
-    public async Task<IEnumerable<MetodoPago>> ObtenerPorClienteAsync(
-        int clienteId,
+    public async Task<IEnumerable<MetodoPago>> ObtenerPorVentaAsync(
+        int idVentas,
         CancellationToken cancellationToken)
     {
         try
         {
             _logger.LogInformation(
-                "Consultando métodos de pago para cliente {ClienteId} desde base de datos",
-                clienteId);
+                "Consultando métodos de pago para venta {IdVentas} desde base de datos",
+                idVentas);
 
             if (_context == null)
             {
@@ -43,16 +43,14 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
 
             var metodosPago = await _context.MetodosPago
                 .AsNoTracking()
-                .Where(mp => mp.IdClienteTipo == clienteId && mp.Activo)
-                .Include(mp => mp.TarjetaCredito)
-                .Include(mp => mp.TransferenciaBancaria)
+                .Where(mp => mp.IdVentas == idVentas && mp.Activo)
                 .OrderByDescending(mp => mp.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
             _logger.LogInformation(
-                "Se encontraron {Cantidad} métodos de pago para cliente {ClienteId}",
+                "Se encontraron {Cantidad} métodos de pago para venta {IdVentas}",
                 metodosPago.Count,
-                clienteId);
+                idVentas);
 
             return metodosPago;
         }
@@ -60,8 +58,8 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         {
             _logger.LogError(
                 ex,
-                "Error al consultar métodos de pago para cliente {ClienteId}: {Mensaje}",
-                clienteId,
+                "Error al consultar métodos de pago para venta {IdVentas}: {Mensaje}",
+                idVentas,
                 ex.Message);
             throw;
         }
@@ -74,9 +72,8 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         try
         {
             _logger.LogInformation(
-                "Agregando nuevo método de pago tipo {Tipo} para cliente {ClienteId} en base de datos",
-                metodoPago.Tipo,
-                metodoPago.IdClienteTipo);
+                "Agregando nuevo método de pago para venta {IdVentas} en base de datos",
+                metodoPago.IdVentas);
 
             if (_context == null)
             {
@@ -86,33 +83,11 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
 
             // Agregar método de pago
             _context.MetodosPago.Add(metodoPago);
-            
-            // Guardar primero para obtener el ID generado
             await _context.SaveChangesAsync(cancellationToken);
-
-            // Si tiene tarjeta de crédito, agregarla con el ID del método de pago
-            if (metodoPago.TarjetaCredito != null)
-            {
-                metodoPago.TarjetaCredito.IdMetodoPagos = metodoPago.Id;
-                _context.TarjetasCreditos.Add(metodoPago.TarjetaCredito);
-            }
-
-            // Si tiene transferencia bancaria, agregarla con el ID del método de pago
-            if (metodoPago.TransferenciaBancaria != null)
-            {
-                metodoPago.TransferenciaBancaria.IdMetodoPagos = metodoPago.Id;
-                _context.TransferenciasBancarias.Add(metodoPago.TransferenciaBancaria);
-            }
-
-            // Guardar las entidades relacionadas
-            if (metodoPago.TarjetaCredito != null || metodoPago.TransferenciaBancaria != null)
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
 
             _logger.LogInformation(
                 "Método de pago {MetodoPagoId} agregado exitosamente",
-                metodoPago.Id);
+                metodoPago.IdMetodosPago);
 
             return metodoPago;
         }

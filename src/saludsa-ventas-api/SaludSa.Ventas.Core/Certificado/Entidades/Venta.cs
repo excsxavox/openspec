@@ -9,6 +9,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     public class Venta
     {
         public int IdVentas { get; set; }
+        public int? IdVentasPadre { get; set; }
         public Guid IdCompania { get; set; }
         public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante
         public Guid IdClienteTipoTitular { get; set; } // Cliente Titular
@@ -34,6 +35,8 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public string? UsuarioEliminacion { get; set; }
 
         // Navegación
+        public Venta? VentaPadre { get; set; }
+        public ICollection<Venta> VentasHijas { get; set; } = new List<Venta>();
         public ICollection<Documento> Documentos { get; set; } = new List<Documento>();
         public ICollection<MetodoPago> MetodosPago { get; set; } = new List<MetodoPago>();
         public Inmueble? Inmueble { get; set; }
