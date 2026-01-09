@@ -49,10 +49,13 @@ public class CatalogoDetalleRepositorio : ICatalogoDetalleRepositorio
 
     public async Task<IEnumerable<CatalogoDetalle>> ObtenerActivosPorCatalogoAsync(Guid idCatalogos, CancellationToken cancellationToken = default)
     {
+        // Usar timeout interno de 2 minutos para Azure SQL Serverless
+        using var internalCts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        
         return await _context.CatalogoDetalles
             .Where(cd => cd.IdCatalogos == idCatalogos && cd.Activo)
             .OrderBy(cd => cd.Orden)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(internalCts.Token);
     }
 
     public async Task<IEnumerable<CatalogoDetalle>> ObtenerPorPadreAsync(Guid? idCatalogoDetallePadre, CancellationToken cancellationToken = default)

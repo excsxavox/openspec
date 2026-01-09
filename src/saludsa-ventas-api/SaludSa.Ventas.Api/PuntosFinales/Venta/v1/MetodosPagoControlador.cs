@@ -10,7 +10,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 /// Controlador para la gestión de métodos de pago
 /// </summary>
 [ApiController]
-[Route("api/venta/v1/metodos-pago")]
+[Route("api/ventas/v1/metodos-pago")]
 [Produces("application/json")]
 public class MetodosPagoControlador : ControllerBase
 {
