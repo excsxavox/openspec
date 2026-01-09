@@ -58,28 +58,22 @@ builder.Services.AddDbContext<VentasDbContext>(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo 
-    { 
-        Title = "SaludSa Ventas API", 
-        Version = "v1",
-        Description = "API para gestión de ventas, certificados y digitalización"
-    });
-    
-    // Incluir comentarios XML si están disponibles
-    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-    {
-        c.IncludeXmlComments(xmlPath);
-    }
-    
-    // Ignorar errores al generar el schema
-    c.IgnoreObsoleteActions();
-    c.IgnoreObsoleteProperties();
-    
-    // Configurar para manejar errores de schema
-    c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
+    c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
 });
+
+//Configuracion Base de Datos
+builder.Services.AddDbContext<SaludSa.Ventas.Infraestructura.Persistencia.VentasDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("VentasDb"),
+        sqlOptions =>
+        {
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+            sqlOptions.MigrationsAssembly(typeof(SaludSa.Ventas.Infraestructura.Persistencia.VentasDbContext).Assembly.FullName);
+        }));
+
 
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
+namespace SaludSa.Ventas.Infraestructura.Persistencia;
+
 namespace SaludSa.Ventas.Infraestructura.DbContext
 {
     public class VentasDbContext : Microsoft.EntityFrameworkCore.DbContext
@@ -16,23 +18,17 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(VentasDbContext).Assembly);
         }
 
-        // Esquema: Ventas
-        public DbSet<VentaCliente> VentaClientes { get; set; }
-        public DbSet<Venta> Ventas { get; set; }
-        public DbSet<PlanVenta> PlanesVenta { get; set; }
-        public DbSet<Certificacion> Certificaciones { get; set; }
-        public DbSet<Digitalizacion> Digitalizaciones { get; set; }
+    // Entidades del esquema Ventas
+    public DbSet<Venta> Ventas { get; set; }
+    public DbSet<Documento> Documentos { get; set; }
+    public DbSet<MetodoPago> MetodosPago { get; set; }
+    public DbSet<Inmueble> Inmuebles { get; set; }
 
-        // Esquema: Pagos
-        public DbSet<MetodoPago> MetodosPago { get; set; }
-        public DbSet<PagoVenta> PagoVentas { get; set; }
-        public DbSet<DatosFacturacion> DatosFacturaciones { get; set; }
-        public DbSet<TarjetaCredito> TarjetasCreditos { get; set; }
-        public DbSet<TransferenciaBancaria> TransferenciasBancarias { get; set; }
-
-        // Esquema: Inmuebles
-        public DbSet<DatosInmueble> DatosInmuebles { get; set; }
-        public DbSet<TipoEstructura> TipoEstructuras { get; set; }
-        public DbSet<ValidacionesInmueble> ValidacionesInmuebles { get; set; }
-    }
+    // Entidades de dominio que no están en el esquema pero pueden ser necesarias
+    public DbSet<Beneficiario> Beneficiarios { get; set; }
+    public DbSet<Contratante> Contratantes { get; set; }
+    public DbSet<ContactoContratante> ContactosContratantes { get; set; }
+    public DbSet<Usuario> Usuarios { get; set; }
+    public DbSet<Ubicacion> Ubicaciones { get; set; }
+    public DbSet<Catalogo> Catalogos { get; set; }
 }

@@ -2,12 +2,17 @@
 
 namespace SaludSa.Ventas.Core.Certificado.Entidades
 {
+    /// <summary>
+    /// Entidad que representa un método de pago según el esquema Ventas_MetodosPago
+    /// La información específica (tarjeta, transferencia, etc.) se almacena en JSON
+    /// </summary>
     public class MetodoPago
     {
-        public int Id { get; set; }
-        public Guid IdCompania { get; set; }
-        public int IdClienteTipo { get; set; }
-        public string Tipo { get; set; } = string.Empty;
+        public Guid IdMetodosPago { get; set; }
+        public int IdVentas { get; set; } // FK a Ventas_Ventas
+        public Guid IdCatTipoMetodoPago { get; set; } // Catálogo: TipoMetodoPago (TarjetaCredito, DebitoBancario, Efectivo, etc.)
+        public string InformacionMetodoPago { get; set; } = string.Empty; // JSON con información específica según tipo de pago
+        public string? Observaciones { get; set; }
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }
         public DateTime? FechaModificacion { get; set; }
@@ -17,8 +22,6 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public string? UsuarioEliminacion { get; set; }
 
         // Navegación
-        public ICollection<PagoVenta> PagoVentas { get; set; } = new List<PagoVenta>();
-        public TarjetaCredito? TarjetaCredito { get; set; }
-        public TransferenciaBancaria? TransferenciaBancaria { get; set; }
+        public Venta Venta { get; set; } = null!;
     }
 }
