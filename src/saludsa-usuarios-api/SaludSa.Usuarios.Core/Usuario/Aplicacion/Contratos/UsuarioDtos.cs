@@ -153,7 +153,7 @@ public record CambiarEstadoUsuarioSolicitud(
 /// </summary>
 public record ObtenerUsuariosPorJerarquiaSolicitud(
     Guid? IdCompania, // Opcional, si no viene se toma del token
-    int UltimoNivelJerarquia // Nivel jerárquico objetivo
+    int? IdAffinity // IdAffinity del lugar para obtener su jerarquía
 );
 
 /// <summary>

@@ -73,5 +73,11 @@ public class LugarRepositorio : ILugarRepositorio
             .OrderBy(l => l.NombreLugar)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Lugar?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Lugares
+            .FirstOrDefaultAsync(l => l.IdAffinity == idAffinity && l.Activo, cancellationToken);
+    }
 }
 

@@ -43,5 +43,10 @@ public interface ILugarRepositorio
     /// Obtiene los lugares por zona
     /// </summary>
     Task<List<Lugar>> ObtenerPorZonaAsync(Guid idZona, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un lugar por su IdAffinity
+    /// </summary>
+    Task<Lugar?> ObtenerPorIdAffinityAsync(int idAffinity, CancellationToken cancellationToken = default);
 }
 

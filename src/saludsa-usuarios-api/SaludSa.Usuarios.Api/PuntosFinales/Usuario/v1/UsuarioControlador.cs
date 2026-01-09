@@ -530,11 +530,11 @@ public class UsuarioControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene usuarios por jerarquía según el nivel especificado
+    /// Obtiene usuarios por jerarquía según el IdAffinity del lugar especificado
     /// Solo retorna usuarios si el usuario autenticado tiene jerarquía superior
     /// </summary>
     /// <param name="idCompania">ID de la compañía (opcional, si no viene se toma del token)</param>
-    /// <param name="ultimoNivelJerarquia">Último nivel de jerarquía a consultar</param>
+    /// <param name="idAffinity">IdAffinity del lugar para obtener su jerarquía</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de usuarios con idUsuario, idAffinity, nombres y apellidos</returns>
     /// <response code="200">Usuarios obtenidos exitosamente</response>
@@ -546,16 +546,19 @@ public class UsuarioControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ObtenerPorJerarquia(
         [FromQuery] Guid? idCompania = null,
-        [FromQuery] int ultimoNivelJerarquia = 0,
+        [FromQuery] int? idAffinity = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // Validar parámetros
-            if (ultimoNivelJerarquia < 0)
+            // Log de parámetros recibidos en el controlador
+            _loggerEventGrid.Info("=== CONTROLADOR: Parámetros recibidos ===", new Dictionary<string, string>
             {
-                return this.BadRequest("El nivel de jerarquía debe ser mayor o igual a 0", "Parámetro 'ultimoNivelJerarquia' inválido");
-            }
+                { "Accion", "ObtenerUsuariosPorJerarquia" },
+                { "IdCompania_QueryParam", idCompania?.ToString() ?? "NULL" },
+                { "IdAffinity_QueryParam", idAffinity?.ToString() ?? "NULL" },
+                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
+            });
 
             // Obtener usuario autenticado del token
             var idUsuarioAutenticado = User.ObtenerIdUsuario();
@@ -563,7 +566,7 @@ public class UsuarioControlador : ControllerBase
             // Crear solicitud
             var solicitud = new ObtenerUsuariosPorJerarquiaSolicitud(
                 IdCompania: idCompania,
-                UltimoNivelJerarquia: ultimoNivelJerarquia
+                IdAffinity: idAffinity
             );
 
             _loggerEventGrid.Info("Solicitud de usuarios por jerarquía", new Dictionary<string, string>
@@ -571,7 +574,8 @@ public class UsuarioControlador : ControllerBase
                 { "Accion", "ObtenerUsuariosPorJerarquia" },
                 { "IdUsuarioAutenticado", idUsuarioAutenticado.ToString() },
                 { "IdCompania", idCompania?.ToString() ?? "DelToken" },
-                { "UltimoNivelJerarquia", ultimoNivelJerarquia.ToString() }
+                { "IdAffinity", idAffinity?.ToString() ?? "No proporcionado" },
+                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
             });
 
             var resultado = await _obtenerUsuariosPorJerarquiaCasoDeUso.EjecutarAsync(
@@ -594,7 +598,8 @@ public class UsuarioControlador : ControllerBase
                 { "Error", "UnauthorizedAccess" },
                 { "Mensaje", ex.Message }
             });
-            return this.Unauthorized("Token inválido o no proporcionado", new List<string> { ex.Message });
+            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { ex.Message });
+            return new ObjectResult(respuesta) { StatusCode = 401 };
         }
         catch (InvalidOperationException ex)
         {
