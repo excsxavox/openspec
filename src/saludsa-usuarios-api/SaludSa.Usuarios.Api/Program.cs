@@ -5,6 +5,7 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,15 +39,15 @@ builder.Services.AddEndpointsApiExplorer();
 
 // SignalR para notificaciones en tiempo real
 builder.Services.AddSignalR();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo
+    builder.Services.AddSwaggerGen(c =>
     {
-        Title = "SaludSa Usuarios API",
-        Version = "v1",
-        Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
+        c.SwaggerDoc("v1", new OpenApiInfo
+        {
+            Title = "SaludSa Usuarios API",
+            Version = "v1",
+            Description = "API de gestión de usuarios para SaludSa con soporte gRPC"
+        });
     });
-});
 
 // gRPC
 builder.Services.AddGrpc();
@@ -67,19 +68,25 @@ builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
-// CORS (para desarrollo)
+// CORS (para desarrollo y producción)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200")
+        policy.WithOrigins(
+                "http://localhost:3000", 
+                "http://localhost:5173", 
+                "http://localhost:4200",
+                // Agregar aquí el dominio de tu frontend en producción
+                "https://tu-dominio-frontend.com",
+                "https://jolly-tree-0bab78d0f.4.azurestaticapps.net"
+            )
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials() // IMPORTANTE: SignalR requiere AllowCredentials
               .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
     });
 });
-
 var app = builder.Build();
 
 // Configurar pipeline HTTP
@@ -100,6 +107,9 @@ app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bul
 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
+
+// Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
+app.UseAuthentication();
 
 app.UseAuthorization();
 app.MapControllers();

@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
@@ -25,9 +24,9 @@ public class UsuarioControlador : ControllerBase
     private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
     private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly ObtenerPlantillaUsuarioCasoDeUso _obtenerPlantillaUsuarioCasoDeUso;
     private readonly ExportarUsuariosCasoDeUso _exportarUsuariosCasoDeUso;
     private readonly ExcelExportService _excelExportService;
-    private readonly ILogger<UsuarioControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
 
@@ -37,9 +36,9 @@ public class UsuarioControlador : ControllerBase
         ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,
         CambiarEstadoUsuarioCasoDeUso cambiarEstadoUsuarioCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        ObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
         ExportarUsuariosCasoDeUso exportarUsuariosCasoDeUso,
         ExcelExportService excelExportService,
-        ILogger<UsuarioControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
     {
@@ -48,9 +47,9 @@ public class UsuarioControlador : ControllerBase
         _actualizarUsuarioCasoDeUso = actualizarUsuarioCasoDeUso;
         _cambiarEstadoUsuarioCasoDeUso = cambiarEstadoUsuarioCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
+        _obtenerPlantillaUsuarioCasoDeUso = obtenerPlantillaUsuarioCasoDeUso;
         _exportarUsuariosCasoDeUso = exportarUsuariosCasoDeUso;
         _excelExportService = excelExportService;
-        _logger = logger;
         _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
     }
@@ -107,11 +106,71 @@ public class UsuarioControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error("Error al listar usuarios", ex, new Dictionary<string, string>
             {
-                _logger.LogError(ex, "Error al listar usuarios");
-            }
+                { "Accion", "ListarUsuarios" }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la lista de usuarios");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene la plantilla Excel para carga masiva de usuarios
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Archivo Excel con la plantilla de carga masiva</returns>
+    /// <response code="200">Plantilla Excel generada exitosamente</response>
+    /// <response code="400">Error si no se encuentra IdCompania en el token</response>
+    /// <response code="500">Error al generar la plantilla</response>
+    [HttpGet("masivos/plantilla")]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPlantilla(CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Obtener IdCompania del token
+            var idCompania = User.ObtenerIdCompania();
+            
+            if (!idCompania.HasValue)
+            {
+                _loggerEventGrid.Info("No se encontró IdCompania en el token del usuario", new Dictionary<string, string>
+                {
+                    { "Accion", "ObtenerPlantilla" },
+                    { "Error", "IdCompaniaNoEncontrado" }
+                });
+                return this.BadRequest("IdCompania requerido", "No se encontró información de compañía en el token");
+            }
+
+            _loggerEventGrid.Info("Solicitud de descarga de plantilla Excel", new Dictionary<string, string>
+            {
+                { "Accion", "DescargarPlantillaExcel" },
+                { "Tipo", "CargaMasivaUsuarios" },
+                { "IdCompania", idCompania.Value.ToString() }
+            });
+
+            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(idCompania.Value, cancellationToken);
+
+            const string nombreArchivo = "plantilla usuarios.xlsx";
+            const string tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            _loggerEventGrid.Info("Plantilla Excel generada exitosamente", new Dictionary<string, string>
+            {
+                { "TamañoBytes", excelBytes.Length.ToString() },
+                { "NombreArchivo", nombreArchivo }
+            });
+
+            return File(excelBytes, tipoContenido, nombreArchivo);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al generar la plantilla Excel", ex, new Dictionary<string, string>
+            {
+                { "Accion", "DescargarPlantillaExcel" }
+            });
+            return this.ErrorDesdeExcepcion(ex, "Error al generar la plantilla Excel");
         }
     }
 
@@ -138,18 +197,21 @@ public class UsuarioControlador : ControllerBase
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Usuario no encontrado", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
-            }
+                { "Accion", "ObtenerUsuarioPorId" },
+                { "IdUsuario", id.ToString() },
+                { "Error", "UsuarioNoEncontrado" }
+            });
             return this.NotFound("Usuario no encontrado", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error("Error al obtener usuario por ID", ex, new Dictionary<string, string>
             {
-                _logger.LogError(ex, "Error al obtener usuario por ID");
-            }
+                { "Accion", "ObtenerUsuarioPorId" },
+                { "IdUsuario", id.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el usuario");
         }
     }
@@ -173,21 +235,17 @@ public class UsuarioControlador : ControllerBase
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Creando nuevo usuario");
-            }
-            
             // Obtener IdCompania del token si no viene en el request
             var idCompaniaDelToken = User.ObtenerIdCompania();
             var idCompaniaFinal = dto.IdCompania ?? idCompaniaDelToken;
 
             if (!idCompaniaFinal.HasValue)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
+                _loggerEventGrid.Info("No se encontró IdCompania ni en el request ni en el token", new Dictionary<string, string>
                 {
-                    _logger.LogWarning("No se encontró IdCompania ni en el request ni en el token");
-                }
+                    { "Accion", "CrearUsuario" },
+                    { "Error", "IdCompaniaNoEncontrado" }
+                });
                 return this.BadRequest("IdCompania requerido", "No se encontró información de compañía en el token y no se proporcionó en el request");
             }
 
@@ -212,35 +270,41 @@ public class UsuarioControlador : ControllerBase
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Error de validación al crear usuario", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Error de validación al crear usuario");
-            }
+                { "Accion", "CrearUsuario" },
+                { "Error", "ValidacionDominio" },
+                { "Mensaje", ex.Message }
+            });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (EntidadYaExisteExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Usuario ya existe", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Usuario ya existe");
-            }
+                { "Accion", "CrearUsuario" },
+                { "Error", "UsuarioYaExiste" },
+                { "Mensaje", ex.Message }
+            });
             var respuesta = RespuestaApi.Error(409, "El usuario ya existe", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Entidad no encontrada al crear usuario", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Entidad no encontrada al crear usuario");
-            }
+                { "Accion", "CrearUsuario" },
+                { "Error", "EntidadNoEncontrada" },
+                { "Mensaje", ex.Message }
+            });
             return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error("Error al crear usuario", ex, new Dictionary<string, string>
             {
-                _logger.LogError(ex, "Error al crear usuario");
-            }
+                { "Accion", "CrearUsuario" }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al crear el usuario");
         }
     }
@@ -273,54 +337,61 @@ public class UsuarioControlador : ControllerBase
                 return this.BadRequest("El ID de la ruta no coincide con el ID del cuerpo", "ID inválido");
             }
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Actualizando usuario con ID: {IdUsuario}", id);
-            }
-
             var resultado = await _actualizarUsuarioCasoDeUso.EjecutarAsync(dto, cancellationToken);
 
             return this.Ok(resultado, "Usuario actualizado exitosamente");
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Usuario no encontrado", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
-            }
+                { "Accion", "ActualizarUsuario" },
+                { "IdUsuario", id.ToString() },
+                { "Error", "UsuarioNoEncontrado" }
+            });
             return this.NotFound("Usuario no encontrado", new List<string> { ex.Message });
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Error de validación al actualizar usuario", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Error de validación al actualizar usuario");
-            }
+                { "Accion", "ActualizarUsuario" },
+                { "IdUsuario", id.ToString() },
+                { "Error", "ValidacionDominio" },
+                { "Mensaje", ex.Message }
+            });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (EntidadYaExisteExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Conflicto al actualizar usuario", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Conflicto al actualizar usuario");
-            }
+                { "Accion", "ActualizarUsuario" },
+                { "IdUsuario", id.ToString() },
+                { "Error", "Conflicto" },
+                { "Mensaje", ex.Message }
+            });
             var respuesta = RespuestaApi.Error(409, "Conflicto de datos", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 409 };
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Entidad no encontrada al actualizar usuario", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Entidad no encontrada al actualizar usuario");
-            }
+                { "Accion", "ActualizarUsuario" },
+                { "IdUsuario", id.ToString() },
+                { "Error", "EntidadNoEncontrada" },
+                { "Mensaje", ex.Message }
+            });
             return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error("Error al actualizar usuario", ex, new Dictionary<string, string>
             {
-                _logger.LogError(ex, "Error al actualizar usuario");
-            }
+                { "Accion", "ActualizarUsuario" },
+                { "IdUsuario", id.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el usuario");
         }
     }
@@ -351,12 +422,6 @@ public class UsuarioControlador : ControllerBase
                 return this.BadRequest("El ID de la ruta no coincide con el ID del cuerpo", "ID inválido");
             }
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var estado = solicitud.Activo ? "Activo" : "Inactivo";
-                _logger.LogInformation("Cambiando estado del usuario con ID: {IdUsuario} a {Estado}", id, estado);
-            }
-
             await _cambiarEstadoUsuarioCasoDeUso.EjecutarAsync(id, solicitud.Activo, cancellationToken);
 
             var mensaje = solicitud.Activo ? "Usuario activado exitosamente" : "Usuario inactivado exitosamente";
@@ -365,26 +430,32 @@ public class UsuarioControlador : ControllerBase
         }
         catch (UsuarioNoEncontradoExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Usuario no encontrado", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Usuario no encontrado: {IdUsuario}", id);
-            }
+                { "Accion", "CambiarEstadoUsuario" },
+                { "IdUsuario", id.ToString() },
+                { "Error", "UsuarioNoEncontrado" }
+            });
             return this.NotFound("Usuario no encontrado", new List<string> { ex.Message });
         }
         catch (ValidacionDominioExcepcion ex)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
+            _loggerEventGrid.Info("Error de validación al cambiar estado del usuario", new Dictionary<string, string>
             {
-                _logger.LogWarning(ex, "Error de validación al cambiar estado del usuario");
-            }
+                { "Accion", "CambiarEstadoUsuario" },
+                { "IdUsuario", id.ToString() },
+                { "Error", "ValidacionDominio" },
+                { "Mensaje", ex.Message }
+            });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error("Error al cambiar estado del usuario", ex, new Dictionary<string, string>
             {
-                _logger.LogError(ex, "Error al cambiar estado del usuario");
-            }
+                { "Accion", "CambiarEstadoUsuario" },
+                { "IdUsuario", id.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al cambiar el estado del usuario");
         }
     }
@@ -413,11 +484,6 @@ public class UsuarioControlador : ControllerBase
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Iniciando exportación de usuarios a Excel");
-            }
-
             // Obtener todos los usuarios con filtros
             var usuarios = await _exportarUsuariosCasoDeUso.EjecutarAsync(
                 perfil,
@@ -428,10 +494,11 @@ public class UsuarioControlador : ControllerBase
 
             if (usuarios.Count == 0)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
+                _loggerEventGrid.Info("No se encontraron usuarios para exportar", new Dictionary<string, string>
                 {
-                    _logger.LogWarning("No se encontraron usuarios para exportar");
-                }
+                    { "Accion", "ExportarUsuarios" },
+                    { "Error", "NoHayDatos" }
+                });
                 return this.BadRequest("No se encontraron usuarios para exportar", "No hay datos");
             }
 
@@ -441,19 +508,20 @@ public class UsuarioControlador : ControllerBase
             // Generar nombre de archivo con fecha y hora
             var nombreArchivo = $"Usuarios_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
 
-            if (_logger.IsEnabled(LogLevel.Information))
+            _loggerEventGrid.Info("Exportación completada", new Dictionary<string, string>
             {
-                _logger.LogInformation("Exportación completada: {Count} usuarios exportados", usuarios.Count);
-            }
+                { "Accion", "ExportarUsuarios" },
+                { "CantidadUsuarios", usuarios.Count.ToString() }
+            });
 
             return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error("Error al exportar usuarios a Excel", ex, new Dictionary<string, string>
             {
-                _logger.LogError(ex, "Error al exportar usuarios a Excel");
-            }
+                { "Accion", "ExportarUsuarios" }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al exportar usuarios a Excel");
         }
     }

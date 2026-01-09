@@ -61,7 +61,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 CodigoPerfil = perfil.CodigoPerfil,
                 NombrePerfil = perfil.NombrePerfil,
                 DescripcionPerfil = perfil.DescripcionPerfil ?? string.Empty,
-                IdCompania = perfil.IdCompania.ToString(),
+                IdCompania = perfil.IdCompania.ToString(), // IdTenant de CompaniaNegocio
                 Activo = perfil.Activo
             };
         }
@@ -177,7 +177,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 CodigoPerfil = perfil.CodigoPerfil,
                 NombrePerfil = perfil.NombrePerfil,
                 DescripcionPerfil = perfil.DescripcionPerfil ?? string.Empty,
-                IdCompania = perfil.IdCompania.ToString(),
+                IdCompania = perfil.IdCompania.ToString(), // IdTenant de CompaniaNegocio
                 Activo = perfil.Activo
             };
         }
@@ -240,21 +240,22 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 };
             }
 
-            // Verificar que el perfil pertenece a la compañía
+            // Verificar que el perfil pertenece al tenant (idCompania es IdTenant de CompaniaNegocio)
             if (perfil.IdCompania != idCompania)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                    _logger.LogWarning("El perfil {IdPerfil} no pertenece al tenant {IdTenant}", idPerfil, idCompania);
                 }
                 return new AsignarPerfilAUsuarioRespuesta
                 {
                     Exito = false,
-                    Mensaje = "El perfil no pertenece a la compañía especificada"
+                    Mensaje = "El perfil no pertenece al tenant especificado"
                 };
             }
 
             // Asignar perfil al usuario (el repositorio maneja la desactivación de perfiles anteriores)
+            // idCompania es IdTenant de CompaniaNegocio
             await _repositorioUsuarioPerfil.AsignarPerfilAUsuarioAsync(idUsuario, idPerfil, idCompania, context.CancellationToken);
 
             return new AsignarPerfilAUsuarioRespuesta
@@ -314,17 +315,17 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 };
             }
 
-            // Verificar que el perfil pertenece a la compañía
+            // Verificar que el perfil pertenece al tenant (idCompania es IdTenant de CompaniaNegocio)
             if (perfil.IdCompania != idCompania)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("El perfil {IdPerfil} no pertenece a la compañía {IdCompania}", idPerfil, idCompania);
+                    _logger.LogWarning("El perfil {IdPerfil} no pertenece al tenant {IdTenant}", idPerfil, idCompania);
                 }
                 return new ActualizarPerfilUsuarioRespuesta
                 {
                     Exito = false,
-                    Mensaje = "El perfil no pertenece a la compañía especificada"
+                    Mensaje = "El perfil no pertenece al tenant especificado"
                 };
             }
 
@@ -348,6 +349,59 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             {
                 Exito = false,
                 Mensaje = $"Error interno: {mensajeEx}"
+            };
+        }
+    }
+
+    public override async Task<ListaPerfilesRespuesta> ObtenerPerfilesPorCompania(
+        ObtenerPerfilesPorCompaniaSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            Guid? idCompania = null;
+            if (!string.IsNullOrWhiteSpace(request.IdCompania) && Guid.TryParse(request.IdCompania, out var idCompaniaParsed))
+            {
+                idCompania = idCompaniaParsed;
+            }
+
+            var perfiles = await _repositorioPerfil.ConsultarTodosLosPerfilesAsync(idCompania, context.CancellationToken);
+
+            // Filtrar solo los activos y convertir a respuesta gRPC
+            var perfilesActivos = perfiles
+                .Where(p => p.Activo)
+                .Select(p => new PerfilRespuestaGrpc
+                {
+                    IdPerfil = p.IdPerfil.ToString(),
+                    CodigoPerfil = p.CodigoPerfil,
+                    NombrePerfil = p.NombrePerfil,
+                    DescripcionPerfil = p.DescripcionPerfil ?? string.Empty,
+                    IdCompania = p.IdCompania.ToString(), // IdTenant de CompaniaNegocio
+                    Activo = p.Activo
+                })
+                .ToList();
+
+            return new ListaPerfilesRespuesta
+            {
+                Exito = true,
+                Mensaje = $"Se encontraron {perfilesActivos.Count} perfiles activos",
+                Perfiles = { perfilesActivos },
+                TotalRegistros = perfilesActivos.Count
+            };
+        }
+        catch (Exception ex)
+        {
+            var mensajeEx = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfiles por compañía");
+            }
+            return new ListaPerfilesRespuesta
+            {
+                Exito = false,
+                Mensaje = $"Error interno: {mensajeEx}",
+                Perfiles = { },
+                TotalRegistros = 0
             };
         }
     }

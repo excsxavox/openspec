@@ -34,6 +34,11 @@ public interface IServicioPerfilUsuario
     /// Actualiza el perfil asignado a un usuario
     /// </summary>
     Task ActualizarPerfilUsuarioAsync(Guid idUsuario, Guid idPerfil, Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todos los perfiles activos por compañía
+    /// </summary>
+    Task<List<PerfilDto>> ObtenerPerfilesPorCompaniaAsync(Guid? idCompania, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -11,7 +11,7 @@ public interface IServicioGeneradorToken
     /// <param name="idUsuario">ID del usuario</param>
     /// <param name="correo">Correo del usuario</param>
     /// <param name="tipoUsuario">Tipo de usuario (Interno/Externo)</param>
-    /// <param name="idCompania">ID de la compañía (opcional)</param>
+    /// <param name="idCompania">ID del tenant (IdTenant de CompaniaNegocio) que se incluirá en el claim id_compania (opcional)</param>
     /// <param name="nombreCompleto">Nombre completo del usuario (opcional)</param>
     /// <param name="idSesion">ID de la sesión (opcional)</param>
     /// <returns>Access token JWT firmado</returns>
@@ -45,10 +45,11 @@ public interface IServicioGeneradorToken
     Guid? ExtraerIdUsuario(string accessToken);
 
     /// <summary>
-    /// Extrae el ID de la compañía de un access token sin validar la firma.
-    /// Útil cuando solo necesitas el ID de compañía del token.
+    /// Extrae el ID del tenant (relación de negocio) de un access token sin validar la firma.
+    /// NOTA: Aunque el método se llama ExtraerIdCompania por compatibilidad, el valor devuelto es IdTenant de CompaniaNegocio,
+    /// no IdCompania directo de la tabla Companias. El claim id_compania en el token contiene IdTenant.
     /// </summary>
-    /// <param name="accessToken">Token del cual extraer el ID de compañía</param>
-    /// <returns>ID de la compañía si existe en el token, null en caso contrario</returns>
+    /// <param name="accessToken">Token del cual extraer el ID del tenant</param>
+    /// <returns>IdTenant de CompaniaNegocio si existe en el token, null en caso contrario</returns>
     Guid? ExtraerIdCompania(string accessToken);
 }

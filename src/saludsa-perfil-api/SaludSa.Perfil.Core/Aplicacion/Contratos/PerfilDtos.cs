@@ -9,7 +9,7 @@ public record PerfilItemDto(
     string NombrePerfil,
     string? DescripcionPerfil,
     bool Activo,
-    Guid IdCompania
+    Guid IdCompania // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
 );
 
 /// <summary>
@@ -38,7 +38,7 @@ public record PerfilDetalleCompletoDto(
     string CodigoPerfil,
     string NombrePerfil,
     string? DescripcionPerfil,
-    Guid IdCompania,
+    Guid IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
     bool Activo,
     List<PerfilComponenteUIDto> ComponentesUI
 );
@@ -58,7 +58,7 @@ public record CrearPerfilSolicitud(
     string CodigoPerfil,
     string NombrePerfil,
     string? DescripcionPerfil,
-    Guid? IdCompania,  // Opcional: si no viene, se toma del token JWT
+    Guid? IdCompania,  // Opcional: si no viene, se toma del token JWT. NOTA: Debe ser IdTenant de CompaniaNegocio
     bool Activo,
     List<ComponenteUICrearDto> ComponentesUI
 );
@@ -70,7 +70,7 @@ public record PerfilCreadoDto(
     Guid IdPerfil,
     string CodigoPerfil,
     string NombrePerfil,
-    Guid IdCompania,
+    Guid IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
     bool Activo,
     int TotalComponentesAsignados
 );
@@ -93,7 +93,7 @@ public record PerfilActualizadoDto(
     Guid IdPerfil,
     string CodigoPerfil,
     string NombrePerfil,
-    Guid IdCompania,
+    Guid IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
     bool Activo,
     int TotalComponentesAsignados,
     int ComponentesCreados,           // Nuevas relaciones creadas
@@ -114,7 +114,7 @@ public record PerfilEstadoCambiadoDto(
     Guid IdPerfil,
     string CodigoPerfil,
     string NombrePerfil,
-    Guid IdCompania,
+    Guid IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
     bool Activo
 );
 

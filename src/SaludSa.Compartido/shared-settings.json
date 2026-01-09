@@ -1,6 +1,7 @@
 {
   "KeyVault": {
-    "VaultUri": "https://kv-saludsa-dev.vault.azure.net/"
+    "VaultUri": "https://kv-saludsa-dev.vault.azure.net/",
+    "EventGridTopicKey": "EventGrid--TopicKey"
   }
 }
 

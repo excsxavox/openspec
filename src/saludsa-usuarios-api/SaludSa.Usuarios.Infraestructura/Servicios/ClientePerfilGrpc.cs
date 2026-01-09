@@ -33,6 +33,11 @@ public interface IClientePerfilGrpc
     /// Actualiza el perfil asignado a un usuario
     /// </summary>
     Task<ActualizarPerfilUsuarioRespuesta> ActualizarPerfilUsuarioAsync(Guid idUsuario, Guid idPerfil, Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todos los perfiles activos por compañía
+    /// </summary>
+    Task<ListaPerfilesRespuesta> ObtenerPerfilesPorCompaniaAsync(Guid? idCompania, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -220,6 +225,31 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             if (_logger.IsEnabled(LogLevel.Error))
             {
                 _logger.LogError(ex, "Error al actualizar perfil de usuario vía gRPC: {IdUsuario}, {IdPerfil}", idUsuario, idPerfil);
+            }
+            throw;
+        }
+    }
+
+    public async Task<ListaPerfilesRespuesta> ObtenerPerfilesPorCompaniaAsync(
+        Guid? idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ObtenerPerfilesPorCompaniaSolicitud
+            {
+                IdCompania = idCompania?.ToString() ?? string.Empty
+            };
+
+            var respuesta = await _client.ObtenerPerfilesPorCompaniaAsync(request, cancellationToken: cancellationToken);
+
+            return respuesta;
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfiles por compañía vía gRPC: {IdCompania}", idCompania);
             }
             throw;
         }

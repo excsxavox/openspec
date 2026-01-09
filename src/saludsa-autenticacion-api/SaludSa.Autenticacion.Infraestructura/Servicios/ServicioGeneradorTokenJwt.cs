@@ -138,6 +138,11 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
         }
     }
 
+    /// <summary>
+    /// Extrae el ID del tenant (relación de negocio) de un access token sin validar la firma.
+    /// NOTA: Aunque el método se llama ExtraerIdCompania por compatibilidad, el valor devuelto es IdTenant de CompaniaNegocio,
+    /// no IdCompania directo de la tabla Companias. El claim id_compania en el token contiene IdTenant.
+    /// </summary>
     public Guid? ExtraerIdCompania(string accessToken)
     {
         try

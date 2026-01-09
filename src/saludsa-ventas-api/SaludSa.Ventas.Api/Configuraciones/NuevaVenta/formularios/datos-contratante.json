@@ -41,7 +41,7 @@
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "/api/generos"
+          "endpoint": "GENEROS"
         },
         "estadoCivil": {
           "tipo": "select",
@@ -52,7 +52,7 @@
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "/api/estados-civiles"
+          "endpoint": "ESTADOS_CIVILES"
         },
         "nacionalidad": {
           "tipo": "select",
@@ -62,7 +62,7 @@
           "required": false,
           "disabled": false,
           "validators": {},
-          "endpoint": "/api/nacionalidades",
+          "endpoint": "NACIONALIDADES",
           "className": "bg-[var(--color-white)]",
           "colSpan": 2
         }
@@ -85,7 +85,7 @@
           "disabled": false,
           "className": "bg-[var(--color-white)]",
           "validators": {},
-          "endpoint": "/api/provincias"
+          "endpoint": "PROVINCIAS"
         },
         "fechaNacimiento": {
           "tipo": "input",
@@ -116,7 +116,7 @@
           "required": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "/api/provincias"
+          "endpoint": "PROVINCIAS"
         },
         "ciudad": {
           "tipo": "select",
@@ -126,7 +126,7 @@
           "required": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "/api/ciudades"
+          "endpoint": "CIUDADES"
         },
         "direccion": {
           "tipo": "input",
@@ -232,7 +232,7 @@
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "/api/provincias"
+          "endpoint": "PROVINCIAS"
         },
         "ciudadTrabajo": {
           "tipo": "select",
@@ -243,7 +243,7 @@
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "/api/ciudades"
+          "endpoint": "CIUDADES"
         },
         "telefonoTrabajo": {
           "tipo": "input",

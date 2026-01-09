@@ -128,20 +128,19 @@ public record ReporteVentasConsultaRequest(
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
 /// </summary>
 public record ReporteVentasItemDto(
-    string? Sucursal,                    // 1. SUCURSAL
-    string? IdentificacionVendedor,     // 2. ID. VENDEDOR
-    string? Vendedor,                   // 3. VENDEDOR
-    string? IdentificacionCliente,      // 4. ID. CLIENTE
-    string? Cliente,                     // 5. CLIENTE
-    string? Certificado,                 // 6. CERTIFICADO
-    string? PrimerPago,                  // 7. PRIMER PAGO (Formato: dd/MM/yyyy HH:mm:ss)
-    string? FormaPago,                   // 8. FORMA PAGO
-    string? Cuenta,                      // 9. CUENTA
-    string? CmpFechaVenta,               // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
-    string? TipoVenta,                   // 11. TIPO VENTA
-    string? Estado,                       // 12. ESTADO
-    decimal? MontoPago,                  // 13. MONTO PAGO
-    string? Producto                     // 14. PRODUCTO
+    string? NumeroCertificado,           // 1. NUM. CERTIFICADO
+    string? IdentificacionTitular,       // 2. IDENTIFICACIÓN TITULAR
+    string? NombreTitular,               // 3. NOMBRE TITULAR
+    string? IdentificacionVendedor,       // 4. IDENTIFICACIÓN VENDEDOR
+    string? NombreVendedor,              // 5. NOMBRE VENDEDOR
+    string? Plan,                        // 6. PLAN
+    string? FormaPago,                   // 7. FORMA DE PAGO
+    string? TipoDeCuenta,               // 8. TIPO DE CUENTA
+    string? TipoVenta,                   // 9. TIPO DE VENTA
+    string? FechaVenta,                  // 10. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    decimal? MontoPago,                  // 11. MONTO PAGO
+    string? FechaPrimerPago,             // 12. FECHA PRIMER PAGO
+    string? Estado                        // 13. ESTADO
 );
 
 /// <summary>
@@ -200,6 +199,64 @@ public record ReporteTotalFiltrosDto(
 );
 
 /// <summary>
+/// Tipo de fecha para filtrado en Reporte Totales
+/// </summary>
+[JsonConverter(typeof(TipoFechaJsonConverter))]
+public enum TipoFecha
+{
+    FechaVenta = 1,  // Filtra por CMP_FECHA_VENTA (HechoContrato.CmpFechaVenta)
+    FechaCobro = 2   // Filtra por FECHA_PRIMER_PAGO (MetricaPago.FechaRealPrimerPago)
+}
+
+/// <summary>
+/// Converter personalizado para TipoFecha que acepta números (1, 2) y strings ("venta", "cobro")
+/// </summary>
+public class TipoFechaJsonConverter : JsonConverter<TipoFecha>
+{
+    public override TipoFecha Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number)
+        {
+            var value = reader.GetInt32();
+            if (Enum.IsDefined(typeof(TipoFecha), value))
+            {
+                return (TipoFecha)value;
+            }
+            throw new JsonException($"Valor numérico '{value}' no es válido para TipoFecha. Valores válidos: 1 (FechaVenta), 2 (FechaCobro)");
+        }
+
+        if (reader.TokenType == JsonTokenType.String)
+        {
+            var stringValue = reader.GetString();
+            if (string.IsNullOrWhiteSpace(stringValue))
+            {
+                throw new JsonException("El valor de TipoFecha no puede estar vacío");
+            }
+
+            // Solo aceptar "venta" y "cobro" (case-insensitive)
+            if (string.Equals(stringValue, "venta", StringComparison.OrdinalIgnoreCase))
+            {
+                return TipoFecha.FechaVenta;
+            }
+
+            if (string.Equals(stringValue, "cobro", StringComparison.OrdinalIgnoreCase))
+            {
+                return TipoFecha.FechaCobro;
+            }
+
+            throw new JsonException($"Valor '{stringValue}' no es válido para TipoFecha. Valores válidos: 1, 2, 'venta', 'cobro'");
+        }
+
+        throw new JsonException($"Token tipo '{reader.TokenType}' no es válido para TipoFecha. Se espera un número (1, 2) o string ('venta', 'cobro').");
+    }
+
+    public override void Write(Utf8JsonWriter writer, TipoFecha value, JsonSerializerOptions options)
+    {
+        writer.WriteNumberValue((int)value);
+    }
+}
+
+/// <summary>
 /// Tipo de fecha para filtrado
 /// </summary>
 public record TipoFechaDto(
@@ -214,9 +271,19 @@ public record TipoFechaDto(
 public record ReporteTotalConsultaRequest(
     string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors (CmpNickUsuario)
-    List<string>? GruposProducto = null  // Filtro opcional: lista de IDs de grupos de producto
-);
+    TipoFecha TipoFecha,  // Obligatorio - Tipo de fecha para filtrar: FechaVenta (1) o FechaCobro (2)
+    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors
+    List<string>? Vendedores = null     // Filtro opcional: lista de IDs de vendedores
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 /// <summary>
 /// Request para exportar Reporte Total
@@ -224,9 +291,19 @@ public record ReporteTotalConsultaRequest(
 public record ReporteTotalExportarRequest(
     string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors (CmpNickUsuario)
-    List<string>? GruposProducto = null  // Filtro opcional: lista de IDs de grupos de producto
-);
+    TipoFecha TipoFecha,  // Obligatorio - Tipo de fecha para filtrar: FechaVenta (1) o FechaCobro (2)
+    List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors
+    List<string>? Vendedores = null     // Filtro opcional: lista de IDs de vendedores
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
 
 /// <summary>
 /// Item individual de resultado de Reporte Total
@@ -238,11 +315,10 @@ public record ReporteTotalItemDto(
     string? TipoIdentificacion,        // CLI.CMP_TIPO_IDENTIFICACION
     string? Identificacion,            // CLI.CMP_IDENTIFICACION
     string? NombresApellidos,          // CLI.CMP_NOMBRE_COMPLETO
-    string? NumeroCertificado,         // HECHOS.CMP_N_CERTIFICADO
+    string? NumeroCertificado,         // HECHOS.NUMERO_CERTIFICADO
     string? Nacionalidad,             // CLI.PAIS
     
     // Datos Comerciales (3 campos)
-    string? Agencia,                   // AGE.NOMBRE_AGENCIA
     string? CedulaEjecutivo,           // EJE.CMP_IDENTIFICACION_USUARIO
     string? EjecutivoSponsor,          // EJE.CMP_NICK_USUARIO
     string? CargoEjecutivo,            // EJE.CMP_PERFIL
@@ -250,16 +326,16 @@ public record ReporteTotalItemDto(
     // Métricas Financieras (5 campos)
     long? CuotasCobradas,              // PAGOS.CUOTAS_COBRADAS
     long? CuotasDevueltas,             // PAGOS.CUOTAS_DEVUELTAS
-    string? FechaCoberturaDesde,       // HECHOS.FECHA_VIGENCIA
+    string? FechaCoberturaDesde,       // HECHOS.FECHA_COBERTURA_DESDE
     string? FechaRealPrimerPago,       // PAGOS.FECHA_PRIMER_PAGO
     string? FechaRealUltimoPago,       // PAGOS.FECHA_ULTIMO_PAGO
     
     // Estados y Fechas (6 campos)
-    string? Estado,                     // HECHOS.ESTADO_DESCRIPCION
-    long? Citas,                        // SERV.TOTAL_CITAS
-    long? Quejas,                       // SERV.TOTAL_QUEJAS
-    string? FechaCoberturaHasta,       // HECHOS.FECHA_HASTA
-    string? FechaCancelacion,          // HECHOS.CMP_FECHA_CANCELACION
+    string? Estado,                     // HECHOS.ESTADO
+    long? Citas,                        // SERV.NUM_CITAS
+    long? Quejas,                       // SERV.NUM_QUEJAS
+    string? FechaCoberturaHasta,       // HECHOS.FECHA_COBERTURA_HASTA
+    string? FechaCancelacion,          // HECHOS.FECHA_CANCELACION
     string? MotivoCancelacion,         // HECHOS.MOTIVO_CANCELACION
     
     // Información Adicional (5 campos)
@@ -365,6 +441,85 @@ public record ReporteCancelacionesExportarRequest(
 {
     /// <summary>
     /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
+#region Reporte de Ventas y Desempeño - DTOs
+
+/// <summary>
+/// Respuesta con todas las opciones de filtros para Reporte de Ventas y Desempeño
+/// </summary>
+public record ReporteVentasDesempenoFiltrosDto(
+    List<SponsorFiltroDto> Sponsors,
+    List<TipoProductoFiltroDto> TiposProducto,
+    List<ProductoFiltroDto> Productos,
+    List<PlanFiltroDto> Planes
+);
+
+/// <summary>
+/// Request para consultar Reporte de Ventas y Desempeño (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteVentasDesempenoConsultaRequest(
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de identificaciones de vendedores/asesores
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// Usado para zonificación (región, ciudad, agencia, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Ventas y Desempeño
+/// Contiene métricas agregadas por vendedor
+/// </summary>
+public record ReporteVentasDesempenoItemDto(
+    string? ZonificacionSponsor,        // ZONIFICACIÓN SEGÚN SPONSOR (ej: región, ciudad y agencia)
+    string? IdentificacionVendedor,     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
+    string? NombreVendedor,             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
+    string? CargoVendedor,               // CARGO VENDEDOR (actual: cargo Ejecutivo)
+    int Vendidos,                        // VENDIDOS (actual: total_vendidos) - en el rango de fechas seleccionado
+    int Cobrados,                        // COBRADOS (actual: productos_cobrados) - en el rango de fechas seleccionado
+    int NoCobrados,                      // NO COBRADOS (actual: productos_no_cobrados) - en el rango de fechas seleccionado
+    int Anulados,                        // ANULADOS (actual: productos_anulados) - en el rango de fechas seleccionado
+    int CobrosPeriodosAnteriores         // COBROS PERÍODOS ANTERIORES (actual: cobrados_meses_anteriores) - cobros históricos de meses anteriores
+);
+
+/// <summary>
+/// Respuesta paginada de Reporte de Ventas y Desempeño
+/// </summary>
+public record ReporteVentasDesempenoConsultaResponse(
+    List<ReporteVentasDesempenoItemDto> Datos,
+    PaginacionDto Paginado
+);
+
+/// <summary>
+/// Request para exportar Reporte de Ventas y Desempeño
+/// </summary>
+public record ReporteVentasDesempenoExportarRequest(
+    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? Vendedores = null      // Filtro opcional: lista de identificaciones de vendedores/asesores
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// Usado para zonificación (región, ciudad, agencia, etc.)
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }

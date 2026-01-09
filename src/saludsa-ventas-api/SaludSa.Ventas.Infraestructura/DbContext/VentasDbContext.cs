@@ -1,19 +1,22 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.Persistencia;
 
-public class VentasDbContext : DbContext
+namespace SaludSa.Ventas.Infraestructura.DbContext
 {
-    public VentasDbContext(DbContextOptions<VentasDbContext> options)
-        : base(options)
+    public class VentasDbContext : Microsoft.EntityFrameworkCore.DbContext
     {
-    }
+        public VentasDbContext(DbContextOptions<VentasDbContext> options)
+            : base(options)
+        {
+        }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(VentasDbContext).Assembly);
-    }
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            // Aplicar todas las configuraciones desde el assembly
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(VentasDbContext).Assembly);
+        }
 
     // Entidades del esquema Ventas
     public DbSet<Venta> Ventas { get; set; }

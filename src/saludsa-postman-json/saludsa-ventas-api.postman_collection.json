@@ -47,7 +47,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"directorioBase\": \"https://cdn.saludsa.com\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -62,7 +62,7 @@
 						"generar"
 					]
 				},
-				"description": "Genera un certificado con todas las variables y lo retorna directamente como PDF. Cada plantilla HTML será una página separada en el PDF. Requiere: Catalogos (7006), acceso a Affinity corriendo y DinkToPdf/wkhtmltopdf configurado. Usa 'Send and Download' en Postman para descargar el archivo PDF."
+				"description": "Genera un certificado con todas las variables y lo retorna directamente como PDF. Cada plantilla HTML será una página separada en el PDF. Requiere: Catalogos (7006), acceso a Affinity corriendo y DinkToPdf/wkhtmltopdf configurado. Usa 'Send and Download' en Postman para descargar el archivo PDF. NOTA: directorioBase se obtiene automáticamente de CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json). La variable [@directorio] en las plantillas HTML se reemplaza con este valor (ej: <img src=\"[@directorio]/3_3_3.png\">)."
 			},
 			"response": []
 		},
@@ -82,7 +82,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"directorioBase\": \"https://cdn.saludsa.com\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -97,7 +97,7 @@
 						"generar"
 					]
 				},
-				"description": "Genera un certificado con todas las variables en formato HTML. Consulta Affinity para plantillas, obtiene coberturas automáticamente del catálogo de planes en Redis, reemplaza todas las variables en TODAS las plantillas recibidas y retorna un array de HTMLs listos para usar. Affinity puede enviar múltiples plantillas en html_content[]."
+				"description": "Genera un certificado con todas las variables en formato HTML. Consulta Affinity para plantillas, obtiene coberturas automáticamente del catálogo de planes en Redis, reemplaza todas las variables en TODAS las plantillas recibidas y retorna un array de HTMLs listos para usar. Affinity puede enviar múltiples plantillas en html_content[]. NOTA: directorioBase se obtiene automáticamente de CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json). La variable [@directorio] en las plantillas HTML se reemplaza con este valor (ej: <img src=\"[@directorio]/3_3_3.png\">)."
 			},
 			"response": []
 		},
@@ -132,7 +132,7 @@
 						"generar"
 					]
 				},
-				"description": "Genera un certificado solo con los parámetros requeridos (idEmpresa, idTipoCliente, idPlan, idTipoPago) en formato HTML. Las coberturas se obtienen automáticamente del catálogo de planes en Redis. Las demás variables no proporcionadas no se reemplazan en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]."
+				"description": "Genera un certificado solo con los parámetros requeridos (idEmpresa, idTipoCliente, idPlan, idTipoPago) en formato HTML. Las coberturas se obtienen automáticamente del catálogo de planes en Redis. Las demás variables no proporcionadas no se reemplazan en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]. NOTA: directorioBase se obtiene automáticamente de CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json) si no se proporciona en el request."
 			},
 			"response": []
 		},
@@ -167,7 +167,7 @@
 						"generar"
 					]
 				},
-				"description": "Genera un certificado con solo algunas variables en formato HTML. Las variables no proporcionadas quedan sin reemplazar en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]."
+				"description": "Genera un certificado con solo algunas variables en formato HTML. Las variables no proporcionadas quedan sin reemplazar en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]. NOTA: directorioBase se obtiene automáticamente de configuración si no se proporciona."
 			},
 			"response": []
 		},
@@ -202,7 +202,7 @@
 						"generar"
 					]
 				},
-				"description": "Genera un certificado PDF solo con los parámetros requeridos. Cada plantilla HTML será una página separada en el PDF."
+				"description": "Genera un certificado PDF solo con los parámetros requeridos. Cada plantilla HTML será una página separada en el PDF. NOTA: directorioBase se obtiene automáticamente de configuración si no se proporciona."
 			},
 			"response": []
 		},
@@ -237,7 +237,7 @@
 						"generar"
 					]
 				},
-				"description": "Genera un certificado PDF con solo algunas variables. Cada plantilla HTML será una página separada en el PDF."
+				"description": "Genera un certificado PDF con solo algunas variables. Cada plantilla HTML será una página separada en el PDF. NOTA: directorioBase se obtiene automáticamente de configuración si no se proporciona."
 			},
 			"response": []
 		}

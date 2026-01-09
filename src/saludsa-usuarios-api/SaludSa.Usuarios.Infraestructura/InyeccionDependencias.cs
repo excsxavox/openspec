@@ -13,6 +13,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Validaciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Infraestructura;
 using SaludSa.Perfil.Api.Grpc;
 using Grpc.Net.Client;
 
@@ -59,8 +60,7 @@ public static class InyeccionDependencias
         // Repositorios
         services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
         services.AddScoped<ICompaniaRepositorio, CompaniaRepositorio>();
-        services.AddScoped<IJerarquiaRolRepositorio, JerarquiaRolRepositorio>();
-        services.AddScoped<ICompaniaRolRepositorio, CompaniaRolRepositorio>();
+        services.AddScoped<ICompaniaNegocioRepositorio, CompaniaNegocioRepositorio>();
         services.AddScoped<IJerarquiaZonaRepositorio, JerarquiaZonaRepositorio>();
         services.AddScoped<ILugarRepositorio, LugarRepositorio>();
         services.AddScoped<IUsuarioZonaRepositorio, UsuarioZonaRepositorio>();
@@ -86,10 +86,19 @@ public static class InyeccionDependencias
 
         services.AddScoped<IClientePerfilGrpc, ClientePerfilGrpc>();
 
+        // Cliente gRPC para Catálogos API
+        services.AgregarClienteGrpcCatalogos(configuration);
+
         // Servicios de dominio
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioPerfilUsuario, ServicioPerfilUsuario>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExternalEntraId, ServicioExternalEntraId>();
         services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioInternalEntraId, ServicioInternalEntraId>();
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioExcelPlantilla, ServicioExcelPlantilla>();
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioJerarquiaZona, SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.ServicioJerarquiaZona>();
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.IServicioJerarquiaLugar, SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios.ServicioJerarquiaLugar>();
+
+        // Puertos de aplicación
+        services.AddScoped<SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos.IConstructorPlantillaUsuarioExcel, ConstructorPlantillaUsuarioExcel>();
 
         // Servicio de exportación a Excel
         services.AddScoped<ExcelExportService>();
@@ -108,6 +117,9 @@ public static class InyeccionDependencias
         services.AddScoped<BulkLoadServiceBusService>();
         services.AddScoped<ExcelBulkLoadService>();
         services.AddScoped<BulkLoadMapperService>();
+        
+        // Servicio para consultar API de Perfiles vía gRPC
+        services.AddScoped<PerfilApiService>();
 
         // Chain of Responsibility para validaciones
         services.AddScoped<IValidacionHandler>(sp =>

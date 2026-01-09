@@ -165,7 +165,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Ventas usando filtros dinámicos (JSON).\n\n**Filtros Estáticos:**\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n\n**Filtros Dinámicos:**\nCualquier campo adicional enviado en el JSON que no sea uno de los campos fijos (`fechaDesde`, `fechaHasta`, `productos`, `planes`, `sponsors`, `vendedores`) será capturado automáticamente y aplicado como un filtro sobre la columna `ID_JSON` en Microsoft Fabric.\n\n**Ejemplo:**\n- `idAgencia`: \"108\" -> Aplicará un filtro LIKE sobre ID_JSON buscando el patrón `\"idAgencia\":\"108\"`"
+						"description": "Consulta el Reporte de Ventas usando filtros dinámicos (JSON).\n\n**Filtros Estáticos:**\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors (ej: [\"1\", \"2\"]) - Filtra por ID_SPONSOR\n\n**Filtros Dinámicos:**\nCualquier campo adicional enviado en el JSON que no sea uno de los campos fijos (`fechaDesde`, `fechaHasta`, `productos`, `planes`, `sponsors`, `vendedores`) será capturado automáticamente y aplicado como un filtro sobre la columna `ID_JSON` en Microsoft Fabric.\n\n**Ejemplo:**\n- `idAgencia`: \"108\" -> Aplicará un filtro LIKE sobre ID_JSON buscando el patrón `\"idAgencia\":\"108\"`\n\n**Nota:** El filtro de fechas se aplica sobre `FECHA_VENTA` (no sobre `FECHA_ACTIVACION_PLAN`)."
 					},
 					"response": []
 				},
@@ -219,7 +219,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Ventas con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de códigos de productos\n- `planes`: Lista de códigos de planes\n- `sponsors`: Lista de códigos de sponsors\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si un filtro es `null` o una lista vacía, no se aplica ese filtro.\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
+						"description": "Consulta el Reporte de Ventas con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de IDs de productos - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors - Filtra por ID_SPONSOR\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si un filtro es `null` o una lista vacía, no se aplica ese filtro.\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
 					},
 					"response": [
 						{
@@ -265,7 +265,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"idClientePlanProducto\": \"CLI001-PLAN001-PROD001\",\n        \"sucursal\": \"Agencia Centro\",\n        \"identificacionVendedor\": \"VEN001\",\n        \"vendedor\": \"Juan Pérez\",\n        \"cargoVendedor\": \"Ejecutivo de Ventas\",\n        \"identificacionCliente\": \"CLI001\",\n        \"cliente\": \"María García\",\n        \"producto\": \"Producto A\",\n        \"planProducto\": \"Plan Básico\",\n        \"certificado\": \"CERT-001\",\n        \"fechaActivacionPlan\": \"01/11/2024 10:30:00\",\n        \"montoPago\": 150.00,\n        \"sponsor\": \"SPO001\",\n        \"estado\": \"Activo\",\n        \"fechaDigitalizacion\": \"02/11/2024 14:20:00\",\n        \"fechaVigencia\": \"01/11/2025 23:59:59\",\n        \"cmpFechaVenta\": \"01/10/2024 14:30:00\",\n        \"tipoVenta\": \"Nueva\",\n        \"cuenta\": \"1234567890\",\n        \"impreso\": \"Sí\",\n        \"primerPago\": \"01/11/2024 23:59:59\",\n        \"formaPago\": \"Mensual\",\n        \"fechaCarga\": \"01/10/2024 15:00:00\"\n      }\n    ],\n    \"paginado\": {\n      \"totalRegistros\": 1,\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalPaginas\": 1\n    }\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
+							"body": "{\n  \"data\": {\n    \"datos\": [\n      {\n        \"numeroCertificado\": \"CERT-001\",\n        \"identificacionTitular\": \"CLI001\",\n        \"nombreTitular\": \"María García\",\n        \"identificacionVendedor\": \"VEN001\",\n        \"nombreVendedor\": \"Juan Pérez\",\n        \"plan\": \"Plan Básico\",\n        \"formaPago\": \"Mensual\",\n        \"tipoDeCuenta\": \"AHORROS\",\n        \"tipoVenta\": \"Nueva\",\n        \"fechaVenta\": \"01/10/2024 14:30:00\",\n        \"montoPago\": 150.00,\n        \"fechaPrimerPago\": \"01/11/2024 23:59:59\",\n        \"estado\": \"Activo\"\n      }\n    ],\n    \"paginado\": {\n      \"totalRegistros\": 1,\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalPaginas\": 1\n    }\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
 						}
 					]
 				},
@@ -317,7 +317,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Ventas aplicando filtros con paginación.\n\n**Ejemplo de consulta con filtros:**\n- `fechaDesde` y `fechaHasta`: Rango de fechas obligatorio (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n- `sponsors`: Lista de sponsors a filtrar\n- `vendedores`: Lista de vendedores a filtrar\n- Paginación personalizada (50 registros por página)\n\n**Nota:** Los filtros opcionales se aplican como listas. Si una lista tiene valores, se filtra por esos valores. Si es `null` o vacía, no se aplica ese filtro.\n\n**Filtros Dinámicos (JSON):**\nCualquier campo adicional (ej: `idAgencia`) se aplicará automáticamente como un filtro sobre la columna `ID_JSON` de la base de datos usando LIKE.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
+						"description": "Consulta el Reporte de Ventas aplicando filtros con paginación.\n\n**Ejemplo de consulta con filtros:**\n- `fechaDesde` y `fechaHasta`: Rango de fechas obligatorio (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n- `productos`: Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors (ej: [\"1\", \"2\"]) - Filtra por ID_SPONSOR\n- `vendedores`: Lista de identificaciones de vendedores\n- Paginación personalizada (50 registros por página)\n\n**Nota:** Los filtros opcionales se aplican como listas. Si una lista tiene valores, se filtra por esos valores. Si es `null` o vacía, no se aplica ese filtro.\n\n**Filtros Dinámicos (JSON):**\nCualquier campo adicional (ej: `idAgencia`) se aplicará automáticamente como un filtro sobre la columna `ID_JSON` de la base de datos usando LIKE.\n\nLos parámetros de paginación se envían como query params: ?pagina=1&tamanoPagina=50"
 					},
 					"response": []
 				},
@@ -359,7 +359,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Ventas SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de códigos de productos\n- `planes`: Lista de códigos de planes\n- `sponsors`: Lista de códigos de sponsors\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+						"description": "Consulta el Reporte de Ventas SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n\n**Filtros opcionales (listas):**\n- `productos`: Lista de IDs de productos - Filtra por ID_PRODUCTO\n- `planes`: Lista de IDs de planes - Filtra por ID_PLAN\n- `sponsors`: Lista de IDs de sponsors - Filtra por ID_SPONSOR\n- `vendedores`: Lista de identificaciones de vendedores\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
 					},
 					"response": [
 						{
@@ -405,7 +405,7 @@
 								}
 							],
 							"cookie": [],
-							"body": "{\n  \"data\": [\n    {\n      \"idClientePlanProducto\": \"CLI001-PLAN001-PROD001\",\n      \"sucursal\": \"Agencia Centro\",\n      \"identificacionVendedor\": \"VEN001\",\n      \"vendedor\": \"Juan Pérez\",\n      \"cargoVendedor\": \"Ejecutivo de Ventas\",\n      \"identificacionCliente\": \"CLI001\",\n      \"cliente\": \"María García\",\n      \"producto\": \"Producto A\",\n      \"planProducto\": \"Plan Básico\",\n      \"certificado\": \"CERT-001\",\n      \"fechaActivacionPlan\": \"01/11/2024 10:30:00\",\n      \"montoPago\": 150.00,\n      \"sponsor\": \"SPO001\",\n      \"estado\": \"Activo\",\n      \"fechaDigitalizacion\": \"02/11/2024 14:20:00\",\n      \"fechaVigencia\": \"01/11/2025 23:59:59\",\n      \"cmpFechaVenta\": \"01/10/2024 14:30:00\",\n      \"tipoVenta\": \"Nueva\",\n      \"cuenta\": \"1234567890\",\n      \"impreso\": \"Sí\",\n      \"primerPago\": \"01/11/2024 23:59:59\",\n      \"formaPago\": \"Mensual\",\n      \"fechaCarga\": \"01/10/2024 15:00:00\"\n    }\n  ],\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
+							"body": "{\n  \"data\": [\n    {\n      \"numeroCertificado\": \"CERT-001\",\n      \"identificacionTitular\": \"CLI001\",\n      \"nombreTitular\": \"María García\",\n      \"identificacionVendedor\": \"VEN001\",\n      \"nombreVendedor\": \"Juan Pérez\",\n      \"plan\": \"Plan Básico\",\n      \"formaPago\": \"Mensual\",\n      \"tipoDeCuenta\": \"AHORROS\",\n      \"tipoVenta\": \"Nueva\",\n      \"fechaVenta\": \"01/10/2024 14:30:00\",\n      \"montoPago\": 150.00,\n      \"fechaPrimerPago\": \"01/11/2024 23:59:59\",\n      \"estado\": \"Activo\"\n    }\n  ],\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Consulta completada. Se encontró 1 registro\",\n    \"detalle\": []\n  }\n}"
 						}
 					]
 				},
@@ -552,7 +552,7 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `productos` (opcional): Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n  - `planes` (opcional): Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN_PRODUCTO\n  - `sponsors` (opcional): Lista de códigos de sponsors\n  - `vendedores` (opcional): Lista de identificaciones de vendedores\n  - **Cualquier otro campo**: Se aplicará como filtro dinámico sobre la columna `ID_JSON` (ej: `idAgencia`).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Los filtros opcionales se aplican como listas.\n\nEl archivo se descarga automáticamente con el nombre especificado."
+						"description": "Exporta el Reporte de Ventas a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss) - Filtra por FECHA_VENTA\n  - `productos` (opcional): Lista de IDs de productos (ej: [\"1\"]) - Filtra por ID_PRODUCTO\n  - `planes` (opcional): Lista de IDs de planes (ej: [\"1\", \"37\"]) - Filtra por ID_PLAN\n  - `sponsors` (opcional): Lista de IDs de sponsors (ej: [\"1\", \"2\"]) - Filtra por ID_SPONSOR\n  - `vendedores` (opcional): Lista de identificaciones de vendedores\n  - **Cualquier otro campo**: Se aplicará como filtro dinámico sobre la columna `ID_JSON` (ej: `idAgencia`).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Los filtros opcionales se aplican como listas.\n\nEl archivo se descarga automáticamente con el nombre especificado."
 					},
 					"response": []
 				},
@@ -670,7 +670,7 @@
 								"filtros"
 							]
 						},
-						"description": "Obtiene las opciones disponibles para los filtros del Reporte Total"
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte Total.\n\n**Respuesta incluye:**\n- `sponsors`: Lista de sponsors disponibles\n- `tiposProducto`: Lista de tipos de producto\n- `productos`: Lista de productos\n- `planes`: Lista de planes\n- `agencias`: Lista de agencias\n- `ciudades`: Lista de ciudades\n- `provincias`: Lista de provincias\n- `tiposFecha`: Lista de tipos de fecha disponibles\n  - `codigo: \"1\"`, `nombre: \"Fecha de Venta\"` (TipoFecha.FechaVenta)\n  - `codigo: \"2\"`, `nombre: \"Fecha de Cobro\"` (TipoFecha.FechaCobro)"
 					},
 					"response": []
 				},
@@ -692,7 +692,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"tipoFecha\": 1,\n  \"productos\": [\"1\", \"5\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"vendedores\": [\"10\", \"25\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -724,7 +724,7 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) se implementarán en el futuro."
+						"description": "Consulta el Reporte Total con paginación (primera página).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nLos parámetros de paginación se envían como query params en la URL:\n- ?pagina=1&tamanoPagina=25\n\nLa respuesta incluirá un objeto 'paginado' con la información de paginación."
 					},
 					"response": []
 				},
@@ -746,7 +746,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"tipoFecha\": 1,\n  \"productos\": [\"1\", \"5\"],\n  \"planes\": [\"1\", \"37\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"vendedores\": [\"10\", \"25\"]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -766,7 +766,7 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
+						"description": "Consulta el Reporte Total SIN paginación (retorna todos los datos).\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `tipoFecha`: Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n  - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n  - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n\n**Campos opcionales:**\n- `productos`: Lista de IDs de productos para filtrar\n- `planes`: Lista de IDs de planes para filtrar\n- `sponsors`: Lista de IDs de sponsors (números, no texto)\n- `vendedores`: Lista de IDs de vendedores para filtrar\n- `filtrosDinamicos`: Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación.\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página"
 					},
 					"response": []
 				},
@@ -788,7 +788,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"tipoFecha\": 1,\n    \"productos\": null,\n    \"planes\": null,\n    \"sponsors\": null,\n    \"vendedores\": null\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -808,7 +808,7 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\n**Nota:** Las fechas son obligatorias. Por ahora solo se implementa el filtro de fechas. Los filtros adicionales se implementarán en el futuro.\n\nEl archivo se descarga automáticamente con el nombre especificado.\n\n**Campos del Reporte Total:**\n- Datos Identificación: TipoIdentificacion, Identificacion, NombresApellidos, NumeroCertificado, Nacionalidad\n- Datos Comerciales: Agencia, CedulaEjecutivo, EjecutivoSponsor, CargoEjecutivo\n- Métricas Financieras: CuotasCobradas, CuotasDevueltas, FechaCoberturaDesde, FechaRealPrimerPago, FechaRealUltimoPago\n- Estados y Fechas: Estado, Citas, Quejas, FechaCoberturaHasta, FechaCancelacion, MotivoCancelacion\n- Información Adicional: TipoVenta, CedulaTitularPagador, TitularPagador, Producto, PlanProducto, FechaActivacionPlan\n- Otros: FechaDigitalizacion, ValoresDevueltos, UltimaFechaDevolucion"
+						"description": "Exporta el Reporte Total a Excel (.xlsx) con los filtros especificados.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreReporte`: Título que aparecerá en el Excel\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `filtros`: Objeto con los filtros de consulta:\n  - `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n  - `tipoFecha` (obligatorio): Tipo de fecha para filtrar (1 = FechaVenta, 2 = FechaCobro)\n    - `1` (FechaVenta): Filtra por `CMP_FECHA_VENTA` de `sl_rp_hechos_contratos`\n    - `2` (FechaCobro): Filtra por `FECHA_PRIMER_PAGO` de `sl_rp_metricas_pagos`\n  - `productos` (opcional): Lista de IDs de productos para filtrar\n  - `planes` (opcional): Lista de IDs de planes para filtrar\n  - `sponsors` (opcional): Lista de IDs de sponsors (números, no texto)\n  - `vendedores` (opcional): Lista de IDs de vendedores para filtrar\n  - `filtrosDinamicos` (opcional): Objeto JSON para filtros dinámicos de zonificación (ID_JSON)\n\n**Nota:** Si no se especifica la hora, se establece automáticamente a 23:59:59 (fin del día).\n- `sponsorId`: ID del Sponsor para obtener el logo (opcional, futuro vendrá del token)\n- `columnMappings`: Mapeo personalizado de nombres de columnas (opcional)\n\nEl archivo se descarga automáticamente con el nombre especificado.\n\n**Campos del Reporte Total (27 campos):**\n- Datos Identificación (5): TipoIdentificacion, Identificacion, NombresApellidos, NumeroCertificado, Nacionalidad\n- Datos Comerciales (3): CedulaEjecutivo, EjecutivoSponsor, CargoEjecutivo\n- Métricas Financieras (5): CuotasCobradas, CuotasDevueltas, FechaCoberturaDesde, FechaRealPrimerPago, FechaRealUltimoPago\n- Estados y Fechas (6): Estado, Citas, Quejas, FechaCoberturaHasta, FechaCancelacion, MotivoCancelacion\n- Información Adicional (6): TipoVenta, CedulaTitularPagador, TitularPagador, Producto, PlanProducto, FechaActivacionPlan\n- Otros (3): FechaDigitalizacion, ValoresDevueltos, UltimaFechaDevolucion"
 					},
 					"response": []
 				},
@@ -830,7 +830,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\"\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE TOTAL\",\n  \"nombreArchivo\": \"ReporteTotal_ConLogo_20251128.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2012\",\n    \"fechaHasta\": \"31/12/2013\",\n    \"tipoFecha\": 1,\n    \"productos\": [\"1\", \"5\"],\n    \"planes\": [\"1\", \"37\"],\n    \"sponsors\": [\"1\", \"2\"],\n    \"vendedores\": [\"10\", \"25\"]\n  },\n  \"sponsorId\": \"SPO001\",\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -856,6 +856,266 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte Total.\n\n**Nota:** Por ahora solo se implementa el filtro de fechas usando CMP_FECHA_VENTA. Los filtros adicionales (Sponsor, Grupo de Productos, Productos, Planes, Ubicación) y el TipoFecha (\"venta\" vs \"cobro\") se implementarán en el futuro."
+		},
+		{
+			"name": "Reporte de Ventas y Desempeño",
+			"item": [
+				{
+					"name": "Obtener Filtros",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Ventas y Desempeño.\n\nEste endpoint retorna los filtros disponibles (Sponsors, Tipos de Producto, Productos, Planes) para el reporte de ventas y desempeño."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño con paginación.\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, incluyendo COBROS_PERIODOS_ANTERIORES.\n\n**Ejemplo de uso:**\nEste ejemplo usa las fechas del 01/10/2025 al 31/10/2025 (octubre 2025), equivalente al query SQL:\n```sql\nSELECT * FROM sl_rp_metricas_ventas_ejecutivo MV\nWHERE MV.FECHA_VIGENCIA >= '2025-10-01' AND MV.FECHA_VIGENCIA < '2025-11-01'\n```\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta`: Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n\n**Filtros opcionales:**\n- `productos`: Lista de IDs de productos (ej: [\"1\", \"2\"])\n- `planes`: Lista de IDs de planes (ej: [\"10\", \"20\"])\n- `sponsors`: Lista de sponsors (ej: [\"Banco Internacional\"])\n- `vendedores`: Lista de identificaciones de vendedores/asesores (ej: [\"1804428710\", \"1104684848\"])\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional enviado en el JSON se aplicará como filtro sobre la columna `ID_JSON`.\n\n**Estructura del JSON en ID_JSON:** `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`\n\n**Filtros disponibles:**\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Ejemplo de request con zonificación:**\n```json\n{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Respuesta (valores reales):**\n- `zonificacionSponsor`: Zonificación extraída del JSON (ej: \"14 - 38 - 108\")\n- `identificacionVendedor`: Cédula del vendedor (ej: \"1804428710\")\n- `nombreVendedor`: Nombre completo del vendedor (ej: \"GARCIA CARRERA GUADALUPE KARIN\")\n- `cargoVendedor`: Cargo del vendedor (ej: \"Ventas Asesor\")\n- `vendidos`: Total vendidos (excluyendo anulados) (ej: 19)\n- `cobrados`: Productos con estado ACTIVO (ej: 19)\n- `noCobrados`: Productos en otros estados (EN GRACIA, MOROSO, etc.) (ej: 0)\n- `anulados`: Productos con estado ANULADA (ej: 0)\n- `cobrosPeriodosAnteriores`: Cobros históricos de meses anteriores (ej: 8)\n\n**Validación:** Vendidos = Cobrados + NoCobrados (excluyendo anulados)\n\n**Nota:** Ver el ejemplo de respuesta incluido para ver valores reales de octubre 2025."
+					},
+					"response": [
+						{
+							"name": "Ejemplo de respuesta exitosa (Octubre 2025)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "reportes", "v1", "ventas-desempeno", "consultar"],
+									"query": [
+										{"key": "pagina", "value": "1"},
+										{"key": "tamanoPagina", "value": "25"}
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								}
+							],
+							"body": "{\n  \"exito\": true,\n  \"mensaje\": \"Consulta completada exitosamente\",\n  \"datos\": {\n    \"datos\": [\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1804428710\",\n        \"nombreVendedor\": \"GARCIA CARRERA GUADALUPE KARIN\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 19,\n        \"cobrados\": 19,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 8\n      },\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1104684848\",\n        \"nombreVendedor\": \"CASTILLO CASTRO CLAUDIA MARTINA\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 2,\n        \"cobrados\": 2,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 0\n      },\n      {\n        \"zonificacionSponsor\": \"14 - 38 - 108\",\n        \"identificacionVendedor\": \"1724193865\",\n        \"nombreVendedor\": \"DUEÑAS YUGCHA CYNTHIA PACLA\",\n        \"cargoVendedor\": \"Ventas Asesor\",\n        \"vendidos\": 1,\n        \"cobrados\": 1,\n        \"noCobrados\": 0,\n        \"anulados\": 0,\n        \"cobrosPeriodosAnteriores\": 0\n      }\n    ],\n    \"paginado\": {\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalRegistros\": 150,\n      \"totalPaginas\": 6\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Con Filtros de Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": [\"Banco Internacional\"],\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño con filtros de zonificación.\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas.\n\n**Filtros aplicados:**\n- `sponsors`: Filtra por sponsor específico\n- `vendedores`: Lista de identificaciones de vendedores/asesores (opcional)\n- `zona`: Filtra por zona (filtro dinámico sobre ID_JSON)\n- `sucursal`: Filtra por sucursal (filtro dinámico sobre ID_JSON)\n- `agencia`: Filtra por agencia (filtro dinámico sobre ID_JSON)\n\n**Estructura del JSON en ID_JSON:**\nLa tabla almacena la zonificación en el campo `ID_JSON` con esta estructura:\n```json\n{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}\n```\n\n**Nota sobre zonificación:**\nLos filtros dinámicos de zonificación se aplican usando LIKE sobre la columna ID_JSON en la base de datos. Esto permite filtrar por niveles jerárquicos de zonificación (zona → sucursal → agencia) según la estructura del JSON almacenado.\n\n**Ejemplo de filtrado:**\n- Si envías `\"zona\": \"14\"`, filtrará todos los registros donde ID_JSON contenga `\"zona\":\"14\"`\n- Si envías `\"zona\": \"14\"` y `\"sucursal\": \"38\"`, filtrará registros que tengan ambos valores\n\n**Campos de respuesta:**\nTodos los campos están completamente implementados y contienen valores reales:\n- `cargoVendedor`: Cargo del vendedor (valores reales)\n- `cobrosPeriodosAnteriores`: Cobros históricos de meses anteriores (valores correctos)"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas y Desempeño - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Ventas y Desempeño SIN paginación (retorna todos los datos).\n\nÚtil para:\n- Consultas masivas\n- Exportaciones\n- Cuando necesitas todos los datos sin límites de página\n\nCuando NO se envían los query params 'pagina' y 'tamanoPagina', la respuesta será una lista directa de datos sin objeto de paginación."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Reporte de Ventas y Desempeño",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptVentasyDesempeno_BcoInternacional_aleon_01102025_001.xlsx\",\n  \"fechaDesde\": \"01/01/2012\",\n  \"fechaHasta\": \"31/12/2013\",\n  \"productos\": null,\n  \"planes\": null,\n  \"sponsors\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/ventas-desempeno/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"ventas-desempeno",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Ventas y Desempeño a Excel (.xlsx).\n\n**Fuente de datos:**\nEl reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, garantizando datos completos y precisos.\n\n**Estructura del Request:**\n- `tipoExportacion`: Tipo de exportación (actualmente solo \"Excel\")\n- `nombreArchivo`: Nombre del archivo a descargar (formato: RptVentasyDesempeno_Sponsor_usuario_fecha_num.xlsx)\n- `fechaDesde` (obligatorio): Fecha de inicio del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `fechaHasta` (obligatorio): Fecha de fin del rango (formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss)\n- `productos` (opcional): Lista de IDs de productos\n- `planes` (opcional): Lista de IDs de planes\n- `sponsors` (opcional): Lista de sponsors\n- `vendedores` (opcional): Lista de identificaciones de vendedores/asesores\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional se aplicará como filtro sobre ID_JSON:\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Estructura del JSON en ID_JSON:** `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`\n\n**Columnas del reporte (todas con valores reales):**\n1. ZONIFICACIÓN SEGÚN SPONSOR (ej: \"14 - 38 - 108\")\n2. IDENTIFICACIÓN VENDEDOR\n3. NOMBRE VENDEDOR\n4. CARGO VENDEDOR (valores reales)\n5. VENDIDOS\n6. COBRADOS\n7. NO COBRADOS\n8. ANULADOS\n9. COBROS PERÍODOS ANTERIORES (valores correctos)\n\nEl archivo se descarga automáticamente con el nombre especificado."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Ventas y Desempeño.\n\n**Fuente de datos:**\nEste reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, garantizando:\n- Alto rendimiento (datos pre-agregados)\n- Datos completos y precisos\n- Todos los campos con valores reales\n\n**Métricas del reporte:**\n- Vendidos: Total de productos vendidos (excluyendo ANULADA)\n- Cobrados: Productos con estado ACTIVO\n- No Cobrados: Productos en otros estados (EN GRACIA, MOROSO, CANCELADO, etc.)\n- Anulados: Productos con estado ANULADA\n- Cobros Períodos Anteriores: Cobros históricos de meses anteriores (valores correctos)\n\n**Regla de negocio:** Vendidos = Cobrados + NoCobrados (excluyendo anulados)\n\n**Campos implementados:**\n- CARGO_VENDEDOR: Cargo del vendedor (valores reales desde la tabla pre-agregada)\n- COBROS_PERIODOS_ANTERIORES: Cobros históricos de meses anteriores (valores correctos desde la tabla pre-agregada)\n- ZONIFICACIÓN: Extraída del campo ID_JSON con estructura `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`"
 		}
 	],
 	"event": [
@@ -881,7 +1141,7 @@
 	"variable": [
 		{
 			"key": "baseUrl",
-			"value": "http://localhost:7002",
+			"value": "https://localhost:7002",
 			"type": "string"
 		}
 	]

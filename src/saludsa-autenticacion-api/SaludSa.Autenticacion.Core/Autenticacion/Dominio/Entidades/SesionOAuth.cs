@@ -16,11 +16,6 @@ public class SesionOAuth
     public string Nonce { get; private set; }
 
     /// <summary>
-    /// Hash del correo del usuario
-    /// </summary>
-    public string HashCorreo { get; private set; }
-
-    /// <summary>
     /// ID del usuario
     /// </summary>
     public Guid IdUsuario { get; private set; }
@@ -64,14 +59,12 @@ public class SesionOAuth
     {
         State = string.Empty;
         Nonce = string.Empty;
-        HashCorreo = string.Empty;
         RedirectUri = string.Empty;
     }
 
     public SesionOAuth(
         string state,
         string nonce,
-        string hashCorreo,
         Guid idUsuario,
         int tipo,
         Guid idCompania,
@@ -85,15 +78,11 @@ public class SesionOAuth
         if (string.IsNullOrWhiteSpace(nonce))
             throw new ArgumentException("El nonce es requerido", nameof(nonce));
 
-        if (string.IsNullOrWhiteSpace(hashCorreo))
-            throw new ArgumentException("El hash del correo es requerido", nameof(hashCorreo));
-
         if (string.IsNullOrWhiteSpace(redirectUri))
             throw new ArgumentException("La URI de redirección es requerida", nameof(redirectUri));
 
         State = state;
         Nonce = nonce;
-        HashCorreo = hashCorreo;
         IdUsuario = idUsuario;
         Tipo = tipo;
         IdCompania = idCompania;

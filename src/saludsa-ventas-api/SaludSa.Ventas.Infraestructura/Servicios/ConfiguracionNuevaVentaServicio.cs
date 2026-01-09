@@ -258,21 +258,14 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             var configTipoCliente = JsonSerializer.Deserialize<GruposProductosTipoCliente>(configElement.GetRawText(), _jsonOptions)
                 ?? throw new InvalidOperationException($"No se pudo deserializar la configuración para {tipoClienteNormalizado}");
 
-            // Mapear grupos de productos
-            var grupos = configTipoCliente.GruposProductos?.Select((g, index) => new GrupoProducto
-            {
-                Id = g.Id ?? string.Empty,
-                Nombre = g.Nombre ?? string.Empty,
-                Descripcion = g.Descripcion ?? string.Empty,
-                BadgeLabel = g.BadgeLabel,
-                Orden = index + 1 // Empezar desde 1, no desde 0
-            }).ToList() ?? new List<GrupoProducto>();
+            // Los grupos ahora vienen vacíos - se obtienen desde el API de catálogos en el frontend
+            var grupos = new List<GrupoProducto>();
 
-            // Mapear accordion items por grupo
-            var accordionItemsByGrupo = new Dictionary<string, List<AccordionItem>>();
-            if (configTipoCliente.AccordionItemsByGrupo != null)
+            // Mapear accordion items por tipo de producto (PERSONA, BIENES)
+            var accordionItemsByTipoProducto = new Dictionary<string, List<AccordionItem>>();
+            if (configTipoCliente.AccordionItemsByTipoProducto != null)
             {
-                foreach (var kvp in configTipoCliente.AccordionItemsByGrupo)
+                foreach (var kvp in configTipoCliente.AccordionItemsByTipoProducto)
                 {
                     var accordionItems = kvp.Value?.Select(item => new AccordionItem
                     {
@@ -282,16 +275,21 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                         Visible = true // Por defecto visible
                     }).ToList() ?? new List<AccordionItem>();
                     
-                    accordionItemsByGrupo[kvp.Key] = accordionItems;
+                    accordionItemsByTipoProducto[kvp.Key] = accordionItems;
                 }
             }
+
+            // Mapear descripciones por tipo de producto
+            var descripcionesPorTipoProducto = configTipoCliente.DescripcionesPorTipoProducto ?? new Dictionary<string, string>();
 
             // Mapear a la respuesta esperada (usar el tipoCliente original solicitado, no el fallback)
             var respuesta = new GruposProductosConfigRespuesta
             {
                 TipoCliente = tipoClienteNormalizado,
                 Grupos = grupos,
-                AccordionItemsByGrupo = accordionItemsByGrupo
+                AccordionItemsByGrupo = new Dictionary<string, List<AccordionItem>>(), // Vacío - se llenará en el frontend
+                AccordionItemsByTipoProducto = accordionItemsByTipoProducto,
+                DescripcionesPorTipoProducto = descripcionesPorTipoProducto
             };
 
             return Task.FromResult(respuesta);
@@ -306,7 +304,8 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
     private class GruposProductosTipoCliente
     {
         public List<GrupoProductoJson>? GruposProductos { get; set; }
-        public Dictionary<string, List<AccordionItemJson>>? AccordionItemsByGrupo { get; set; }
+        public Dictionary<string, List<AccordionItemJson>>? AccordionItemsByTipoProducto { get; set; }
+        public Dictionary<string, string>? DescripcionesPorTipoProducto { get; set; }
     }
 
     private class GrupoProductoJson

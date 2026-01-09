@@ -3,12 +3,16 @@ using System.ComponentModel.DataAnnotations;
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 
 /// <summary>
-/// Request para obtener grupos de productos filtrados por sponsor
+/// Request para obtener grupos de productos filtrados por sponsor y tipo de cliente
 /// </summary>
 public record ObtenerGruposProductoRequest(
     [Required(ErrorMessage = "El identificador del sponsor es obligatorio")]
     [Range(1, long.MaxValue, ErrorMessage = "El identificador del sponsor debe ser mayor a 0")]
-    long idSponsor
+    long idSponsor,
+    /// <summary>
+    /// Tipo de cliente para filtrar: NATURAL, JURIDICO o null para todos
+    /// </summary>
+    string? tipoCliente = null
 );
 
 /// <summary>

@@ -8,6 +8,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -74,10 +75,11 @@ public class VentaRepositorio : IVentaRepositorio
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            // Optimización: Usar helper centralizado para COUNT optimizado
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
             var resultados = await query
-                .OrderByDescending(dv => dv.CmpFechaVenta)
+                .OrderByDescending(dv => dv.FechaVenta)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
@@ -105,7 +107,7 @@ public class VentaRepositorio : IVentaRepositorio
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
             var resultados = await query
-                .OrderByDescending(dv => dv.CmpFechaVenta)
+                .OrderByDescending(dv => dv.FechaVenta)
                 .ToListAsync(cancellationToken);
 
             var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
@@ -140,10 +142,11 @@ public class VentaRepositorio : IVentaRepositorio
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        var query = context.DetalleVentas.AsQueryable();
+        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
+        var query = context.DetalleVentas.AsNoTracking().AsQueryable();
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        query = query.Where(dv => dv.FechaActivacionPlan >= fechaDesde && dv.FechaActivacionPlan < fechaHastaExclusiva);
+        query = query.Where(dv => dv.FechaVenta >= fechaDesde && dv.FechaVenta < fechaHastaExclusiva);
 
         if (productos != null && productos.Any())
         {
@@ -167,16 +170,20 @@ public class VentaRepositorio : IVentaRepositorio
             
             if (idsValidos.Any())
             {
-                query = query.Where(dv => dv.IdPlanProducto != null && idsValidos.Contains(dv.IdPlanProducto.Value));
+                query = query.Where(dv => dv.IdPlan != null && idsValidos.Contains(dv.IdPlan.Value));
             }
         }
 
         if (sponsors != null && sponsors.Any())
         {
-            var itemsValidos = sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
-            if (itemsValidos.Any())
+            var idsValidos = sponsors
+                .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
+                .Select(s => short.Parse(s))
+                .ToList();
+
+            if (idsValidos.Any())
             {
-                query = query.Where(dv => dv.Sponsor != null && itemsValidos.Contains(dv.Sponsor));
+                query = query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
             }
         }
 
