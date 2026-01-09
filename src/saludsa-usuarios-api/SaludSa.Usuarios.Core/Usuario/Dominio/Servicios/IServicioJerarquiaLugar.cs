@@ -8,9 +8,10 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 public interface IServicioJerarquiaLugar
 {
     /// <summary>
-    /// Construye la jerarquía completa de lugares de una compañía
+    /// Construye la jerarquía completa de lugares de un tenant (relación de negocio)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
-    /// <param name="idCompania">ID de la compañía</param>
+    /// <param name="idCompania">ID del tenant (IdTenant de CompaniaNegocio)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de componentes de lugar (raíces) con sus jerarquías</returns>
     Task<List<ILugarComponente>> ConstruirJerarquiaPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);

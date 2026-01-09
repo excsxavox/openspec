@@ -23,7 +23,8 @@ public interface ILugarRepositorio
     Task<bool> ExistenYEstanActivosAsync(List<Guid> idLugares, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todos los lugares de una compañía
+    /// Obtiene todos los lugares de un tenant (relación de negocio)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
     Task<List<Lugar>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
@@ -33,7 +34,8 @@ public interface ILugarRepositorio
     Task<List<Lugar>> ObtenerHijosAsync(Guid idLugarPadre, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene los lugares raíz de una compañía (sin padre)
+    /// Obtiene los lugares raíz de un tenant (relación de negocio) (sin padre)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
     Task<List<Lugar>> ObtenerRaicesPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 

@@ -224,13 +224,18 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
         }
     }
 
+    /// <summary>
+    /// Extrae el ID del tenant (relación de negocio) de un access token sin validar la firma.
+    /// NOTA: Aunque el método se llama ExtraerIdCompania por compatibilidad, el valor devuelto es IdTenant de CompaniaNegocio,
+    /// no IdCompania directo de la tabla Companias. El claim id_compania en el token contiene IdTenant.
+    /// </summary>
     public Guid? ExtraerIdCompania(string accessToken)
     {
         try
         {
             if (_logger.IsEnabled(LogLevel.Debug))
             {
-                _logger.LogDebug("Extrayendo ID de compañía de JWE");
+                _logger.LogDebug("Extrayendo ID del tenant (id_compania) de JWE");
             }
 
             // Para JWE necesitamos desencriptar primero
@@ -254,20 +259,20 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
             {
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    _logger.LogDebug("ID de compañía extraído: {IdCompania}", idCompania);
+                    _logger.LogDebug("ID del tenant extraído: {IdTenant}", idCompania);
                 }
                 return idCompania;
             }
 
             if (_logger.IsEnabled(LogLevel.Debug))
             {
-                _logger.LogDebug("No se encontró ID de compañía en el token");
+                _logger.LogDebug("No se encontró ID del tenant (id_compania) en el token");
             }
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error al extraer ID de compañía de JWE");
+            _logger.LogWarning(ex, "Error al extraer ID del tenant de JWE");
             return null;
         }
     }

@@ -9,3 +9,51 @@ public record CompaniaItemDto(
     string RazonSocial
 );
 
+/// <summary>
+/// DTO de respuesta para una relación de negocio (CompaniaNegocio)
+/// </summary>
+public record CompaniaNegocioDto(
+    Guid IdTenant,
+    Guid IdCompania,
+    Guid? IdCompaniaRelacionada,
+    Guid IdCodigoRol,
+    string CodigoRol,
+    string NombreRol,
+    bool Activo,
+    DateTime FechaCreacion,
+    DateTime FechaModificacion
+);
+
+/// <summary>
+/// DTO para crear una nueva relación de negocio
+/// </summary>
+public record CrearCompaniaNegocioSolicitud(
+    Guid IdCompania,
+    Guid? IdCompaniaRelacionada,
+    Guid IdCodigoRol,
+    string CodigoRol,
+    string NombreRol
+);
+
+/// <summary>
+/// DTO para actualizar una relación de negocio existente
+/// </summary>
+public record ActualizarCompaniaNegocioSolicitud(
+    Guid IdTenant,
+    Guid? IdCompaniaRelacionada,
+    Guid IdCodigoRol,
+    string CodigoRol,
+    string NombreRol
+);
+
+/// <summary>
+/// DTO para respuesta de creación de relación de negocio
+/// </summary>
+public record CompaniaNegocioCreadoDto(
+    Guid IdTenant,
+    Guid IdCompania,
+    Guid? IdCompaniaRelacionada,
+    Guid IdCodigoRol,
+    string CodigoRol,
+    string NombreRol
+);

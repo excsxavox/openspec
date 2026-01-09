@@ -4,6 +4,7 @@ using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Nucleo;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -42,6 +43,18 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
+//Configuracion Base de Datos
+builder.Services.AddDbContext<VentasDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("VentasDb"),
+        sqlOptions =>
+        {
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+        }));
+        
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -67,19 +80,6 @@ builder.Services.AddSwaggerGen(c =>
     // Configurar para manejar errores de schema
     c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
 });
-
-//Configuracion Base de Datos
-//builder.Services.AddDbContext<VentasDbContext>(options =>
-//    options.UseSqlServer(
-//        builder.Configuration.GetConnectionString("VentasDb"),
-//        sqlOptions =>
-//        {
-//            sqlOptions.EnableRetryOnFailure(
-//                maxRetryCount: 5,
-//                maxRetryDelay: TimeSpan.FromSeconds(30),
-//                errorNumbersToAdd: null);
-//        }));
-
 
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);

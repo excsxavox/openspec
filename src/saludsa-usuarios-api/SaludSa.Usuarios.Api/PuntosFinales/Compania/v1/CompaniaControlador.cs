@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Excepciones;
@@ -20,15 +21,18 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Compania.v1;
 public class CompaniaControlador : ControllerBase
 {
     private readonly ObtenerCompaniasJerarquicasCasoDeUso _obtenerCompaniasJerarquicasCasoDeUso;
+    private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
     private readonly ILogger<CompaniaControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
     public CompaniaControlador(
         ObtenerCompaniasJerarquicasCasoDeUso obtenerCompaniasJerarquicasCasoDeUso,
+        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
         ILogger<CompaniaControlador> logger,
         ILoggerPort loggerEventGrid)
     {
         _obtenerCompaniasJerarquicasCasoDeUso = obtenerCompaniasJerarquicasCasoDeUso;
+        _companiaNegocioRepositorio = companiaNegocioRepositorio;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
     }
@@ -37,14 +41,15 @@ public class CompaniaControlador : ControllerBase
     /// Obtiene todas las compañías de la jerarquía desde la compañía del usuario autenticado hacia abajo
     /// </summary>
     /// <remarks>
-    /// Obtiene el ID de compañía desde el token JWT.
+    /// Obtiene el IdTenant desde el token JWT (claim id_compania).
+    /// Luego obtiene el IdCompania real desde CompaniaNegocio para construir la jerarquía.
     /// El token debe incluirse en el header: Authorization: Bearer {token}
     /// </remarks>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de todas las compañías de la jerarquía</returns>
     /// <response code="200">Lista de compañías obtenida exitosamente</response>
     /// <response code="401">Token inválido o no proporcionado</response>
-    /// <response code="404">No se encontró la compañía del usuario</response>
+    /// <response code="404">No se encontró la relación de negocio (tenant) o la compañía del usuario</response>
     [HttpGet("jerarquia")]
     [ProducesResponseType(typeof(RespuestaApi<List<CompaniaItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
@@ -54,24 +59,43 @@ public class CompaniaControlador : ControllerBase
     {
         try
         {
-            // Extraer IdCompania del token
-            var idCompania = User.ObtenerIdCompania();
+            // Extraer IdTenant del token (el claim id_compania ahora contiene IdTenant)
+            var idTenant = User.ObtenerIdCompania();
             
-            if (!idCompania.HasValue)
+            if (!idTenant.HasValue)
             {
-                _logger.LogWarning("No se encontró IdCompania en el token del usuario");
-                return this.BadRequest("Token inválido o no proporcionado", "No se encontró información de compañía en el token");
+                _logger.LogWarning("No se encontró IdTenant (id_compania) en el token del usuario");
+                return this.BadRequest("Token inválido o no proporcionado", "No se encontró información de tenant en el token");
             }
 
-            _logger.LogInformation("Obteniendo compañías de la jerarquía para IdCompania: {IdCompania}", idCompania.Value);
+            // Obtener CompaniaNegocio para extraer el IdCompania real
+            var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idTenant.Value, cancellationToken);
+            
+            if (companiaNegocio == null)
+            {
+                _logger.LogWarning("No se encontró CompaniaNegocio con IdTenant: {IdTenant}", idTenant.Value);
+                return this.NotFound("Relación de negocio no encontrada", new List<string> { $"No se encontró la relación de negocio con IdTenant: {idTenant.Value}" });
+            }
+
+            if (!companiaNegocio.Activo)
+            {
+                _logger.LogWarning("La relación de negocio con IdTenant {IdTenant} no está activa", idTenant.Value);
+                return this.BadRequest("Relación de negocio inactiva", "La relación de negocio del usuario no está activa");
+            }
+
+            // Obtener el IdCompania real desde CompaniaNegocio
+            var idCompaniaReal = companiaNegocio.IdCompania;
+
+            _logger.LogInformation("Obteniendo compañías de la jerarquía para IdCompania: {IdCompania} (desde IdTenant: {IdTenant})", idCompaniaReal, idTenant.Value);
 
             _loggerEventGrid.Info("Solicitud de compañías de la jerarquía", new Dictionary<string, string>
             {
                 { "Accion", "ObtenerCompaniasJerarquia" },
-                { "IdCompania", idCompania.Value.ToString() }
+                { "IdTenant", idTenant.Value.ToString() },
+                { "IdCompania", idCompaniaReal.ToString() }
             });
 
-            var resultado = await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idCompania.Value, cancellationToken);
+            var resultado = await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idCompaniaReal, cancellationToken);
 
             _loggerEventGrid.Info("Compañías obtenidas exitosamente", new Dictionary<string, string>
             {

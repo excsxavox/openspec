@@ -60,8 +60,7 @@ public static class InyeccionDependencias
         // Repositorios
         services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
         services.AddScoped<ICompaniaRepositorio, CompaniaRepositorio>();
-        services.AddScoped<IJerarquiaRolRepositorio, JerarquiaRolRepositorio>();
-        services.AddScoped<ICompaniaRolRepositorio, CompaniaRolRepositorio>();
+        services.AddScoped<ICompaniaNegocioRepositorio, CompaniaNegocioRepositorio>();
         services.AddScoped<IJerarquiaZonaRepositorio, JerarquiaZonaRepositorio>();
         services.AddScoped<ILugarRepositorio, LugarRepositorio>();
         services.AddScoped<IUsuarioZonaRepositorio, UsuarioZonaRepositorio>();
