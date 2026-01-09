@@ -242,12 +242,12 @@ public class BulkLoadMapperService
             // Buscar el detalle que coincida con el código (case-insensitive)
             var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
             var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
-                d.CodigoDetalle?.Trim().Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true &&
-                d.EstaActivo);
+                d.Codigo?.Trim().Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true &&
+                d.Activo);
 
             if (detalle != null)
             {
-                return detalle.IdCatalogoDetalle;
+                return detalle.IdCatalogoDetalles;
             }
 
             _logger.LogWarning("No se encontró tipo de identificación activo con código '{Codigo}' en el catálogo", 

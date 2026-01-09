@@ -5,9 +5,9 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 
 /// <summary>
-/// Puerto de entrada para obtener un catálogo maestro por ID
+/// Puerto de entrada para obtener un catálogo por ID
 /// </summary>
-public interface IObtenerCatalogoMaestroCasoDeUso : ICasoDeUso<Guid, Resultado<CatalogoMaestroDto>>
+public interface IObtenerCatalogoCasoDeUso : ICasoDeUso<Guid, Resultado<CatalogoDto>>
 {
 }
 

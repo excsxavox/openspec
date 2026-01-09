@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
+using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 
 namespace SaludSa.Catalogos.Infraestructura.Persistencia;
 
@@ -12,15 +12,15 @@ public class CatalogosDbContext : DbContext
     {
     }
 
-    public DbSet<CatalogoMaestro> CatalogosMaestros { get; set; }
-    public DbSet<CatalogoDetalle> CatalogosDetalles { get; set; }
+    public DbSet<Entidades.Catalogo> Catalogos { get; set; }
+    public DbSet<Entidades.CatalogoDetalle> CatalogoDetalles { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         // Aplicar configuraciones
-        modelBuilder.ApplyConfiguration(new CatalogoMaestroConfiguracion());
+        modelBuilder.ApplyConfiguration(new CatalogoConfiguracion());
         modelBuilder.ApplyConfiguration(new CatalogoDetalleConfiguracion());
     }
 }

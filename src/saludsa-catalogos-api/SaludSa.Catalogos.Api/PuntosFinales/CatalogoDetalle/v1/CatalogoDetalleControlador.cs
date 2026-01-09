@@ -27,15 +27,15 @@ public class CatalogoDetalleControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene todos los detalles de un catálogo maestro
+    /// Obtiene todos los detalles activos de un catálogo
     /// </summary>
-    [HttpGet("detalles-maestro")]
+    [HttpGet("detalles/{idCatalogos}")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerPorMaestro([FromQuery] Guid idCatalogoMaestro)
+    public async Task<IActionResult> ObtenerPorCatalogo([FromRoute] Guid idCatalogos)
     {
-        _logger.LogInformation("Obteniendo detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
+        _logger.LogInformation("Obteniendo detalles para catálogo: {IdCatalogos}", idCatalogos);
 
-        var resultado = await _obtenerPorMaestroCasoDeUso.EjecutarAsync(idCatalogoMaestro);
+        var resultado = await _obtenerPorMaestroCasoDeUso.EjecutarAsync(idCatalogos);
 
         if (!resultado.EsExitoso)
         {
@@ -46,16 +46,18 @@ public class CatalogoDetalleControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene detalles por nivel de un catálogo maestro
+    /// Obtiene detalles hijos de un detalle padre (jerarquía)
     /// </summary>
-    [HttpGet("detalles-maestro-nivel")]
+    [HttpGet("detalles/{idCatalogos}/hijos")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleDto>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerPorNivel([FromQuery] Guid idCatalogoMaestro, [FromQuery] int nivel)
+    public async Task<IActionResult> ObtenerPorPadre(
+        [FromRoute] Guid idCatalogos, 
+        [FromQuery] Guid? idCatalogoDetallePadre = null)
     {
-        _logger.LogInformation("Obteniendo detalles nivel {Nivel} para catálogo maestro: {IdMaestro}", 
-            nivel, idCatalogoMaestro);
+        _logger.LogInformation("Obteniendo detalles hijos para catálogo: {IdCatalogos}, padre: {IdPadre}", 
+            idCatalogos, idCatalogoDetallePadre?.ToString() ?? "raíz");
 
-        var resultado = await _obtenerPorNivelCasoDeUso.EjecutarAsync(idCatalogoMaestro, nivel);
+        var resultado = await _obtenerPorNivelCasoDeUso.EjecutarAsync(idCatalogos, idCatalogoDetallePadre);
 
         if (!resultado.EsExitoso)
         {
@@ -73,7 +75,8 @@ public class CatalogoDetalleControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<CatalogoDetalleDto>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Crear([FromBody] CrearCatalogoDetalleDto dto)
     {
-        var resultado = await _crearCasoDeUso.EjecutarAsync(dto);
+        var usuarioAuditoria = User?.Identity?.Name ?? "Sistema";
+        var resultado = await _crearCasoDeUso.EjecutarAsync(dto, usuarioAuditoria);
 
         if (!resultado.EsExitoso)
         {
@@ -81,8 +84,8 @@ public class CatalogoDetalleControlador : ControllerBase
         }
 
         return CreatedAtAction(
-            nameof(ObtenerPorMaestro),
-            new { idCatalogoMaestro = resultado.Valor!.IdCatalogoMaestro },
+            nameof(ObtenerPorCatalogo),
+            new { idCatalogos = resultado.Valor!.IdCatalogos },
             resultado);
     }
 }

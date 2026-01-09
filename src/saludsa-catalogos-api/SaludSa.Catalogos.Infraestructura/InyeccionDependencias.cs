@@ -65,7 +65,7 @@ public static class InyeccionDependencias
         });
 
         // Repositorios
-        services.AddScoped<ICatalogoMaestroRepositorio, CatalogoMaestroRepositorio>();
+        services.AddScoped<ICatalogoRepositorio, CatalogoRepositorio>();
         services.AddScoped<ICatalogoDetalleRepositorio, CatalogoDetalleRepositorio>();
 
         // Servicios de dominio (Arquitectura Hexagonal)

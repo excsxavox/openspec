@@ -5,20 +5,27 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 /// </summary>
 public class CatalogoCompletoDto
 {
-    public CatalogoMaestroDto? Maestro { get; set; }
+    public CatalogoDto? Catalogo { get; set; }
     public List<CatalogoDetalleDto>? Detalles { get; set; }
     public int TotalDetalles { get; set; }
 }
 
 /// <summary>
-/// DTO para el maestro del catálogo
+/// DTO para el catálogo (antes CatalogoMaestroDto)
 /// </summary>
-public class CatalogoMaestroDto
+public class CatalogoDto
 {
-    public Guid IdCatalogoMaestro { get; set; }
-    public Guid? IdEmpresa { get; set; }
+    public Guid IdCatalogos { get; set; }
+    public Guid IdCompania { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Valor { get; set; } = string.Empty;
+    public bool Activo { get; set; }
+    public DateTime FechaCreacion { get; set; }
+    public DateTime FechaModificacion { get; set; }
+    public DateTime? FechaEliminacion { get; set; }
+    public string UsuarioCreacion { get; set; } = string.Empty;
+    public string UsuarioModificacion { get; set; } = string.Empty;
+    public string? UsuarioEliminacion { get; set; }
 }
 
 /// <summary>
@@ -26,16 +33,18 @@ public class CatalogoMaestroDto
 /// </summary>
 public class CatalogoDetalleDto
 {
-    public Guid IdCatalogoDetalle { get; set; }
-    public Guid IdCatalogoMaestro { get; set; }
-    public Guid? IdEmpresa { get; set; }
-    public int Nivel { get; set; }
-    public string CodigoDetalle { get; set; } = string.Empty;
+    public Guid IdCatalogoDetalles { get; set; }
+    public Guid IdCatalogos { get; set; }
+    public Guid? IdCatalogoDetallePadre { get; set; }
+    public string Codigo { get; set; } = string.Empty;
     public string Valor { get; set; } = string.Empty;
-    public int OrdenNivel { get; set; }
-    public int OrdenRelacion { get; set; }
-    public bool EstaActivo { get; set; }
+    public int Orden { get; set; }
+    public bool Activo { get; set; }
     public DateTime FechaCreacion { get; set; }
-    public DateTime FechaActualizacion { get; set; }
-    public string? CodigoMaestro { get; set; }
+    public DateTime FechaModificacion { get; set; }
+    public DateTime? FechaEliminacion { get; set; }
+    public string UsuarioCreacion { get; set; } = string.Empty;
+    public string UsuarioModificacion { get; set; } = string.Empty;
+    public string? UsuarioEliminacion { get; set; }
+    public string? CodigoCatalogo { get; set; }
 }

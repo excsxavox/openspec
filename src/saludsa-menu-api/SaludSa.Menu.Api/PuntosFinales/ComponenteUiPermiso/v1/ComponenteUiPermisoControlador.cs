@@ -11,7 +11,7 @@ namespace SaludSa.Menu.Api.PuntosFinales.ComponenteUiPermiso.v1;
 /// Controlador para operaciones relacionadas con permisos de componentes UI
 /// </summary>
 [ApiController]
-[Route("api/menu/v1/componentes")]
+[Route("api/menu/componentes/v1")]
 [Produces("application/json")]
 public class ComponenteUiPermisoControlador : ControllerBase
 {
