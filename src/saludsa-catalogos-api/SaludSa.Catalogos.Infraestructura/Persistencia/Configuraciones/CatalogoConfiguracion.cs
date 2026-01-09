@@ -20,10 +20,9 @@ public class CatalogoConfiguracion : IEntityTypeConfiguration<Entidades.Catalogo
             .HasColumnName("IdCatalogos")
             .IsRequired();
 
-        // Propiedad IdCompania (heredada de EntidadAuditableConCompania)
+        // Propiedad IdCompania (opcional)
         builder.Property(c => c.IdCompania)
-            .HasColumnName("IdCompanias")
-            .IsRequired();
+            .HasColumnName("IdCompanias");
 
         // Propiedades específicas
         builder.Property(c => c.Codigo)

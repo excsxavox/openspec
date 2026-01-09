@@ -8,6 +8,6 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 /// </summary>
 public interface IObtenerCatalogoDetallesCasoDeUso
 {
-    Task<Resultado<CatalogoCompletoDto>> EjecutarAsync(string codigo, Guid idCompania, CancellationToken cancellationToken = default);
+    Task<Resultado<CatalogoCompletoDto>> EjecutarAsync(string codigo, Guid? idCompania, CancellationToken cancellationToken = default);
 }
 

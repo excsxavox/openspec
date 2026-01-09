@@ -25,11 +25,11 @@ public class ObtenerTodosCatalogosCasoDeUso : IObtenerTodosCatalogosCasoDeUso
         _logger = logger;
     }
 
-    public async Task<ObtenerTodosCatalogosResultado> EjecutarAsync(Guid idCompania, CancellationToken cancellationToken = default)
+    public async Task<ObtenerTodosCatalogosResultado> EjecutarAsync(Guid? idCompania, CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Obteniendo todos los catálogos activos para compañía: {IdCompania}", idCompania);
+            _logger.LogInformation("Obteniendo todos los catálogos activos para compañía: {IdCompania}", idCompania?.ToString() ?? "null");
 
             var entidades = await _repositorio.ObtenerActivosAsync(idCompania, cancellationToken);
 

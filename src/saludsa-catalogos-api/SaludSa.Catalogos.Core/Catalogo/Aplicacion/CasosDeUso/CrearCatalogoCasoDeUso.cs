@@ -47,7 +47,10 @@ public class CrearCatalogoCasoDeUso : ICrearCatalogoCasoDeUso
             var existente = await _repository.ObtenerPorCodigoAsync(dto.Codigo, dto.IdCompania, cancellationToken);
             if (existente != null)
             {
-                return Resultado<CatalogoDto>.Fallo($"Ya existe un catálogo con el código '{dto.Codigo}' para esta compañía");
+                var mensaje = dto.IdCompania.HasValue 
+                    ? $"Ya existe un catálogo con el código '{dto.Codigo}' para esta compañía"
+                    : $"Ya existe un catálogo con el código '{dto.Codigo}' sin compañía";
+                return Resultado<CatalogoDto>.Fallo(mensaje);
             }
 
             // Crear entidad usando el constructor

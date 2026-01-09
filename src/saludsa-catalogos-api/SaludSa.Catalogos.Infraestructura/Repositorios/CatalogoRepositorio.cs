@@ -29,25 +29,45 @@ public class CatalogoRepositorio : ICatalogoRepositorio
             .FirstOrDefaultAsync(c => c.IdCatalogos == id, cancellationToken);
     }
 
-    public async Task<Entidades.Catalogo?> ObtenerPorCodigoAsync(string codigo, Guid idCompania, CancellationToken cancellationToken = default)
+    public async Task<Entidades.Catalogo?> ObtenerPorCodigoAsync(string codigo, Guid? idCompania, CancellationToken cancellationToken = default)
     {
         return await _context.Catalogos
             .Include(c => c.CatalogoDetalles)
             .FirstOrDefaultAsync(c => c.Codigo == codigo && c.IdCompania == idCompania, cancellationToken);
     }
 
-    public async Task<IEnumerable<Entidades.Catalogo>> ObtenerTodosAsync(Guid idCompania, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Entidades.Catalogo>> ObtenerTodosAsync(Guid? idCompania, CancellationToken cancellationToken = default)
     {
-        return await _context.Catalogos
-            .Where(c => c.IdCompania == idCompania)
+        var query = _context.Catalogos.AsQueryable();
+        
+        if (idCompania.HasValue)
+        {
+            query = query.Where(c => c.IdCompania == idCompania);
+        }
+        else
+        {
+            query = query.Where(c => c.IdCompania == null);
+        }
+        
+        return await query
             .OrderBy(c => c.Codigo)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<Entidades.Catalogo>> ObtenerActivosAsync(Guid idCompania, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Entidades.Catalogo>> ObtenerActivosAsync(Guid? idCompania, CancellationToken cancellationToken = default)
     {
-        return await _context.Catalogos
-            .Where(c => c.IdCompania == idCompania && c.Activo)
+        var query = _context.Catalogos.Where(c => c.Activo);
+        
+        if (idCompania.HasValue)
+        {
+            query = query.Where(c => c.IdCompania == idCompania);
+        }
+        else
+        {
+            query = query.Where(c => c.IdCompania == null);
+        }
+        
+        return await query
             .OrderBy(c => c.Codigo)
             .ToListAsync(cancellationToken);
     }
