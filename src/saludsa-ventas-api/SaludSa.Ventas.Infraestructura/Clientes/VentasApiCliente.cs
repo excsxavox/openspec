@@ -1,55 +1,35 @@
-using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 
 public class VentasApiCliente : IVentasApiCliente
 {
+    private readonly IVentaRepositorio _repositorio;
     private readonly ILogger<VentasApiCliente> _logger;
 
-    // Simulación de almacenamiento en memoria
-    private static readonly Dictionary<int, VentaEstadoActual> _ventas = new()
+    public VentasApiCliente(
+        IVentaRepositorio repositorio,
+        ILogger<VentasApiCliente> logger)
     {
-        {
-            101,
-            new VentaEstadoActual
-            {
-                VentaId = 101,
-                EstadoActual = "PENDIENTE",
-                FechaCambio = DateTime.UtcNow.AddDays(-2),
-                EstadoAnterior = null
-            }
-        }
-    };
-
-    public VentasApiCliente(ILogger<VentasApiCliente> logger)
-    {
+        _repositorio = repositorio;
         _logger = logger;
     }
 
-    // =========================
-    // CONSULTA DE ESTADO
-    // =========================
     public Task<VentaEstadoActual?> ObtenerEstadoVentaAsync(
         int ventaId,
         CancellationToken cancellationToken)
     {
-        _ventas.TryGetValue(ventaId, out var estado);
+        _logger.LogInformation(
+            "Obteniendo estado de venta {VentaId} desde repositorio",
+            ventaId);
 
-        if (estado == null)
-        {
-            _logger.LogWarning(
-                "Venta {VentaId} no encontrada",
-                ventaId);
-        }
-
-        return Task.FromResult(estado);
+        return _repositorio.ObtenerEstadoActualAsync(ventaId, cancellationToken);
     }
 
-    // =========================
-    // ACTUALIZACIÓN DE ESTADO
-    // =========================
     public Task<bool> ActualizarEstadoVentaAsync(
         int ventaId,
         string nuevoEstado,
@@ -57,29 +37,16 @@ public class VentasApiCliente : IVentasApiCliente
         string? observacion,
         CancellationToken cancellationToken)
     {
-        if (!_ventas.TryGetValue(ventaId, out var estadoActual))
-        {
-            _logger.LogWarning(
-                "No se pudo actualizar la venta {VentaId}, no existe",
-                ventaId);
-
-            return Task.FromResult(false);
-        }
-
-        var estadoAnterior = estadoActual.EstadoActual;
-
-        estadoActual.EstadoAnterior = estadoAnterior;
-        estadoActual.EstadoActual = nuevoEstado;
-        estadoActual.FechaCambio = DateTime.UtcNow;
-
         _logger.LogInformation(
-            "Venta {VentaId} cambió de estado {EstadoAnterior} -> {NuevoEstado} por usuario {UsuarioId}. Obs: {Obs}",
+            "Actualizando estado de venta {VentaId} a {NuevoEstado} desde repositorio",
             ventaId,
-            estadoAnterior,
+            nuevoEstado);
+
+        return _repositorio.ActualizarEstadoAsync(
+            ventaId,
             nuevoEstado,
             usuarioId,
-            observacion);
-
-        return Task.FromResult(true);
+            observacion,
+            cancellationToken);
     }
 }

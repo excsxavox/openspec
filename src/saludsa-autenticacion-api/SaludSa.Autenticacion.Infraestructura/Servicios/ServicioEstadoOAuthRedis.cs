@@ -40,7 +40,6 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
             {
                 sesion.State,
                 sesion.Nonce,
-                sesion.HashCorreo,
                 sesion.IdUsuario,
                 sesion.Tipo,
                 sesion.IdCompania,
@@ -100,7 +99,6 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
             var sesion = new SesionOAuth(
                 datos.State,
                 datos.Nonce,
-                datos.HashCorreo,
                 datos.IdUsuario,
                 datos.Tipo,
                 datos.IdCompania,
@@ -307,7 +305,6 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
     {
         public string State { get; set; } = string.Empty;
         public string Nonce { get; set; } = string.Empty;
-        public string HashCorreo { get; set; } = string.Empty;
         public Guid IdUsuario { get; set; }
         public int Tipo { get; set; }
         public Guid IdCompania { get; set; }

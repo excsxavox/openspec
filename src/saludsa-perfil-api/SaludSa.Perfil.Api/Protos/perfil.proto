@@ -46,7 +46,7 @@ message PerfilRespuestaGrpc {
   string codigo_perfil = 2;
   string nombre_perfil = 3;
   string descripcion_perfil = 4;
-  string id_compania = 5;
+  string id_compania = 5; // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
   bool activo = 6;
 }
 
@@ -60,7 +60,7 @@ message ExistePerfilRespuesta {
 message AsignarPerfilAUsuarioSolicitud {
   string id_usuario = 1;
   string id_perfil = 2;
-  string id_compania = 3;
+  string id_compania = 3; // NOTA: Este campo debe ser IdTenant de CompaniaNegocio
 }
 
 // Respuesta de asignación de perfil
@@ -73,7 +73,7 @@ message AsignarPerfilAUsuarioRespuesta {
 message ActualizarPerfilUsuarioSolicitud {
   string id_usuario = 1;
   string id_perfil = 2;
-  string id_compania = 3;
+  string id_compania = 3; // NOTA: Este campo debe ser IdTenant de CompaniaNegocio
 }
 
 // Respuesta de actualización de perfil
@@ -84,7 +84,7 @@ message ActualizarPerfilUsuarioRespuesta {
 
 // Solicitud para obtener perfiles por compañía
 message ObtenerPerfilesPorCompaniaSolicitud {
-  string id_compania = 1;
+  string id_compania = 1; // NOTA: Este campo debe ser IdTenant de CompaniaNegocio
 }
 
 // Respuesta con lista de perfiles
