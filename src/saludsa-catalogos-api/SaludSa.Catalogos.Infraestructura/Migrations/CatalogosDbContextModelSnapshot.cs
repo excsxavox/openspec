@@ -51,7 +51,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
-                    b.Property<Guid>("IdCompania")
+                    b.Property<Guid?>("IdCompania")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdCompanias");
 
