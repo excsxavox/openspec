@@ -15,7 +15,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public string UrlAlmacenamiento { get; set; } = string.Empty;
         public Guid IdCatEstadoDocumento { get; set; } // Catálogo: EstadoDocumento
         public Guid IdGeneradoPorUsuario { get; set; }
-        public DateTime? FechaGeneracion { get; set; }
+        public DateTime FechaGeneracion { get; set; }
         public string? ReferenciaExterna { get; set; }
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }

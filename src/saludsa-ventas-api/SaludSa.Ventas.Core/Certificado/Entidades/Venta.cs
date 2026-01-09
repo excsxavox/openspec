@@ -10,9 +10,9 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     {
         public int IdVentas { get; set; }
         public Guid IdCompania { get; set; }
-        public Guid IdCatClienteTipoContratante { get; set; } // Catálogo: TipoCliente
-        public Guid IdCatPersonaTipoTitular { get; set; } // Catálogo: TipoCliente
-        public Guid IdCatPersonaTipoFacturacion { get; set; } // Catálogo: TipoCliente
+        public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante
+        public Guid IdClienteTipoTitular { get; set; } // Cliente Titular
+        public Guid IdPersonaTipoFacturacion { get; set; } // Persona Facturacion
         public int IdGrupoProducto { get; set; }
         public int IdProducto { get; set; }
         public int IdPlan { get; set; }

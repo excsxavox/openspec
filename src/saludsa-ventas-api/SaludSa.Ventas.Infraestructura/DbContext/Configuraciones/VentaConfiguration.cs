@@ -2,59 +2,96 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
-namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones
+namespace SaludSa.Ventas.Infraestructura.Persistencia;
+
+public class VentaConfiguration : IEntityTypeConfiguration<Venta>
 {
-    public class VentaConfiguration : IEntityTypeConfiguration<Venta>
+    public void Configure(EntityTypeBuilder<Venta> builder)
     {
-        public void Configure(EntityTypeBuilder<Venta> builder)
-        {
-            builder.ToTable("Ventas", "Ventas");
+        builder.ToTable("Ventas", "Ventas");
 
-            builder.HasKey(v => v.Id);
+        builder.HasKey(v => v.IdVentas);
 
-            builder.Property(v => v.IdVentaClientes)
-                   .IsRequired();
+        builder.Property(v => v.IdCompania)
+               .IsRequired();
 
-            builder.Property(v => v.IdCompania)
-                   .IsRequired();
+        builder.Property(v => v.IdClienteTipoContratante)
+               .IsRequired();
 
-            builder.Property(v => v.Estado)
-                   .IsRequired()
-                   .HasDefaultValue(1); // 1 = Pendiente
+        builder.Property(v => v.IdClienteTipoTitular)
+               .IsRequired();
 
-            builder.Property(v => v.Activo)
-                   .IsRequired()
-                   .HasDefaultValue(true);
+        builder.Property(v => v.IdPersonaTipoFacturacion)
+               .IsRequired();
 
-            builder.Property(v => v.IdUsuarioUnico)
-                   .IsRequired();
+        builder.Property(v => v.IdGrupoProducto)
+               .IsRequired();
 
-            builder.Property(v => v.IdUbicacionNodo)
-                   .IsRequired();
+        builder.Property(v => v.IdProducto)
+               .IsRequired();
 
-            builder.Property(v => v.FechaCreacion)
-                   .IsRequired();
+        builder.Property(v => v.IdPlan)
+               .IsRequired();
 
-            builder.Property(v => v.UsuarioCreacion)
-                   .HasMaxLength(100)
-                   .IsRequired();
+        builder.Property(v => v.IdCatPeriodicidadPago)
+               .IsRequired();
 
-            builder.Property(v => v.UsuarioModificacion)
-                   .HasMaxLength(100);
+        builder.Property(v => v.Monto)
+               .HasPrecision(18, 2)
+               .IsRequired();
 
-            builder.Property(v => v.UsuarioEliminacion)
-                   .HasMaxLength(100);
+        builder.Property(v => v.IdCatFormaPago)
+               .IsRequired();
 
-            // Relaciones
-            builder.HasOne(v => v.VentaCliente)
-                   .WithMany(vc => vc.Ventas)
-                   .HasForeignKey(v => v.IdVentaClientes)
-                   .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(v => v.IdCatEtapa)
+               .IsRequired();
 
-            builder.HasOne(v => v.Certificacion)
-                   .WithOne(c => c.Venta)
-                   .HasForeignKey<Certificacion>(c => c.IdVentas)
-                   .OnDelete(DeleteBehavior.Restrict);
-        }
+        builder.Property(v => v.IdCatEstado)
+               .IsRequired();
+
+        builder.Property(v => v.IdCatTipoVenta)
+               .IsRequired();
+
+        builder.Property(v => v.Activo)
+               .IsRequired()
+               .HasDefaultValue(true);
+
+        builder.Property(v => v.IdVendedor)
+               .IsRequired();
+
+        builder.Property(v => v.IdJerarquiaZona)
+               .IsRequired();
+
+        builder.Property(v => v.IdLugar)
+               .IsRequired();
+
+        builder.Property(v => v.FechaCreacion)
+               .IsRequired();
+
+        builder.Property(v => v.UsuarioCreacion)
+               .HasMaxLength(100)
+               .IsRequired();
+
+        builder.Property(v => v.UsuarioModificacion)
+               .HasMaxLength(100);
+
+        builder.Property(v => v.UsuarioEliminacion)
+               .HasMaxLength(100);
+
+        // Relaciones
+        builder.HasMany(v => v.Documentos)
+               .WithOne(d => d.Venta)
+               .HasForeignKey(d => d.IdVentas)
+               .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(v => v.MetodosPago)
+               .WithOne(mp => mp.Venta)
+               .HasForeignKey(mp => mp.IdVentas)
+               .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(v => v.Inmueble)
+               .WithOne(i => i.Venta)
+               .HasForeignKey<Inmueble>(i => i.IdVentas)
+               .OnDelete(DeleteBehavior.Cascade);
     }
 }
