@@ -5,18 +5,20 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 /// </summary>
 public record CatalogoDetalleDto
 {
-    public Guid IdCatalogoDetalle { get; init; }
-    public Guid IdCatalogoMaestro { get; init; }
-    public Guid? IdEmpresa { get; init; }
-    public int Nivel { get; init; }
-    public string CodigoDetalle { get; init; } = string.Empty;
+    public Guid IdCatalogoDetalles { get; init; }
+    public Guid IdCatalogos { get; init; }
+    public Guid? IdCatalogoDetallePadre { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
-    public int OrdenNivel { get; init; }
-    public int OrdenRelacion { get; init; }
-    public bool EstaActivo { get; init; }
+    public int Orden { get; init; }
+    public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }
-    public DateTime FechaActualizacion { get; init; }
-    public string? CodigoMaestro { get; init; }
+    public DateTime FechaModificacion { get; init; }
+    public DateTime? FechaEliminacion { get; init; }
+    public string UsuarioCreacion { get; init; } = string.Empty;
+    public string UsuarioModificacion { get; init; } = string.Empty;
+    public string? UsuarioEliminacion { get; init; }
+    public string? CodigoCatalogo { get; init; }
 }
 
 /// <summary>
@@ -24,13 +26,11 @@ public record CatalogoDetalleDto
 /// </summary>
 public record CrearCatalogoDetalleDto
 {
-    public Guid IdCatalogoMaestro { get; init; }
-    public Guid? IdEmpresa { get; init; }
-    public int Nivel { get; init; }
-    public string CodigoDetalle { get; init; } = string.Empty;
+    public Guid IdCatalogos { get; init; }
+    public Guid? IdCatalogoDetallePadre { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
-    public int OrdenNivel { get; init; }
-    public int OrdenRelacion { get; init; }
+    public int Orden { get; init; }
 }
 
 /// <summary>
@@ -38,10 +38,11 @@ public record CrearCatalogoDetalleDto
 /// </summary>
 public record ActualizarCatalogoDetalleDto
 {
-    public Guid IdCatalogoDetalle { get; init; }
-    public string Valor { get; init; } = string.Empty;
-    public int OrdenNivel { get; init; }
-    public int OrdenRelacion { get; init; }
-    public bool EstaActivo { get; init; }
+    public Guid IdCatalogoDetalles { get; init; }
+    public string? Valor { get; init; }
+    public string? Codigo { get; init; }
+    public int? Orden { get; init; }
+    public Guid? IdCatalogoDetallePadre { get; init; }
+    public bool? Activo { get; init; }
 }
 

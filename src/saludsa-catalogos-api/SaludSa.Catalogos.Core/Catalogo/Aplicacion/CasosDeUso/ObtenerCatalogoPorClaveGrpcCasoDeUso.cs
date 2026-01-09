@@ -100,43 +100,18 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
 
             if (string.IsNullOrEmpty(datos))
             {
-                // Si no está en Redis, intentar obtener desde la base de datos (para catálogos como CERTIFICADOS)
-                _logger.LogInformation(
-                    "Catálogo '{TipoCatalogo}' no encontrado en Redis. Intentando obtener desde BD...",
-                    tipoCatalogo);
+                // Si no está en Redis, retornar error
+                // Nota: Para catálogos desde BD se requiere idCompania, que debería venir en el request gRPC
+                _logger.LogWarning(
+                    "Catálogo '{TipoCatalogo}' no encontrado en Redis con clave: {Clave}",
+                    tipoCatalogo, clave);
 
-                var resultadoBd = await _obtenerCatalogoDetallesCasoDeUso.EjecutarAsync(tipoCatalogo, idEmpresa: null, cancellationToken);
-
-                if (resultadoBd.EsExitoso && resultadoBd.Valor != null)
-                {
-                    // Serializar el CatalogoCompletoDto a JSON
-                    var datosJsonBd = JsonSerializer.Serialize(resultadoBd.Valor, new JsonSerializerOptions
-                    {
-                        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                        WriteIndented = false
-                    });
-
-                    var totalRegistrosBd = resultadoBd.Valor.TotalDetalles;
-
-                    _logger.LogInformation(
-                        "Catálogo gRPC obtenido desde BD: {Tipo}, registros: {Total}",
-                        tipoCatalogo, totalRegistrosBd);
-
-                    return new ObtenerCatalogoPorClaveGrpcResultado(
-                        Exitoso: true,
-                        Mensaje: $"{tipoCatalogo} obtenido exitosamente desde BD",
-                        DatosJson: datosJsonBd,
-                        TotalRegistros: totalRegistrosBd);
-                }
-                else
-                {
-                    return new ObtenerCatalogoPorClaveGrpcResultado(
-                        Exitoso: false,
-                        Mensaje: null,
-                        DatosJson: null,
-                        TotalRegistros: 0,
-                        Error: $"Catálogo '{tipoCatalogo}' no encontrado en caché ni en BD. {resultadoBd.Error}");
-                }
+                return new ObtenerCatalogoPorClaveGrpcResultado(
+                    Exitoso: false,
+                    Mensaje: null,
+                    DatosJson: null,
+                    TotalRegistros: 0,
+                    Error: $"Catálogo '{tipoCatalogo}' no encontrado en caché.");
             }
 
             // 5. Serializar a JSON con opciones específicas

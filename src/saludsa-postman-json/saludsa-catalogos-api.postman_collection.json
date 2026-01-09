@@ -988,8 +988,67 @@
 			"description": "Ejemplos de respuestas de error con codigos de auditoria.\n\nCodigos implementados:\n- CATALOGO_NO_CONFIGURADO (400)\n- PARAMETRO_REQUERIDO (400)\n- CATALOGO_NO_ENCONTRADO (404)\n- ERROR_DESERIALIZACION (500)\n- ERROR_INTERNO (500)\n\nVer: src/saludsa-catalogos-api/CODIGOS-ERROR-AUDITORIA.md"
 		},
 		{
-			"name": "Catálogos Maestros y Detalles",
+			"name": "Catálogos CRUD",
 			"item": [
+				{
+					"name": "Obtener Todos los Catálogos por Compañía",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/compania?idCompania={{idCompania}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"compania"
+							],
+							"query": [
+								{
+									"key": "idCompania",
+									"value": "{{idCompania}}",
+									"description": "ID de la compañía (GUID)"
+								}
+							]
+						},
+						"description": "Obtiene todos los catálogos activos de una compañía específica. Los catálogos se filtran por IdCompania y solo se retornan los que están activos (Activo = true)."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Catálogo por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/{{idCatalogos}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"{{idCatalogos}}"
+							]
+						},
+						"description": "Obtiene un catálogo específico por su ID (IdCatalogos). Retorna 404 si el catálogo no existe."
+					},
+					"response": []
+				},
 				{
 					"name": "Obtener Catálogo con Detalles por Código",
 					"request": {
@@ -1000,40 +1059,8 @@
 								"value": "application/json"
 							}
 						],
-					"url": {
-						"raw": "{{baseUrl}}/api/catalogos/v1/maestro-detalles?codigo=CERTIFICADOS",
-						"host": [
-							"{{baseUrl}}"
-						],
-						"path": [
-							"api",
-							"catalogos",
-							"v1",
-							"maestro-detalles"
-						],
-						"query": [
-							{
-								"key": "codigo",
-								"value": "CERTIFICADOS"
-							}
-						]
-					},
-					"description": "Obtiene un catálogo maestro y todos sus detalles por código. Ejemplo: CERTIFICADOS"
-				},
-				"response": []
-			},
-				{
-					"name": "Obtener Catálogos Maestros por Empresa",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros-empresa?idEmpresa={{idEmpresa}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/codigo/CERTIFICADOS/detalles?idCompania={{idCompania}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1041,53 +1068,24 @@
 								"api",
 								"catalogos",
 								"v1",
-								"maestros-empresa"
+								"codigo",
+								"CERTIFICADOS",
+								"detalles"
 							],
 							"query": [
 								{
-									"key": "idEmpresa",
-									"value": "{{idEmpresa}}"
+									"key": "idCompania",
+									"value": "{{idCompania}}",
+									"description": "ID de la compañía (GUID) - requerido"
 								}
 							]
 						},
-						"description": "Obtiene todos los catálogos maestros de una empresa específica"
+						"description": "Obtiene un catálogo completo con todos sus detalles por código. Ejemplo: CERTIFICADOS. Requiere idCompania como query parameter."
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Catálogo Maestro por ID",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"maestros"
-							],
-							"query": [
-								{
-									"key": "idMaestro",
-									"value": "{{idCatalogoMaestro}}"
-								}
-							]
-						},
-						"description": "Obtiene un catálogo maestro por su ID"
-					},
-					"response": []
-				},
-				{
-					"name": "Crear Catálogo Maestro",
+					"name": "Crear Catálogo",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1098,30 +1096,39 @@
 							{
 								"key": "Accept",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT (opcional para usuario de auditoría)"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idEmpresa\": \"{{idEmpresa}}\",\n  \"codigo\": \"TIPO_DOCUMENTO\",\n  \"valor\": \"Tipos de Documento de Identidad\",\n  \"ordenNivel\": 1\n}"
+							"raw": "{\n  \"idCompania\": \"{{idCompania}}\",\n  \"codigo\": \"TIPO_DOCUMENTO\",\n  \"valor\": \"Tipos de Documento de Identidad\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros",
+							"raw": "{{baseUrl}}/api/catalogos/v1",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"api",
 								"catalogos",
-								"v1",
-								"maestros"
+								"v1"
 							]
 						},
-						"description": "Crea un nuevo catálogo maestro"
+						"description": "Crea un nuevo catálogo. El usuario de auditoría se obtiene automáticamente del token JWT (User.Identity.Name) o usa 'Sistema' por defecto. Los campos de auditoría (Activo, FechaCreacion, UsuarioCreacion, etc.) se establecen automáticamente."
 					},
 					"response": []
 				},
 				{
-					"name": "Actualizar Catálogo Maestro",
+					"name": "Actualizar Catálogo",
 					"request": {
 						"method": "PUT",
 						"header": [
@@ -1132,14 +1139,24 @@
 							{
 								"key": "Accept",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT (opcional para usuario de auditoría)"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCatalogoMaestro\": \"{{idCatalogoMaestro}}\",\n  \"valor\": \"Tipos de Documento de Identidad (Actualizado)\",\n  \"ordenNivel\": 1,\n  \"estaActivo\": true\n}"
+							"raw": "{\n  \"idCatalogos\": \"{{idCatalogos}}\",\n  \"valor\": \"Tipos de Documento de Identidad (Actualizado)\",\n  \"codigo\": null,\n  \"activo\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/{{idCatalogos}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1147,26 +1164,30 @@
 								"api",
 								"catalogos",
 								"v1",
-								"maestros",
-								"{{idCatalogoMaestro}}"
+								"{{idCatalogos}}"
 							]
 						},
-						"description": "Actualiza un catálogo maestro existente"
+						"description": "Actualiza un catálogo existente. Todos los campos son opcionales (null significa que no se actualiza). El ID en la ruta debe coincidir con el ID en el cuerpo. El usuario de auditoría se obtiene del token JWT."
 					},
 					"response": []
 				},
 				{
-					"name": "Eliminar Catálogo Maestro",
+					"name": "Eliminar Catálogo (Lógico)",
 					"request": {
 						"method": "DELETE",
 						"header": [
 							{
 								"key": "Accept",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT (opcional para usuario de auditoría)"
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/{{idCatalogos}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1174,16 +1195,21 @@
 								"api",
 								"catalogos",
 								"v1",
-								"maestros",
-								"{{idCatalogoMaestro}}"
+								"{{idCatalogos}}"
 							]
 						},
-						"description": "Elimina un catálogo maestro"
+						"description": "Elimina lógicamente un catálogo (marca Activo = false y establece FechaEliminacion). El usuario de auditoría se obtiene del token JWT."
 					},
 					"response": []
-				},
+				}
+			],
+			"description": "Endpoints CRUD para gestionar catálogos en la base de datos SQL (esquema Sistema, tabla Catalogo). Los catálogos ahora heredan de EntidadAuditableConCompania y tienen campos de auditoría automáticos."
+		},
+		{
+			"name": "Catálogo Detalles CRUD",
+			"item": [
 				{
-					"name": "Obtener Detalles por Maestro",
+					"name": "Obtener Detalles por Catálogo",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -1193,7 +1219,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro?idCatalogoMaestro={{idCatalogoMaestro}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/{{idCatalogos}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1201,21 +1227,52 @@
 								"api",
 								"catalogos",
 								"v1",
-								"detalles-maestro"
+								"detalles",
+								"{{idCatalogos}}"
+							]
+						},
+						"description": "Obtiene todos los detalles activos de un catálogo específico por su IdCatalogos."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Detalles Hijos (Jerarquía)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/{{idCatalogos}}/hijos?idCatalogoDetallePadre=",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles",
+								"{{idCatalogos}}",
+								"hijos"
 							],
 							"query": [
 								{
-									"key": "idCatalogoMaestro",
-									"value": "{{idCatalogoMaestro}}"
+									"key": "idCatalogoDetallePadre",
+									"value": "",
+									"description": "ID del detalle padre (opcional, null para obtener raíces)",
+									"disabled": true
 								}
 							]
 						},
-						"description": "Obtiene todos los detalles de un catálogo maestro"
+						"description": "Obtiene detalles hijos de un detalle padre (jerarquía). Si idCatalogoDetallePadre es null o vacío, retorna los detalles raíz (sin padre)."
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Detalles por Nivel",
+					"name": "Obtener Detalles Hijos con Padre",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -1224,34 +1281,33 @@
 								"value": "application/json"
 							}
 						],
-					"url": {
-						"raw": "{{baseUrl}}/api/catalogos/v1/detalles-maestro-nivel?idCatalogoMaestro={{idCatalogoMaestro}}&nivel=1",
-						"host": [
-							"{{baseUrl}}"
-						],
-						"path": [
-							"api",
-							"catalogos",
-							"v1",
-							"detalles-maestro-nivel"
-						],
-						"query": [
-							{
-								"key": "idCatalogoMaestro",
-								"value": "{{idCatalogoMaestro}}"
-							},
-							{
-								"key": "nivel",
-								"value": "1"
-							}
-						]
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/{{idCatalogos}}/hijos?idCatalogoDetallePadre={{idCatalogoDetallePadre}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"detalles",
+								"{{idCatalogos}}",
+								"hijos"
+							],
+							"query": [
+								{
+									"key": "idCatalogoDetallePadre",
+									"value": "{{idCatalogoDetallePadre}}",
+									"description": "ID del detalle padre (GUID)"
+								}
+							]
+						},
+						"description": "Obtiene los detalles hijos de un detalle padre específico. Usa este endpoint para navegar la jerarquía de catálogos."
 					},
-					"description": "Obtiene detalles por nivel de un catálogo maestro"
+					"response": []
 				},
-				"response": []
-			},
-			{
-				"name": "Crear Catálogo Detalle",
+				{
+					"name": "Crear Catálogo Detalle",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1262,11 +1318,21 @@
 							{
 								"key": "Accept",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT (opcional para usuario de auditoría)"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCatalogoMaestro\": \"{{idCatalogoMaestro}}\",\n  \"idEmpresa\": \"{{idEmpresa}}\",\n  \"nivel\": 1,\n  \"codigoDetalle\": \"CI\",\n  \"valor\": \"Cédula de Identidad\",\n  \"ordenNivel\": 1,\n  \"ordenRelacion\": 1\n}"
+							"raw": "{\n  \"idCatalogos\": \"{{idCatalogos}}\",\n  \"codigo\": \"CI\",\n  \"valor\": \"Cédula de Identidad\",\n  \"orden\": 1,\n  \"idCatalogoDetallePadre\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						},
 						"url": {
 							"raw": "{{baseUrl}}/api/catalogos/v1/detalles",
@@ -1280,12 +1346,12 @@
 								"detalles"
 							]
 						},
-						"description": "Crea un nuevo catálogo detalle"
+						"description": "Crea un nuevo catálogo detalle. El campo idCatalogoDetallePadre es opcional y permite crear jerarquías. Si es null, el detalle será raíz. El usuario de auditoría se obtiene del token JWT."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints CRUD para gestionar catálogos maestros y detalles en la base de datos SQL"
+			"description": "Endpoints CRUD para gestionar detalles de catálogos en la base de datos SQL (esquema Sistema, tabla CatalogoDetalles). Los detalles ahora heredan de EntidadAuditable y soportan jerarquías mediante IdCatalogoDetallePadre."
 		}
 	],
 	"event": [
@@ -1320,15 +1386,28 @@
 			"type": "string"
 		},
 		{
-			"key": "idEmpresa",
+			"key": "idCompania",
 			"value": "00000000-0000-0000-0000-000000000001",
-			"type": "string"
+			"type": "string",
+			"description": "ID de la compañía (GUID)"
 		},
 		{
-			"key": "idCatalogoMaestro",
+			"key": "idCatalogos",
 			"value": "",
 			"type": "string",
-			"description": "ID del catálogo maestro (se obtiene al crear o listar)"
+			"description": "ID del catálogo (se obtiene al crear o listar)"
+		},
+		{
+			"key": "idCatalogoDetallePadre",
+			"value": "",
+			"type": "string",
+			"description": "ID del detalle padre para jerarquías (opcional)"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "Token JWT para autenticación (opcional, se usa para usuario de auditoría)"
 		}
 	]
 }

@@ -105,7 +105,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         ObtenerCatalogoPorCodigoSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerCatalogoPorCodigo codigo={Codigo}, idEmpresa={IdEmpresa}", 
+        _logger.LogInformation("Solicitud gRPC: ObtenerCatalogoPorCodigo codigo={Codigo}, idCompania={IdCompania}", 
             request.CodigoCatalogo, request.IdEmpresa);
 
         try
@@ -115,15 +115,19 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "El código del catálogo es requerido"));
             }
 
-            Guid? idEmpresa = null;
-            if (!string.IsNullOrWhiteSpace(request.IdEmpresa) && Guid.TryParse(request.IdEmpresa, out var idEmpresaParsed))
+            if (string.IsNullOrWhiteSpace(request.IdEmpresa))
             {
-                idEmpresa = idEmpresaParsed;
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El IdCompania es requerido"));
+            }
+
+            if (!Guid.TryParse(request.IdEmpresa, out var idCompania))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El IdCompania no es un GUID válido"));
             }
 
             var resultado = await _obtenerCatalogoDetalles.EjecutarAsync(
                 request.CodigoCatalogo,
-                idEmpresa,
+                idCompania,
                 context.CancellationToken);
 
             if (!resultado.EsExitoso)

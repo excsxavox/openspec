@@ -27,14 +27,14 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
     }
 
     public async Task<Resultado<List<CatalogoDetalleDto>>> EjecutarAsync(
-        Guid idCatalogoMaestro,
+        Guid idCatalogos,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Obteniendo detalles activos para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
+            _logger.LogInformation("Obteniendo detalles activos para catálogo: {IdCatalogos}", idCatalogos);
 
-            var detalles = await _repositorio.ObtenerActivosPorMaestroAsync(idCatalogoMaestro, cancellationToken);
+            var detalles = await _repositorio.ObtenerActivosPorCatalogoAsync(idCatalogos, cancellationToken);
             var detallesDto = _mapper.Map<List<CatalogoDetalleDto>>(detalles);
 
             _logger.LogInformation("Se encontraron {Cantidad} detalles activos", detallesDto.Count);
@@ -43,7 +43,7 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener detalles del catálogo maestro {IdMaestro}", idCatalogoMaestro);
+            _logger.LogError(ex, "Error al obtener detalles del catálogo {IdCatalogos}", idCatalogos);
             return Resultado<List<CatalogoDetalleDto>>.Fallo($"Error al obtener los detalles: {ex.Message}");
         }
     }
