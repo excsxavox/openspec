@@ -10,8 +10,11 @@ public record ConsultarMetodosPagoResponse
 
 public record MetodoPagoDto
 {
-    public int Id { get; init; }
-    public string Tipo { get; init; } = string.Empty;
+    public Guid IdMetodosPago { get; init; }
+    public int IdVentas { get; init; }
+    public Guid IdCatTipoMetodoPago { get; init; }
+    public string InformacionMetodoPago { get; init; } = string.Empty;
+    public string? Observaciones { get; init; }
     public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }
     public TarjetaCreditoDto? TarjetaCredito { get; init; }
@@ -20,7 +23,6 @@ public record MetodoPagoDto
 
 public record TarjetaCreditoDto
 {
-    public int Id { get; init; }
     public string NumeroTarjeta { get; init; } = string.Empty;
     public string TitularTarjeta { get; init; } = string.Empty;
     public string FechaExpiracion { get; init; } = string.Empty;
@@ -29,7 +31,6 @@ public record TarjetaCreditoDto
 
 public record TransferenciaBancariaDto
 {
-    public int Id { get; init; }
     public string NombreBanco { get; init; } = string.Empty;
     public string NumeroCuenta { get; init; } = string.Empty;
     public string TipoCuenta { get; init; } = string.Empty;

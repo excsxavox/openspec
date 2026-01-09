@@ -1,0 +1,68 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SaludSa.Clientes.Core.Cliente.Dominio.Entidades;
+
+namespace SaludSa.Clientes.Infraestructura.DbContext.Configuraciones;
+
+public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
+{
+    public void Configure(EntityTypeBuilder<Persona> builder)
+    {
+        builder.ToTable("Personas", "Clientes");
+
+        builder.HasKey(p => p.IdPersonas);
+
+        builder.Property(p => p.IdCompania)
+               .IsRequired();
+
+        builder.Property(p => p.IdCatTipoIdentificacion)
+               .IsRequired();
+
+        builder.Property(p => p.NumeroIdentificacion)
+               .HasMaxLength(50)
+               .IsRequired();
+
+        builder.Property(p => p.Nombres)
+               .HasMaxLength(200)
+               .IsRequired();
+
+        builder.Property(p => p.Apellidos)
+               .HasMaxLength(200)
+               .IsRequired();
+
+        builder.Property(p => p.Direccion)
+               .HasMaxLength(500);
+
+        builder.Property(p => p.Telefono)
+               .HasMaxLength(20);
+
+        builder.Property(p => p.Celular)
+               .HasMaxLength(20);
+
+        builder.Property(p => p.CorreoElectronico)
+               .HasMaxLength(200);
+
+        builder.Property(p => p.Activo)
+               .IsRequired()
+               .HasDefaultValue(true);
+
+        builder.Property(p => p.FechaCreacion)
+               .IsRequired();
+
+        builder.Property(p => p.UsuarioCreacion)
+               .HasMaxLength(100)
+               .IsRequired();
+
+        builder.Property(p => p.UsuarioModificacion)
+               .HasMaxLength(100);
+
+        builder.Property(p => p.UsuarioEliminacion)
+               .HasMaxLength(100);
+
+        // Relación con Cliente (1:0..1)
+        builder.HasOne(p => p.Cliente)
+               .WithOne(c => c.Persona)
+               .HasForeignKey<Cliente>(c => c.IdPersonas)
+               .OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -41,7 +41,7 @@ public class VentaRepositorio : IVentaRepositorio
 
             var venta = await _context.Ventas
                 .AsNoTracking()
-                .FirstOrDefaultAsync(v => v.Id == ventaId, cancellationToken);
+                .FirstOrDefaultAsync(v => v.IdVentas == ventaId, cancellationToken);
 
             if (venta == null)
             {
@@ -51,8 +51,8 @@ public class VentaRepositorio : IVentaRepositorio
 
             return new VentaEstadoActual
             {
-                VentaId = venta.Id,
-                EstadoActual = venta.Estado.ToString(), // Estado es int, convertir a string
+                VentaId = venta.IdVentas,
+                EstadoActual = venta.IdCatEstado.ToString(), // IdCatEstado es Guid
                 FechaCambio = venta.FechaModificacion ?? venta.FechaCreacion,
                 EstadoAnterior = null
             };
@@ -88,7 +88,7 @@ public class VentaRepositorio : IVentaRepositorio
             }
 
             var venta = await _context.Ventas
-                .FirstOrDefaultAsync(v => v.Id == ventaId, cancellationToken);
+                .FirstOrDefaultAsync(v => v.IdVentas == ventaId, cancellationToken);
 
             if (venta == null)
             {
@@ -96,8 +96,12 @@ public class VentaRepositorio : IVentaRepositorio
                 return false;
             }
 
-            // Convertir string a int según el modelo: 0=Eliminada, 1=Pendiente, 2=EnProceso, 3=Aprobada, 4=Rechazada, 5=Completada, 6=Cancelada
-            venta.Estado = int.TryParse(nuevoEstado, out var estadoInt) ? estadoInt : 1; // Por defecto Pendiente
+            // Convertir string a Guid para IdCatEstado
+            if (Guid.TryParse(nuevoEstado, out var estadoGuid))
+            {
+                venta.IdCatEstado = estadoGuid;
+            }
+            // Si no es un Guid válido, mantener el estado actual o usar un valor por defecto
             venta.FechaModificacion = DateTime.UtcNow;
             venta.UsuarioModificacion = usuarioId.ToString();
 

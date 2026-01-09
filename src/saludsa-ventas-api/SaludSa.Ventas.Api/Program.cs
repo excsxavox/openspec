@@ -43,7 +43,13 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
-//Configuracion Base de Datos
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
+});
+
 builder.Services.AddDbContext<VentasDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("VentasDb"),
@@ -53,25 +59,7 @@ builder.Services.AddDbContext<VentasDbContext>(options =>
                 maxRetryCount: 5,
                 maxRetryDelay: TimeSpan.FromSeconds(30),
                 errorNumbersToAdd: null);
-        }));
-        
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
-});
-
-//Configuracion Base de Datos
-builder.Services.AddDbContext<SaludSa.Ventas.Infraestructura.Persistencia.VentasDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("VentasDb"),
-        sqlOptions =>
-        {
-            sqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(30),
-                errorNumbersToAdd: null);
-            sqlOptions.MigrationsAssembly(typeof(SaludSa.Ventas.Infraestructura.Persistencia.VentasDbContext).Assembly.FullName);
+            sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
         }));
 
 
