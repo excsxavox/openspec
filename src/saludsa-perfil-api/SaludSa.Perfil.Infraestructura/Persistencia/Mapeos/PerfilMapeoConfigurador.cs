@@ -11,7 +11,7 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
 {
     public void Configure(EntityTypeBuilder<Core.Dominio.Entidades.Perfil> builder)
     {
-        builder.ToTable("Perfil");
+        builder.ToTable("Perfil", "Perfil");
 
         // Clave primaria
         builder.HasKey(p => p.IdPerfil);
@@ -38,6 +38,10 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
         builder.Property(p => p.IdCompania)
             .HasColumnName("IdCompania")
             .IsRequired();
+
+        // NOTA: IdCompania ahora referencia a IdTenant de CompaniaNegocio (tabla CompaniaNegocios)
+        // La FK se creará en la migración de base de datos ya que CompaniaNegocio está en otro microservicio
+        // Constraint esperado: FK_Perfil_CompaniaNegocios_IdTenant
 
         // Campos de auditoría
         builder.Property(p => p.Activo)

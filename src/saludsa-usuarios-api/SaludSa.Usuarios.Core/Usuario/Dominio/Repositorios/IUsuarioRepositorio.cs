@@ -18,7 +18,8 @@ public interface IUsuarioRepositorio
     Task<Entidades.Usuario?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todos los usuarios activos de una compañía
+    /// Obtiene todos los usuarios activos de un tenant (relación de negocio)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
     Task<List<Entidades.Usuario>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 

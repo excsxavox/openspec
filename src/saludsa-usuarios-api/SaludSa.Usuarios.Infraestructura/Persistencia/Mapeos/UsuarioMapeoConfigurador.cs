@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
+using CompaniaNegocio = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio;
 
 namespace SaludSa.Usuarios.Infraestructura.Persistencia.Mapeos;
 
@@ -45,6 +46,13 @@ public class UsuarioMapeoConfigurador : IEntityTypeConfiguration<UsuarioEntidad>
         builder.Property(u => u.IdCompania)
             .HasColumnName("IdCompania")
             .IsRequired();
+
+        // Relación Foreign Key: IdCompania ahora referencia a CompaniaNegocio.IdTenant
+        builder.HasOne<CompaniaNegocio>()
+            .WithMany()
+            .HasForeignKey(u => u.IdCompania)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_Usuarios_CompaniaNegocios_IdTenant");
 
         builder.Property(u => u.IdAffinity)
             .HasColumnName("IdAffinity");

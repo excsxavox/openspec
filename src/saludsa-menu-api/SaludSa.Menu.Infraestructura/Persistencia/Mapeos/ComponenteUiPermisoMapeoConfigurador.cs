@@ -11,7 +11,7 @@ public class ComponenteUiPermisoMapeoConfigurador : IEntityTypeConfiguration<Com
 {
     public void Configure(EntityTypeBuilder<ComponenteUiPermiso> builder)
     {
-        builder.ToTable("ComponenteUiPermiso");
+        builder.ToTable("ComponenteUiPermiso", "Permiso");
 
         // Clave primaria
         builder.HasKey(cup => cup.IdComponenteUiPermiso);

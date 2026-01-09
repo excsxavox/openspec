@@ -35,7 +35,7 @@ public class Lugar : EntidadAuditableConCompania
     /// <summary>
     /// Identificador de Affinity (nullable)
     /// </summary>
-    public Guid? IdAffinity { get; private set; }
+    public int? IdAffinity { get; private set; }
 
     // Constructor privado para Entity Framework
     private Lugar()
@@ -128,7 +128,7 @@ public class Lugar : EntidadAuditableConCompania
     /// <summary>
     /// Establece el IdAffinity del lugar
     /// </summary>
-    public void EstablecerIdAffinity(Guid? idAffinity, string usuarioAuditoria)
+    public void EstablecerIdAffinity(int? idAffinity, string usuarioAuditoria)
     {
         IdAffinity = idAffinity;
         MarcarModificacion(usuarioAuditoria);

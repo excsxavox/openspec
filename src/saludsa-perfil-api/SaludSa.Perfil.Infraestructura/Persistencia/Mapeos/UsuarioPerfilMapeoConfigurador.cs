@@ -11,7 +11,7 @@ public class UsuarioPerfilMapeoConfigurador : IEntityTypeConfiguration<PerfilUsu
 {
     public void Configure(EntityTypeBuilder<PerfilUsuario> builder)
     {
-        builder.ToTable("PerfilUsuario");
+        builder.ToTable("PerfilUsuario", "Perfil");
 
         // Clave primaria
         builder.HasKey(up => up.IdUsuarioPerfil);

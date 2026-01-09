@@ -97,10 +97,12 @@ public class JerarquiaZonaMapeoConfigurador : IEntityTypeConfiguration<Jerarquia
             .HasDatabaseName("IX_JerarquiaZonas_Activo");
 
         // Relaciones
-        builder.HasOne<Compania>()
+        // Relación Foreign Key: IdCompania ahora referencia a CompaniaNegocio.IdTenant
+        builder.HasOne<CompaniaNegocio>()
             .WithMany()
             .HasForeignKey(e => e.IdCompania)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_JerarquiaZonas_CompaniaNegocios_IdTenant");
 
         // Relación recursiva (zona padre)
         builder.HasOne<JerarquiaZona>()

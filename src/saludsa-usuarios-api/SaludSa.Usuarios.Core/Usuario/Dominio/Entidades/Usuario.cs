@@ -57,7 +57,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Identificador de Affinity (nullable)
     /// </summary>
-    public Guid? IdAffinity { get; private set; }
+    public int? IdAffinity { get; private set; }
 
     /// <summary>
     /// Nombre completo del usuario
@@ -229,7 +229,7 @@ public class Usuario : EntidadAuditableConCompania
     /// <summary>
     /// Establece el IdAffinity del usuario
     /// </summary>
-    public void EstablecerIdAffinity(Guid? idAffinity, string usuarioAuditoria = UsuarioSistema)
+    public void EstablecerIdAffinity(int? idAffinity, string usuarioAuditoria = UsuarioSistema)
     {
         IdAffinity = idAffinity;
         MarcarModificacion(usuarioAuditoria);

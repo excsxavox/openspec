@@ -22,6 +22,7 @@ public class CrearUsuarioCasoDeUso
     
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaRepositorio _companiaRepositorio;
+    private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
@@ -35,6 +36,7 @@ public class CrearUsuarioCasoDeUso
     public CrearUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
         ICompaniaRepositorio companiaRepositorio,
+        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         ILugarRepositorio lugarRepositorio,
         IUsuarioZonaRepositorio usuarioZonaRepositorio,
@@ -47,6 +49,7 @@ public class CrearUsuarioCasoDeUso
     {
         _usuarioRepositorio = usuarioRepositorio;
         _companiaRepositorio = companiaRepositorio;
+        _companiaNegocioRepositorio = companiaNegocioRepositorio;
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
         _lugarRepositorio = lugarRepositorio;
         _usuarioZonaRepositorio = usuarioZonaRepositorio;
@@ -101,17 +104,31 @@ public class CrearUsuarioCasoDeUso
             throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
         }
 
-        // Validar que la compañía existe (viene del token o del request)
+        // Validar que el IdTenant (IdCompania en el request ahora representa IdTenant) existe
         if (!solicitud.IdCompania.HasValue)
         {
-            throw new ValidacionDominioExcepcion("El IdCompania es requerido");
+            throw new ValidacionDominioExcepcion("El IdCompania (IdTenant) es requerido");
         }
 
-        var idCompania = solicitud.IdCompania.Value;
-        var compania = await _companiaRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
+        var idTenant = solicitud.IdCompania.Value; // Ahora representa IdTenant de CompaniaNegocio
+        
+        // Obtener la relación de negocio (tenant)
+        var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idTenant, cancellationToken);
+        if (companiaNegocio == null)
+        {
+            throw new EntidadNoEncontradaExcepcion("Relación de Negocio (Tenant)", idTenant);
+        }
+
+        if (!companiaNegocio.Activo)
+        {
+            throw new ValidacionDominioExcepcion("La relación de negocio (tenant) no está activa");
+        }
+
+        // Obtener la compañía real desde la relación de negocio
+        var compania = await _companiaRepositorio.ObtenerPorIdAsync(companiaNegocio.IdCompania, cancellationToken);
         if (compania == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Compañía", idCompania);
+            throw new EntidadNoEncontradaExcepcion("Compañía", companiaNegocio.IdCompania);
         }
 
         if (!compania.Activo)
@@ -149,25 +166,27 @@ public class CrearUsuarioCasoDeUso
             }
         }
 
-        // Validar que el perfil pertenece a la misma compañía (opcional pero recomendado)
+        // Validar que el perfil pertenece al mismo tenant (opcional pero recomendado)
         var perfilDto = await _servicioPerfilUsuario.ObtenerPerfilPorIdAsync(solicitud.IdPerfil, cancellationToken);
         if (perfilDto != null)
         {
-            if (perfilDto.IdCompania != idCompania)
+            // El perfil también debe usar IdTenant ahora, pero por compatibilidad temporal comparamos con IdTenant
+            if (perfilDto.IdCompania != idTenant)
             {
-                throw new ValidacionDominioExcepcion("El perfil no pertenece a la compañía especificada");
+                throw new ValidacionDominioExcepcion("El perfil no pertenece al tenant especificado");
             }
         }
 
         // Crear entidad de usuario
         // El tipo del usuario se toma del TipoCompania de la compañía
+        // NOTA: idCompania ahora almacena IdTenant de CompaniaNegocio
         var estado = solicitud.Estado ?? true; // Por defecto ACTIVO si no se envía
         var usuario = new UsuarioEntidad(
             correo: solicitud.Correo,
             nombre: solicitud.Nombres,
             apellido: solicitud.Apellidos,
             tipo: compania.TipoCompania, // Tomar el TipoCompania de la compañía
-            idCompania: idCompania,
+            idCompania: idTenant, // Ahora almacena IdTenant de CompaniaNegocio
             documento: solicitud.Identificacion ?? string.Empty,
             nombreUsuario: solicitud.Correo,
             usuarioAuditoria: UsuarioSistema
@@ -197,14 +216,14 @@ public class CrearUsuarioCasoDeUso
                 throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", solicitud.IdZonaJerarquia.Value);
             }
 
-            // Validar que la zona pertenece a la misma compañía
+            // Validar que la zona pertenece al mismo tenant
             var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
                 solicitud.IdZonaJerarquia.Value, 
                 cancellationToken);
             
-            if (zona != null && zona.IdCompania != idCompania)
+            if (zona != null && zona.IdCompania != idTenant)
             {
-                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece a la compañía especificada");
+                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant especificado");
             }
         }
 
@@ -219,13 +238,13 @@ public class CrearUsuarioCasoDeUso
                 throw new EntidadNoEncontradaExcepcion("Lugar", "Uno o más lugares no existen o no están activos");
             }
 
-            // Validar que todos los lugares pertenecen a la misma compañía
+            // Validar que todos los lugares pertenecen al mismo tenant
             foreach (var idLugar in idLugares)
             {
                 var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
-                if (lugar != null && lugar.IdCompania != idCompania)
+                if (lugar != null && lugar.IdCompania != idTenant)
                 {
-                    throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece a la compañía especificada");
+                    throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece al tenant especificado");
                 }
             }
         }
@@ -240,7 +259,7 @@ public class CrearUsuarioCasoDeUso
             await _servicioPerfilUsuario.AsignarPerfilAUsuarioAsync(
                 usuario.IdUsuario,
                 solicitud.IdPerfil,
-                idCompania,
+                idTenant, // Ahora enviamos IdTenant
                 cancellationToken);
         }
         catch (Exception ex)

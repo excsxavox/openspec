@@ -7,7 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para obtener la jerarquía de zonas de una compañía usando el patrón Composite
+/// Caso de uso para obtener la jerarquía de zonas de un tenant (relación de negocio) usando el patrón Composite
+/// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
 /// </summary>
 public class ObtenerJerarquiaZonasCasoDeUso
 {
@@ -23,12 +24,12 @@ public class ObtenerJerarquiaZonasCasoDeUso
     }
 
     public async Task<JerarquiaZonasRespuesta> EjecutarAsync(
-        Guid idCompania,
+        Guid idCompania, // NOTA: Ahora representa IdTenant de CompaniaNegocio
         CancellationToken cancellationToken = default)
     {
         if (idCompania == Guid.Empty)
         {
-            throw new ArgumentException("El ID de compañía es requerido", nameof(idCompania));
+            throw new ArgumentException("El ID del tenant (IdTenant) es requerido", nameof(idCompania));
         }
 
         try
