@@ -4,6 +4,7 @@ using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Nucleo;
 
 var builder = WebApplication.CreateBuilder(args);

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,11 +43,11 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
 
             var ventas = await _context.Ventas
                 .AsNoTracking()
-                .Where(v => v.UsuarioId == usuarioId 
+                .Where(v => v.IdUsuarioUnico == usuarioId 
                     && v.Activo 
-                    && (v.Estado == "PENDIENTE" || v.Estado == "EN_PROCESO"))
-                .Include(v => v.PlanVenta)
-                .OrderByDescending(v => v.Fecha)
+                    && (v.Estado == 1 || v.Estado == 2)) // 1=Pendiente, 2=EnProceso
+                .Include(v => v.PlanesVenta)
+                .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
             _logger.LogInformation(
@@ -57,11 +58,11 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
             return ventas.Select(v => new VentaPendiente
             {
                 VentaId = v.Id,
-                UsuarioId = v.UsuarioId,
-                Estado = v.Estado,
-                FechaCreacion = v.Fecha,
-                Monto = v.Monto,
-                Producto = v.PlanVenta?.Nombre ?? "N/A",
+                UsuarioId = v.IdUsuarioUnico,
+                Estado = v.Estado.ToString(), // Convertir int a string
+                FechaCreacion = v.FechaCreacion,
+                Monto = v.PlanesVenta.FirstOrDefault()?.Valor ?? 0, // Obtener del primer plan
+                Producto = v.PlanesVenta.FirstOrDefault()?.FormaPago ?? "N/A",
                 Canal = "WEB" // TODO: Agregar campo Canal a la entidad Venta si es necesario
             }).ToList().AsReadOnly();
         }
@@ -95,7 +96,7 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
             }
 
             var venta = await _context.Ventas
-                .FirstOrDefaultAsync(v => v.Id == ventaId && v.UsuarioId == usuarioId, cancellationToken);
+                .FirstOrDefaultAsync(v => v.Id == ventaId && v.IdUsuarioUnico == usuarioId, cancellationToken);
 
             if (venta == null)
             {
@@ -106,7 +107,7 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
                 return false;
             }
 
-            venta.Estado = "PENDIENTE";
+            venta.Estado = 1; // 1 = Pendiente
             venta.FechaModificacion = DateTime.UtcNow;
             venta.UsuarioModificacion = usuarioId.ToString();
             venta.Activo = true;

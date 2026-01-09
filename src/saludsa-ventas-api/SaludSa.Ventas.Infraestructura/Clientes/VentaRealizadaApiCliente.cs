@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -19,7 +20,7 @@ public class VentaRealizadaApiCliente : IVentaRealizadaApiCliente
         _logger = logger;
     }
 
-    public Task<IEnumerable<VentaRealizadaApiDto>> ObtenerAsync(
+    public async Task<IEnumerable<VentaRealizadaApiDto>> ObtenerAsync(
         int usuarioId,
         CancellationToken cancellationToken)
     {
@@ -27,6 +28,20 @@ public class VentaRealizadaApiCliente : IVentaRealizadaApiCliente
             "Obteniendo ventas realizadas para usuario {UsuarioId} desde repositorio",
             usuarioId);
 
-        return _repositorio.ObtenerRealizadasAsync(usuarioId, cancellationToken);
+        var resultados = await _repositorio.ObtenerRealizadasAsync(usuarioId, cancellationToken);
+        
+        // Mapear de object a VentaRealizadaApiDto usando reflexión o casting dinámico
+        return resultados.Cast<dynamic>().Select(r => new VentaRealizadaApiDto
+        {
+            VentaId = r.VentaId,
+            UsuarioId = r.UsuarioId,
+            Estado = r.Estado,
+            FechaCreacion = r.FechaCreacion,
+            FechaRealizacion = r.FechaRealizacion,
+            Producto = r.Producto,
+            Canal = r.Canal,
+            NumeroOperacion = r.NumeroOperacion,
+            Monto = r.Monto
+        });
     }
 }
