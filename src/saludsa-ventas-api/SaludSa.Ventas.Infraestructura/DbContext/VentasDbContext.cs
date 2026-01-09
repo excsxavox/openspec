@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext
 {
@@ -14,6 +15,14 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         {
             // Aplicar todas las configuraciones desde el assembly
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(VentasDbContext).Assembly);
+            
+            // Ignorar entidades que no forman parte de los esquemas Clientes y Ventas
+            modelBuilder.Ignore<Beneficiario>();
+            modelBuilder.Ignore<Contratante>();
+            modelBuilder.Ignore<ContactoContratante>();
+            modelBuilder.Ignore<Usuario>();
+            modelBuilder.Ignore<Ubicacion>();
+            modelBuilder.Ignore<Catalogo>();
         }
 
         // Entidades del esquema Ventas
@@ -22,12 +31,9 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<MetodoPago> MetodosPago { get; set; }
         public DbSet<Inmueble> Inmuebles { get; set; }
 
-        // Entidades de dominio que no están en el esquema pero pueden ser necesarias
-        public DbSet<Beneficiario> Beneficiarios { get; set; }
-        public DbSet<Contratante> Contratantes { get; set; }
-        public DbSet<ContactoContratante> ContactosContratantes { get; set; }
-        public DbSet<Usuario> Usuarios { get; set; }
-        public DbSet<Ubicacion> Ubicaciones { get; set; }
-        public DbSet<Catalogo> Catalogos { get; set; }
+        // Entidades del esquema Clientes
+        public DbSet<Cliente> Clientes { get; set; }
+        public DbSet<Persona> Personas { get; set; }
+        public DbSet<Contacto> Contactos { get; set; }
     }
 }

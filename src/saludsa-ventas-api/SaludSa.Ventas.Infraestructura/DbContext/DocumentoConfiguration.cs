@@ -47,6 +47,12 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
         builder.Property(d => d.IdGeneradoPorUsuario)
                .IsRequired();
 
+        builder.Property(d => d.FechaGeneracion)
+               .IsRequired(false);
+
+        builder.Property(d => d.ReferenciaExterna)
+               .HasMaxLength(200);
+
         builder.Property(d => d.Activo)
                .IsRequired()
                .HasDefaultValue(true);
@@ -63,9 +69,6 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
 
         builder.Property(d => d.UsuarioEliminacion)
                .HasMaxLength(100);
-
-        builder.Property(d => d.ReferenciaExterna)
-               .HasMaxLength(200);
 
         // Relación con Venta
         builder.HasOne(d => d.Venta)
