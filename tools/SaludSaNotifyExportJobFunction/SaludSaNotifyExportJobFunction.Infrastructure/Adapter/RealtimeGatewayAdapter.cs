@@ -10,110 +10,151 @@ namespace SaludSa.NotifyExportJobFunction.Infrastructure.Adapter;
 /// <summary>
 /// Adaptador HTTP para comunicarse con el Realtime Gateway.
 /// Obtiene la URL base desde Azure Key Vault usando IServicioKeyVault, con fallback a configuración directa.
-/// Soporta múltiples tipos de jobs (Export, BulkLoad) con endpoints diferentes.
+/// Soporta múltiples tipos de jobs (Export, BulkLoad) con URLs diferentes según el tipo.
 /// </summary>
 public class RealtimeGatewayAdapter : IRealtimeGatewayPort
 {
     private readonly HttpClient _httpClient;
     private readonly IServicioKeyVault? _keyVault;
     private readonly IConfiguration? _configuration;
-    private readonly string? _secretName;
-    private readonly string? _directUrl;
+    private readonly string? _secretNameUsuarios;
+    private readonly string? _secretNameReportes;
+    private readonly string? _directUrlUsuarios;
+    private readonly string? _directUrlReportes;
     private readonly ILogger<RealtimeGatewayAdapter> _logger;
-    private string? _cachedUrl;
+    private string? _cachedUrlUsuarios;
+    private string? _cachedUrlReportes;
 
     /// <summary>
     /// Crea una instancia del adaptador usando IServicioKeyVault para obtener la URL base.
     /// </summary>
-    /// <param name="httpClient">Cliente HTTP para realizar las peticiones</param>
-    /// <param name="keyVault">Servicio de Key Vault para obtener secrets (opcional)</param>
-    /// <param name="secretName">Nombre del secret que contiene la URL base del Realtime Gateway (opcional si se usa directUrl)</param>
-    /// <param name="logger">Logger opcional</param>
-    /// <param name="configuration">Configuración para obtener URL directa como fallback (opcional)</param>
-    /// <param name="directUrl">URL directa del Realtime Gateway como fallback (opcional)</param>
     public RealtimeGatewayAdapter(
         HttpClient httpClient,
         IServicioKeyVault? keyVault,
-        string? secretName,
+        string? secretNameUsuarios,
+        string? secretNameReportes,
         ILogger<RealtimeGatewayAdapter> logger,
         IConfiguration? configuration = null,
-        string? directUrl = null)
+        string? directUrlUsuarios = null,
+        string? directUrlReportes = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _keyVault = keyVault;
-        _secretName = secretName;
+        _secretNameUsuarios = secretNameUsuarios;
+        _secretNameReportes = secretNameReportes;
         _configuration = configuration;
-        _directUrl = directUrl;
-
-        // Validar que al menos una fuente de URL esté configurada
-        if (string.IsNullOrWhiteSpace(secretName) && string.IsNullOrWhiteSpace(directUrl) && 
-            (configuration == null || string.IsNullOrWhiteSpace(configuration["RealtimeGateway:Url"])))
-        {
-            throw new InvalidOperationException(
-                "Debe configurar RealtimeGatewaySecretName en Key Vault");
-        }
+        _directUrlUsuarios = directUrlUsuarios;
+        _directUrlReportes = directUrlReportes;
     }
 
     /// <summary>
-    /// Obtiene la URL del Realtime Gateway desde Key Vault, configuración directa o fallback.
+    /// Obtiene la URL del Realtime Gateway según el tipo de job
     /// </summary>
-    private async Task<string> ObtenerUrlAsync()
+    private async Task<string> ObtenerUrlAsync(ExportJobEvent evento)
     {
-        // Usar caché si ya se obtuvo
-        if (!string.IsNullOrEmpty(_cachedUrl))
-        {
-            return _cachedUrl;
-        }
+        // Determinar si es job de usuarios o reportes
+        bool esUsuarios = evento.JobType?.Equals("BulkLoad", StringComparison.OrdinalIgnoreCase) == true ||
+                          evento.ApiSource?.Equals("Usuarios", StringComparison.OrdinalIgnoreCase) == true;
 
-        // Intentar obtener desde Key Vault primero
-        if (_keyVault != null && !string.IsNullOrWhiteSpace(_secretName))
+        if (esUsuarios)
         {
-            try
+            // Usar caché si ya se obtuvo
+            if (!string.IsNullOrEmpty(_cachedUrlUsuarios))
             {
-                var url = await _keyVault.ObtenerSecretoONuloAsync(_secretName);
+                return _cachedUrlUsuarios;
+            }
+
+            // Intentar obtener desde Key Vault primero
+            if (_keyVault != null && !string.IsNullOrWhiteSpace(_secretNameUsuarios))
+            {
+                try
+                {
+                    var url = await _keyVault.ObtenerSecretoONuloAsync(_secretNameUsuarios);
+                    if (!string.IsNullOrWhiteSpace(url))
+                    {
+                        _cachedUrlUsuarios = url;
+                        _logger.LogInformation("[RealtimeGateway] URL Usuarios obtenida desde Key Vault: {SecretName}", _secretNameUsuarios);
+                        return _cachedUrlUsuarios;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[RealtimeGateway] No se pudo obtener secret '{SecretName}' desde Key Vault, intentando fallback", _secretNameUsuarios);
+                }
+            }
+
+            // Fallback: URL directa
+            if (!string.IsNullOrWhiteSpace(_directUrlUsuarios))
+            {
+                _cachedUrlUsuarios = _directUrlUsuarios;
+                _logger.LogInformation("[RealtimeGateway] URL Usuarios obtenida desde configuración directa");
+                return _cachedUrlUsuarios;
+            }
+
+            // Fallback: URL desde configuración
+            if (_configuration != null)
+            {
+                var url = _configuration["RealtimeGateway:UrlUsuarios"];
                 if (!string.IsNullOrWhiteSpace(url))
                 {
-                    _cachedUrl = url;
-                    var secretNameLog = _secretName;
-                    if (_logger.IsEnabled(LogLevel.Information))
-                    {
-                        _logger.LogInformation("[RealtimeGateway] URL obtenida desde Key Vault secret: {SecretName}", secretNameLog);
-                    }
-                    return _cachedUrl;
+                    _cachedUrlUsuarios = url;
+                    _logger.LogInformation("[RealtimeGateway] URL Usuarios obtenida desde configuración");
+                    return _cachedUrlUsuarios;
                 }
             }
-            catch (Exception ex)
+        }
+        else
+        {
+            // Job de Reportes/Export
+            // Usar caché si ya se obtuvo
+            if (!string.IsNullOrEmpty(_cachedUrlReportes))
             {
-                var secretNameWarning = _secretName;
-                if (_logger.IsEnabled(LogLevel.Warning))
+                return _cachedUrlReportes;
+            }
+
+            // Intentar obtener desde Key Vault primero
+            if (_keyVault != null && !string.IsNullOrWhiteSpace(_secretNameReportes))
+            {
+                try
                 {
-                    _logger.LogWarning(ex, "[RealtimeGateway] No se pudo obtener secret '{SecretName}' desde Key Vault, intentando fallback", secretNameWarning);
+                    var url = await _keyVault.ObtenerSecretoONuloAsync(_secretNameReportes);
+                    if (!string.IsNullOrWhiteSpace(url))
+                    {
+                        _cachedUrlReportes = url;
+                        _logger.LogInformation("[RealtimeGateway] URL Reportes obtenida desde Key Vault: {SecretName}", _secretNameReportes);
+                        return _cachedUrlReportes;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[RealtimeGateway] No se pudo obtener secret '{SecretName}' desde Key Vault, intentando fallback", _secretNameReportes);
+                }
+            }
+
+            // Fallback: URL directa
+            if (!string.IsNullOrWhiteSpace(_directUrlReportes))
+            {
+                _cachedUrlReportes = _directUrlReportes;
+                _logger.LogInformation("[RealtimeGateway] URL Reportes obtenida desde configuración directa");
+                return _cachedUrlReportes;
+            }
+
+            // Fallback: URL desde configuración (compatibilidad hacia atrás)
+            if (_configuration != null)
+            {
+                var url = _configuration["RealtimeGateway:UrlReportes"] 
+                       ?? _configuration["RealtimeGateway:Url"]; // Fallback al antiguo
+                if (!string.IsNullOrWhiteSpace(url))
+                {
+                    _cachedUrlReportes = url;
+                    _logger.LogInformation("[RealtimeGateway] URL Reportes obtenida desde configuración");
+                    return _cachedUrlReportes;
                 }
             }
         }
 
-        // Fallback: URL directa pasada al constructor
-        if (!string.IsNullOrWhiteSpace(_directUrl))
-        {
-            _cachedUrl = _directUrl;
-            _logger.LogInformation("[RealtimeGateway] URL obtenida desde configuración directa (directUrl)");
-            return _cachedUrl;
-        }
-
-        // Fallback: URL desde configuración
-        if (_configuration != null)
-        {
-            var url = _configuration["RealtimeGateway:Url"];
-            if (!string.IsNullOrWhiteSpace(url))
-            {
-                _cachedUrl = url;
-                _logger.LogInformation("[RealtimeGateway] URL obtenida desde configuración (RealtimeGateway:Url)");
-                return _cachedUrl;
-            }
-        }
-
-        throw new InvalidOperationException("No se pudo obtener la URL del Realtime Gateway");
+        throw new InvalidOperationException($"No se pudo obtener la URL del Realtime Gateway para {(esUsuarios ? "Usuarios" : "Reportes")}");
     }
 
     /// <summary>
@@ -128,7 +169,7 @@ public class RealtimeGatewayAdapter : IRealtimeGatewayPort
             return "/internal/realtime/bulk-load/notify";
         }
 
-        // Por defecto, usar endpoint de exportaciones (compatibilidad hacia atrás)
+        // Por defecto, usar endpoint de exportaciones
         return "/internal/realtime/exports/notify";
     }
 
@@ -136,7 +177,7 @@ public class RealtimeGatewayAdapter : IRealtimeGatewayPort
     {
         try
         {
-            var baseUrl = await ObtenerUrlAsync();
+            var baseUrl = await ObtenerUrlAsync(evento);
             var endpoint = ObtenerEndpoint(evento);
             var url = $"{baseUrl.TrimEnd('/')}{endpoint}";
 

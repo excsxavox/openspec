@@ -4,6 +4,7 @@ using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Nucleo;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -43,43 +44,24 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo 
-    { 
-        Title = "SaludSa Ventas API", 
-        Version = "v1",
-        Description = "API para gestión de ventas, certificados y digitalización"
-    });
-    
-    // Incluir comentarios XML si están disponibles
-    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-    {
-        c.IncludeXmlComments(xmlPath);
-    }
-    
-    // Ignorar errores al generar el schema
-    c.IgnoreObsoleteActions();
-    c.IgnoreObsoleteProperties();
-    
-    // Configurar para manejar errores de schema
-    c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
+    c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
 });
 
-//Configuracion Base de Datos
-//builder.Services.AddDbContext<VentasDbContext>(options =>
-//    options.UseSqlServer(
-//        builder.Configuration.GetConnectionString("VentasDb"),
-//        sqlOptions =>
-//        {
-//            sqlOptions.EnableRetryOnFailure(
-//                maxRetryCount: 5,
-//                maxRetryDelay: TimeSpan.FromSeconds(30),
-//                errorNumbersToAdd: null);
-//        }));
+builder.Services.AddDbContext<VentasDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("VentasDb"),
+        sqlOptions =>
+        {
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+            sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
+        }));
 
 
 // Capas de la aplicación

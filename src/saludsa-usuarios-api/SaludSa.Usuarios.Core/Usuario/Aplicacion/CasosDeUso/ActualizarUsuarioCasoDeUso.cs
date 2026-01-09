@@ -141,14 +141,14 @@ public class ActualizarUsuarioCasoDeUso
                 throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", solicitud.IdZonaJerarquia.Value);
             }
 
-            // Validar que la zona pertenece a la misma compañía
+            // Validar que la zona pertenece al mismo tenant
             var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
                 solicitud.IdZonaJerarquia.Value,
                 cancellationToken);
 
             if (zona != null && zona.IdCompania != usuario.IdCompania)
             {
-                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece a la compañía del usuario");
+                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant del usuario");
             }
 
             // Primero verificar si ya existe una relación con el par exacto (IdUsuario, IdZona) solicitado
@@ -213,14 +213,14 @@ public class ActualizarUsuarioCasoDeUso
                         throw new EntidadNoEncontradaExcepcion("Lugar", lugarSolicitud.IdLugar);
                     }
 
-                    // Validar que el lugar pertenece a la misma compañía
+                    // Validar que el lugar pertenece al mismo tenant
                     var lugar = await _lugarRepositorio.ObtenerPorIdAsync(
                         lugarSolicitud.IdLugar,
                         cancellationToken);
 
                     if (lugar != null && lugar.IdCompania != usuario.IdCompania)
                     {
-                        throw new ValidacionDominioExcepcion($"El lugar {lugarSolicitud.IdLugar} no pertenece a la compañía del usuario");
+                        throw new ValidacionDominioExcepcion($"El lugar {lugarSolicitud.IdLugar} no pertenece al tenant del usuario");
                     }
                 }
 
@@ -290,7 +290,6 @@ public class ActualizarUsuarioCasoDeUso
         return new UsuarioRespuesta(
             usuario.IdUsuario,
             usuario.Correo,
-            usuario.HashCorreo,
             usuario.Nombre,
             usuario.Apellido,
             usuario.NombreCompleto,

@@ -6,21 +6,19 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 
 /// <summary>
 /// Implementación del servicio de dominio para construir jerarquía de compañías
+/// La jerarquía se construye directamente desde CompaniaNegocio sin necesidad de JerarquiaRol
 /// </summary>
 public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
 {
     private readonly ICompaniaRepositorio _companiaRepositorio;
-    private readonly ICompaniaRolRepositorio _companiaRolRepositorio;
-    private readonly IJerarquiaRolRepositorio _jerarquiaRolRepositorio;
+    private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
 
     public ServicioJerarquiaCompania(
         ICompaniaRepositorio companiaRepositorio,
-        ICompaniaRolRepositorio companiaRolRepositorio,
-        IJerarquiaRolRepositorio jerarquiaRolRepositorio)
+        ICompaniaNegocioRepositorio companiaNegocioRepositorio)
     {
         _companiaRepositorio = companiaRepositorio;
-        _companiaRolRepositorio = companiaRolRepositorio;
-        _jerarquiaRolRepositorio = jerarquiaRolRepositorio;
+        _companiaNegocioRepositorio = companiaNegocioRepositorio;
     }
 
     public async Task<ICompaniaComponente> ConstruirJerarquiaAsync(Guid idCompaniaRaiz, CancellationToken cancellationToken = default)
@@ -32,12 +30,12 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
             throw new InvalidOperationException($"No se encontró la compañía con ID: {idCompaniaRaiz}");
         }
 
-        // Obtener los roles de la compañía raíz
-        var rolesRaiz = await _companiaRolRepositorio.ObtenerPorCompaniaAsync(idCompaniaRaiz, cancellationToken);
+        // Obtener los negocios de la compañía raíz
+        var negociosRaiz = await _companiaNegocioRepositorio.ObtenerPorCompaniaAsync(idCompaniaRaiz, cancellationToken);
         
-        if (!rolesRaiz.Any())
+        if (!negociosRaiz.Any())
         {
-            // Si no tiene roles, es una hoja
+            // Si no tiene negocios, es una hoja
             return new CompaniaHoja(companiaRaiz.IdCompania, companiaRaiz.CodigoCompania, companiaRaiz.RazonSocial);
         }
 
@@ -47,99 +45,81 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
             companiaRaiz.CodigoCompania,
             companiaRaiz.RazonSocial);
 
-        // Construir la jerarquía recursivamente desde los roles
+        // Construir la jerarquía recursivamente desde las relaciones de negocio
         var companiasProcesadas = new HashSet<Guid> { idCompaniaRaiz };
         
-        foreach (var companiaRol in rolesRaiz.Where(cr => cr.Activo))
+        foreach (var companiaNegocio in negociosRaiz.Where(cn => cn.Activo))
         {
-            await ConstruirJerarquiaDesdeRolAsync(
-                companiaRol.IdRol,
-                raizComposite,
-                companiasProcesadas,
-                cancellationToken);
+            // Si tiene compañía relacionada, construir jerarquía desde ahí
+            if (companiaNegocio.IdCompaniaRelacionada.HasValue)
+            {
+                await ConstruirJerarquiaDesdeCompaniaAsync(
+                    companiaNegocio.IdCompaniaRelacionada.Value,
+                    raizComposite,
+                    companiasProcesadas,
+                    cancellationToken);
+            }
         }
 
         return raizComposite;
     }
 
-    private async Task ConstruirJerarquiaDesdeRolAsync(
-        Guid idRol,
+    private async Task ConstruirJerarquiaDesdeCompaniaAsync(
+        Guid idCompania,
         CompaniaComposite padreComposite,
         HashSet<Guid> companiasProcesadas,
         CancellationToken cancellationToken)
     {
-        // Obtener los roles hijos
-        var rolesHijos = await _jerarquiaRolRepositorio.ObtenerHijosAsync(idRol, cancellationToken);
-
-        foreach (var rolHijo in rolesHijos.Where(r => r.Activo))
+        // Evitar ciclos infinitos
+        if (companiasProcesadas.Contains(idCompania))
         {
-            // Obtener todas las compañías que tienen este rol
-            var companiasConRol = await _companiaRolRepositorio.ObtenerPorRolAsync(rolHijo.IdRol, cancellationToken);
-            
-            foreach (var companiaRol in companiasConRol.Where(cr => cr.Activo))
+            return;
+        }
+
+        companiasProcesadas.Add(idCompania);
+
+        // Obtener la compañía
+        var compania = await _companiaRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
+        if (compania == null || !compania.Activo)
+        {
+            return;
+        }
+
+        // Obtener los negocios de esta compañía
+        var negocios = await _companiaNegocioRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+        var negociosActivos = negocios.Where(cn => cn.Activo).ToList();
+
+        // Verificar si tiene compañías relacionadas (hijos)
+        var tieneHijos = negociosActivos.Any(cn => cn.IdCompaniaRelacionada.HasValue);
+
+        if (tieneHijos)
+        {
+            // Crear un composite para la compañía
+            var hijoComposite = new CompaniaComposite(
+                compania.IdCompania,
+                compania.CodigoCompania,
+                compania.RazonSocial);
+
+            padreComposite.AgregarHijo(hijoComposite);
+
+            // Construir recursivamente desde las compañías relacionadas
+            foreach (var negocio in negociosActivos.Where(cn => cn.IdCompaniaRelacionada.HasValue))
             {
-                var idCompaniaHija = companiaRol.IdCompania;
-
-                // Evitar ciclos infinitos
-                if (companiasProcesadas.Contains(idCompaniaHija))
-                {
-                    continue;
-                }
-
-                companiasProcesadas.Add(idCompaniaHija);
-
-                // Obtener la compañía hija
-                var companiaHija = await _companiaRepositorio.ObtenerPorIdAsync(idCompaniaHija, cancellationToken);
-                if (companiaHija == null || !companiaHija.Activo)
-                {
-                    continue;
-                }
-
-                // Verificar si esta compañía tiene más roles hijos
-                var rolesCompaniaHija = await _companiaRolRepositorio.ObtenerPorCompaniaAsync(idCompaniaHija, cancellationToken);
-                
-                // Verificar si tiene roles hijos
-                var tieneHijos = false;
-                foreach (var cr in rolesCompaniaHija.Where(cr => cr.Activo))
-                {
-                    var hijos = await _jerarquiaRolRepositorio.ObtenerHijosAsync(cr.IdRol, cancellationToken);
-                    if (hijos.Any(r => r.Activo))
-                    {
-                        tieneHijos = true;
-                        break;
-                    }
-                }
-
-                if (tieneHijos)
-                {
-                    // Crear un composite para la compañía hija
-                    var hijoComposite = new CompaniaComposite(
-                        companiaHija.IdCompania,
-                        companiaHija.CodigoCompania,
-                        companiaHija.RazonSocial);
-
-                    padreComposite.AgregarHijo(hijoComposite);
-
-                    // Construir recursivamente desde los roles de la compañía hija
-                    foreach (var cr in rolesCompaniaHija.Where(cr => cr.Activo))
-                    {
-                        await ConstruirJerarquiaDesdeRolAsync(
-                            cr.IdRol,
-                            hijoComposite,
-                            companiasProcesadas,
-                            cancellationToken);
-                    }
-                }
-                else
-                {
-                    // Es una hoja
-                    var hoja = new CompaniaHoja(
-                        companiaHija.IdCompania,
-                        companiaHija.CodigoCompania,
-                        companiaHija.RazonSocial);
-                    padreComposite.AgregarHijo(hoja);
-                }
+                await ConstruirJerarquiaDesdeCompaniaAsync(
+                    negocio.IdCompaniaRelacionada!.Value,
+                    hijoComposite,
+                    companiasProcesadas,
+                    cancellationToken);
             }
+        }
+        else
+        {
+            // Es una hoja
+            var hoja = new CompaniaHoja(
+                compania.IdCompania,
+                compania.CodigoCompania,
+                compania.RazonSocial);
+            padreComposite.AgregarHijo(hoja);
         }
     }
 }

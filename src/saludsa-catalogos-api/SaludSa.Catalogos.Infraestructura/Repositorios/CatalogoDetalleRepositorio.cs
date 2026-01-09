@@ -24,86 +24,87 @@ public class CatalogoDetalleRepositorio : ICatalogoDetalleRepositorio
 
     public async Task<CatalogoDetalle?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.CatalogosDetalles
-            .Include(cd => cd.CatalogoMaestro)
-            .FirstOrDefaultAsync(cd => cd.IdCatalogoDetalle == id, cancellationToken);
+        return await _context.CatalogoDetalles
+            .Include(cd => cd.Catalogo)
+            .Include(cd => cd.CatalogoDetallePadre)
+            .FirstOrDefaultAsync(cd => cd.IdCatalogoDetalles == id, cancellationToken);
     }
 
-    public async Task<IEnumerable<CatalogoDetalle>> ObtenerPorMaestroAsync(Guid idCatalogoMaestro, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<CatalogoDetalle>> ObtenerPorCatalogoAsync(Guid idCatalogos, CancellationToken cancellationToken = default)
     {
-        return await _context.CatalogosDetalles
-            .Where(cd => cd.IdCatalogoMaestro == idCatalogoMaestro)
-            .OrderBy(cd => cd.OrdenNivel)
-            .ThenBy(cd => cd.OrdenRelacion)
+        return await _context.CatalogoDetalles
+            .Where(cd => cd.IdCatalogos == idCatalogos)
+            .OrderBy(cd => cd.Orden)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<CatalogoDetalle>> ObtenerPorCodigoMaestroAsync(string codigoMaestro, Guid idEmpresa, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<CatalogoDetalle>> ObtenerPorCodigoCatalogoAsync(string codigoCatalogo, Guid idCompania, CancellationToken cancellationToken = default)
     {
-        return await _context.CatalogosDetalles
-            .Include(cd => cd.CatalogoMaestro)
-            .Where(cd => cd.CatalogoMaestro!.Codigo == codigoMaestro && cd.IdEmpresa == idEmpresa)
-            .OrderBy(cd => cd.OrdenNivel)
-            .ThenBy(cd => cd.OrdenRelacion)
+        return await _context.CatalogoDetalles
+            .Include(cd => cd.Catalogo)
+            .Where(cd => cd.Catalogo!.Codigo == codigoCatalogo && cd.Catalogo.IdCompania == idCompania)
+            .OrderBy(cd => cd.Orden)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<CatalogoDetalle>> ObtenerActivosPorMaestroAsync(Guid idCatalogoMaestro, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<CatalogoDetalle>> ObtenerActivosPorCatalogoAsync(Guid idCatalogos, CancellationToken cancellationToken = default)
     {
-        return await _context.CatalogosDetalles
-            .Where(cd => cd.IdCatalogoMaestro == idCatalogoMaestro && cd.EstaActivo)
-            .OrderBy(cd => cd.OrdenNivel)
-            .ThenBy(cd => cd.OrdenRelacion)
+        // Usar timeout interno de 2 minutos para Azure SQL Serverless
+        using var internalCts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        
+        return await _context.CatalogoDetalles
+            .Where(cd => cd.IdCatalogos == idCatalogos && cd.Activo)
+            .OrderBy(cd => cd.Orden)
+            .ToListAsync(internalCts.Token);
+    }
+
+    public async Task<IEnumerable<CatalogoDetalle>> ObtenerPorPadreAsync(Guid? idCatalogoDetallePadre, CancellationToken cancellationToken = default)
+    {
+        return await _context.CatalogoDetalles
+            .Where(cd => cd.IdCatalogoDetallePadre == idCatalogoDetallePadre)
+            .OrderBy(cd => cd.Orden)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<CatalogoDetalle>> ObtenerPorNivelAsync(Guid idCatalogoMaestro, int nivel, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<CatalogoDetalle>> ObtenerRaicesPorCatalogoAsync(Guid idCatalogos, CancellationToken cancellationToken = default)
     {
-        return await _context.CatalogosDetalles
-            .Where(cd => cd.IdCatalogoMaestro == idCatalogoMaestro && cd.Nivel == nivel)
-            .OrderBy(cd => cd.OrdenRelacion)
+        return await _context.CatalogoDetalles
+            .Where(cd => cd.IdCatalogos == idCatalogos && cd.IdCatalogoDetallePadre == null)
+            .OrderBy(cd => cd.Orden)
             .ToListAsync(cancellationToken);
     }
 
     public async Task<CatalogoDetalle> CrearAsync(CatalogoDetalle detalle, CancellationToken cancellationToken = default)
     {
-        detalle.IdCatalogoDetalle = Guid.NewGuid();
-        detalle.FechaCreacion = DateTime.UtcNow;
-        detalle.FechaActualizacion = DateTime.UtcNow;
-        detalle.FechaEliminacion = DateTime.MinValue;
-
-        _context.CatalogosDetalles.Add(detalle);
+        _context.CatalogoDetalles.Add(detalle);
         await _context.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Catálogo detalle creado: {Id} - {Codigo}", detalle.IdCatalogoDetalle, detalle.CodigoDetalle);
+        _logger.LogInformation("Catálogo detalle creado: {Id} - {Codigo}", detalle.IdCatalogoDetalles, detalle.Codigo);
 
         return detalle;
     }
 
     public async Task<CatalogoDetalle> ActualizarAsync(CatalogoDetalle detalle, CancellationToken cancellationToken = default)
     {
-        detalle.FechaActualizacion = DateTime.UtcNow;
-
-        _context.CatalogosDetalles.Update(detalle);
+        _context.CatalogoDetalles.Update(detalle);
         await _context.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Catálogo detalle actualizado: {Id} - {Codigo}", detalle.IdCatalogoDetalle, detalle.CodigoDetalle);
+        _logger.LogInformation("Catálogo detalle actualizado: {Id} - {Codigo}", detalle.IdCatalogoDetalles, detalle.Codigo);
 
         return detalle;
     }
 
     public async Task<bool> EliminarAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var detalle = await _context.CatalogosDetalles.FindAsync(new object[] { id }, cancellationToken);
+        var detalle = await _context.CatalogoDetalles.FindAsync(new object[] { id }, cancellationToken);
 
         if (detalle == null)
         {
             return false;
         }
 
-        // Eliminación lógica
-        detalle.EstaActivo = false;
-        detalle.FechaEliminacion = DateTime.UtcNow;
+        // Eliminación lógica usando método de la clase base
+        detalle.Desactivar("Sistema");
 
         await _context.SaveChangesAsync(cancellationToken);
 

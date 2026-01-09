@@ -14,7 +14,7 @@ namespace SaludSa.Autenticacion.Api.PuntosFinales.Autenticacion.v1;
 /// Controlador principal de Autenticación - API REST para el cliente Angular
 /// </summary>
 [ApiController]
-[Route("api/v1/autenticacion")]
+[Route("api/autenticacion/v1")]
 [Produces("application/json")]
 public class AutenticacionControlador : ControllerBase
 {

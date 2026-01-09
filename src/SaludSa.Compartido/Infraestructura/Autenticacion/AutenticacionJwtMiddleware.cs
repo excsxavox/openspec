@@ -186,10 +186,12 @@ public class AutenticacionJwtMiddleware
             "/usuarios.usuariosgrpc",           // Servicio gRPC de usuarios (case insensitive)
             "/menu.menugrpc",                   // Servicio gRPC de menú (case insensitive)
             "/perfil.perfilgrpc",               // Servicio gRPC de perfil (case insensitive)
-            "/api/v1/autenticacion/validar-correo",
-            "/api/v1/autenticacion/callback",
-            "/api/v1/autenticacion/refrescar-token",
-            "/api/v1/autenticacion/health"
+            // Rutas de autenticación (sin autenticación requerida)
+            "/api/autenticacion/v1/validar-correo",
+            "/api/autenticacion/v1/callback",
+            "/api/autenticacion/v1/refrescar-token",
+            "/api/autenticacion/v1/health",
+            "/api/autenticacion/v1/salud"
         };
 
         foreach (var ruta in rutasPublicas)

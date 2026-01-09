@@ -12,7 +12,7 @@ public record CrearUsuarioSolicitud(
     string Correo,
     bool? Estado, // Opcional, por defecto ACTIVO
     Guid IdPerfil,
-    Guid? IdCompania, // Opcional, si no viene se toma del token del usuario autenticado
+    Guid? IdCompania, // Opcional, si no viene se toma del token del usuario autenticado. NOTA: Debe ser IdTenant de CompaniaNegocio
     Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
     List<LugarSolicitud>? Lugares, // Opcional, lista de lugares a asignar al usuario
     Guid TipoIdentificacion, // Requerido, tipo de identificación
@@ -70,14 +70,13 @@ public record UsuarioListadoRespuesta(
 public record UsuarioRespuesta(
     Guid IdUsuario,
     string Correo,
-    string HashCorreo,
     string Nombre,
     string Apellido,
     string NombreCompleto,
     string Identificacion, // Documento de identificación
     TipoUsuario Tipo,
     string TipoDescripcion,
-    Guid IdCompania,
+    Guid IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
     Guid? IdPerfil, // ID del perfil activo del usuario (null si no tiene perfil)
     bool Activo,
     DateTime FechaCreacion,
@@ -147,4 +146,22 @@ public record UsuariosPaginadosRespuesta(
 public record CambiarEstadoUsuarioSolicitud(
     Guid IdUsuario,
     bool Activo // true para activar, false para inactivar
+);
+
+/// <summary>
+/// DTO para obtener usuarios por jerarquía
+/// </summary>
+public record ObtenerUsuariosPorJerarquiaSolicitud(
+    Guid? IdCompania, // Opcional, si no viene se toma del token
+    int? IdAffinity // IdAffinity del lugar para obtener su jerarquía
+);
+
+/// <summary>
+/// DTO de respuesta de usuario por jerarquía (solo campos básicos)
+/// </summary>
+public record UsuarioJerarquiaRespuesta(
+    Guid IdUsuario,
+    int? IdAffinity,
+    string Nombres,
+    string Apellidos
 );

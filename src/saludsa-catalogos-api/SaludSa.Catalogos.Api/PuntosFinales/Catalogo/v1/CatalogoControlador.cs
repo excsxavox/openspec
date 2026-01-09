@@ -3,8 +3,8 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
-using System.Diagnostics;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 
@@ -21,6 +21,7 @@ public class CatalogoControlador : ControllerBase
     private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
     private readonly IObtenerProductosCasoDeUso _obtenerProductosCasoDeUso;
     private readonly IObtenerPlanesCasoDeUso _obtenerPlanesCasoDeUso;
+    private readonly IObtenerPlanesConPreciosCasoDeUso _obtenerPlanesConPreciosCasoDeUso;
     private readonly IDeterminadorErrorServicio _determinadorError;
     private readonly IProveedorIdTrace _proveedorIdTrace;
     private readonly IProveedorParametrosQuery _proveedorParametrosQuery;
@@ -36,6 +37,7 @@ public class CatalogoControlador : ControllerBase
         IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
         IObtenerProductosCasoDeUso obtenerProductosCasoDeUso,
         IObtenerPlanesCasoDeUso obtenerPlanesCasoDeUso,
+        IObtenerPlanesConPreciosCasoDeUso obtenerPlanesConPreciosCasoDeUso,
         IRegistrarPersonaCasoDeUso registrarPersonaCasoDeUso,
         IRegistrarPropiedadCasoDeUso registrarPropiedadCasoDeUso,
         IDeterminadorErrorServicio determinadorError,
@@ -49,6 +51,7 @@ public class CatalogoControlador : ControllerBase
         _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
         _obtenerProductosCasoDeUso = obtenerProductosCasoDeUso;
         _obtenerPlanesCasoDeUso = obtenerPlanesCasoDeUso;
+        _obtenerPlanesConPreciosCasoDeUso = obtenerPlanesConPreciosCasoDeUso;
         _registrarPersonaCasoDeUso = registrarPersonaCasoDeUso;
         _registrarPropiedadCasoDeUso = registrarPropiedadCasoDeUso;
         _determinadorError = determinadorError;
@@ -63,50 +66,15 @@ public class CatalogoControlador : ControllerBase
     /// </summary>
     [HttpGet("catalogo/{tipoCatalogo}")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
-    [ProducesResponseType(typeof(RespuestaError), 400)]
-    [ProducesResponseType(typeof(RespuestaError), 404)]
-    [ProducesResponseType(typeof(RespuestaError), 500)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
     public async Task<IActionResult> ObtenerCatalogo(
         [FromRoute] string tipoCatalogo,
         [FromQuery] int? classificationId = null,
         CancellationToken cancellationToken = default)
     {
-        // Si classificationId viene en query param, usarlo directamente
-        // Si no, intentar leerlo del body (para compatibilidad con clientes que envían body en GET)
-        if (!classificationId.HasValue && Request.ContentLength > 0)
-        {
-            try
-            {
-                Request.EnableBuffering();
-                Request.Body.Position = 0;
-                using var reader = new System.IO.StreamReader(Request.Body, leaveOpen: true);
-                var bodyContent = await reader.ReadToEndAsync();
-                Request.Body.Position = 0;
-
-                if (!string.IsNullOrWhiteSpace(bodyContent))
-                {
-                    var bodyJson = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(bodyContent);
-                    if (bodyJson.TryGetProperty("classificationId", out var classificationIdProp))
-                    {
-                        if (classificationIdProp.ValueKind == System.Text.Json.JsonValueKind.Number)
-                        {
-                            if (classificationIdProp.TryGetInt32(out var id))
-                            {
-                                classificationId = id;
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Error al leer classificationId del body en GET request");
-            }
-        }
-
         var parametros = _proveedorParametrosQuery.ObtenerParametros();
-        // Excluir classificationId de los parámetros porque es un filtro especial, no un parámetro para Affinity
-        parametros.Remove("classificationId");
         var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
@@ -118,24 +86,16 @@ public class CatalogoControlador : ControllerBase
         {
             _loggerEventGrid.Warning($"Error al obtener catálogo {tipoCatalogo}: {resultado.Mensaje}");
 
-            var respuesta = new RespuestaError(resultado.Mensaje ?? "Error", resultado.CodigoError ?? "ERROR")
+            return resultado.CodigoHttp switch
             {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+                400 => this.BadRequest(resultado.Mensaje ?? "Error al obtener catálogo", resultado.Errores),
+                404 => this.NotFound(resultado.Mensaje ?? "Catálogo no encontrado", resultado.Errores),
+                _ => this.InternalServerError(resultado.Mensaje ?? "Error interno al obtener catálogo", resultado.Errores)
             };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
-                }
-            }
-
-            return StatusCode(resultado.CodigoHttp, respuesta);
         }
 
         _loggerEventGrid.Info($"Catálogo {tipoCatalogo} obtenido exitosamente");
-        return Ok(RespuestaApi<object>.Exito(resultado.Datos, resultado.Mensaje));
+        return this.Ok(resultado.Datos, resultado.Mensaje ?? "Catálogo obtenido exitosamente");
     }
 
     /// <summary>
@@ -143,9 +103,9 @@ public class CatalogoControlador : ControllerBase
     /// </summary>
     [HttpPost("catalogo/empresas")]
     [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
-    [ProducesResponseType(typeof(RespuestaError), 400)]
-    [ProducesResponseType(typeof(RespuestaError), 404)]
-    [ProducesResponseType(typeof(RespuestaError), 500)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
     public async Task<IActionResult> ObtenerEmpresas(
         [FromBody] ObtenerEmpresasRequest? request = null,
         CancellationToken cancellationToken = default)
@@ -163,24 +123,16 @@ public class CatalogoControlador : ControllerBase
         {
             _loggerEventGrid.Warning($"Error al obtener empresas: {resultado.Mensaje}");
 
-            var respuesta = new RespuestaError(resultado.Mensaje ?? "Error", resultado.CodigoError ?? "ERROR")
+            return resultado.CodigoHttp switch
             {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+                400 => this.BadRequest(resultado.Mensaje ?? "Error al obtener empresas", resultado.Errores),
+                404 => this.NotFound(resultado.Mensaje ?? "Empresas no encontradas", resultado.Errores),
+                _ => this.InternalServerError(resultado.Mensaje ?? "Error interno al obtener empresas", resultado.Errores)
             };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
-                }
-            }
-
-            return StatusCode(resultado.CodigoHttp, respuesta);
         }
 
         _loggerEventGrid.Info($"Empresas obtenidas exitosamente");
-        return Ok(RespuestaApi<object>.Exito(resultado.Datos, resultado.Mensaje));
+        return this.Ok(resultado.Datos, resultado.Mensaje ?? "Empresas obtenidas exitosamente");
     }
 
     /// <summary>
@@ -190,9 +142,9 @@ public class CatalogoControlador : ControllerBase
     /// <param name="tipoCliente">Tipo de cliente: NATURAL, JURIDICO o vacío para todos</param>
     [HttpGet("catalogo/grupos-producto")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
-    [ProducesResponseType(typeof(RespuestaError), 400)]
-    [ProducesResponseType(typeof(RespuestaError), 404)]
-    [ProducesResponseType(typeof(RespuestaError), 500)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
     public async Task<IActionResult> ObtenerGruposProducto(
         [FromQuery] long idSponsor,
         [FromQuery] string? tipoCliente = null,
@@ -205,29 +157,22 @@ public class CatalogoControlador : ControllerBase
 
         if (!resultado.Exitoso)
         {
+            _loggerEventGrid.Warning($"Error al obtener grupos: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
             var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
             var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
 
-            _loggerEventGrid.Warning($"Error al obtener grupos: {resultado.MensajeError}");
-
-            var respuesta = new RespuestaError(resultado.MensajeError ?? "Error", codigoError)
+            return statusCode switch
             {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener grupos de productos", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Grupos de productos no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener grupos de productos", resultado.Errores)
             };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
-                }
-            }
-
-            return StatusCode(statusCode, respuesta);
         }
 
         _loggerEventGrid.Info($"Grupos obtenidos exitosamente para sponsor {request.idSponsor}");
-        return Ok(RespuestaApi<ObtenerGruposProductoResponse>.Exito(resultado.Data));
+        return this.Ok(resultado.Data, "Grupos de productos obtenidos exitosamente");
     }
 
     /// <summary>
@@ -235,9 +180,9 @@ public class CatalogoControlador : ControllerBase
     /// </summary>
     [HttpPost("catalogo/productos")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerProductosResponse>), 200)]
-    [ProducesResponseType(typeof(RespuestaError), 400)]
-    [ProducesResponseType(typeof(RespuestaError), 404)]
-    [ProducesResponseType(typeof(RespuestaError), 500)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
     public async Task<IActionResult> ObtenerProductos(
         [FromBody] ObtenerProductosRequest request,
         CancellationToken cancellationToken = default)
@@ -248,29 +193,22 @@ public class CatalogoControlador : ControllerBase
 
         if (!resultado.Exitoso)
         {
+            _loggerEventGrid.Warning($"Error al obtener productos: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
             var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
             var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
 
-            _loggerEventGrid.Warning($"Error al obtener productos: {resultado.MensajeError}");
-
-            var respuesta = new RespuestaError(resultado.MensajeError ?? "Error", codigoError)
+            return statusCode switch
             {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener productos", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Productos no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener productos", resultado.Errores)
             };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
-                }
-            }
-
-            return StatusCode(statusCode, respuesta);
         }
 
         _loggerEventGrid.Info($"Productos obtenidos exitosamente para sponsor {request.idSponsor}");
-        return Ok(RespuestaApi<ObtenerProductosResponse>.Exito(resultado.Data));
+        return this.Ok(resultado.Data, "Productos obtenidos exitosamente");
     }
 
     /// <summary>
@@ -278,9 +216,9 @@ public class CatalogoControlador : ControllerBase
     /// </summary>
     [HttpPost("catalogo/planes")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerPlanesResponse>), 200)]
-    [ProducesResponseType(typeof(RespuestaError), 400)]
-    [ProducesResponseType(typeof(RespuestaError), 404)]
-    [ProducesResponseType(typeof(RespuestaError), 500)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
     public async Task<IActionResult> ObtenerPlanes(
         [FromBody] ObtenerPlanesRequest request,
         CancellationToken cancellationToken = default)
@@ -291,29 +229,65 @@ public class CatalogoControlador : ControllerBase
 
         if (!resultado.Exitoso)
         {
+            _loggerEventGrid.Warning($"Error al obtener planes: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
             var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
             var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
 
-            _loggerEventGrid.Warning($"Error al obtener planes: {resultado.MensajeError}");
-
-            var respuesta = new RespuestaError(resultado.MensajeError ?? "Error", codigoError)
+            return statusCode switch
             {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener planes", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Planes no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener planes", resultado.Errores)
             };
-
-            if (resultado.Errores != null)
-            {
-                foreach (var error in resultado.Errores)
-                {
-                    respuesta.Errores.Add(new ErrorDetalle(error, "ERROR_NEGOCIO"));
-                }
-            }
-
-            return StatusCode(statusCode, respuesta);
         }
 
         _loggerEventGrid.Info($"Planes obtenidos exitosamente para sponsor {request.idSponsor}");
-        return Ok(RespuestaApi<ObtenerPlanesResponse>.Exito(resultado.Data));
+        return this.Ok(resultado.Data, "Planes obtenidos exitosamente");
+    }
+
+    /// <summary>
+    /// Obtener planes con precios organizados jerárquicamente por tipo de cobertura y periodicidad.
+    /// Útil para llenar tablas comparativas de precios con columnas: Contenido, Estructura, Contenido+Estructura
+    /// y filas filtradas por periodicidad (Mensual/Anual).
+    /// </summary>
+    /// <param name="request">
+    /// - IdSponsor: Identificador del sponsor (requerido)
+    /// - IdGruposProducto: Lista de IDs de grupos de productos (requerido)
+    /// - Periodicidad: "MENSUAL", "ANUAL" o null para obtener ambas (opcional)
+    /// </param>
+    [HttpPost("catalogo/planes-con-precios")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerPlanesConPreciosResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
+    public async Task<IActionResult> ObtenerPlanesConPrecios(
+        [FromBody] ObtenerPlanesConPreciosRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        _loggerEventGrid.Info($"Solicitud planes con precios. IdSponsor: {request.IdSponsor}, IdGruposProducto: {string.Join(",", request.IdGruposProducto)}, Periodicidad: {request.Periodicidad ?? "TODAS"}");
+
+        var resultado = await _obtenerPlanesConPreciosCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
+        {
+            _loggerEventGrid.Warning($"Error al obtener planes con precios: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
+            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+
+            return statusCode switch
+            {
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener planes con precios", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Planes no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener planes con precios", resultado.Errores)
+            };
+        }
+
+        _loggerEventGrid.Info($"Planes con precios obtenidos exitosamente para sponsor {request.IdSponsor}. Total grupos: {resultado.Data?.TotalPlanesUnicos}");
+        return this.Ok(resultado.Data, "Planes con precios obtenidos exitosamente");
     }
 
     /// <summary>

@@ -45,14 +45,13 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
             return new UsuarioDto(
                 IdUsuario: Guid.Parse(respuesta.IdUsuario),
                 Correo: respuesta.Correo,
-                HashCorreo: respuesta.HashCorreo,
                 Nombre: respuesta.Nombre,
                 Apellido: respuesta.Apellido,
                 NombreCompleto: !string.IsNullOrWhiteSpace(respuesta.Nombre) && !string.IsNullOrWhiteSpace(respuesta.Apellido) 
                     ? $"{respuesta.Nombre} {respuesta.Apellido}" 
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
-                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null,
+                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null, // IdTenant de CompaniaNegocio
                 Activo: respuesta.EsActivo
             );
         }
@@ -100,14 +99,13 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
             return new UsuarioDto(
                 IdUsuario: Guid.Parse(respuesta.IdUsuario),
                 Correo: respuesta.Correo,
-                HashCorreo: respuesta.HashCorreo,
                 Nombre: respuesta.Nombre,
                 Apellido: respuesta.Apellido,
                 NombreCompleto: !string.IsNullOrWhiteSpace(respuesta.Nombre) && !string.IsNullOrWhiteSpace(respuesta.Apellido) 
                     ? $"{respuesta.Nombre} {respuesta.Apellido}" 
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
-                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null,
+                IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null, // IdTenant de CompaniaNegocio
                 Activo: respuesta.EsActivo
             );
         }

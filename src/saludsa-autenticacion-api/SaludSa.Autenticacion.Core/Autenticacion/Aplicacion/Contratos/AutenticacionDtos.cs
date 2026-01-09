@@ -46,7 +46,7 @@ public record UsuarioInfoRespuesta(
     string? Apellido,
     string? NombreCompleto,
     string TipoUsuario,
-    Guid? IdCompania
+    Guid? IdCompania // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
 );
 
 /// <summary>

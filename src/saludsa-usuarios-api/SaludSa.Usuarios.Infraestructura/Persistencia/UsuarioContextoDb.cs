@@ -1,8 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using Compania = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania;
-using JerarquiaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol;
-using CompaniaRol = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaRol;
+using CompaniaNegocio = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio;
 using JerarquiaZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
 using Lugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar;
@@ -30,14 +29,9 @@ public class UsuarioContextoDb : DbContext
     public DbSet<Compania> Companias => Set<Compania>();
 
     /// <summary>
-    /// Tabla de JerarquiaRoles
+    /// Tabla de CompaniaNegocios
     /// </summary>
-    public DbSet<JerarquiaRol> JerarquiaRoles => Set<JerarquiaRol>();
-
-    /// <summary>
-    /// Tabla de CompaniaRoles
-    /// </summary>
-    public DbSet<CompaniaRol> CompaniaRoles => Set<CompaniaRol>();
+    public DbSet<CompaniaNegocio> CompaniaNegocios => Set<CompaniaNegocio>();
 
     /// <summary>
     /// Tabla de JerarquiaZonas

@@ -24,12 +24,6 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             .FirstOrDefaultAsync(u => u.IdUsuario == idUsuario, cancellationToken);
     }
 
-    public async Task<UsuarioEntidad?> ObtenerPorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default)
-    {
-        return await _contexto.Usuarios
-            .FirstOrDefaultAsync(u => u.HashCorreo == hashCorreo, cancellationToken);
-    }
-
     public async Task<UsuarioEntidad?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default)
     {
         return await _contexto.Usuarios
@@ -67,11 +61,10 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             consulta = consulta.Where(u => u.Documento.Contains(identificacion));
         }
 
-        // Filtrar por correo (usando hash)
+        // Filtrar por correo
         if (!string.IsNullOrWhiteSpace(correo))
         {
-            // Buscar por hash del correo si está disponible
-            consulta = consulta.Where(u => u.HashCorreo.Contains(correo) || u.Correo.Contains(correo));
+            consulta = consulta.Where(u => u.Correo.Contains(correo));
         }
 
         // Nota: El filtro por perfil se manejará en el caso de uso ya que requiere consultar el servicio de perfiles vía gRPC
@@ -111,11 +104,10 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             consulta = consulta.Where(u => u.Documento.Contains(identificacion));
         }
 
-        // Filtrar por correo (usando hash)
+        // Filtrar por correo
         if (!string.IsNullOrWhiteSpace(correo))
         {
-            // Buscar por hash del correo si está disponible
-            consulta = consulta.Where(u => u.HashCorreo.Contains(correo) || u.Correo.Contains(correo));
+            consulta = consulta.Where(u => u.Correo.Contains(correo));
         }
 
         // Obtener todos los usuarios ordenados
@@ -153,12 +145,6 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             .AnyAsync(u => u.Correo.ToLower() == correoNormalizado, cancellationToken);
     }
 
-    public async Task<bool> ExistePorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default)
-    {
-        return await _contexto.Usuarios
-            .AnyAsync(u => u.HashCorreo == hashCorreo, cancellationToken);
-    }
-
     public async Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default)
     {
         return await _contexto.Usuarios
@@ -168,5 +154,26 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     public async Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
         return await _contexto.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<List<UsuarioEntidad>> ObtenerPorCompaniaYNivelJerarquiaAsync(
+        Guid idCompania,
+        int nivelJerarquia,
+        CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Usuarios
+            .Where(u => u.IdCompania == idCompania && u.Activo)
+            .Join(
+                _contexto.UsuarioZonas.Where(uz => uz.Activo),
+                usuario => usuario.IdUsuario,
+                usuarioZona => usuarioZona.IdUsuario,
+                (usuario, usuarioZona) => new { Usuario = usuario, UsuarioZona = usuarioZona })
+            .Join(
+                _contexto.JerarquiaZonas.Where(jz => jz.Nivel == nivelJerarquia && jz.Activo),
+                x => x.UsuarioZona.IdZona,
+                jerarquiaZona => jerarquiaZona.IdZona,
+                (x, jerarquiaZona) => x.Usuario)
+            .Distinct()
+            .ToListAsync(cancellationToken);
     }
 }

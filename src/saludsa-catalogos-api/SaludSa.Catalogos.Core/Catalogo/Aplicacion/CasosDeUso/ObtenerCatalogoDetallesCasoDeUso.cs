@@ -7,77 +7,82 @@ using SaludSa.Compartido.Grpc.Contratos;
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para obtener un catálogo maestro con todos sus detalles por código
+/// Caso de uso para obtener un catálogo con todos sus detalles por código
 /// </summary>
 public class ObtenerCatalogoDetallesCasoDeUso : IObtenerCatalogoDetallesCasoDeUso
 {
-    private readonly ICatalogoMaestroRepositorio _maestroRepository;
+    private readonly ICatalogoRepositorio _catalogoRepository;
     private readonly ICatalogoDetalleRepositorio _detalleRepository;
     private readonly ILogger<ObtenerCatalogoDetallesCasoDeUso> _logger;
 
     public ObtenerCatalogoDetallesCasoDeUso(
-        ICatalogoMaestroRepositorio maestroRepository,
+        ICatalogoRepositorio catalogoRepository,
         ICatalogoDetalleRepositorio detalleRepository,
         ILogger<ObtenerCatalogoDetallesCasoDeUso> logger)
     {
-        _maestroRepository = maestroRepository;
+        _catalogoRepository = catalogoRepository;
         _detalleRepository = detalleRepository;
         _logger = logger;
     }
 
     public async Task<Resultado<CatalogoCompletoDto>> EjecutarAsync(
         string codigo, 
-        Guid? idEmpresa, 
+        Guid? idCompania, 
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Obteniendo catálogo completo con código: {Codigo} para empresa: {IdEmpresa}", codigo, idEmpresa?.ToString() ?? "NULL");
+            _logger.LogInformation("Obteniendo catálogo completo con código: {Codigo} para compañía: {IdCompania}", codigo, idCompania?.ToString() ?? "null");
 
-            // Obtener el catálogo maestro
-            var maestro = await _maestroRepository.ObtenerPorCodigoAsync(codigo, idEmpresa, cancellationToken);
+            // Obtener el catálogo
+            var catalogo = await _catalogoRepository.ObtenerPorCodigoAsync(codigo, idCompania, cancellationToken);
 
-            if (maestro == null)
+            if (catalogo == null)
             {
-                _logger.LogWarning("Catálogo maestro con código {Codigo} no encontrado para empresa {IdEmpresa}", codigo, idEmpresa?.ToString() ?? "NULL");
-                return Resultado<CatalogoCompletoDto>.Fallo($"Catálogo maestro con código '{codigo}' no encontrado");
+                _logger.LogWarning("Catálogo con código {Codigo} no encontrado para compañía {IdCompania}", codigo, idCompania?.ToString() ?? "null");
+                return Resultado<CatalogoCompletoDto>.Fallo($"Catálogo con código '{codigo}' no encontrado");
             }
 
             // Obtener los detalles del catálogo
-            var detalles = await _detalleRepository.ObtenerActivosPorMaestroAsync(maestro.IdCatalogoMaestro, cancellationToken);
+            var detalles = await _detalleRepository.ObtenerActivosPorCatalogoAsync(catalogo.IdCatalogos, cancellationToken);
 
             // Mapear a DTOs
-            var maestroDto = new CatalogoMaestroDto
+            var catalogoDto = new CatalogoDto
             {
-                IdCatalogoMaestro = maestro.IdCatalogoMaestro,
-                IdEmpresa = maestro.IdEmpresa,
-                Codigo = maestro.Codigo,
-                Valor = maestro.Valor,
-                OrdenNivel = maestro.OrdenNivel,
-                EstaActivo = maestro.EstaActivo,
-                FechaCreacion = maestro.FechaCreacion,
-                FechaActualizacion = maestro.FechaActualizacion
+                IdCatalogos = catalogo.IdCatalogos,
+                IdCompania = catalogo.IdCompania,
+                Codigo = catalogo.Codigo,
+                Valor = catalogo.Valor,
+                Activo = catalogo.Activo,
+                FechaCreacion = catalogo.FechaCreacion,
+                FechaModificacion = catalogo.FechaModificacion,
+                FechaEliminacion = catalogo.FechaEliminacion,
+                UsuarioCreacion = catalogo.UsuarioCreacion,
+                UsuarioModificacion = catalogo.UsuarioModificacion,
+                UsuarioEliminacion = catalogo.UsuarioEliminacion
             };
 
             var detallesDto = detalles.Select(d => new CatalogoDetalleDto
             {
-                IdCatalogoDetalle = d.IdCatalogoDetalle,
-                IdCatalogoMaestro = d.IdCatalogoMaestro,
-                IdEmpresa = d.IdEmpresa,
-                Nivel = d.Nivel,
-                CodigoDetalle = d.CodigoDetalle,
+                IdCatalogoDetalles = d.IdCatalogoDetalles,
+                IdCatalogos = d.IdCatalogos,
+                IdCatalogoDetallePadre = d.IdCatalogoDetallePadre,
+                Codigo = d.Codigo,
                 Valor = d.Valor,
-                OrdenNivel = d.OrdenNivel,
-                OrdenRelacion = d.OrdenRelacion,
-                EstaActivo = d.EstaActivo,
+                Orden = d.Orden,
+                Activo = d.Activo,
                 FechaCreacion = d.FechaCreacion,
-                FechaActualizacion = d.FechaActualizacion,
-                CodigoMaestro = maestro.Codigo
+                FechaModificacion = d.FechaModificacion,
+                FechaEliminacion = d.FechaEliminacion,
+                UsuarioCreacion = d.UsuarioCreacion,
+                UsuarioModificacion = d.UsuarioModificacion,
+                UsuarioEliminacion = d.UsuarioEliminacion,
+                CodigoCatalogo = catalogo.Codigo
             }).ToList();
 
             var catalogoCompleto = new CatalogoCompletoDto
             {
-                Maestro = maestroDto,
+                Catalogo = catalogoDto,
                 Detalles = detallesDto,
                 TotalDetalles = detallesDto.Count
             };

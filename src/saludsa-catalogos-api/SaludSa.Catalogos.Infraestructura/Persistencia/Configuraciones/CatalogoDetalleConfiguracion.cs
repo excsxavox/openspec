@@ -1,41 +1,36 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
+using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 
 namespace SaludSa.Catalogos.Infraestructura.Persistencia;
 
 /// <summary>
 /// Configuración de Entity Framework para CatalogoDetalle
 /// </summary>
-public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<CatalogoDetalle>
+public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<Entidades.CatalogoDetalle>
 {
-    public void Configure(EntityTypeBuilder<CatalogoDetalle> builder)
+    public void Configure(EntityTypeBuilder<Entidades.CatalogoDetalle> builder)
     {
         // Nombre de tabla y esquema
-        builder.ToTable("DETALLES", "CATALOGOS");
+        builder.ToTable("CatalogoDetalles", "Sistema");
 
         // Clave primaria
-        builder.HasKey(cd => cd.IdCatalogoDetalle);
-        builder.Property(cd => cd.IdCatalogoDetalle)
-            .HasColumnName("IdCatalogoDetalle")
+        builder.HasKey(cd => cd.IdCatalogoDetalles);
+        builder.Property(cd => cd.IdCatalogoDetalles)
+            .HasColumnName("IdCatalogoDetalles")
             .IsRequired();
 
-        // Propiedades
-        builder.Property(cd => cd.IdCatalogoMaestro)
-            .HasColumnName("IdCatalogoMaestro")
+        // Propiedades específicas
+        builder.Property(cd => cd.IdCatalogos)
+            .HasColumnName("IdCatalogos")
             .IsRequired();
 
-        builder.Property(cd => cd.IdEmpresa)
-            .HasColumnName("IdEmpresa")
-            .IsRequired(false); // Nullable para catálogos globales
+        builder.Property(cd => cd.IdCatalogoDetallePadre)
+            .HasColumnName("IdCatalogoDetallePadre");
 
-        builder.Property(cd => cd.Nivel)
-            .HasColumnName("Nivel")
-            .IsRequired();
-
-        builder.Property(cd => cd.CodigoDetalle)
-            .HasColumnName("CodigoDetalle")
-            .HasMaxLength(32)
+        builder.Property(cd => cd.Codigo)
+            .HasColumnName("Codigo")
+            .HasMaxLength(100)
             .IsRequired();
 
         builder.Property(cd => cd.Valor)
@@ -43,15 +38,12 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<CatalogoDet
             .HasMaxLength(int.MaxValue)
             .IsRequired();
 
-        builder.Property(cd => cd.OrdenNivel)
-            .HasColumnName("OrdenNivel")
+        builder.Property(cd => cd.Orden)
+            .HasColumnName("Orden")
             .IsRequired();
 
-        builder.Property(cd => cd.OrdenRelacion)
-            .HasColumnName("OrdenRelacion")
-            .IsRequired();
-
-        builder.Property(cd => cd.EstaActivo)
+        // Campos de auditoría (heredados de EntidadAuditable)
+        builder.Property(cd => cd.Activo)
             .HasColumnName("Activo")
             .IsRequired();
 
@@ -59,28 +51,48 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<CatalogoDet
             .HasColumnName("FechaCreacion")
             .IsRequired();
 
-        builder.Property(cd => cd.FechaActualizacion)
-            .HasColumnName("FechaActualizacion")
+        builder.Property(cd => cd.FechaModificacion)
+            .HasColumnName("FechaModificacion")
             .IsRequired();
 
         builder.Property(cd => cd.FechaEliminacion)
-            .HasColumnName("FechaEliminacion")
+            .HasColumnName("FechaEliminacion");
+
+        builder.Property(cd => cd.UsuarioCreacion)
+            .HasColumnName("UsuarioCreacion")
+            .HasMaxLength(100)
             .IsRequired();
 
-        // Relaciones (ya configurada en CatalogoMaestro)
-        // builder.HasOne(cd => cd.CatalogoMaestro)
-        //     .WithMany(cm => cm.Detalles)
-        //     .HasForeignKey(cd => cd.IdCatalogoMaestro);
+        builder.Property(cd => cd.UsuarioModificacion)
+            .HasColumnName("UsuarioModificacion")
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Property(cd => cd.UsuarioEliminacion)
+            .HasColumnName("UsuarioEliminacion")
+            .HasMaxLength(100);
+
+        // Relaciones
+        builder.HasOne(cd => cd.Catalogo)
+            .WithMany(c => c.CatalogoDetalles)
+            .HasForeignKey(cd => cd.IdCatalogos)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Auto-relación (jerarquía padre-hijo)
+        builder.HasOne(cd => cd.CatalogoDetallePadre)
+            .WithMany(cd => cd.CatalogoDetallesHijos)
+            .HasForeignKey(cd => cd.IdCatalogoDetallePadre)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Índices
-        builder.HasIndex(cd => cd.IdCatalogoMaestro)
-            .HasDatabaseName("IX_DetailCatalogs_IdCatalogoMaestro");
+        builder.HasIndex(cd => cd.IdCatalogos)
+            .HasDatabaseName("IX_CatalogoDetalles_IdCatalogos");
 
-        builder.HasIndex(cd => new { cd.IdCatalogoMaestro, cd.Nivel })
-            .HasDatabaseName("IX_DetailCatalogs_IdCatalogoMaestro_Nivel");
+        builder.HasIndex(cd => cd.IdCatalogoDetallePadre)
+            .HasDatabaseName("IX_CatalogoDetalles_IdPadre");
 
-        builder.HasIndex(cd => cd.IdEmpresa)
-            .HasDatabaseName("IX_DetailCatalogs_IdEmpresa");
+        builder.HasIndex(cd => cd.Orden)
+            .HasDatabaseName("IX_CatalogoDetalles_Orden");
     }
 }
 

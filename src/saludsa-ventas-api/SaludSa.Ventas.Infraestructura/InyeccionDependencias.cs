@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
+using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 
@@ -57,6 +59,11 @@ public static class InyeccionDependencias
 
         services.AddScoped<IServicioVenta, ServicioVenta>();
         services.AddScoped<IServicioVentasPendientes, ServicioVentasPendientes>();        
+                // Registrar repositorios
+        services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+        services.AddScoped<IVentasRealizadasRepositorio, VentasRealizadasRepositorio>();
+        services.AddScoped<IVentasPendientesRepositorio, VentasPendientesRepositorio>();
+        services.AddScoped<IMetodoPagoRepositorio, MetodoPagoRepositorio>();
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();

@@ -20,17 +20,19 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
         services.AddScoped<IObtenerProductosCasoDeUso, ObtenerProductosCasoDeUso>();
         services.AddScoped<IObtenerPlanesCasoDeUso, ObtenerPlanesCasoDeUso>();
+        services.AddScoped<IObtenerPlanesConPreciosCasoDeUso, ObtenerPlanesConPreciosCasoDeUso>();
 
+        // Casos de uso CRUD - Catálogos
+        services.AddScoped<IObtenerCatalogoCasoDeUso, ObtenerCatalogoCasoDeUso>();
+        services.AddScoped<IObtenerTodosCatalogosCasoDeUso, ObtenerTodosCatalogosCasoDeUso>();
+        services.AddScoped<ICrearCatalogoCasoDeUso, CrearCatalogoCasoDeUso>();
+        services.AddScoped<IActualizarCatalogoCasoDeUso, ActualizarCatalogoCasoDeUso>();
+        services.AddScoped<IEliminarCatalogoCasoDeUso, EliminarCatalogoCasoDeUso>();
         // Casos de uso - Affinity/Ventas (escritura)
         services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();
         services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
 
-        // Casos de uso CRUD - Catálogos Maestros
-        services.AddScoped<IObtenerCatalogoMaestroCasoDeUso, ObtenerCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IObtenerTodosCatalogosMaestrosCasoDeUso, ObtenerTodosCatalogosMaestrosCasoDeUso>();
-        services.AddScoped<ICrearCatalogoMaestroCasoDeUso, CrearCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IActualizarCatalogoMaestroCasoDeUso, ActualizarCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IEliminarCatalogoMaestroCasoDeUso, EliminarCatalogoMaestroCasoDeUso>();
+      
         services.AddScoped<IObtenerCatalogoDetallesCasoDeUso, ObtenerCatalogoDetallesCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Detalles

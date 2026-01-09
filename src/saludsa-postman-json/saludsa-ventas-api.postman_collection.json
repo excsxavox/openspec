@@ -240,12 +240,307 @@
 				"description": "Genera un certificado PDF con solo algunas variables. Cada plantilla HTML será una página separada en el PDF. NOTA: directorioBase se obtiene automáticamente de configuración si no se proporciona."
 			},
 			"response": []
+		},
+		{
+			"name": "Venta",
+			"item": [
+				{
+					"name": "Obtener Catálogos Maestros por Empresa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/catalogos-maestros/empresa/{{id_empresa}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"catalogos-maestros",
+								"empresa",
+								"{{id_empresa}}"
+							]
+						},
+						"description": "Obtiene todos los catálogos maestros desde el microservicio de Catálogos para una empresa específica."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Catálogo Completo por Código",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/catalogo-completo/{{codigo}}/empresa/{{id_empresa}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"catalogo-completo",
+								"{{codigo}}",
+								"empresa",
+								"{{id_empresa}}"
+							]
+						},
+						"description": "Obtiene catálogo completo (maestro + detalles) desde el microservicio de Catálogos por código."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Detalles por Catálogo Maestro",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/catalogos-detalles/maestro/{{id_catalogo_maestro}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"catalogos-detalles",
+								"maestro",
+								"{{id_catalogo_maestro}}"
+							]
+						},
+						"description": "Obtiene detalles de un catálogo maestro desde el microservicio de Catálogos."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Configuración Consultar Cliente",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/configuracion/consultar-cliente",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"configuracion",
+								"consultar-cliente"
+							]
+						},
+						"description": "Obtiene la configuración del formulario para consultar cliente."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Configuración Agencia Card",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/configuracion/agencia-card",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"configuracion",
+								"agencia-card"
+							]
+						},
+						"description": "Obtiene la configuración del card de agencia."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Grupos de Productos",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/configuracion/grupos-productos?tipoCliente=individual",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"configuracion",
+								"grupos-productos"
+							],
+							"query": [
+								{
+									"key": "tipoCliente",
+									"value": "individual",
+									"description": "Tipo de cliente: individual, vip, empresas"
+								}
+							]
+						},
+						"description": "Obtiene los grupos de productos según el tipo de cliente."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Configuración Formulario",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/configuracion/formulario/{{tipo_formulario}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"configuracion",
+								"formulario",
+								"{{tipo_formulario}}"
+							]
+						},
+						"description": "Obtiene la configuración de un formulario dinámico. Tipo puede ser: datosContratante, datosBien, datosFacturacion."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Planes Disponibles",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/configuracion/planes-disponibles?tipoCliente=individual",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"configuracion",
+								"planes-disponibles"
+							],
+							"query": [
+								{
+									"key": "tipoCliente",
+									"value": "individual",
+									"description": "Tipo de cliente: individual, vip, empresas"
+								}
+							]
+						},
+						"description": "Obtiene los planes disponibles según el tipo de cliente."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Planes de Hogar",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/venta/configuracion/planes-hogar?tipoCliente=individual",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"venta",
+								"configuracion",
+								"planes-hogar"
+							],
+							"query": [
+								{
+									"key": "tipoCliente",
+									"value": "individual",
+									"description": "Tipo de cliente: individual, empresas"
+								}
+							]
+						},
+						"description": "Obtiene los planes de hogar según el tipo de cliente."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para configuración de nueva venta y consumo de catálogos"
 		}
 	],
 	"variable": [
 		{
 			"key": "base_url",
 			"value": "https://localhost:7008",
+			"type": "string"
+		},
+		{
+			"key": "id_empresa",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "codigo",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "id_catalogo_maestro",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "tipo_formulario",
+			"value": "datosContratante",
 			"type": "string"
 		}
 	]

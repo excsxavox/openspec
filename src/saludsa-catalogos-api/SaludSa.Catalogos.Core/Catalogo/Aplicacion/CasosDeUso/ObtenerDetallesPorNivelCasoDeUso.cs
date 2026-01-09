@@ -8,7 +8,7 @@ using SaludSa.Compartido.Grpc.Contratos;
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para obtener detalles por nivel de un catálogo maestro
+/// Caso de uso para obtener detalles raíces (sin padre) o hijos de un detalle padre
 /// </summary>
 public class ObtenerDetallesPorNivelCasoDeUso : IObtenerDetallesPorNivelCasoDeUso
 {
@@ -27,30 +27,34 @@ public class ObtenerDetallesPorNivelCasoDeUso : IObtenerDetallesPorNivelCasoDeUs
     }
 
     public async Task<Resultado<List<CatalogoDetalleDto>>> EjecutarAsync(
-        Guid idCatalogoMaestro,
-        int nivel,
+        Guid idCatalogos,
+        Guid? idCatalogoDetallePadre,
         CancellationToken cancellationToken = default)
     {
         try
         {
             _logger.LogInformation(
-                "Obteniendo detalles nivel {Nivel} para catálogo maestro: {IdMaestro}",
-                nivel, idCatalogoMaestro);
+                "Obteniendo detalles para catálogo: {IdCatalogos}, padre: {IdPadre}",
+                idCatalogos, idCatalogoDetallePadre?.ToString() ?? "raíz");
 
-            var detalles = await _repositorio.ObtenerPorNivelAsync(idCatalogoMaestro, nivel, cancellationToken);
+            var detalles = await _repositorio.ObtenerPorPadreAsync(idCatalogoDetallePadre, cancellationToken);
+            
+            // Filtrar solo los que pertenecen al catálogo especificado
+            detalles = detalles.Where(d => d.IdCatalogos == idCatalogos).ToList();
+            
             var detallesDto = _mapper.Map<List<CatalogoDetalleDto>>(detalles);
 
             _logger.LogInformation(
-                "Se encontraron {Cantidad} detalles para nivel {Nivel}",
-                detallesDto.Count, nivel);
+                "Se encontraron {Cantidad} detalles",
+                detallesDto.Count);
 
             return Resultado<List<CatalogoDetalleDto>>.Exito(detallesDto);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "Error al obtener detalles nivel {Nivel} del catálogo maestro {IdMaestro}",
-                nivel, idCatalogoMaestro);
+                "Error al obtener detalles del catálogo {IdCatalogos}, padre: {IdPadre}",
+                idCatalogos, idCatalogoDetallePadre?.ToString() ?? "raíz");
             return Resultado<List<CatalogoDetalleDto>>.Fallo($"Error al obtener los detalles: {ex.Message}");
         }
     }
