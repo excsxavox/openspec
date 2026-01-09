@@ -3,20 +3,17 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
 
 #nullable disable
 
-namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
+namespace SaludSa.Usuarios.Infraestructura.Migrations
 {
     [DbContext(typeof(UsuarioContextoDb))]
-    [Migration("20260106042507_AgregarCodigoIdentificacionUsuario")]
-    partial class AgregarCodigoIdentificacionUsuario
+    partial class UsuarioContextoDbModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -93,80 +90,12 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                     b.ToTable("Companias", (string)null);
                 });
 
-            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaRol", b =>
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio", b =>
                 {
-                    b.Property<int>("IdCompaniaRol")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasColumnName("IdCompaniaRol");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdCompaniaRol"));
-
-                    b.Property<bool>("Activo")
-                        .HasColumnType("bit")
-                        .HasColumnName("Activo");
-
-                    b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaCreacion");
-
-                    b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaEliminacion");
-
-                    b.Property<DateTime>("FechaModificacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaModificacion");
-
-                    b.Property<Guid>("IdCompania")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdCompania");
-
-                    b.Property<Guid>("IdRol")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdRol");
-
-                    b.Property<string>("UsuarioCreacion")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("UsuarioCreacion");
-
-                    b.Property<string>("UsuarioEliminacion")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("UsuarioEliminacion");
-
-                    b.Property<string>("UsuarioModificacion")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("UsuarioModificacion");
-
-                    b.HasKey("IdCompaniaRol");
-
-                    b.HasIndex("Activo")
-                        .HasDatabaseName("IX_CompaniaRoles_Activo");
-
-                    b.HasIndex("IdCompania")
-                        .HasDatabaseName("IX_CompaniaRoles_IdCompania");
-
-                    b.HasIndex("IdRol")
-                        .HasDatabaseName("IX_CompaniaRoles_IdRol");
-
-                    b.HasIndex("IdCompania", "IdRol")
-                        .IsUnique()
-                        .HasDatabaseName("IX_CompaniaRoles_IdCompania_IdRol");
-
-                    b.ToTable("CompaniaRoles", (string)null);
-                });
-
-            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol", b =>
-                {
-                    b.Property<Guid>("IdRol")
+                    b.Property<Guid>("IdTenant")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdRol");
+                        .HasColumnName("IdTenant");
 
                     b.Property<bool>("Activo")
                         .HasColumnType("bit")
@@ -190,29 +119,27 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int")
+                        .HasColumnName("IdAffinity");
+
+                    b.Property<Guid>("IdCodigoRol")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCodigoRol");
+
                     b.Property<Guid>("IdCompania")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdCompania");
 
-                    b.Property<Guid?>("IdRolPadre")
+                    b.Property<Guid?>("IdCompaniaRelacionada")
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdRolPadre");
-
-                    b.Property<int>("Nivel")
-                        .HasColumnType("int")
-                        .HasColumnName("Nivel");
+                        .HasColumnName("IdCompaniaRelacionada");
 
                     b.Property<string>("NombreRol")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("NombreRol");
-
-                    b.Property<string>("RutaRol")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)")
-                        .HasColumnName("RutaRol");
 
                     b.Property<string>("UsuarioCreacion")
                         .IsRequired()
@@ -231,22 +158,31 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("UsuarioModificacion");
 
-                    b.HasKey("IdRol");
+                    b.HasKey("IdTenant");
 
                     b.HasIndex("Activo")
-                        .HasDatabaseName("IX_JerarquiaRoles_Activo");
+                        .HasDatabaseName("IX_CompaniaNegocios_Activo");
 
-                    b.HasIndex("CodigoRol")
-                        .IsUnique()
-                        .HasDatabaseName("IX_JerarquiaRoles_CodigoRol");
+                    b.HasIndex("IdCodigoRol")
+                        .HasDatabaseName("IX_CompaniaNegocios_IdCodigoRol");
 
                     b.HasIndex("IdCompania")
-                        .HasDatabaseName("IX_JerarquiaRoles_IdCompania");
+                        .HasDatabaseName("IX_CompaniaNegocios_IdCompania");
 
-                    b.HasIndex("IdRolPadre")
-                        .HasDatabaseName("IX_JerarquiaRoles_IdRolPadre");
+                    b.HasIndex("IdCompaniaRelacionada")
+                        .HasDatabaseName("IX_CompaniaNegocios_IdCompaniaRelacionada");
 
-                    b.ToTable("JerarquiaRoles", (string)null);
+                    b.HasIndex("IdCompania", "IdCodigoRol")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CompaniaNegocios_IdCompania_IdCodigoRol_Unique")
+                        .HasFilter("[IdCompaniaRelacionada] IS NULL");
+
+                    b.HasIndex("IdCompania", "IdCompaniaRelacionada", "IdCodigoRol")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CompaniaNegocios_IdCompania_IdCompaniaRelacionada_IdCodigoRol_Unique")
+                        .HasFilter("[IdCompaniaRelacionada] IS NOT NULL");
+
+                    b.ToTable("CompaniaNegocios", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", b =>
@@ -271,6 +207,10 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
+
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int")
+                        .HasColumnName("IdAffinity");
 
                     b.Property<Guid>("IdCompania")
                         .HasColumnType("uniqueidentifier")
@@ -367,6 +307,10 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                     b.Property<DateTime>("FechaModificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
+
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int")
+                        .HasColumnName("IdAffinity");
 
                     b.Property<Guid>("IdCompania")
                         .HasColumnType("uniqueidentifier")
@@ -469,11 +413,9 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
-                    b.Property<string>("HashCorreo")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
-                        .HasColumnName("HashCorreo");
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int")
+                        .HasColumnName("IdAffinity");
 
                     b.Property<Guid>("IdCompania")
                         .HasColumnType("uniqueidentifier")
@@ -520,10 +462,6 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
 
                     b.HasIndex("Activo")
                         .HasDatabaseName("IX_Usuarios_Activo");
-
-                    b.HasIndex("HashCorreo")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Usuarios_HashCorreo");
 
                     b.HasIndex("IdCompania")
                         .HasDatabaseName("IX_Usuarios_IdCompania");
@@ -663,21 +601,30 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                     b.ToTable("UsuarioZonas", (string)null);
                 });
 
-            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol", b =>
-                {
-                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaRol", null)
-                        .WithMany()
-                        .HasForeignKey("IdRolPadre")
-                        .OnDelete(DeleteBehavior.Restrict);
-                });
-
-            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", b =>
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio", b =>
                 {
                     b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania", null)
                         .WithMany()
                         .HasForeignKey("IdCompania")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("FK_CompaniaNegocios_Companias_IdCompania");
+
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania", null)
+                        .WithMany()
+                        .HasForeignKey("IdCompaniaRelacionada")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CompaniaNegocios_Companias_IdCompaniaRelacionada");
+                });
+
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", b =>
+                {
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio", null)
+                        .WithMany()
+                        .HasForeignKey("IdCompania")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_JerarquiaZonas_CompaniaNegocios_IdTenant");
 
                     b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", null)
                         .WithMany()
@@ -687,11 +634,12 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
 
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar", b =>
                 {
-                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania", null)
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio", null)
                         .WithMany()
                         .HasForeignKey("IdCompania")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("FK_Lugares_CompaniaNegocios_IdTenant");
 
                     b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar", null)
                         .WithMany()
@@ -703,6 +651,16 @@ namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
                         .HasForeignKey("IdZona")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario", b =>
+                {
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio", null)
+                        .WithMany()
+                        .HasForeignKey("IdCompania")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Usuarios_CompaniaNegocios_IdTenant");
                 });
 
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar", b =>

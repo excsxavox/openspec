@@ -35,11 +35,6 @@ public class CallbackContexto
 
     // ==================== DATOS DE USUARIO ====================
     /// <summary>
-    /// Hash del correo calculado desde Microsoft
-    /// </summary>
-    public string? HashCorreoCalculado { get; set; }
-
-    /// <summary>
     /// Usuario obtenido de la base de datos vía gRPC
     /// </summary>
     public UsuarioDto? Usuario { get; set; }

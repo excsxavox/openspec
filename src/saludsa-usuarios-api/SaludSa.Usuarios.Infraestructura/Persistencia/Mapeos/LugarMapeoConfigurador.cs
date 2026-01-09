@@ -26,6 +26,9 @@ public class LugarMapeoConfigurador : IEntityTypeConfiguration<Lugar>
             .HasColumnName("IdCompania")
             .IsRequired();
 
+        builder.Property(e => e.IdAffinity)
+            .HasColumnName("IdAffinity");
+
         builder.Property(e => e.IdZona)
             .HasColumnName("IdZona")
             .IsRequired();
@@ -89,10 +92,12 @@ public class LugarMapeoConfigurador : IEntityTypeConfiguration<Lugar>
             .HasDatabaseName("IX_Lugares_Activo");
 
         // Relaciones
-        builder.HasOne<Compania>()
+        // Relación Foreign Key: IdCompania ahora referencia a CompaniaNegocio.IdTenant
+        builder.HasOne<CompaniaNegocio>()
             .WithMany()
             .HasForeignKey(e => e.IdCompania)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_Lugares_CompaniaNegocios_IdTenant");
 
         builder.HasOne<JerarquiaZona>()
             .WithMany()

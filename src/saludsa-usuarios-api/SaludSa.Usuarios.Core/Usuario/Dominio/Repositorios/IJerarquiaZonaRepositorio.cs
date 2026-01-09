@@ -18,7 +18,8 @@ public interface IJerarquiaZonaRepositorio
     Task<bool> ExisteYEstaActivaAsync(Guid idZona, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todas las zonas de una compañía
+    /// Obtiene todas las zonas de un tenant (relación de negocio)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
     Task<List<JerarquiaZona>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
@@ -28,7 +29,8 @@ public interface IJerarquiaZonaRepositorio
     Task<List<JerarquiaZona>> ObtenerHijosAsync(Guid idZonaPadre, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene las zonas raíz de una compañía (sin padre)
+    /// Obtiene las zonas raíz de un tenant (relación de negocio) (sin padre)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
     Task<List<JerarquiaZona>> ObtenerRaicesPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 }
