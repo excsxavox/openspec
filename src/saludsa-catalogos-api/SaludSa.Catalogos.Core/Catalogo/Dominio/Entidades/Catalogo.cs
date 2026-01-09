@@ -5,17 +5,12 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 /// <summary>
 /// Entidad de dominio para Catálogo
 /// </summary>
-public class Catalogo : EntidadAuditable
+public class Catalogo : EntidadAuditableConCompania
 {
     /// <summary>
     /// Identificador único del catálogo
     /// </summary>
     public Guid IdCatalogos { get; private set; }
-
-    /// <summary>
-    /// Identificador de la compañía
-    /// </summary>
-    public Guid IdCompania { get; private set; }
 
     /// <summary>
     /// Código único del catálogo
@@ -51,7 +46,7 @@ public class Catalogo : EntidadAuditable
             throw new ArgumentException("El valor del catálogo es requerido", nameof(valor));
 
         IdCatalogos = Guid.NewGuid();
-        IdCompania = idCompania;
+        EstablecerCompania(idCompania);
         Codigo = codigo;
         Valor = valor;
         MarcarCreacion(usuarioAuditoria);
