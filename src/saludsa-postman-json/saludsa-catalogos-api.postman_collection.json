@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "saludsa-catalogos-api-collection",
 		"name": "SaludSa Catalogos API",
-		"description": "Colección de endpoints para la API de Catálogos de SaludSa.\n\n## Controladores Disponibles:\n\n### 1. CatalogoControlador (`api/catalogos/v1`)\n- CRUD de catálogos maestros\n- Herencia de EntidadAuditable\n- Campos: IdCatalogos, IdCompania, Codigo, Valor + auditoría\n\n### 2. CatalogoDetalleControlador (`api/catalogos/v1/detalles`)\n- CRUD de detalles de catálogos\n- Soporte para jerarquías (IdCatalogoDetallePadre)\n- Campos: IdCatalogoDetalles, IdCatalogos, Codigo, Valor, Orden + auditoría\n\n### 3. SaludControlador (`api/salud/v1`)\n- Health checks del servicio\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
+		"description": "Colección de endpoints para la API de Catálogos de SaludSa.\n\n## Controladores Disponibles:\n\n### 1. CatalogoControlador (`api/catalogos/v1`)\n- **Catálogos Dinámicos (Affinity):** Endpoints para obtener catálogos desde Affinity/Redis\n  - Obtener catálogo dinámico por tipo\n  - Obtener empresas con filtro opcional\n  - Obtener grupos de productos por sponsor\n  - Obtener productos por sponsor y grupos\n  - Obtener planes por sponsor y productos\n\n### 2. CatalogoMaestroControlador (`api/catalogos/v1`)\n- **CRUD de catálogos maestros:** Gestión de catálogos maestros en base de datos SQL\n  - Obtener todos los catálogos maestros por empresa\n  - Obtener catálogo maestro por ID\n  - Obtener catálogo maestro con detalles por código\n  - Crear, actualizar y eliminar catálogos maestros\n  - Herencia de EntidadAuditable\n  - Campos: IdCatalogoMaestro, IdEmpresa, Codigo, Valor, OrdenNivel + auditoría\n\n### 3. CatalogoDetalleControlador (`api/catalogos/v1/detalles`)\n- CRUD de detalles de catálogos\n- Soporte para jerarquías (IdCatalogoDetallePadre)\n- Campos: IdCatalogoDetalles, IdCatalogos, Codigo, Valor, Orden + auditoría\n\n### 4. SaludControlador (`api/salud/v1`)\n- Health checks del servicio\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`:\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  },\n  \"datos\": { ... }\n}\n```\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "saludsa-dev"
 	},
@@ -65,6 +65,201 @@
 				}
 			],
 			"description": "Endpoints de salud y verificación del servicio"
+		},
+		{
+			"name": "Catálogos Dinámicos (Affinity)",
+			"item": [
+				{
+					"name": "Obtener Catálogo Dinámico",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/{{tipoCatalogo}}?classificationId={{classificationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"{{tipoCatalogo}}"
+							],
+							"query": [
+								{
+									"key": "classificationId",
+									"value": "{{classificationId}}",
+									"description": "ID de clasificación para filtrar (opcional)",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Obtiene un catálogo dinámico desde caché Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/{tipoCatalogo}`\n\n**Parámetros de ruta:**\n- `tipoCatalogo` (string): Tipo de catálogo a obtener (ej: empresas, planes, etc.)\n\n**Parámetros de query:**\n- `classificationId` (int, opcional): Filtro opcional por classification_id\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo obtenido exitosamente\"\n  },\n  \"datos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Ejemplo\",\n      \"classification_id\": 123\n    }\n  ]\n}\n```\n\n**Respuesta error (400/404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 400,\n    \"mensaje\": \"Error al obtener catálogo\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Empresas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"classificationId\": {{classificationId}}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/empresas",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"empresas"
+							]
+						},
+						"description": "Obtiene empresas con filtro opcional por classification_id.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/empresas`\n\n**Body (ObtenerEmpresasRequest):**\n```json\n{\n  \"classificationId\": 123  // Opcional - ID de clasificación para filtrar\n}\n```\n\n**Nota:** El body puede ser `null` o `{}` para obtener todas las empresas.\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Empresas obtenidas exitosamente\"\n  },\n  \"datos\": [\n    {\n      \"id\": 1,\n      \"name\": \"Empresa Ejemplo\",\n      \"classification_id\": 123\n    }\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Grupos de Productos",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor={{idSponsor}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"grupos-producto"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "{{idSponsor}}",
+									"description": "ID del sponsor (requerido, debe ser mayor a 0)"
+								}
+							]
+						},
+						"description": "Obtiene grupos de productos filtrados por sponsor.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/grupos-producto`\n\n**Parámetros de query:**\n- `idSponsor` (long, requerido): ID del sponsor (debe ser mayor a 0)\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Grupos de productos obtenidos exitosamente\"\n  },\n  \"datos\": {\n    \"idSponsor\": 123,\n    \"nombreSponsor\": \"Nombre del Sponsor\",\n    \"grupos\": [\n      {\n        \"id\": 1,\n        \"codigo\": \"GRP001\",\n        \"nombre\": \"Grupo Ejemplo\",\n        \"descripcion\": \"Descripción del grupo\",\n        \"orden\": 1,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 5\n      }\n    ],\n    \"totalGrupos\": 1\n  }\n}\n```\n\n**Respuesta error (400/404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 400,\n    \"mensaje\": \"Error al obtener grupos de productos\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Productos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": {{idSponsor}},\n  \"idGruposProducto\": [1, 2, 3]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/productos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"productos"
+							]
+						},
+						"description": "Obtiene productos filtrados por sponsor y grupos de productos.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/productos`\n\n**Body (ObtenerProductosRequest):**\n```json\n{\n  \"idSponsor\": 123,              // Requerido - ID del sponsor (debe ser mayor a 0)\n  \"idGruposProducto\": [1, 2, 3]  // Requerido - Lista con al menos un grupo de productos\n}\n```\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Productos obtenidos exitosamente\"\n  },\n  \"datos\": {\n    \"idSponsor\": 123,\n    \"nombreSponsor\": \"Nombre del Sponsor\",\n    \"productos\": [\n      {\n        \"id\": 1,\n        \"nombre\": \"Producto Ejemplo\",\n        \"orden\": 1,\n        \"grupoProductoId\": 1,\n        \"nombreGrupo\": \"Grupo Ejemplo\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true\n      }\n    ],\n    \"totalProductos\": 1,\n    \"idGruposConsultados\": [1, 2, 3]\n  }\n}\n```\n\n**Respuesta error (400/404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 400,\n    \"mensaje\": \"Error al obtener productos\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Planes",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idSponsor\": {{idSponsor}},\n  \"idProductos\": [1, 2, 3]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"planes"
+							]
+						},
+						"description": "Obtiene planes filtrados por sponsor y productos.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/planes`\n\n**Body (ObtenerPlanesRequest):**\n```json\n{\n  \"idSponsor\": 123,        // Requerido - ID del sponsor (debe ser mayor a 0)\n  \"idProductos\": [1, 2, 3]  // Requerido - Lista con al menos un producto\n}\n```\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Planes obtenidos exitosamente\"\n  },\n  \"datos\": {\n    \"idSponsor\": 123,\n    \"nombreSponsor\": \"Nombre del Sponsor\",\n    \"planes\": [\n      {\n        \"id\": 1,\n        \"nombre\": \"Plan Ejemplo\",\n        \"orden\": 1,\n        \"productoId\": 1,\n        \"nombreProducto\": \"Producto Ejemplo\",\n        \"grupoProductoId\": 1,\n        \"nombreGrupoProducto\": \"Grupo Ejemplo\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"precioBase\": 100.50,\n        \"descripcion\": \"Descripción del plan\",\n        \"tipoCliente\": \"NATURAL\"\n      }\n    ],\n    \"totalPlanes\": 1,\n    \"idProductosConsultados\": [1, 2, 3]\n  }\n}\n```\n\n**Respuesta error (400/404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 400,\n    \"mensaje\": \"Error al obtener planes\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para obtener catálogos dinámicos desde Affinity/Redis.\n\n**Fuente de datos:** Affinity API + Redis Cache\n\n**Endpoints disponibles:**\n1. **Obtener Catálogo Dinámico** - Obtiene cualquier catálogo configurado desde caché\n2. **Obtener Empresas** - Obtiene empresas con filtro opcional por classification_id\n3. **Obtener Grupos de Productos** - Obtiene grupos de productos filtrados por sponsor\n4. **Obtener Productos** - Obtiene productos filtrados por sponsor y grupos de productos\n5. **Obtener Planes** - Obtiene planes filtrados por sponsor y productos\n\n**Notas:**\n- Los datos se obtienen desde Redis si están disponibles\n- Si no están en Redis, se consultan desde Affinity y se guardan en caché\n- Los catálogos se precargan al iniciar el servicio\n- Los filtros por classification_id permiten filtrar empresas/sponsors específicos"
 		},
 		{
 			"name": "Catálogos",
@@ -423,6 +618,250 @@
 				}
 			],
 			"description": "Endpoints CRUD para gestionar detalles de catálogos en la base de datos SQL.\n\n**Esquema:** Sistema\n**Tabla:** CatalogoDetalles\n\n**Herencia:** EntidadAuditable\n\n**Campos:**\n- IdCatalogoDetalles (GUID, PK)\n- IdCatalogos (GUID, FK → Catalogo)\n- IdCatalogoDetallePadre (GUID?, FK → CatalogoDetalles, auto-referencia)\n- Codigo (string)\n- Valor (string)\n- Orden (int)\n- Activo (bool)\n- + campos de auditoría\n\n**Jerarquía:**\nLos detalles pueden tener relación padre-hijo mediante `IdCatalogoDetallePadre`.\n- `null` = detalle raíz\n- `GUID` = hijo del detalle especificado"
+		},
+		{
+			"name": "Catálogo Maestro",
+			"item": [
+				{
+					"name": "Obtener Todos los Catálogos Maestros por Empresa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros-empresa?idEmpresa={{idEmpresa}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros-empresa"
+							],
+							"query": [
+								{
+									"key": "idEmpresa",
+									"value": "{{idEmpresa}}",
+									"description": "ID de la empresa (GUID, requerido)"
+								}
+							]
+						},
+						"description": "Obtiene todos los catálogos maestros de una empresa específica.\n\n**Endpoint:** `GET /api/catalogos/v1/maestros-empresa`\n\n**Parámetros de query:**\n- `idEmpresa` (GUID, requerido): ID de la empresa\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogos maestros obtenidos exitosamente\"\n  },\n  \"datos\": [\n    {\n      \"idCatalogoMaestro\": \"guid\",\n      \"idEmpresa\": \"guid\",\n      \"codigo\": \"TIPOS_IDENTIFICACION\",\n      \"valor\": \"Tipos de Identificación\",\n      \"ordenNivel\": 1,\n      \"estaActivo\": true,\n      \"fechaCreacion\": \"2025-01-09T00:00:00Z\"\n    }\n  ]\n}\n```\n\n**Respuesta error (400/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 400,\n    \"mensaje\": \"Error al obtener catálogos maestros\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Catálogo Maestro por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idMaestro}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros"
+							],
+							"query": [
+								{
+									"key": "idMaestro",
+									"value": "{{idMaestro}}",
+									"description": "ID del catálogo maestro (GUID, requerido)"
+								}
+							]
+						},
+						"description": "Obtiene un catálogo maestro específico por su ID.\n\n**Endpoint:** `GET /api/catalogos/v1/maestros`\n\n**Parámetros de query:**\n- `idMaestro` (GUID, requerido): ID del catálogo maestro\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo maestro obtenido exitosamente\"\n  },\n  \"datos\": {\n    \"idCatalogoMaestro\": \"guid\",\n    \"idEmpresa\": \"guid\",\n    \"codigo\": \"TIPOS_IDENTIFICACION\",\n    \"valor\": \"Tipos de Identificación\",\n    \"ordenNivel\": 1,\n    \"estaActivo\": true,\n    \"fechaCreacion\": \"2025-01-09T00:00:00Z\",\n    \"fechaActualizacion\": \"2025-01-09T00:00:00Z\"\n  }\n}\n```\n\n**Respuesta error (404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 404,\n    \"mensaje\": \"Catálogo maestro no encontrado\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Catálogo Maestro con Detalles por Código",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestro-detalles?codigo={{codigoCatalogo}}&idEmpresa={{idEmpresa}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestro-detalles"
+							],
+							"query": [
+								{
+									"key": "codigo",
+									"value": "{{codigoCatalogo}}",
+									"description": "Código del catálogo (ej: TIPOS_IDENTIFICACION, CERTIFICADOS)"
+								},
+								{
+									"key": "idEmpresa",
+									"value": "{{idEmpresa}}",
+									"description": "ID de la empresa (GUID, opcional)",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Obtiene un catálogo maestro completo con todos sus detalles activos por código.\n\n**Endpoint:** `GET /api/catalogos/v1/maestro-detalles`\n\n**Parámetros de query:**\n- `codigo` (string, requerido): Código del catálogo (ej: TIPOS_IDENTIFICACION, CERTIFICADOS)\n- `idEmpresa` (GUID, opcional): ID de la empresa. Si no se proporciona, busca catálogos sin empresa\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo con detalles obtenido exitosamente\"\n  },\n  \"datos\": {\n    \"catalogo\": {\n      \"idCatalogos\": \"guid\",\n      \"idCompania\": \"guid\",\n      \"codigo\": \"TIPOS_IDENTIFICACION\",\n      \"valor\": \"Tipos de Identificación\",\n      \"activo\": true,\n      \"fechaCreacion\": \"2025-01-09T00:00:00Z\"\n    },\n    \"detalles\": [\n      {\n        \"idCatalogoDetalles\": \"guid\",\n        \"idCatalogos\": \"guid\",\n        \"idCatalogoDetallePadre\": null,\n        \"codigo\": \"CI\",\n        \"valor\": \"Cédula de Identidad\",\n        \"orden\": 1,\n        \"activo\": true\n      }\n    ],\n    \"totalDetalles\": 5\n  }\n}\n```\n\n**Respuesta error (400/404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 404,\n    \"mensaje\": \"Catálogo no encontrado\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Catálogo Maestro",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT (opcional para usuario de auditoría)"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idEmpresa\": \"{{idEmpresa}}\",\n  \"codigo\": \"TIPOS_IDENTIFICACION\",\n  \"valor\": \"Tipos de Identificación\",\n  \"ordenNivel\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros"
+							]
+						},
+						"description": "Crea un nuevo catálogo maestro.\n\n**Endpoint:** `POST /api/catalogos/v1/maestros`\n\n**Body (CrearCatalogoMaestroDto):**\n```json\n{\n  \"idEmpresa\": \"guid\",              // Opcional - ID de la empresa\n  \"codigo\": \"TIPOS_IDENTIFICACION\",  // Requerido - Código único del catálogo\n  \"valor\": \"Tipos de Identificación\", // Requerido - Descripción del catálogo\n  \"ordenNivel\": 1                    // Opcional - Orden de visualización\n}\n```\n\n**Notas:**\n- El usuario de auditoría se obtiene del token JWT (User.Identity.Name) o usa 'Sistema' por defecto\n- Los campos de auditoría se establecen automáticamente\n- El campo `EstaActivo` se establece en `true` al crear\n\n**Respuesta exitosa (201 Created):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 201,\n    \"mensaje\": \"Catálogo maestro creado exitosamente\"\n  },\n  \"datos\": {\n    \"idCatalogoMaestro\": \"nuevo-guid\",\n    \"idEmpresa\": \"guid\",\n    \"codigo\": \"TIPOS_IDENTIFICACION\",\n    \"valor\": \"Tipos de Identificación\",\n    \"ordenNivel\": 1,\n    \"estaActivo\": true,\n    \"fechaCreacion\": \"2025-01-09T00:00:00Z\",\n    \"fechaActualizacion\": \"2025-01-09T00:00:00Z\"\n  }\n}\n```\n\n**Respuesta error (400/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 400,\n    \"mensaje\": \"Error al crear catálogo maestro\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Catálogo Maestro",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT (opcional para usuario de auditoría)"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCatalogoMaestro\": \"{{idMaestro}}\",\n  \"codigo\": \"TIPOS_IDENTIFICACION\",\n  \"valor\": \"Tipos de Identificación (Actualizado)\",\n  \"ordenNivel\": 2,\n  \"estaActivo\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idMaestro}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros"
+							],
+							"query": [
+								{
+									"key": "idMaestro",
+									"value": "{{idMaestro}}",
+									"description": "ID del catálogo maestro (debe coincidir con idCatalogoMaestro en el body)"
+								}
+							]
+						},
+						"description": "Actualiza un catálogo maestro existente.\n\n**Endpoint:** `PUT /api/catalogos/v1/maestros`\n\n**Parámetros de query:**\n- `idMaestro` (GUID, requerido): ID del catálogo maestro (debe coincidir con idCatalogoMaestro en el body)\n\n**Body (ActualizarCatalogoMaestroDto):**\n```json\n{\n  \"idCatalogoMaestro\": \"guid\",     // Requerido - Debe coincidir con idMaestro del query\n  \"codigo\": \"TIPOS_IDENTIFICACION\", // Opcional\n  \"valor\": \"Nuevo valor\",          // Opcional\n  \"ordenNivel\": 2,                  // Opcional\n  \"estaActivo\": true                // Opcional\n}\n```\n\n**Notas:**\n- El ID del query parameter debe coincidir con el ID del cuerpo\n- Solo se actualizan los campos proporcionados\n- FechaActualizacion se actualiza automáticamente\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo maestro actualizado exitosamente\"\n  },\n  \"datos\": {\n    \"idCatalogoMaestro\": \"guid\",\n    \"codigo\": \"TIPOS_IDENTIFICACION\",\n    \"valor\": \"Tipos de Identificación (Actualizado)\",\n    \"ordenNivel\": 2,\n    \"estaActivo\": true,\n    \"fechaActualizacion\": \"2025-01-09T12:00:00Z\"\n  }\n}\n```\n\n**Respuesta error (400/404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 404,\n    \"mensaje\": \"Catálogo maestro no encontrado\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Catálogo Maestro (Lógico)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT (opcional para usuario de auditoría)"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idMaestro}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestros"
+							],
+							"query": [
+								{
+									"key": "idMaestro",
+									"value": "{{idMaestro}}",
+									"description": "ID del catálogo maestro a eliminar (GUID)"
+								}
+							]
+						},
+						"description": "Elimina lógicamente un catálogo maestro (soft delete).\n\n**Endpoint:** `DELETE /api/catalogos/v1/maestros`\n\n**Parámetros de query:**\n- `idMaestro` (GUID, requerido): ID del catálogo maestro a eliminar\n\n**Notas:**\n- Marca `EstaActivo = false`\n- Establece `FechaEliminacion` con la fecha actual\n- Establece `UsuarioEliminacion` con el usuario del token\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo maestro eliminado exitosamente\"\n  },\n  \"datos\": true\n}\n```\n\n**Respuesta error (404/500):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 404,\n    \"mensaje\": \"Catálogo maestro no encontrado\",\n    \"detalle\": [\"Mensaje de error específico\"]\n  }\n}\n```"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints CRUD para gestionar catálogos maestros en la base de datos SQL.\n\n**Esquema:** Sistema\n**Tabla:** CatalogoMaestro\n\n**Herencia:** EntidadAuditable\n\n**Campos:**\n- IdCatalogoMaestro (GUID, PK)\n- IdEmpresa (GUID?, FK)\n- Codigo (string, único)\n- Valor (string)\n- OrdenNivel (int)\n- EstaActivo (bool)\n- FechaCreacion (DateTime)\n- FechaActualizacion (DateTime)\n- FechaEliminacion (DateTime?)\n- UsuarioCreacion (string)\n- UsuarioModificacion (string)\n- UsuarioEliminacion (string?)\n\n**Relaciones:**\n- Un catálogo maestro puede tener múltiples detalles (CatalogoDetalle)\n- Los catálogos maestros pueden estar asociados a una empresa específica o ser globales (IdEmpresa = null)"
 		}
 	],
 	"event": [
@@ -485,6 +924,36 @@
 			"value": "",
 			"type": "string",
 			"description": "Token JWT para autenticación (opcional, se usa para usuario de auditoría)"
+		},
+		{
+			"key": "tipoCatalogo",
+			"value": "empresas",
+			"type": "string",
+			"description": "Tipo de catálogo dinámico a obtener (ej: empresas, planes, etc.)"
+		},
+		{
+			"key": "classificationId",
+			"value": "",
+			"type": "string",
+			"description": "ID de clasificación para filtrar catálogos (opcional)"
+		},
+		{
+			"key": "idSponsor",
+			"value": "1",
+			"type": "string",
+			"description": "ID del sponsor para filtrar grupos de productos, productos y planes"
+		},
+		{
+			"key": "idEmpresa",
+			"value": "00000000-0000-0000-0000-000000000001",
+			"type": "string",
+			"description": "ID de la empresa (GUID)"
+		},
+		{
+			"key": "idMaestro",
+			"value": "",
+			"type": "string",
+			"description": "ID del catálogo maestro (se obtiene al crear o listar)"
 		}
 	]
 }

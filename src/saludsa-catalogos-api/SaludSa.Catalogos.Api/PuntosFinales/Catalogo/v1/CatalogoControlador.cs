@@ -1,167 +1,236 @@
 using Microsoft.AspNetCore.Mvc;
-using Contratos = SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using Puertos = SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
-using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 
 /// <summary>
-/// Gestión de catálogos
+/// Gestión de catálogos dinámicos de Affinity
 /// </summary>
 [ApiController]
 [Route("api/catalogos/v1")]
+[Produces("application/json")]
 public class CatalogoControlador : ControllerBase
 {
-    private readonly Puertos.IObtenerCatalogoCasoDeUso _obtenerCasoDeUso;
-    private readonly Puertos.IObtenerTodosCatalogosCasoDeUso _obtenerTodosCasoDeUso;
-    private readonly Puertos.ICrearCatalogoCasoDeUso _crearCasoDeUso;
-    private readonly Puertos.IActualizarCatalogoCasoDeUso _actualizarCasoDeUso;
-    private readonly Puertos.IEliminarCatalogoCasoDeUso _eliminarCasoDeUso;
-    private readonly Puertos.IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
+    private readonly IObtenerCatalogoDinamicoCasoDeUso _obtenerCatalogoCasoDeUso;
+    private readonly IObtenerEmpresasCasoDeUso _obtenerEmpresasCasoDeUso;
+    private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
+    private readonly IObtenerProductosCasoDeUso _obtenerProductosCasoDeUso;
+    private readonly IObtenerPlanesCasoDeUso _obtenerPlanesCasoDeUso;
+    private readonly IDeterminadorErrorServicio _determinadorError;
+    private readonly IProveedorIdTrace _proveedorIdTrace;
+    private readonly IProveedorParametrosQuery _proveedorParametrosQuery;
     private readonly ILogger<CatalogoControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CatalogoControlador(
-        Puertos.IObtenerCatalogoCasoDeUso obtenerCasoDeUso,
-        Puertos.IObtenerTodosCatalogosCasoDeUso obtenerTodosCasoDeUso,
-        Puertos.ICrearCatalogoCasoDeUso crearCasoDeUso,
-        Puertos.IActualizarCatalogoCasoDeUso actualizarCasoDeUso,
-        Puertos.IEliminarCatalogoCasoDeUso eliminarCasoDeUso,
-        Puertos.IObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
-        ILogger<CatalogoControlador> logger)
+        IObtenerCatalogoDinamicoCasoDeUso obtenerCatalogoCasoDeUso,
+        IObtenerEmpresasCasoDeUso obtenerEmpresasCasoDeUso,
+        IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
+        IObtenerProductosCasoDeUso obtenerProductosCasoDeUso,
+        IObtenerPlanesCasoDeUso obtenerPlanesCasoDeUso,
+        IDeterminadorErrorServicio determinadorError,
+        IProveedorIdTrace proveedorIdTrace,
+        IProveedorParametrosQuery proveedorParametrosQuery,
+        ILogger<CatalogoControlador> logger,
+        ILoggerPort loggerEventGrid)
     {
-        _obtenerCasoDeUso = obtenerCasoDeUso;
-        _obtenerTodosCasoDeUso = obtenerTodosCasoDeUso;
-        _crearCasoDeUso = crearCasoDeUso;
-        _actualizarCasoDeUso = actualizarCasoDeUso;
-        _eliminarCasoDeUso = eliminarCasoDeUso;
-        _obtenerCatalogoDetallesCasoDeUso = obtenerCatalogoDetallesCasoDeUso;
+        _obtenerCatalogoCasoDeUso = obtenerCatalogoCasoDeUso;
+        _obtenerEmpresasCasoDeUso = obtenerEmpresasCasoDeUso;
+        _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
+        _obtenerProductosCasoDeUso = obtenerProductosCasoDeUso;
+        _obtenerPlanesCasoDeUso = obtenerPlanesCasoDeUso;
+        _determinadorError = determinadorError;
+        _proveedorIdTrace = proveedorIdTrace;
+        _proveedorParametrosQuery = proveedorParametrosQuery;
         _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
-    /// Obtiene todos los catálogos activos de una compañía
+    /// Obtener catálogo dinámico desde caché
     /// </summary>
-    [HttpGet("compania")]
-    [ProducesResponseType(typeof(Resultado<List<Contratos.CatalogoDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<List<Contratos.CatalogoDto>>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerTodos([FromQuery] Guid idCompania)
+    [HttpGet("catalogo/{tipoCatalogo}")]
+    [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
+    public async Task<IActionResult> ObtenerCatalogo(
+        [FromRoute] string tipoCatalogo,
+        [FromQuery] int? classificationId = null,
+        CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo todos los catálogos activos para compañía: {IdCompania}", idCompania);
+        var parametros = _proveedorParametrosQuery.ObtenerParametros();
+        var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
 
-        var resultado = await _obtenerTodosCasoDeUso.EjecutarAsync(idCompania);
+        _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
+        _logger.LogInformation("GET /catalogo/{TipoCatalogo} recibido. ClassificationId: {ClassificationId}", tipoCatalogo, classificationId?.ToString() ?? "null");
+
+        var resultado = await _obtenerCatalogoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
-            return StatusCode(resultado.CodigoHttp, Resultado<List<Contratos.CatalogoDto>>.Fallo(resultado.MensajeError ?? "Error"));
+            _loggerEventGrid.Warning($"Error al obtener catálogo {tipoCatalogo}: {resultado.Mensaje}");
+
+            return resultado.CodigoHttp switch
+            {
+                400 => this.BadRequest(resultado.Mensaje ?? "Error al obtener catálogo", resultado.Errores),
+                404 => this.NotFound(resultado.Mensaje ?? "Catálogo no encontrado", resultado.Errores),
+                _ => this.InternalServerError(resultado.Mensaje ?? "Error interno al obtener catálogo", resultado.Errores)
+            };
         }
 
-        return Ok(Resultado<List<Contratos.CatalogoDto>>.Exito(resultado.Catalogos));
+        _loggerEventGrid.Info($"Catálogo {tipoCatalogo} obtenido exitosamente");
+        return this.Ok(resultado.Datos, resultado.Mensaje ?? "Catálogo obtenido exitosamente");
     }
 
     /// <summary>
-    /// Obtiene un catálogo por ID
+    /// Obtener empresas con filtro opcional por classification_id
     /// </summary>
-    [HttpGet("{id}")]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerPorId(Guid id)
+    [HttpPost("catalogo/empresas")]
+    [ProducesResponseType(typeof(RespuestaApi<object>), 200)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
+    public async Task<IActionResult> ObtenerEmpresas(
+        [FromBody] ObtenerEmpresasRequest? request = null,
+        CancellationToken cancellationToken = default)
     {
-        var resultado = await _obtenerCasoDeUso.EjecutarAsync(id);
+        var requestFinal = request ?? new ObtenerEmpresasRequest();
 
-        if (!resultado.EsExitoso)
+        _logger.LogInformation("POST /catalogo/empresas recibido. ClassificationId: {ClassificationId}", 
+            requestFinal.ClassificationId?.ToString() ?? "null");
+
+        _loggerEventGrid.Info($"Consultando empresas con classification_id: {requestFinal.ClassificationId?.ToString() ?? "sin filtro"}");
+
+        var resultado = await _obtenerEmpresasCasoDeUso.EjecutarAsync(requestFinal, cancellationToken);
+
+        if (!resultado.Exitoso)
         {
-            return NotFound(resultado);
+            _loggerEventGrid.Warning($"Error al obtener empresas: {resultado.Mensaje}");
+
+            return resultado.CodigoHttp switch
+            {
+                400 => this.BadRequest(resultado.Mensaje ?? "Error al obtener empresas", resultado.Errores),
+                404 => this.NotFound(resultado.Mensaje ?? "Empresas no encontradas", resultado.Errores),
+                _ => this.InternalServerError(resultado.Mensaje ?? "Error interno al obtener empresas", resultado.Errores)
+            };
         }
 
-        return Ok(resultado);
+        _loggerEventGrid.Info($"Empresas obtenidas exitosamente");
+        return this.Ok(resultado.Datos, resultado.Mensaje ?? "Empresas obtenidas exitosamente");
     }
 
     /// <summary>
-    /// Obtiene un catálogo con todos sus detalles por código
+    /// Obtener grupos de productos filtrados por sponsor
     /// </summary>
-    [HttpGet("codigo/{codigo}/detalles")]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoCompletoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoCompletoDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCatalogoDetalles([FromRoute] string codigo, [FromQuery] Guid idCompania)
+    [HttpGet("catalogo/grupos-producto")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
+    public async Task<IActionResult> ObtenerGruposProducto(
+        [FromQuery] long idSponsor,
+        CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}, IdCompania: {IdCompania}", codigo, idCompania);
-        
-        var resultado = await _obtenerCatalogoDetallesCasoDeUso.EjecutarAsync(codigo, idCompania);
+        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}");
 
-        if (!resultado.EsExitoso)
+        var request = new ObtenerGruposProductoRequest(idSponsor);
+        var resultado = await _obtenerGruposProductoCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
         {
-            return NotFound(resultado);
+            _loggerEventGrid.Warning($"Error al obtener grupos: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
+            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+
+            return statusCode switch
+            {
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener grupos de productos", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Grupos de productos no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener grupos de productos", resultado.Errores)
+            };
         }
 
-        return Ok(resultado);
+        _loggerEventGrid.Info($"Grupos obtenidos exitosamente para sponsor {request.idSponsor}");
+        return this.Ok(resultado.Data, "Grupos de productos obtenidos exitosamente");
     }
 
     /// <summary>
-    /// Crea un nuevo catálogo
+    /// Obtener productos filtrados por sponsor y grupos de productos
     /// </summary>
-    [HttpPost]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoDto>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoDto>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Crear([FromBody] Contratos.CrearCatalogoDto dto)
+    [HttpPost("catalogo/productos")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerProductosResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
+    public async Task<IActionResult> ObtenerProductos(
+        [FromBody] ObtenerProductosRequest request,
+        CancellationToken cancellationToken = default)
     {
-        var usuarioAuditoria = User?.Identity?.Name ?? "Sistema";
-        
-        var resultado = await _crearCasoDeUso.EjecutarAsync(dto, usuarioAuditoria);
+        _loggerEventGrid.Info($"Solicitud productos. idSponsor: {request.idSponsor}, idGruposProducto: {string.Join(",", request.idGruposProducto)}");
 
-        if (!resultado.EsExitoso)
+        var resultado = await _obtenerProductosCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
         {
-            return BadRequest(resultado);
+            _loggerEventGrid.Warning($"Error al obtener productos: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
+            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+
+            return statusCode switch
+            {
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener productos", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Productos no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener productos", resultado.Errores)
+            };
         }
 
-        return CreatedAtAction(
-            nameof(ObtenerPorId),
-            new { id = resultado.Valor!.IdCatalogos },
-            resultado);
+        _loggerEventGrid.Info($"Productos obtenidos exitosamente para sponsor {request.idSponsor}");
+        return this.Ok(resultado.Data, "Productos obtenidos exitosamente");
     }
 
     /// <summary>
-    /// Actualiza un catálogo existente
+    /// Obtener planes filtrados por sponsor y productos
     /// </summary>
-    [HttpPut("{id}")]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoDto>), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(Resultado<Contratos.CatalogoDto>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Actualizar([FromRoute] Guid id, [FromBody] Contratos.ActualizarCatalogoDto dto)
+    [HttpPost("catalogo/planes")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerPlanesResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
+    public async Task<IActionResult> ObtenerPlanes(
+        [FromBody] ObtenerPlanesRequest request,
+        CancellationToken cancellationToken = default)
     {
-        if (id != dto.IdCatalogos)
+        _loggerEventGrid.Info($"Solicitud planes. idSponsor: {request.idSponsor}, idProductos: {string.Join(",", request.idProductos)}");
+
+        var resultado = await _obtenerPlanesCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
         {
-            return BadRequest(Resultado<Contratos.CatalogoDto>.Fallo("El ID de la ruta no coincide con el ID del cuerpo"));
+            _loggerEventGrid.Warning($"Error al obtener planes: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
+            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+
+            return statusCode switch
+            {
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener planes", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Planes no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener planes", resultado.Errores)
+            };
         }
 
-        var usuarioAuditoria = User?.Identity?.Name ?? "Sistema";
-        var resultado = await _actualizarCasoDeUso.EjecutarAsync(dto, usuarioAuditoria);
-
-        if (!resultado.EsExitoso)
-        {
-            return NotFound(resultado);
-        }
-
-        return Ok(resultado);
-    }
-
-    /// <summary>
-    /// Elimina (lógicamente) un catálogo
-    /// </summary>
-    [HttpDelete("{id}")]
-    [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Eliminar(Guid id)
-    {
-        var usuarioAuditoria = User?.Identity?.Name ?? "Sistema";
-        var resultado = await _eliminarCasoDeUso.EjecutarAsync(id, usuarioAuditoria);
-
-        if (!resultado.EsExitoso)
-        {
-            return NotFound(resultado);
-        }
-
-        return Ok(resultado);
+        _loggerEventGrid.Info($"Planes obtenidos exitosamente para sponsor {request.idSponsor}");
+        return this.Ok(resultado.Data, "Planes obtenidos exitosamente");
     }
 }
-

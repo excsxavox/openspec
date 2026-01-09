@@ -5,12 +5,17 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 /// <summary>
 /// Entidad de dominio para Catálogo
 /// </summary>
-public class Catalogo : EntidadAuditableConCompania
+public class Catalogo : EntidadAuditable
 {
     /// <summary>
     /// Identificador único del catálogo
     /// </summary>
     public Guid IdCatalogos { get; private set; }
+
+    /// <summary>
+    /// Identificador de la compañía (opcional)
+    /// </summary>
+    public Guid? IdCompania { get; private set; }
 
     /// <summary>
     /// Código único del catálogo
@@ -31,13 +36,13 @@ public class Catalogo : EntidadAuditableConCompania
     /// Constructor para crear un nuevo catálogo
     /// </summary>
     public Catalogo(
-        Guid idCompania,
+        Guid? idCompania,
         string codigo,
         string valor,
         string usuarioAuditoria)
     {
-        if (idCompania == Guid.Empty)
-            throw new ArgumentException("El IdCompania no puede ser vacío", nameof(idCompania));
+        if (idCompania.HasValue && idCompania.Value == Guid.Empty)
+            throw new ArgumentException("El IdCompania no puede ser vacío si se proporciona", nameof(idCompania));
 
         if (string.IsNullOrWhiteSpace(codigo))
             throw new ArgumentException("El código del catálogo es requerido", nameof(codigo));
@@ -46,7 +51,7 @@ public class Catalogo : EntidadAuditableConCompania
             throw new ArgumentException("El valor del catálogo es requerido", nameof(valor));
 
         IdCatalogos = Guid.NewGuid();
-        EstablecerCompania(idCompania);
+        IdCompania = idCompania;
         Codigo = codigo;
         Valor = valor;
         MarcarCreacion(usuarioAuditoria);

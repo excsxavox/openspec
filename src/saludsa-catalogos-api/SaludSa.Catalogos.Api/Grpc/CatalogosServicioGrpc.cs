@@ -115,14 +115,14 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "El código del catálogo es requerido"));
             }
 
-            if (string.IsNullOrWhiteSpace(request.IdEmpresa))
+            Guid? idCompania = null;
+            if (!string.IsNullOrWhiteSpace(request.IdEmpresa))
             {
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "El IdCompania es requerido"));
-            }
-
-            if (!Guid.TryParse(request.IdEmpresa, out var idCompania))
-            {
-                throw new RpcException(new Status(StatusCode.InvalidArgument, "El IdCompania no es un GUID válido"));
+                if (!Guid.TryParse(request.IdEmpresa, out var idCompaniaParsed))
+                {
+                    throw new RpcException(new Status(StatusCode.InvalidArgument, "El IdCompania no es un GUID válido"));
+                }
+                idCompania = idCompaniaParsed;
             }
 
             var resultado = await _obtenerCatalogoDetalles.EjecutarAsync(
