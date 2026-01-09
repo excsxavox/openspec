@@ -114,7 +114,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                     b.HasIndex("Orden")
                         .HasDatabaseName("IX_ComponentesUI_Orden");
 
-                    b.ToTable("ComponentesUI", "Permiso");
+                    b.ToTable("ComponentesUI", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Menu.Core.Dominio.Entidades.ComponenteUiPermiso", b =>
@@ -184,7 +184,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_ComponenteUiPermiso_Componente_Permiso");
 
-                    b.ToTable("ComponenteUiPermiso", "Permiso");
+                    b.ToTable("ComponenteUiPermiso", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Menu.Core.Dominio.Entidades.Permiso", b =>
@@ -273,7 +273,7 @@ namespace SaludSa.Menu.Infraestructura.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Permiso_Recurso_Accion");
 
-                    b.ToTable("Permiso", "Permiso");
+                    b.ToTable("Permiso", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Menu.Core.Dominio.Entidades.ComponenteUI", b =>

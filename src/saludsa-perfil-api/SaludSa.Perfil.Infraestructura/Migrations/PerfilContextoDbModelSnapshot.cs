@@ -94,7 +94,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                     b.HasIndex("IdCompania")
                         .HasDatabaseName("IX_Perfil_IdCompania");
 
-                    b.ToTable("Perfil", "Perfil");
+                    b.ToTable("Perfil", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.PerfilComponenteUI", b =>
@@ -164,7 +164,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_PerfilComponentesUI_Perfil_Componente");
 
-                    b.ToTable("PerfilComponentesUI", "Perfil");
+                    b.ToTable("PerfilComponentesUI", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.PerfilPermiso", b =>
@@ -236,7 +236,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_PerfilPermisos_Perfil_Permiso");
 
-                    b.ToTable("PerfilPermisos", "Perfil");
+                    b.ToTable("PerfilPermisos", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.PerfilUsuario", b =>
@@ -320,7 +320,7 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                     b.HasIndex("VigenteDesde", "VigenteHasta")
                         .HasDatabaseName("IX_UsuarioPerfil_Vigencia");
 
-                    b.ToTable("PerfilUsuario", "Perfil");
+                    b.ToTable("PerfilUsuario", (string)null);
                 });
 
             modelBuilder.Entity("SaludSa.Perfil.Core.Dominio.Entidades.PerfilComponenteUI", b =>

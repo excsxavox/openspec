@@ -11,7 +11,7 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
 {
     public void Configure(EntityTypeBuilder<Core.Dominio.Entidades.Perfil> builder)
     {
-        builder.ToTable("Perfil", "Perfil");
+        builder.ToTable("Perfil");
 
         // Clave primaria
         builder.HasKey(p => p.IdPerfil);

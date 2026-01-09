@@ -8,7 +8,7 @@ using SaludSa.Usuarios.Infraestructura.Persistencia;
 
 #nullable disable
 
-namespace SaludSa.Usuarios.Infraestructura.Persistencia.Migraciones
+namespace SaludSa.Usuarios.Infraestructura.Migrations
 {
     [DbContext(typeof(UsuarioContextoDb))]
     partial class UsuarioContextoDbModelSnapshot : ModelSnapshot

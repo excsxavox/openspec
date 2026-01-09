@@ -11,7 +11,7 @@ public class PerfilPermisoMapeoConfigurador : IEntityTypeConfiguration<PerfilPer
 {
     public void Configure(EntityTypeBuilder<PerfilPermiso> builder)
     {
-        builder.ToTable("PerfilPermisos", "Perfil");
+        builder.ToTable("PerfilPermisos");
 
         // Clave primaria
         builder.HasKey(pp => pp.IdPerfilPermiso);

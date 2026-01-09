@@ -11,7 +11,7 @@ public class PermisoMapeoConfigurador : IEntityTypeConfiguration<Permiso>
 {
     public void Configure(EntityTypeBuilder<Permiso> builder)
     {
-        builder.ToTable("Permiso", "Permiso");
+        builder.ToTable("Permiso");
 
         // Clave primaria
         builder.HasKey(p => p.IdPermiso);

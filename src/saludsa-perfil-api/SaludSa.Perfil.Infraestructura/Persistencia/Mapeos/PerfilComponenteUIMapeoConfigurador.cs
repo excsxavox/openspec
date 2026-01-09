@@ -11,7 +11,7 @@ public class PerfilComponenteUIMapeoConfigurador : IEntityTypeConfiguration<Perf
 {
     public void Configure(EntityTypeBuilder<PerfilComponenteUI> builder)
     {
-        builder.ToTable("PerfilComponentesUI", "Perfil");
+        builder.ToTable("PerfilComponentesUI");
 
         // Clave primaria
         builder.HasKey(pc => pc.IdPerfilComponente);
