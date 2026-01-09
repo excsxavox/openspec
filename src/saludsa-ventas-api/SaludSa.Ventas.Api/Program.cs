@@ -50,16 +50,17 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 //Configuracion Base de Datos
-//builder.Services.AddDbContext<VentasDbContext>(options =>
-//    options.UseSqlServer(
-//        builder.Configuration.GetConnectionString("VentasDb"),
-//        sqlOptions =>
-//        {
-//            sqlOptions.EnableRetryOnFailure(
-//                maxRetryCount: 5,
-//                maxRetryDelay: TimeSpan.FromSeconds(30),
-//                errorNumbersToAdd: null);
-//        }));
+builder.Services.AddDbContext<SaludSa.Ventas.Infraestructura.Persistencia.VentasDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("VentasDb"),
+        sqlOptions =>
+        {
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+            sqlOptions.MigrationsAssembly(typeof(SaludSa.Ventas.Infraestructura.Persistencia.VentasDbContext).Assembly.FullName);
+        }));
 
 
 // Capas de la aplicación

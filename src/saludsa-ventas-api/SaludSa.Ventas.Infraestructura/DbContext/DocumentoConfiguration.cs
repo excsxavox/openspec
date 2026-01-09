@@ -1,0 +1,65 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SaludSa.Ventas.Core.Certificado.Entidades;
+
+namespace SaludSa.Ventas.Infraestructura.Persistencia;
+
+public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
+{
+    public void Configure(EntityTypeBuilder<Documento> builder)
+    {
+        builder.ToTable("Documentos", "Ventas");
+
+        builder.HasKey(d => d.IdDocumentos);
+
+        builder.Property(d => d.IdVentas)
+               .IsRequired();
+
+        builder.Property(d => d.IdCatTipoDocumento)
+               .IsRequired();
+
+        builder.Property(d => d.NumeroCertificado)
+               .HasMaxLength(100)
+               .IsRequired();
+
+        builder.HasIndex(d => d.NumeroCertificado)
+               .IsUnique()
+               .HasDatabaseName("IX_Documentos_NumeroCertificado");
+
+        builder.Property(d => d.UrlAlmacenamiento)
+               .HasMaxLength(500)
+               .IsRequired();
+
+        builder.Property(d => d.IdCatEstadoDocumento)
+               .IsRequired();
+
+        builder.Property(d => d.IdGeneradoPorUsuario)
+               .IsRequired();
+
+        builder.Property(d => d.Activo)
+               .IsRequired()
+               .HasDefaultValue(true);
+
+        builder.Property(d => d.FechaCreacion)
+               .IsRequired();
+
+        builder.Property(d => d.UsuarioCreacion)
+               .HasMaxLength(100)
+               .IsRequired();
+
+        builder.Property(d => d.UsuarioModificacion)
+               .HasMaxLength(100);
+
+        builder.Property(d => d.UsuarioEliminacion)
+               .HasMaxLength(100);
+
+        builder.Property(d => d.ReferenciaExterna)
+               .HasMaxLength(200);
+
+        // Relación con Venta
+        builder.HasOne(d => d.Venta)
+               .WithMany(v => v.Documentos)
+               .HasForeignKey(d => d.IdVentas)
+               .OnDelete(DeleteBehavior.Cascade);
+    }
+}
