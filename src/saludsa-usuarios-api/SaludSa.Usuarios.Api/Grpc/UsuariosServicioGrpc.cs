@@ -72,17 +72,20 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         }
     }
 
+    /// <summary>
+    /// Mapea UsuarioRespuesta a UsuarioRespuestaGrpc
+    /// NOTA: usuario.IdCompania contiene IdTenant de CompaniaNegocio
+    /// </summary>
     private static UsuarioRespuestaGrpc MapearAGrpc(Contratos.UsuarioRespuesta usuario)
     {
         return new UsuarioRespuestaGrpc
         {
             IdUsuario = usuario.IdUsuario.ToString(),
             Correo = usuario.Correo,
-            HashCorreo = usuario.HashCorreo,
             Nombre = usuario.Nombre,
             Apellido = usuario.Apellido,
             Tipo = (int)usuario.Tipo,
-            IdCompania = usuario.IdCompania.ToString(),
+            IdCompania = usuario.IdCompania.ToString(), // IdTenant de CompaniaNegocio
             EsActivo = usuario.Activo,
             FechaCreacion = usuario.FechaCreacion.ToString("o"),
             FechaModificacion = usuario.FechaModificacion.ToString("o")

@@ -1,0 +1,31 @@
+using System;
+
+namespace SaludSa.Ventas.Core.Certificado.Entidades
+{
+    /// <summary>
+    /// Entidad que representa un documento según el esquema Ventas_Documentos
+    /// Reemplaza a Certificacion y Digitalizacion
+    /// </summary>
+    public class Documento
+    {
+        public Guid IdDocumentos { get; set; }
+        public int IdVentas { get; set; } // FK a Ventas_Ventas
+        public Guid IdCatTipoDocumento { get; set; } // Catálogo: TipoDocumento
+        public string NumeroCertificado { get; set; } = string.Empty; // UK
+        public string UrlAlmacenamiento { get; set; } = string.Empty;
+        public Guid IdCatEstadoDocumento { get; set; } // Catálogo: EstadoDocumento
+        public Guid IdGeneradoPorUsuario { get; set; }
+        public DateTime? FechaGeneracion { get; set; }
+        public string? ReferenciaExterna { get; set; }
+        public bool Activo { get; set; }
+        public DateTime FechaCreacion { get; set; }
+        public DateTime? FechaModificacion { get; set; }
+        public DateTime? FechaEliminacion { get; set; }
+        public string UsuarioCreacion { get; set; } = string.Empty;
+        public string? UsuarioModificacion { get; set; }
+        public string? UsuarioEliminacion { get; set; }
+
+        // Navegación
+        public Venta Venta { get; set; } = null!;
+    }
+}

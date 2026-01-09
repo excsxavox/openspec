@@ -20,11 +20,6 @@ public class Usuario : EntidadAuditableConCompania
     public string Correo { get; private set; }
 
     /// <summary>
-    /// Hash SHA-256 del correo (para búsquedas)
-    /// </summary>
-    public string HashCorreo { get; private set; }
-
-    /// <summary>
     /// Documento de identificación
     /// </summary>
     public string Documento { get; private set; }
@@ -60,6 +55,11 @@ public class Usuario : EntidadAuditableConCompania
     public TipoUsuario Tipo { get; private set; }
 
     /// <summary>
+    /// Identificador de Affinity (nullable)
+    /// </summary>
+    public int? IdAffinity { get; private set; }
+
+    /// <summary>
     /// Nombre completo del usuario
     /// </summary>
     public string NombreCompleto => $"{Nombre} {Apellido}";
@@ -68,7 +68,6 @@ public class Usuario : EntidadAuditableConCompania
     private Usuario()
     {
         Correo = string.Empty;
-        HashCorreo = string.Empty;
         Nombre = string.Empty;
         Apellido = string.Empty;
     }
@@ -78,7 +77,6 @@ public class Usuario : EntidadAuditableConCompania
     /// </summary>
     public Usuario(
         string correo,
-        string hashCorreo,
         string nombre,
         string apellido,
         TipoUsuario tipo,
@@ -89,9 +87,6 @@ public class Usuario : EntidadAuditableConCompania
     {
         if (string.IsNullOrWhiteSpace(correo))
             throw new ArgumentException("El correo es requerido", nameof(correo));
-
-        if (string.IsNullOrWhiteSpace(hashCorreo))
-            throw new ArgumentException("El hash del correo es requerido", nameof(hashCorreo));
 
         if (string.IsNullOrWhiteSpace(nombre))
             throw new ArgumentException("El nombre es requerido", nameof(nombre));
@@ -107,7 +102,6 @@ public class Usuario : EntidadAuditableConCompania
 
         IdUsuario = Guid.NewGuid();
         Correo = correo;
-        HashCorreo = hashCorreo;
         Nombre = nombre;
         Apellido = apellido;
         Tipo = tipo;
@@ -125,14 +119,12 @@ public class Usuario : EntidadAuditableConCompania
     /// </summary>
     public Usuario(
         string correo,
-        string hashCorreo,
         string nombre,
         string apellido,
         TipoUsuario tipo,
         Guid idCompania)
         : this(
             correo,
-            hashCorreo,
             nombre,
             apellido,
             tipo,
@@ -161,18 +153,14 @@ public class Usuario : EntidadAuditableConCompania
     }
 
     /// <summary>
-    /// Actualiza el correo y su hash
+    /// Actualiza el correo
     /// </summary>
-    public void ActualizarCorreo(string correo, string hashCorreo, string usuarioAuditoria = UsuarioSistema)
+    public void ActualizarCorreo(string correo, string usuarioAuditoria = UsuarioSistema)
     {
         if (string.IsNullOrWhiteSpace(correo))
             throw new ArgumentException("El correo es requerido", nameof(correo));
 
-        if (string.IsNullOrWhiteSpace(hashCorreo))
-            throw new ArgumentException("El hash del correo es requerido", nameof(hashCorreo));
-
         Correo = correo;
-        HashCorreo = hashCorreo;
         MarcarModificacion(usuarioAuditoria);
     }
 
@@ -235,6 +223,15 @@ public class Usuario : EntidadAuditableConCompania
     public void ActualizarDocumento(string documento, string usuarioAuditoria = UsuarioSistema)
     {
         Documento = documento ?? string.Empty;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece el IdAffinity del usuario
+    /// </summary>
+    public void EstablecerIdAffinity(int? idAffinity, string usuarioAuditoria = UsuarioSistema)
+    {
+        IdAffinity = idAffinity;
         MarcarModificacion(usuarioAuditoria);
     }
 }

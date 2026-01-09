@@ -13,17 +13,13 @@ public interface IUsuarioRepositorio
     Task<Entidades.Usuario?> ObtenerPorIdAsync(Guid idUsuario, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene un usuario por el hash de su correo (clave para autenticación)
-    /// </summary>
-    Task<Entidades.Usuario?> ObtenerPorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Obtiene un usuario por su correo (encriptado)
     /// </summary>
     Task<Entidades.Usuario?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todos los usuarios activos de una compañía
+    /// Obtiene todos los usuarios activos de un tenant (relación de negocio)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
     Task<List<Entidades.Usuario>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
@@ -67,11 +63,6 @@ public interface IUsuarioRepositorio
     /// Verifica si existe un usuario con el correo especificado
     /// </summary>
     Task<bool> ExistePorCorreoAsync(string correo, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Verifica si existe un usuario con el hash de correo especificado
-    /// </summary>
-    Task<bool> ExistePorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Verifica si existe un usuario con la identificación especificada

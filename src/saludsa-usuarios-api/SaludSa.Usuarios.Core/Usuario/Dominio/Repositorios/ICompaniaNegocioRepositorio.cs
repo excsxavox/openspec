@@ -1,0 +1,73 @@
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
+
+namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+
+/// <summary>
+/// Repositorio para la entidad CompaniaNegocio
+/// </summary>
+public interface ICompaniaNegocioRepositorio
+{
+    /// <summary>
+    /// Obtiene una relación de negocio por su IdTenant
+    /// </summary>
+    Task<CompaniaNegocio?> ObtenerPorIdAsync(Guid idTenant, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todas las relaciones de negocio de una compañía principal
+    /// </summary>
+    Task<List<CompaniaNegocio>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todas las relaciones de negocio donde una compañía es la relacionada
+    /// </summary>
+    Task<List<CompaniaNegocio>> ObtenerPorCompaniaRelacionadaAsync(Guid idCompaniaRelacionada, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todas las relaciones de negocio de un rol
+    /// </summary>
+    Task<List<CompaniaNegocio>> ObtenerPorRolAsync(Guid idCodigoRol, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una relación específica compañía-rol (sin compañía relacionada)
+    /// </summary>
+    Task<CompaniaNegocio?> ObtenerPorCompaniaYRolAsync(Guid idCompania, Guid idCodigoRol, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una relación específica con compañía relacionada
+    /// </summary>
+    Task<CompaniaNegocio?> ObtenerPorCompaniaRelacionadaYRolAsync(
+        Guid idCompania, 
+        Guid idCompaniaRelacionada, 
+        Guid idCodigoRol, 
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todas las relaciones de negocio activas
+    /// </summary>
+    Task<List<CompaniaNegocio>> ObtenerActivasAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Agrega una nueva relación de negocio
+    /// </summary>
+    Task AgregarAsync(CompaniaNegocio companiaNegocio, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza una relación de negocio existente
+    /// </summary>
+    Task ActualizarAsync(CompaniaNegocio companiaNegocio, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Elimina una relación de negocio
+    /// </summary>
+    Task EliminarAsync(CompaniaNegocio companiaNegocio, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifica si existe una relación de negocio
+    /// </summary>
+    Task<bool> ExisteAsync(Guid idCompania, Guid idCodigoRol, Guid? idCompaniaRelacionada = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda los cambios pendientes
+    /// </summary>
+    Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default);
+}

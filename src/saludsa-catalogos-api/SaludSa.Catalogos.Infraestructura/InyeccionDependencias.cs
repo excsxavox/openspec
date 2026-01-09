@@ -9,6 +9,7 @@ using SaludSa.Catalogos.Infraestructura.Persistencia;
 using SaludSa.Catalogos.Infraestructura.Repositorios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
+using SaludSa.Compartido.Logging.KeyVault;
 using StackExchange.Redis;
 
 namespace SaludSa.Catalogos.Infraestructura;
@@ -46,17 +47,22 @@ public static class InyeccionDependencias
         services.AddSingleton<IServicioCache, ServicioCacheRedis>();
 
         // Entity Framework - DbContext para Catálogos
-        // La cadena de conexión viene de Key Vault con la clave AZURE-SQ--CONS
-        var connectionString = configuration["AZURE-SQ:CONS"];
-        if (!string.IsNullOrEmpty(connectionString))
+        // La cadena de conexión viene de Key Vault usando IServicioKeyVault
+        services.AddDbContext<CatalogosDbContext>((sp, options) =>
         {
-            services.AddDbContext<CatalogosDbContext>(options =>
-                options.UseSqlServer(connectionString,
-                    sqlOptions => sqlOptions.EnableRetryOnFailure(
-                        maxRetryCount: 3,
-                        maxRetryDelay: TimeSpan.FromSeconds(5),
-                        errorNumbersToAdd: null)));
-        }
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var secretName = configuration["KeyVault:SqlConnectionSecretName"]
+                ?? throw new InvalidOperationException(
+                    "KeyVault:SqlConnectionSecretName no está configurado. ");
+            var connectionString = keyVault.ObtenerSecretoAsync(secretName)
+                .GetAwaiter().GetResult();
+
+            options.UseSqlServer(connectionString,
+                sqlOptions => sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(5),
+                    errorNumbersToAdd: null));
+        });
 
         // Repositorios
         services.AddScoped<ICatalogoRepositorio, CatalogoRepositorio>();

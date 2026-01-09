@@ -6,6 +6,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -73,7 +74,8 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 request.GruposProducto, request.Productos, request.Planes, request.Sponsors, request.Vendedores,
                 request.TipoReporte, request.FiltrosDinamicos);
 
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            // Optimización: Usar helper centralizado para COUNT optimizado
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
             var resultados = await query
                 .OrderByDescending(c => c.FechaRegistro)
@@ -142,7 +144,8 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        var query = context.HechosCancelaciones.AsQueryable();
+        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
+        var query = context.HechosCancelaciones.AsNoTracking().AsQueryable();
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
         query = query.Where(c => c.FechaRegistro >= fechaDesde && c.FechaRegistro < fechaHastaExclusiva);

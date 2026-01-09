@@ -49,8 +49,11 @@ public static class ClaimsExtensions
     }
 
     /// <summary>
-    /// Obtiene el ID de la compañía del usuario (puede ser null)
+    /// Obtiene el ID del tenant (relación de negocio) del usuario desde el token JWT (puede ser null).
+    /// NOTA: Aunque el método se llama ObtenerIdCompania por compatibilidad, el valor devuelto es IdTenant de CompaniaNegocio,
+    /// no IdCompania directo de la tabla Companias. El claim id_compania en el token contiene IdTenant.
     /// </summary>
+    /// <returns>IdTenant de CompaniaNegocio si existe en el token, null en caso contrario</returns>
     public static Guid? ObtenerIdCompania(this ClaimsPrincipal user)
     {
         var claim = user.FindFirst(ClaimIdCompania);
@@ -61,6 +64,16 @@ public static class ClaimsExtensions
         }
 
         return Guid.TryParse(claim.Value, out var idCompania) ? idCompania : null;
+    }
+
+    /// <summary>
+    /// Obtiene el ID del tenant (relación de negocio) del usuario desde el token JWT.
+    /// Este método es semánticamente más claro que ObtenerIdCompania ya que el valor devuelto es IdTenant.
+    /// </summary>
+    /// <returns>IdTenant de CompaniaNegocio si existe en el token, null en caso contrario</returns>
+    public static Guid? ObtenerIdTenant(this ClaimsPrincipal user)
+    {
+        return user.ObtenerIdCompania();
     }
 
     /// <summary>
