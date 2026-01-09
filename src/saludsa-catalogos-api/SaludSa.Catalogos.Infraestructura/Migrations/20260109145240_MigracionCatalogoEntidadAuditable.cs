@@ -11,15 +11,18 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // 1. Eliminar FK existente
             migrationBuilder.DropForeignKey(
                 name: "FK_DETALLES_MAESTROS_IdCatalogoMaestro",
                 schema: "CATALOGOS",
                 table: "DETALLES");
 
+            // 2. Eliminar tabla MAESTROS (será reemplazada por Catalogo)
             migrationBuilder.DropTable(
                 name: "MAESTROS",
                 schema: "CATALOGOS");
 
+            // 3. Eliminar PK y columnas obsoletas de DETALLES
             migrationBuilder.DropPrimaryKey(
                 name: "PK_DETALLES",
                 schema: "CATALOGOS",
@@ -35,11 +38,13 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 schema: "CATALOGOS",
                 table: "DETALLES");
 
-            migrationBuilder.DropColumn(
-                name: "IdCatalogoDetalle",
+            // Eliminar índice que depende de IdEmpresa
+            migrationBuilder.DropIndex(
+                name: "IX_DetailCatalogs_IdEmpresa",
                 schema: "CATALOGOS",
                 table: "DETALLES");
 
+            // Eliminar columnas obsoletas
             migrationBuilder.DropColumn(
                 name: "CodigoDetalle",
                 schema: "CATALOGOS",
@@ -55,14 +60,39 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 schema: "CATALOGOS",
                 table: "DETALLES");
 
+            migrationBuilder.DropColumn(
+                name: "IdEmpresa",
+                schema: "CATALOGOS",
+                table: "DETALLES");
+
+            // 4. Crear nuevo esquema
             migrationBuilder.EnsureSchema(
                 name: "Sistema");
 
+            // 5. Renombrar tabla
             migrationBuilder.RenameTable(
                 name: "DETALLES",
                 schema: "CATALOGOS",
                 newName: "CatalogoDetalles",
                 newSchema: "Sistema");
+
+            // 6. Renombrar columnas CORRECTAMENTE:
+            // - IdCatalogoDetalle → IdCatalogoDetalles (PK)
+            // - IdCatalogoMaestro → IdCatalogos (FK al nuevo Catalogo)
+            // - OrdenRelacion → Orden
+            // - FechaActualizacion → FechaModificacion
+            
+            migrationBuilder.RenameColumn(
+                name: "IdCatalogoDetalle",
+                schema: "Sistema",
+                table: "CatalogoDetalles",
+                newName: "IdCatalogoDetalles");
+
+            migrationBuilder.RenameColumn(
+                name: "IdCatalogoMaestro",
+                schema: "Sistema",
+                table: "CatalogoDetalles",
+                newName: "IdCatalogos");
 
             migrationBuilder.RenameColumn(
                 name: "OrdenRelacion",
@@ -71,29 +101,12 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 newName: "Orden");
 
             migrationBuilder.RenameColumn(
-                name: "IdEmpresa",
-                schema: "Sistema",
-                table: "CatalogoDetalles",
-                newName: "IdCatalogos");
-
-            migrationBuilder.RenameColumn(
-                name: "IdCatalogoMaestro",
-                schema: "Sistema",
-                table: "CatalogoDetalles",
-                newName: "IdCatalogoDetalles");
-
-            migrationBuilder.RenameColumn(
                 name: "FechaActualizacion",
                 schema: "Sistema",
                 table: "CatalogoDetalles",
                 newName: "FechaModificacion");
 
-            migrationBuilder.RenameIndex(
-                name: "IX_DetailCatalogs_IdEmpresa",
-                schema: "Sistema",
-                table: "CatalogoDetalles",
-                newName: "IX_CatalogoDetalles_IdCatalogos");
-
+            // 7. Modificar columna FechaEliminacion para permitir null
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaEliminacion",
                 schema: "Sistema",
@@ -103,6 +116,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 oldClrType: typeof(DateTime),
                 oldType: "datetime2");
 
+            // 8. Agregar nuevas columnas
             migrationBuilder.AddColumn<string>(
                 name: "Codigo",
                 schema: "Sistema",
@@ -126,7 +140,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "sistema");
 
             migrationBuilder.AddColumn<string>(
                 name: "UsuarioEliminacion",
@@ -143,14 +157,16 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 type: "nvarchar(100)",
                 maxLength: 100,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "sistema");
 
+            // 9. Agregar PK
             migrationBuilder.AddPrimaryKey(
                 name: "PK_CatalogoDetalles",
                 schema: "Sistema",
                 table: "CatalogoDetalles",
                 column: "IdCatalogoDetalles");
 
+            // 10. Crear tabla Catalogo (reemplaza a MAESTROS)
             migrationBuilder.CreateTable(
                 name: "Catalogo",
                 schema: "Sistema",
@@ -172,6 +188,13 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 {
                     table.PrimaryKey("PK_Catalogo", x => x.IdCatalogos);
                 });
+
+            // 11. Crear índices
+            migrationBuilder.CreateIndex(
+                name: "IX_CatalogoDetalles_IdCatalogos",
+                schema: "Sistema",
+                table: "CatalogoDetalles",
+                column: "IdCatalogos");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CatalogoDetalles_IdPadre",
@@ -198,6 +221,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 column: "Codigo",
                 unique: true);
 
+            // 12. Agregar FKs
             migrationBuilder.AddForeignKey(
                 name: "FK_CatalogoDetalles_CatalogoDetalles_IdCatalogoDetallePadre",
                 schema: "Sistema",
@@ -238,6 +262,11 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
 
             migrationBuilder.DropPrimaryKey(
                 name: "PK_CatalogoDetalles",
+                schema: "Sistema",
+                table: "CatalogoDetalles");
+
+            migrationBuilder.DropIndex(
+                name: "IX_CatalogoDetalles_IdCatalogos",
                 schema: "Sistema",
                 table: "CatalogoDetalles");
 
@@ -286,34 +315,28 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 newSchema: "CATALOGOS");
 
             migrationBuilder.RenameColumn(
+                name: "IdCatalogoDetalles",
+                schema: "CATALOGOS",
+                table: "DETALLES",
+                newName: "IdCatalogoDetalle");
+
+            migrationBuilder.RenameColumn(
+                name: "IdCatalogos",
+                schema: "CATALOGOS",
+                table: "DETALLES",
+                newName: "IdCatalogoMaestro");
+
+            migrationBuilder.RenameColumn(
                 name: "Orden",
                 schema: "CATALOGOS",
                 table: "DETALLES",
                 newName: "OrdenRelacion");
 
             migrationBuilder.RenameColumn(
-                name: "IdCatalogos",
-                schema: "CATALOGOS",
-                table: "DETALLES",
-                newName: "IdEmpresa");
-
-            migrationBuilder.RenameColumn(
                 name: "FechaModificacion",
                 schema: "CATALOGOS",
                 table: "DETALLES",
                 newName: "FechaActualizacion");
-
-            migrationBuilder.RenameColumn(
-                name: "IdCatalogoDetalles",
-                schema: "CATALOGOS",
-                table: "DETALLES",
-                newName: "IdCatalogoMaestro");
-
-            migrationBuilder.RenameIndex(
-                name: "IX_CatalogoDetalles_IdCatalogos",
-                schema: "CATALOGOS",
-                table: "DETALLES",
-                newName: "IX_DetailCatalogs_IdEmpresa");
 
             migrationBuilder.AlterColumn<DateTime>(
                 name: "FechaEliminacion",
@@ -327,7 +350,7 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 oldNullable: true);
 
             migrationBuilder.AddColumn<Guid>(
-                name: "IdCatalogoDetalle",
+                name: "IdEmpresa",
                 schema: "CATALOGOS",
                 table: "DETALLES",
                 type: "uniqueidentifier",
@@ -396,6 +419,12 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                 schema: "CATALOGOS",
                 table: "DETALLES",
                 columns: new[] { "IdCatalogoMaestro", "Nivel" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DetailCatalogs_IdEmpresa",
+                schema: "CATALOGOS",
+                table: "DETALLES",
+                column: "IdEmpresa");
 
             migrationBuilder.CreateIndex(
                 name: "IX_MasterCatalogs_Codigo_IdEmpresa",

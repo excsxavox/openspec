@@ -51,9 +51,9 @@ public static class InyeccionDependencias
         services.AddDbContext<CatalogosDbContext>((sp, options) =>
         {
             var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var secretName = configuration["KeyVault:ConnectionSecret"]
+            var secretName = configuration["KeyVault:SqlConnectionSecretName"]
                 ?? throw new InvalidOperationException(
-                    "ConnectionSecret no está configurado. ");
+                    "KeyVault:SqlConnectionSecretName no está configurado. ");
             var connectionString = keyVault.ObtenerSecretoAsync(secretName)
                 .GetAwaiter().GetResult();
 

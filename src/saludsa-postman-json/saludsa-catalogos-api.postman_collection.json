@@ -2,16 +2,16 @@
 	"info": {
 		"_postman_id": "saludsa-catalogos-api-collection",
 		"name": "SaludSa Catalogos API",
-		"description": "Coleccion de endpoints para la API de Catalogos de SaludSa.\n\nSISTEMA 100% DINAMICO:\n- Agregar nuevos catalogos solo requiere editar appsettings.json\n- No se pierde ningun campo de Affinity (JSON raw)\n- Respuestas de error estandarizadas con codigos de auditoria\n\nPRECARGA AUTOMATICA:\n- Al iniciar verifica Redis, si esta vacio precarga (1-2 min)\n- Reinicios: si Redis tiene datos, inicia inmediato\n- Renovacion: cada 24 horas en background\n- Cache expira a las 25 horas (margen de seguridad)\n- Produccion: lock distribuido evita precarga duplicada\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
+		"description": "Colección de endpoints para la API de Catálogos de SaludSa.\n\n## Controladores Disponibles:\n\n### 1. CatalogoControlador (`api/catalogos/v1`)\n- CRUD de catálogos maestros\n- Herencia de EntidadAuditable\n- Campos: IdCatalogos, IdCompania, Codigo, Valor + auditoría\n\n### 2. CatalogoDetalleControlador (`api/catalogos/v1/detalles`)\n- CRUD de detalles de catálogos\n- Soporte para jerarquías (IdCatalogoDetallePadre)\n- Campos: IdCatalogoDetalles, IdCatalogos, Codigo, Valor, Orden + auditoría\n\n### 3. SaludControlador (`api/salud/v1`)\n- Health checks del servicio\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "saludsa-dev"
 	},
 	"item": [
 		{
-			"name": "Utilidades",
+			"name": "Salud",
 			"item": [
 				{
-					"name": "Verificacion de Salud",
+					"name": "Verificación de Salud (Liveness)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -32,963 +32,42 @@
 								"v1"
 							]
 						},
-						"description": "Endpoint de salud para verificar que el servicio esta funcionando correctamente"
+						"description": "Endpoint de salud para verificar que el servicio está funcionando correctamente (Liveness probe)"
+					},
+					"response": []
+				},
+				{
+					"name": "Verificación de Readiness",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/salud/v1/ready",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"salud",
+								"v1",
+								"ready"
+							]
+						},
+						"description": "Readiness check para Kubernetes/Azure. Retorna 200 solo si la precarga inicial ya se completó."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints de utilidad y verificacion del servicio"
+			"description": "Endpoints de salud y verificación del servicio"
 		},
 		{
-			"name": "Catalogos",
-			"item": [
-				{
-					"name": "Obtener Provincias",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/provincias",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"provincias"
-							]
-						},
-						"description": "Obtiene la lista de provincias desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Generos",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/generos",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"generos"
-							]
-						},
-						"description": "Obtiene la lista de generos desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Tipos de Identificacion",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposIdentificacion",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"tiposIdentificacion"
-							]
-						},
-						"description": "Obtiene la lista de tipos de identificacion desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Empresas",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"classificationId\": 5\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/empresas",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"empresas"
-							]
-						},
-						"description": "Obtiene la lista de empresas filtradas por classificationId desde cache Redis.\n\n**Parámetro en el body:**\n- `classificationId` (int): ID de clasificación para filtrar empresas (ej: 5)\n\n**Ejemplo de uso:**\n```\nPOST /api/catalogos/v1/catalogo/empresas\nContent-Type: application/json\n\n{\n  \"classificationId\": 5\n}\n```\n\nLa precarga se ejecuta automáticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Tipos de Cuenta",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/tiposCuenta",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"tiposCuenta"
-							]
-						},
-						"description": "Obtiene la lista de tipos de cuenta desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Periodicidades de Pago",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/periodicidadesPago",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"periodicidadesPago"
-							]
-						},
-						"description": "Obtiene la lista de periodicidades de pago desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Estructuras PYME",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/estructurasPyme",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"estructurasPyme"
-							]
-						},
-						"description": "Obtiene la lista de estructuras PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Partes PYME",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/partesPyme",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"partesPyme"
-							]
-						},
-						"description": "Obtiene la lista de partes PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Materiales PYME",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/materialesPyme",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"materialesPyme"
-							]
-						},
-						"description": "Obtiene la lista de materiales PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Aceptaciones PYME",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/aceptacionesPyme",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"aceptacionesPyme"
-							]
-						},
-						"description": "Obtiene la lista de aceptaciones PYME desde cache Redis.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Ciudades por Provincia",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades?idProvincia=11",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"ciudades"
-							],
-							"query": [
-								{
-									"key": "idProvincia",
-									"value": "11",
-									"description": "ID de la provincia. Ejemplos: 1 (Azuay), 7 (Guayas), 11 (Pichincha)"
-								}
-							]
-						},
-						"description": "Obtiene la lista de ciudades de una provincia especifica.\n\nRequiere parametro idProvincia (ID de la provincia)\n\nEjemplos de ID:\n- 1 = Azuay\n- 7 = Guayas\n- 11 = Pichincha\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Planes por Sponsor",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": [16, 25]\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"planes"
-							]
-						},
-						"description": "Obtiene la lista de planes de producto filtrados por sponsor y productos.\n\n**Parámetros obligatorios en el body:**\n- `idSponsor` (long): ID del Sponsor (CompanyId)\n- `idProductos` (List<long>): Lista de IDs de productos (product_id, NO plan_id)\n\n**Ejemplo de uso:**\n```\nPOST /api/catalogos/v1/catalogo/planes\nContent-Type: application/json\n\n{\n  \"idSponsor\": 9,\n  \"idProductos\": [16, 25]\n}\n```\n\n**⚠️ IMPORTANTE:**\n- `idProductos` debe contener `product_id` (ej: 16, 25), **NO** `plan_id` (ej: 26, 42)\n- El endpoint filtra planes por `product_id` y retorna `plan_id` como ID del plan\n\n**Nota:** Solo se precargan planes para sponsors activos.\n\nLa precarga se ejecuta automáticamente al iniciar la API."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Zonificacion por Empresa",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?idSponsor=9",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"zonificacion"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "9",
-									"description": "ID del Sponsor (CompanyId)"
-								}
-							]
-						},
-						"description": "Obtiene la zonificacion de un sponsor especifico.\n\nRequiere parametro idSponsor (CompanyId del Sponsor)\n\nNota: Solo se precarga zonificacion para sponsors activos.\n\nLa precarga se ejecuta automaticamente al iniciar la API."
-					},
-					"response": []
-				}
-			],
-			"description": "Endpoints para consulta de catalogos de Affinity.\n\nLa precarga se ejecuta automaticamente:\n- Al iniciar la API (verifica Redis primero)\n- Cada 24 horas\n\nPuertos disponibles:\n- HTTP: 7006\n- gRPC: 5006"
-		},
-		{
-			"name": "Grupos de Producto",
-			"description": "Endpoints para obtener grupos de productos filtrados por sponsor.\n\n**⚠️ IMPORTANTE - FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Ejecutar \"[PASO 1] Consultar Empresas Disponibles\"\n   - Obtener un `company_id` real que tenga `classification_id = 4` y `status = ACTIVO`\n\n2. **PASO 2:** Ejecutar \"[PASO 2] Consultar Planes de un Sponsor\"\n   - Usar el `company_id` del PASO 1 como `idSponsor`\n   - Verificar que el sponsor tiene planes disponibles\n\n3. **PASO 3:** Ahora sí, ejecutar los requests POST\n   - Reemplazar el `idSponsor` en el body con el ID real obtenido\n   - El sistema retornará todos los grupos disponibles para el sponsor\n\n**Nota:** Los IDs de ejemplo (como 9) pueden no existir en tu ambiente.",
-			"item": [
-				{
-					"name": "[PASO 1] Consultar Empresas Disponibles",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/empresas",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"empresas"
-							]
-						},
-						"description": "**⚠️ EJECUTAR ESTE REQUEST PRIMERO**\n\nConsulta las empresas/sponsors disponibles en el sistema.\n\n**Objetivo:**\n- Ver qué sponsors existen realmente en Redis (precargados desde Affinity)\n- Identificar el `id` de un sponsor activo\n- Verificar que tenga `classification_id = 4` (sponsor) y `status = ACTIVO`\n\n**Respuesta esperada:**\n```json\n{\n  \"exitoso\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Empresa A\",\n      \"status\": \"ACTIVO\",\n      \"classification_id\": 4\n    },\n    {\n      \"id\": 9,\n      \"name\": \"GRUPO NEXSA\",\n      \"status\": \"ACTIVO\",\n      \"classification_id\": 4\n    }\n  ]\n}\n```\n\n**Siguiente paso:**\nUsa un `id` real (ej: 9) en los requests de \"Obtener Grupos de Producto\""
-					},
-					"response": []
-				},
-				{
-					"name": "[PASO 2] Consultar Planes de un Sponsor",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes?idSponsor=1",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"planes"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "1",
-									"description": "Cambiar por un company_id real del PASO 1"
-								}
-							]
-						},
-						"description": "**⚠️ EJECUTAR DESPUÉS DEL PASO 1**\n\nConsulta los planes disponibles para un sponsor específico (datos raw de Affinity).\n\n**Objetivo:**\n- Verificar que el sponsor tiene planes configurados\n- Ver qué grupos de productos existen\n- Confirmar que los datos están en Redis\n\n**Parámetros:**\n- `idSponsor`: Usar un `id` real obtenido en el PASO 1 (ej: 9)\n\n**Respuesta esperada (estructura real de Affinity):**\n```json\n{\n  \"exitoso\": true,\n  \"data\": [\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 16,\n      \"product_name\": \"Familia Protegida Plus\",\n      \"plan_id\": 26,\n      \"plan_name\": \"Familia Protegida Plus\",\n      \"plan_product_type_id\": 1,\n      \"plan_product_type_name\": \"PERSONA\",\n      \"plan_product_type_code\": \"P\",\n      \"product_group_id\": 3,\n      \"product_group_name\": \"Familia Protegida\"\n    },\n    {\n      \"is_available_for_form\": true,\n      \"product_id\": 25,\n      \"product_name\": \"EMPRESA PROTEGIDA 1\",\n      \"plan_id\": 42,\n      \"plan_name\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n      \"plan_product_type_id\": 2,\n      \"plan_product_type_name\": \"BIENES\",\n      \"plan_product_type_code\": \"B\",\n      \"product_group_id\": 13,\n      \"product_group_name\": \"EMPRESA PROTEGIDA\"\n    }\n  ]\n}\n```\n\n**Campos importantes:**\n- `plan_product_type_code`: \"P\" = Persona Natural, \"B\" = Persona Jurídica (Bienes)\n- `is_available_for_form`: Solo planes con `true` son retornados\n- `product_group_id` y `product_group_name`: Agrupación de planes\n\n**Siguiente paso:**\nAhora puedes usar este `idSponsor` en los requests POST de \"Obtener Grupos de Producto\""
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Grupos de Producto - Persona Natural",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"grupos-producto"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "9",
-									"description": "ID del Sponsor (CompanyId)"
-								}
-							]
-						},
-						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n\nObtiene los grupos de productos disponibles para un sponsor.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1** (ej: 9)\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\"\n- Grupo 13: \"EMPRESA PROTEGIDA\"\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"grupos\": [\n      {\n        \"id\": 3,\n        \"codigo\": null,\n        \"nombre\": \"Familia Protegida\",\n        \"descripcion\": null,\n        \"orden\": 3,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 1,\n        \"metadata\": null\n      }\n    ],\n    \"totalGrupos\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Grupos de Producto - Persona Jurídica",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"grupos-producto"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "9",
-									"description": "ID del Sponsor (CompanyId)"
-								}
-							]
-						},
-						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n\nObtiene los grupos de productos disponibles para un sponsor.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1** (ej: 9)\n\n**Validaciones:**\n- Sponsor debe existir y estar activo\n- Sponsor debe ser classification_id = 4\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\"\n- Grupo 13: \"EMPRESA PROTEGIDA\"\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"grupos\": [\n      {\n        \"id\": 13,\n        \"codigo\": null,\n        \"nombre\": \"EMPRESA PROTEGIDA\",\n        \"descripcion\": null,\n        \"orden\": 13,\n        \"activo\": true,\n        \"tipoCliente\": \"JURIDICO\",\n        \"cantidadProductos\": 1,\n        \"metadata\": null\n      }\n    ],\n    \"totalGrupos\": 1\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Error 404 - Sponsor No Encontrado",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=999999",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"grupos-producto"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "999999",
-									"description": "ID del Sponsor (CompanyId)"
-								}
-							]
-						},
-						"description": "Ejemplo de error cuando el sponsor no existe en el sistema.\n\n**Código de Error:** SPONSOR_NO_ENCONTRADO\n\n**Respuesta esperada (404):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El sponsor 999999 no existe en el sistema\",\n  \"codigoError\": \"SPONSOR_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El sponsor 999999 no existe en el sistema\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Error 400 - Sponsor Inactivo",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=5",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"grupos-producto"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "5",
-									"description": "ID del Sponsor (CompanyId)"
-								}
-							]
-						},
-						"description": "Ejemplo de error cuando el sponsor existe pero no está activo.\n\n**Código de Error:** SPONSOR_INACTIVO\n\n**Respuesta esperada (400):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El sponsor 5 no está activo\",\n  \"codigoError\": \"SPONSOR_INACTIVO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El sponsor 5 no está activo\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Error 400 - Validación Fallida",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=0",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"grupos-producto"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "0",
-									"description": "ID del Sponsor (CompanyId)"
-								}
-							]
-						},
-						"description": "Ejemplo de error de validación con datos inválidos.\n\n**Código de Error:** VALIDACION_FALLIDA\n\n**Respuesta esperada (400):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"Error de validación en los datos de entrada\",\n  \"codigoError\": \"VALIDACION_FALLIDA\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El identificador del sponsor debe ser mayor a 0\",\n      \"codigo\": \"CAMPO_INVALIDO\"\n    },\n    {\n      \"mensaje\": \"El tipo de documento debe ser mayor a 0\",\n      \"codigo\": \"CAMPO_INVALIDO\"\n    }\n  ]\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Error 404 - Tipo Documento No Encontrado",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/grupos-producto?idSponsor=9",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"grupos-producto"
-							],
-							"query": [
-								{
-									"key": "idSponsor",
-									"value": "9",
-									"description": "ID del Sponsor (CompanyId)"
-								}
-							]
-						},
-						"description": "Ejemplo de error cuando el tipo de documento NO EXISTE en el catálogo.\n\n**Código de Error:** TIPO_DOCUMENTO_NO_ENCONTRADO\n\n**Respuesta esperada (404):**\n```json\n{\n  \"exitoso\": false,\n  \"mensaje\": \"El tipo de documento con ID 999 no existe en el catálogo\",\n  \"codigoError\": \"TIPO_DOCUMENTO_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El tipo de documento con ID 999 no existe en el catálogo\",\n      \"codigo\": \"ERROR_NEGOCIO\"\n    }\n  ]\n}\n```\n\n**Nota:** El sistema NO asume ningún tipo por defecto. Si el tipo de documento no existe, retorna error 404."
-					},
-					"response": []
-				}
-			],
-			"description": "Endpoints para obtener grupos de productos filtrados por sponsor y tipo de cliente.\n\n**Características:**\n- Determina automáticamente el tipo de cliente (Natural/Jurídico)\n- Filtra grupos según el tipo de cliente\n- Ordena grupos por ID de grupo (menor a mayor)\n- Solo muestra grupos con planes activos (is_available_for_form = true)\n- Usa datos precargados de Redis para máximo rendimiento\n\n**Códigos de Error:**\n- SPONSOR_NO_ENCONTRADO (404): Sponsor no existe\n- TIPO_DOCUMENTO_NO_ENCONTRADO (404): Tipo de documento no existe en el catálogo\n- SPONSOR_INACTIVO (400): Sponsor inactivo\n- SPONSOR_INVALIDO (400): No es un sponsor válido\n- CATALOGO_NO_DISPONIBLE (503): Catálogo de tipos de identificación no disponible\n- PLANES_NO_DISPONIBLES (404): Sin planes configurados\n- VALIDACION_FALLIDA (400): Datos de entrada inválidos\n- ERROR_INTERNO (500): Error inesperado\n\n**Lógica de Tipo de Cliente:**\n- Busca el tipo de documento por ID en el catálogo tiposIdentificacion\n- Determina según campos: client_type, code (CED/RUC), o name\n- Si el tipo NO EXISTE → retorna error 404 (NO asume ningún tipo por defecto)\n- Tipos comunes: 1=Cédula (NATURAL), 2=Pasaporte (NATURAL), 3=RUC (JURIDICO)"
-		},
-		{
-			"name": "Productos",
-			"description": "**⚠️ FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Consultar Empresas Disponibles (obtener `idSponsor` real)\n2. **PASO 2:** Consultar Planes de un Sponsor (verificar datos en Redis)\n3. **Obtener Grupos de Producto:** Obtener los `idGruposProducto` disponibles\n4. **Obtener Productos:** Usar los `idGruposProducto` obtenidos\n\n**Características:**\n- **Lista plana:** Solo retorna productos (último nivel de jerarquía)\n- Cada producto incluye `grupoProductoId` para saber de qué grupo proviene\n- Agrupa productos únicos por `product_id`\n- Filtra por grupos de productos\n- Solo retorna productos con planes activos (`is_available_for_form = true`)\n- Usa datos precargados de Redis para máximo rendimiento\n\n**Estructura de datos:**\n- `product_id`: ID único del producto (ej: 16, 25)\n- `plan_id`: ID del plan individual (ej: 26, 42)\n- `product_group_id`: ID del grupo de producto (ej: 3, 13)\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3 (Familia Protegida) → Producto 16 (Familia Protegida Plus) → Plan 26\n- Grupo 13 (EMPRESA PROTEGIDA) → Producto 25 (EMPRESA PROTEGIDA 1) → Plan 42",
-			"item": [
-				{
-					"name": "Obtener Productos - Caso Exitoso",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": [3, 13]\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/productos",
-							"host": ["{{baseUrl}}"],
-							"path": ["api", "catalogos", "v1", "catalogo", "productos"]
-						},
-						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n3. Obtener Grupos de Producto (para ver qué grupos existen)\n\nObtiene productos únicos (último nivel de jerarquía) filtrados por sponsor y grupos de productos.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1**\n- idGruposProducto: Lista de IDs de grupos de productos - **Obtener del endpoint Grupos de Producto**\n\n**Nota:** Los productos se agrupan por `product_id` único. Cada producto incluye `grupoProductoId` para saber de qué grupo proviene.\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3: \"Familia Protegida\" → Producto 16: \"Familia Protegida Plus\"\n- Grupo 13: \"EMPRESA PROTEGIDA\" → Producto 25: \"EMPRESA PROTEGIDA 1\"\n\n**Respuesta exitosa (200) - LISTA PLANA CON IDs DE REFERENCIA:**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"productos\": [\n      {\n        \"id\": 16,\n        \"nombre\": \"Familia Protegida Plus\",\n        \"orden\": 16,\n        \"grupoProductoId\": 3,\n        \"nombreGrupo\": \"Familia Protegida\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\"\n        }\n      },\n      {\n        \"id\": 25,\n        \"nombre\": \"EMPRESA PROTEGIDA 1\",\n        \"orden\": 25,\n        \"grupoProductoId\": 13,\n        \"nombreGrupo\": \"EMPRESA PROTEGIDA\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"metadata\": {\n          \"tipoProducto\": \"BIENES\"\n        }\n      }\n    ],\n    \"totalProductos\": 2,\n    \"idGruposConsultados\": [3, 13]\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```\n\n**Ordenamiento:** Los productos se ordenan por `grupoProductoId`, luego por `orden` y `nombre`."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Productos - Sponsor Inválido",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 999999,\n  \"idGruposProducto\": [3]\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/productos",
-							"host": ["{{baseUrl}}"],
-							"path": ["api", "catalogos", "v1", "catalogo", "productos"]
-						},
-						"description": "Ejemplo de error cuando el sponsor no existe."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Productos - Sin Grupos",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": []\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/productos",
-							"host": ["{{baseUrl}}"],
-							"path": ["api", "catalogos", "v1", "catalogo", "productos"]
-						},
-						"description": "Ejemplo de error cuando no se proporcionan grupos de productos."
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Planes",
-			"description": "**⚠️ FLUJO DE PRUEBA:**\n\n1. **PASO 1:** Consultar Empresas Disponibles (obtener `idSponsor` real)\n2. **PASO 2:** Consultar Planes de un Sponsor (verificar datos en Redis)\n3. **Obtener Productos:** Obtener los `product_id` disponibles\n4. **Obtener Planes:** Usar los `product_id` obtenidos en `idProductos` (⚠️ NO usar `plan_id`)\n\n**⚠️ IMPORTANTE:**\n- `idProductos` debe contener `product_id` (ej: 16, 25), **NO** `plan_id` (ej: 26, 42)\n- El endpoint filtra planes por `product_id` y retorna `plan_id` como ID del plan\n\n**Características:**\n- **Lista plana:** Solo retorna planes (último nivel de jerarquía)\n- Cada plan incluye `productoId` y `grupoProductoId` para saber las relaciones\n- Filtra planes por `product_id`\n- Retorna todos los planes asociados a los productos solicitados\n- Solo retorna planes activos (`is_available_for_form = true`)\n- Usa datos precargados de Redis para máximo rendimiento\n\n**Estructura de datos:**\n- `product_id`: ID del producto (usar en request)\n- `plan_id`: ID del plan (retornado en response)\n- `product_group_id`: ID del grupo de producto\n\n**Ejemplo real (sponsor 9):**\n- Request: `idProductos: [16, 25]`\n- Response: Plan 26 (productoId: 16, grupoProductoId: 3), Plan 42 (productoId: 25, grupoProductoId: 13)",
-			"item": [
-				{
-					"name": "Obtener Planes - Caso Exitoso",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": [16, 25]\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
-							"host": ["{{baseUrl}}"],
-							"path": ["api", "catalogos", "v1", "catalogo", "planes"]
-						},
-						"description": "**⚠️ IMPORTANTE:** Antes de usar este request, ejecuta:\n1. PASO 1: Consultar Empresas Disponibles\n2. PASO 2: Consultar Planes de un Sponsor\n3. Obtener Productos (para ver qué `product_id` existen)\n\nObtiene planes (último nivel de jerarquía) filtrados por sponsor y productos.\n\n**Parámetros:**\n- idSponsor: ID del sponsor (empresa) - **Obtener del PASO 1**\n- idProductos: Lista de IDs de productos (`product_id`) - **Obtener del endpoint Productos**\n\n**⚠️ NOTA CRÍTICA:**\n- `idProductos` debe contener `product_id` (ej: 16, 25), **NO** `plan_id` (ej: 26, 42)\n- El endpoint filtra planes por `product_id` y retorna `plan_id` como ID del plan\n\n**Ejemplo real (sponsor 9):**\n- Grupo 3 → Producto 16: \"Familia Protegida Plus\" → Plan 26: \"Familia Protegida Plus\"\n- Grupo 13 → Producto 25: \"EMPRESA PROTEGIDA 1\" → Plan 42: \"OPCIÓN 1 CON EDIFICACIÓN\"\n\n**Respuesta exitosa (200) - LISTA PLANA CON IDs DE REFERENCIA:**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"planes\": [\n      {\n        \"id\": 26,\n        \"nombre\": \"Familia Protegida Plus\",\n        \"orden\": 26,\n        \"productoId\": 16,\n        \"nombreProducto\": \"Familia Protegida Plus\",\n        \"grupoProductoId\": 3,\n        \"nombreGrupoProducto\": \"Familia Protegida\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"precioBase\": null,\n        \"descripcion\": null,\n        \"tipoCliente\": \"NATURAL\",\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\"\n        }\n      },\n      {\n        \"id\": 42,\n        \"nombre\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n        \"orden\": 42,\n        \"productoId\": 25,\n        \"nombreProducto\": \"EMPRESA PROTEGIDA 1\",\n        \"grupoProductoId\": 13,\n        \"nombreGrupoProducto\": \"EMPRESA PROTEGIDA\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"precioBase\": null,\n        \"descripcion\": null,\n        \"tipoCliente\": \"JURIDICO\",\n        \"metadata\": {\n          \"tipoProducto\": \"BIENES\"\n        }\n      }\n    ],\n    \"totalPlanes\": 2,\n    \"idProductosConsultados\": [16, 25]\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  }\n}\n```\n\n**Ordenamiento:** Los planes se ordenan por `grupoProductoId`, luego por `productoId`, luego por `orden` y `nombre`.\n\n**IDs de referencia:** Cada plan incluye `productoId` y `grupoProductoId` para saber las relaciones."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Planes - Sponsor Inválido",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 999999,\n  \"idProductos\": [16]\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
-							"host": ["{{baseUrl}}"],
-							"path": ["api", "catalogos", "v1", "catalogo", "planes"]
-						},
-						"description": "Ejemplo de error cuando el sponsor no existe."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Planes - Sin Productos",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idProductos\": []\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes",
-							"host": ["{{baseUrl}}"],
-							"path": ["api", "catalogos", "v1", "catalogo", "planes"]
-						},
-						"description": "Ejemplo de error cuando no se proporcionan productos."
-					},
-					"response": []
-				}
-			]
-		},
-		{
-			"name": "Casos de Error",
-			"item": [
-				{
-					"name": "Error 400 - Catalogo No Configurado",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/catalogoInvalido",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"catalogoInvalido"
-							]
-						},
-						"description": "Ejemplo de error cuando se solicita un catalogo que no existe en appsettings.json.\n\nCodigo de Error: CATALOGO_NO_CONFIGURADO\n\nRespuesta esperada (400):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"Tipo de catalogo no valido: catalogoInvalido\",\n  \"codigoError\": \"CATALOGO_NO_CONFIGURADO\",\n  \"errores\": [\n    {\n      \"campo\": \"tipoCatalogo\",\n      \"mensaje\": \"Los catalogos configurados son: provincias, generos, ...\",\n      \"codigo\": \"VALOR_INVALIDO\"\n    }\n  ]\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Error 400 - Parametro ID Faltante",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/ciudades",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"ciudades"
-							]
-						},
-						"description": "Ejemplo de error cuando se solicita un catalogo que requiere ID pero no se proporciona.\n\nCodigo de Error: PARAMETRO_REQUERIDO\n\nRespuesta esperada (400):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"El catalogo 'ciudades' requiere un parametro ID\",\n  \"codigoError\": \"PARAMETRO_REQUERIDO\",\n  \"errores\": [\n    {\n      \"campo\": \"idProvincia\",\n      \"mensaje\": \"Uso correcto: GET /api/catalogos/v1/catalogo/ciudades?idProvincia={valor}\",\n      \"codigo\": \"PARAMETRO_FALTANTE\"\n    }\n  ]\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Error 404 - Catalogo No en Cache",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/provincias",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"catalogo",
-								"provincias"
-							]
-						},
-						"description": "Ejemplo de error cuando Redis esta vacio o la precarga no ha terminado.\n\nCodigo de Error: CATALOGO_NO_ENCONTRADO\n\nNota: Este error solo ocurre si Redis esta limpio o durante la precarga inicial.\n\nRespuesta esperada (404):\n```json\n{\n  \"esExitoso\": false,\n  \"mensaje\": \"Catalogo 'provincias' no encontrado en cache\",\n  \"codigoError\": \"CATALOGO_NO_ENCONTRADO\",\n  \"errores\": [\n    {\n      \"mensaje\": \"El catalogo no ha sido precargado. Espera a que la precarga automatica termine o reinicia la API\",\n      \"codigo\": \"CACHE_VACIO\"\n    }\n  ]\n}\n```"
-					},
-					"response": []
-				}
-			],
-			"description": "Ejemplos de respuestas de error con codigos de auditoria.\n\nCodigos implementados:\n- CATALOGO_NO_CONFIGURADO (400)\n- PARAMETRO_REQUERIDO (400)\n- CATALOGO_NO_ENCONTRADO (404)\n- ERROR_DESERIALIZACION (500)\n- ERROR_INTERNO (500)\n\nVer: src/saludsa-catalogos-api/CODIGOS-ERROR-AUDITORIA.md"
-		},
-		{
-			"name": "Catálogos CRUD",
+			"name": "Catálogos",
 			"item": [
 				{
 					"name": "Obtener Todos los Catálogos por Compañía",
@@ -1019,7 +98,7 @@
 								}
 							]
 						},
-						"description": "Obtiene todos los catálogos activos de una compañía específica. Los catálogos se filtran por IdCompania y solo se retornan los que están activos (Activo = true)."
+						"description": "Obtiene todos los catálogos activos de una compañía específica.\n\n**Endpoint:** `GET /api/catalogos/v1/compania`\n\n**Parámetros:**\n- `idCompania` (GUID, requerido): ID de la compañía\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": [\n    {\n      \"idCatalogos\": \"guid\",\n      \"idCompania\": \"guid\",\n      \"codigo\": \"TIPO_DOCUMENTO\",\n      \"valor\": \"Tipos de Documento\",\n      \"activo\": true,\n      \"fechaCreacion\": \"2025-01-09T00:00:00Z\",\n      \"usuarioCreacion\": \"admin\"\n    }\n  ]\n}\n```"
 					},
 					"response": []
 				},
@@ -1045,7 +124,7 @@
 								"{{idCatalogos}}"
 							]
 						},
-						"description": "Obtiene un catálogo específico por su ID (IdCatalogos). Retorna 404 si el catálogo no existe."
+						"description": "Obtiene un catálogo específico por su ID.\n\n**Endpoint:** `GET /api/catalogos/v1/{id}`\n\n**Parámetros de ruta:**\n- `id` (GUID): ID del catálogo (IdCatalogos)\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": {\n    \"idCatalogos\": \"guid\",\n    \"idCompania\": \"guid\",\n    \"codigo\": \"TIPO_DOCUMENTO\",\n    \"valor\": \"Tipos de Documento\",\n    \"activo\": true,\n    \"fechaCreacion\": \"2025-01-09T00:00:00Z\"\n  }\n}\n```\n\n**Respuesta error (404):**\n```json\n{\n  \"esExitoso\": false,\n  \"error\": \"Catálogo no encontrado\"\n}\n```"
 					},
 					"response": []
 				},
@@ -1060,7 +139,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/codigo/CERTIFICADOS/detalles?idCompania={{idCompania}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/codigo/{{codigoCatalogo}}/detalles?idCompania={{idCompania}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1069,7 +148,7 @@
 								"catalogos",
 								"v1",
 								"codigo",
-								"CERTIFICADOS",
+								"{{codigoCatalogo}}",
 								"detalles"
 							],
 							"query": [
@@ -1080,7 +159,7 @@
 								}
 							]
 						},
-						"description": "Obtiene un catálogo completo con todos sus detalles por código. Ejemplo: CERTIFICADOS. Requiere idCompania como query parameter."
+						"description": "Obtiene un catálogo completo con todos sus detalles por código.\n\n**Endpoint:** `GET /api/catalogos/v1/codigo/{codigo}/detalles`\n\n**Parámetros de ruta:**\n- `codigo` (string): Código del catálogo (ej: CERTIFICADOS, TIPO_DOCUMENTO)\n\n**Parámetros de query:**\n- `idCompania` (GUID, requerido): ID de la compañía\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": {\n    \"catalogo\": {\n      \"idCatalogos\": \"guid\",\n      \"codigo\": \"CERTIFICADOS\",\n      \"valor\": \"Tipos de Certificados\"\n    },\n    \"detalles\": [\n      {\n        \"idCatalogoDetalles\": \"guid\",\n        \"codigo\": \"CERT_001\",\n        \"valor\": \"Certificado A\",\n        \"orden\": 1\n      }\n    ],\n    \"totalDetalles\": 5\n  }\n}\n```"
 					},
 					"response": []
 				},
@@ -1123,7 +202,7 @@
 								"v1"
 							]
 						},
-						"description": "Crea un nuevo catálogo. El usuario de auditoría se obtiene automáticamente del token JWT (User.Identity.Name) o usa 'Sistema' por defecto. Los campos de auditoría (Activo, FechaCreacion, UsuarioCreacion, etc.) se establecen automáticamente."
+						"description": "Crea un nuevo catálogo.\n\n**Endpoint:** `POST /api/catalogos/v1`\n\n**Body (CrearCatalogoDto):**\n```json\n{\n  \"idCompania\": \"guid\",     // Requerido\n  \"codigo\": \"TIPO_DOC\",     // Requerido, único\n  \"valor\": \"Descripción\"    // Requerido\n}\n```\n\n**Notas:**\n- El usuario de auditoría se obtiene del token JWT (User.Identity.Name) o usa 'Sistema' por defecto\n- Los campos de auditoría se establecen automáticamente\n- El campo `Activo` se establece en `true` al crear\n\n**Respuesta exitosa (201 Created):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": {\n    \"idCatalogos\": \"nuevo-guid\",\n    \"idCompania\": \"guid\",\n    \"codigo\": \"TIPO_DOCUMENTO\",\n    \"valor\": \"Tipos de Documento\",\n    \"activo\": true,\n    \"fechaCreacion\": \"2025-01-09T00:00:00Z\",\n    \"usuarioCreacion\": \"admin\"\n  }\n}\n```"
 					},
 					"response": []
 				},
@@ -1148,7 +227,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCatalogos\": \"{{idCatalogos}}\",\n  \"valor\": \"Tipos de Documento de Identidad (Actualizado)\",\n  \"codigo\": null,\n  \"activo\": true\n}",
+							"raw": "{\n  \"idCatalogos\": \"{{idCatalogos}}\",\n  \"valor\": \"Tipos de Documento (Actualizado)\",\n  \"codigo\": null,\n  \"activo\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1167,7 +246,7 @@
 								"{{idCatalogos}}"
 							]
 						},
-						"description": "Actualiza un catálogo existente. Todos los campos son opcionales (null significa que no se actualiza). El ID en la ruta debe coincidir con el ID en el cuerpo. El usuario de auditoría se obtiene del token JWT."
+						"description": "Actualiza un catálogo existente.\n\n**Endpoint:** `PUT /api/catalogos/v1/{id}`\n\n**Parámetros de ruta:**\n- `id` (GUID): ID del catálogo (debe coincidir con idCatalogos en el body)\n\n**Body (ActualizarCatalogoDto):**\n```json\n{\n  \"idCatalogos\": \"guid\",    // Requerido\n  \"valor\": \"Nuevo valor\",   // Opcional (null = no actualizar)\n  \"codigo\": null,           // Opcional (null = no actualizar)\n  \"activo\": true            // Opcional (null = no actualizar)\n}\n```\n\n**Notas:**\n- El ID en la ruta debe coincidir con el ID en el body\n- Solo se actualizan los campos con valor no-null\n- FechaModificacion y UsuarioModificacion se actualizan automáticamente"
 					},
 					"response": []
 				},
@@ -1198,15 +277,15 @@
 								"{{idCatalogos}}"
 							]
 						},
-						"description": "Elimina lógicamente un catálogo (marca Activo = false y establece FechaEliminacion). El usuario de auditoría se obtiene del token JWT."
+						"description": "Elimina lógicamente un catálogo (soft delete).\n\n**Endpoint:** `DELETE /api/catalogos/v1/{id}`\n\n**Parámetros de ruta:**\n- `id` (GUID): ID del catálogo a eliminar\n\n**Notas:**\n- Marca `Activo = false`\n- Establece `FechaEliminacion` con la fecha actual\n- Establece `UsuarioEliminacion` con el usuario del token\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": true\n}\n```"
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints CRUD para gestionar catálogos en la base de datos SQL (esquema Sistema, tabla Catalogo). Los catálogos ahora heredan de EntidadAuditableConCompania y tienen campos de auditoría automáticos."
+			"description": "Endpoints CRUD para gestionar catálogos en la base de datos SQL.\n\n**Esquema:** Sistema\n**Tabla:** Catalogo\n\n**Herencia:** EntidadAuditable\n\n**Campos:**\n- IdCatalogos (GUID, PK)\n- IdCompania (GUID, FK)\n- Codigo (string, único)\n- Valor (string)\n- Activo (bool)\n- FechaCreacion (DateTime)\n- FechaModificacion (DateTime)\n- FechaEliminacion (DateTime?)\n- UsuarioCreacion (string)\n- UsuarioModificacion (string)\n- UsuarioEliminacion (string?)"
 		},
 		{
-			"name": "Catálogo Detalles CRUD",
+			"name": "Catálogo Detalles",
 			"item": [
 				{
 					"name": "Obtener Detalles por Catálogo",
@@ -1231,12 +310,12 @@
 								"{{idCatalogos}}"
 							]
 						},
-						"description": "Obtiene todos los detalles activos de un catálogo específico por su IdCatalogos."
+						"description": "Obtiene todos los detalles activos de un catálogo específico.\n\n**Endpoint:** `GET /api/catalogos/v1/detalles/{idCatalogos}`\n\n**Parámetros de ruta:**\n- `idCatalogos` (GUID): ID del catálogo padre\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": [\n    {\n      \"idCatalogoDetalles\": \"guid\",\n      \"idCatalogos\": \"guid\",\n      \"idCatalogoDetallePadre\": null,\n      \"codigo\": \"CI\",\n      \"valor\": \"Cédula de Identidad\",\n      \"orden\": 1,\n      \"activo\": true\n    },\n    {\n      \"idCatalogoDetalles\": \"guid\",\n      \"idCatalogos\": \"guid\",\n      \"idCatalogoDetallePadre\": null,\n      \"codigo\": \"RUC\",\n      \"valor\": \"RUC\",\n      \"orden\": 2,\n      \"activo\": true\n    }\n  ]\n}\n```"
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Detalles Hijos (Jerarquía)",
+					"name": "Obtener Detalles Raíz (Sin Padre)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -1246,7 +325,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/{{idCatalogos}}/hijos?idCatalogoDetallePadre=",
+							"raw": "{{baseUrl}}/api/catalogos/v1/detalles/{{idCatalogos}}/hijos",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1257,22 +336,14 @@
 								"detalles",
 								"{{idCatalogos}}",
 								"hijos"
-							],
-							"query": [
-								{
-									"key": "idCatalogoDetallePadre",
-									"value": "",
-									"description": "ID del detalle padre (opcional, null para obtener raíces)",
-									"disabled": true
-								}
 							]
 						},
-						"description": "Obtiene detalles hijos de un detalle padre (jerarquía). Si idCatalogoDetallePadre es null o vacío, retorna los detalles raíz (sin padre)."
+						"description": "Obtiene los detalles raíz de un catálogo (sin padre - IdCatalogoDetallePadre = null).\n\n**Endpoint:** `GET /api/catalogos/v1/detalles/{idCatalogos}/hijos`\n\n**Parámetros de ruta:**\n- `idCatalogos` (GUID): ID del catálogo\n\n**Parámetros de query:**\n- Sin `idCatalogoDetallePadre` → retorna detalles raíz\n\n**Uso:** Para obtener el primer nivel de jerarquía de un catálogo."
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Detalles Hijos con Padre",
+					"name": "Obtener Detalles Hijos (Con Padre)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -1302,7 +373,7 @@
 								}
 							]
 						},
-						"description": "Obtiene los detalles hijos de un detalle padre específico. Usa este endpoint para navegar la jerarquía de catálogos."
+						"description": "Obtiene los detalles hijos de un detalle padre específico (jerarquía).\n\n**Endpoint:** `GET /api/catalogos/v1/detalles/{idCatalogos}/hijos`\n\n**Parámetros de ruta:**\n- `idCatalogos` (GUID): ID del catálogo\n\n**Parámetros de query:**\n- `idCatalogoDetallePadre` (GUID): ID del detalle padre\n\n**Uso:** Para navegar la jerarquía de catálogos. Ejemplo:\n- Catálogo: UBICACIONES\n  - Detalle (raíz): Ecuador\n    - Detalle hijo: Pichincha\n      - Detalle hijo: Quito"
 					},
 					"response": []
 				},
@@ -1346,12 +417,12 @@
 								"detalles"
 							]
 						},
-						"description": "Crea un nuevo catálogo detalle. El campo idCatalogoDetallePadre es opcional y permite crear jerarquías. Si es null, el detalle será raíz. El usuario de auditoría se obtiene del token JWT."
+						"description": "Crea un nuevo detalle de catálogo.\n\n**Endpoint:** `POST /api/catalogos/v1/detalles`\n\n**Body (CrearCatalogoDetalleDto):**\n```json\n{\n  \"idCatalogos\": \"guid\",              // Requerido - ID del catálogo padre\n  \"codigo\": \"CI\",                      // Requerido\n  \"valor\": \"Cédula de Identidad\",      // Requerido\n  \"orden\": 1,                          // Opcional, default: 0\n  \"idCatalogoDetallePadre\": null       // Opcional - null para raíz, GUID para hijo\n}\n```\n\n**Notas:**\n- El campo `idCatalogoDetallePadre` permite crear jerarquías\n- Si es `null`, el detalle será raíz\n- Si tiene un GUID válido, será hijo del detalle especificado\n\n**Respuesta exitosa (201 Created):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": {\n    \"idCatalogoDetalles\": \"nuevo-guid\",\n    \"idCatalogos\": \"guid\",\n    \"codigo\": \"CI\",\n    \"valor\": \"Cédula de Identidad\",\n    \"orden\": 1,\n    \"activo\": true\n  }\n}\n```"
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints CRUD para gestionar detalles de catálogos en la base de datos SQL (esquema Sistema, tabla CatalogoDetalles). Los detalles ahora heredan de EntidadAuditable y soportan jerarquías mediante IdCatalogoDetallePadre."
+			"description": "Endpoints CRUD para gestionar detalles de catálogos en la base de datos SQL.\n\n**Esquema:** Sistema\n**Tabla:** CatalogoDetalles\n\n**Herencia:** EntidadAuditable\n\n**Campos:**\n- IdCatalogoDetalles (GUID, PK)\n- IdCatalogos (GUID, FK → Catalogo)\n- IdCatalogoDetallePadre (GUID?, FK → CatalogoDetalles, auto-referencia)\n- Codigo (string)\n- Valor (string)\n- Orden (int)\n- Activo (bool)\n- + campos de auditoría\n\n**Jerarquía:**\nLos detalles pueden tener relación padre-hijo mediante `IdCatalogoDetallePadre`.\n- `null` = detalle raíz\n- `GUID` = hijo del detalle especificado"
 		}
 	],
 	"event": [
@@ -1402,6 +473,12 @@
 			"value": "",
 			"type": "string",
 			"description": "ID del detalle padre para jerarquías (opcional)"
+		},
+		{
+			"key": "codigoCatalogo",
+			"value": "CERTIFICADOS",
+			"type": "string",
+			"description": "Código del catálogo (ej: CERTIFICADOS, TIPO_DOCUMENTO)"
 		},
 		{
 			"key": "access_token",
