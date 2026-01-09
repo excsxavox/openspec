@@ -96,14 +96,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("AllowAll");
 
+app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
+
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
 
 app.UseAuthorization();
 app.MapControllers();
-
-// Mapear SignalR Hub para carga masiva
-app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
 
 // Mapear servicios gRPC
 app.MapGrpcService<UsuariosServicioGrpc>();
