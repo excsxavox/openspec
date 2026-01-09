@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -51,8 +52,8 @@ public class VentaRepositorio : IVentaRepositorio
             return new VentaEstadoActual
             {
                 VentaId = venta.Id,
-                EstadoActual = venta.Estado ?? "PENDIENTE",
-                FechaCambio = venta.FechaModificacion ?? venta.Fecha,
+                EstadoActual = venta.Estado.ToString(), // Estado es int, convertir a string
+                FechaCambio = venta.FechaModificacion ?? venta.FechaCreacion,
                 EstadoAnterior = null
             };
         }
@@ -95,7 +96,8 @@ public class VentaRepositorio : IVentaRepositorio
                 return false;
             }
 
-            venta.Estado = nuevoEstado;
+            // Convertir string a int según el modelo: 0=Eliminada, 1=Pendiente, 2=EnProceso, 3=Aprobada, 4=Rechazada, 5=Completada, 6=Cancelada
+            venta.Estado = int.TryParse(nuevoEstado, out var estadoInt) ? estadoInt : 1; // Por defecto Pendiente
             venta.FechaModificacion = DateTime.UtcNow;
             venta.UsuarioModificacion = usuarioId.ToString();
 

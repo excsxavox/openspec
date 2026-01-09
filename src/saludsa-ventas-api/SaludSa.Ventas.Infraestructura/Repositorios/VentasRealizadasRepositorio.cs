@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
-using SaludSa.Ventas.Infraestructura.Clientes;
+using SaludSa.Ventas.Infraestructura.DbContext;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,7 +24,7 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
         _logger.LogInformation("VentasRealizadasRepositorio inicializado - Usando base de datos REAL");
     }
 
-    public async Task<IEnumerable<VentaRealizadaApiDto>> ObtenerRealizadasAsync(
+    public async Task<IEnumerable<object>> ObtenerRealizadasAsync(
         int usuarioId,
         CancellationToken cancellationToken)
     {
@@ -37,16 +37,16 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
             if (_context == null)
             {
                 _logger.LogError("VentasDbContext es null");
-                return Enumerable.Empty<VentaRealizadaApiDto>();
+                return Enumerable.Empty<object>();
             }
 
             var ventas = await _context.Ventas
                 .AsNoTracking()
-                .Where(v => v.UsuarioId == usuarioId 
+                .Where(v => v.IdUsuarioUnico == usuarioId 
                     && v.Activo 
-                    && (v.Estado == "REALIZADA" || v.Estado == "COMPLETADA" || v.Estado == "FINALIZADA"))
-                .Include(v => v.PlanVenta)
-                .OrderByDescending(v => v.Fecha)
+                    && (v.Estado == 5 || v.Estado == 3)) // 5=Completada, 3=Aprobada
+                .Include(v => v.PlanesVenta)
+                .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
             _logger.LogInformation(
@@ -54,18 +54,18 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 ventas.Count,
                 usuarioId);
 
-            return ventas.Select(v => new VentaRealizadaApiDto
+            return ventas.Select(v => new
             {
                 VentaId = v.Id,
-                UsuarioId = v.UsuarioId,
-                Estado = v.Estado,
-                FechaCreacion = v.Fecha,
-                FechaRealizacion = v.FechaModificacion ?? v.Fecha,
-                Producto = v.PlanVenta?.Nombre ?? "N/A",
-                Canal = "WEB", // TODO: Agregar campo Canal a la entidad Venta si es necesario
+                UsuarioId = v.IdUsuarioUnico,
+                Estado = v.Estado.ToString(),
+                FechaCreacion = v.FechaCreacion,
+                FechaRealizacion = v.FechaModificacion ?? v.FechaCreacion,
+                Producto = v.PlanesVenta.FirstOrDefault()?.FormaPago ?? "N/A",
+                Canal = "WEB",
                 NumeroOperacion = v.Id.ToString(),
-                Monto = v.Monto
-            });
+                Monto = v.PlanesVenta.FirstOrDefault()?.Valor ?? 0
+            }).Cast<object>();
         }
         catch (Exception ex)
         {

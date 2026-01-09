@@ -68,19 +68,25 @@ builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
-// CORS (para desarrollo)
+// CORS (para desarrollo y producción)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200")
+        policy.WithOrigins(
+                "http://localhost:3000", 
+                "http://localhost:5173", 
+                "http://localhost:4200",
+                // Agregar aquí el dominio de tu frontend en producción
+                "https://tu-dominio-frontend.com",
+                "https://jolly-tree-0bab78d0f.4.azurestaticapps.net"
+            )
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials() // IMPORTANTE: SignalR requiere AllowCredentials
               .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
     });
 });
-
 var app = builder.Build();
 
 // Configurar pipeline HTTP
