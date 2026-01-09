@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
-namespace SaludSa.Ventas.Infraestructura.Persistencia;
+namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
 public class VentaConfiguration : IEntityTypeConfiguration<Venta>
 {
