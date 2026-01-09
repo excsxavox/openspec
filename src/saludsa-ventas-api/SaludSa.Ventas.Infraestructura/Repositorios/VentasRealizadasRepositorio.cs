@@ -40,12 +40,16 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 return Enumerable.Empty<object>();
             }
 
+            // TODO: Refactorizar este repositorio para usar la nueva estructura de Venta
+            // La nueva estructura usa IdVendedor (Guid) en lugar de IdUsuarioUnico (int)
+            // y IdCatEstado (Guid) en lugar de Estado (int)
+            // Además, PlanesVenta ya no existe en la nueva estructura
+            
             var ventas = await _context.Ventas
                 .AsNoTracking()
-                .Where(v => v.IdUsuarioUnico == usuarioId 
-                    && v.Activo 
-                    && (v.Estado == 5 || v.Estado == 3)) // 5=Completada, 3=Aprobada
-                .Include(v => v.PlanesVenta)
+                .Where(v => v.IdVendedor == new Guid(usuarioId.ToString().PadLeft(32, '0')) // Conversión temporal
+                    && v.Activo)
+                // TODO: Filtrar por estados usando IdCatEstado (Guid) en lugar de Estado (int)
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
@@ -56,15 +60,15 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
 
             return ventas.Select(v => new
             {
-                VentaId = v.Id,
-                UsuarioId = v.IdUsuarioUnico,
-                Estado = v.Estado.ToString(),
+                VentaId = v.IdVentas,
+                UsuarioId = v.IdVendedor.ToString(),
+                Estado = v.IdCatEstado.ToString(),
                 FechaCreacion = v.FechaCreacion,
                 FechaRealizacion = v.FechaModificacion ?? v.FechaCreacion,
-                Producto = v.PlanesVenta.FirstOrDefault()?.FormaPago ?? "N/A",
+                Producto = "N/A", // TODO: Obtener del catálogo usando IdProducto
                 Canal = "WEB",
-                NumeroOperacion = v.Id.ToString(),
-                Monto = v.PlanesVenta.FirstOrDefault()?.Valor ?? 0
+                NumeroOperacion = v.IdVentas.ToString(),
+                Monto = v.Monto
             }).Cast<object>();
         }
         catch (Exception ex)

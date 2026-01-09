@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
-namespace SaludSa.Ventas.Infraestructura.Persistencia;
+namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
 public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
 {
@@ -19,15 +19,26 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
                .IsRequired();
 
         builder.Property(d => d.NumeroCertificado)
-               .HasMaxLength(100)
+               .HasMaxLength(200)
                .IsRequired();
 
         builder.HasIndex(d => d.NumeroCertificado)
                .IsUnique()
                .HasDatabaseName("IX_Documentos_NumeroCertificado");
 
-        builder.Property(d => d.UrlAlmacenamiento)
+        builder.Property(d => d.Repositorio)
                .HasMaxLength(500)
+               .IsRequired();
+
+        builder.Property(d => d.NombreArchivo)
+               .HasMaxLength(500)
+               .IsRequired();
+
+        builder.Property(d => d.Extension)
+               .HasMaxLength(50)
+               .IsRequired();
+
+        builder.Property(d => d.Tamanio)
                .IsRequired();
 
         builder.Property(d => d.IdCatEstadoDocumento)

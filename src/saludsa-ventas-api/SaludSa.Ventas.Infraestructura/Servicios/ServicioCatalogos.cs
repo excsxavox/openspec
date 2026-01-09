@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.DTOs;
 using Grpc.Core;
 using System.Text.Json;
 
@@ -57,7 +57,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 try
                 {
                     datos = System.Text.Json.JsonSerializer.Deserialize<CatalogoCompletoDto>(
-                        respuestaRaw.DatosJson, 
+                        respuestaRaw.DatosJson!, 
                         new System.Text.Json.JsonSerializerOptions 
                         { 
                             PropertyNameCaseInsensitive = true,

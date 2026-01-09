@@ -12,10 +12,13 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public int IdVentas { get; set; } // FK a Ventas_Ventas
         public Guid IdCatTipoDocumento { get; set; } // Catálogo: TipoDocumento
         public string NumeroCertificado { get; set; } = string.Empty; // UK
-        public string UrlAlmacenamiento { get; set; } = string.Empty;
+        public string Repositorio { get; set; } = string.Empty;
+        public string NombreArchivo { get; set; } = string.Empty;
+        public string Extension { get; set; } = string.Empty;
+        public int Tamanio { get; set; }
         public Guid IdCatEstadoDocumento { get; set; } // Catálogo: EstadoDocumento
         public Guid IdGeneradoPorUsuario { get; set; }
-        public DateTime? FechaGeneracion { get; set; }
+        public DateTime FechaGeneracion { get; set; }
         public string? ReferenciaExterna { get; set; }
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }
