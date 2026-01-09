@@ -1,6 +1,6 @@
 using AutoMapper;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
-using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
+using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Compartido.Utilities.Mapping;
 using System.Text.Json;
 
@@ -14,13 +14,13 @@ public class CatalogoMappingProfile : Profile
 {
     public CatalogoMappingProfile()
     {
-        // Mapeo: CatalogoMaestro → CatalogoMaestroDto
-        CreateMap<CatalogoMaestro, CatalogoMaestroDto>()
+        // Mapeo: Catalogo → CatalogoDto
+        CreateMap<Entidades.Catalogo, CatalogoDto>()
             .AutoMapDateTimeToString()
             .IgnoreNonMatchingProperties();
 
         // Mapeo: CatalogoDetalle → CatalogoDetalleDto
-        CreateMap<CatalogoDetalle, CatalogoDetalleDto>()
+        CreateMap<Entidades.CatalogoDetalle, CatalogoDetalleDto>()
             .AutoMapDateTimeToString()
             .IgnoreNonMatchingProperties();
 

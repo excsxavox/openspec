@@ -21,12 +21,12 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerProductosCasoDeUso, ObtenerProductosCasoDeUso>();
         services.AddScoped<IObtenerPlanesCasoDeUso, ObtenerPlanesCasoDeUso>();
 
-        // Casos de uso CRUD - Catálogos Maestros
-        services.AddScoped<IObtenerCatalogoMaestroCasoDeUso, ObtenerCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IObtenerTodosCatalogosMaestrosCasoDeUso, ObtenerTodosCatalogosMaestrosCasoDeUso>();
-        services.AddScoped<ICrearCatalogoMaestroCasoDeUso, CrearCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IActualizarCatalogoMaestroCasoDeUso, ActualizarCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IEliminarCatalogoMaestroCasoDeUso, EliminarCatalogoMaestroCasoDeUso>();
+        // Casos de uso CRUD - Catálogos
+        services.AddScoped<IObtenerCatalogoCasoDeUso, ObtenerCatalogoCasoDeUso>();
+        services.AddScoped<IObtenerTodosCatalogosCasoDeUso, ObtenerTodosCatalogosCasoDeUso>();
+        services.AddScoped<ICrearCatalogoCasoDeUso, CrearCatalogoCasoDeUso>();
+        services.AddScoped<IActualizarCatalogoCasoDeUso, ActualizarCatalogoCasoDeUso>();
+        services.AddScoped<IEliminarCatalogoCasoDeUso, EliminarCatalogoCasoDeUso>();
         services.AddScoped<IObtenerCatalogoDetallesCasoDeUso, ObtenerCatalogoDetallesCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Detalles

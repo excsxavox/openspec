@@ -22,111 +22,55 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoDetalle", b =>
+            modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.Catalogo", b =>
                 {
-                    b.Property<Guid>("IdCatalogoDetalle")
+                    b.Property<Guid>("IdCatalogos")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdCatalogoDetalle");
+                        .HasColumnName("IdCatalogos");
 
-                    b.Property<string>("CodigoDetalle")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)")
-                        .HasColumnName("CodigoDetalle");
-
-                    b.Property<bool>("EstaActivo")
+                    b.Property<bool>("Activo")
                         .HasColumnType("bit")
                         .HasColumnName("Activo");
-
-                    b.Property<DateTime>("FechaActualizacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaActualizacion");
-
-                    b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaCreacion");
-
-                    b.Property<DateTime>("FechaEliminacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaEliminacion");
-
-                    b.Property<Guid>("IdCatalogoMaestro")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdCatalogoMaestro");
-
-                    b.Property<Guid>("IdEmpresa")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdEmpresa");
-
-                    b.Property<int>("Nivel")
-                        .HasColumnType("int")
-                        .HasColumnName("Nivel");
-
-                    b.Property<int>("OrdenNivel")
-                        .HasColumnType("int")
-                        .HasColumnName("OrdenNivel");
-
-                    b.Property<int>("OrdenRelacion")
-                        .HasColumnType("int")
-                        .HasColumnName("OrdenRelacion");
-
-                    b.Property<string>("Valor")
-                        .IsRequired()
-                        .HasMaxLength(2147483647)
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("Valor");
-
-                    b.HasKey("IdCatalogoDetalle");
-
-                    b.HasIndex("IdCatalogoMaestro")
-                        .HasDatabaseName("IX_DetailCatalogs_IdCatalogoMaestro");
-
-                    b.HasIndex("IdEmpresa")
-                        .HasDatabaseName("IX_DetailCatalogs_IdEmpresa");
-
-                    b.HasIndex("IdCatalogoMaestro", "Nivel")
-                        .HasDatabaseName("IX_DetailCatalogs_IdCatalogoMaestro_Nivel");
-
-                    b.ToTable("DETALLES", "CATALOGOS");
-                });
-
-            modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoMaestro", b =>
-                {
-                    b.Property<Guid>("IdCatalogoMaestro")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdCatalogoMaestro");
 
                     b.Property<string>("Codigo")
                         .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("nvarchar(32)")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
                         .HasColumnName("Codigo");
-
-                    b.Property<bool>("EstaActivo")
-                        .HasColumnType("bit")
-                        .HasColumnName("Activo");
-
-                    b.Property<DateTime>("FechaActualizacion")
-                        .HasColumnType("datetime2")
-                        .HasColumnName("FechaActualizacion");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaCreacion");
 
-                    b.Property<DateTime>("FechaEliminacion")
+                    b.Property<DateTime?>("FechaEliminacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaEliminacion");
 
-                    b.Property<Guid>("IdEmpresa")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("IdEmpresa");
+                    b.Property<DateTime>("FechaModificacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaModificacion");
 
-                    b.Property<int>("OrdenNivel")
-                        .HasColumnType("int")
-                        .HasColumnName("OrdenNivel");
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCompanias");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioCreacion");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioEliminacion");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioModificacion");
 
                     b.Property<string>("Valor")
                         .IsRequired()
@@ -134,31 +78,122 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("Valor");
 
-                    b.HasKey("IdCatalogoMaestro");
+                    b.HasKey("IdCatalogos");
 
-                    b.HasIndex("IdEmpresa")
-                        .HasDatabaseName("IX_MasterCatalogs_IdEmpresa");
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("UK_Catalogo_Codigo");
 
-                    b.HasIndex("Codigo", "IdEmpresa")
-                        .HasDatabaseName("IX_MasterCatalogs_Codigo_IdEmpresa");
+                    b.HasIndex("IdCompania")
+                        .HasDatabaseName("IX_Catalogo_IdCompania");
 
-                    b.ToTable("MAESTROS", "CATALOGOS");
+                    b.ToTable("Catalogo", "Sistema");
                 });
 
             modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoDetalle", b =>
                 {
-                    b.HasOne("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoMaestro", "CatalogoMaestro")
-                        .WithMany("Detalles")
-                        .HasForeignKey("IdCatalogoMaestro")
+                    b.Property<Guid>("IdCatalogoDetalles")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCatalogoDetalles");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("bit")
+                        .HasColumnName("Activo");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Codigo");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaCreacion");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaEliminacion");
+
+                    b.Property<DateTime>("FechaModificacion")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FechaModificacion");
+
+                    b.Property<Guid?>("IdCatalogoDetallePadre")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCatalogoDetallePadre");
+
+                    b.Property<Guid>("IdCatalogos")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("IdCatalogos");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int")
+                        .HasColumnName("Orden");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioCreacion");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioEliminacion");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("UsuarioModificacion");
+
+                    b.Property<string>("Valor")
+                        .IsRequired()
+                        .HasMaxLength(2147483647)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Valor");
+
+                    b.HasKey("IdCatalogoDetalles");
+
+                    b.HasIndex("IdCatalogoDetallePadre")
+                        .HasDatabaseName("IX_CatalogoDetalles_IdPadre");
+
+                    b.HasIndex("IdCatalogos")
+                        .HasDatabaseName("IX_CatalogoDetalles_IdCatalogos");
+
+                    b.HasIndex("Orden")
+                        .HasDatabaseName("IX_CatalogoDetalles_Orden");
+
+                    b.ToTable("CatalogoDetalles", "Sistema");
+                });
+
+            modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoDetalle", b =>
+                {
+                    b.HasOne("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoDetalle", "CatalogoDetallePadre")
+                        .WithMany("CatalogoDetallesHijos")
+                        .HasForeignKey("IdCatalogoDetallePadre")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.Catalogo", "Catalogo")
+                        .WithMany("CatalogoDetalles")
+                        .HasForeignKey("IdCatalogos")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("CatalogoMaestro");
+                    b.Navigation("Catalogo");
+
+                    b.Navigation("CatalogoDetallePadre");
                 });
 
-            modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoMaestro", b =>
+            modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.Catalogo", b =>
                 {
-                    b.Navigation("Detalles");
+                    b.Navigation("CatalogoDetalles");
+                });
+
+            modelBuilder.Entity("SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades.CatalogoDetalle", b =>
+                {
+                    b.Navigation("CatalogoDetallesHijos");
                 });
 #pragma warning restore 612, 618
         }

@@ -295,13 +295,14 @@
           "response": []
         },
         {
-          "name": "Obtener Usuarios por Jerarquía",
+          "name": "Exportar Usuarios a Excel",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Accept",
-                "value": "application/json"
+                "value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "description": "Content-Type para descarga de archivo Excel"
               },
               {
                 "key": "Authorization",
@@ -310,25 +311,37 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/usuarios/v1/por-jerarquia?idCompania=&idAffinity=",
+              "raw": "{{base_url}}/api/usuarios/v1/exportar?perfil=&estado=&identificacion=&correo=",
               "host": ["{{base_url}}"],
-              "path": ["api", "usuarios", "v1", "por-jerarquia"],
+              "path": ["api", "usuarios", "v1", "exportar"],
               "query": [
                 {
-                  "key": "idCompania",
+                  "key": "perfil",
                   "value": "",
-                  "description": "ID de la compañía (opcional). Si no se proporciona, se usa la compañía del usuario autenticado",
+                  "description": "Filtro por nombre de perfil (opcional)",
                   "disabled": true
                 },
                 {
-                  "key": "idAffinity",
+                  "key": "estado",
                   "value": "",
-                  "description": "IdAffinity del lugar para obtener su jerarquía. Se obtiene el lugar por este IdAffinity, luego su zona y finalmente el nivel jerárquico.",
+                  "description": "Filtro por estado: ACTIVO o INACTIVO (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "identificacion",
+                  "value": "",
+                  "description": "Filtro por identificación (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "correo",
+                  "value": "",
+                  "description": "Filtro por correo electrónico (opcional)",
                   "disabled": true
                 }
               ]
             },
-            "description": "Obtiene usuarios filtrados por jerarquía desde el usuario autenticado hacia abajo. El ID del usuario autenticado se obtiene del token JWT. El parámetro 'idCompania' es opcional; si no se proporciona, se usa la compañía del usuario autenticado. El parámetro 'idAffinity' es el IdAffinity del lugar de la tabla Lugar; a partir de este se obtiene el lugar, luego su zona y finalmente el nivel jerárquico para filtrar usuarios. Si no se proporciona IdAffinity, retorna solo el usuario autenticado. Retorna una lista de usuarios con información de jerarquía. Requiere autenticación JWT."
+            "description": "Exporta usuarios a Excel con los mismos filtros que el método Listar. Retorna un archivo Excel con nombre formato 'Usuarios_YYYYMMDD_HHmmss.xlsx'. Los filtros son opcionales y pueden combinarse. Si no se encuentran usuarios para exportar, retorna error 400. Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo."
           },
           "response": []
         }
