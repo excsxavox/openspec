@@ -4,10 +4,10 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 
 public record AgregarMetodoPagoRequest
 {
-    public Guid IdCompania { get; init; }
-    public int IdClienteTipo { get; init; }
-    public string Tipo { get; init; } = string.Empty; // "TARJETA_CREDITO" o "TRANSFERENCIA_BANCARIA"
+    public int IdVentas { get; init; }
+    public Guid IdCatTipoMetodoPago { get; init; }
     public string UsuarioCreacion { get; init; } = string.Empty;
+    public string? Observaciones { get; init; }
     
     // Datos de tarjeta de crédito (opcional si Tipo es "TARJETA_CREDITO")
     public TarjetaCreditoRequest? TarjetaCredito { get; init; }

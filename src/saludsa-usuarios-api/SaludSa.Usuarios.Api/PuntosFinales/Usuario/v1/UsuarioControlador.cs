@@ -26,6 +26,7 @@ public class UsuarioControlador : ControllerBase
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly ObtenerPlantillaUsuarioCasoDeUso _obtenerPlantillaUsuarioCasoDeUso;
     private readonly ExportarUsuariosCasoDeUso _exportarUsuariosCasoDeUso;
+    private readonly ObtenerUsuariosPorJerarquiaCasoDeUso _obtenerUsuariosPorJerarquiaCasoDeUso;
     private readonly ExcelExportService _excelExportService;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
@@ -38,6 +39,7 @@ public class UsuarioControlador : ControllerBase
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         ObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
         ExportarUsuariosCasoDeUso exportarUsuariosCasoDeUso,
+        ObtenerUsuariosPorJerarquiaCasoDeUso obtenerUsuariosPorJerarquiaCasoDeUso,
         ExcelExportService excelExportService,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
@@ -49,6 +51,7 @@ public class UsuarioControlador : ControllerBase
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _obtenerPlantillaUsuarioCasoDeUso = obtenerPlantillaUsuarioCasoDeUso;
         _exportarUsuariosCasoDeUso = exportarUsuariosCasoDeUso;
+        _obtenerUsuariosPorJerarquiaCasoDeUso = obtenerUsuariosPorJerarquiaCasoDeUso;
         _excelExportService = excelExportService;
         _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
@@ -523,6 +526,98 @@ public class UsuarioControlador : ControllerBase
                 { "Accion", "ExportarUsuarios" }
             });
             return this.ErrorDesdeExcepcion(ex, "Error al exportar usuarios a Excel");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene usuarios por jerarquía según el IdAffinity del lugar especificado
+    /// Solo retorna usuarios si el usuario autenticado tiene jerarquía superior
+    /// </summary>
+    /// <param name="idCompania">ID de la compañía (opcional, si no viene se toma del token)</param>
+    /// <param name="idAffinity">IdAffinity del lugar para obtener su jerarquía</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de usuarios con idUsuario, idAffinity, nombres y apellidos</returns>
+    /// <response code="200">Usuarios obtenidos exitosamente</response>
+    /// <response code="400">Error de validación en los parámetros</response>
+    /// <response code="401">Token inválido o no proporcionado</response>
+    [HttpGet("por-jerarquia")]
+    [ProducesResponseType(typeof(RespuestaApi<List<UsuarioJerarquiaRespuesta>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ObtenerPorJerarquia(
+        [FromQuery] Guid? idCompania = null,
+        [FromQuery] int? idAffinity = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Log de parámetros recibidos en el controlador
+            _loggerEventGrid.Info("=== CONTROLADOR: Parámetros recibidos ===", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerUsuariosPorJerarquia" },
+                { "IdCompania_QueryParam", idCompania?.ToString() ?? "NULL" },
+                { "IdAffinity_QueryParam", idAffinity?.ToString() ?? "NULL" },
+                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
+            });
+
+            // Obtener usuario autenticado del token
+            var idUsuarioAutenticado = User.ObtenerIdUsuario();
+
+            // Crear solicitud
+            var solicitud = new ObtenerUsuariosPorJerarquiaSolicitud(
+                IdCompania: idCompania,
+                IdAffinity: idAffinity
+            );
+
+            _loggerEventGrid.Info("Solicitud de usuarios por jerarquía", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerUsuariosPorJerarquia" },
+                { "IdUsuarioAutenticado", idUsuarioAutenticado.ToString() },
+                { "IdCompania", idCompania?.ToString() ?? "DelToken" },
+                { "IdAffinity", idAffinity?.ToString() ?? "No proporcionado" },
+                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
+            });
+
+            var resultado = await _obtenerUsuariosPorJerarquiaCasoDeUso.EjecutarAsync(
+                idUsuarioAutenticado,
+                solicitud,
+                cancellationToken);
+
+            _loggerEventGrid.Info("Usuarios obtenidos por jerarquía exitosamente", new Dictionary<string, string>
+            {
+                { "CantidadUsuarios", resultado.Count.ToString() }
+            });
+
+            return this.Ok(resultado, "Usuarios obtenidos exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Info("Error de autenticación al obtener usuarios por jerarquía", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerUsuariosPorJerarquia" },
+                { "Error", "UnauthorizedAccess" },
+                { "Mensaje", ex.Message }
+            });
+            var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { ex.Message });
+            return new ObjectResult(respuesta) { StatusCode = 401 };
+        }
+        catch (InvalidOperationException ex)
+        {
+            _loggerEventGrid.Info("Error de operación al obtener usuarios por jerarquía", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerUsuariosPorJerarquia" },
+                { "Error", "InvalidOperation" },
+                { "Mensaje", ex.Message }
+            });
+            return this.BadRequest("Error de operación", new List<string> { ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener usuarios por jerarquía", ex, new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerUsuariosPorJerarquia" }
+            });
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener usuarios por jerarquía");
         }
     }
 }

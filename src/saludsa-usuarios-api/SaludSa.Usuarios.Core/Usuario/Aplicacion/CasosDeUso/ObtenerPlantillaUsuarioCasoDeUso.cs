@@ -154,8 +154,8 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         }
 
         return catalogoCompleto.Detalles
-            .Where(d => d.EstaActivo)
-            .Select(d => (d.CodigoDetalle, d.Valor))
+            .Where(d => d.Activo)
+            .Select(d => (d.Codigo, d.Valor))
             .ToList();
     }
 

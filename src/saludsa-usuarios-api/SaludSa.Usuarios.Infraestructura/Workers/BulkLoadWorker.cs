@@ -478,11 +478,11 @@ public class BulkLoadWorker : BackgroundService
 
                         if (catalogoCompleto?.Detalles != null)
                         {
-                            foreach (var detalle in catalogoCompleto.Detalles.Where(d => d.EstaActivo))
+                            foreach (var detalle in catalogoCompleto.Detalles.Where(d => d.Activo))
                             {
-                                if (!string.IsNullOrWhiteSpace(detalle.CodigoDetalle))
+                                if (!string.IsNullOrWhiteSpace(detalle.Codigo))
                                 {
-                                    tiposIdentificacionValidos.Add(detalle.CodigoDetalle.Trim().ToUpperInvariant());
+                                    tiposIdentificacionValidos.Add(detalle.Codigo.Trim().ToUpperInvariant());
                                 }
                             }
                         }

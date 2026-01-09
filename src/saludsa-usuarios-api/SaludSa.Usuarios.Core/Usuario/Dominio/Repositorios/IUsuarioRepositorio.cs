@@ -73,4 +73,12 @@ public interface IUsuarioRepositorio
     /// Guarda los cambios pendientes
     /// </summary>
     Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene usuarios por compañía y nivel jerárquico específico
+    /// </summary>
+    Task<List<Entidades.Usuario>> ObtenerPorCompaniaYNivelJerarquiaAsync(
+        Guid idCompania,
+        int nivelJerarquia,
+        CancellationToken cancellationToken = default);
 }

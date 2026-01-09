@@ -1,7 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
-using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 
@@ -12,20 +13,20 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 [Route("api/catalogos/v1")]
 public class CatalogoMaestroControlador : ControllerBase
 {
-    private readonly IObtenerCatalogoMaestroCasoDeUso _obtenerCasoDeUso;
-    private readonly IObtenerTodosCatalogosMaestrosCasoDeUso _obtenerTodosCasoDeUso;
-    private readonly ICrearCatalogoMaestroCasoDeUso _crearCasoDeUso;
-    private readonly IActualizarCatalogoMaestroCasoDeUso _actualizarCasoDeUso;
-    private readonly IEliminarCatalogoMaestroCasoDeUso _eliminarCasoDeUso;
+    private readonly IObtenerCatalogoCasoDeUso _obtenerCasoDeUso;
+    private readonly IObtenerTodosCatalogosCasoDeUso _obtenerTodosCasoDeUso;
+    private readonly ICrearCatalogoCasoDeUso _crearCasoDeUso;
+    private readonly IActualizarCatalogoCasoDeUso _actualizarCasoDeUso;
+    private readonly IEliminarCatalogoCasoDeUso _eliminarCasoDeUso;
     private readonly IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
     private readonly ILogger<CatalogoMaestroControlador> _logger;
 
     public CatalogoMaestroControlador(
-        IObtenerCatalogoMaestroCasoDeUso obtenerCasoDeUso,
-        IObtenerTodosCatalogosMaestrosCasoDeUso obtenerTodosCasoDeUso,
-        ICrearCatalogoMaestroCasoDeUso crearCasoDeUso,
-        IActualizarCatalogoMaestroCasoDeUso actualizarCasoDeUso,
-        IEliminarCatalogoMaestroCasoDeUso eliminarCasoDeUso,
+        IObtenerCatalogoCasoDeUso obtenerCasoDeUso,
+        IObtenerTodosCatalogosCasoDeUso obtenerTodosCasoDeUso,
+        ICrearCatalogoCasoDeUso crearCasoDeUso,
+        IActualizarCatalogoCasoDeUso actualizarCasoDeUso,
+        IEliminarCatalogoCasoDeUso eliminarCasoDeUso,
         IObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
         ILogger<CatalogoMaestroControlador> logger)
     {
@@ -42,121 +43,211 @@ public class CatalogoMaestroControlador : ControllerBase
     /// Obtiene todos los catálogos maestros de una empresa
     /// </summary>
     [HttpGet("maestros-empresa")]
-    [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroDto>>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerTodos([FromQuery] Guid idEmpresa)
+    [ProducesResponseType(typeof(RespuestaApi<List<CatalogoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerTodos(
+        [FromQuery] Guid idEmpresa,
+        CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo todos los catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
-
-        var resultado = await _obtenerTodosCasoDeUso.EjecutarAsync(idEmpresa);
-
-        if (!resultado.Exitoso)
+        try
         {
-            return StatusCode(resultado.CodigoHttp, Resultado<List<CatalogoMaestroDto>>.Fallo(resultado.MensajeError ?? "Error"));
-        }
+            _logger.LogInformation("Obteniendo todos los catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
 
-        return Ok(Resultado<List<CatalogoMaestroDto>>.Exito(resultado.Catalogos));
+            var resultado = await _obtenerTodosCasoDeUso.EjecutarAsync((Guid?)idEmpresa, cancellationToken);
+
+            if (!resultado.Exitoso)
+            {
+                var errores = string.IsNullOrEmpty(resultado.MensajeError) 
+                    ? new List<string>() 
+                    : new List<string> { resultado.MensajeError };
+
+                return resultado.CodigoHttp switch
+                {
+                    400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener catálogos maestros", errores),
+                    _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener catálogos maestros", errores)
+                };
+            }
+
+            return this.Ok(resultado.Catalogos ?? new List<CatalogoDto>(), "Catálogos maestros obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener los catálogos maestros");
+        }
     }
 
     /// <summary>
     /// Obtiene un catálogo maestro por ID
     /// </summary>
     [HttpGet("maestros")]
-    [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerPorId([FromQuery] Guid idMaestro)
+    [ProducesResponseType(typeof(RespuestaApi<CatalogoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerPorId(
+        [FromQuery] Guid idMaestro,
+        CancellationToken cancellationToken = default)
     {
-        var resultado = await _obtenerCasoDeUso.EjecutarAsync(idMaestro);
-
-        if (!resultado.EsExitoso)
+        try
         {
-            return NotFound(resultado);
-        }
+            _logger.LogInformation("Obteniendo catálogo maestro con ID: {IdMaestro}", idMaestro);
 
-        return Ok(resultado);
+            var resultado = await _obtenerCasoDeUso.EjecutarAsync(idMaestro, cancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                return this.NotFound(resultado.Error ?? "Catálogo maestro no encontrado", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor!, "Catálogo maestro obtenido exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener catálogo maestro con ID: {IdMaestro}", idMaestro);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener el catálogo maestro");
+        }
     }
 
     /// <summary>
     /// Obtiene un catálogo maestro con todos sus detalles por código
     /// </summary>
     [HttpGet("maestro-detalles")]
-    [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<CatalogoCompletoDto>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCatalogoDetalles([FromQuery] string codigo, [FromQuery] Guid? idEmpresa = null)
+    [ProducesResponseType(typeof(RespuestaApi<CatalogoCompletoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerCatalogoDetalles(
+        [FromQuery] string codigo,
+        [FromQuery] Guid? idEmpresa = null,
+        CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}, IdEmpresa: {IdEmpresa}", codigo, idEmpresa);
-        
-        var resultado = await _obtenerCatalogoDetallesCasoDeUso.EjecutarAsync(codigo, idEmpresa);
-
-        if (!resultado.EsExitoso)
+        try
         {
-            return NotFound(resultado);
-        }
+            if (string.IsNullOrWhiteSpace(codigo))
+            {
+                return this.BadRequest("El código del catálogo es requerido", "Parámetro 'codigo' inválido");
+            }
 
-        return Ok(resultado);
+            _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}, IdEmpresa: {IdEmpresa}", codigo, idEmpresa);
+            
+            var resultado = await _obtenerCatalogoDetallesCasoDeUso.EjecutarAsync(codigo, idEmpresa, cancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                return this.NotFound(resultado.Error ?? "Catálogo no encontrado", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor!, "Catálogo con detalles obtenido exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener catálogo con detalles: {Codigo}", codigo);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener el catálogo con detalles");
+        }
     }
 
     /// <summary>
     /// Crea un nuevo catálogo maestro
     /// </summary>
     [HttpPost("maestros")]
-    [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Crear([FromBody] CrearCatalogoMaestroDto dto)
+    [ProducesResponseType(typeof(RespuestaApi<CatalogoDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Crear(
+        [FromBody] CrearCatalogoDto dto,
+        CancellationToken cancellationToken = default)
     {
-        var resultado = await _crearCasoDeUso.EjecutarAsync(dto);
-
-        if (!resultado.EsExitoso)
+        try
         {
-            return BadRequest(resultado);
-        }
+            _logger.LogInformation("Creando nuevo catálogo maestro con código: {Codigo}", dto.Codigo);
 
-        return CreatedAtAction(
-            nameof(ObtenerPorId),
-            new { idMaestro = resultado.Valor!.IdCatalogoMaestro },
-            resultado);
+            var usuarioAuditoria = User.Identity?.Name ?? "Sistema";
+            var resultado = await _crearCasoDeUso.EjecutarAsync(dto, usuarioAuditoria, cancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                return this.BadRequest(resultado.Error ?? "Error al crear catálogo maestro", resultado.Errores);
+            }
+
+            return this.Created(resultado.Valor!, "Catálogo maestro creado exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al crear catálogo maestro con código: {Codigo}", dto.Codigo);
+            return this.ErrorDesdeExcepcion(ex, "Error al crear el catálogo maestro");
+        }
     }
 
     /// <summary>
     /// Actualiza un catálogo maestro existente
     /// </summary>
     [HttpPut("maestros")]
-    [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(Resultado<CatalogoMaestroDto>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Actualizar([FromQuery] Guid idMaestro, [FromBody] ActualizarCatalogoMaestroDto dto)
+    [ProducesResponseType(typeof(RespuestaApi<CatalogoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Actualizar(
+        [FromQuery] Guid idMaestro,
+        [FromBody] ActualizarCatalogoDto dto,
+        CancellationToken cancellationToken = default)
     {
-        if (idMaestro != dto.IdCatalogoMaestro)
+        try
         {
-            return BadRequest(Resultado<CatalogoMaestroDto>.Fallo("El ID del query parameter no coincide con el ID del cuerpo"));
+            if (idMaestro != dto.IdCatalogos)
+            {
+                return this.BadRequest("El ID del query parameter no coincide con el ID del cuerpo", "Parámetros inconsistentes");
+            }
+
+            _logger.LogInformation("Actualizando catálogo maestro con ID: {IdMaestro}", idMaestro);
+
+            var usuarioAuditoria = User.Identity?.Name ?? "Sistema";
+            var resultado = await _actualizarCasoDeUso.EjecutarAsync(dto, usuarioAuditoria, cancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                return this.NotFound(resultado.Error ?? "Catálogo maestro no encontrado", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor!, "Catálogo maestro actualizado exitosamente");
         }
-
-        var resultado = await _actualizarCasoDeUso.EjecutarAsync(dto);
-
-        if (!resultado.EsExitoso)
+        catch (Exception ex)
         {
-            return NotFound(resultado);
+            _logger.LogError(ex, "Error al actualizar catálogo maestro con ID: {IdMaestro}", idMaestro);
+            return this.ErrorDesdeExcepcion(ex, "Error al actualizar el catálogo maestro");
         }
-
-        return Ok(resultado);
     }
 
     /// <summary>
     /// Elimina (lógicamente) un catálogo maestro
     /// </summary>
     [HttpDelete("maestros")]
-    [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<bool>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Eliminar([FromQuery] Guid idMaestro)
+    [ProducesResponseType(typeof(RespuestaApi<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Eliminar(
+        [FromQuery] Guid idMaestro,
+        CancellationToken cancellationToken = default)
     {
-        var resultado = await _eliminarCasoDeUso.EjecutarAsync(idMaestro);
-
-        if (!resultado.EsExitoso)
+        try
         {
-            return NotFound(resultado);
-        }
+            _logger.LogInformation("Eliminando catálogo maestro con ID: {IdMaestro}", idMaestro);
 
-        return Ok(resultado);
+            var usuarioAuditoria = User.Identity?.Name ?? "Sistema";
+            var resultado = await _eliminarCasoDeUso.EjecutarAsync(idMaestro, usuarioAuditoria, cancellationToken);
+
+            if (!resultado.EsExitoso)
+            {
+                return this.NotFound(resultado.Error ?? "Catálogo maestro no encontrado", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor, "Catálogo maestro eliminado exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al eliminar catálogo maestro con ID: {IdMaestro}", idMaestro);
+            return this.ErrorDesdeExcepcion(ex, "Error al eliminar el catálogo maestro");
+        }
     }
 }
 

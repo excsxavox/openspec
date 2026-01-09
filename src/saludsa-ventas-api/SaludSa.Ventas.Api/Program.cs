@@ -43,7 +43,13 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
-//Configuracion Base de Datos
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
+});
+
 builder.Services.AddDbContext<VentasDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("VentasDb"),
@@ -53,33 +59,9 @@ builder.Services.AddDbContext<VentasDbContext>(options =>
                 maxRetryCount: 5,
                 maxRetryDelay: TimeSpan.FromSeconds(30),
                 errorNumbersToAdd: null);
+            sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
         }));
-        
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new OpenApiInfo 
-    { 
-        Title = "SaludSa Ventas API", 
-        Version = "v1",
-        Description = "API para gestión de ventas, certificados y digitalización"
-    });
-    
-    // Incluir comentarios XML si están disponibles
-    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-    {
-        c.IncludeXmlComments(xmlPath);
-    }
-    
-    // Ignorar errores al generar el schema
-    c.IgnoreObsoleteActions();
-    c.IgnoreObsoleteProperties();
-    
-    // Configurar para manejar errores de schema
-    c.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
-});
+
 
 // Capas de la aplicación
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);

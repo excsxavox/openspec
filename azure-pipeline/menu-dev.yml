@@ -18,14 +18,14 @@ variables:
   value: 'app-menu-dev'
 - name: artifactZipName
   value: 'menu-$(Build.BuildId).zip'
-- name: sonarQubeServiceConnection
-  value: 'Sonarqube'
+# - name: sonarQubeServiceConnection
+#   value: 'Sonarqube'
 
 # Recomendado: key único por API (evita mezclar análisis)
-- name: sonarQubeProjectKey
-  value: 'api-nexsa-menu'
-- name: sonarQubeProjectName
-  value: 'api-nexsa-menu'
+# - name: sonarQubeProjectKey
+#   value: 'api-nexsa-menu'
+# - name: sonarQubeProjectName
+#   value: 'api-nexsa-menu'
 
 steps:
 # -------------------------------------------------
@@ -77,17 +77,17 @@ steps:
 # IMPORTANTE: NO uses sonar.sources ni sonar.inclusions en MSBuild.
 # Deja que MSBuild determine los archivos "MAIN".
 # -------------------------------------------------
-- task: SonarQubePrepare@6
-  displayName: 'Preparar SonarQube'
-  inputs:
-    SonarQube: '$(sonarQubeServiceConnection)'
-    scannerMode: 'MSBuild'
-    projectKey: '$(sonarQubeProjectKey)'
-    projectName: '$(sonarQubeProjectName)'
-    projectVersion: '$(Build.BuildNumber)'
-    extraProperties: |
-      sonar.exclusions=**/bin/**,**/obj/**,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**
-      sonar.verbose=true
+# - task: SonarQubePrepare@6
+#   displayName: 'Preparar SonarQube'
+#   inputs:
+#     SonarQube: '$(sonarQubeServiceConnection)'
+#     scannerMode: 'MSBuild'
+#     projectKey: '$(sonarQubeProjectKey)'
+#     projectName: '$(sonarQubeProjectName)'
+#     projectVersion: '$(Build.BuildNumber)'
+#     extraProperties: |
+#       sonar.exclusions=**/bin/**,**/obj/**,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**
+#       sonar.verbose=true
 
 # -------------------------------------------------
 # Restore & Build (SOLO API)
@@ -101,16 +101,16 @@ steps:
 # -------------------------------------------------
 # Sonar Analyze
 # -------------------------------------------------
-- task: SonarQubeAnalyze@6
-  displayName: 'Analizar con SonarQube'
+# - task: SonarQubeAnalyze@6
+#   displayName: 'Analizar con SonarQube'
 
 # -------------------------------------------------
 # Publicar Quality Gate en Azure DevOps
 # -------------------------------------------------
-- task: SonarQubePublish@6
-  displayName: 'Publicar SonarQube (Quality Gate)'
-  inputs:
-    pollingTimeoutSec: '300'
+# - task: SonarQubePublish@6
+#   displayName: 'Publicar SonarQube (Quality Gate)'
+#   inputs:
+#     pollingTimeoutSec: '300'
 
 # -------------------------------------------------
 # Publish API

@@ -1,0 +1,220 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - predevelop
+      - main
+      - master
+  paths:
+    include:
+      - src/saludsa-autenticacion-api/**
+      - src/saludsa-catalogos-api/**
+      - src/saludsa-ventas-api/**
+      - src/saludsa-usuarios-api/**
+      - src/saludsa-perfil-api/**
+      - src/saludsa-menu-api/**
+      - src/saludsa-reportes-api/**
+      - src/SaludSa.Compartido/**
+      # Functions (opcionales)
+      - tools/SaludSaLoggingFunction/**
+      - tools/SaludSaNotifyExportJobFunction/**
+      - azure-pipelines/test-all.yml
+
+pr:
+  branches:
+    include:
+      - develop
+      - predevelop
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  buildConfiguration: 'Release'
+
+  # Cambia esto por tu Service Connection de TEST en Azure DevOps
+  azureSubscription: 'Nexsa test'
+
+  # Toggle para Functions (en tu TEST todavía no hay Function Apps)
+  deployFunctions: 'false'
+
+stages:
+- stage: Build_And_Deploy_Test
+  displayName: "Build & Deploy (TEST)"
+  jobs:
+
+  # =========================================================
+  # WEB APIS (Linux Web Apps) - MATRIX
+  # =========================================================
+  - job: Deploy_WebApis
+    displayName: "Deploy Web APIs to TEST"
+    strategy:
+      matrix:
+        autenticacion:
+          serviceName: "autenticacion"
+          projectSearchRoot: "src/saludsa-autenticacion-api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-autenticacion-nexsa-test"
+        catalogos:
+          serviceName: "catalogos"
+          projectSearchRoot: "src/saludsa-catalogos-api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-catalogos-nexsa-test"
+        ventas:
+          serviceName: "ventas"
+          projectSearchRoot: "src/saludsa-ventas-api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-ventas-nexsa-test"
+        usuarios:
+          serviceName: "usuarios"
+          projectSearchRoot: "src/saludsa-usuarios-api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-usuarios-nexsa-test"
+        perfil:
+          serviceName: "perfil"
+          projectSearchRoot: "src/saludsa-perfil-api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-perfil-nexsa-test"
+        menu:
+          serviceName: "menu"
+          projectSearchRoot: "src/saludsa-menu-api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-menu-nexsa-test"
+        reportes:
+          serviceName: "reportes"
+          projectSearchRoot: "src/saludsa-reportes-api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-reportes-nexsa-test"
+
+    steps:
+    - checkout: self
+      fetchDepth: 0
+
+    - task: UseDotNet@2
+      displayName: "Use .NET SDK 10.x"
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
+
+    # Detectar csproj del API
+    - script: |
+        set -euo pipefail
+        echo "Detecting API csproj for $(serviceName)..."
+        echo "Search root: $(projectSearchRoot)"
+        PROJECT=$(find "$(projectSearchRoot)" -type f -name "$(projectPattern)" | head -n 1)
+        if [ -z "$PROJECT" ]; then
+          echo "ERROR: No csproj found under $(projectSearchRoot) with pattern $(projectPattern)"
+          exit 1
+        fi
+        echo "Found project: $PROJECT"
+        echo "##vso[task.setvariable variable=PROJECT_PATH]$PROJECT"
+      displayName: "Detect project"
+
+    - script: |
+        set -euo pipefail
+        dotnet restore "$(PROJECT_PATH)"
+        dotnet build "$(PROJECT_PATH)" -c "$(buildConfiguration)" --no-restore
+      displayName: "Restore & Build"
+
+    - script: |
+        set -euo pipefail
+        OUT="$(Build.ArtifactStagingDirectory)/publish/$(serviceName)"
+        mkdir -p "$OUT"
+        dotnet publish "$(PROJECT_PATH)" -c "$(buildConfiguration)" -o "$OUT" --no-build
+        echo "Published to $OUT"
+      displayName: "Publish"
+
+    - task: ArchiveFiles@2
+      displayName: "Zip package"
+      inputs:
+        rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/publish/$(serviceName)'
+        includeRootFolder: false
+        archiveType: 'zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)/$(serviceName)-$(Build.BuildId).zip'
+        replaceExistingArchive: true
+
+    - task: PublishBuildArtifacts@1
+      displayName: "Publish artifact"
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(serviceName)-$(Build.BuildId).zip'
+        ArtifactName: 'drop-$(serviceName)'
+
+    - task: AzureWebApp@1
+      displayName: "Deploy $(serviceName) -> $(appServiceName)"
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        appType: 'webAppLinux'
+        appName: '$(appServiceName)'
+        package: '$(Build.ArtifactStagingDirectory)/$(serviceName)-$(Build.BuildId).zip'
+
+  # =========================================================
+  # FUNCTIONS (opcionales) - deshabilitadas por defecto
+  # =========================================================
+  - job: Deploy_Functions
+    displayName: "Deploy Functions to TEST (optional)"
+    condition: and(succeeded(), eq(variables['deployFunctions'], 'true'))
+    strategy:
+      matrix:
+        logging_function:
+          functionName: "logging-function"
+          projectSearchRoot: "tools/SaludSaLoggingFunction"
+          projectPattern: "*.Function.csproj"
+          functionAppName: "fn-logging-nexsa-test"   # AJUSTA cuando exista en TEST
+        notify_export_job:
+          functionName: "notify-export-job"
+          projectSearchRoot: "tools/SaludSaNotifyExportJobFunction"
+          projectPattern: "*.Function.csproj"
+          functionAppName: "fn-notifyexport-nexsa-test" # AJUSTA cuando exista en TEST
+
+    steps:
+    - checkout: self
+      fetchDepth: 0
+
+    - task: UseDotNet@2
+      displayName: "Use .NET SDK 10.x"
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
+
+    - script: |
+        set -euo pipefail
+        echo "Detecting Function csproj for $(functionName)..."
+        PROJECT=$(find "$(projectSearchRoot)" -type f -name "$(projectPattern)" | head -n 1)
+        if [ -z "$PROJECT" ]; then
+          echo "ERROR: No csproj found under $(projectSearchRoot) with pattern $(projectPattern)"
+          exit 1
+        fi
+        echo "Found project: $PROJECT"
+        echo "##vso[task.setvariable variable=FUNC_PROJECT_PATH]$PROJECT"
+      displayName: "Detect project"
+
+    - script: |
+        set -euo pipefail
+        dotnet restore "$(FUNC_PROJECT_PATH)"
+        dotnet build "$(FUNC_PROJECT_PATH)" -c "$(buildConfiguration)" --no-restore
+      displayName: "Restore & Build"
+
+    - script: |
+        set -euo pipefail
+        OUT="$(Build.ArtifactStagingDirectory)/publish/$(functionName)"
+        mkdir -p "$OUT"
+        dotnet publish "$(FUNC_PROJECT_PATH)" -c "$(buildConfiguration)" -o "$OUT" --no-build
+        echo "Published to $OUT"
+      displayName: "Publish"
+
+    - task: ArchiveFiles@2
+      displayName: "Zip package"
+      inputs:
+        rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/publish/$(functionName)'
+        includeRootFolder: false
+        archiveType: 'zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)/$(functionName)-$(Build.BuildId).zip'
+        replaceExistingArchive: true
+
+    - task: AzureFunctionApp@2
+      displayName: "Deploy $(functionName) -> $(functionAppName)"
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        appType: 'functionAppLinux'
+        appName: '$(functionAppName)'
+        package: '$(Build.ArtifactStagingDirectory)/$(functionName)-$(Build.BuildId).zip'

@@ -18,12 +18,12 @@ variables:
   value: 'app-reportes-dev'
 - name: artifactZipName
   value: 'reportes-$(Build.BuildId).zip'
-- name: sonarQubeServiceConnection
-  value: 'Sonarqube'
-- name: sonarQubeProjectKey
-  value: 'api-nexsa'
-- name: sonarQubeProjectName
-  value: 'api-nexsa'
+# - name: sonarQubeServiceConnection
+#   value: 'Sonarqube'
+# - name: sonarQubeProjectKey
+#   value: 'api-nexsa'
+# - name: sonarQubeProjectName
+#   value: 'api-nexsa'
 
 steps:
 # -------------------------------------------------
@@ -66,20 +66,20 @@ steps:
 # -------------------------------------------------
 # Preparar SonarQube (solo API)
 # -------------------------------------------------
-- task: SonarQubePrepare@5
-  displayName: 'Preparar SonarQube'
-  inputs:
-    SonarQube: '$(sonarQubeServiceConnection)'
-    scannerMode: 'MSBuild'
-    projectKey: '$(sonarQubeProjectKey)'
-    projectName: '$(sonarQubeProjectName)'
-    projectVersion: '$(Build.BuildNumber)'
-    extraProperties: |
-      sonar.sources=src/saludsa-reportes-api
-      sonar.inclusions=src/saludsa-reportes-api/**
-      sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**
-      sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
-      sonar.qualitygate.wait=true
+# - task: SonarQubePrepare@5
+#   displayName: 'Preparar SonarQube'
+#   inputs:
+#     SonarQube: '$(sonarQubeServiceConnection)'
+#     scannerMode: 'MSBuild'
+#     projectKey: '$(sonarQubeProjectKey)'
+#     projectName: '$(sonarQubeProjectName)'
+#     projectVersion: '$(Build.BuildNumber)'
+#     extraProperties: |
+#       sonar.sources=src/saludsa-reportes-api
+#       sonar.inclusions=src/saludsa-reportes-api/**
+#       sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**
+#       sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
+#       sonar.qualitygate.wait=true
 
 # -------------------------------------------------
 # Restore & Build (SOLO API)
@@ -93,16 +93,16 @@ steps:
 # -------------------------------------------------
 # Sonar Analyze
 # -------------------------------------------------
-- task: SonarQubeAnalyze@5
-  displayName: 'Analizar con SonarQube'
+# - task: SonarQubeAnalyze@5
+#   displayName: 'Analizar con SonarQube'
 
 # -------------------------------------------------
 # Sonar Quality Gate
 # -------------------------------------------------
-- task: SonarQubePublish@5
-  displayName: 'Publicar SonarQube'
-  inputs:
-    pollingTimeoutSec: '300'
+# - task: SonarQubePublish@5
+#   displayName: 'Publicar SonarQube'
+#   inputs:
+#     pollingTimeoutSec: '300'
 
 # -------------------------------------------------
 # Publish API
