@@ -155,4 +155,25 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     {
         return await _contexto.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task<List<UsuarioEntidad>> ObtenerPorCompaniaYNivelJerarquiaAsync(
+        Guid idCompania,
+        int nivelJerarquia,
+        CancellationToken cancellationToken = default)
+    {
+        return await _contexto.Usuarios
+            .Where(u => u.IdCompania == idCompania && u.Activo)
+            .Join(
+                _contexto.UsuarioZonas.Where(uz => uz.Activo),
+                usuario => usuario.IdUsuario,
+                usuarioZona => usuarioZona.IdUsuario,
+                (usuario, usuarioZona) => new { Usuario = usuario, UsuarioZona = usuarioZona })
+            .Join(
+                _contexto.JerarquiaZonas.Where(jz => jz.Nivel == nivelJerarquia && jz.Activo),
+                x => x.UsuarioZona.IdZona,
+                jerarquiaZona => jerarquiaZona.IdZona,
+                (x, jerarquiaZona) => x.Usuario)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
 }

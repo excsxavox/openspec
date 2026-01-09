@@ -147,3 +147,21 @@ public record CambiarEstadoUsuarioSolicitud(
     Guid IdUsuario,
     bool Activo // true para activar, false para inactivar
 );
+
+/// <summary>
+/// DTO para obtener usuarios por jerarquía
+/// </summary>
+public record ObtenerUsuariosPorJerarquiaSolicitud(
+    Guid? IdCompania, // Opcional, si no viene se toma del token
+    int UltimoNivelJerarquia // Nivel jerárquico objetivo
+);
+
+/// <summary>
+/// DTO de respuesta de usuario por jerarquía (solo campos básicos)
+/// </summary>
+public record UsuarioJerarquiaRespuesta(
+    Guid IdUsuario,
+    int? IdAffinity,
+    string Nombres,
+    string Apellidos
+);
