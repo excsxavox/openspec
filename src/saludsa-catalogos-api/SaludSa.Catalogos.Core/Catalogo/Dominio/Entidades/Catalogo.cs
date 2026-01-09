@@ -13,6 +13,11 @@ public class Catalogo : EntidadAuditable
     public Guid IdCatalogos { get; private set; }
 
     /// <summary>
+    /// Identificador de la compañía
+    /// </summary>
+    public Guid IdCompania { get; private set; }
+
+    /// <summary>
     /// Código único del catálogo
     /// </summary>
     public string Codigo { get; private set; } = string.Empty;
@@ -36,6 +41,9 @@ public class Catalogo : EntidadAuditable
         string valor,
         string usuarioAuditoria)
     {
+        if (idCompania == Guid.Empty)
+            throw new ArgumentException("El IdCompania no puede ser vacío", nameof(idCompania));
+
         if (string.IsNullOrWhiteSpace(codigo))
             throw new ArgumentException("El código del catálogo es requerido", nameof(codigo));
 
@@ -43,9 +51,9 @@ public class Catalogo : EntidadAuditable
             throw new ArgumentException("El valor del catálogo es requerido", nameof(valor));
 
         IdCatalogos = Guid.NewGuid();
+        IdCompania = idCompania;
         Codigo = codigo;
         Valor = valor;
-        //EstablecerCompania(idCompania);
         MarcarCreacion(usuarioAuditoria);
     }
 
