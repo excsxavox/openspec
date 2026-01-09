@@ -20,6 +20,7 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
         services.AddScoped<IObtenerProductosCasoDeUso, ObtenerProductosCasoDeUso>();
         services.AddScoped<IObtenerPlanesCasoDeUso, ObtenerPlanesCasoDeUso>();
+        services.AddScoped<IObtenerPlanesConPreciosCasoDeUso, ObtenerPlanesConPreciosCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos
         services.AddScoped<IObtenerCatalogoCasoDeUso, ObtenerCatalogoCasoDeUso>();

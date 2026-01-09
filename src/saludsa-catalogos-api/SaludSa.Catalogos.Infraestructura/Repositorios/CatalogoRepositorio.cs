@@ -31,9 +31,12 @@ public class CatalogoRepositorio : ICatalogoRepositorio
 
     public async Task<Entidades.Catalogo?> ObtenerPorCodigoAsync(string codigo, Guid? idCompania, CancellationToken cancellationToken = default)
     {
+        // Usar timeout interno de 2 minutos para permitir que Azure SQL Serverless despierte
+        using var internalCts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        
         return await _context.Catalogos
             .Include(c => c.CatalogoDetalles)
-            .FirstOrDefaultAsync(c => c.Codigo == codigo && c.IdCompania == idCompania, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Codigo == codigo && c.IdCompania == idCompania, internalCts.Token);
     }
 
     public async Task<IEnumerable<Entidades.Catalogo>> ObtenerTodosAsync(Guid? idCompania, CancellationToken cancellationToken = default)
