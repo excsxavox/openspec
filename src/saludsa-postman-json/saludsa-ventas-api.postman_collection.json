@@ -47,7 +47,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -82,7 +82,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -245,7 +245,7 @@
 	"variable": [
 		{
 			"key": "base_url",
-			"value": "http://localhost:7008",
+			"value": "https://localhost:7008",
 			"type": "string"
 		}
 	]

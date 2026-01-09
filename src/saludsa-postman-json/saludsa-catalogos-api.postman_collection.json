@@ -1286,6 +1286,114 @@
 				}
 			],
 			"description": "Endpoints CRUD para gestionar catálogos maestros y detalles en la base de datos SQL"
+		},
+		{
+			"name": "Ventas Affinity",
+			"description": "Endpoints para registrar ventas en Affinity (sales/person y sales/property)",
+			"item": [
+				{
+					"name": "Registrar Persona en Affinity (con titular/holder)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"0912345678\",\n  \"nombre\": \"Juan Carlos\",\n  \"apellido\": \"Pérez López\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"0991234567\",\n  \"email\": \"juan.perez@email.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"1234567890\",\n  \"aceptacionDigital\": true,\n  \"titular\": {\n    \"tipoIdentificacionId\": 1,\n    \"identificacion\": \"0998765432\",\n    \"nombre\": \"María\",\n    \"apellido\": \"González\",\n    \"generoId\": 2,\n    \"fechaNacimiento\": \"1985-08-20T00:00:00Z\",\n    \"provinciaId\": 11,\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Secundaria 456\",\n    \"telefono\": \"0991234568\",\n    \"email\": \"maria.gonzalez@email.com\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/registrar-persona",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"registrar-persona"
+							]
+						},
+						"description": "Registra una persona/venta en Affinity. Llama al endpoint POST /api/sales/person de Affinity.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- detallePlanId: 26 (Familia Protegida Plus - NATURAL)\n\n**Respuesta exitosa:**\n```json\n{\n  \"data\": {\n    \"ventaId\": 12345,\n    \"personaId\": 67890,\n    \"numeroPoliza\": \"POL-2025-001\",\n    \"numeroCertificado\": \"CERT-2025-001\",\n    \"mensaje\": \"Persona registrada exitosamente\"\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Persona registrada exitosamente\"\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Registrar Persona - Datos Reales Quito",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"1712345678\",\n  \"nombre\": \"Carlos Andrés\",\n  \"apellido\": \"Martínez Rodríguez\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-03-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. 6 de Diciembre N34-120 y Whymper\",\n  \"telefono\": \"0998765432\",\n  \"email\": \"carlos.martinez@gmail.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200123456\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/registrar-persona",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"registrar-persona"
+							]
+						},
+						"description": "Ejemplo con datos reales de Quito, Pichincha. Usa IDs de catálogos precargados en Redis.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 16 (Familia Protegida Plus)\n- planId: 26 (Familia Protegida Plus)\n- detallePlanId: 26\n- tipoCliente: NATURAL"
+					},
+					"response": []
+				},
+				{
+					"name": "Registrar Propiedad en Affinity - Empresa Quito",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 3,\n  \"identificacion\": \"1792345678001\",\n  \"nombre\": \"Comercial El Éxito\",\n  \"apellido\": \"Cía. Ltda.\",\n  \"fechaNacimiento\": \"2010-03-20T00:00:00Z\",\n  \"vendedorId\": 1,\n  \"detallePlanId\": 42,\n  \"provinciaId\": 11,\n  \"ciudadId\": 1,\n  \"tipoCuentaId\": 1,\n  \"tieneCoberturaContenido\": true,\n  \"tieneCoberturaEstructura\": true,\n  \"estructuraId\": 1,\n  \"nombreNegocio\": \"Comercial El Éxito Cía. Ltda.\",\n  \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n  \"email\": \"ventas@elexito.com.ec\",\n  \"cuentaOnlineId\": 1,\n  \"anoConstruccion\": \"2015\",\n  \"numeroPisos\": 3,\n  \"telefono\": \"022234567\",\n  \"tipoTelefonoId\": 1,\n  \"callesPrincipales\": \"Av. Amazonas\",\n  \"numeracion\": \"N24-03\",\n  \"facturacion\": {\n    \"tipoIdentificacionId\": 3,\n    \"identificacion\": \"1792345678001\",\n    \"nombre\": \"Comercial El Éxito\",\n    \"apellido\": \"Cía. Ltda.\",\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n    \"email\": \"facturacion@elexito.com.ec\",\n    \"provinciaTelefonoId\": 2,\n    \"telefono\": \"022234567\"\n  },\n  \"sucursales\": [\n    {\n      \"ciudadId\": 1,\n      \"direccion\": \"Av. 6 de Diciembre N33-150\",\n      \"porcentajeContenido\": 60.0,\n      \"porcentajeEstructura\": 60.0,\n      \"callePrincipal\": \"Av. 6 de Diciembre\",\n      \"numeracion\": \"N33-150\",\n      \"calleSecundaria\": \"Av. República\",\n      \"sector\": \"Norte\",\n      \"informacionAdicional\": \"Local comercial - Planta baja\",\n      \"materialesEstructura\": [1, 2]\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/registrar-propiedad",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"registrar-propiedad"
+							]
+						},
+						"description": "Ejemplo con datos reales de Quito, Pichincha. RUC ecuatoriano válido, incluye sucursal, facturación y coberturas. Usa IDs de catálogos precargados en Redis.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 13 (EMPRESA PROTEGIDA)\n- productoId: 25 (EMPRESA PROTEGIDA 1)\n- planId: 42 (OPCIÓN 1 CON EDIFICACIÓN)\n- detallePlanId: 42\n- tipoCliente: JURIDICO"
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"event": [
@@ -1311,7 +1419,7 @@
 	"variable": [
 		{
 			"key": "baseUrl",
-			"value": "http://localhost:7006",
+			"value": "https://localhost:7006",
 			"type": "string"
 		},
 		{

@@ -22,7 +22,7 @@ public static class InyeccionDependencias
         services.AddScoped<IReabrirVentaPendienteCasoDeUso, ReabrirVentaPendienteCasoDeUso>();
         services.AddScoped<IConsultarVentasRealizadasCasoDeUso, ConsultarVentasRealizadasCasoDeUso>();
 
-        // Casos de uso de Digitalizaci�n (con puerto de entrada)
+        // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
 

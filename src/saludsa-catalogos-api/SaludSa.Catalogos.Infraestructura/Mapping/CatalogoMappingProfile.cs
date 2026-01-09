@@ -36,5 +36,127 @@ public class CatalogoMappingProfile : Profile
         // Mapeo: JsonElement → PlanDto (desde datos de Affinity)
         CreateMap<JsonElement, PlanDto>()
             .ConvertUsing<ConvertidorJsonElementAPlanDto>();
+
+        // ===== Mapeos para Affinity Ventas =====
+        
+        // Frontend Request → Affinity Request (Persona)
+        CreateMap<RegistrarPersonaRequest, AffinityPersonaRequest>()
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
+            .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
+            .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
+            .ForMember(dest => dest.GenderId, opt => opt.MapFrom(src => src.GeneroId))
+            .ForMember(dest => dest.Birthdate, opt => opt.MapFrom(src => src.FechaNacimiento))
+            .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
+            .ForMember(dest => dest.SellerId, opt => opt.MapFrom(src => src.VendedorId))
+            .ForMember(dest => dest.ZoningId, opt => opt.MapFrom(src => src.ZonificacionId))
+            .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
+            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src => CrearListaTelefonos(src.Telefono)))
+            .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
+            .ForMember(dest => dest.DetailPlanId, opt => opt.MapFrom(src => src.DetallePlanId))
+            .ForMember(dest => dest.AccountTypeId, opt => opt.MapFrom(src => src.TipoCuentaId))
+            .ForMember(dest => dest.AccountNumber, opt => opt.MapFrom(src => src.NumeroCuenta))
+            .ForMember(dest => dest.HasDigitalAcceptance, opt => opt.MapFrom(src => src.AceptacionDigital))
+            .ForMember(dest => dest.Holder, opt => opt.MapFrom(src => src.Titular));
+
+        // Titular frontend → Holder Affinity
+        CreateMap<TitularRequest, HolderRequest>()
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
+            .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
+            .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
+            .ForMember(dest => dest.GenderId, opt => opt.MapFrom(src => src.GeneroId))
+            .ForMember(dest => dest.Birthdate, opt => opt.MapFrom(src => src.FechaNacimiento))
+            .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
+            .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
+            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src => CrearListaTelefonos(src.Telefono)))
+            .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email));
+
+        // Frontend Request → Affinity Request (Propiedad)
+        CreateMap<RegistrarPropiedadRequest, AffinityPropiedadRequest>()
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
+            .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
+            .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
+            .ForMember(dest => dest.Birthdate, opt => opt.MapFrom(src => src.FechaNacimiento))
+            .ForMember(dest => dest.SellerId, opt => opt.MapFrom(src => src.VendedorId))
+            .ForMember(dest => dest.DetailPlanId, opt => opt.MapFrom(src => src.DetallePlanId))
+            .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
+            .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
+            .ForMember(dest => dest.AccountTypeId, opt => opt.MapFrom(src => src.TipoCuentaId))
+            .ForMember(dest => dest.HasContentCoverage, opt => opt.MapFrom(src => src.TieneCoberturaContenido))
+            .ForMember(dest => dest.HasStructureCoverage, opt => opt.MapFrom(src => src.TieneCoberturaEstructura))
+            .ForMember(dest => dest.StructureId, opt => opt.MapFrom(src => src.EstructuraId))
+            .ForMember(dest => dest.BusinessName, opt => opt.MapFrom(src => src.NombreNegocio))
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
+            .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
+            .ForMember(dest => dest.AccountOnlineId, opt => opt.MapFrom(src => src.CuentaOnlineId))
+            .ForMember(dest => dest.YearConstruction, opt => opt.MapFrom(src => src.AnoConstruccion))
+            .ForMember(dest => dest.FloorNumber, opt => opt.MapFrom(src => src.NumeroPisos))
+            .ForMember(dest => dest.Telephones, opt => opt.MapFrom(src => CrearListaTelefonosProperty(src.Telefono, src.TipoTelefonoId)))
+            .ForMember(dest => dest.MainStreet, opt => opt.MapFrom(src => src.CallesPrincipales))
+            .ForMember(dest => dest.Numbering, opt => opt.MapFrom(src => src.Numeracion))
+            .ForMember(dest => dest.SaleBilling, opt => opt.MapFrom(src => src.Facturacion))
+            .ForMember(dest => dest.SaleSubsidiary, opt => opt.MapFrom(src => src.Sucursales ?? new List<SucursalRequest>()));
+
+        // Facturación frontend → Affinity
+        CreateMap<FacturacionRequest, AffinityBillingRequest>()
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
+            .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
+            .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
+            .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
+            .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
+            .ForMember(dest => dest.ProvincePhoneId, opt => opt.MapFrom(src => src.ProvinciaTelefonoId))
+            .ForMember(dest => dest.Phone, opt => opt.MapFrom(src => src.Telefono));
+
+        // Sucursal frontend → Affinity
+        CreateMap<SucursalRequest, AffinitySubsidiaryRequest>()
+            .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
+            .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
+            .ForMember(dest => dest.ContentPercentage, opt => opt.MapFrom(src => src.PorcentajeContenido))
+            .ForMember(dest => dest.StructurePercentage, opt => opt.MapFrom(src => src.PorcentajeEstructura))
+            .ForMember(dest => dest.MainStreet, opt => opt.MapFrom(src => src.CallePrincipal))
+            .ForMember(dest => dest.Numbering, opt => opt.MapFrom(src => src.Numeracion))
+            .ForMember(dest => dest.SecondaryStreet, opt => opt.MapFrom(src => src.CalleSecundaria))
+            .ForMember(dest => dest.Sector, opt => opt.MapFrom(src => src.Sector))
+            .ForMember(dest => dest.AdditionalInformation, opt => opt.MapFrom(src => src.InformacionAdicional))
+            .ForMember(dest => dest.StructurePartMaterial, opt => opt.MapFrom(src => src.MaterialesEstructura));
+    }
+
+    private static string MapearTipoIdentificacion(int tipoId)
+    {
+        return tipoId switch
+        {
+            1 => "CI",    // Cédula
+            2 => "PAS",   // Pasaporte
+            3 => "RUC",   // RUC
+            _ => "CI"     // Default
+        };
+    }
+
+    private static List<PhoneRequest> CrearListaTelefonos(string telefono)
+    {
+        if (string.IsNullOrWhiteSpace(telefono))
+            return new List<PhoneRequest>();
+
+        return new List<PhoneRequest>
+        {
+            new PhoneRequest("CEL", telefono)
+        };
+    }
+
+    private static List<AffinityTelephoneRequest> CrearListaTelefonosProperty(string telefono, int? tipoTelefonoId)
+    {
+        if (string.IsNullOrWhiteSpace(telefono))
+            return new List<AffinityTelephoneRequest>();
+
+        return new List<AffinityTelephoneRequest>
+        {
+            new AffinityTelephoneRequest(tipoTelefonoId ?? 1, telefono)
+        };
     }
 }

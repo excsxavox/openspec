@@ -1,4 +1,7 @@
-@SaludSa.Catalogos.Api_HostAddress = http://localhost:7006
+### API de Catálogos Maestros SaludSa - Testing de Endpoints
+### Base URL (HTTPS)
+@baseUrl = https://localhost:7006
+@contentType = application/json
 
 ### Variables
 @idEmpresa = 00000000-0000-0000-0000-000000000001
@@ -8,25 +11,25 @@
 ###
 
 ### Obtener todos los catálogos maestros de una empresa
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros-empresa?idEmpresa={{idEmpresa}}
+GET {{baseUrl}}/api/catalogos/v1/maestros-empresa?idEmpresa={{idEmpresa}}
 Accept: application/json
 
 ###
 
 ### Obtener catálogo maestro por ID
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}
+GET {{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}
 Accept: application/json
 
 ###
 
 ### Obtener catálogo con detalles por código
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestro-detalles?codigo={{codigoCatalogo}}
+GET {{baseUrl}}/api/catalogos/v1/maestro-detalles?codigo={{codigoCatalogo}}
 Accept: application/json
 
 ###
 
 ### Crear catálogo maestro
-POST {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros
+POST {{baseUrl}}/api/catalogos/v1/maestros
 Content-Type: application/json
 
 {
@@ -39,7 +42,7 @@ Content-Type: application/json
 ###
 
 ### Actualizar catálogo maestro
-PUT {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}
+PUT {{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}
 Content-Type: application/json
 
 {
@@ -52,12 +55,12 @@ Content-Type: application/json
 ###
 
 ### Eliminar catálogo maestro
-DELETE {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}
+DELETE {{baseUrl}}/api/catalogos/v1/maestros?idMaestro={{idCatalogoMaestro}}
 
 ###
 
 ### Crear catálogo detalle
-POST {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles
+POST {{baseUrl}}/api/catalogos/v1/detalles
 Content-Type: application/json
 
 {
@@ -73,13 +76,13 @@ Content-Type: application/json
 ###
 
 ### Obtener detalles por maestro
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles-maestro?idCatalogoMaestro={{idCatalogoMaestro}}
+GET {{baseUrl}}/api/catalogos/v1/detalles-maestro?idCatalogoMaestro={{idCatalogoMaestro}}
 Accept: application/json
 
 ###
 
 ### Obtener detalles por nivel
-GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles-maestro-nivel?idCatalogoMaestro={{idCatalogoMaestro}}&nivel=1
+GET {{baseUrl}}/api/catalogos/v1/detalles-maestro-nivel?idCatalogoMaestro={{idCatalogoMaestro}}&nivel=1
 Accept: application/json
 
 ###

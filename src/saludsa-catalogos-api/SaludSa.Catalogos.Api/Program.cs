@@ -43,6 +43,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         // Convertir floats a ints automáticamente (ej: 1.0 → 1, 13.0 → 13)
         options.JsonSerializerOptions.Converters.Add(new ConvertidorJsonFlotanteAEntero());
     });

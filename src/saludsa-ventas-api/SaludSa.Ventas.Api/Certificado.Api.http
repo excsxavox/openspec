@@ -25,11 +25,9 @@ Content-Type: application/json
   "nombrePlan": "Plan Familiar Plus",
   "numeroPoliza": "POL-2025-001234",
   "precioMensual": 25.00,
-  "codigoImagenPlan": "plan_familiar_plus",
   "tipoCuenta": "AHORROS",
   "numeroCuenta": "1234567890",
-  "directorioBase": "https://cdn.saludsa.com",
-  "urlFirma": "https://cdn.saludsa.com/firmas/cliente_0912345678.png"
+  "directorioBase": "https://cdn.saludsa.com"
 }
 
 ###
