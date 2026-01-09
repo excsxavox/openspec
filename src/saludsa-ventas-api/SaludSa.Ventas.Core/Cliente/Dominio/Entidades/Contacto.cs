@@ -1,6 +1,6 @@
 using System;
 
-namespace SaludSa.Clientes.Core.Cliente.Dominio.Entidades;
+namespace SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 /// <summary>
 /// Entidad que representa un contacto según el esquema Clientes_Contactos
@@ -12,8 +12,8 @@ public class Contacto
     public string Identificacion { get; set; } = string.Empty;
     public string Nombres { get; set; } = string.Empty;
     public string Apellidos { get; set; } = string.Empty;
-    public string? Correo { get; set; }
-    public string? Telefono1 { get; set; }
+    public string Correo { get; set; } = string.Empty;
+    public string Telefono1 { get; set; } = string.Empty;
     public string? Telefono2 { get; set; }
     public string? Telefono3 { get; set; }
     public bool Activo { get; set; }

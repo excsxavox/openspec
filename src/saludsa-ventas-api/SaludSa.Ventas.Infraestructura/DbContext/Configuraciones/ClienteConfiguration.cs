@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SaludSa.Clientes.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
-namespace SaludSa.Clientes.Infraestructura.DbContext.Configuraciones;
+namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
 public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 {
@@ -27,6 +27,9 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
         builder.Property(c => c.IdCatProvinciaNacimiento)
                .IsRequired();
 
+        builder.Property(c => c.FechaNacimiento)
+               .IsRequired();
+
         builder.Property(c => c.IdCatProvinciaResidencia)
                .IsRequired();
 
@@ -38,6 +41,12 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 
         builder.Property(c => c.NombreEmpresaTrabajo)
                .HasMaxLength(200);
+
+        builder.Property(c => c.IdCatProvinciaTrabajo)
+               .IsRequired(false);
+
+        builder.Property(c => c.IdCatCiudadTrabajo)
+               .IsRequired(false);
 
         builder.Property(c => c.TelefonoTrabajo)
                .HasMaxLength(20);

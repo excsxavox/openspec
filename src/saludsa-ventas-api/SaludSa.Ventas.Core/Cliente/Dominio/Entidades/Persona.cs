@@ -1,6 +1,6 @@
 using System;
 
-namespace SaludSa.Clientes.Core.Cliente.Dominio.Entidades;
+namespace SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 /// <summary>
 /// Entidad que representa una persona según el esquema Clientes_Personas
@@ -13,12 +13,12 @@ public class Persona
     public string NumeroIdentificacion { get; set; } = string.Empty;
     public string Nombres { get; set; } = string.Empty;
     public string Apellidos { get; set; } = string.Empty;
-    public Guid? IdCatProvincia { get; set; }
-    public Guid? IdCatCiudad { get; set; }
-    public string? Direccion { get; set; }
-    public string? Telefono { get; set; }
+    public Guid IdCatProvincia { get; set; }
+    public Guid IdCatCiudad { get; set; }
+    public string Direccion { get; set; } = string.Empty;
+    public string Telefono { get; set; } = string.Empty;
     public string? Celular { get; set; }
-    public string? CorreoElectronico { get; set; }
+    public string CorreoElectronico { get; set; } = string.Empty;
     public bool Activo { get; set; }
     public DateTime FechaCreacion { get; set; }
     public DateTime? FechaModificacion { get; set; }

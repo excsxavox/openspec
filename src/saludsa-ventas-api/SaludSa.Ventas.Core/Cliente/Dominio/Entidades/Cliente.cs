@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace SaludSa.Clientes.Core.Cliente.Dominio.Entidades;
+namespace SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 /// <summary>
 /// Entidad que representa un cliente según el esquema Clientes_Clientes
@@ -14,7 +14,7 @@ public class Cliente
     public Guid IdCatEstadoCivil { get; set; }
     public Guid IdCatNacionalidad { get; set; }
     public Guid IdCatProvinciaNacimiento { get; set; }
-    public DateTime? FechaNacimiento { get; set; }
+    public DateTime FechaNacimiento { get; set; }
     public Guid IdCatProvinciaResidencia { get; set; }
     public Guid IdCatCiudadResidencia { get; set; }
     public Guid IdCatOcupacion { get; set; }

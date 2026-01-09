@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SaludSa.Clientes.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
-namespace SaludSa.Clientes.Infraestructura.DbContext.Configuraciones;
+namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
 public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
 {
@@ -28,10 +28,12 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
                .IsRequired();
 
         builder.Property(c => c.Correo)
-               .HasMaxLength(200);
+               .HasMaxLength(200)
+               .IsRequired();
 
         builder.Property(c => c.Telefono1)
-               .HasMaxLength(20);
+               .HasMaxLength(20)
+               .IsRequired();
 
         builder.Property(c => c.Telefono2)
                .HasMaxLength(20);
