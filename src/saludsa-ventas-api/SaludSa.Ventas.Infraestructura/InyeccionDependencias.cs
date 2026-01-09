@@ -63,6 +63,7 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasRealizadasRepositorio, VentasRealizadasRepositorio>();
         services.AddScoped<IVentasPendientesRepositorio, VentasPendientesRepositorio>();
         services.AddScoped<IMetodoPagoRepositorio, MetodoPagoRepositorio>();
+        services.AddScoped<IDocumentoRepositorio, DocumentoRepositorio>();
 
         // Repositorios de Cliente
         services.AddScoped<Core.Cliente.Dominio.Repositorios.IPersonaRepositorio, Repositorios.PersonaRepositorio>();

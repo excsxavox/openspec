@@ -697,10 +697,220 @@
 					],
 					"description": "Endpoints para gestión de personas (CRUD completo con paginación opcional)"
 				}
+					],
+					"description": "Endpoints para gestión de clientes, personas y contactos"
+				},
+				{
+					"name": "Ventas CRUD",
+					"item": [
+						{
+							"name": "Consultar Ventas",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas?pagina=1&tamanoPagina=10",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas"
+									],
+									"query": [
+										{
+											"key": "pagina",
+											"value": "1",
+											"description": "Número de página (opcional, si se omite retorna todos)"
+										},
+										{
+											"key": "tamanoPagina",
+											"value": "10",
+											"description": "Tamaño de página (opcional, si se omite retorna todos)"
+										},
+										{
+											"key": "IdClienteTipoContratante",
+											"value": "",
+											"description": "Filtro por ID de cliente contratante (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "IdCatEtapa",
+											"value": "",
+											"description": "Filtro por etapa de venta (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "IdVendedor",
+											"value": "",
+											"description": "Filtro por ID de vendedor (opcional)",
+											"disabled": true
+										}
+									]
+								},
+								"description": "Consulta ventas con filtros opcionales y paginación opcional. Si se proporcionan pagina y tamanoPagina, retorna datos paginados. Si no se proporcionan, retorna todos los registros que cumplan los filtros. Requiere autenticación JWT con claim IdCompania."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Venta por ID",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}"
+									]
+								},
+								"description": "Obtiene una venta por su ID. Requiere autenticación JWT."
+							},
+							"response": []
+						},
+						{
+							"name": "Crear Venta",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idVentasPadre\": null,\n  \"idClienteTipoContratante\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClienteTipoTitular\": \"00000000-0000-0000-0000-000000000002\",\n  \"idPersonaTipoFacturacion\": \"00000000-0000-0000-0000-000000000003\",\n  \"idGrupoProducto\": 1,\n  \"idProducto\": 1,\n  \"idPlan\": 1,\n  \"idCatPeriodicidadPago\": \"00000000-0000-0000-0000-000000000004\",\n  \"monto\": 150.50,\n  \"idCatFormaPago\": \"00000000-0000-0000-0000-000000000005\",\n  \"idCatEtapa\": \"00000000-0000-0000-0000-000000000006\",\n  \"idCatEstado\": \"00000000-0000-0000-0000-000000000007\",\n  \"idCatTipoVenta\": \"00000000-0000-0000-0000-000000000008\",\n  \"idVendedor\": \"00000000-0000-0000-0000-000000000009\",\n  \"idJerarquiaZona\": \"00000000-0000-0000-0000-000000000010\",\n  \"idLugar\": \"00000000-0000-0000-0000-000000000011\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas"
+									]
+								},
+								"description": "Crea una nueva venta. El IdCompania se obtiene del token JWT. El usuario de auditoría se obtiene del token JWT. Requiere autenticación JWT con claim IdCompania."
+							},
+							"response": []
+						},
+						{
+							"name": "Actualizar Venta",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idVentas\": {{id_venta}},\n  \"idVentasPadre\": null,\n  \"idClienteTipoContratante\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClienteTipoTitular\": \"00000000-0000-0000-0000-000000000002\",\n  \"idPersonaTipoFacturacion\": \"00000000-0000-0000-0000-000000000003\",\n  \"idGrupoProducto\": 1,\n  \"idProducto\": 1,\n  \"idPlan\": 1,\n  \"idCatPeriodicidadPago\": \"00000000-0000-0000-0000-000000000004\",\n  \"monto\": 200.75,\n  \"idCatFormaPago\": \"00000000-0000-0000-0000-000000000005\",\n  \"idCatEtapa\": \"00000000-0000-0000-0000-000000000006\",\n  \"idCatEstado\": \"00000000-0000-0000-0000-000000000007\",\n  \"idCatTipoVenta\": \"00000000-0000-0000-0000-000000000008\",\n  \"idVendedor\": \"00000000-0000-0000-0000-000000000009\",\n  \"idJerarquiaZona\": \"00000000-0000-0000-0000-000000000010\",\n  \"idLugar\": \"00000000-0000-0000-0000-000000000011\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}"
+									]
+								},
+								"description": "Actualiza una venta existente. El ID en la ruta debe coincidir con el ID en el body. El usuario de auditoría se obtiene del token JWT. Requiere autenticación JWT."
+							},
+							"response": []
+						},
+						{
+							"name": "Eliminar Venta (Soft Delete)",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}"
+									]
+								},
+								"description": "Elimina una venta mediante soft delete (marca Activo = false). No se puede eliminar una venta que ya está inactiva. El usuario de auditoría se obtiene del token JWT. Requiere autenticación JWT."
+							},
+							"response": []
+						}
+					],
+					"description": "Endpoints para gestión CRUD de ventas con paginación opcional"
+				}
 			],
-			"description": "Endpoints para gestión de clientes, personas y contactos"
-		}
-	],
 	"variable": [
 		{
 			"key": "base_url",
@@ -738,6 +948,12 @@
 			"value": "",
 			"type": "string",
 			"description": "ID de persona (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_venta",
+			"value": "",
+			"type": "string",
+			"description": "ID de venta (int) para usar en endpoints que requieren ID"
 		}
 	]
 }
