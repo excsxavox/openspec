@@ -96,11 +96,19 @@ var host = new HostBuilder()
     {
         var configuration = context.Configuration;
         
-        // Validar configuración requerida
-        var realtimeGatewaySecretName = configuration["KeyVault:RealtimeGatewaySecretName"];
-        if (string.IsNullOrWhiteSpace(realtimeGatewaySecretName))
+            // Validar configuración requerida
+        var realtimeGatewaySecretNameUsuarios = configuration["KeyVault:RealtimeGatewaySecretNameUsuarios"];
+        var realtimeGatewaySecretNameReportes = configuration["KeyVault:RealtimeGatewaySecretNameReportes"] 
+            ?? configuration["KeyVault:RealtimeGatewaySecretName"]; // Fallback al antiguo para compatibilidad
+
+        if (string.IsNullOrWhiteSpace(realtimeGatewaySecretNameUsuarios))
         {
-            throw new InvalidOperationException("KeyVault:RealtimeGatewaySecretName no configurado");
+            throw new InvalidOperationException("KeyVault:RealtimeGatewaySecretNameUsuarios no configurado");
+        }
+
+        if (string.IsNullOrWhiteSpace(realtimeGatewaySecretNameReportes))
+        {
+            throw new InvalidOperationException("KeyVault:RealtimeGatewaySecretNameReportes no configurado (o KeyVault:RealtimeGatewaySecretName para compatibilidad)");
         }
 
         // ============================================
@@ -146,7 +154,8 @@ var host = new HostBuilder()
             options.UsarManagedIdentity = true;
             options.TiempoCacheSegundos = 300;
         });
-        services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+
+                services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 
         // HttpClient para Realtime Gateway
         services.AddHttpClient<RealtimeGatewayAdapter>(client =>
@@ -160,10 +169,20 @@ var host = new HostBuilder()
             var httpClient = sp.GetRequiredService<IHttpClientFactory>().CreateClient();
             var keyVault = sp.GetRequiredService<IServicioKeyVault>();
             var logger = sp.GetRequiredService<ILogger<RealtimeGatewayAdapter>>();
-            var directUrl = configuration["RealtimeGateway:Url"]; // Fallback opcional
-            return new RealtimeGatewayAdapter(httpClient, keyVault, realtimeGatewaySecretName, logger, configuration, directUrl);
+            var directUrlUsuarios = configuration["RealtimeGateway:UrlUsuarios"];
+            var directUrlReportes = configuration["RealtimeGateway:UrlReportes"] 
+                ?? configuration["RealtimeGateway:Url"]; // Fallback al antiguo para compatibilidad
+            return new RealtimeGatewayAdapter(
+                httpClient, 
+                keyVault, 
+                realtimeGatewaySecretNameUsuarios,
+                realtimeGatewaySecretNameReportes,
+                logger, 
+                configuration, 
+                directUrlUsuarios,
+                directUrlReportes);
         });
-
+  
         // Caso de uso
         services.AddScoped<NotificarExportJobUseCase>(sp =>
         {
