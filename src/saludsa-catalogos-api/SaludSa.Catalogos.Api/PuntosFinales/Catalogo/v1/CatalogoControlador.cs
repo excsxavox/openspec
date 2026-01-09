@@ -21,6 +21,7 @@ public class CatalogoControlador : ControllerBase
     private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
     private readonly IObtenerProductosCasoDeUso _obtenerProductosCasoDeUso;
     private readonly IObtenerPlanesCasoDeUso _obtenerPlanesCasoDeUso;
+    private readonly IObtenerPlanesConPreciosCasoDeUso _obtenerPlanesConPreciosCasoDeUso;
     private readonly IDeterminadorErrorServicio _determinadorError;
     private readonly IProveedorIdTrace _proveedorIdTrace;
     private readonly IProveedorParametrosQuery _proveedorParametrosQuery;
@@ -33,6 +34,7 @@ public class CatalogoControlador : ControllerBase
         IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
         IObtenerProductosCasoDeUso obtenerProductosCasoDeUso,
         IObtenerPlanesCasoDeUso obtenerPlanesCasoDeUso,
+        IObtenerPlanesConPreciosCasoDeUso obtenerPlanesConPreciosCasoDeUso,
         IDeterminadorErrorServicio determinadorError,
         IProveedorIdTrace proveedorIdTrace,
         IProveedorParametrosQuery proveedorParametrosQuery,
@@ -44,6 +46,7 @@ public class CatalogoControlador : ControllerBase
         _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
         _obtenerProductosCasoDeUso = obtenerProductosCasoDeUso;
         _obtenerPlanesCasoDeUso = obtenerPlanesCasoDeUso;
+        _obtenerPlanesConPreciosCasoDeUso = obtenerPlanesConPreciosCasoDeUso;
         _determinadorError = determinadorError;
         _proveedorIdTrace = proveedorIdTrace;
         _proveedorParametrosQuery = proveedorParametrosQuery;
@@ -126,8 +129,10 @@ public class CatalogoControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtener grupos de productos filtrados por sponsor
+    /// Obtener grupos de productos filtrados por sponsor y tipo de cliente
     /// </summary>
+    /// <param name="idSponsor">Identificador del sponsor</param>
+    /// <param name="tipoCliente">Tipo de cliente: NATURAL, JURIDICO o vacío para todos</param>
     [HttpGet("catalogo/grupos-producto")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerGruposProductoResponse>), 200)]
     [ProducesResponseType(typeof(RespuestaApi), 400)]
@@ -135,11 +140,12 @@ public class CatalogoControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), 500)]
     public async Task<IActionResult> ObtenerGruposProducto(
         [FromQuery] long idSponsor,
+        [FromQuery] string? tipoCliente = null,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}");
+        _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}, tipoCliente: {tipoCliente ?? "todos"}");
 
-        var request = new ObtenerGruposProductoRequest(idSponsor);
+        var request = new ObtenerGruposProductoRequest(idSponsor, tipoCliente);
         var resultado = await _obtenerGruposProductoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
@@ -232,5 +238,48 @@ public class CatalogoControlador : ControllerBase
 
         _loggerEventGrid.Info($"Planes obtenidos exitosamente para sponsor {request.idSponsor}");
         return this.Ok(resultado.Data, "Planes obtenidos exitosamente");
+    }
+
+    /// <summary>
+    /// Obtener planes con precios organizados jerárquicamente por tipo de cobertura y periodicidad.
+    /// Útil para llenar tablas comparativas de precios con columnas: Contenido, Estructura, Contenido+Estructura
+    /// y filas filtradas por periodicidad (Mensual/Anual).
+    /// </summary>
+    /// <param name="request">
+    /// - IdSponsor: Identificador del sponsor (requerido)
+    /// - IdGruposProducto: Lista de IDs de grupos de productos (requerido)
+    /// - Periodicidad: "MENSUAL", "ANUAL" o null para obtener ambas (opcional)
+    /// </param>
+    [HttpPost("catalogo/planes-con-precios")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerPlanesConPreciosResponse>), 200)]
+    [ProducesResponseType(typeof(RespuestaApi), 400)]
+    [ProducesResponseType(typeof(RespuestaApi), 404)]
+    [ProducesResponseType(typeof(RespuestaApi), 500)]
+    public async Task<IActionResult> ObtenerPlanesConPrecios(
+        [FromBody] ObtenerPlanesConPreciosRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        _loggerEventGrid.Info($"Solicitud planes con precios. IdSponsor: {request.IdSponsor}, IdGruposProducto: {string.Join(",", request.IdGruposProducto)}, Periodicidad: {request.Periodicidad ?? "TODAS"}");
+
+        var resultado = await _obtenerPlanesConPreciosCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
+        {
+            _loggerEventGrid.Warning($"Error al obtener planes con precios: {resultado.MensajeError}");
+
+            // Determinar código de estado basado en el mensaje de error
+            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+
+            return statusCode switch
+            {
+                400 => this.BadRequest(resultado.MensajeError ?? "Error al obtener planes con precios", resultado.Errores),
+                404 => this.NotFound(resultado.MensajeError ?? "Planes no encontrados", resultado.Errores),
+                _ => this.InternalServerError(resultado.MensajeError ?? "Error interno al obtener planes con precios", resultado.Errores)
+            };
+        }
+
+        _loggerEventGrid.Info($"Planes con precios obtenidos exitosamente para sponsor {request.IdSponsor}. Total grupos: {resultado.Data?.TotalPlanesUnicos}");
+        return this.Ok(resultado.Data, "Planes con precios obtenidos exitosamente");
     }
 }
