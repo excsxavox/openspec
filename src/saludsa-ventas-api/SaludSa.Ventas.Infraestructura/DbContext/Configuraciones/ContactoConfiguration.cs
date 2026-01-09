@@ -48,12 +48,18 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
         builder.Property(c => c.FechaCreacion)
                .IsRequired();
 
+        builder.Property(c => c.FechaModificacion)
+               .IsRequired();
+
+        builder.Property(c => c.FechaEliminacion);
+
         builder.Property(c => c.UsuarioCreacion)
                .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(c => c.UsuarioModificacion)
-               .HasMaxLength(100);
+               .HasMaxLength(100)
+               .IsRequired();
 
         builder.Property(c => c.UsuarioEliminacion)
                .HasMaxLength(100);

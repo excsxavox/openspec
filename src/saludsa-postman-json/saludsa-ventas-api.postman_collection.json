@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la generación de certificados.",
+		"description": "Colección de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Clientes\n- **Personas:** CRUD completo de personas con paginación opcional\n  - Consultar personas (con/sin paginación)\n  - Obtener persona por ID\n  - Crear persona\n  - Actualizar persona\n  - Eliminar persona (soft delete)\n\n**Autenticación:**\nTodos los endpoints de Clientes requieren autenticación JWT con el header `Authorization: Bearer {token}`. El token debe contener los claims `IdCompania` y el nombre de usuario para auditoría.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`:\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  },\n  \"datos\": { ... }\n}\n```\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional. Si se proporcionan `pagina` y `tamanoPagina`, retorna datos paginados. Si no se proporcionan, retorna todos los registros que cumplan los filtros.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -28,216 +28,6 @@
 					]
 				},
 				"description": "Verifica que el servicio esté funcionando correctamente. Retorna: { servicio, estado, fecha, version }"
-			},
-			"response": []
-		},
-		{
-			"name": "Generar Certificado - Completo - PDF",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					},
-					{
-						"key": "Accept",
-						"value": "application/pdf"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"ventas",
-						"v1",
-						"certificado",
-						"generar"
-					]
-				},
-				"description": "Genera un certificado con todas las variables y lo retorna directamente como PDF. Cada plantilla HTML será una página separada en el PDF. Requiere: Catalogos (7006), acceso a Affinity corriendo y DinkToPdf/wkhtmltopdf configurado. Usa 'Send and Download' en Postman para descargar el archivo PDF. NOTA: directorioBase se obtiene automáticamente de CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json). La variable [@directorio] en las plantillas HTML se reemplaza con este valor (ej: <img src=\"[@directorio]/3_3_3.png\">)."
-			},
-			"response": []
-		},
-		{
-			"name": "Generar Certificado - Completo - HTML",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					},
-					{
-						"key": "Accept",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"ventas",
-						"v1",
-						"certificado",
-						"generar"
-					]
-				},
-				"description": "Genera un certificado con todas las variables en formato HTML. Consulta Affinity para plantillas, obtiene coberturas automáticamente del catálogo de planes en Redis, reemplaza todas las variables en TODAS las plantillas recibidas y retorna un array de HTMLs listos para usar. Affinity puede enviar múltiples plantillas en html_content[]. NOTA: directorioBase se obtiene automáticamente de CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json). La variable [@directorio] en las plantillas HTML se reemplaza con este valor (ej: <img src=\"[@directorio]/3_3_3.png\">)."
-			},
-			"response": []
-		},
-		{
-			"name": "Generar Certificado - Mínimo (Solo Requeridos) - HTML",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					},
-					{
-						"key": "Accept",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"ventas",
-						"v1",
-						"certificado",
-						"generar"
-					]
-				},
-				"description": "Genera un certificado solo con los parámetros requeridos (idEmpresa, idTipoCliente, idPlan, idTipoPago) en formato HTML. Las coberturas se obtienen automáticamente del catálogo de planes en Redis. Las demás variables no proporcionadas no se reemplazan en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]. NOTA: directorioBase se obtiene automáticamente de CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json) si no se proporciona en el request."
-			},
-			"response": []
-		},
-		{
-			"name": "Generar Certificado - Parcial - HTML",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					},
-					{
-						"key": "Accept",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"ventas",
-						"v1",
-						"certificado",
-						"generar"
-					]
-				},
-				"description": "Genera un certificado con solo algunas variables en formato HTML. Las variables no proporcionadas quedan sin reemplazar en el HTML. Procesa todas las plantillas que Affinity envíe en el array html_content[]. NOTA: directorioBase se obtiene automáticamente de configuración si no se proporciona."
-			},
-			"response": []
-		},
-		{
-			"name": "Generar Certificado - Mínimo (Solo Requeridos) - PDF",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					},
-					{
-						"key": "Accept",
-						"value": "application/pdf"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"ventas",
-						"v1",
-						"certificado",
-						"generar"
-					]
-				},
-				"description": "Genera un certificado PDF solo con los parámetros requeridos. Cada plantilla HTML será una página separada en el PDF. NOTA: directorioBase se obtiene automáticamente de configuración si no se proporciona."
-			},
-			"response": []
-		},
-		{
-			"name": "Generar Certificado - Parcial - PDF",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					},
-					{
-						"key": "Accept",
-						"value": "application/pdf"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"ventas",
-						"v1",
-						"certificado",
-						"generar"
-					]
-				},
-				"description": "Genera un certificado PDF con solo algunas variables. Cada plantilla HTML será una página separada en el PDF. NOTA: directorioBase se obtiene automáticamente de configuración si no se proporciona."
 			},
 			"response": []
 		},
@@ -515,6 +305,400 @@
 				}
 			],
 			"description": "Endpoints para configuración de nueva venta y consumo de catálogos"
+		},
+		{
+			"name": "Clientes",
+			"item": [
+				{
+					"name": "Personas",
+					"item": [
+						{
+							"name": "Consultar Personas - Con Paginación",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas?pagina=1&tamanoPagina=10&numeroIdentificacion=&nombres=&apellidos=&idCatProvincia=&idCatCiudad=",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas"
+									],
+									"query": [
+										{
+											"key": "pagina",
+											"value": "1",
+											"description": "Número de página (requerido para paginación)"
+										},
+										{
+											"key": "tamanoPagina",
+											"value": "10",
+											"description": "Tamaño de página (requerido para paginación)"
+										},
+										{
+											"key": "numeroIdentificacion",
+											"value": "",
+											"description": "Filtro por número de identificación (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "nombres",
+											"value": "",
+											"description": "Filtro por nombres (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "apellidos",
+											"value": "",
+											"description": "Filtro por apellidos (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "idCatProvincia",
+											"value": "",
+											"description": "Filtro por ID de provincia (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "idCatCiudad",
+											"value": "",
+											"description": "Filtro por ID de ciudad (opcional)",
+											"disabled": true
+										}
+									]
+								},
+								"description": "Consulta personas con filtros opcionales y paginación. Retorna datos paginados con metadatos (totalRegistros, pagina, tamanoPagina, totalPaginas). Requiere autenticación JWT con claim IdCompania."
+							},
+							"response": []
+						},
+						{
+							"name": "Consultar Personas - Sin Paginación",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas?numeroIdentificacion=&nombres=&apellidos=&idCatProvincia=&idCatCiudad=",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas"
+									],
+									"query": [
+										{
+											"key": "numeroIdentificacion",
+											"value": "",
+											"description": "Filtro por número de identificación (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "nombres",
+											"value": "",
+											"description": "Filtro por nombres (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "apellidos",
+											"value": "",
+											"description": "Filtro por apellidos (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "idCatProvincia",
+											"value": "",
+											"description": "Filtro por ID de provincia (opcional)",
+											"disabled": true
+										},
+										{
+											"key": "idCatCiudad",
+											"value": "",
+											"description": "Filtro por ID de ciudad (opcional)",
+											"disabled": true
+										}
+									]
+								},
+								"description": "Consulta todas las personas que cumplan los filtros (sin paginación). Retorna lista completa de personas. Requiere autenticación JWT con claim IdCompania."
+							},
+							"response": []
+						},
+						{
+							"name": "Consultar Personas - Con Filtros",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas?pagina=1&tamanoPagina=10&numeroIdentificacion=0912345678&nombres=Juan&apellidos=Pérez",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas"
+									],
+									"query": [
+										{
+											"key": "pagina",
+											"value": "1"
+										},
+										{
+											"key": "tamanoPagina",
+											"value": "10"
+										},
+										{
+											"key": "numeroIdentificacion",
+											"value": "0912345678",
+											"description": "Filtro por número de identificación"
+										},
+										{
+											"key": "nombres",
+											"value": "Juan",
+											"description": "Filtro por nombres (búsqueda parcial)"
+										},
+										{
+											"key": "apellidos",
+											"value": "Pérez",
+											"description": "Filtro por apellidos (búsqueda parcial)"
+										}
+									]
+								},
+								"description": "Ejemplo de consulta con filtros aplicados. Los filtros de texto (nombres, apellidos, numeroIdentificacion) realizan búsqueda parcial (Contains). Requiere autenticación JWT."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Persona por ID",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas/{{id_persona}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas",
+										"{{id_persona}}"
+									]
+								},
+								"description": "Obtiene una persona por su ID. Retorna todos los datos de la persona incluyendo información de auditoría. Requiere autenticación JWT."
+							},
+							"response": []
+						},
+						{
+							"name": "Crear Persona",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idCatTipoIdentificacion\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez López\",\n  \"idCatProvincia\": \"00000000-0000-0000-0000-000000000002\",\n  \"idCatCiudad\": \"00000000-0000-0000-0000-000000000003\",\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"022345678\",\n  \"celular\": \"0998765432\",\n  \"correoElectronico\": \"juan.perez@ejemplo.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas"
+									]
+								},
+								"description": "Crea una nueva persona. Valida que no exista otra persona activa con el mismo número de identificación. El IdCompania se obtiene automáticamente del token JWT. El usuario de auditoría se obtiene del claim del token. Retorna el ID de la persona creada y datos básicos. Requiere autenticación JWT con claim IdCompania."
+							},
+							"response": []
+						},
+						{
+							"name": "Crear Persona - Mínimo",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idCatTipoIdentificacion\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"María Fernanda\",\n  \"apellidos\": \"García Rodríguez\",\n  \"idCatProvincia\": \"00000000-0000-0000-0000-000000000002\",\n  \"idCatCiudad\": \"00000000-0000-0000-0000-000000000003\",\n  \"direccion\": \"Calle Secundaria 456\",\n  \"telefono\": \"022345679\",\n  \"correoElectronico\": \"maria.garcia@ejemplo.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas"
+									]
+								},
+								"description": "Crea una persona con solo los campos requeridos (celular es opcional). Requiere autenticación JWT con claim IdCompania."
+							},
+							"response": []
+						},
+						{
+							"name": "Actualizar Persona",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso con claim IdCompania"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idPersonas\": \"{{id_persona}}\",\n  \"idCatTipoIdentificacion\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez López\",\n  \"idCatProvincia\": \"00000000-0000-0000-0000-000000000002\",\n  \"idCatCiudad\": \"00000000-0000-0000-0000-000000000003\",\n  \"direccion\": \"Av. Principal 123 - Actualizada\",\n  \"telefono\": \"022345678\",\n  \"celular\": \"0998765432\",\n  \"correoElectronico\": \"juan.perez.actualizado@ejemplo.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas/{{id_persona}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas",
+										"{{id_persona}}"
+									]
+								},
+								"description": "Actualiza una persona existente. El ID en la ruta debe coincidir con el ID en el body. Valida que no exista otra persona activa con el mismo número de identificación. No se puede actualizar una persona inactiva. El IdCompania y usuario de auditoría se obtienen del token JWT. Requiere autenticación JWT con claim IdCompania."
+							},
+							"response": []
+						},
+						{
+							"name": "Eliminar Persona (Soft Delete)",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}",
+										"description": "Token JWT de acceso"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/clientes/personas/{{id_persona}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"clientes",
+										"personas",
+										"{{id_persona}}"
+									]
+								},
+								"description": "Elimina una persona mediante soft delete (marca Activo = false). No se puede eliminar una persona que tiene un cliente activo asociado. No se puede eliminar una persona que ya está inactiva. El usuario de auditoría se obtiene del token JWT. Requiere autenticación JWT."
+							},
+							"response": []
+						}
+					],
+					"description": "Endpoints para gestión de personas (CRUD completo con paginación opcional)"
+				}
+			],
+			"description": "Endpoints para gestión de clientes, personas y contactos"
 		}
 	],
 	"variable": [
@@ -542,6 +726,18 @@
 			"key": "tipo_formulario",
 			"value": "datosContratante",
 			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "Token JWT de autenticación obtenido del microservicio de Autenticación"
+		},
+		{
+			"key": "id_persona",
+			"value": "",
+			"type": "string",
+			"description": "ID de persona (GUID) para usar en endpoints que requieren ID"
 		}
 	]
 }

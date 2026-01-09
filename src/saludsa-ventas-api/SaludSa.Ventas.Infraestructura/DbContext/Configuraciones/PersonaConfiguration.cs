@@ -58,12 +58,18 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
         builder.Property(p => p.FechaCreacion)
                .IsRequired();
 
+        builder.Property(p => p.FechaModificacion)
+               .IsRequired();
+
+        builder.Property(p => p.FechaEliminacion);
+
         builder.Property(p => p.UsuarioCreacion)
                .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(p => p.UsuarioModificacion)
-               .HasMaxLength(100);
+               .HasMaxLength(100)
+               .IsRequired();
 
         builder.Property(p => p.UsuarioEliminacion)
                .HasMaxLength(100);
