@@ -7,6 +7,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Nucleo;
 
@@ -64,7 +66,7 @@ public static class InyeccionDependencias
         services.AddScoped<CrearInmuebleCasoDeUso>();
         services.AddScoped<ActualizarInmuebleCasoDeUso>();
         services.AddScoped<EliminarInmuebleCasoDeUso>();
-        // Casos de uso de Digitalización (con puerto de entrada)
+        // Casos de uso de Digitalizaciï¿½n (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
 
