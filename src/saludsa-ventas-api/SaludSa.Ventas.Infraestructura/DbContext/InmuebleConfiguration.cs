@@ -32,7 +32,8 @@ public class InmuebleConfiguration : IEntityTypeConfiguration<Inmueble>
                .HasMaxLength(200);
 
         builder.Property(i => i.Sector)
-               .HasMaxLength(100);
+               .HasMaxLength(100)
+               .IsRequired();
 
         builder.Property(i => i.NombreConjunto)
                .HasMaxLength(200);
@@ -41,21 +42,17 @@ public class InmuebleConfiguration : IEntityTypeConfiguration<Inmueble>
                .HasMaxLength(50);
 
         builder.Property(i => i.NumeroCasa)
-               .HasMaxLength(50);
-
-        builder.Property(i => i.DetalleEstructura)
-               .HasColumnType("nvarchar(max)");
+               .HasMaxLength(50)
+               .IsRequired();
 
         builder.Property(i => i.DistanciaMarMetros)
                .HasPrecision(18, 2);
 
         builder.Property(i => i.EsRegionInsular)
-               .IsRequired()
-               .HasDefaultValue(false);
+               .IsRequired(false);
 
         builder.Property(i => i.EsZonaUrbana)
-               .IsRequired()
-               .HasDefaultValue(false);
+               .IsRequired(false);
 
         builder.Property(i => i.CumpleValidaciones)
                .IsRequired()

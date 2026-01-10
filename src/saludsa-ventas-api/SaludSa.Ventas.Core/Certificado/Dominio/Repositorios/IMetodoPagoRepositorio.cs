@@ -11,7 +11,28 @@ public interface IMetodoPagoRepositorio
         int idVentas,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Obtiene un método de pago por su ID (sin tracking, para consultas)
+    /// </summary>
+    Task<MetodoPago?> ObtenerPorIdAsync(
+        Guid idMetodosPago,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un método de pago por su ID con tracking (para actualizaciones)
+    /// </summary>
+    Task<MetodoPago?> ObtenerPorIdConTrackingAsync(
+        Guid idMetodosPago,
+        CancellationToken cancellationToken = default);
+
     Task<MetodoPago> AgregarAsync(
         MetodoPago metodoPago,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Actualiza un método de pago existente
+    /// </summary>
+    Task<MetodoPago> ActualizarAsync(
+        MetodoPago metodoPago,
+        CancellationToken cancellationToken = default);
 }

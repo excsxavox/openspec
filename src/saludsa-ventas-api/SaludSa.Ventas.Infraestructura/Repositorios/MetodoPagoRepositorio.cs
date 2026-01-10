@@ -65,6 +65,39 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
     }
 
+    public async Task<MetodoPago?> ObtenerPorIdAsync(
+        Guid idMetodosPago,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _context.MetodosPago
+                .AsNoTracking()
+                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago && mp.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
+    public async Task<MetodoPago?> ObtenerPorIdConTrackingAsync(
+        Guid idMetodosPago,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _context.MetodosPago
+                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago && mp.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener método de pago por ID con tracking: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
     public async Task<MetodoPago> AgregarAsync(
         MetodoPago metodoPago,
         CancellationToken cancellationToken)
@@ -97,6 +130,24 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 ex,
                 "Error al agregar método de pago: {Mensaje}",
                 ex.Message);
+            throw;
+        }
+    }
+
+    public async Task<MetodoPago> ActualizarAsync(
+        MetodoPago metodoPago,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // La entidad ya debe estar siendo trackeada cuando llega aquí
+            // Solo guardar cambios
+            await _context.SaveChangesAsync(cancellationToken);
+            return metodoPago;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", ex.Message);
             throw;
         }
     }

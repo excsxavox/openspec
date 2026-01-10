@@ -64,6 +64,13 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasRealizadasRepositorio, VentasRealizadasRepositorio>();
         services.AddScoped<IVentasPendientesRepositorio, VentasPendientesRepositorio>();
         services.AddScoped<IMetodoPagoRepositorio, MetodoPagoRepositorio>();
+        services.AddScoped<IDocumentoRepositorio, DocumentoRepositorio>();
+        services.AddScoped<IInmuebleRepositorio, InmuebleRepositorio>();
+
+        // Repositorios de Cliente
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IPersonaRepositorio, Repositorios.PersonaRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio, Repositorios.ClienteRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio, Repositorios.ContactoRepositorio>();
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
@@ -78,10 +85,10 @@ public static class InyeccionDependencias
 
 
         // Registrar servicios de Digitalización
-        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
-        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();
-        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
-        services.AddScoped<Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
 
         return services;
     }
