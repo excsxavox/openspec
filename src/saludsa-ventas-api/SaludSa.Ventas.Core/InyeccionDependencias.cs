@@ -66,6 +66,10 @@ public static class InyeccionDependencias
         services.AddScoped<CrearInmuebleCasoDeUso>();
         services.AddScoped<ActualizarInmuebleCasoDeUso>();
         services.AddScoped<EliminarInmuebleCasoDeUso>();
+        
+        // Casos de uso de Certificados
+        services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
+        
         // Casos de uso de Digitalizaci�n (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
