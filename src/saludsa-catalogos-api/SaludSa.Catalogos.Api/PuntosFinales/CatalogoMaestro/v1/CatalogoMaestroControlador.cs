@@ -4,7 +4,6 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Resultados;
-using SaludSa.Compartido.Grpc.Contratos;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 

@@ -2,7 +2,6 @@ using AutoMapper;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
-using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Utilities.Mapping;
 using System.Text.Json;
 

@@ -28,17 +28,16 @@ public static class InyeccionDependencias
         services.AddScoped<ICrearCatalogoCasoDeUso, CrearCatalogoCasoDeUso>();
         services.AddScoped<IActualizarCatalogoCasoDeUso, ActualizarCatalogoCasoDeUso>();
         services.AddScoped<IEliminarCatalogoCasoDeUso, EliminarCatalogoCasoDeUso>();
-        // Casos de uso - Affinity/Ventas (escritura)
-        services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();
-        services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
-
-      
         services.AddScoped<IObtenerCatalogoDetallesCasoDeUso, ObtenerCatalogoDetallesCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Detalles
         services.AddScoped<ICrearCatalogoDetalleCasoDeUso, CrearCatalogoDetalleCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorMaestroCasoDeUso, ObtenerDetallesPorMaestroCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorNivelCasoDeUso, ObtenerDetallesPorNivelCasoDeUso>();
+
+        // Casos de uso - Affinity/Ventas (escritura)
+        services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();
+        services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
 
         return services;
     }

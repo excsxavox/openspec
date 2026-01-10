@@ -5,19 +5,15 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// </summary>
 public interface ICatalogosApiCliente
 {
+    Task<List<CatalogoResponse>> ObtenerCatalogosAsync(Guid idCompania);
+    
     /// <summary>
-    /// Obtiene todos los catálogos maestros de una empresa
-    /// </summary>
-    Task<List<CatalogoMaestroResponse>> ObtenerCatalogosMaestrosAsync(Guid idEmpresa);
-
-    /// <summary>
-    /// Obtiene un catálogo completo (maestro + detalles) por código
+    /// Obtiene un catálogo completo (catalogo + detalles) por su código
     /// </summary>
     Task<CatalogoCompletoResponse?> ObtenerCatalogoCompletoAsync(string codigo);
-
+    
     /// <summary>
-    /// Obtiene los detalles de un catálogo maestro
+    /// Obtiene detalles de un catálogo por su ID
     /// </summary>
-    Task<List<CatalogoDetalleResponse>> ObtenerDetallesPorMaestroAsync(Guid idCatalogoMaestro);
+    Task<List<CatalogoDetalleResponse>> ObtenerDetallesPorCatalogoAsync(Guid idCatalogos);
 }
-

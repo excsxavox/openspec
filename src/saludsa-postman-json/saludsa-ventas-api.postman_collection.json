@@ -47,7 +47,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"numeroPoliza\": \"POL-2026-001234\",\n  \"precioMensual\": 12.50,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -82,7 +82,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"numeroPoliza\": \"POL-2026-001234\",\n  \"precioMensual\": 12.50,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -117,7 +117,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -152,7 +152,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"precioMensual\": 12.50\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -187,7 +187,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -222,7 +222,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"precioMensual\": 12.50\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -245,7 +245,7 @@
 			"name": "Venta",
 			"item": [
 				{
-					"name": "Obtener Catálogos Maestros por Empresa",
+					"name": "Obtener Catálogos por Empresa",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -268,12 +268,12 @@
 								"{{id_empresa}}"
 							]
 						},
-						"description": "Obtiene todos los catálogos maestros desde el microservicio de Catálogos para una empresa específica."
+						"description": "Obtiene todos los catálogos desde el microservicio de Catálogos para una empresa específica. NUEVA ESTRUCTURA: Usa tabla Catalogo (antes CatalogoMaestro) con IdCatalogos, IdCompania, Codigo, Valor, Activo + campos de auditoría."
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Catálogo Completo por Código",
+					"name": "Obtener Catálogo Completo por Código (CERTIFICADOS)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -283,7 +283,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/api/v1/venta/catalogo-completo/{{codigo}}/empresa/{{id_empresa}}",
+							"raw": "{{base_url}}/api/v1/venta/catalogo-completo/CERTIFICADOS/empresa/{{id_empresa}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -292,17 +292,17 @@
 								"v1",
 								"venta",
 								"catalogo-completo",
-								"{{codigo}}",
+								"CERTIFICADOS",
 								"empresa",
 								"{{id_empresa}}"
 							]
 						},
-						"description": "Obtiene catálogo completo (maestro + detalles) desde el microservicio de Catálogos por código."
+						"description": "Obtiene catálogo completo (Catalogo + CatalogoDetalles) desde el microservicio de Catálogos por código. NUEVA ESTRUCTURA: CatalogoCompletoDto { Catalogo: CatalogoDto, Detalles: List<CatalogoDetalleDto>, TotalDetalles }. Ejemplo: CERTIFICADOS tiene 5 variables (TIPO_IDENTIFICACION, NUMERO_IDENTIFICACION, TIPO_CUENTA, NUMERO_CUENTA, TIPO_PAGO)."
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Detalles por Catálogo Maestro",
+					"name": "Obtener Detalles por Catálogo",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -325,7 +325,7 @@
 								"{{id_catalogo_maestro}}"
 							]
 						},
-						"description": "Obtiene detalles de un catálogo maestro desde el microservicio de Catálogos."
+						"description": "Obtiene detalles de un catálogo desde el microservicio de Catálogos. NUEVA ESTRUCTURA: Usa tabla CatalogoDetalle con IdCatalogoDetalles, IdCatalogos, IdCatalogoDetallePadre (para jerarquías), Codigo, Valor, Orden, Activo + campos de auditoría."
 					},
 					"response": []
 				},
@@ -520,7 +520,7 @@
 	"variable": [
 		{
 			"key": "base_url",
-			"value": "https://localhost:7008",
+			"value": "http://localhost:7008",
 			"type": "string"
 		},
 		{
