@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la generación de certificados.",
+		"description": "Colección de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Clientes\n- **Personas:** CRUD completo de personas con paginación opcional\n  - Consultar personas (con/sin paginación)\n  - Obtener persona por ID\n  - Crear persona\n  - Actualizar persona\n  - Eliminar persona (soft delete)\n\n**Autenticación:**\nTodos los endpoints de Clientes requieren autenticación JWT con el header `Authorization: Bearer {token}`. El token debe contener los claims `IdCompania` y el nombre de usuario para auditoría.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`:\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  },\n  \"datos\": { ... }\n}\n```\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional. Si se proporcionan `pagina` y `tamanoPagina`, retorna datos paginados. Si no se proporcionan, retorna todos los registros que cumplan los filtros.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -47,7 +47,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"numeroPoliza\": \"POL-2026-001234\",\n  \"precioMensual\": 12.50,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -82,7 +82,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Plan Familiar Plus\",\n  \"numeroPoliza\": \"POL-2025-001234\",\n  \"precioMensual\": 25.00,\n  \"codigoImagenPlan\": \"plan_familiar_plus\",\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\",\n  \"urlFirma\": \"https://cdn.saludsa.com/firmas/cliente_0912345678.png\"\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"Juan Carlos Pérez López\",\n  \"soloNombres\": \"Juan Carlos\",\n  \"soloApellidos\": \"Pérez López\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"tipoIdentificacion\": \"CEDULA\",\n  \"fechaNacimiento\": \"1990-05-15\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"numeroPoliza\": \"POL-2026-001234\",\n  \"precioMensual\": 12.50,\n  \"tipoCuenta\": \"AHORROS\",\n  \"numeroCuenta\": \"1234567890\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -117,7 +117,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -152,7 +152,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"precioMensual\": 12.50\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -187,7 +187,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -222,7 +222,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"idEmpresa\": 123,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Plan Individual\",\n  \"precioMensual\": 15.00\n}"
+					"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 3,\n  \"idTipoPago\": 1,\n  \"nombresCompletos\": \"María Fernanda García\",\n  \"numeroIdentificacion\": \"1234567890\",\n  \"nombrePlan\": \"Familia Protegida\",\n  \"precioMensual\": 12.50\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
@@ -245,7 +245,7 @@
 			"name": "Venta",
 			"item": [
 				{
-					"name": "Obtener Catálogos Maestros por Empresa",
+					"name": "Obtener Catálogos por Empresa",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -268,12 +268,12 @@
 								"{{id_empresa}}"
 							]
 						},
-						"description": "Obtiene todos los catálogos maestros desde el microservicio de Catálogos para una empresa específica."
+						"description": "Obtiene todos los catálogos desde el microservicio de Catálogos para una empresa específica. NUEVA ESTRUCTURA: Usa tabla Catalogo (antes CatalogoMaestro) con IdCatalogos, IdCompania, Codigo, Valor, Activo + campos de auditoría."
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Catálogo Completo por Código",
+					"name": "Obtener Catálogo Completo por Código (CERTIFICADOS)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -283,7 +283,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/api/v1/venta/catalogo-completo/{{codigo}}/empresa/{{id_empresa}}",
+							"raw": "{{base_url}}/api/v1/venta/catalogo-completo/CERTIFICADOS/empresa/{{id_empresa}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -292,17 +292,17 @@
 								"v1",
 								"venta",
 								"catalogo-completo",
-								"{{codigo}}",
+								"CERTIFICADOS",
 								"empresa",
 								"{{id_empresa}}"
 							]
 						},
-						"description": "Obtiene catálogo completo (maestro + detalles) desde el microservicio de Catálogos por código."
+						"description": "Obtiene catálogo completo (Catalogo + CatalogoDetalles) desde el microservicio de Catálogos por código. NUEVA ESTRUCTURA: CatalogoCompletoDto { Catalogo: CatalogoDto, Detalles: List<CatalogoDetalleDto>, TotalDetalles }. Ejemplo: CERTIFICADOS tiene 5 variables (TIPO_IDENTIFICACION, NUMERO_IDENTIFICACION, TIPO_CUENTA, NUMERO_CUENTA, TIPO_PAGO)."
 					},
 					"response": []
 				},
 				{
-					"name": "Obtener Detalles por Catálogo Maestro",
+					"name": "Obtener Detalles por Catálogo",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -325,7 +325,7 @@
 								"{{id_catalogo_maestro}}"
 							]
 						},
-						"description": "Obtiene detalles de un catálogo maestro desde el microservicio de Catálogos."
+						"description": "Obtiene detalles de un catálogo desde el microservicio de Catálogos. NUEVA ESTRUCTURA: Usa tabla CatalogoDetalle con IdCatalogoDetalles, IdCatalogos, IdCatalogoDetallePadre (para jerarquías), Codigo, Valor, Orden, Activo + campos de auditoría."
 					},
 					"response": []
 				},
@@ -384,139 +384,328 @@
 					"response": []
 				},
 				{
-					"name": "Obtener Grupos de Productos",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/v1/venta/configuracion/grupos-productos?tipoCliente=individual",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"v1",
-								"venta",
-								"configuracion",
-								"grupos-productos"
-							],
-							"query": [
-								{
-									"key": "tipoCliente",
-									"value": "individual",
-									"description": "Tipo de cliente: individual, vip, empresas"
-								}
-							]
+					"name": "Métodos de Pago CRUD",
+					"item": [
+						{
+							"name": "Consultar Métodos de Pago",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/metodos-pago?idVentas={{id_venta}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"metodos-pago"
+									],
+									"query": [
+										{
+											"key": "idVentas",
+											"value": "{{id_venta}}"
+										}
+									]
+								},
+								"description": "Obtiene métodos de pago de una venta. Requiere autenticación JWT."
+							},
+							"response": []
 						},
-						"description": "Obtiene los grupos de productos según el tipo de cliente."
-					},
-					"response": []
+						{
+							"name": "Agregar Método de Pago",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idVentas\": {{id_venta}},\n  \"idCatTipoMetodoPago\": \"00000000-0000-0000-0000-000000000001\",\n  \"usuarioCreacion\": \"usuario@ejemplo.com\",\n  \"tarjetaCredito\": {\n    \"numeroTarjeta\": \"4111111111111111\",\n    \"titularTarjeta\": \"Juan Pérez\",\n    \"fechaExpiracion\": \"12/25\",\n    \"tipoTarjeta\": \"VISA\"\n  }\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/metodos-pago/agregar",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"metodos-pago",
+										"agregar"
+									]
+								},
+								"description": "Agrega un nuevo método de pago. Requiere autenticación JWT."
+							},
+							"response": []
+						},
+						{
+							"name": "Actualizar Método de Pago",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idMetodosPago\": \"{{id_metodo_pago}}\",\n  \"idVentas\": {{id_venta}},\n  \"idCatTipoMetodoPago\": \"00000000-0000-0000-0000-000000000001\",\n  \"observaciones\": \"Actualizado\",\n  \"tarjetaCredito\": {\n    \"numeroTarjeta\": \"4111111111111111\",\n    \"titularTarjeta\": \"Juan Pérez Actualizado\",\n    \"fechaExpiracion\": \"12/26\",\n    \"tipoTarjeta\": \"VISA\"\n  }\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/metodos-pago/{{id_metodo_pago}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"metodos-pago",
+										"{{id_metodo_pago}}"
+									]
+								},
+								"description": "Actualiza un método de pago existente. Requiere autenticación JWT."
+							},
+							"response": []
+						},
+						{
+							"name": "Eliminar Método de Pago (Soft Delete)",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/metodos-pago/{{id_metodo_pago}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"metodos-pago",
+										"{{id_metodo_pago}}"
+									]
+								},
+								"description": "Elimina un método de pago mediante soft delete. Requiere autenticación JWT."
+							},
+							"response": []
+						}
+					],
+					"description": "Endpoints para gestión CRUD de métodos de pago"
 				},
 				{
-					"name": "Obtener Configuración Formulario",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/v1/venta/configuracion/formulario/{{tipo_formulario}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"v1",
-								"venta",
-								"configuracion",
-								"formulario",
-								"{{tipo_formulario}}"
-							]
+					"name": "Inmuebles CRUD",
+					"item": [
+						{
+							"name": "Consultar Inmuebles",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}/inmuebles?pagina=1&tamanoPagina=10",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}",
+										"inmuebles"
+									],
+									"query": [
+										{
+											"key": "pagina",
+											"value": "1"
+										},
+										{
+											"key": "tamanoPagina",
+											"value": "10"
+										}
+									]
+								},
+								"description": "Consulta inmuebles de una venta. Requiere autenticación JWT."
+							},
+							"response": []
 						},
-						"description": "Obtiene la configuración de un formulario dinámico. Tipo puede ser: datosContratante, datosBien, datosFacturacion."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Planes Disponibles",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/v1/venta/configuracion/planes-disponibles?tipoCliente=individual",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"v1",
-								"venta",
-								"configuracion",
-								"planes-disponibles"
-							],
-							"query": [
-								{
-									"key": "tipoCliente",
-									"value": "individual",
-									"description": "Tipo de cliente: individual, vip, empresas"
-								}
-							]
+						{
+							"name": "Obtener Inmueble por ID",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}/inmuebles/{{id_inmueble}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}",
+										"inmuebles",
+										"{{id_inmueble}}"
+									]
+								},
+								"description": "Obtiene un inmueble por su ID. Requiere autenticación JWT."
+							},
+							"response": []
 						},
-						"description": "Obtiene los planes disponibles según el tipo de cliente."
-					},
-					"response": []
-				},
-				{
-					"name": "Obtener Planes de Hogar",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/v1/venta/configuracion/planes-hogar?tipoCliente=individual",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"v1",
-								"venta",
-								"configuracion",
-								"planes-hogar"
-							],
-							"query": [
-								{
-									"key": "tipoCliente",
-									"value": "individual",
-									"description": "Tipo de cliente: individual, empresas"
-								}
-							]
+						{
+							"name": "Crear Inmueble",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idVentas\": {{id_venta}},\n  \"idCatTipoBien\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatProvincia\": \"00000000-0000-0000-0000-000000000002\",\n  \"idCatCiudad\": \"00000000-0000-0000-0000-000000000003\",\n  \"callePrincipal\": \"Av. Principal 123\",\n  \"sector\": \"Centro\",\n  \"numeroCasa\": \"123\",\n  \"cumpleValidaciones\": true\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}/inmuebles",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}",
+										"inmuebles"
+									]
+								},
+								"description": "Crea un nuevo inmueble. Requiere autenticación JWT."
+							},
+							"response": []
 						},
-						"description": "Obtiene los planes de hogar según el tipo de cliente."
-					},
-					"response": []
+						{
+							"name": "Actualizar Inmueble",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"idInmuebles\": \"{{id_inmueble}}\",\n  \"idVentas\": {{id_venta}},\n  \"idCatTipoBien\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatProvincia\": \"00000000-0000-0000-0000-000000000002\",\n  \"idCatCiudad\": \"00000000-0000-0000-0000-000000000003\",\n  \"callePrincipal\": \"Av. Principal 456\",\n  \"sector\": \"Centro\",\n  \"numeroCasa\": \"456\",\n  \"cumpleValidaciones\": true\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}/inmuebles/{{id_inmueble}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}",
+										"inmuebles",
+										"{{id_inmueble}}"
+									]
+								},
+								"description": "Actualiza un inmueble existente. Requiere autenticación JWT."
+							},
+							"response": []
+						},
+						{
+							"name": "Eliminar Inmueble (Soft Delete)",
+							"request": {
+								"method": "DELETE",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer {{access_token}}"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}/inmuebles/{{id_inmueble}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"ventas",
+										"{{id_venta}}",
+										"inmuebles",
+										"{{id_inmueble}}"
+									]
+								},
+								"description": "Elimina un inmueble mediante soft delete. Requiere autenticación JWT."
+							},
+							"response": []
+						}
+					],
+					"description": "Endpoints para gestión CRUD de inmuebles"
 				}
 			],
-			"description": "Endpoints para configuración de nueva venta y consumo de catálogos"
-		}
-	],
 	"variable": [
 		{
 			"key": "base_url",
@@ -542,6 +731,54 @@
 			"key": "tipo_formulario",
 			"value": "datosContratante",
 			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "Token JWT de autenticación obtenido del microservicio de Autenticación"
+		},
+		{
+			"key": "id_persona",
+			"value": "",
+			"type": "string",
+			"description": "ID de persona (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_venta",
+			"value": "",
+			"type": "string",
+			"description": "ID de venta (int) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_cliente",
+			"value": "",
+			"type": "string",
+			"description": "ID de cliente (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_contacto",
+			"value": "",
+			"type": "string",
+			"description": "ID de contacto (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_documento",
+			"value": "",
+			"type": "string",
+			"description": "ID de documento (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_metodo_pago",
+			"value": "",
+			"type": "string",
+			"description": "ID de método de pago (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_inmueble",
+			"value": "",
+			"type": "string",
+			"description": "ID de inmueble (GUID) para usar en endpoints que requieren ID"
 		}
 	]
 }

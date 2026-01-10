@@ -63,8 +63,6 @@ public class AffinityApiCliente : IAffinityApiCliente
                 Encoding.UTF8,
                 "application/json");
 
-            // Ruta relativa SIN '/' al inicio (BaseAddress ya termina con '/')
-            // Remover el '/' inicial de la constante para que funcione con BaseAddress que termina en '/'
             var authenticateEndpoint = Constantes.Affinity.AuthenticateEndpoint.TrimStart('/');
             var response = await _httpClient.PostAsync(authenticateEndpoint, content, cancellationToken);
             
@@ -106,7 +104,6 @@ public class AffinityApiCliente : IAffinityApiCliente
                 "Consultando Affinity directamente - ClientType: {ClientTypeId}, Plan: {PlanId}, PaymentType: {PaymentTypeId}",
                 clientTypeId, planId, paymentTypeId);
 
-            // Autenticar si no tenemos token
             if (_token == null)
             {
                 var token = await AutenticarAsync(cancellationToken);
@@ -116,15 +113,12 @@ public class AffinityApiCliente : IAffinityApiCliente
                 }
             }
 
-            // Establecer token de autenticación
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
 
-            // Construir URL del endpoint de Affinity (ruta relativa, BaseAddress ya incluye /api/)
             var url = $"sales/certificate?client_type_id={clientTypeId}&plan_id={planId}&payment_type_id={paymentTypeId}";
 
             var response = await _httpClient.GetAsync(url, cancellationToken);
 
-            // Si falla por autenticación, reintentar
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 _logger.LogWarning("Token expirado, reautenticando...");
@@ -139,9 +133,7 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning(
-                    "Affinity retornó error. Status: {StatusCode}",
-                    response.StatusCode);
+                _logger.LogWarning("Affinity retornó error. Status: {StatusCode}", response.StatusCode);
                 return null;
             }
 
@@ -173,7 +165,6 @@ public class AffinityApiCliente : IAffinityApiCliente
         public int Expiration { get; set; }
     }
 
-    // DTOs para parsear la respuesta de Affinity
     private class AffinityResponse
     {
         [JsonPropertyName("status")]

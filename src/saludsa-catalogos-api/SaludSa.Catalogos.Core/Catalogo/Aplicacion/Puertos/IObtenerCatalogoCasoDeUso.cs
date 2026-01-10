@@ -1,6 +1,6 @@
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
-using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 

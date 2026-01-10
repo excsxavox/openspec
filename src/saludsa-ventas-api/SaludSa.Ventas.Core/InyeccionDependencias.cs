@@ -1,10 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Nucleo;
 
@@ -15,18 +19,57 @@ public static class InyeccionDependencias
     /// </summary>
     public static IServiceCollection AgregarNucleoVentas(this IServiceCollection services)
     {
-        // Casos de uso de Certificado (con puerto de entrada)
-        services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
-        services.AddScoped<ICambiarEstadoVentaCasoDeUso, CambiarEstadoVentaCasoDeUso>();
+        // Casos de uso de Personas
+        services.AddScoped<ConsultarPersonasCasoDeUso>();
+        services.AddScoped<ObtenerPersonaCasoDeUso>();
+        services.AddScoped<CrearPersonaCasoDeUso>();
+        services.AddScoped<ActualizarPersonaCasoDeUso>();
+        services.AddScoped<EliminarPersonaCasoDeUso>();
 
-        services.AddScoped<IConsultarVentasPendientesCasoDeUso, ConsultarVentasPendientesCasoDeUso>();
-        services.AddScoped<IReabrirVentaPendienteCasoDeUso, ReabrirVentaPendienteCasoDeUso>();
-        services.AddScoped<IConsultarVentasRealizadasCasoDeUso, ConsultarVentasRealizadasCasoDeUso>();
-        
-        // Casos de uso de Métodos de Pago
+        // Casos de uso de Clientes
+        services.AddScoped<ConsultarClientesCasoDeUso>();
+        services.AddScoped<ObtenerClienteCasoDeUso>();
+        services.AddScoped<CrearClienteCasoDeUso>();
+        services.AddScoped<ActualizarClienteCasoDeUso>();
+        services.AddScoped<EliminarClienteCasoDeUso>();
+
+        // Casos de uso de Contactos
+        services.AddScoped<ConsultarContactosCasoDeUso>();
+        services.AddScoped<ObtenerContactoCasoDeUso>();
+        services.AddScoped<CrearContactoCasoDeUso>();
+        services.AddScoped<ActualizarContactoCasoDeUso>();
+        services.AddScoped<EliminarContactoCasoDeUso>();
+
+        // Casos de uso de Ventas
+        services.AddScoped<ConsultarVentasCasoDeUso>();
+        services.AddScoped<ObtenerVentaCasoDeUso>();
+        services.AddScoped<CrearVentaCasoDeUso>();
+        services.AddScoped<ActualizarVentaCasoDeUso>();
+        services.AddScoped<EliminarVentaCasoDeUso>();
+
+        // Casos de uso de Documentos
+        services.AddScoped<ConsultarDocumentosCasoDeUso>();
+        services.AddScoped<ObtenerDocumentoCasoDeUso>();
+        services.AddScoped<CrearDocumentoCasoDeUso>();
+        services.AddScoped<ActualizarDocumentoCasoDeUso>();
+        services.AddScoped<EliminarDocumentoCasoDeUso>();
+
+        // Casos de uso de MetodosPago
         services.AddScoped<IConsultarMetodosPagoCasoDeUso, ConsultarMetodosPagoCasoDeUso>();
         services.AddScoped<IAgregarMetodoPagoCasoDeUso, AgregarMetodoPagoCasoDeUso>();
+        services.AddScoped<IActualizarMetodoPagoCasoDeUso, ActualizarMetodoPagoCasoDeUso>();
+        services.AddScoped<IEliminarMetodoPagoCasoDeUso, EliminarMetodoPagoCasoDeUso>();
 
+        // Casos de uso de Inmuebles
+        services.AddScoped<ConsultarInmueblesCasoDeUso>();
+        services.AddScoped<ObtenerInmuebleCasoDeUso>();
+        services.AddScoped<CrearInmuebleCasoDeUso>();
+        services.AddScoped<ActualizarInmuebleCasoDeUso>();
+        services.AddScoped<EliminarInmuebleCasoDeUso>();
+        
+        // Casos de uso de Certificados
+        services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
+        
         // Casos de uso de Digitalizaci�n (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
@@ -34,4 +77,3 @@ public static class InyeccionDependencias
         return services;
     }
 }
-

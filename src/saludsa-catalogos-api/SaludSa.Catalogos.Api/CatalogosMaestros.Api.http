@@ -1,4 +1,7 @@
-@SaludSa.Catalogos.Api_HostAddress = http://localhost:7006
+### API de Catálogos Maestros SaludSa - Testing de Endpoints
+### Base URL (HTTPS)
+@baseUrl = https://localhost:7006
+@contentType = application/json
 
 ### Variables
 @idCompania = 00000000-0000-0000-0000-000000000001

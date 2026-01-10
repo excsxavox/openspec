@@ -7,7 +7,7 @@ using SaludSa.Ventas.Infraestructura.Clientes;
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
 [ApiController]
-[Route("api/v1/venta")]
+[Route("api/ventas/v1")]
 public class VentaControlador : ControllerBase
 {
     private readonly ICatalogosApiCliente _catalogosClient;
@@ -25,34 +25,34 @@ public class VentaControlador : ControllerBase
     }
 
     /// <summary>
-    /// Ejemplo: Obtiene todos los catálogos maestros desde el microservicio de Catálogos
+    /// Ejemplo: Obtiene todos los catálogos desde el microservicio de Catálogos
     /// </summary>
-    [HttpGet("catalogos-maestros/empresa/{idEmpresa}")]
-    [ProducesResponseType(typeof(Resultado<List<CatalogoMaestroResponse>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerCatalogosMaestros(Guid idEmpresa)
+    [HttpGet("catalogos/compania/{idCompania}")]
+    [ProducesResponseType(typeof(Resultado<List<CatalogoResponse>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ObtenerCatalogos(Guid idCompania)
     {
-        _logger.LogInformation("Consumiendo catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
+        _logger.LogInformation("Consumiendo catálogos para compañía: {IdCompania}", idCompania);
         
-        var catalogos = await _catalogosClient.ObtenerCatalogosMaestrosAsync(idEmpresa);
+        var catalogos = await _catalogosClient.ObtenerCatalogosAsync(idCompania);
         
         if (catalogos == null || !catalogos.Any())
         {
-            return NotFound(Resultado<string>.Fallo("No se encontraron catálogos para la empresa"));
+            return NotFound(Resultado<string>.Fallo("No se encontraron catálogos para la compañía"));
         }
         
-        return Ok(Resultado<List<CatalogoMaestroResponse>>.Exito(catalogos));
+        return Ok(Resultado<List<CatalogoResponse>>.Exito(catalogos));
     }
 
     /// <summary>
-    /// Ejemplo: Obtiene catálogo completo (maestro + detalles) desde el microservicio de Catálogos
+    /// Ejemplo: Obtiene catálogo completo (catalogo + detalles) desde el microservicio de Catálogos
     /// </summary>
-    [HttpGet("catalogo-completo/{codigo}/empresa/{idEmpresa}")]
+    [HttpGet("catalogo-completo/{codigo}/compania/{idCompania}")]
     [ProducesResponseType(typeof(Resultado<CatalogoCompletoResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCatalogoCompleto(string codigo, Guid idEmpresa)
+    public async Task<IActionResult> ObtenerCatalogoCompleto(string codigo, Guid idCompania)
     {
-        _logger.LogInformation("Consumiendo catálogo completo: {Codigo} para empresa: {IdEmpresa}", 
-            codigo, idEmpresa);
+        _logger.LogInformation("Consumiendo catálogo completo: {Codigo} para compañía: {IdCompania}", 
+            codigo, idCompania);
         
         var catalogo = await _catalogosClient.ObtenerCatalogoCompletoAsync(codigo);
         
@@ -65,15 +65,15 @@ public class VentaControlador : ControllerBase
     }
 
     /// <summary>
-    /// Ejemplo: Obtiene detalles de un catálogo maestro desde el microservicio de Catálogos
+    /// Ejemplo: Obtiene detalles de un catálogo desde el microservicio de Catálogos
     /// </summary>
-    [HttpGet("catalogos-detalles/maestro/{idCatalogoMaestro}")]
+    [HttpGet("catalogos-detalles/catalogo/{idCatalogos}")]
     [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleResponse>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerDetallesPorMaestro(Guid idCatalogoMaestro)
+    public async Task<IActionResult> ObtenerDetallesPorCatalogo(Guid idCatalogos)
     {
-        _logger.LogInformation("Consumiendo detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
+        _logger.LogInformation("Consumiendo detalles para catálogo: {IdCatalogos}", idCatalogos);
         
-        var detalles = await _catalogosClient.ObtenerDetallesPorMaestroAsync(idCatalogoMaestro);
+        var detalles = await _catalogosClient.ObtenerDetallesPorCatalogoAsync(idCatalogos);
         
         if (detalles == null || !detalles.Any())
         {

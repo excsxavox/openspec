@@ -28,9 +28,7 @@ public record GenerarCertificadoRequest(
     string? NumeroPoliza = null,
     decimal? PrecioMensual = null,
     string? HtmlCoberturas = null,
-    string? CodigoImagenPlan = null,
     string? TipoCuenta = null,
     string? NumeroCuenta = null,
-    string? DirectorioBase = null,
-    string? UrlFirma = null
+    string? DirectorioBase = null
 );

@@ -1,5 +1,5 @@
-using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 
