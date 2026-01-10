@@ -115,7 +115,9 @@ public class ConsultarPersonasCompletasCasoDeUso
                         request.IdPersonas.Value,
                         cancellationToken);
 
-                    if (personaEntidad == null || !personaEntidad.Activo || personaEntidad.IdCompania != request.IdCompania)
+                    // Si se busca por IdPersonas específico, no filtrar por IdCompania
+                    // (permite consultar personas de cualquier empresa)
+                    if (personaEntidad == null || !personaEntidad.Activo)
                     {
                         personasFiltradas = new List<PersonaDto>();
                         respuestaPersonas = RespuestaConsultaRepositorio<PersonaDto>.SinPaginacion(personasFiltradas);

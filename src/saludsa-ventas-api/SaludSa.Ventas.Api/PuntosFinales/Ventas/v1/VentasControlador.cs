@@ -250,12 +250,6 @@ public class VentasControlador : ControllerBase
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            // Validar que IdCompania del request coincida con el del token
-            if (request.IdCompania != idCompania)
-            {
-                return this.BadRequest("El IdCompania del request no coincide con el del token");
-            }
-
             var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
@@ -321,12 +315,6 @@ public class VentasControlador : ControllerBase
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            // Validar que IdCompania del request coincida con el del token
-            if (request.IdCompania != idCompania)
-            {
-                return this.BadRequest("El IdCompania del request no coincide con el del token");
-            }
-
             var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
@@ -382,19 +370,44 @@ public class VentasControlador : ControllerBase
             var idCompania = User.ObtenerIdCompania() 
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
 
-            // Si el request es null, crear uno por defecto con el IdCompania del token
+            // Si el request es null o no tiene IdCompania válido, crear/actualizar uno con el IdCompania del token
             if (request == null)
             {
                 request = new ConsultarVentasCompletasRequest(
                     IdCompania: idCompania);
             }
-            else
+            else if (request.IdCompania == Guid.Empty)
             {
-                // Validar que IdCompania del request coincida con el del token
-                if (request.IdCompania != idCompania)
-                {
-                    return this.BadRequest("El IdCompania del request no coincide con el del token");
-                }
+                // Si el request viene pero sin IdCompania válido, usar el del token manteniendo los demás filtros
+                request = new ConsultarVentasCompletasRequest(
+                    IdCompania: idCompania,
+                    IdVentas: request.IdVentas,
+                    IdPersona: request.IdPersona,
+                    IdClienteTipoContratante: request.IdClienteTipoContratante,
+                    IdClienteTipoTitular: request.IdClienteTipoTitular,
+                    IdCatEtapa: request.IdCatEtapa,
+                    IdCatEstado: request.IdCatEstado,
+                    IdCatTipoVenta: request.IdCatTipoVenta,
+                    IdVendedor: request.IdVendedor,
+                    IdGrupoProducto: request.IdGrupoProducto,
+                    IdProducto: request.IdProducto,
+                    IdPlan: request.IdPlan,
+                    MontoMinimo: request.MontoMinimo,
+                    MontoMaximo: request.MontoMaximo,
+                    FechaCreacionDesde: request.FechaCreacionDesde,
+                    FechaCreacionHasta: request.FechaCreacionHasta,
+                    IdCatTipoMetodoPago: request.IdCatTipoMetodoPago,
+                    IdCatTipoDocumento: request.IdCatTipoDocumento,
+                    IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+                    NumeroCertificado: request.NumeroCertificado,
+                    IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
+                    FechaGeneracionDesde: request.FechaGeneracionDesde,
+                    FechaGeneracionHasta: request.FechaGeneracionHasta,
+                    IdCatTipoBien: request.IdCatTipoBien,
+                    IdCatProvincia: request.IdCatProvincia,
+                    IdCatCiudad: request.IdCatCiudad,
+                    Sector: request.Sector,
+                    CumpleValidaciones: request.CumpleValidaciones);
             }
 
             var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(

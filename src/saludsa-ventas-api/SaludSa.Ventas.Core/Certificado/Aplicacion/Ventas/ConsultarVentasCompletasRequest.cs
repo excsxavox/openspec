@@ -19,4 +19,22 @@ public record ConsultarVentasCompletasRequest(
     decimal? MontoMinimo = null,
     decimal? MontoMaximo = null,
     DateTime? FechaCreacionDesde = null,
-    DateTime? FechaCreacionHasta = null);
+    DateTime? FechaCreacionHasta = null,
+    
+    // Filtros opcionales para Métodos de Pago
+    Guid? IdCatTipoMetodoPago = null,
+    
+    // Filtros opcionales para Documentos
+    Guid? IdCatTipoDocumento = null,
+    Guid? IdCatEstadoDocumento = null,
+    string? NumeroCertificado = null,
+    Guid? IdGeneradoPorUsuario = null,
+    DateTime? FechaGeneracionDesde = null,
+    DateTime? FechaGeneracionHasta = null,
+    
+    // Filtros opcionales para Inmuebles
+    Guid? IdCatTipoBien = null,
+    Guid? IdCatProvincia = null,
+    Guid? IdCatCiudad = null,
+    string? Sector = null,
+    bool? CumpleValidaciones = null);

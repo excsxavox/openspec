@@ -61,12 +61,6 @@ public class PersonasControlador : ControllerBase
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            // Validar que IdCompania del request coincida con el del token
-            if (request.IdCompania != idCompania)
-            {
-                return this.BadRequest("El IdCompania del request no coincide con el del token");
-            }
-
             var resultado = await _guardarPersonaCompletaCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
@@ -132,12 +126,6 @@ public class PersonasControlador : ControllerBase
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            // Validar que IdCompania del request coincida con el del token
-            if (request.IdCompania != idCompania)
-            {
-                return this.BadRequest("El IdCompania del request no coincide con el del token");
-            }
-
             var resultado = await _guardarPersonaCompletaCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
@@ -194,19 +182,25 @@ public class PersonasControlador : ControllerBase
             var idCompania = User.ObtenerIdCompania() 
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
 
-            // Si el request es null, crear uno por defecto con el IdCompania del token
+            // Si el request es null o no tiene IdCompania válido, crear/actualizar uno con el IdCompania del token
             if (request == null)
             {
                 request = new ConsultarPersonasCompletasRequest(
                     IdCompania: idCompania);
             }
-            else
+            else if (request.IdCompania == Guid.Empty)
             {
-                // Validar que IdCompania del request coincida con el del token
-                if (request.IdCompania != idCompania)
-                {
-                    return this.BadRequest("El IdCompania del request no coincide con el del token");
-                }
+                // Si el request viene pero sin IdCompania válido, usar el del token manteniendo los demás filtros
+                request = new ConsultarPersonasCompletasRequest(
+                    IdCompania: idCompania,
+                    IdPersonas: request.IdPersonas,
+                    IdClientes: request.IdClientes,
+                    NumeroIdentificacion: request.NumeroIdentificacion,
+                    Nombres: request.Nombres,
+                    Apellidos: request.Apellidos,
+                    IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
+                    IdCatProvincia: request.IdCatProvincia,
+                    IdCatCiudad: request.IdCatCiudad);
             }
 
             var respuestaRepositorio = await _consultarPersonasCompletasCasoDeUso.EjecutarAsync(

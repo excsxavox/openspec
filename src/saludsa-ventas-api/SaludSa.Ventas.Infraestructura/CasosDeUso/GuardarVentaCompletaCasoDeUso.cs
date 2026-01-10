@@ -44,13 +44,6 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<GuardarVentaCompletaResponse>.Fallo("El IdCompania es requerido");
         }
 
-        // Validar que IdCompania del request coincida con el parámetro
-        if (request.IdCompania != idCompania)
-        {
-            return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                "El IdCompania del request no coincide con el del token");
-        }
-
         // Usar ExecutionStrategy para manejar errores transitorios y reintentos
         var strategy = _context.Database.CreateExecutionStrategy();
 

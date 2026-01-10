@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
@@ -126,8 +128,23 @@ public class ConsultarVentasCompletasCasoDeUso
                     cancellationToken);
                 var metodosPago = resultadoMetodosPago.Valor?.MetodosPago ?? new List<MetodoPagoDto>();
 
+                // Aplicar filtros opcionales de Métodos de Pago
+                if (request.IdCatTipoMetodoPago.HasValue)
+                {
+                    metodosPago = metodosPago
+                        .Where(mp => mp.IdCatTipoMetodoPago == request.IdCatTipoMetodoPago.Value)
+                        .ToList();
+                }
+
                 // Cargar Documentos
-                var documentosRequest = new ConsultarDocumentosRequest(IdVentas: ventaDto.IdVentas);
+                var documentosRequest = new ConsultarDocumentosRequest(
+                    IdVentas: ventaDto.IdVentas,
+                    IdCatTipoDocumento: request.IdCatTipoDocumento,
+                    IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+                    NumeroCertificado: request.NumeroCertificado,
+                    IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
+                    FechaGeneracionDesde: request.FechaGeneracionDesde,
+                    FechaGeneracionHasta: request.FechaGeneracionHasta);
                 var respuestaDocumentos = await _consultarDocumentosCasoDeUso.EjecutarAsync(
                     documentosRequest,
                     null,
@@ -140,7 +157,36 @@ public class ConsultarVentasCompletasCasoDeUso
                     ventaDto.IdVentas,
                     cancellationToken);
 
-                var inmuebles = inmueblesEntidades.Select(inmuebleEntidad => new InmuebleDto(
+                // Aplicar filtros opcionales de Inmuebles
+                var inmueblesFiltrados = inmueblesEntidades.AsEnumerable();
+                if (request.IdCatTipoBien.HasValue)
+                {
+                    inmueblesFiltrados = inmueblesFiltrados
+                        .Where(i => i.IdCatTipoBien == request.IdCatTipoBien.Value);
+                }
+                if (request.IdCatProvincia.HasValue)
+                {
+                    inmueblesFiltrados = inmueblesFiltrados
+                        .Where(i => i.IdCatProvincia == request.IdCatProvincia.Value);
+                }
+                if (request.IdCatCiudad.HasValue)
+                {
+                    inmueblesFiltrados = inmueblesFiltrados
+                        .Where(i => i.IdCatCiudad == request.IdCatCiudad.Value);
+                }
+                if (!string.IsNullOrWhiteSpace(request.Sector))
+                {
+                    inmueblesFiltrados = inmueblesFiltrados
+                        .Where(i => !string.IsNullOrWhiteSpace(i.Sector) && 
+                                   i.Sector.Contains(request.Sector, StringComparison.OrdinalIgnoreCase));
+                }
+                if (request.CumpleValidaciones.HasValue)
+                {
+                    inmueblesFiltrados = inmueblesFiltrados
+                        .Where(i => i.CumpleValidaciones == request.CumpleValidaciones.Value);
+                }
+
+                var inmuebles = inmueblesFiltrados.Select(inmuebleEntidad => new InmuebleDto(
                     IdInmuebles: inmuebleEntidad.IdInmuebles,
                     IdVentas: inmuebleEntidad.IdVentas,
                     IdCatTipoBien: inmuebleEntidad.IdCatTipoBien,
@@ -167,13 +213,50 @@ public class ConsultarVentasCompletasCasoDeUso
                     UsuarioModificacion: inmuebleEntidad.UsuarioModificacion,
                     UsuarioEliminacion: inmuebleEntidad.UsuarioEliminacion)).ToList();
 
-                var ventaCompleta = new VentaCompletaDto(
-                    Venta: ventaDto,
-                    MetodosPago: metodosPago,
-                    Documentos: documentos,
-                    Inmuebles: inmuebles);
+                // Filtrar ventas que no cumplan con los criterios de relaciones
+                // Si se especifican filtros de relaciones y no hay coincidencias, excluir la venta
+                bool incluirVenta = true;
+                
+                if (request.IdCatTipoMetodoPago.HasValue && !metodosPago.Any())
+                {
+                    incluirVenta = false;
+                }
+                
+                if (request.IdCatTipoDocumento.HasValue || 
+                    request.IdCatEstadoDocumento.HasValue || 
+                    !string.IsNullOrWhiteSpace(request.NumeroCertificado) ||
+                    request.IdGeneradoPorUsuario.HasValue ||
+                    request.FechaGeneracionDesde.HasValue ||
+                    request.FechaGeneracionHasta.HasValue)
+                {
+                    if (!documentos.Any())
+                    {
+                        incluirVenta = false;
+                    }
+                }
+                
+                if (request.IdCatTipoBien.HasValue || 
+                    request.IdCatProvincia.HasValue || 
+                    request.IdCatCiudad.HasValue ||
+                    !string.IsNullOrWhiteSpace(request.Sector) ||
+                    request.CumpleValidaciones.HasValue)
+                {
+                    if (!inmuebles.Any())
+                    {
+                        incluirVenta = false;
+                    }
+                }
 
-                ventasCompletas.Add(ventaCompleta);
+                if (incluirVenta)
+                {
+                    var ventaCompleta = new VentaCompletaDto(
+                        Venta: ventaDto,
+                        MetodosPago: metodosPago,
+                        Documentos: documentos,
+                        Inmuebles: inmuebles);
+
+                    ventasCompletas.Add(ventaCompleta);
+                }
             }
 
             // 5. Retornar respuesta con la misma estructura de paginación
