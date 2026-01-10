@@ -1,7 +1,7 @@
 namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 /// <summary>
-/// Servicio para obtener plantillas de certificados desde Affinity
+/// Servicio para interactuar con la API de Affinity
 /// </summary>
 public interface IServicioAffinityApi
 {

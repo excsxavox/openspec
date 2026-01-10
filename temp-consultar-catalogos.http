@@ -1,0 +1,55 @@
+### Consultar Provincias
+GET https://localhost:7006/api/catalogos/v1/catalogo/provincias
+
+###
+
+### Consultar Ciudades de Pichincha (ID 11)
+GET https://localhost:7006/api/catalogos/v1/catalogo/ciudades?idProvincia=11
+
+###
+
+### Consultar Géneros
+GET https://localhost:7006/api/catalogos/v1/catalogo/generos
+
+###
+
+### Consultar Tipos de Identificación
+GET https://localhost:7006/api/catalogos/v1/catalogo/tiposIdentificacion
+
+###
+
+### Consultar Vendedores
+GET https://localhost:7006/api/catalogos/v1/catalogo/vendedores
+
+###
+
+### Consultar Zonificación
+GET https://localhost:7006/api/catalogos/v1/catalogo/zonificacion
+
+###
+
+### Consultar Tipos de Cuenta
+GET https://localhost:7006/api/catalogos/v1/catalogo/tiposCuenta
+
+###
+
+### Consultar Estructuras
+GET https://localhost:7006/api/catalogos/v1/catalogo/estructuras
+
+###
+
+### Consultar Tipos de Teléfono
+GET https://localhost:7006/api/catalogos/v1/catalogo/tiposTelefono
+
+###
+
+### Consultar Materiales
+GET https://localhost:7006/api/catalogos/v1/catalogo/materiales
+
+###
+
+### Consultar Planes del Sponsor 9
+GET https://localhost:7006/api/catalogos/v1/catalogo/planes?idSponsor=9
+
+###
+

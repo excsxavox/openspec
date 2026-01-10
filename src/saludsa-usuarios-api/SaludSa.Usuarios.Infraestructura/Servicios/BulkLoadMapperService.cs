@@ -3,6 +3,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using System.Text.Json;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;

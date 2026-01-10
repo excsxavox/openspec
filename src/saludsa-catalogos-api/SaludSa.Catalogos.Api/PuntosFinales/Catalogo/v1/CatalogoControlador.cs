@@ -5,6 +5,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Diagnostics;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 
@@ -28,6 +29,9 @@ public class CatalogoControlador : ControllerBase
     private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
+    private readonly IRegistrarPersonaCasoDeUso _registrarPersonaCasoDeUso;
+    private readonly IRegistrarPropiedadCasoDeUso _registrarPropiedadCasoDeUso;
+
     public CatalogoControlador(
         IObtenerCatalogoDinamicoCasoDeUso obtenerCatalogoCasoDeUso,
         IObtenerEmpresasCasoDeUso obtenerEmpresasCasoDeUso,
@@ -35,6 +39,8 @@ public class CatalogoControlador : ControllerBase
         IObtenerProductosCasoDeUso obtenerProductosCasoDeUso,
         IObtenerPlanesCasoDeUso obtenerPlanesCasoDeUso,
         IObtenerPlanesConPreciosCasoDeUso obtenerPlanesConPreciosCasoDeUso,
+        IRegistrarPersonaCasoDeUso registrarPersonaCasoDeUso,
+        IRegistrarPropiedadCasoDeUso registrarPropiedadCasoDeUso,
         IDeterminadorErrorServicio determinadorError,
         IProveedorIdTrace proveedorIdTrace,
         IProveedorParametrosQuery proveedorParametrosQuery,
@@ -47,6 +53,8 @@ public class CatalogoControlador : ControllerBase
         _obtenerProductosCasoDeUso = obtenerProductosCasoDeUso;
         _obtenerPlanesCasoDeUso = obtenerPlanesCasoDeUso;
         _obtenerPlanesConPreciosCasoDeUso = obtenerPlanesConPreciosCasoDeUso;
+        _registrarPersonaCasoDeUso = registrarPersonaCasoDeUso;
+        _registrarPropiedadCasoDeUso = registrarPropiedadCasoDeUso;
         _determinadorError = determinadorError;
         _proveedorIdTrace = proveedorIdTrace;
         _proveedorParametrosQuery = proveedorParametrosQuery;
@@ -281,5 +289,87 @@ public class CatalogoControlador : ControllerBase
 
         _loggerEventGrid.Info($"Planes con precios obtenidos exitosamente para sponsor {request.IdSponsor}. Total grupos: {resultado.Data?.TotalPlanesUnicos}");
         return this.Ok(resultado.Data, "Planes con precios obtenidos exitosamente");
+    }
+
+    /// <summary>
+    /// Registra una persona/venta en Affinity
+    /// Llama a Affinity: POST /api/sales/person
+    /// </summary>
+    [HttpPost("registrar-persona")]
+    [ProducesResponseType(typeof(RespuestaApi<RegistrarPersonaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> RegistrarPersona(
+        [FromBody] RegistrarPersonaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        _loggerEventGrid.Info($"Registrando persona en Affinity - Identificación: {request.Identificacion}");
+        _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
+
+        var resultado = await _registrarPersonaCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
+        {
+            _loggerEventGrid.Warning($"Error al registrar persona: {resultado.MensajeError}");
+
+            var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
+            {
+                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+            };
+
+            if (resultado.Errores != null)
+            {
+                foreach (var error in resultado.Errores)
+                {
+                    respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
+                }
+            }
+
+            return BadRequest(respuestaError);
+        }
+
+        _loggerEventGrid.Info($"Persona registrada exitosamente - VentaId: {resultado.Data?.VentaId}");
+        return Ok(RespuestaApi<RegistrarPersonaResponse>.Exito(resultado.Data!, "Persona registrada exitosamente"));
+    }
+
+    /// <summary>
+    /// Registra una propiedad/venta en Affinity
+    /// Llama a Affinity: POST /api/sales/property
+    /// </summary>
+    [HttpPost("registrar-propiedad")]
+    [ProducesResponseType(typeof(RespuestaApi<RegistrarPropiedadResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaError), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> RegistrarPropiedad(
+        [FromBody] RegistrarPropiedadRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        _loggerEventGrid.Info($"Registrando propiedad en Affinity - Identificación: {request.Identificacion}");
+        _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
+
+        var resultado = await _registrarPropiedadCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+        if (!resultado.Exitoso)
+        {
+            _loggerEventGrid.Warning($"Error al registrar propiedad: {resultado.MensajeError}");
+
+            var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
+            {
+                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+            };
+
+            if (resultado.Errores != null)
+            {
+                foreach (var error in resultado.Errores)
+                {
+                    respuestaError.Errores.Add(new ErrorDetalle(error, "ERROR_AFFINITY"));
+                }
+            }
+
+            return BadRequest(respuestaError);
+        }
+
+        _loggerEventGrid.Info($"Propiedad registrada exitosamente - ContratoId: {resultado.Data?.ContratoId}");
+        return Ok(RespuestaApi<RegistrarPropiedadResponse>.Exito(resultado.Data!, "Propiedad registrada exitosamente"));
     }
 }

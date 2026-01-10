@@ -1,7 +1,13 @@
+### API de Catálogos SaludSa - Testing de Endpoints
+### Base URL (HTTPS)
+@baseUrl = https://localhost:7006
+@contentType = application/json
+
 #######################################
 # SaludSa Catalogos API
-# HTTP --> 7006
-# GRPC --> 5006
+# HTTPS --> 7007
+# HTTP  --> 7006
+# GRPC  --> 5006
 #######################################
 # PRECARGA AUTOMATICA INTELIGENTE:
 # - Al iniciar: verifica Redis, si esta vacio precarga (1-2 min)
@@ -12,13 +18,13 @@
 #######################################
 
 ### 1. Health Check (Liveness)
-GET http://localhost:7006/api/salud/v1
+GET {{baseUrl}}/api/salud/v1
 
 ###
 
 ### 2. Readiness Check (para Kubernetes/Azure)
 # Retorna 200 solo si la precarga ya termino
-GET http://localhost:7006/api/salud/v1/ready
+GET {{baseUrl}}/api/salud/v1/ready
 
 ###
 
@@ -30,32 +36,32 @@ GET http://localhost:7006/api/salud/v1/ready
 #######################################
 
 ### 3. Obtener Provincias
-GET http://localhost:7006/api/catalogos/v1/catalogo/provincias
+GET {{baseUrl}}/api/catalogos/v1/catalogo/provincias
 
 ###
 
 ### 4. Obtener Generos
-GET http://localhost:7006/api/catalogos/v1/catalogo/generos
+GET {{baseUrl}}/api/catalogos/v1/catalogo/generos
 
 ###
 
 ### 4. Obtener Tipos de Identificacion
-GET http://localhost:7006/api/catalogos/v1/catalogo/tiposIdentificacion
+GET {{baseUrl}}/api/catalogos/v1/catalogo/tiposIdentificacion
 
 ###
 
 ### 5. Obtener Empresas (GET - todas las empresas)
-GET http://localhost:7006/api/catalogos/v1/catalogo/empresas
+GET {{baseUrl}}/api/catalogos/v1/catalogo/empresas
 
 ###
 
 ### 5.0. Obtener Empresas con filtro por classification_id (GET - query parameter)
-GET http://localhost:7006/api/catalogos/v1/catalogo/empresas?classificationId=3
+GET {{baseUrl}}/api/catalogos/v1/catalogo/empresas?classificationId=3
 
 ###
 
 ### 5.1. Obtener Empresas con filtro por classification_id (POST - body opcional)
-POST http://localhost:7006/api/catalogos/v1/catalogo/empresas
+POST {{baseUrl}}/api/catalogos/v1/catalogo/empresas
 Content-Type: application/json
 
 {
@@ -65,7 +71,7 @@ Content-Type: application/json
 ###
 
 ### 5.2. Obtener Empresas sin filtro (POST - body vacío o null)
-POST http://localhost:7006/api/catalogos/v1/catalogo/empresas
+POST {{baseUrl}}/api/catalogos/v1/catalogo/empresas
 Content-Type: application/json
 
 {}
@@ -73,50 +79,50 @@ Content-Type: application/json
 ###
 
 ### 6. Obtener Estructuras PYME
-GET http://localhost:7006/api/catalogos/v1/catalogo/estructurasPyme
+GET {{baseUrl}}/api/catalogos/v1/catalogo/estructurasPyme
 
 ###
 
 ### 7. Obtener Partes PYME
-GET http://localhost:7006/api/catalogos/v1/catalogo/partesPyme
+GET {{baseUrl}}/api/catalogos/v1/catalogo/partesPyme
 
 ###
 
 ### 8. Obtener Materiales PYME
-GET http://localhost:7006/api/catalogos/v1/catalogo/materialesPyme
+GET {{baseUrl}}/api/catalogos/v1/catalogo/materialesPyme
 
 ###
 
 ### 9. Obtener Aceptaciones PYME
-GET http://localhost:7006/api/catalogos/v1/catalogo/aceptacionesPyme
+GET {{baseUrl}}/api/catalogos/v1/catalogo/aceptacionesPyme
 
 ###
 
 ### 10. Obtener Tipos de Cuenta
-GET http://localhost:7006/api/catalogos/v1/catalogo/tiposCuenta
+GET {{baseUrl}}/api/catalogos/v1/catalogo/tiposCuenta
 
 ###
 
 ### 11. Obtener Periodicidades de Pago
-GET http://localhost:7006/api/catalogos/v1/catalogo/periodicidadesPago
+GET {{baseUrl}}/api/catalogos/v1/catalogo/periodicidadesPago
 
 ###
 
 ### 12. Obtener Ciudades por Provincia (requiere idProvincia como query param)
 # Ejemplos: idProvincia=1 (Azuay), idProvincia=7 (Guayas), idProvincia=11 (Pichincha)
-GET http://localhost:7006/api/catalogos/v1/catalogo/ciudades?idProvincia=11
+GET {{baseUrl}}/api/catalogos/v1/catalogo/ciudades?idProvincia=11
 
 ###
 
 ### 13. Obtener Planes por Sponsor (requiere idSponsor como query param)
 # Ejemplo: idSponsor=9
-GET http://localhost:7006/api/catalogos/v1/catalogo/planes?idSponsor=9
+GET {{baseUrl}}/api/catalogos/v1/catalogo/planes?idSponsor=9
 
 ###
 
 ### 14. Obtener Zonificacion por Sponsor (requiere idSponsor como query param)
 # Ejemplo: idSponsor=9
-GET http://localhost:7006/api/catalogos/v1/catalogo/zonificacion?idSponsor=9
+GET {{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?idSponsor=9
 
 ###
 
@@ -126,12 +132,147 @@ GET http://localhost:7006/api/catalogos/v1/catalogo/zonificacion?idSponsor=9
 
 ### 15. Error: Catalogo sin ID cuando lo requiere
 # Esto deberia devolver un error 400 con mensaje explicativo
-GET http://localhost:7006/api/catalogos/v1/catalogo/ciudades
+GET {{baseUrl}}/api/catalogos/v1/catalogo/ciudades
 
 ###
 
 ### 16. Error: Tipo de catalogo invalido
 # Esto deberia devolver un error 400 con lista de catalogos validos
-GET http://localhost:7006/api/catalogos/v1/catalogo/catalogoInexistente
+GET {{baseUrl}}/api/catalogos/v1/catalogo/catalogoInexistente
+
+###
+
+#######################################
+# ENDPOINTS DE AFFINITY (VENTAS)
+# 
+# COMBINACIONES REALES - SPONSOR 9:
+# PERSONA: detallePlanId 26 (Familia Protegida Plus)
+# PROPIEDAD: detallePlanId 42 (OPCIÓN 1 CON EDIFICACIÓN)
+#######################################
+
+### 17. Registrar Persona en Affinity (sin titular)
+# Endpoint: POST /api/sales/person de Affinity
+POST {{baseUrl}}/api/catalogos/v1/registrar-persona
+Content-Type: {{contentType}}
+
+{
+  "tipoIdentificacionId": 1,
+  "identificacion": "0912345678",
+  "nombre": "Juan Carlos",
+  "apellido": "Pérez López",
+  "generoId": 1,
+  "fechaNacimiento": "1990-05-15T00:00:00Z",
+  "provinciaId": 11,
+  "vendedorId": 1,
+  "zonificacionId": 1,
+  "ciudadId": 1,
+  "direccion": "Av. Principal 123",
+  "telefono": "0991234567",
+  "email": "juan.perez@email.com",
+  "detallePlanId": 26,
+  "tipoCuentaId": 1,
+  "numeroCuenta": "1234567890",
+  "aceptacionDigital": true,
+  "titular": null
+}
+
+###
+
+### 17b. Registrar Persona en Affinity (con titular/holder)
+# Endpoint: POST /api/sales/person de Affinity
+# El titular es opcional - usa cuando la cuenta no es del beneficiario
+POST {{baseUrl}}/api/catalogos/v1/registrar-persona
+Content-Type: {{contentType}}
+
+{
+  "tipoIdentificacionId": 1,
+  "identificacion": "0912345678",
+  "nombre": "Juan Carlos",
+  "apellido": "Pérez López",
+  "generoId": 1,
+  "fechaNacimiento": "1990-05-15T00:00:00Z",
+  "provinciaId": 11,
+  "vendedorId": 1,
+  "zonificacionId": 1,
+  "ciudadId": 1,
+  "direccion": "Av. Principal 123",
+  "telefono": "0991234567",
+  "email": "juan.perez@email.com",
+  "detallePlanId": 26,
+  "tipoCuentaId": 1,
+  "numeroCuenta": "1234567890",
+  "aceptacionDigital": true,
+  "titular": {
+    "tipoIdentificacionId": 1,
+    "identificacion": "0998765432",
+    "nombre": "María",
+    "apellido": "González",
+    "generoId": 2,
+    "fechaNacimiento": "1985-08-20T00:00:00Z",
+    "provinciaId": 11,
+    "ciudadId": 1,
+    "direccion": "Av. Secundaria 456",
+    "telefono": "0991234568",
+    "email": "maria.gonzalez@email.com"
+  }
+}
+
+###
+
+### 18. Registrar Propiedad en Affinity
+# Endpoint: POST /api/sales/property de Affinity
+POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
+Content-Type: {{contentType}}
+
+{
+  "tipoIdentificacionId": 3,
+  "identificacion": "0912345678001",
+  "nombre": "Empresa ABC",
+  "apellido": "S.A.",
+  "fechaNacimiento": "1995-03-20T00:00:00Z",
+  "vendedorId": 1,
+  "detallePlanId": 42,
+  "provinciaId": 11,
+  "ciudadId": 1,
+  "tipoCuentaId": 1,
+  "tieneCoberturaContenido": true,
+  "tieneCoberturaEstructura": true,
+  "estructuraId": 1,
+  "nombreNegocio": "Empresa ABC S.A.",
+  "direccion": "Av. Principal 456",
+  "email": "contacto@empresa.com",
+  "cuentaOnlineId": null,
+  "anoConstruccion": "2020",
+  "numeroPisos": 2,
+  "telefono": "0412345678",
+  "tipoTelefonoId": 1,
+  "callesPrincipales": "Av. Principal",
+  "numeracion": "456",
+  "facturacion": {
+    "tipoIdentificacionId": 3,
+    "identificacion": "0912345678001",
+    "nombre": "Empresa ABC",
+    "apellido": "S.A.",
+    "ciudadId": 1,
+    "direccion": "Av. Principal 456",
+    "email": "facturacion@empresa.com",
+    "provinciaTelefonoId": 2,
+    "telefono": "0412345678"
+  },
+  "sucursales": [
+    {
+      "ciudadId": 1,
+      "direccion": "Calle Secundaria 789",
+      "porcentajeContenido": 50.5,
+      "porcentajeEstructura": 49.5,
+      "callePrincipal": "Calle Secundaria",
+      "numeracion": "789",
+      "calleSecundaria": "Calle Terciaria",
+      "sector": "Norte",
+      "informacionAdicional": "Local comercial",
+      "materialesEstructura": [1, 2, 3]
+    }
+  ]
+}
 
 ###
