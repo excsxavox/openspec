@@ -4,8 +4,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// Request para actualizar una venta existente
 /// </summary>
 public record ActualizarVentaRequest(
-    int IdVentas,
-    int? IdVentasPadre,
+    Guid IdVentas,
+    Guid? IdVentasPadre,
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,
     Guid IdPersonaTipoFacturacion,

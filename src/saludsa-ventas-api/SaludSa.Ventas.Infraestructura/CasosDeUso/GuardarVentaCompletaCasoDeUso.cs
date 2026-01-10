@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -60,7 +61,7 @@ public class GuardarVentaCompletaCasoDeUso
             try
             {
                 // Determinar si es creación o actualización
-                var esCreacion = !request.IdVentas.HasValue || request.IdVentas.Value == 0;
+                var esCreacion = !request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty;
 
                 // Validaciones específicas para creación
                 if (esCreacion)
@@ -77,10 +78,10 @@ public class GuardarVentaCompletaCasoDeUso
                             "Los documentos son obligatorios en la creación");
                     }
 
-                    if (request.Inmueble == null)
+                    if (request.Inmuebles == null || !request.Inmuebles.Any())
                     {
                         return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                            "El inmueble es obligatorio en la creación");
+                            "Los inmuebles son obligatorios en la creación");
                     }
                 }
 
@@ -97,6 +98,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                     venta = new Venta
                     {
+                        IdVentas = Guid.NewGuid(), // Generar GUID para nueva venta
                         IdVentasPadre = request.IdVentasPadre,
                         IdCompania = idCompania,
                         IdClienteTipoContratante = request.IdClienteTipoContratante,
@@ -121,17 +123,16 @@ public class GuardarVentaCompletaCasoDeUso
 
                     await _context.Ventas.AddAsync(venta, cancellationToken);
                     
-                    // IMPORTANTE: Guardar la venta primero para obtener el IdVentas generado (IDENTITY)
-                    // Esto es necesario antes de crear los registros hijos que necesitan la FK
+                    // IMPORTANTE: Guardar la venta primero para que los registros hijos puedan usar la FK
+                    // El IdVentas ya está generado como GUID, no necesita Identity
                     await _context.SaveChangesAsync(cancellationToken);
                     
-                    // Ahora venta.IdVentas tiene el valor generado por SQL Server
                     _logger.LogInformation("Venta creada con IdVentas: {IdVentas}", venta.IdVentas);
                 }
                 else
                 {
                     // Actualización: obtener venta existente con tracking
-                    if (!request.IdVentas.HasValue || request.IdVentas.Value == 0)
+                    if (!request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty)
                     {
                         return Resultado<GuardarVentaCompletaResponse>.Fallo(
                             "El IdVentas es requerido para actualizar una venta");
@@ -347,113 +348,116 @@ public class GuardarVentaCompletaCasoDeUso
                     }
                 }
 
-                // 4. Crear/Actualizar Inmueble (hijo)
-                InmuebleDto? inmuebleDto = null;
-                if (request.Inmueble != null)
+                // 4. Crear/Actualizar Inmuebles (hijos - puede haber múltiples)
+                var inmueblesDto = new List<InmuebleDto>();
+                if (request.Inmuebles != null && request.Inmuebles.Any())
                 {
-                    // Validar inmueble
-                    var validacionInmueble = ValidarInmueble(request.Inmueble);
-                    if (validacionInmueble != null)
+                    foreach (var inmuebleRequest in request.Inmuebles)
                     {
-                        return Resultado<GuardarVentaCompletaResponse>.Fallo(validacionInmueble);
-                    }
-
-                    Inmueble inmueble;
-                    if (request.Inmueble.IdInmuebles == null || request.Inmueble.IdInmuebles == Guid.Empty)
-                    {
-                        // Crear nuevo
-                        inmueble = new Inmueble
+                        // Validar inmueble
+                        var validacionInmueble = ValidarInmueble(inmuebleRequest);
+                        if (validacionInmueble != null)
                         {
-                            IdInmuebles = Guid.NewGuid(),
-                            IdVentas = venta.IdVentas,
-                            IdCatTipoBien = request.Inmueble.IdCatTipoBien,
-                            IdCatProvincia = request.Inmueble.IdCatProvincia,
-                            IdCatCiudad = request.Inmueble.IdCatCiudad,
-                            CallePrincipal = request.Inmueble.CallePrincipal,
-                            CalleSecundaria = request.Inmueble.CalleSecundaria,
-                            Sector = request.Inmueble.Sector,
-                            NombreConjunto = request.Inmueble.NombreConjunto,
-                            NumeroManzana = request.Inmueble.NumeroManzana,
-                            NumeroCasa = request.Inmueble.NumeroCasa,
-                            AnioConstruccion = request.Inmueble.AnioConstruccion,
-                            NumeroPisos = request.Inmueble.NumeroPisos,
-                            DistanciaMarMetros = request.Inmueble.DistanciaMarMetros,
-                            EsRegionInsular = request.Inmueble.EsRegionInsular,
-                            EsZonaUrbana = request.Inmueble.EsZonaUrbana,
-                            CumpleValidaciones = request.Inmueble.CumpleValidaciones,
-                            Observaciones = request.Inmueble.Observaciones,
-                            Activo = true,
-                            FechaCreacion = DateTime.UtcNow,
-                            UsuarioCreacion = usuarioAuditoria
-                        };
-                        await _context.Inmuebles.AddAsync(inmueble, cancellationToken);
-                    }
-                    else
-                    {
-                        // Actualizar existente
-                        inmueble = await _context.Inmuebles
-                            .FirstOrDefaultAsync(i => i.IdInmuebles == request.Inmueble.IdInmuebles.Value, cancellationToken);
-
-                        if (inmueble == null)
-                        {
-                            return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                                $"No se encontró el inmueble con ID {request.Inmueble.IdInmuebles}");
+                            return Resultado<GuardarVentaCompletaResponse>.Fallo(validacionInmueble);
                         }
 
-                        // Validar que pertenece a la venta correcta
-                        if (inmueble.IdVentas != venta.IdVentas)
+                        Inmueble inmueble;
+                        if (inmuebleRequest.IdInmuebles == null || inmuebleRequest.IdInmuebles == Guid.Empty)
                         {
-                            return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                                "El inmueble no pertenece a esta venta");
+                            // Crear nuevo
+                            inmueble = new Inmueble
+                            {
+                                IdInmuebles = Guid.NewGuid(),
+                                IdVentas = venta.IdVentas,
+                                IdCatTipoBien = inmuebleRequest.IdCatTipoBien,
+                                IdCatProvincia = inmuebleRequest.IdCatProvincia,
+                                IdCatCiudad = inmuebleRequest.IdCatCiudad,
+                                CallePrincipal = inmuebleRequest.CallePrincipal,
+                                CalleSecundaria = inmuebleRequest.CalleSecundaria,
+                                Sector = inmuebleRequest.Sector,
+                                NombreConjunto = inmuebleRequest.NombreConjunto,
+                                NumeroManzana = inmuebleRequest.NumeroManzana,
+                                NumeroCasa = inmuebleRequest.NumeroCasa,
+                                AnioConstruccion = inmuebleRequest.AnioConstruccion,
+                                NumeroPisos = inmuebleRequest.NumeroPisos,
+                                DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros,
+                                EsRegionInsular = inmuebleRequest.EsRegionInsular,
+                                EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
+                                CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
+                                Observaciones = inmuebleRequest.Observaciones,
+                                Activo = true,
+                                FechaCreacion = DateTime.UtcNow,
+                                UsuarioCreacion = usuarioAuditoria
+                            };
+                            await _context.Inmuebles.AddAsync(inmueble, cancellationToken);
+                        }
+                        else
+                        {
+                            // Actualizar existente
+                            inmueble = await _context.Inmuebles
+                                .FirstOrDefaultAsync(i => i.IdInmuebles == inmuebleRequest.IdInmuebles.Value, cancellationToken);
+
+                            if (inmueble == null)
+                            {
+                                return Resultado<GuardarVentaCompletaResponse>.Fallo(
+                                    $"No se encontró el inmueble con ID {inmuebleRequest.IdInmuebles}");
+                            }
+
+                            // Validar que pertenece a la venta correcta
+                            if (inmueble.IdVentas != venta.IdVentas)
+                            {
+                                return Resultado<GuardarVentaCompletaResponse>.Fallo(
+                                    "El inmueble no pertenece a esta venta");
+                            }
+
+                            inmueble.IdCatTipoBien = inmuebleRequest.IdCatTipoBien;
+                            inmueble.IdCatProvincia = inmuebleRequest.IdCatProvincia;
+                            inmueble.IdCatCiudad = inmuebleRequest.IdCatCiudad;
+                            inmueble.CallePrincipal = inmuebleRequest.CallePrincipal;
+                            inmueble.CalleSecundaria = inmuebleRequest.CalleSecundaria;
+                            inmueble.Sector = inmuebleRequest.Sector;
+                            inmueble.NombreConjunto = inmuebleRequest.NombreConjunto;
+                            inmueble.NumeroManzana = inmuebleRequest.NumeroManzana;
+                            inmueble.NumeroCasa = inmuebleRequest.NumeroCasa;
+                            inmueble.AnioConstruccion = inmuebleRequest.AnioConstruccion;
+                            inmueble.NumeroPisos = inmuebleRequest.NumeroPisos;
+                            inmueble.DistanciaMarMetros = inmuebleRequest.DistanciaMarMetros;
+                            inmueble.EsRegionInsular = inmuebleRequest.EsRegionInsular;
+                            inmueble.EsZonaUrbana = inmuebleRequest.EsZonaUrbana;
+                            inmueble.CumpleValidaciones = inmuebleRequest.CumpleValidaciones;
+                            inmueble.Observaciones = inmuebleRequest.Observaciones;
+                            inmueble.FechaModificacion = DateTime.UtcNow;
+                            inmueble.UsuarioModificacion = usuarioAuditoria;
                         }
 
-                        inmueble.IdCatTipoBien = request.Inmueble.IdCatTipoBien;
-                        inmueble.IdCatProvincia = request.Inmueble.IdCatProvincia;
-                        inmueble.IdCatCiudad = request.Inmueble.IdCatCiudad;
-                        inmueble.CallePrincipal = request.Inmueble.CallePrincipal;
-                        inmueble.CalleSecundaria = request.Inmueble.CalleSecundaria;
-                        inmueble.Sector = request.Inmueble.Sector;
-                        inmueble.NombreConjunto = request.Inmueble.NombreConjunto;
-                        inmueble.NumeroManzana = request.Inmueble.NumeroManzana;
-                        inmueble.NumeroCasa = request.Inmueble.NumeroCasa;
-                        inmueble.AnioConstruccion = request.Inmueble.AnioConstruccion;
-                        inmueble.NumeroPisos = request.Inmueble.NumeroPisos;
-                        inmueble.DistanciaMarMetros = request.Inmueble.DistanciaMarMetros;
-                        inmueble.EsRegionInsular = request.Inmueble.EsRegionInsular;
-                        inmueble.EsZonaUrbana = request.Inmueble.EsZonaUrbana;
-                        inmueble.CumpleValidaciones = request.Inmueble.CumpleValidaciones;
-                        inmueble.Observaciones = request.Inmueble.Observaciones;
-                        inmueble.FechaModificacion = DateTime.UtcNow;
-                        inmueble.UsuarioModificacion = usuarioAuditoria;
+                        // Mapear a DTO para la respuesta
+                        inmueblesDto.Add(new InmuebleDto(
+                            IdInmuebles: inmueble.IdInmuebles,
+                            IdVentas: inmueble.IdVentas,
+                            IdCatTipoBien: inmueble.IdCatTipoBien,
+                            IdCatProvincia: inmueble.IdCatProvincia,
+                            IdCatCiudad: inmueble.IdCatCiudad,
+                            CallePrincipal: inmueble.CallePrincipal,
+                            CalleSecundaria: inmueble.CalleSecundaria,
+                            Sector: inmueble.Sector,
+                            NombreConjunto: inmueble.NombreConjunto,
+                            NumeroManzana: inmueble.NumeroManzana,
+                            NumeroCasa: inmueble.NumeroCasa,
+                            AnioConstruccion: inmueble.AnioConstruccion,
+                            NumeroPisos: inmueble.NumeroPisos,
+                            DistanciaMarMetros: inmueble.DistanciaMarMetros,
+                            EsRegionInsular: inmueble.EsRegionInsular,
+                            EsZonaUrbana: inmueble.EsZonaUrbana,
+                            CumpleValidaciones: inmueble.CumpleValidaciones,
+                            Observaciones: inmueble.Observaciones,
+                            Activo: inmueble.Activo,
+                            FechaCreacion: inmueble.FechaCreacion,
+                            FechaModificacion: inmueble.FechaModificacion,
+                            FechaEliminacion: inmueble.FechaEliminacion,
+                            UsuarioCreacion: inmueble.UsuarioCreacion,
+                            UsuarioModificacion: inmueble.UsuarioModificacion,
+                            UsuarioEliminacion: inmueble.UsuarioEliminacion));
                     }
-
-                    // Mapear a DTO para la respuesta
-                    inmuebleDto = new InmuebleDto(
-                        IdInmuebles: inmueble.IdInmuebles,
-                        IdVentas: inmueble.IdVentas,
-                        IdCatTipoBien: inmueble.IdCatTipoBien,
-                        IdCatProvincia: inmueble.IdCatProvincia,
-                        IdCatCiudad: inmueble.IdCatCiudad,
-                        CallePrincipal: inmueble.CallePrincipal,
-                        CalleSecundaria: inmueble.CalleSecundaria,
-                        Sector: inmueble.Sector,
-                        NombreConjunto: inmueble.NombreConjunto,
-                        NumeroManzana: inmueble.NumeroManzana,
-                        NumeroCasa: inmueble.NumeroCasa,
-                        AnioConstruccion: inmueble.AnioConstruccion,
-                        NumeroPisos: inmueble.NumeroPisos,
-                        DistanciaMarMetros: inmueble.DistanciaMarMetros,
-                        EsRegionInsular: inmueble.EsRegionInsular,
-                        EsZonaUrbana: inmueble.EsZonaUrbana,
-                        CumpleValidaciones: inmueble.CumpleValidaciones,
-                        Observaciones: inmueble.Observaciones,
-                        Activo: inmueble.Activo,
-                        FechaCreacion: inmueble.FechaCreacion,
-                        FechaModificacion: inmueble.FechaModificacion,
-                        FechaEliminacion: inmueble.FechaEliminacion,
-                        UsuarioCreacion: inmueble.UsuarioCreacion,
-                        UsuarioModificacion: inmueble.UsuarioModificacion,
-                        UsuarioEliminacion: inmueble.UsuarioEliminacion);
                 }
 
                 // 5. Guardar TODOS los cambios en una sola operación
@@ -495,7 +499,7 @@ public class GuardarVentaCompletaCasoDeUso
                     Venta: ventaDto,
                     MetodosPago: metodosPagoDto,
                     Documentos: documentosDto,
-                    Inmueble: inmuebleDto);
+                    Inmuebles: inmueblesDto);
 
                 _logger.LogInformation(
                     "Venta completa guardada exitosamente. IdVentas: {IdVentas}, EsCreacion: {EsCreacion}",

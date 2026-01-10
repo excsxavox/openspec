@@ -26,7 +26,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
     }
 
     public async Task<IEnumerable<MetodoPago>> ObtenerPorVentaAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken)
     {
         try

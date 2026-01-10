@@ -6,9 +6,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// Request para guardar una venta completa (crear o actualizar) con todas sus relaciones
 /// </summary>
 public record GuardarVentaCompletaRequest(
-    int? IdVentas,  // null o 0 = Creación, valor = Actualización
+    Guid? IdVentas,  // null o Guid.Empty = Creación, valor = Actualización
     Guid IdCompania,
-    int? IdVentasPadre,
+    Guid? IdVentasPadre,
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,
     Guid IdPersonaTipoFacturacion,
@@ -28,7 +28,7 @@ public record GuardarVentaCompletaRequest(
     // OBLIGATORIO en creación, OPCIONAL en actualización
     List<MetodoPagoCompletoRequest>? MetodosPago = null,
     List<DocumentoCompletoRequest>? Documentos = null,
-    InmuebleCompletoRequest? Inmueble = null);
+    List<InmuebleCompletoRequest>? Inmuebles = null);
 
 /// <summary>
 /// Request para método de pago completo (sin IdVentas porque viene del padre)

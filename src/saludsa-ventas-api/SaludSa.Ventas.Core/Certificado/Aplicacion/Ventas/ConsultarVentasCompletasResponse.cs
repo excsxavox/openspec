@@ -11,4 +11,4 @@ public record VentaCompletaDto(
     VentaDto Venta,
     List<MetodoPagoDto> MetodosPago,
     List<DocumentoDto> Documentos,
-    InmuebleDto? Inmueble);
+    List<InmuebleDto> Inmuebles);

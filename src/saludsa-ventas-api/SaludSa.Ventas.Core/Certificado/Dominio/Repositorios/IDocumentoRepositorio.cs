@@ -41,7 +41,7 @@ public interface IDocumentoRepositorio
     /// Obtiene documentos por ID de venta
     /// </summary>
     Task<List<Documento>> ObtenerPorIdVentasAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -63,7 +63,7 @@ public interface IDocumentoRepositorio
 /// Filtros para consultar documentos
 /// </summary>
 public record ConsultarDocumentosFiltros(
-    int? IdVentas = null,
+    Guid? IdVentas = null,
     Guid? IdCatTipoDocumento = null,
     Guid? IdCatEstadoDocumento = null,
     string? NumeroCertificado = null,

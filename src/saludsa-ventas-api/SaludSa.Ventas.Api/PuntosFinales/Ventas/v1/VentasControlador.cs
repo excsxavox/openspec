@@ -66,7 +66,7 @@ public class VentasControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CambiarEstado(
-        int ventaId,
+        Guid ventaId,
         [FromBody] CambiarEstadoVentaRequest request,
         CancellationToken cancellationToken)
     {
@@ -157,7 +157,7 @@ public class VentasControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Reabrir(
-        int ventaId,
+        Guid ventaId,
         [FromQuery] int usuarioId,
         CancellationToken cancellationToken)
     {
@@ -292,7 +292,7 @@ public class VentasControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ActualizarVentaCompleta(
-        int idVenta,
+        Guid idVenta,
         [FromBody] GuardarVentaCompletaRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -305,7 +305,7 @@ public class VentasControlador : ControllerBase
             });
 
             // Validar que IdVentas esté presente en el request
-            if (!request.IdVentas.HasValue || request.IdVentas.Value == 0)
+            if (!request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty)
             {
                 return this.BadRequest("El IdVentas es requerido en el body para actualizar una venta");
             }

@@ -28,7 +28,7 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
-        int ventaId,
+        Guid ventaId,
         CancellationToken cancellationToken)
     {
         try
@@ -73,7 +73,7 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     public async Task<bool> ActualizarEstadoAsync(
-        int ventaId,
+        Guid ventaId,
         string nuevoEstado,
         int usuarioId,
         string? observacion,
@@ -336,7 +336,7 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     public async Task<Venta?> ObtenerPorIdAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken = default)
     {
         try
@@ -353,7 +353,7 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     public async Task<Venta?> ObtenerPorIdConTrackingAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken = default)
     {
         try

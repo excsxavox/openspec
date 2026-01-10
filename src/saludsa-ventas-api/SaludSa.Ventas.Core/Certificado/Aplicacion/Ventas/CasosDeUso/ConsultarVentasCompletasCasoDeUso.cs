@@ -135,47 +135,43 @@ public class ConsultarVentasCompletasCasoDeUso
                     cancellationToken);
                 var documentos = respuestaDocumentos.Datos ?? new List<DocumentoDto>();
 
-                // Cargar Inmueble (si existe)
-                InmuebleDto? inmueble = null;
-                var inmuebleEntidad = await _inmuebleRepositorio.ObtenerPorIdVentasAsync(
+                // Cargar Inmuebles (puede haber múltiples)
+                var inmueblesEntidades = await _inmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
                     ventaDto.IdVentas,
                     cancellationToken);
 
-                if (inmuebleEntidad != null)
-                {
-                    inmueble = new InmuebleDto(
-                        IdInmuebles: inmuebleEntidad.IdInmuebles,
-                        IdVentas: inmuebleEntidad.IdVentas,
-                        IdCatTipoBien: inmuebleEntidad.IdCatTipoBien,
-                        IdCatProvincia: inmuebleEntidad.IdCatProvincia,
-                        IdCatCiudad: inmuebleEntidad.IdCatCiudad,
-                        CallePrincipal: inmuebleEntidad.CallePrincipal,
-                        CalleSecundaria: inmuebleEntidad.CalleSecundaria,
-                        Sector: inmuebleEntidad.Sector,
-                        NombreConjunto: inmuebleEntidad.NombreConjunto,
-                        NumeroManzana: inmuebleEntidad.NumeroManzana,
-                        NumeroCasa: inmuebleEntidad.NumeroCasa,
-                        AnioConstruccion: inmuebleEntidad.AnioConstruccion,
-                        NumeroPisos: inmuebleEntidad.NumeroPisos,
-                        DistanciaMarMetros: inmuebleEntidad.DistanciaMarMetros,
-                        EsRegionInsular: inmuebleEntidad.EsRegionInsular,
-                        EsZonaUrbana: inmuebleEntidad.EsZonaUrbana,
-                        CumpleValidaciones: inmuebleEntidad.CumpleValidaciones,
-                        Observaciones: inmuebleEntidad.Observaciones,
-                        Activo: inmuebleEntidad.Activo,
-                        FechaCreacion: inmuebleEntidad.FechaCreacion,
-                        FechaModificacion: inmuebleEntidad.FechaModificacion,
-                        FechaEliminacion: inmuebleEntidad.FechaEliminacion,
-                        UsuarioCreacion: inmuebleEntidad.UsuarioCreacion,
-                        UsuarioModificacion: inmuebleEntidad.UsuarioModificacion,
-                        UsuarioEliminacion: inmuebleEntidad.UsuarioEliminacion);
-                }
+                var inmuebles = inmueblesEntidades.Select(inmuebleEntidad => new InmuebleDto(
+                    IdInmuebles: inmuebleEntidad.IdInmuebles,
+                    IdVentas: inmuebleEntidad.IdVentas,
+                    IdCatTipoBien: inmuebleEntidad.IdCatTipoBien,
+                    IdCatProvincia: inmuebleEntidad.IdCatProvincia,
+                    IdCatCiudad: inmuebleEntidad.IdCatCiudad,
+                    CallePrincipal: inmuebleEntidad.CallePrincipal,
+                    CalleSecundaria: inmuebleEntidad.CalleSecundaria,
+                    Sector: inmuebleEntidad.Sector,
+                    NombreConjunto: inmuebleEntidad.NombreConjunto,
+                    NumeroManzana: inmuebleEntidad.NumeroManzana,
+                    NumeroCasa: inmuebleEntidad.NumeroCasa,
+                    AnioConstruccion: inmuebleEntidad.AnioConstruccion,
+                    NumeroPisos: inmuebleEntidad.NumeroPisos,
+                    DistanciaMarMetros: inmuebleEntidad.DistanciaMarMetros,
+                    EsRegionInsular: inmuebleEntidad.EsRegionInsular,
+                    EsZonaUrbana: inmuebleEntidad.EsZonaUrbana,
+                    CumpleValidaciones: inmuebleEntidad.CumpleValidaciones,
+                    Observaciones: inmuebleEntidad.Observaciones,
+                    Activo: inmuebleEntidad.Activo,
+                    FechaCreacion: inmuebleEntidad.FechaCreacion,
+                    FechaModificacion: inmuebleEntidad.FechaModificacion,
+                    FechaEliminacion: inmuebleEntidad.FechaEliminacion,
+                    UsuarioCreacion: inmuebleEntidad.UsuarioCreacion,
+                    UsuarioModificacion: inmuebleEntidad.UsuarioModificacion,
+                    UsuarioEliminacion: inmuebleEntidad.UsuarioEliminacion)).ToList();
 
                 var ventaCompleta = new VentaCompletaDto(
                     Venta: ventaDto,
                     MetodosPago: metodosPago,
                     Documentos: documentos,
-                    Inmueble: inmueble);
+                    Inmuebles: inmuebles);
 
                 ventasCompletas.Add(ventaCompleta);
             }

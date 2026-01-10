@@ -32,13 +32,13 @@ public class ServicioVentasPendientes : IServicioVentasPendientes
     }
 
     public Task<bool> ReabrirAsync(
-        int ventaId,
+        Guid ventaId,
         int usuarioId,
         CancellationToken cancellationToken)
         => _cliente.ReabrirAsync(ventaId, usuarioId, cancellationToken);
 
     public Task<bool> ContinuarAsync(
-        int ventaId,
+        Guid ventaId,
         int usuarioId,
         CancellationToken cancellationToken)
         => Task.FromResult(true);
