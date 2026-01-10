@@ -42,6 +42,11 @@ public class PersonaRepositorio : IPersonaRepositorio
                 query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
             }
 
+            if (filtros.IdPersonas.HasValue)
+            {
+                query = query.Where(p => p.IdPersonas == filtros.IdPersonas.Value);
+            }
+
             if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
             {
                 query = query.Where(p => p.NumeroIdentificacion.Contains(filtros.NumeroIdentificacion));
@@ -55,6 +60,11 @@ public class PersonaRepositorio : IPersonaRepositorio
             if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
             {
                 query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
+            }
+
+            if (filtros.IdCatTipoIdentificacion.HasValue)
+            {
+                query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion.Value);
             }
 
             if (filtros.IdCatProvincia.HasValue)
@@ -103,6 +113,11 @@ public class PersonaRepositorio : IPersonaRepositorio
                 query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
             }
 
+            if (filtros.IdPersonas.HasValue)
+            {
+                query = query.Where(p => p.IdPersonas == filtros.IdPersonas.Value);
+            }
+
             if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
             {
                 query = query.Where(p => p.NumeroIdentificacion.Contains(filtros.NumeroIdentificacion));
@@ -116,6 +131,11 @@ public class PersonaRepositorio : IPersonaRepositorio
             if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
             {
                 query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
+            }
+
+            if (filtros.IdCatTipoIdentificacion.HasValue)
+            {
+                query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion.Value);
             }
 
             if (filtros.IdCatProvincia.HasValue)

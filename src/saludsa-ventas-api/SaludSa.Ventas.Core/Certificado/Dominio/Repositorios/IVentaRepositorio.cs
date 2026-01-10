@@ -68,6 +68,7 @@ public interface IVentaRepositorio
 /// </summary>
 public record ConsultarVentasFiltros(
     Guid? IdCompania = null,
+    int? IdVentas = null,
     Guid? IdClienteTipoContratante = null,
     Guid? IdClienteTipoTitular = null,
     Guid? IdCatEtapa = null,

@@ -1,0 +1,203 @@
+using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+
+/// <summary>
+/// Caso de uso para consultar ventas completas con todas sus relaciones cargadas
+/// Reutiliza casos de uso existentes porque no requiere transacciones
+/// </summary>
+public class ConsultarVentasCompletasCasoDeUso
+{
+    private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
+    private readonly IConsultarMetodosPagoCasoDeUso _consultarMetodosPagoCasoDeUso;
+    private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
+    private readonly IInmuebleRepositorio _inmuebleRepositorio;
+    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly ILogger<ConsultarVentasCompletasCasoDeUso> _logger;
+
+    public ConsultarVentasCompletasCasoDeUso(
+        ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
+        IConsultarMetodosPagoCasoDeUso consultarMetodosPagoCasoDeUso,
+        ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
+        IInmuebleRepositorio inmuebleRepositorio,
+        IClienteRepositorio clienteRepositorio,
+        ILogger<ConsultarVentasCompletasCasoDeUso> logger)
+    {
+        _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
+        _consultarMetodosPagoCasoDeUso = consultarMetodosPagoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarMetodosPagoCasoDeUso));
+        _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
+        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <summary>
+    /// Ejecuta la consulta de ventas completas con todas sus relaciones
+    /// </summary>
+    public async Task<RespuestaConsultaRepositorio<VentaCompletaDto>> EjecutarAsync(
+        ConsultarVentasCompletasRequest request,
+        int? pagina = null,
+        int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // 1. Si se envía IdPersona, buscar los IdClientes correspondientes
+            Guid? idClienteTipoContratante = request.IdClienteTipoContratante;
+            Guid? idClienteTipoTitular = request.IdClienteTipoTitular;
+
+            if (request.IdPersona.HasValue)
+            {
+                // Buscar cliente por IdPersona para obtener IdCliente
+                var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
+                    request.IdPersona.Value,
+                    cancellationToken);
+
+                if (cliente != null)
+                {
+                    // Si no se especificó IdClienteTipoContratante, usar el encontrado
+                    if (!idClienteTipoContratante.HasValue)
+                    {
+                        idClienteTipoContratante = cliente.IdClientes;
+                    }
+                    // Si no se especificó IdClienteTipoTitular, usar el encontrado
+                    if (!idClienteTipoTitular.HasValue)
+                    {
+                        idClienteTipoTitular = cliente.IdClientes;
+                    }
+                }
+            }
+
+            // 2. Reutilizar ConsultarVentasCasoDeUso para obtener ventas base
+            var consultarVentasRequest = new ConsultarVentasRequest(
+                IdCompania: request.IdCompania,
+                IdVentas: request.IdVentas,
+                IdClienteTipoContratante: idClienteTipoContratante,
+                IdClienteTipoTitular: idClienteTipoTitular,
+                IdCatEtapa: request.IdCatEtapa,
+                IdCatEstado: request.IdCatEstado,
+                IdCatTipoVenta: request.IdCatTipoVenta,
+                IdVendedor: request.IdVendedor,
+                IdGrupoProducto: request.IdGrupoProducto,
+                IdProducto: request.IdProducto,
+                IdPlan: request.IdPlan,
+                MontoMinimo: request.MontoMinimo,
+                MontoMaximo: request.MontoMaximo,
+                FechaCreacionDesde: request.FechaCreacionDesde,
+                FechaCreacionHasta: request.FechaCreacionHasta);
+
+            var respuestaVentas = await _consultarVentasCasoDeUso.EjecutarAsync(
+                consultarVentasRequest,
+                request.IdCompania,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+
+            // 3. Aplicar filtros adicionales que no están en el repositorio
+            List<VentaDto> ventasFiltradas = respuestaVentas.Datos;
+
+            // Filtrar por IdPersonaTipoFacturacion si se especificó IdPersona
+            // (Este filtro se aplica en memoria porque IdPersonaTipoFacturacion es un campo de la entidad Venta)
+            if (request.IdPersona.HasValue)
+            {
+                ventasFiltradas = ventasFiltradas
+                    .Where(v => v.IdPersonaTipoFacturacion == request.IdPersona.Value)
+                    .ToList();
+            }
+
+            // 3. Para cada venta, cargar relaciones
+            var ventasCompletas = new List<VentaCompletaDto>();
+            foreach (var ventaDto in ventasFiltradas)
+            {
+                // Cargar MétodosPago
+                var metodosPagoRequest = new ConsultarMetodosPagoRequest { IdVentas = ventaDto.IdVentas };
+                var resultadoMetodosPago = await _consultarMetodosPagoCasoDeUso.EjecutarAsync(
+                    metodosPagoRequest,
+                    cancellationToken);
+                var metodosPago = resultadoMetodosPago.Valor?.MetodosPago ?? new List<MetodoPagoDto>();
+
+                // Cargar Documentos
+                var documentosRequest = new ConsultarDocumentosRequest(IdVentas: ventaDto.IdVentas);
+                var respuestaDocumentos = await _consultarDocumentosCasoDeUso.EjecutarAsync(
+                    documentosRequest,
+                    null,
+                    null,
+                    cancellationToken);
+                var documentos = respuestaDocumentos.Datos ?? new List<DocumentoDto>();
+
+                // Cargar Inmueble (si existe)
+                InmuebleDto? inmueble = null;
+                var inmuebleEntidad = await _inmuebleRepositorio.ObtenerPorIdVentasAsync(
+                    ventaDto.IdVentas,
+                    cancellationToken);
+
+                if (inmuebleEntidad != null)
+                {
+                    inmueble = new InmuebleDto(
+                        IdInmuebles: inmuebleEntidad.IdInmuebles,
+                        IdVentas: inmuebleEntidad.IdVentas,
+                        IdCatTipoBien: inmuebleEntidad.IdCatTipoBien,
+                        IdCatProvincia: inmuebleEntidad.IdCatProvincia,
+                        IdCatCiudad: inmuebleEntidad.IdCatCiudad,
+                        CallePrincipal: inmuebleEntidad.CallePrincipal,
+                        CalleSecundaria: inmuebleEntidad.CalleSecundaria,
+                        Sector: inmuebleEntidad.Sector,
+                        NombreConjunto: inmuebleEntidad.NombreConjunto,
+                        NumeroManzana: inmuebleEntidad.NumeroManzana,
+                        NumeroCasa: inmuebleEntidad.NumeroCasa,
+                        AnioConstruccion: inmuebleEntidad.AnioConstruccion,
+                        NumeroPisos: inmuebleEntidad.NumeroPisos,
+                        DistanciaMarMetros: inmuebleEntidad.DistanciaMarMetros,
+                        EsRegionInsular: inmuebleEntidad.EsRegionInsular,
+                        EsZonaUrbana: inmuebleEntidad.EsZonaUrbana,
+                        CumpleValidaciones: inmuebleEntidad.CumpleValidaciones,
+                        Observaciones: inmuebleEntidad.Observaciones,
+                        Activo: inmuebleEntidad.Activo,
+                        FechaCreacion: inmuebleEntidad.FechaCreacion,
+                        FechaModificacion: inmuebleEntidad.FechaModificacion,
+                        FechaEliminacion: inmuebleEntidad.FechaEliminacion,
+                        UsuarioCreacion: inmuebleEntidad.UsuarioCreacion,
+                        UsuarioModificacion: inmuebleEntidad.UsuarioModificacion,
+                        UsuarioEliminacion: inmuebleEntidad.UsuarioEliminacion);
+                }
+
+                var ventaCompleta = new VentaCompletaDto(
+                    Venta: ventaDto,
+                    MetodosPago: metodosPago,
+                    Documentos: documentos,
+                    Inmueble: inmueble);
+
+                ventasCompletas.Add(ventaCompleta);
+            }
+
+            // 5. Retornar respuesta con la misma estructura de paginación
+            if (pagina.HasValue && tamanoPagina.HasValue)
+            {
+                return RespuestaConsultaRepositorio<VentaCompletaDto>.ConPaginacion(
+                    datos: ventasCompletas,
+                    totalRegistros: respuestaVentas.TotalRegistros ?? ventasCompletas.Count,
+                    pagina: pagina.Value,
+                    tamanoPagina: tamanoPagina.Value);
+            }
+            else
+            {
+                return RespuestaConsultaRepositorio<VentaCompletaDto>.SinPaginacion(ventasCompletas);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al consultar ventas completas: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+}

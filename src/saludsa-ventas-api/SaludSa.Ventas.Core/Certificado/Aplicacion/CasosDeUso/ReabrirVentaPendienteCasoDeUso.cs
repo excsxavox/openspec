@@ -5,6 +5,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Resultados;
 
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+
 public sealed class ReabrirVentaPendienteCasoDeUso
     : IReabrirVentaPendienteCasoDeUso
 {

@@ -5,6 +5,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// </summary>
 public record ConsultarVentasRequest(
     Guid? IdCompania = null,
+    int? IdVentas = null,
     Guid? IdClienteTipoContratante = null,
     Guid? IdClienteTipoTitular = null,
     Guid? IdCatEtapa = null,

@@ -5,6 +5,8 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using System.Threading;
 using System.Threading.Tasks;
 
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
+
 public sealed class ConsultarVentasRealizadasCasoDeUso
     : IConsultarVentasRealizadasCasoDeUso
 {

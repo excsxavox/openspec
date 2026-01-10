@@ -146,6 +146,11 @@ public class VentaRepositorio : IVentaRepositorio
                 query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
             }
 
+            if (filtros.IdVentas.HasValue)
+            {
+                query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
+            }
+
             if (filtros.IdClienteTipoContratante.HasValue)
             {
                 query = query.Where(v => v.IdClienteTipoContratante == filtros.IdClienteTipoContratante.Value);
@@ -244,6 +249,11 @@ public class VentaRepositorio : IVentaRepositorio
             if (filtros.IdCompania.HasValue)
             {
                 query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
+            }
+
+            if (filtros.IdVentas.HasValue)
+            {
+                query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
             }
 
             if (filtros.IdClienteTipoContratante.HasValue)
