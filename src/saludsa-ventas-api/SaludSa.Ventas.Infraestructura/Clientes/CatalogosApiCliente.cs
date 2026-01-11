@@ -10,27 +10,27 @@ public class CatalogosApiCliente : ICatalogosApiCliente
     private readonly ILogger<CatalogosApiCliente> _logger;
 
     // Datos simulados para desarrollo
-    private static readonly List<CatalogoMaestroResponse> _catalogosMaestros = new()
+    private static readonly List<CatalogoResponse> _catalogos = new()
     {
-        new CatalogoMaestroResponse
+        new CatalogoResponse
         {
-            IdCatalogoMaestro = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdEmpresa = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
             Codigo = "TIPO_DOCUMENTO",
             Valor = "Tipos de Documento",
-            OrdenNivel = 1,
-            EstaActivo = true,
+            Orden = 1,
+            Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
             FechaActualizacion = DateTime.UtcNow
         },
-        new CatalogoMaestroResponse
+        new CatalogoResponse
         {
-            IdCatalogoMaestro = Guid.Parse("22222222-2222-2222-2222-222222222222"),
-            IdEmpresa = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            IdCatalogos = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
             Codigo = "ESTADO_CIVIL",
             Valor = "Estados Civiles",
-            OrdenNivel = 2,
-            EstaActivo = true,
+            Orden = 2,
+            Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
             FechaActualizacion = DateTime.UtcNow
         }
@@ -40,48 +40,42 @@ public class CatalogosApiCliente : ICatalogosApiCliente
     {
         new CatalogoDetalleResponse
         {
-            IdCatalogoDetalle = Guid.NewGuid(),
-            IdCatalogoMaestro = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdEmpresa = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            Nivel = 1,
-            CodigoDetalle = "CED",
+            IdCatalogoDetalles = Guid.NewGuid(),
+            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            Codigo = "CED",
             Valor = "Cédula",
-            OrdenNivel = 1,
-            OrdenRelacion = 1,
-            EstaActivo = true,
+            Orden = 1,
+            Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
-            FechaActualizacion = DateTime.UtcNow,
-            CodigoMaestro = "TIPO_DOCUMENTO"
+            FechaModificacion = DateTime.UtcNow,
+            CodigoCatalogo = "TIPO_DOCUMENTO"
         },
         new CatalogoDetalleResponse
         {
-            IdCatalogoDetalle = Guid.NewGuid(),
-            IdCatalogoMaestro = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdEmpresa = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            Nivel = 1,
-            CodigoDetalle = "RUC",
+            IdCatalogoDetalles = Guid.NewGuid(),
+            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            Codigo = "RUC",
             Valor = "RUC",
-            OrdenNivel = 2,
-            OrdenRelacion = 2,
-            EstaActivo = true,
+            Orden = 2,
+            Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
-            FechaActualizacion = DateTime.UtcNow,
-            CodigoMaestro = "TIPO_DOCUMENTO"
+            FechaModificacion = DateTime.UtcNow,
+            CodigoCatalogo = "TIPO_DOCUMENTO"
         },
         new CatalogoDetalleResponse
         {
-            IdCatalogoDetalle = Guid.NewGuid(),
-            IdCatalogoMaestro = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdEmpresa = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            Nivel = 1,
-            CodigoDetalle = "PAS",
+            IdCatalogoDetalles = Guid.NewGuid(),
+            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            Codigo = "PAS",
             Valor = "Pasaporte",
-            OrdenNivel = 3,
-            OrdenRelacion = 3,
-            EstaActivo = true,
+            Orden = 3,
+            Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
-            FechaActualizacion = DateTime.UtcNow,
-            CodigoMaestro = "TIPO_DOCUMENTO"
+            FechaModificacion = DateTime.UtcNow,
+            CodigoCatalogo = "TIPO_DOCUMENTO"
         }
     };
 
@@ -90,12 +84,12 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         _logger = logger;
     }
 
-    public Task<List<CatalogoMaestroResponse>> ObtenerCatalogosMaestrosAsync(Guid idEmpresa)
+    public Task<List<CatalogoResponse>> ObtenerCatalogosAsync(Guid idCompania)
     {
-        _logger.LogInformation("Obteniendo catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
+        _logger.LogInformation("Obteniendo catálogos para compañía: {IdCompania}", idCompania);
         
-        var catalogos = _catalogosMaestros
-            .Where(c => c.IdEmpresa == idEmpresa || c.IdEmpresa == null)
+        var catalogos = _catalogos
+            .Where(c => c.IdCompania == idCompania || c.IdCompania == null)
             .ToList();
             
         return Task.FromResult(catalogos);
@@ -105,20 +99,20 @@ public class CatalogosApiCliente : ICatalogosApiCliente
     {
         _logger.LogInformation("Obteniendo catálogo completo: {Codigo}", codigo);
         
-        var maestro = _catalogosMaestros.FirstOrDefault(c => c.Codigo == codigo);
+        var catalogo = _catalogos.FirstOrDefault(c => c.Codigo == codigo);
         
-        if (maestro == null)
+        if (catalogo == null)
         {
             return Task.FromResult<CatalogoCompletoResponse?>(null);
         }
         
         var detalles = _catalogosDetalles
-            .Where(d => d.IdCatalogoMaestro == maestro.IdCatalogoMaestro)
+            .Where(d => d.IdCatalogos == catalogo.IdCatalogos)
             .ToList();
             
         var resultado = new CatalogoCompletoResponse
         {
-            Maestro = maestro,
+            Catalogo = catalogo,
             Detalles = detalles,
             TotalDetalles = detalles.Count
         };
@@ -126,15 +120,14 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         return Task.FromResult<CatalogoCompletoResponse?>(resultado);
     }
 
-    public Task<List<CatalogoDetalleResponse>> ObtenerDetallesPorMaestroAsync(Guid idCatalogoMaestro)
+    public Task<List<CatalogoDetalleResponse>> ObtenerDetallesPorCatalogoAsync(Guid idCatalogos)
     {
-        _logger.LogInformation("Obteniendo detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
+        _logger.LogInformation("Obteniendo detalles para catálogo: {IdCatalogos}", idCatalogos);
         
         var detalles = _catalogosDetalles
-            .Where(d => d.IdCatalogoMaestro == idCatalogoMaestro)
+            .Where(d => d.IdCatalogos == idCatalogos)
             .ToList();
             
         return Task.FromResult(detalles);
     }
 }
-

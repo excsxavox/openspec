@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Compartido.Aplicacion.DTOs;
 using Grpc.Core;
 using System.Text.Json;
 
@@ -35,7 +35,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 codigo);
 
             // Obtener respuesta raw primero para poder ver el JSON si falla la deserialización
-            var respuestaRaw = await _catalogosGrpcClient.ObtenerCatalogoAsync(codigo, id: null, cancellationToken);
+            var respuestaRaw = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(codigo, idEmpresa: null, cancellationToken);
 
             // Log temporal para debug
             _logger.LogInformation(
@@ -65,8 +65,8 @@ public class ServicioCatalogos : IServicioCatalogos
                         });
                     
                     _logger.LogInformation(
-                        "Datos deserializados correctamente - Maestro es null: {MaestroNull}, TotalDetalles: {Total}, Detalles count: {DetallesCount}",
-                        datos?.Maestro == null, datos?.TotalDetalles ?? 0, datos?.Detalles?.Count ?? 0);
+                        "Datos deserializados correctamente - Catalogo es null: {CatalogoNull}, TotalDetalles: {Total}, Detalles count: {DetallesCount}",
+                        datos?.Catalogo == null, datos?.TotalDetalles ?? 0, datos?.Detalles?.Count ?? 0);
                 }
                 catch (System.Text.Json.JsonException ex)
                 {
@@ -92,26 +92,26 @@ public class ServicioCatalogos : IServicioCatalogos
                 return null;
             }
 
-            if (datos.Maestro == null)
+            if (datos.Catalogo == null)
             {
                 _logger.LogWarning(
-                    "El catálogo completo {Codigo} no tiene maestro definido. TotalDetalles: {TotalDetalles}, Detalles count: {DetallesCount}",
+                    "El catálogo completo {Codigo} no tiene catálogo definido. TotalDetalles: {TotalDetalles}, Detalles count: {DetallesCount}",
                     codigo, datos.TotalDetalles, datos.Detalles?.Count ?? 0);
                 return null;
             }
 
             var catalogo = new CatalogoCompleto
             {
-                Codigo = datos.Maestro.Codigo,
+                Codigo = datos.Catalogo.Codigo,
                 Variables = datos.Detalles?
-                    .Where(d => d != null && d.EstaActivo)
-                    .OrderBy(d => d.OrdenNivel)
+                    .Where(d => d != null && d.Activo)
+                    .OrderBy(d => d.Orden)
                     .Select(d => new CatalogoVariable
                     {
-                        CodigoVariable = d.CodigoDetalle,
+                        CodigoVariable = d.Codigo,
                         Descripcion = d.Valor,
-                        Orden = d.OrdenNivel,
-                        EstaActiva = d.EstaActivo
+                        Orden = d.Orden,
+                        EstaActiva = d.Activo
                     })
                     .ToList() ?? new List<CatalogoVariable>()
             };

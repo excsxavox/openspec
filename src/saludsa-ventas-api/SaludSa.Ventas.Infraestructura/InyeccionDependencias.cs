@@ -52,6 +52,7 @@ public static class InyeccionDependencias
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
 
         services.AddScoped<IServicioVentasRealizadas, ServicioVentasRealizadas>();

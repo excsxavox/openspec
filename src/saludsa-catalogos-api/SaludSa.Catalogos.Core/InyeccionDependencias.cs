@@ -12,7 +12,7 @@ public static class InyeccionDependencias
     /// </summary>
     public static IServiceCollection AgregarNucleoCatalogos(this IServiceCollection services)
     {
-        // Casos de uso - Affinity/Redis
+        // Casos de uso - Affinity/Redis (lectura)
         services.AddScoped<IPrecargarCatalogosCasoDeUso, PrecargarCatalogosCasoDeUso>();
         services.AddScoped<IObtenerCatalogoDinamicoCasoDeUso, ObtenerCatalogoDinamicoCasoDeUso>();
         services.AddScoped<IObtenerEmpresasCasoDeUso, ObtenerEmpresasCasoDeUso>();
@@ -34,6 +34,10 @@ public static class InyeccionDependencias
         services.AddScoped<ICrearCatalogoDetalleCasoDeUso, CrearCatalogoDetalleCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorMaestroCasoDeUso, ObtenerDetallesPorMaestroCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorNivelCasoDeUso, ObtenerDetallesPorNivelCasoDeUso>();
+
+        // Casos de uso - Affinity/Ventas (escritura)
+        services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();
+        services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
 
         return services;
     }

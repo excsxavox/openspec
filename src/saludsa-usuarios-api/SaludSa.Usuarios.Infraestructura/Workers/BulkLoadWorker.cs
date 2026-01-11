@@ -11,6 +11,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
 
 namespace SaludSa.Usuarios.Infraestructura.Workers;
 
@@ -471,7 +472,7 @@ public class BulkLoadWorker : BackgroundService
 
                     if (respuesta.Exito && !string.IsNullOrEmpty(respuesta.DatosJson))
                     {
-                        var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
+                        var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
                         {
                             PropertyNameCaseInsensitive = true
                         });
