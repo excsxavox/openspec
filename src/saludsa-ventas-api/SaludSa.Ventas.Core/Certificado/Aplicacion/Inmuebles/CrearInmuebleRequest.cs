@@ -6,7 +6,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 /// Request para crear un nuevo inmueble
 /// </summary>
 public record CrearInmuebleRequest(
-    int IdVentas,
+    Guid IdVentas,
     Guid IdCatTipoBien,
     Guid IdCatProvincia,
     Guid IdCatCiudad,

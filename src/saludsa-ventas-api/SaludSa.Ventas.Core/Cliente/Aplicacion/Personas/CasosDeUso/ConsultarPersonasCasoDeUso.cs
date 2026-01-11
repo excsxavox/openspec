@@ -41,6 +41,7 @@ public class ConsultarPersonasCasoDeUso
                 NumeroIdentificacion: request.NumeroIdentificacion,
                 Nombres: request.Nombres,
                 Apellidos: request.Apellidos,
+                IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
                 IdCatProvincia: request.IdCatProvincia,
                 IdCatCiudad: request.IdCatCiudad);
 

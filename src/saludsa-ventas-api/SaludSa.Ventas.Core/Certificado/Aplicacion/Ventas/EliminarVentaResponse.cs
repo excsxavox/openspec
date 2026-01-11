@@ -4,5 +4,5 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// Response para eliminar una venta
 /// </summary>
 public record EliminarVentaResponse(
-    int IdVentas,
+    Guid IdVentas,
     DateTime FechaEliminacion);

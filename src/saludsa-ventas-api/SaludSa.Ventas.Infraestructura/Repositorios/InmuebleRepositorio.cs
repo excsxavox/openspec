@@ -174,7 +174,7 @@ public class InmuebleRepositorio : IInmuebleRepositorio
     }
 
     public async Task<Inmueble?> ObtenerPorIdVentasAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken = default)
     {
         try
@@ -186,6 +186,25 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener inmueble por IdVentas: {Mensaje}", ex.Message);
+            throw;
+        }
+    }
+
+    public async Task<List<Inmueble>> ObtenerTodosPorIdVentasAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Inmuebles
+                .AsNoTracking()
+                .Where(i => i.IdVentas == idVentas && i.Activo)
+                .OrderByDescending(i => i.FechaCreacion)
+                .ToListAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener todos los inmuebles por IdVentas: {Mensaje}", ex.Message);
             throw;
         }
     }

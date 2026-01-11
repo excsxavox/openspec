@@ -9,7 +9,7 @@ public record ConsultarVentasPendientesResponse
 }
 
 public record VentaPendienteDto {   
-    public required int VentaId { get; init; }
+    public required Guid VentaId { get; init; }
     public int UsuarioId { get; init; }
     public required string Estado { get; init; } = "PENDIENTE";
     public required DateTime FechaCreacion { get; init; }

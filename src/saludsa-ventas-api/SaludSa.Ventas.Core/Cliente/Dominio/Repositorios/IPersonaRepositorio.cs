@@ -64,8 +64,10 @@ public interface IPersonaRepositorio
 /// </summary>
 public record ConsultarPersonasFiltros(
     Guid? IdCompania = null,
+    Guid? IdPersonas = null,
     string? NumeroIdentificacion = null,
     string? Nombres = null,
     string? Apellidos = null,
+    Guid? IdCatTipoIdentificacion = null,
     Guid? IdCatProvincia = null,
     Guid? IdCatCiudad = null);

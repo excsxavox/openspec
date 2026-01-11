@@ -184,7 +184,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
     }
 
     public async Task<List<Documento>> ObtenerPorIdVentasAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken = default)
     {
         try

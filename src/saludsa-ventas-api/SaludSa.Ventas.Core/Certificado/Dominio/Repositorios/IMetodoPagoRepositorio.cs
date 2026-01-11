@@ -8,7 +8,7 @@ namespace SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 public interface IMetodoPagoRepositorio
 {
     Task<IEnumerable<MetodoPago>> ObtenerPorVentaAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken);
 
     /// <summary>

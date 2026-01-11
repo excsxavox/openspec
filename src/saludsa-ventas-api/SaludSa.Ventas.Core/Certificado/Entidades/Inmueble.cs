@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     public class Inmueble
     {
         public Guid IdInmuebles { get; set; }
-        public int IdVentas { get; set; } // FK a Ventas_Ventas
+        public Guid IdVentas { get; set; } // FK a Ventas_Ventas
         public Guid IdCatTipoBien { get; set; } // Catálogo: TipoBien (Inmueble, Estructura, Edificacion)
         public Guid IdCatProvincia { get; set; } // Catálogo: Provincia
         public Guid IdCatCiudad { get; set; } // Catálogo: Ciudad

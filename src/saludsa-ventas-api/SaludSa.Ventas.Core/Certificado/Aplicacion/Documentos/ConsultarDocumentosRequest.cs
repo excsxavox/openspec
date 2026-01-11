@@ -4,7 +4,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 /// Request para consultar documentos con filtros y paginación opcional
 /// </summary>
 public record ConsultarDocumentosRequest(
-    int? IdVentas = null,
+    Guid? IdVentas = null,
     Guid? IdCatTipoDocumento = null,
     Guid? IdCatEstadoDocumento = null,
     string? NumeroCertificado = null,

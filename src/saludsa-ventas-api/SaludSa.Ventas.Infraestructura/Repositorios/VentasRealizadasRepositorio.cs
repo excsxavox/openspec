@@ -60,7 +60,7 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
 
             return ventas.Select(v => new
             {
-                VentaId = v.IdVentas,
+                VentaId = v.IdVentas, // Ya es Guid ahora
                 UsuarioId = v.IdVendedor.ToString(),
                 Estado = v.IdCatEstado.ToString(),
                 FechaCreacion = v.FechaCreacion,

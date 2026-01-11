@@ -26,6 +26,9 @@ public static class InyeccionDependencias
         services.AddScoped<ActualizarPersonaCasoDeUso>();
         services.AddScoped<EliminarPersonaCasoDeUso>();
 
+        // Casos de uso orquestados de Personas (solo consulta, guardar está en Infraestructura)
+        services.AddScoped<ConsultarPersonasCompletasCasoDeUso>();
+
         // Casos de uso de Clientes
         services.AddScoped<ConsultarClientesCasoDeUso>();
         services.AddScoped<ObtenerClienteCasoDeUso>();
@@ -42,10 +45,17 @@ public static class InyeccionDependencias
 
         // Casos de uso de Ventas
         services.AddScoped<ConsultarVentasCasoDeUso>();
+        services.AddScoped<ConsultarVentasCompletasCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
         services.AddScoped<ActualizarVentaCasoDeUso>();
         services.AddScoped<EliminarVentaCasoDeUso>();
+        
+        // Casos de uso de Ventas con interfaces (Puertos)
+        services.AddScoped<ICambiarEstadoVentaCasoDeUso, CambiarEstadoVentaCasoDeUso>();
+        services.AddScoped<IConsultarVentasPendientesCasoDeUso, ConsultarVentasPendientesCasoDeUso>();
+        services.AddScoped<IReabrirVentaPendienteCasoDeUso, ReabrirVentaPendienteCasoDeUso>();
+        services.AddScoped<IConsultarVentasRealizadasCasoDeUso, ConsultarVentasRealizadasCasoDeUso>();
 
         // Casos de uso de Documentos
         services.AddScoped<ConsultarDocumentosCasoDeUso>();

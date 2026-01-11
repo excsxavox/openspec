@@ -4,5 +4,5 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// Response para actualizar una venta
 /// </summary>
 public record ActualizarVentaResponse(
-    int IdVentas,
+    Guid IdVentas,
     DateTime FechaModificacion);

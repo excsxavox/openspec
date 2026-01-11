@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// </summary>
 public record CambiarEstadoVentaResponse
 {
-    public int VentaId { get; init; }
+    public Guid VentaId { get; init; }
     public string EstadoActual { get; init; } = string.Empty;
     public DateTime FechaCambio { get; init; }
     public string EstadoAnterior { get; init; } = string.Empty;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -52,9 +52,8 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 schema: "Ventas",
                 columns: table => new
                 {
-                    IdVentas = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    IdVentasPadre = table.Column<int>(type: "int", nullable: true),
+                    IdVentas = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    IdVentasPadre = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     IdCompania = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     IdClienteTipoContratante = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     IdClienteTipoTitular = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -136,7 +135,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 columns: table => new
                 {
                     IdDocumentos = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdVentas = table.Column<int>(type: "int", nullable: false),
+                    IdVentas = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     IdCatTipoDocumento = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     NumeroCertificado = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
                     Repositorio = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: false),
@@ -173,7 +172,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 columns: table => new
                 {
                     IdInmuebles = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdVentas = table.Column<int>(type: "int", nullable: false),
+                    IdVentas = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     IdCatTipoBien = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     IdCatProvincia = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     IdCatCiudad = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -216,7 +215,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 columns: table => new
                 {
                     IdMetodosPago = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    IdVentas = table.Column<int>(type: "int", nullable: false),
+                    IdVentas = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     IdCatTipoMetodoPago = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     InformacionMetodoPago = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Observaciones = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),

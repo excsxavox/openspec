@@ -2,7 +2,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 public record CambiarEstadoVentaRequest
 {
-    public int VentaId { get; init; }
+    public Guid VentaId { get; init; }
     public string NuevoEstado { get; init; } = string.Empty;
     public int UsuarioId { get; init; }
     public string? Observacion { get; init; }

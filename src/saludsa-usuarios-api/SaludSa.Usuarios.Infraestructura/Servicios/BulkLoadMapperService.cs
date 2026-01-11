@@ -229,7 +229,7 @@ public class BulkLoadMapperService
             }
 
             // Deserializar el catálogo completo
-            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
+            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
             });
