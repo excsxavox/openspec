@@ -31,6 +31,7 @@ public class VentasControlador : ControllerBase
     private readonly IConsultarVentasRealizadasCasoDeUso _consultarRealizadasCasoDeUso;
     private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
     private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly RenovarVentaCasoDeUso _renovarVentaCasoDeUso;
     private readonly CrearVentaConClienteCasoDeUso _crearVentaConClienteCasoDeUso;
     private readonly ObtenerClientePorCedulaCasoDeUso _obtenerClientePorCedulaCasoDeUso;
 
@@ -44,6 +45,7 @@ public class VentasControlador : ControllerBase
         IConsultarVentasRealizadasCasoDeUso consultarRealizadasCasoDeUso,
         GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
         ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        RenovarVentaCasoDeUso renovarVentaCasoDeUso,
         CrearVentaConClienteCasoDeUso crearVentaConClienteCasoDeUso,
         ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso)
     {
@@ -56,6 +58,7 @@ public class VentasControlador : ControllerBase
         _consultarRealizadasCasoDeUso = consultarRealizadasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarRealizadasCasoDeUso));
         _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+        _renovarVentaCasoDeUso = renovarVentaCasoDeUso ?? throw new ArgumentNullException(nameof(renovarVentaCasoDeUso));
         _crearVentaConClienteCasoDeUso = crearVentaConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(crearVentaConClienteCasoDeUso));
         _obtenerClientePorCedulaCasoDeUso = obtenerClientePorCedulaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerClientePorCedulaCasoDeUso));
     }
@@ -451,6 +454,66 @@ public class VentasControlador : ControllerBase
             _loggerEventGrid.Error("Error al actualizar venta completa", ex);
             _logger.LogError(ex, "Error al actualizar venta completa: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar venta completa");
+        }
+    }
+
+    /// <summary>
+    /// Renueva una venta (crea una copia con IdVentasPadre)
+    /// Copia todas las condiciones de la venta original, métodos de pago e inmuebles
+    /// Los documentos NO se copian porque es un nuevo contrato
+    /// </summary>
+    [HttpPost("ventas/renovar")]
+    [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> RenovarVenta(
+        [FromBody] RenovarVentaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Renovación de venta", new Dictionary<string, string>
+            {
+                { "Accion", "RenovarVenta" },
+                { "IdVentasPadre", request.IdVentasPadre.ToString() }
+            });
+
+            // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
+            var idCompania = User.ObtenerIdCompania() 
+                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+
+            var resultado = await _renovarVentaCasoDeUso.EjecutarAsync(
+                request,
+                idCompania,
+                usuarioAuditoria,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                // Verificar si es un error de "no encontrado"
+                if (resultado.Errores.Any(e => e.Contains("No se encontró")))
+                {
+                    return this.NotFound("Venta no encontrada", resultado.Errores);
+                }
+                return this.BadRequest("Error al renovar venta", resultado.Errores);
+            }
+
+            // Para POST, siempre retornar 201 Created
+            return this.Created(resultado.Valor, "Renovación creada exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error("Error de autorización al renovar venta", ex);
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de autorización", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al renovar venta", ex);
+            _logger.LogError(ex, "Error al renovar venta: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al renovar venta");
         }
     }
 

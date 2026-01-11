@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** 🆕 - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** 🆕 - Actualiza venta completa\n- **GET /api/ventas/v1/ventas** 🆕 - Consulta ventas completas con filtros y paginación\n\n### 3. Personas Orquestadas 🆕\n- **POST /api/ventas/v1/personas** - Crea persona completa con cliente y contactos\n- **PUT /api/ventas/v1/personas/{idPersona}** - Actualiza persona completa\n- **GET /api/ventas/v1/personas** - Consulta personas completas con filtros y paginación\n\n### 4. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados (ventas completas y personas completas) requieren autenticación JWT con el header `Authorization: Bearer {token}`. El token debe contener los claims `IdCompania` y el nombre de usuario para auditoría.\n\n**Formato de Respuesta:**\n- Endpoints orquestados utilizan `RespuestaApi<T>`\n- Endpoints de catálogos y configuración utilizan `Resultado<T>`\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** 🆕 - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** 🆕 - Actualiza venta completa\n- **POST /api/ventas/v1/ventas/renovar** 🆕 - Renueva una venta (crea copia con IdVentasPadre)\n- **GET /api/ventas/v1/ventas** 🆕 - Consulta ventas completas con filtros y paginación\n\n### 3. Personas Orquestadas 🆕\n- **POST /api/ventas/v1/personas** - Crea persona completa con cliente y contactos\n- **PUT /api/ventas/v1/personas/{idPersona}** - Actualiza persona completa\n- **GET /api/ventas/v1/personas** - Consulta personas completas con filtros y paginación\n\n### 4. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados (ventas completas y personas completas) requieren autenticación JWT con el header `Authorization: Bearer {token}`. El token debe contener los claims `IdCompania` y el nombre de usuario para auditoría.\n\n**Formato de Respuesta:**\n- Endpoints orquestados utilizan `RespuestaApi<T>`\n- Endpoints de catálogos y configuración utilizan `Resultado<T>`\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -265,6 +265,51 @@
 							]
 						},
 						"description": "Actualiza una venta completa con todas sus relaciones en una transacción atómica. El idVenta en la ruta debe coincidir con el idVentas en el body. Los campos metodosPago, documentos e inmuebles son OPCIONALES en actualización. Si se envía un elemento hijo sin ID, se crea; si tiene ID, se actualiza. Si falla cualquier parte, se revierte toda la transacción. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Renovar Venta",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idVentasPadre\": \"{{id_venta}}\",\n  \"idCompania\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/renovar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"renovar"
+							]
+						},
+						"description": "Renueva una venta creando una copia completa con todas sus condiciones. Una renovación es básicamente la copia de una venta existente con todas sus condiciones (tabla de ventas tal cual, pero con el idVentasPadre con el id de la venta que se copia), MétodosPago e Inmuebles. **Los Documentos NO se copian** porque es una renovación y aunque tengan las mismas condiciones es un nuevo contrato con condiciones de uno existente.\n\n**Proceso interno:**\n1. Consulta la venta padre usando el método de consulta de ventas completas\n2. Con la información recopilada, reutiliza el método de creación de ventas\n3. Coloca el idVentasPadre con el id de entrada en el body\n4. Retorna toda la estructura de la renovación creada (misma estructura que creación de venta)\n\n**Request Body:**\n- `idVentasPadre` (requerido): ID de la venta original que se va a renovar\n- `idCompania` (opcional): Si no se envía, se obtiene del token JWT\n\n**Response:**\nRetorna la misma estructura que `GuardarVentaCompletaResponse` con:\n- `venta`: Nueva venta creada con `idVentasPadre` apuntando a la venta original\n- `metodosPago`: Lista de métodos de pago copiados (nuevos registros)\n- `documentos`: Lista vacía (no se copian documentos)\n- `inmuebles`: Lista de inmuebles copiados (nuevos registros)\n\n**Mensaje de respuesta:** \"Renovación creada exitosamente\"\n\n**Transacción atómica:** Si falla cualquier parte del proceso, se revierte toda la transacción.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idVentasPadre\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\n**Ejemplo con idCompania explícito:**\n```json\n{\n  \"idVentasPadre\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\nRequiere autenticación JWT con claim IdCompania."
 					},
 					"response": []
 				},

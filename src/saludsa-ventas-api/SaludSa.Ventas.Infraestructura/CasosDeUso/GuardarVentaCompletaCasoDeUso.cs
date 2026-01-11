@@ -65,11 +65,8 @@ public class GuardarVentaCompletaCasoDeUso
                             "Los métodos de pago son obligatorios en la creación");
                     }
 
-                    if (request.Documentos == null || !request.Documentos.Any())
-                    {
-                        return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                            "Los documentos son obligatorios en la creación");
-                    }
+                    // Documentos son opcionales en creación y renovación
+                    // No se valida que vengan documentos
 
                     if (request.Inmuebles == null || !request.Inmuebles.Any())
                     {

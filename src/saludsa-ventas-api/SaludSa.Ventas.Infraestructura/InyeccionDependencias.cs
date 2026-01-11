@@ -93,6 +93,7 @@ public static class InyeccionDependencias
         // Casos de uso orquestados (requieren DbContext directamente)
         services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.GuardarPersonaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
 
         return services;
     }
