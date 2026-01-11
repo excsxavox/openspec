@@ -11,19 +11,19 @@ public interface IServicioVentasPendientes
         CancellationToken cancellationToken);
 
     Task<bool> ReabrirAsync(
-        int ventaId,
+        Guid ventaId,
         int usuarioId,
         CancellationToken cancellationToken);
 
     Task<bool> ContinuarAsync(
-        int ventaId,
+        Guid ventaId,
         int usuarioId,
         CancellationToken cancellationToken);
 }
 
 public class VentaPendiente
 {
-    public int VentaId { get; init; }
+    public Guid VentaId { get; init; }
     public int UsuarioId { get; init; }
 
     public string Estado { get; init; } = string.Empty;

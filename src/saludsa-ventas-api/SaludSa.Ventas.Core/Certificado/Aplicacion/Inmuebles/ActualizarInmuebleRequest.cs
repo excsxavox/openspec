@@ -7,7 +7,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 /// </summary>
 public record ActualizarInmuebleRequest(
     Guid IdInmuebles,
-    int IdVentas,
+    Guid IdVentas,
     Guid IdCatTipoBien,
     Guid IdCatProvincia,
     Guid IdCatCiudad,

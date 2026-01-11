@@ -38,10 +38,17 @@ public interface IInmuebleRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene inmueble por ID de venta
+    /// Obtiene inmueble por ID de venta (un solo inmueble)
     /// </summary>
     Task<Inmueble?> ObtenerPorIdVentasAsync(
-        int idVentas,
+        Guid idVentas,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todos los inmuebles por ID de venta
+    /// </summary>
+    Task<List<Inmueble>> ObtenerTodosPorIdVentasAsync(
+        Guid idVentas,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -63,7 +70,7 @@ public interface IInmuebleRepositorio
 /// Filtros para consultar inmuebles
 /// </summary>
 public record ConsultarInmueblesFiltros(
-    int? IdVentas = null,
+    Guid? IdVentas = null,
     Guid? IdCatTipoBien = null,
     Guid? IdCatProvincia = null,
     Guid? IdCatCiudad = null,

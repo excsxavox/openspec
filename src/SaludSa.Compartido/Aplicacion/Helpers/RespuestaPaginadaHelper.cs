@@ -21,13 +21,13 @@ public static class RespuestaPaginadaHelper
     /// <returns>RespuestaApi con estructura estándar de datos paginados, con todos los cálculos realizados</returns>
     public static RespuestaApi<DatosPaginados<T>> CrearRespuestaExito<T>(
         List<T> datos,
-        int totalRegistros,
+        int? totalRegistros,
         int paginaActual,
         int tamanoPagina,
         string? mensaje = null)
     {
         // Normalizar y validar parámetros de entrada
-        var totalRegistrosNormalizado = Math.Max(0, totalRegistros);
+        var totalRegistrosNormalizado = Math.Max(0, totalRegistros?? 0);
         var tamanoPaginaNormalizado = tamanoPagina > 0 ? tamanoPagina : 1;
         var paginaActualNormalizada = Math.Max(1, paginaActual);
 

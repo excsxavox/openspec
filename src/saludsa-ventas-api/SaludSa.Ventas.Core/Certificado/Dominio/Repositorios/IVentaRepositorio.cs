@@ -8,11 +8,11 @@ namespace SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 public interface IVentaRepositorio
 {
     Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
-        int ventaId,
+        Guid ventaId,
         CancellationToken cancellationToken);
 
     Task<bool> ActualizarEstadoAsync(
-        int ventaId,
+        Guid ventaId,
         string nuevoEstado,
         int usuarioId,
         string? observacion,
@@ -38,14 +38,14 @@ public interface IVentaRepositorio
     /// Obtiene una venta por su ID (sin tracking, para consultas)
     /// </summary>
     Task<Venta?> ObtenerPorIdAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene una venta por su ID con tracking (para actualizaciones)
     /// </summary>
     Task<Venta?> ObtenerPorIdConTrackingAsync(
-        int idVentas,
+        Guid idVentas,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -68,6 +68,7 @@ public interface IVentaRepositorio
 /// </summary>
 public record ConsultarVentasFiltros(
     Guid? IdCompania = null,
+    Guid? IdVentas = null,
     Guid? IdClienteTipoContratante = null,
     Guid? IdClienteTipoTitular = null,
     Guid? IdCatEtapa = null,

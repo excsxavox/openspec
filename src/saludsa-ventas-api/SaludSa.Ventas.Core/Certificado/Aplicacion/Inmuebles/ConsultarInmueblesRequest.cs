@@ -6,7 +6,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 /// Request para consultar inmuebles con filtros y paginación opcional
 /// </summary>
 public record ConsultarInmueblesRequest(
-    int? IdVentas = null,
+    Guid? IdVentas = null,
     Guid? IdCatTipoBien = null,
     Guid? IdCatProvincia = null,
     Guid? IdCatCiudad = null,

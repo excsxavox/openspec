@@ -10,7 +10,7 @@ public record ConsultarVentasRealizadasResponse
 
 public record VentaRealizadaDto
 {
-    public int VentaId { get; init; }
+    public Guid VentaId { get; init; }
     public int UsuarioId { get; init; }
     public string Estado { get; init; } = "REALIZADA";
     public DateTime FechaCreacion { get; init; }

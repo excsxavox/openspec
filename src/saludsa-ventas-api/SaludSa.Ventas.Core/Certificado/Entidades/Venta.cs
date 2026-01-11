@@ -8,8 +8,8 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     /// </summary>
     public class Venta
     {
-        public int IdVentas { get; set; }
-        public int? IdVentasPadre { get; set; }
+        public Guid IdVentas { get; set; }
+        public Guid? IdVentasPadre { get; set; }
         public Guid IdCompania { get; set; }
         public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante
         public Guid IdClienteTipoTitular { get; set; } // Cliente Titular

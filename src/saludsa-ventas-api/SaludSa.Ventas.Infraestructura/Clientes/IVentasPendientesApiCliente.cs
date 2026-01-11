@@ -9,7 +9,7 @@ public interface IVentasPendientesApiCliente
         CancellationToken cancellationToken);
 
     Task<bool> ReabrirAsync(
-        int ventaId,
+        Guid ventaId,
         int usuarioId,
         CancellationToken cancellationToken);
 }

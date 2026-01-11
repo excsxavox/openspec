@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 public record ActualizarMetodoPagoRequest
 {
     public Guid IdMetodosPago { get; init; }
-    public int IdVentas { get; init; }
+    public Guid IdVentas { get; init; }
     public Guid IdCatTipoMetodoPago { get; init; }
     public string? Observaciones { get; init; }
     

@@ -8,16 +8,16 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
 [ApiController]
 [Route("api/ventas/v1")]
-public class VentaControlador : ControllerBase
+public class CatalogosVentasControlador : ControllerBase
 {
     private readonly ICatalogosApiCliente _catalogosClient;
     private readonly IConfiguracionNuevaVentaServicio _configuracionServicio;
-    private readonly ILogger<VentaControlador> _logger;
+    private readonly ILogger<CatalogosVentasControlador> _logger;
 
-    public VentaControlador(
+    public CatalogosVentasControlador(
         ICatalogosApiCliente catalogosClient,
         IConfiguracionNuevaVentaServicio configuracionServicio,
-        ILogger<VentaControlador> logger)
+        ILogger<CatalogosVentasControlador> logger)
     {
         _catalogosClient = catalogosClient;
         _configuracionServicio = configuracionServicio;
