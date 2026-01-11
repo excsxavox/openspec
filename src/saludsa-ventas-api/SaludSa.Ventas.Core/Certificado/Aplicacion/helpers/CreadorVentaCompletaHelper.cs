@@ -12,6 +12,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
 /// <summary>
 /// Helper para crear una venta completa con todas sus relaciones
+/// Reutiliza GuardarVentaCompletaRequest para mantener consistencia
 /// </summary>
 public class CreadorVentaCompletaHelper
 {
@@ -36,7 +37,7 @@ public class CreadorVentaCompletaHelper
     }
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
-        CrearVentaConClienteRequest request,
+        GuardarVentaCompletaRequest request,
         ClienteInfo clienteInfo,
         Guid idCompania,
         string usuarioAuditoria,
@@ -50,21 +51,21 @@ public class CreadorVentaCompletaHelper
                 IdVentas = Guid.NewGuid(),
                 IdVentasPadre = request.IdVentasPadre,
                 IdCompania = idCompania,
-                IdClienteTipoContratante = clienteInfo.IdCliente,
-                IdClienteTipoTitular = clienteInfo.IdCliente,
-                IdPersonaTipoFacturacion = clienteInfo.IdPersona,
-                IdGrupoProducto = request.IdGrupoProducto!.Value,
-                IdProducto = request.IdProducto!.Value,
-                IdPlan = request.IdPlan!.Value,
-                IdCatPeriodicidadPago = request.IdCatPeriodicidadPago!.Value,
-                Monto = request.Monto!.Value,
-                IdCatFormaPago = request.IdCatFormaPago!.Value,
-                IdCatEtapa = request.IdCatEtapa!.Value,
-                IdCatEstado = request.IdCatEstado!.Value,
-                IdCatTipoVenta = request.IdCatTipoVenta!.Value,
-                IdVendedor = request.IdVendedor!.Value,
-                IdJerarquiaZona = request.IdJerarquiaZona!.Value,
-                IdLugar = request.IdLugar!.Value,
+                IdClienteTipoContratante = request.IdClienteTipoContratante,
+                IdClienteTipoTitular = request.IdClienteTipoTitular,
+                IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion,
+                IdGrupoProducto = request.IdGrupoProducto,
+                IdProducto = request.IdProducto,
+                IdPlan = request.IdPlan,
+                IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
+                Monto = request.Monto,
+                IdCatFormaPago = request.IdCatFormaPago,
+                IdCatEtapa = request.IdCatEtapa,
+                IdCatEstado = request.IdCatEstado,
+                IdCatTipoVenta = request.IdCatTipoVenta,
+                IdVendedor = request.IdVendedor,
+                IdJerarquiaZona = request.IdJerarquiaZona,
+                IdLugar = request.IdLugar,
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow,
                 UsuarioCreacion = usuarioAuditoria
@@ -78,6 +79,7 @@ public class CreadorVentaCompletaHelper
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
                     var informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
+                    
                     var metodoPago = new MetodoPago
                     {
                         IdMetodosPago = Guid.NewGuid(),
@@ -156,7 +158,7 @@ public class CreadorVentaCompletaHelper
                 }
             }
 
-            // 5. Mapear a DTO
+            // 5. Mapear a DTO (con todos los campos requeridos)
             var ventaDto = new VentaDto(
                 IdVentas: ventaGuardada.IdVentas,
                 IdVentasPadre: ventaGuardada.IdVentasPadre,
@@ -184,43 +186,39 @@ public class CreadorVentaCompletaHelper
                 UsuarioModificacion: ventaGuardada.UsuarioModificacion,
                 UsuarioEliminacion: ventaGuardada.UsuarioEliminacion);
 
-            _logger.LogInformation(
-                "Venta completa creada exitosamente. IdVentas: {IdVentas}",
-                ventaGuardada.IdVentas);
-
             return Resultado<VentaDto>.Exito(ventaDto);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear venta completa: {Mensaje}", ex.Message);
-            return Resultado<VentaDto>.Fallo($"Error al crear venta completa: {ex.Message}");
+            _logger.LogError(ex, "Error al crear venta completa");
+            return Resultado<VentaDto>.Fallo($"Error al crear venta: {ex.Message}");
         }
     }
 
     private string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
     {
+        var informacion = new Dictionary<string, object>();
+
         if (request.TarjetaCredito != null)
         {
-            var tarjetaInfo = new
+            informacion["TarjetaCredito"] = new
             {
-                NumeroTarjeta = request.TarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = request.TarjetaCredito.TitularTarjeta,
-                FechaExpiracion = request.TarjetaCredito.FechaExpiracion,
-                TipoTarjeta = request.TarjetaCredito.TipoTarjeta
+                request.TarjetaCredito.NumeroTarjeta,
+                request.TarjetaCredito.TitularTarjeta,
+                request.TarjetaCredito.FechaExpiracion
             };
-            return JsonSerializer.Serialize(tarjetaInfo);
-        }
-        else if (request.TransferenciaBancaria != null)
-        {
-            var transferenciaInfo = new
-            {
-                NombreBanco = request.TransferenciaBancaria.NombreBanco,
-                NumeroCuenta = request.TransferenciaBancaria.NumeroCuenta,
-                TipoCuenta = request.TransferenciaBancaria.TipoCuenta
-            };
-            return JsonSerializer.Serialize(transferenciaInfo);
         }
 
-        return string.Empty;
+        if (request.TransferenciaBancaria != null)
+        {
+            informacion["TransferenciaBancaria"] = new
+            {
+                request.TransferenciaBancaria.NumeroCuenta,
+                request.TransferenciaBancaria.NombreBanco,
+                request.TransferenciaBancaria.TipoCuenta
+            };
+        }
+
+        return JsonSerializer.Serialize(informacion);
     }
 }

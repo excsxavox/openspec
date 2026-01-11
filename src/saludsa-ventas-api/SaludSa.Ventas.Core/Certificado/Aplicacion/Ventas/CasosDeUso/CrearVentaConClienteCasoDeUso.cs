@@ -1,10 +1,9 @@
-// SaludSa.Ventas.Core/Certificado/Aplicacion/Ventas/CasosDeUso/CrearVentaConClienteCasoDeUso.cs
 using System.Linq;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
-using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -12,6 +11,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// <summary>
 /// Caso de uso para crear cliente y opcionalmente una venta
 /// Si el cliente existe por cédula, se actualiza con los datos enviados
+/// Reutiliza GuardarPersonaCompletaRequest y GuardarVentaCompletaRequest para mantener consistencia
 /// </summary>
 public class CrearVentaConClienteCasoDeUso
 {
@@ -73,15 +73,39 @@ public class CrearVentaConClienteCasoDeUso
         }
 
         // 4. Validar campos de venta
-        var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(request);
+        var ventaRequest = request.Venta!;
+        var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(ventaRequest);
         if (camposFaltantes.Any())
         {
             return CrearRespuestaConCamposFaltantes(clienteInfo, camposFaltantes);
         }
 
-        // 5. Crear venta completa usando helper
+        // 5. Crear venta completa usando helper (con IDs del cliente procesado)
+        var ventaRequestConIds = new GuardarVentaCompletaRequest(
+            IdVentas: ventaRequest.IdVentas,
+            IdCompania: idCompania,
+            IdVentasPadre: ventaRequest.IdVentasPadre,
+            IdClienteTipoContratante: clienteInfo.IdCliente,
+            IdClienteTipoTitular: clienteInfo.IdCliente,
+            IdPersonaTipoFacturacion: clienteInfo.IdPersona,
+            IdGrupoProducto: ventaRequest.IdGrupoProducto,
+            IdProducto: ventaRequest.IdProducto,
+            IdPlan: ventaRequest.IdPlan,
+            IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
+            Monto: ventaRequest.Monto,
+            IdCatFormaPago: ventaRequest.IdCatFormaPago,
+            IdCatEtapa: ventaRequest.IdCatEtapa,
+            IdCatEstado: ventaRequest.IdCatEstado,
+            IdCatTipoVenta: ventaRequest.IdCatTipoVenta,
+            IdVendedor: ventaRequest.IdVendedor,
+            IdJerarquiaZona: ventaRequest.IdJerarquiaZona,
+            IdLugar: ventaRequest.IdLugar,
+            MetodosPago: ventaRequest.MetodosPago,
+            Documentos: ventaRequest.Documentos,
+            Inmuebles: ventaRequest.Inmuebles);
+
         var resultadoVenta = await _creadorVentaCompleta.CrearVentaCompletaAsync(
-            request, clienteInfo, idCompania, usuarioAuditoria, cancellationToken);
+            ventaRequestConIds, clienteInfo, idCompania, usuarioAuditoria, cancellationToken);
 
         if (resultadoVenta.EsFallido)
         {
@@ -93,7 +117,7 @@ public class CrearVentaConClienteCasoDeUso
     }
 
     private async Task<Resultado<ClienteInfo>> GuardarClienteAsync(
-        ClienteVentaRequest request,
+        GuardarPersonaCompletaRequest request,
         ClienteInfo clienteInfo,
         Guid idCompania,
         string usuarioAuditoria,
@@ -125,26 +149,29 @@ public class CrearVentaConClienteCasoDeUso
             persona = await _personaRepositorio.ActualizarAsync(persona, cancellationToken);
         }
 
-        // Obtener o crear cliente
+        // Obtener o crear cliente (solo si hay datos de cliente en el request)
         var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
             persona.IdPersonas, cancellationToken);
 
-        if (cliente == null)
+        if (request.Cliente != null)
         {
-            cliente = ConstructorEntidadesHelper.ConstruirCliente(
-                request, persona.IdPersonas, null, usuarioAuditoria);
-            cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
-        }
-        else
-        {
-            cliente = ConstructorEntidadesHelper.ConstruirCliente(
-                request, persona.IdPersonas, cliente, usuarioAuditoria);
-            cliente = await _clienteRepositorio.ActualizarAsync(cliente, cancellationToken);
+            if (cliente == null)
+            {
+                cliente = ConstructorEntidadesHelper.ConstruirCliente(
+                    request, persona.IdPersonas, null, usuarioAuditoria);
+                cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
+            }
+            else
+            {
+                cliente = ConstructorEntidadesHelper.ConstruirCliente(
+                    request, persona.IdPersonas, cliente, usuarioAuditoria);
+                cliente = await _clienteRepositorio.ActualizarAsync(cliente, cancellationToken);
+            }
         }
 
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
-            IdCliente = cliente.IdClientes,
+            IdCliente = cliente?.IdClientes ?? Guid.Empty,
             IdPersona = persona.IdPersonas,
             ClienteCreado = clienteInfo.ClienteCreado,
             EsActualizacion = clienteInfo.EsActualizacion,

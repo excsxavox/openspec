@@ -1,4 +1,3 @@
-// SaludSa.Ventas.Core/Certificado/Aplicacion/Ventas/Helpers/ProcesadorClienteHelper.cs
 using System;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;

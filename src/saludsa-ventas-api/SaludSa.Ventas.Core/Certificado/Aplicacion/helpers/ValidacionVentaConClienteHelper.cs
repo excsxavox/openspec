@@ -1,26 +1,26 @@
-// SaludSa.Ventas.Core/Certificado/Aplicacion/Ventas/Helpers/ValidacionVentaConClienteHelper.cs
 using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
 public static class ValidacionVentaConClienteHelper
 {
-    public static List<string> ValidarCamposObligatoriosCliente(ClienteVentaRequest request)
+    public static List<string> ValidarCamposObligatoriosCliente(GuardarPersonaCompletaRequest request)
     {
         var camposFaltantes = new List<string>();
         
         if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
             camposFaltantes.Add("NumeroIdentificacion");
-        if (!request.IdCatTipoIdentificacion.HasValue)
+        if (request.IdCatTipoIdentificacion == Guid.Empty)
             camposFaltantes.Add("IdCatTipoIdentificacion");
         if (string.IsNullOrWhiteSpace(request.Nombres))
             camposFaltantes.Add("Nombres");
         if (string.IsNullOrWhiteSpace(request.Apellidos))
             camposFaltantes.Add("Apellidos");
-        if (!request.IdCatProvincia.HasValue)
+        if (request.IdCatProvincia == Guid.Empty)
             camposFaltantes.Add("IdCatProvincia");
-        if (!request.IdCatCiudad.HasValue)
+        if (request.IdCatCiudad == Guid.Empty)
             camposFaltantes.Add("IdCatCiudad");
         if (string.IsNullOrWhiteSpace(request.Direccion))
             camposFaltantes.Add("Direccion");
@@ -28,53 +28,64 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("Telefono");
         if (string.IsNullOrWhiteSpace(request.CorreoElectronico))
             camposFaltantes.Add("CorreoElectronico");
-        if (!request.IdCatGenero.HasValue)
-            camposFaltantes.Add("IdCatGenero");
-        if (!request.IdCatEstadoCivil.HasValue)
-            camposFaltantes.Add("IdCatEstadoCivil");
-        if (!request.IdCatNacionalidad.HasValue)
-            camposFaltantes.Add("IdCatNacionalidad");
-        if (!request.IdCatProvinciaNacimiento.HasValue)
-            camposFaltantes.Add("IdCatProvinciaNacimiento");
-        if (!request.FechaNacimiento.HasValue)
-            camposFaltantes.Add("FechaNacimiento");
-        if (!request.IdCatProvinciaResidencia.HasValue)
-            camposFaltantes.Add("IdCatProvinciaResidencia");
-        if (!request.IdCatCiudadResidencia.HasValue)
-            camposFaltantes.Add("IdCatCiudadResidencia");
-        if (!request.IdCatOcupacion.HasValue)
-            camposFaltantes.Add("IdCatOcupacion");
+        
+        // Validar datos de Cliente si está presente
+        if (request.Cliente != null)
+        {
+            if (request.Cliente.IdCatGenero == Guid.Empty)
+                camposFaltantes.Add("Cliente.IdCatGenero");
+            if (request.Cliente.IdCatEstadoCivil == Guid.Empty)
+                camposFaltantes.Add("Cliente.IdCatEstadoCivil");
+            if (request.Cliente.IdCatNacionalidad == Guid.Empty)
+                camposFaltantes.Add("Cliente.IdCatNacionalidad");
+            if (request.Cliente.IdCatProvinciaNacimiento == Guid.Empty)
+                camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
+            if (request.Cliente.FechaNacimiento == default)
+                camposFaltantes.Add("Cliente.FechaNacimiento");
+            if (request.Cliente.IdCatProvinciaResidencia == Guid.Empty)
+                camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
+            if (request.Cliente.IdCatCiudadResidencia == Guid.Empty)
+                camposFaltantes.Add("Cliente.IdCatCiudadResidencia");
+            if (request.Cliente.IdCatOcupacion == Guid.Empty)
+                camposFaltantes.Add("Cliente.IdCatOcupacion");
+        }
 
         return camposFaltantes;
     }
 
-    public static List<string> ValidarCamposObligatoriosVenta(CrearVentaConClienteRequest request)
+    public static List<string> ValidarCamposObligatoriosVenta(GuardarVentaCompletaRequest request)
     {
         var camposFaltantes = new List<string>();
 
-        if (!request.IdGrupoProducto.HasValue)
+        if (request.IdClienteTipoContratante == Guid.Empty)
+            camposFaltantes.Add("IdClienteTipoContratante");
+        if (request.IdClienteTipoTitular == Guid.Empty)
+            camposFaltantes.Add("IdClienteTipoTitular");
+        if (request.IdPersonaTipoFacturacion == Guid.Empty)
+            camposFaltantes.Add("IdPersonaTipoFacturacion");
+        if (request.IdGrupoProducto <= 0)
             camposFaltantes.Add("IdGrupoProducto");
-        if (!request.IdProducto.HasValue)
+        if (request.IdProducto <= 0)
             camposFaltantes.Add("IdProducto");
-        if (!request.IdPlan.HasValue)
+        if (request.IdPlan <= 0)
             camposFaltantes.Add("IdPlan");
-        if (!request.IdCatPeriodicidadPago.HasValue || request.IdCatPeriodicidadPago == Guid.Empty)
+        if (request.IdCatPeriodicidadPago == Guid.Empty)
             camposFaltantes.Add("IdCatPeriodicidadPago");
-        if (!request.Monto.HasValue || request.Monto <= 0)
+        if (request.Monto <= 0)
             camposFaltantes.Add("Monto (debe ser mayor a cero)");
-        if (!request.IdCatFormaPago.HasValue || request.IdCatFormaPago == Guid.Empty)
+        if (request.IdCatFormaPago == Guid.Empty)
             camposFaltantes.Add("IdCatFormaPago");
-        if (!request.IdCatEtapa.HasValue || request.IdCatEtapa == Guid.Empty)
+        if (request.IdCatEtapa == Guid.Empty)
             camposFaltantes.Add("IdCatEtapa");
-        if (!request.IdCatEstado.HasValue || request.IdCatEstado == Guid.Empty)
+        if (request.IdCatEstado == Guid.Empty)
             camposFaltantes.Add("IdCatEstado");
-        if (!request.IdCatTipoVenta.HasValue || request.IdCatTipoVenta == Guid.Empty)
+        if (request.IdCatTipoVenta == Guid.Empty)
             camposFaltantes.Add("IdCatTipoVenta");
-        if (!request.IdVendedor.HasValue || request.IdVendedor == Guid.Empty)
+        if (request.IdVendedor == Guid.Empty)
             camposFaltantes.Add("IdVendedor");
-        if (!request.IdJerarquiaZona.HasValue || request.IdJerarquiaZona == Guid.Empty)
+        if (request.IdJerarquiaZona == Guid.Empty)
             camposFaltantes.Add("IdJerarquiaZona");
-        if (!request.IdLugar.HasValue || request.IdLugar == Guid.Empty)
+        if (request.IdLugar == Guid.Empty)
             camposFaltantes.Add("IdLugar");
         if (request.MetodosPago == null || !request.MetodosPago.Any())
             camposFaltantes.Add("MetodosPago (al menos uno es requerido)");
@@ -88,13 +99,6 @@ public static class ValidacionVentaConClienteHelper
 
     public static bool IntentarCrearVenta(CrearVentaConClienteRequest request)
     {
-        return request.IdGrupoProducto.HasValue ||
-               request.IdProducto.HasValue ||
-               request.IdPlan.HasValue ||
-               request.Monto.HasValue ||
-               request.IdVendedor.HasValue ||
-               (request.MetodosPago != null && request.MetodosPago.Any()) ||
-               (request.Documentos != null && request.Documentos.Any()) ||
-               (request.Inmuebles != null && request.Inmuebles.Any());
+        return request.Venta != null;
     }
 }
