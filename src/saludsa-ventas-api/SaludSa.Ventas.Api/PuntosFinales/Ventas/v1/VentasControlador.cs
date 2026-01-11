@@ -235,9 +235,8 @@ public class VentasControlador : ControllerBase
     }
 
     /// <summary>
-    /// Crea un cliente y opcionalmente una venta
-    /// Si solo se envía información del cliente, se guarda solo el cliente
-    /// Si el cliente existe por cédula, se actualiza con los datos enviados
+    /// Crea contratante, titular, facturación y opcionalmente una venta
+    /// Si solo se envía idPersonas, el cliente/persona ya existe y se usa ese ID
     /// Si se intenta crear venta con campos faltantes, se informa qué falta
     /// </summary>
     [HttpPost("ventas-con-cliente")]
@@ -254,7 +253,10 @@ public class VentasControlador : ControllerBase
             _loggerEventGrid.Info("Creación de cliente con venta opcional", new Dictionary<string, string>
             {
                 { "Accion", "CrearVentaConCliente" },
-                { "ClienteNuevo", (request.ClienteNuevo != null).ToString() }
+                { "Contratante", (request.Contratante != null).ToString() },
+                { "Titular", (request.Titular != null).ToString() },
+                { "Facturacion", (request.Facturacion != null).ToString() },
+                { "Venta", (request.Venta != null).ToString() }
             });
 
             var idCompania = User.ObtenerIdCompania() 

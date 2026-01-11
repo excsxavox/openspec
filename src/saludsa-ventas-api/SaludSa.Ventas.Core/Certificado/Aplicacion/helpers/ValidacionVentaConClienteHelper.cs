@@ -53,16 +53,39 @@ public static class ValidacionVentaConClienteHelper
         return camposFaltantes;
     }
 
+    public static List<string> ValidarCamposObligatoriosPersona(GuardarPersonaCompletaRequest request)
+    {
+        var camposFaltantes = new List<string>();
+        
+        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            camposFaltantes.Add("NumeroIdentificacion");
+        if (request.IdCatTipoIdentificacion == Guid.Empty)
+            camposFaltantes.Add("IdCatTipoIdentificacion");
+        if (string.IsNullOrWhiteSpace(request.Nombres))
+            camposFaltantes.Add("Nombres");
+        if (string.IsNullOrWhiteSpace(request.Apellidos))
+            camposFaltantes.Add("Apellidos");
+        if (request.IdCatProvincia == Guid.Empty)
+            camposFaltantes.Add("IdCatProvincia");
+        if (request.IdCatCiudad == Guid.Empty)
+            camposFaltantes.Add("IdCatCiudad");
+        if (string.IsNullOrWhiteSpace(request.Direccion))
+            camposFaltantes.Add("Direccion");
+        if (string.IsNullOrWhiteSpace(request.Telefono))
+            camposFaltantes.Add("Telefono");
+        if (string.IsNullOrWhiteSpace(request.CorreoElectronico))
+            camposFaltantes.Add("CorreoElectronico");
+
+        return camposFaltantes;
+    }
+
     public static List<string> ValidarCamposObligatoriosVenta(GuardarVentaCompletaRequest request)
     {
         var camposFaltantes = new List<string>();
 
-        if (request.IdClienteTipoContratante == Guid.Empty)
-            camposFaltantes.Add("IdClienteTipoContratante");
-        if (request.IdClienteTipoTitular == Guid.Empty)
-            camposFaltantes.Add("IdClienteTipoTitular");
-        if (request.IdPersonaTipoFacturacion == Guid.Empty)
-            camposFaltantes.Add("IdPersonaTipoFacturacion");
+        // NO validar IdClienteTipoContratante, IdClienteTipoTitular, IdPersonaTipoFacturacion
+        // porque se asignan automáticamente después de procesar los clientes
+
         if (request.IdGrupoProducto <= 0)
             camposFaltantes.Add("IdGrupoProducto");
         if (request.IdProducto <= 0)
