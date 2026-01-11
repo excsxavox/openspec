@@ -122,126 +122,74 @@ public class CompaniaControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene todas las relaciones de negocio activas (CompaniaNegocios)
+    /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con información de compañía
     /// </summary>
     /// <remarks>
-    /// Retorna todas las relaciones de negocio que están activas en el sistema.
+    /// Retorna todas las relaciones de negocio activas asociadas a un rol específico (IdCodigoRol).
+    /// Realiza un join con la tabla Compania para incluir información de la compañía asociada.
     /// El token debe incluirse en el header: Authorization: Bearer {token}
     /// </remarks>
+    /// <param name="idCodigoRol">ID del código de rol para filtrar las relaciones de negocio</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de todas las relaciones de negocio activas</returns>
-    /// <response code="200">Lista de relaciones de negocio obtenida exitosamente</response>
-    /// <response code="401">Token inválido o no proporcionado</response>
-    /// <response code="500">Error interno del servidor</response>
-    [HttpGet("negocios")]
-    [ProducesResponseType(typeof(RespuestaApi<List<CompaniaNegocioDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerNegocios(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogInformation("Obteniendo todas las relaciones de negocio activas");
-
-            _loggerEventGrid.Info("Solicitud de relaciones de negocio", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerNegocios" }
-            });
-
-            var negocios = await _companiaNegocioRepositorio.ObtenerActivasAsync(cancellationToken);
-
-            var resultado = negocios
-                .Select(cn => new CompaniaNegocioDto(
-                    cn.IdTenant,
-                    cn.IdCompania,
-                    cn.IdCompaniaRelacionada,
-                    cn.IdCodigoRol,
-                    cn.CodigoRol,
-                    cn.NombreRol,
-                    cn.Activo,
-                    cn.FechaCreacion,
-                    cn.FechaModificacion))
-                .ToList();
-
-            _loggerEventGrid.Info("Relaciones de negocio obtenidas exitosamente", new Dictionary<string, string>
-            {
-                { "TotalNegocios", resultado.Count.ToString() }
-            });
-
-            return this.Ok(resultado, "Relaciones de negocio obtenidas exitosamente");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al obtener las relaciones de negocio");
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener las relaciones de negocio");
-        }
-    }
-
-    /// <summary>
-    /// Obtiene las relaciones de negocio activas filtradas por ID de compañía
-    /// </summary>
-    /// <remarks>
-    /// Retorna todas las relaciones de negocio activas asociadas a una compañía específica.
-    /// El token debe incluirse en el header: Authorization: Bearer {token}
-    /// </remarks>
-    /// <param name="idCompania">ID de la compañía para filtrar las relaciones de negocio</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de relaciones de negocio activas para la compañía especificada</returns>
+    /// <returns>Lista de relaciones de negocio activas para el rol especificado con información de compañía</returns>
     /// <response code="200">Lista de relaciones de negocio obtenida exitosamente (puede estar vacía)</response>
-    /// <response code="400">ID de compañía inválido</response>
+    /// <response code="400">ID de código de rol inválido</response>
     /// <response code="401">Token inválido o no proporcionado</response>
     /// <response code="500">Error interno del servidor</response>
-    [HttpGet("negocios/por-compania/{idCompania:guid}")]
-    [ProducesResponseType(typeof(RespuestaApi<List<CompaniaNegocioDto>>), StatusCodes.Status200OK)]
+    [HttpGet("negocios/por-rol/{idCodigoRol:guid}")]
+    [ProducesResponseType(typeof(RespuestaApi<List<CompaniaNegocioConCompaniaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerNegociosPorCompania(
-        Guid idCompania,
+    public async Task<IActionResult> ObtenerNegociosPorRol(
+        Guid idCodigoRol,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            if (idCompania == Guid.Empty)
+            if (idCodigoRol == Guid.Empty)
             {
-                _logger.LogWarning("Se recibió un ID de compañía vacío");
-                return this.BadRequest("ID de compañía inválido", "El ID de compañía no puede estar vacío");
+                _logger.LogWarning("Se recibió un ID de código de rol vacío");
+                return this.BadRequest("ID de código de rol inválido", "El ID de código de rol no puede estar vacío");
             }
 
-            _logger.LogInformation("Obteniendo relaciones de negocio para la compañía: {IdCompania}", idCompania);
+            _logger.LogInformation("Obteniendo relaciones de negocio para el rol: {IdCodigoRol}", idCodigoRol);
 
-            _loggerEventGrid.Info("Solicitud de relaciones de negocio por compañía", new Dictionary<string, string>
+            _loggerEventGrid.Info("Solicitud de relaciones de negocio por rol", new Dictionary<string, string>
             {
-                { "Accion", "ObtenerNegociosPorCompania" },
-                { "IdCompania", idCompania.ToString() }
+                { "Accion", "ObtenerNegociosPorRol" },
+                { "IdCodigoRol", idCodigoRol.ToString() }
             });
 
-            var negocios = await _companiaNegocioRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+            var negociosConCompania = await _companiaNegocioRepositorio.ObtenerPorRolConCompaniaAsync(idCodigoRol, cancellationToken);
 
-            var resultado = negocios
-                .Select(cn => new CompaniaNegocioDto(
-                    cn.IdTenant,
-                    cn.IdCompania,
-                    cn.IdCompaniaRelacionada,
-                    cn.IdCodigoRol,
-                    cn.CodigoRol,
-                    cn.NombreRol,
-                    cn.Activo,
-                    cn.FechaCreacion,
-                    cn.FechaModificacion))
+            var resultado = negociosConCompania
+                .Select(tuple => new CompaniaNegocioConCompaniaDto(
+                    tuple.Negocio.IdTenant,
+                    tuple.Negocio.IdCompania,
+                    tuple.Negocio.IdCompaniaRelacionada,
+                    tuple.Negocio.IdCodigoRol,
+                    tuple.Negocio.CodigoRol,
+                    tuple.Negocio.NombreRol,
+                    tuple.Negocio.Activo,
+                    tuple.Negocio.FechaCreacion,
+                    tuple.Negocio.FechaModificacion,
+                    tuple.Compania.CodigoCompania,
+                    tuple.Compania.RazonSocial,
+                    (int)tuple.Compania.TipoCompania))
                 .ToList();
 
             _loggerEventGrid.Info("Relaciones de negocio obtenidas exitosamente", new Dictionary<string, string>
             {
-                { "IdCompania", idCompania.ToString() },
+                { "IdCodigoRol", idCodigoRol.ToString() },
                 { "TotalNegocios", resultado.Count.ToString() }
             });
 
-            return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para la compañía {idCompania}");
+            return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener las relaciones de negocio para la compañía: {IdCompania}", idCompania);
+            _logger.LogError(ex, "Error al obtener las relaciones de negocio para el rol: {IdCodigoRol}", idCodigoRol);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener las relaciones de negocio");
         }
     }

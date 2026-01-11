@@ -11,7 +11,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Grpc.Clientes;
-using SaludSa.Compartido.Grpc.Contratos;
+using GrpcContratos = SaludSa.Compartido.Grpc.Contratos;
 
 namespace SaludSa.Usuarios.Infraestructura.Workers;
 
