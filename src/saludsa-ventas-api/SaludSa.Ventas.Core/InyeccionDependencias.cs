@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
@@ -76,11 +77,17 @@ public static class InyeccionDependencias
         services.AddScoped<CrearInmuebleCasoDeUso>();
         services.AddScoped<ActualizarInmuebleCasoDeUso>();
         services.AddScoped<EliminarInmuebleCasoDeUso>();
+
+        // Casos de uso de Ventas con Cliente
+        services.AddScoped<CrearVentaConClienteCasoDeUso>();
+        services.AddScoped<ObtenerClientePorCedulaCasoDeUso>();
+        services.AddScoped<ProcesadorClienteHelper>();
+        services.AddScoped<CreadorVentaCompletaHelper>();
         
         // Casos de uso de Certificados
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
         
-        // Casos de uso de Digitalizaci�n (con puerto de entrada)
+        // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
 

@@ -141,80 +141,7 @@ public class VentaRepositorio : IVentaRepositorio
                 .Where(v => v.Activo);
 
             // Aplicar filtros
-            if (filtros.IdCompania.HasValue)
-            {
-                query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
-            }
-
-            if (filtros.IdVentas.HasValue)
-            {
-                query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
-            }
-
-            if (filtros.IdClienteTipoContratante.HasValue)
-            {
-                query = query.Where(v => v.IdClienteTipoContratante == filtros.IdClienteTipoContratante.Value);
-            }
-
-            if (filtros.IdClienteTipoTitular.HasValue)
-            {
-                query = query.Where(v => v.IdClienteTipoTitular == filtros.IdClienteTipoTitular.Value);
-            }
-
-            if (filtros.IdCatEtapa.HasValue)
-            {
-                query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa.Value);
-            }
-
-            if (filtros.IdCatEstado.HasValue)
-            {
-                query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado.Value);
-            }
-
-            if (filtros.IdCatTipoVenta.HasValue)
-            {
-                query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta.Value);
-            }
-
-            if (filtros.IdVendedor.HasValue)
-            {
-                query = query.Where(v => v.IdVendedor == filtros.IdVendedor.Value);
-            }
-
-            if (filtros.IdGrupoProducto.HasValue)
-            {
-                query = query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto.Value);
-            }
-
-            if (filtros.IdProducto.HasValue)
-            {
-                query = query.Where(v => v.IdProducto == filtros.IdProducto.Value);
-            }
-
-            if (filtros.IdPlan.HasValue)
-            {
-                query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
-            }
-
-            if (filtros.MontoMinimo.HasValue)
-            {
-                query = query.Where(v => v.Monto >= filtros.MontoMinimo.Value);
-            }
-
-            if (filtros.MontoMaximo.HasValue)
-            {
-                query = query.Where(v => v.Monto <= filtros.MontoMaximo.Value);
-            }
-
-            if (filtros.FechaCreacionDesde.HasValue)
-            {
-                query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
-            }
-
-            if (filtros.FechaCreacionHasta.HasValue)
-            {
-                query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
-            }
+            query = AplicarFiltros(query, filtros);
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -245,81 +172,8 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
-            // Aplicar filtros (mismo código que ConsultarAsync)
-            if (filtros.IdCompania.HasValue)
-            {
-                query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
-            }
-
-            if (filtros.IdVentas.HasValue)
-            {
-                query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
-            }
-
-            if (filtros.IdClienteTipoContratante.HasValue)
-            {
-                query = query.Where(v => v.IdClienteTipoContratante == filtros.IdClienteTipoContratante.Value);
-            }
-
-            if (filtros.IdClienteTipoTitular.HasValue)
-            {
-                query = query.Where(v => v.IdClienteTipoTitular == filtros.IdClienteTipoTitular.Value);
-            }
-
-            if (filtros.IdCatEtapa.HasValue)
-            {
-                query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa.Value);
-            }
-
-            if (filtros.IdCatEstado.HasValue)
-            {
-                query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado.Value);
-            }
-
-            if (filtros.IdCatTipoVenta.HasValue)
-            {
-                query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta.Value);
-            }
-
-            if (filtros.IdVendedor.HasValue)
-            {
-                query = query.Where(v => v.IdVendedor == filtros.IdVendedor.Value);
-            }
-
-            if (filtros.IdGrupoProducto.HasValue)
-            {
-                query = query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto.Value);
-            }
-
-            if (filtros.IdProducto.HasValue)
-            {
-                query = query.Where(v => v.IdProducto == filtros.IdProducto.Value);
-            }
-
-            if (filtros.IdPlan.HasValue)
-            {
-                query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
-            }
-
-            if (filtros.MontoMinimo.HasValue)
-            {
-                query = query.Where(v => v.Monto >= filtros.MontoMinimo.Value);
-            }
-
-            if (filtros.MontoMaximo.HasValue)
-            {
-                query = query.Where(v => v.Monto <= filtros.MontoMaximo.Value);
-            }
-
-            if (filtros.FechaCreacionDesde.HasValue)
-            {
-                query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
-            }
-
-            if (filtros.FechaCreacionHasta.HasValue)
-            {
-                query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
-            }
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
 
             // Aplicar ordenamiento
             var resultados = await query
@@ -333,6 +187,86 @@ public class VentaRepositorio : IVentaRepositorio
             _logger.LogError(ex, "Error al consultar todas las ventas: {Mensaje}", ex.Message);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de ventas
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltros(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdCompania.HasValue)
+        {
+            query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
+        }
+
+        if (filtros.IdVentas.HasValue)
+        {
+            query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
+        }
+
+        if (filtros.IdCliente.HasValue || filtros.IdPersona.HasValue)
+        {
+            query = query.Where(v => v.IdClienteTipoContratante == filtros.IdCliente.Value || v.IdClienteTipoTitular == filtros.IdCliente.Value || v.IdPersonaTipoFacturacion == filtros.IdPersona.Value);
+        }
+
+        if (filtros.IdCatEtapa.HasValue)
+        {
+            query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa.Value);
+        }
+
+        if (filtros.IdCatEstado.HasValue)
+        {
+            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado.Value);
+        }
+
+        if (filtros.IdCatTipoVenta.HasValue)
+        {
+            query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta.Value);
+        }
+
+        if (filtros.IdVendedor.HasValue)
+        {
+            query = query.Where(v => v.IdVendedor == filtros.IdVendedor.Value);
+        }
+
+        if (filtros.IdGrupoProducto.HasValue)
+        {
+            query = query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto.Value);
+        }
+
+        if (filtros.IdProducto.HasValue)
+        {
+            query = query.Where(v => v.IdProducto == filtros.IdProducto.Value);
+        }
+
+        if (filtros.IdPlan.HasValue)
+        {
+            query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
+        }
+
+        if (filtros.MontoMinimo.HasValue)
+        {
+            query = query.Where(v => v.Monto >= filtros.MontoMinimo.Value);
+        }
+
+        if (filtros.MontoMaximo.HasValue)
+        {
+            query = query.Where(v => v.Monto <= filtros.MontoMaximo.Value);
+        }
+
+        if (filtros.FechaCreacionDesde.HasValue)
+        {
+            query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
+        }
+
+        if (filtros.FechaCreacionHasta.HasValue)
+        {
+            query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
+        }
+
+        return query;
     }
 
     public async Task<Venta?> ObtenerPorIdAsync(

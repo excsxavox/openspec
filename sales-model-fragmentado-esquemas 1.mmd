@@ -1,0 +1,226 @@
+erDiagram
+
+    %% ============================================
+    %% ESTADOS ESTÁNDAR DEL SISTEMA
+    %% ============================================
+    %% El campo Estado (int) reemplaza al campo Activo (boolean) para permitir
+    %% arquitectura empresarial con múltiples estados. Valores estándar:
+    %% 0 = Eliminado (soft delete)
+    %% 1 = Activo
+    %% 2 = Inactivo
+    %% 3 = Suspendido
+    %% 4 = Bloqueado
+    %% Nota: Cada dominio puede definir estados adicionales según sus necesidades
+
+    %% ============================================
+    %% ESQUEMA: Clientes (Shared Kernel)
+    %% ============================================
+    %% Relaciones físicas (mismo esquema): ||--||, ||--o{ (con FK)
+
+    Clientes_Clientes {
+        GUID IdClientes PK
+        GUID IdPersonas FK
+        GUID IdCatGenero "Catálogo: Genero"
+        GUID IdCatEstadoCivil "Catálogo: EstadoCivil"
+        GUID IdCatNacionalidad "Catálogo: Nacionalidad"
+        GUID IdCatProvinciaNacimiento "Catálogo: Provincia"
+        date FechaNacimiento
+        GUID IdCatProvinciaResidencia "Catálogo: Provincia"
+        GUID IdCatCiudadResidencia "Catálogo: Ciudad"
+        GUID IdCatOcupacion "Catálogo: Ocupacion"
+        string NombreEmpresaTrabajo
+        GUID IdCatProvinciaTrabajo "Catálogo: Provincia"
+        GUID IdCatCiudadTrabajo "Catálogo: Ciudad"
+        string TelefonoTrabajo
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    Clientes_Personas {
+        GUID IdPersonas PK
+        GUID IdCompania "Relacionamiento con Sistema_Companias"
+        GUID IdCatTipoIdentificacion "Catálogo: TipoIdentificacion"
+        string NumeroIdentificacion
+        string Nombres
+        string Apellidos
+        GUID IdCatProvincia "Catálogo: Provincia (nullable)"
+        GUID IdCatCiudad "Catálogo: Ciudad (nullable)"
+        string Direccion
+        string Telefono
+        string Celular
+        string CorreoElectronico
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    Clientes_Contactos {
+        GUID IdContactos PK
+        GUID IdClientes FK
+        string Identificacion
+        string Nombres
+        string Apellidos
+        string Correo
+        string Telefono1
+        string Telefono2
+        string Telefono3
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    %% Relaciones físicas dentro del esquema Clientes
+    Clientes_Personas ||--o| Clientes_Clientes : es_cliente
+    Clientes_Clientes ||--o{ Clientes_Contactos : tiene
+
+
+    %% ============================================
+    %% ESQUEMA: Ventas (Core Domain)
+    %% ============================================
+
+    Ventas_Ventas {
+        int IdVentas PK
+        GUID IdCompania
+        GUID IdClienteTipoContratante "Cliente Contratante"
+        GUID IdClienteTipoTitular "Cliente Titular"
+        GUID IdPersonaTipoFacturacion "Persona Facturacion"
+        int IdGrupoProducto
+        int IdProducto
+        int IdPlan
+        GUID IdCatPeriodicidadPago "Catálogo: PeriodicidadPago"
+        decimal Monto
+        GUID IdCatFormaPago "Catálogo: FormaPago"
+        GUID IdCatEtapa "Catálogo: Etapa (PREVENTA, CIERRE VENTA, POSTVENTA)"
+        GUID IdCatEstado "Catálogo: Estado (dentro de la Etapa)"
+        GUID IdCatTipoVenta "Catálogo: TipoVenta"
+        boolean Activo
+        GUID IdVendedor
+        GUID IdJerarquiaZona
+        GUID IdLugar
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    Ventas_Documentos {
+        GUID IdDocumentos PK
+        int IdVentas FK
+        GUID IdCatTipoDocumento "Catálogo: TipoDocumento"
+        string NumeroCertificado UK
+        string UrlAlmacenamiento
+        GUID IdCatEstadoDocumento "Catálogo: EstadoDocumento"
+        GUID IdGeneradoPorUsuario
+        datetime FechaGeneracion
+        string ReferenciaExterna
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    Ventas_MetodosPago {
+        GUID IdMetodosPago PK
+        int IdVentas FK
+        GUID IdCatTipoMetodoPago "Catálogo: TipoMetodoPago (TarjetaCredito, NumeroCuenta, etc.)"
+        string InformacionMetodoPago "JSON con información específica según tipo de pago"
+        string Observaciones
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    Ventas_Inmuebles {
+        GUID IdInmuebles PK
+        int IdVentas FK
+        GUID IdCatTipoBien "Catálogo: TipoBien (Inmueble, Estructura, Edificacion)"
+        GUID IdCatProvincia "Catálogo: Provincia"
+        GUID IdCatCiudad "Catálogo: Ciudad"
+        string CallePrincipal
+        string CalleSecundaria
+        string Sector
+        string NombreConjunto
+        string NumeroManzana
+        string NumeroCasa
+        int AnioConstruccion
+        int NumeroPisos
+        string DetalleEstructura "JSON con detalles de estructuras/edificaciones"
+        decimal DistanciaMarMetros
+        boolean EsRegionInsular
+        boolean EsZonaUrbana
+        boolean CumpleValidaciones
+        string Observaciones
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    %% Relaciones físicas dentro del esquema Ventas
+    Ventas_Ventas ||--o{ Ventas_Documentos : tiene
+    Ventas_Ventas ||--o{ Ventas_MetodosPago : tiene
+    Ventas_Ventas ||--o| Ventas_Inmuebles : asegura
+
+
+    %% ============================================
+    %% ESQUEMA: Sistema (Shared Kernel - Tablas Generales)
+    %% ============================================
+
+    Sistema_Catalogos {
+        GUID IdCatalogos PK
+        GUID IdCompanias
+        string Codigo UK
+        string Valor
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    Sistema_CatalogoDetalles {
+        GUID IdCatalogoDetalles PK
+        GUID IdCatalogos FK
+        GUID IdCatalogoDetallePadre FK
+        string Codigo
+        string Valor
+        int Orden
+        boolean Activo
+        datetime FechaCreacion
+        datetime FechaModificacion
+        datetime FechaEliminacion
+        string UsuarioCreacion
+        string UsuarioModificacion
+        string UsuarioEliminacion
+    }
+
+    %% Relaciones físicas dentro del esquema Sistema
+    Sistema_Catalogos ||--o{ Sistema_CatalogoDetalles : contiene
+    Sistema_CatalogoDetalles ||--o{ Sistema_CatalogoDetalles : padre_hijo
