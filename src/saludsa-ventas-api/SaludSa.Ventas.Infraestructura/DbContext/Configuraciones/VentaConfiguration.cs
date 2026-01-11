@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
-namespace SaludSa.Ventas.Infraestructura.Persistencia;
+namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
 public class VentaConfiguration : IEntityTypeConfiguration<Venta>
 {
@@ -11,6 +11,9 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.ToTable("Ventas", "Ventas");
 
         builder.HasKey(v => v.IdVentas);
+
+        builder.Property(v => v.IdVentasPadre)
+               .IsRequired(false);
 
         builder.Property(v => v.IdCompania)
                .IsRequired();
@@ -79,19 +82,24 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasMaxLength(100);
 
         // Relaciones
+        builder.HasOne(v => v.VentaPadre)
+               .WithMany(v => v.VentasHijas)
+               .HasForeignKey(v => v.IdVentasPadre)
+               .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasMany(v => v.Documentos)
                .WithOne(d => d.Venta)
                .HasForeignKey(d => d.IdVentas)
-               .OnDelete(DeleteBehavior.Cascade);
+               .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(v => v.MetodosPago)
                .WithOne(mp => mp.Venta)
                .HasForeignKey(mp => mp.IdVentas)
-               .OnDelete(DeleteBehavior.Cascade);
+               .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(v => v.Inmueble)
                .WithOne(i => i.Venta)
                .HasForeignKey<Inmueble>(i => i.IdVentas)
-               .OnDelete(DeleteBehavior.Cascade);
+               .OnDelete(DeleteBehavior.Restrict);
     }
 }

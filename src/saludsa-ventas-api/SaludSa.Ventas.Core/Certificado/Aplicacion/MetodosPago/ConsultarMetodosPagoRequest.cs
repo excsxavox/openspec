@@ -2,5 +2,5 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 
 public record ConsultarMetodosPagoRequest
 {
-    public int ClienteId { get; init; }
+    public int IdVentas { get; init; }
 }

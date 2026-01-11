@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -23,69 +23,64 @@ public class AgregarMetodoPagoCasoDeUso : IAgregarMetodoPagoCasoDeUso
         CancellationToken cancellationToken)
     {
         // Validaciones
-        if (string.IsNullOrWhiteSpace(request.Tipo))
+        if (request.IdVentas <= 0)
+        {
+            return Resultado<AgregarMetodoPagoResponse>.Fallo(
+                "El ID de venta es requerido");
+        }
+
+        if (request.IdCatTipoMetodoPago == Guid.Empty)
         {
             return Resultado<AgregarMetodoPagoResponse>.Fallo(
                 "El tipo de método de pago es requerido");
         }
 
-        if (request.Tipo == "TARJETA_CREDITO" && request.TarjetaCredito == null)
+        // Serializar información específica a JSON
+        string informacionMetodoPagoJson = string.Empty;
+        
+        if (request.TarjetaCredito != null)
         {
-            return Resultado<AgregarMetodoPagoResponse>.Fallo(
-                "Los datos de tarjeta de crédito son requeridos");
+            var tarjetaInfo = new
+            {
+                NumeroTarjeta = request.TarjetaCredito.NumeroTarjeta,
+                TitularTarjeta = request.TarjetaCredito.TitularTarjeta,
+                FechaExpiracion = request.TarjetaCredito.FechaExpiracion,
+                TipoTarjeta = request.TarjetaCredito.TipoTarjeta
+            };
+            informacionMetodoPagoJson = JsonSerializer.Serialize(tarjetaInfo);
         }
-
-        if (request.Tipo == "TRANSFERENCIA_BANCARIA" && request.TransferenciaBancaria == null)
+        else if (request.TransferenciaBancaria != null)
         {
-            return Resultado<AgregarMetodoPagoResponse>.Fallo(
-                "Los datos de transferencia bancaria son requeridos");
+            var transferenciaInfo = new
+            {
+                NombreBanco = request.TransferenciaBancaria.NombreBanco,
+                NumeroCuenta = request.TransferenciaBancaria.NumeroCuenta,
+                TipoCuenta = request.TransferenciaBancaria.TipoCuenta
+            };
+            informacionMetodoPagoJson = JsonSerializer.Serialize(transferenciaInfo);
         }
 
         // Crear entidad MetodoPago
         var metodoPago = new Core.Certificado.Entidades.MetodoPago
         {
-            IdCompania = request.IdCompania,
-            IdClienteTipo = request.IdClienteTipo,
-            Tipo = request.Tipo,
+            IdMetodosPago = Guid.NewGuid(),
+            IdVentas = request.IdVentas,
+            IdCatTipoMetodoPago = request.IdCatTipoMetodoPago,
+            InformacionMetodoPago = informacionMetodoPagoJson,
+            Observaciones = request.Observaciones,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = request.UsuarioCreacion
         };
-
-        // Agregar datos específicos según el tipo
-        if (request.Tipo == "TARJETA_CREDITO" && request.TarjetaCredito != null)
-        {
-            metodoPago.TarjetaCredito = new Core.Certificado.Entidades.TarjetaCredito
-            {
-                NumeroTarjeta = request.TarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = request.TarjetaCredito.TitularTarjeta,
-                FechaExpiracion = request.TarjetaCredito.FechaExpiracion,
-                TipoTarjeta = request.TarjetaCredito.TipoTarjeta,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = request.UsuarioCreacion
-            };
-        }
-        else if (request.Tipo == "TRANSFERENCIA_BANCARIA" && request.TransferenciaBancaria != null)
-        {
-            metodoPago.TransferenciaBancaria = new Core.Certificado.Entidades.TransferenciaBancaria
-            {
-                NombreBanco = request.TransferenciaBancaria.NombreBanco,
-                NumeroCuenta = request.TransferenciaBancaria.NumeroCuenta,
-                TipoCuenta = request.TransferenciaBancaria.TipoCuenta,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = request.UsuarioCreacion
-            };
-        }
 
         // Guardar en repositorio
         var metodoPagoGuardado = await _repositorio.AgregarAsync(metodoPago, cancellationToken);
 
         var response = new AgregarMetodoPagoResponse
         {
-            Id = metodoPagoGuardado.Id,
-            Tipo = metodoPagoGuardado.Tipo,
+            IdMetodosPago = metodoPagoGuardado.IdMetodosPago,
+            IdVentas = metodoPagoGuardado.IdVentas,
+            IdCatTipoMetodoPago = metodoPagoGuardado.IdCatTipoMetodoPago,
             Activo = metodoPagoGuardado.Activo,
             FechaCreacion = metodoPagoGuardado.FechaCreacion
         };
