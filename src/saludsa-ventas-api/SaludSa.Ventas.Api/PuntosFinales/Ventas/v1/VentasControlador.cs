@@ -417,11 +417,8 @@ public class VentasControlador : ControllerBase
                 { "IdVentas", idVenta.ToString() }
             });
 
-            // Validar que IdVentas del request coincida con el de la ruta
-            if (request.IdVentas != idVenta)
-            {
-                return this.BadRequest("El IdVentas de la ruta no coincide con el del body");
-            }
+            // Usar el IdVentas de la ruta (no requiere que venga en el body)
+            request.IdVentas = idVenta;
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 

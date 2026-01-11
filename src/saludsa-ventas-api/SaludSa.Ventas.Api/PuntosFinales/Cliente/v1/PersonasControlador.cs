@@ -114,11 +114,8 @@ public class PersonasControlador : ControllerBase
                 { "IdPersonas", idPersona.ToString() }
             });
 
-            // Validar que IdPersonas del request coincida con el de la ruta
-            if (request.IdPersonas != idPersona)
-            {
-                return this.BadRequest("El IdPersonas de la ruta no coincide con el del body");
-            }
+            // Usar el IdPersonas de la ruta (no requiere que venga en el body)
+            request.IdPersonas = idPersona;
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 

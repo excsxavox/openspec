@@ -10,7 +10,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 public class ActualizarVentaCompletaRequest
 {
     // Campos OBLIGATORIOS (solo IDs para identificar la venta)
-    public Guid IdVentas { get; set; }  // Requerido - viene en la ruta también
+    public Guid IdVentas { get; set; }  // Se asigna automáticamente desde la ruta - no requiere venir en el body
     public Guid IdCompania { get; set; }  // Requerido - para validación de pertenencia
     
     // Campos OPCIONALES (solo se actualizan si vienen)
