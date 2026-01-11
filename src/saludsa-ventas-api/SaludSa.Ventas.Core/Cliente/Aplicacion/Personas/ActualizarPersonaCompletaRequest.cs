@@ -1,0 +1,83 @@
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+
+namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+
+/// <summary>
+/// Request para actualización parcial de una persona completa
+/// Solo se actualizan los campos que vengan en el request (no null)
+/// Los campos que no vengan se mantienen como están en la base de datos
+/// </summary>
+public class ActualizarPersonaCompletaRequest
+{
+    // Campos OBLIGATORIOS (solo IDs para identificar la persona)
+    public Guid IdPersonas { get; set; }  // Requerido - viene en la ruta también
+    public Guid IdCompania { get; set; }  // Requerido - para validación de pertenencia
+    
+    // Campos OPCIONALES (solo se actualizan si vienen)
+    public Guid? IdCatTipoIdentificacion { get; set; }
+    public string? NumeroIdentificacion { get; set; }
+    public string? Nombres { get; set; }
+    public string? Apellidos { get; set; }
+    public Guid? IdCatProvincia { get; set; }
+    public Guid? IdCatCiudad { get; set; }
+    public string? Direccion { get; set; }
+    public string? Telefono { get; set; }
+    public string? Celular { get; set; }
+    public string? CorreoElectronico { get; set; }
+    
+    // Cliente OPCIONAL (solo se actualiza si viene)
+    // Si viene con ID → actualizar cliente existente
+    // Si viene sin ID → crear nuevo cliente
+    // Si no viene → no tocar el cliente existente
+    public ActualizarClienteRequest? Cliente { get; set; }
+}
+
+/// <summary>
+/// Request para actualización parcial de cliente
+/// </summary>
+public class ActualizarClienteRequest
+{
+    // ID OBLIGATORIO si se quiere actualizar un cliente existente
+    // Si es null, se crea un nuevo cliente
+    public Guid? IdClientes { get; set; }
+    
+    // Campos OPCIONALES (solo se actualizan si vienen)
+    public Guid? IdCatGenero { get; set; }
+    public Guid? IdCatEstadoCivil { get; set; }
+    public Guid? IdCatNacionalidad { get; set; }
+    public Guid? IdCatProvinciaNacimiento { get; set; }
+    public DateTime? FechaNacimiento { get; set; }
+    public Guid? IdCatProvinciaResidencia { get; set; }
+    public Guid? IdCatCiudadResidencia { get; set; }
+    public Guid? IdCatOcupacion { get; set; }
+    public string? NombreEmpresaTrabajo { get; set; }
+    public Guid? IdCatProvinciaTrabajo { get; set; }
+    public Guid? IdCatCiudadTrabajo { get; set; }
+    public string? TelefonoTrabajo { get; set; }
+    
+    // Lista de contactos OPCIONAL (solo se actualiza si viene)
+    // Si viene un item con ID → actualizar ese contacto
+    // Si viene un item sin ID → crear nuevo contacto
+    // Si no viene la lista → no tocar los contactos existentes
+    public List<ActualizarContactoRequest>? Contactos { get; set; }
+}
+
+/// <summary>
+/// Request para actualización parcial de contacto
+/// </summary>
+public class ActualizarContactoRequest
+{
+    // ID OBLIGATORIO si se quiere actualizar un contacto existente
+    // Si es null, se crea un nuevo contacto
+    public Guid? IdContactos { get; set; }
+    
+    // Campos OPCIONALES (solo se actualizan si vienen)
+    public string? Identificacion { get; set; }
+    public string? Nombres { get; set; }
+    public string? Apellidos { get; set; }
+    public string? Correo { get; set; }
+    public string? Telefono1 { get; set; }
+    public string? Telefono2 { get; set; }
+    public string? Telefono3 { get; set; }
+}

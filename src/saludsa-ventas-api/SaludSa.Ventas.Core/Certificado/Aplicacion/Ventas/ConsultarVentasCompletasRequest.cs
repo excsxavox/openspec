@@ -7,6 +7,7 @@ public record ConsultarVentasCompletasRequest(
     Guid IdCompania,  // Requerido
     Guid? IdVentas = null,
     Guid? IdPersona = null,  // Si se envía, busca en Clientes para obtener IdClienteTipoContratante e IdClienteTipoTitular, y también busca por IdPersonaTipoFacturacion
+    string? NumeroIdentificacion = null,  // Si se envía, busca primero el IdPersona por número de identificación y luego reutiliza la búsqueda por IdPersona
     Guid? IdClienteTipoContratante = null,
     Guid? IdClienteTipoTitular = null,
     Guid? IdCatEtapa = null,

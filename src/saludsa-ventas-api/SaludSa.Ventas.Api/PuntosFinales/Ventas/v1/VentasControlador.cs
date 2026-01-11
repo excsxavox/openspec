@@ -30,6 +30,7 @@ public class VentasControlador : ControllerBase
     private readonly IReabrirVentaPendienteCasoDeUso _reabrirVentaCasoDeUso;
     private readonly IConsultarVentasRealizadasCasoDeUso _consultarRealizadasCasoDeUso;
     private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
+    private readonly ActualizarVentaCompletaCasoDeUso _actualizarVentaCompletaCasoDeUso;
     private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
     private readonly RenovarVentaCasoDeUso _renovarVentaCasoDeUso;
     private readonly CrearVentaConClienteCasoDeUso _crearVentaConClienteCasoDeUso;
@@ -44,6 +45,7 @@ public class VentasControlador : ControllerBase
         IReabrirVentaPendienteCasoDeUso reabrirVentaCasoDeUso,
         IConsultarVentasRealizadasCasoDeUso consultarRealizadasCasoDeUso,
         GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
+        ActualizarVentaCompletaCasoDeUso actualizarVentaCompletaCasoDeUso,
         ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
         RenovarVentaCasoDeUso renovarVentaCasoDeUso,
         CrearVentaConClienteCasoDeUso crearVentaConClienteCasoDeUso,
@@ -57,6 +59,7 @@ public class VentasControlador : ControllerBase
         _reabrirVentaCasoDeUso = reabrirVentaCasoDeUso ?? throw new ArgumentNullException(nameof(reabrirVentaCasoDeUso));
         _consultarRealizadasCasoDeUso = consultarRealizadasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarRealizadasCasoDeUso));
         _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
+        _actualizarVentaCompletaCasoDeUso = actualizarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarVentaCompletaCasoDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
         _renovarVentaCasoDeUso = renovarVentaCasoDeUso ?? throw new ArgumentNullException(nameof(renovarVentaCasoDeUso));
         _crearVentaConClienteCasoDeUso = crearVentaConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(crearVentaConClienteCasoDeUso));
@@ -393,7 +396,9 @@ public class VentasControlador : ControllerBase
     }
 
     /// <summary>
-    /// Actualiza una venta completa con todas sus relaciones
+    /// Actualiza una venta completa con actualización parcial
+    /// Solo se actualizan los campos que vengan en el request (no null)
+    /// Los campos que no vengan se mantienen como están en la base de datos
     /// </summary>
     [HttpPut("ventas/{idVenta}")]
     [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status200OK)]
@@ -401,25 +406,19 @@ public class VentasControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ActualizarVentaCompleta(
         Guid idVenta,
-        [FromBody] GuardarVentaCompletaRequest request,
+        [FromBody] ActualizarVentaCompletaRequest request,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info("Actualización de venta completa", new Dictionary<string, string>
+            _loggerEventGrid.Info("Actualización parcial de venta completa", new Dictionary<string, string>
             {
                 { "Accion", "ActualizarVentaCompleta" },
                 { "IdVentas", idVenta.ToString() }
             });
 
-            // Validar que IdVentas esté presente en el request
-            if (!request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty)
-            {
-                return this.BadRequest("El IdVentas es requerido en el body para actualizar una venta");
-            }
-
-            // Validar que el IdVentas de la ruta coincida con el del body
-            if (request.IdVentas.Value != idVenta)
+            // Validar que IdVentas del request coincida con el de la ruta
+            if (request.IdVentas != idVenta)
             {
                 return this.BadRequest("El IdVentas de la ruta no coincide con el del body");
             }
@@ -429,7 +428,7 @@ public class VentasControlador : ControllerBase
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
+            var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
                 usuarioAuditoria,
@@ -521,12 +520,12 @@ public class VentasControlador : ControllerBase
     /// Consulta ventas completas con todas sus relaciones (metodosPago, documentos, inmueble)
     /// Los filtros se envían en el body (JSON) y la paginación en query parameters
     /// </summary>
-    [HttpGet("ventas")]
+    [HttpPost("ventas/consultar")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<VentaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi<List<VentaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarVentasCompletas(
+    public async Task<IActionResult> ConsultarVentas(
         [FromBody] ConsultarVentasCompletasRequest? request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
@@ -536,7 +535,7 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de ventas completas", new Dictionary<string, string>
             {
-                { "Accion", "ConsultarVentasCompletas" },
+                { "Accion", "ConsultarVentas" },
                 { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() }
             });
 
@@ -557,6 +556,7 @@ public class VentasControlador : ControllerBase
                     IdCompania: idCompania,
                     IdVentas: request.IdVentas,
                     IdPersona: request.IdPersona,
+                    NumeroIdentificacion: request.NumeroIdentificacion,
                     IdClienteTipoContratante: request.IdClienteTipoContratante,
                     IdClienteTipoTitular: request.IdClienteTipoTitular,
                     IdCatEtapa: request.IdCatEtapa,
