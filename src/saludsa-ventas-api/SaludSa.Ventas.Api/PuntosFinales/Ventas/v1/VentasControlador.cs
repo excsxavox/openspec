@@ -6,6 +6,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Infraestructura.CasosDeUso;
 using System.Linq;
 using System.Threading;
@@ -35,6 +36,7 @@ public class VentasControlador : ControllerBase
     private readonly RenovarVentaCasoDeUso _renovarVentaCasoDeUso;
     private readonly CrearVentaConClienteCasoDeUso _crearVentaConClienteCasoDeUso;
     private readonly ObtenerClientePorCedulaCasoDeUso _obtenerClientePorCedulaCasoDeUso;
+    private readonly IAgregarMetodoPagoCasoDeUso _agregarMetodoPagoCasoDeUso;
 
     public VentasControlador(
         ILogger<VentasControlador> logger,
@@ -49,7 +51,8 @@ public class VentasControlador : ControllerBase
         ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
         RenovarVentaCasoDeUso renovarVentaCasoDeUso,
         CrearVentaConClienteCasoDeUso crearVentaConClienteCasoDeUso,
-        ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso)
+        ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso,
+        IAgregarMetodoPagoCasoDeUso agregarMetodoPagoCasoDeUso)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -64,6 +67,7 @@ public class VentasControlador : ControllerBase
         _renovarVentaCasoDeUso = renovarVentaCasoDeUso ?? throw new ArgumentNullException(nameof(renovarVentaCasoDeUso));
         _crearVentaConClienteCasoDeUso = crearVentaConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(crearVentaConClienteCasoDeUso));
         _obtenerClientePorCedulaCasoDeUso = obtenerClientePorCedulaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerClientePorCedulaCasoDeUso));
+        _agregarMetodoPagoCasoDeUso = agregarMetodoPagoCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoCasoDeUso));
     }
 
     /// <summary>
@@ -602,6 +606,59 @@ public class VentasControlador : ControllerBase
             _loggerEventGrid.Error("Error al consultar ventas completas", ex);
             _logger.LogError(ex, "Error al consultar ventas completas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
+        }
+    }
+
+    /// <summary>
+    /// Agrega un nuevo método de pago a una venta existente
+    /// Puede ser tarjeta de crédito o cuenta bancaria
+    /// </summary>
+    [HttpPost("ventas/{idVenta}/metodos-pago")]
+    [ProducesResponseType(typeof(RespuestaApi<AgregarMetodoPagoResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> AgregarMetodoPago(
+        Guid idVenta,
+        [FromBody] AgregarMetodoPagoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Agregando método de pago a venta", new Dictionary<string, string>
+            {
+                { "Accion", "AgregarMetodoPago" },
+                { "IdVentas", idVenta.ToString() },
+                { "IdCatTipoMetodoPago", request.IdCatTipoMetodoPago.ToString() }
+            });
+
+            // Validar que IdVentas del request coincida con el de la ruta
+            if (request.IdVentas != idVenta)
+            {
+                return this.BadRequest("El IdVentas de la ruta no coincide con el del body");
+            }
+
+            // Obtener usuario de auditoría
+            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+
+            // Actualizar el request con el usuario de auditoría
+            var requestConUsuario = request with { UsuarioCreacion = usuarioAuditoria };
+
+            var resultado = await _agregarMetodoPagoCasoDeUso.EjecutarAsync(
+                requestConUsuario,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("Error al agregar método de pago", resultado.Errores);
+            }
+
+            return this.Created(resultado.Valor, "Método de pago agregado exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar método de pago", ex);
+            _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al agregar método de pago");
         }
     }
 }
