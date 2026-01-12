@@ -36,12 +36,6 @@ public class CrearDocumentoCasoDeUso
         try
         {
             // Validaciones de negocio
-            if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
-            {
-                return Resultado<CrearDocumentoResponse>.Fallo(
-                    "El número de certificado es requerido");
-            }
-
             if (string.IsNullOrWhiteSpace(request.Repositorio))
             {
                 return Resultado<CrearDocumentoResponse>.Fallo(
