@@ -4,4 +4,4 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// Request para eliminar (soft delete) una venta
 /// </summary>
 public record EliminarVentaRequest(
-    int IdVentas);
+    Guid IdVentas);

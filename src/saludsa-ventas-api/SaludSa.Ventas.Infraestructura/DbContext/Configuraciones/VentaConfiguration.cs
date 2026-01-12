@@ -12,6 +12,9 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
 
         builder.HasKey(v => v.IdVentas);
 
+        builder.Property(v => v.IdVentas)
+               .ValueGeneratedNever(); // Los GUIDs se generan en la aplicación, no en la BD
+
         builder.Property(v => v.IdVentasPadre)
                .IsRequired(false);
 

@@ -4,8 +4,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// DTO de venta para respuestas
 /// </summary>
 public record VentaDto(
-    int IdVentas,
-    int? IdVentasPadre,
+    Guid IdVentas,
+    Guid? IdVentasPadre,
     Guid IdCompania,
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,

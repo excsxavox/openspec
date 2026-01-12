@@ -31,7 +31,7 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
         try
         {
             // Validaciones
-            if (request.IdVentas <= 0)
+            if (request.IdVentas == Guid.Empty)
             {
                 return Resultado<ActualizarMetodoPagoResponse>.Fallo(
                     "El ID de venta es requerido");

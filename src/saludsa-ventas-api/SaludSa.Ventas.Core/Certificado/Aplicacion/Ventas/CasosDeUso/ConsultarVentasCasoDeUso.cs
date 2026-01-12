@@ -38,8 +38,9 @@ public class ConsultarVentasCasoDeUso
             // Convertir request a filtros del repositorio
             var filtros = new ConsultarVentasFiltros(
                 IdCompania: idCompania,
-                IdClienteTipoContratante: request.IdClienteTipoContratante,
-                IdClienteTipoTitular: request.IdClienteTipoTitular,
+                IdVentas: request.IdVentas,
+                IdCliente: request.IdCliente,
+                IdPersona: request.IdPersona,
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,
                 IdCatTipoVenta: request.IdCatTipoVenta,

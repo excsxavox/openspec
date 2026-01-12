@@ -90,6 +90,13 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
 
+        // Casos de uso orquestados (requieren DbContext directamente)
+        services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.ActualizarVentaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.GuardarPersonaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.ActualizarPersonaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
+
         return services;
     }
 }

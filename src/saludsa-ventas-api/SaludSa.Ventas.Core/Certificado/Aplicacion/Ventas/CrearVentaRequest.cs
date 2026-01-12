@@ -4,7 +4,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// Request para crear una nueva venta
 /// </summary>
 public record CrearVentaRequest(
-    int? IdVentasPadre,
+    Guid? IdVentasPadre,
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,
     Guid IdPersonaTipoFacturacion,

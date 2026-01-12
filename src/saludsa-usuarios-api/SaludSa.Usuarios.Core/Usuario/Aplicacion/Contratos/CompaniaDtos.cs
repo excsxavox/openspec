@@ -57,3 +57,22 @@ public record CompaniaNegocioCreadoDto(
     string CodigoRol,
     string NombreRol
 );
+
+/// <summary>
+/// DTO de respuesta para una relación de negocio con información de la compañía asociada
+/// </summary>
+public record CompaniaNegocioConCompaniaDto(
+    Guid IdTenant,
+    Guid IdCompania,
+    Guid? IdCompaniaRelacionada,
+    Guid IdCodigoRol,
+    string CodigoRol,
+    string NombreRol,
+    bool Activo,
+    DateTime FechaCreacion,
+    DateTime FechaModificacion,
+    // Información de la compañía
+    string CodigoCompania,
+    string RazonSocial,
+    int TipoCompania
+);

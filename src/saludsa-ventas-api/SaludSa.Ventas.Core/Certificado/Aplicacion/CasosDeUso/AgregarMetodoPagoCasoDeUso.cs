@@ -23,7 +23,7 @@ public class AgregarMetodoPagoCasoDeUso : IAgregarMetodoPagoCasoDeUso
         CancellationToken cancellationToken)
     {
         // Validaciones
-        if (request.IdVentas <= 0)
+        if (request.IdVentas == Guid.Empty)
         {
             return Resultado<AgregarMetodoPagoResponse>.Fallo(
                 "El ID de venta es requerido");

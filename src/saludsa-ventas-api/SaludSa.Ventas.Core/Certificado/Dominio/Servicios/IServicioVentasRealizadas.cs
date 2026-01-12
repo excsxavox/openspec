@@ -14,7 +14,7 @@ public interface IServicioVentasRealizadas
 
 public sealed class VentaRealizada
 {
-    public int VentaId { get; init; }
+    public Guid VentaId { get; init; }
     public int UsuarioId { get; init; }
 
     public string Estado { get; init; } = string.Empty;

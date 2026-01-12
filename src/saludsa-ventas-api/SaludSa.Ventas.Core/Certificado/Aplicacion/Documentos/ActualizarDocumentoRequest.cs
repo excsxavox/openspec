@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 /// </summary>
 public record ActualizarDocumentoRequest(
     Guid IdDocumentos,
-    int IdVentas,
+    Guid IdVentas,
     Guid IdCatTipoDocumento,
     string NumeroCertificado,
     string Repositorio,

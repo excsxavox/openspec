@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 public record AgregarMetodoPagoResponse
 {
     public Guid IdMetodosPago { get; init; }
-    public int IdVentas { get; init; }
+    public Guid IdVentas { get; init; }
     public Guid IdCatTipoMetodoPago { get; init; }
     public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }

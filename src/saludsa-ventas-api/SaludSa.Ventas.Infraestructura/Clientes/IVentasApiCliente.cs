@@ -5,11 +5,11 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 public interface IVentasApiCliente
 {
     Task<VentaEstadoActual?> ObtenerEstadoVentaAsync(
-        int ventaId,
+        Guid ventaId,
         CancellationToken cancellationToken);
 
     Task<bool> ActualizarEstadoVentaAsync(
-        int ventaId,
+        Guid ventaId,
         string nuevoEstado,
         int usuarioId,
         string? observacion,

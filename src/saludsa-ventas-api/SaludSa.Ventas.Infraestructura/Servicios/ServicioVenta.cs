@@ -18,20 +18,22 @@ public class ServicioVenta : IServicioVenta
     }
 
     public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
-        int ventaId,
+        Guid ventaId,
         CancellationToken cancellationToken)
     {
         _logger.LogInformation(
             "Consultando estado actual de la venta {VentaId}",
             ventaId);
 
+        // Convertir Guid a int para la API externa (si es necesario)
+        // TODO: Actualizar la API externa para usar Guid
         return await _ventasApiCliente.ObtenerEstadoVentaAsync(
             ventaId,
             cancellationToken);
     }
 
     public async Task<bool> ActualizarEstadoAsync(
-        int ventaId,
+        Guid ventaId,
         string nuevoEstado,
         int usuarioId,
         string? observacion,
