@@ -73,14 +73,27 @@ builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
-// CORS (para desarrollo)
+// CORS - Configurar orígenes permitidos
+var origenesCorsPermitidos = builder.Configuration.GetSection("CORS:OrigenesPermitidos").Get<string[]>() 
+    ?? new[] { "*" }; // Por defecto permitir todos en desarrollo
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("PermitirTodo", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        if (origenesCorsPermitidos.Length == 1 && origenesCorsPermitidos[0] == "*")
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+        else
+        {
+            policy.WithOrigins(origenesCorsPermitidos)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .AllowCredentials();
+        }
     });
 });
 

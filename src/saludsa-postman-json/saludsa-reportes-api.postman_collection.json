@@ -1116,6 +1116,198 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte de Ventas y Desempeño.\n\n**Fuente de datos:**\nEste reporte utiliza la tabla/vista pre-agregada `sl_rp_metricas_ventas_ejecutivo` que contiene todas las métricas pre-calculadas, garantizando:\n- Alto rendimiento (datos pre-agregados)\n- Datos completos y precisos\n- Todos los campos con valores reales\n\n**Métricas del reporte:**\n- Vendidos: Total de productos vendidos (excluyendo ANULADA)\n- Cobrados: Productos con estado ACTIVO\n- No Cobrados: Productos en otros estados (EN GRACIA, MOROSO, CANCELADO, etc.)\n- Anulados: Productos con estado ANULADA\n- Cobros Períodos Anteriores: Cobros históricos de meses anteriores (valores correctos)\n\n**Regla de negocio:** Vendidos = Cobrados + NoCobrados (excluyendo anulados)\n\n**Campos implementados:**\n- CARGO_VENDEDOR: Cargo del vendedor (valores reales desde la tabla pre-agregada)\n- COBROS_PERIODOS_ANTERIORES: Cobros históricos de meses anteriores (valores correctos desde la tabla pre-agregada)\n- ZONIFICACIÓN: Extraída del campo ID_JSON con estructura `{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}`"
+		},
+		{
+			"name": "Reporte de Cuotas Cobradas",
+			"item": [
+				{
+					"name": "Obtener Filtros de Cuotas Cobradas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Cuotas Cobradas.\n\n**Filtros disponibles:**\n- **Sponsors:** Lista de patrocinadores según perfil del usuario\n- **Grupos de Producto:** Agrupación de productos por categoría\n- **Productos:** Lista de productos disponibles\n- **Planes:** Lista de planes asociados a productos\n- **Zonificaciones:** Estructura jerárquica (Región, Zona, Agencia) según perfil\n\n**Control de acceso:**\nLos filtros se adaptan dinámicamente según el perfil del usuario:\n- **TPA:** Acceso total a todos los sponsors\n- **Sponsor Administrador:** Solo su sponsor\n- **Gerencias/Jefaturas/Asesores:** Según jerarquía (región, zona, agencia)\n- **Aseguradora:** Sponsors asociados al usuario\n\n**Ejemplo de respuesta:**\n```json\n{\n  \"exitoso\": true,\n  \"datos\": {\n    \"sponsors\": [{\"id\": \"1\", \"nombre\": \"Banco Internacional\"}],\n    \"gruposProducto\": [{\"id\": \"1\", \"nombre\": \"Seguros de Vida\"}],\n    \"productos\": [{\"id\": \"101\", \"nombre\": \"Vida Individual\"}],\n    \"planes\": [{\"id\": \"1001\", \"nombre\": \"Plan Premium\"}],\n    \"zonificaciones\": [{\"id\": \"14-38-108\", \"nombre\": \"Región 14 > Zona 38 > Agencia 108\"}]\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Cuotas Cobradas CON Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2023\",\n  \"fechaHasta\": \"31/12/2023\",\n  \"sponsors\": [\"1\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zonificacion\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar?pagina=1&tamanoPagina=20",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (inicia en 1)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "20",
+									"description": "Cantidad de registros por página"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Cuotas Cobradas CON paginación.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Campos opcionales:**\n- `sponsors`: Lista de IDs de sponsors (null = todos según perfil)\n- `gruposProducto`: Lista de IDs de grupos de producto\n- `productos`: Lista de IDs de productos\n- `planes`: Lista de IDs de planes\n- `zonificacion`: Objeto JSON con filtros dinámicos de zonificación\n\n**Query Parameters:**\n- `pagina`: Número de página (inicia en 1)\n- `tamanoPagina`: Cantidad de registros por página (recomendado: 20-100)\n\n**Ejemplo de zonificación:**\n```json\n{\n  \"region\": \"14\",\n  \"zona\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**13 Campos del reporte:**\n1. FECHA VENTA\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. ZONIFICACIÓN\n5. IDENTIFICACIÓN VENDEDOR\n6. NOMBRE VENDEDOR\n7. CUOTAS COBRADAS\n8. FECHA COBERTURA DESDE\n9. FECHA REAL ÚLTIMO PAGO\n10. ESTADO\n11. MOTIVO CANCELACIÓN\n12. IDENTIFICACIÓN CONTRATANTE\n13. NOMBRE CONTRATANTE\n\n**Estructura de respuesta paginada:**\n```json\n{\n  \"exitoso\": true,\n  \"datos\": {\n    \"datos\": [...],\n    \"totalRegistros\": 1500,\n    \"paginaActual\": 1,\n    \"tamanoPagina\": 20,\n    \"totalPaginas\": 75\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Cuotas Cobradas SIN Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2023\",\n  \"fechaHasta\": \"31/03/2023\",\n  \"sponsors\": [\"1\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zonificacion\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Cuotas Cobradas SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación, usar el endpoint `/exportar`\n\n**Estructura de respuesta sin paginación:**\n```json\n{\n  \"exitoso\": true,\n  \"datos\": [...] // Array directo de registros\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Cuotas Cobradas a Excel",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCuotasCobradas_BcoInternacional_jperez_10012026_001.xlsx\",\n  \"fechaDesde\": \"01/01/2023\",\n  \"fechaHasta\": \"31/12/2023\",\n  \"sponsors\": [\"1\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zonificacion\": null,\n  \"metadata\": {\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"periodoDesde\": \"01/01/2023\",\n    \"periodoHasta\": \"31/12/2023\",\n    \"gruposProductoSeleccionados\": \"Todos\",\n    \"productosSeleccionados\": \"Todos\",\n    \"planesSeleccionados\": \"Todos\",\n    \"zonificacionSeleccionada\": \"Todas\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Cuotas Cobradas a Excel (.xlsx) con formato corporativo.\n\n**Estructura del archivo Excel:**\n1. **Encabezado corporativo:**\n   - Logo del sponsor (si está disponible)\n   - Título: \"REPORTE DE CUOTAS COBRADAS\"\n   - Fecha de generación\n\n2. **Filtros aplicados:**\n   - Período seleccionado: dd/MM/yyyy - dd/MM/yyyy\n   - Grupo Producto: Lista o \"Todos\"\n   - Lista Producto: Lista o \"Todos\"\n   - Plan: Lista o \"Todos\"\n   - Zonificación: Detalle o \"Todas\"\n\n3. **Tabla de datos:**\n   - 13 columnas según especificación\n   - Encabezados en negrita con fondo azul\n   - Formato de fechas: dd/MM/yyyy\n   - Números formateados\n   - Bordes en todas las celdas\n\n**Nomenclatura del archivo:**\n`RptCuotasCobradas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptCuotasCobradas_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Campos del request:**\n- `tipoExportacion`: \"Excel\" (único valor soportado)\n- `nombreArchivo`: Nombre del archivo a descargar\n- `fechaDesde` (obligatorio): Fecha inicio\n- `fechaHasta` (obligatorio): Fecha fin\n- `sponsors` (opcional): Filtro de sponsors\n- `gruposProducto` (opcional): Filtro de grupos\n- `productos` (opcional): Filtro de productos\n- `planes` (opcional): Filtro de planes\n- `zonificacion` (opcional): Filtro de zonificación\n- `metadata` (obligatorio): Información para el encabezado del Excel\n\n**Objeto metadata:**\n```json\n{\n  \"nombreSponsor\": \"Banco Internacional\",\n  \"periodoDesde\": \"01/01/2023\",\n  \"periodoHasta\": \"31/12/2023\",\n  \"gruposProductoSeleccionados\": \"Seguros de Vida, Seguros Médicos\",\n  \"productosSeleccionados\": \"Vida Individual, Médico Familiar\",\n  \"planesSeleccionados\": \"Plan Premium, Plan Básico\",\n  \"zonificacionSeleccionada\": \"Región 14 > Zona 38\"\n}\n```\n\n**Performance:**\n- Hasta 25,000 registros: < 30 segundos\n- Exportación del archivo: < 5 segundos\n- Tamaño promedio: 2-5 MB por cada 10,000 registros\n\n**Nota:** El archivo se descarga automáticamente. Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Cuotas Cobradas.\n\n**Propósito:**\nVisualizar y exportar información detallada de las cuotas cobradas por sponsor, incluyendo datos del titular, vendedor, contratante y estado de los pagos.\n\n**Fuentes de datos:**\n- `sl_rp_hechos_contratos`: Tabla principal de contratos\n- `sl_rp_dim_clientes`: Información del titular\n- `sl_rp_dim_titulares`: Información del contratante/pagador\n- `sl_rp_dim_ejecutivos`: Información del vendedor\n- `sl_rp_dim_productos`: Información de producto, plan y grupo\n- `sl_rp_metricas_pagos`: Métricas de pagos y cuotas cobradas\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación jerárquica\n- ✅ Control de acceso por perfil de usuario\n- ✅ 13 campos de información detallada\n- ✅ Performance optimizado (<30s para 25K registros)\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Sponsor Gerencias/Jefaturas/Asesores:** Según jerarquía\n4. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/filtros`)\n2. Consultar con paginación para vista previa (`/consultar?pagina=1&tamanoPagina=20`)\n3. Exportar a Excel con los filtros deseados (`/exportar`)"
 		}
 	],
 	"event": [
