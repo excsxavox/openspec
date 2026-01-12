@@ -4,12 +4,12 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 /// Request para crear una nueva persona
 /// </summary>
 public record CrearPersonaRequest(
-    Guid IdCatTipoIdentificacion,
+    string IdCatTipoIdentificacion,
     string NumeroIdentificacion,
     string Nombres,
     string Apellidos,
-    Guid IdCatProvincia,
-    Guid IdCatCiudad,
+    string IdCatProvincia,
+    string IdCatCiudad,
     string Direccion,
     string Telefono,
     string? Celular = null,

@@ -9,12 +9,12 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 public record GuardarPersonaCompletaRequest(
     Guid? IdPersonas,  // null o Guid.Empty = Creación, valor = Actualización
     Guid IdCompania,
-    Guid IdCatTipoIdentificacion,
+    string IdCatTipoIdentificacion,
     string NumeroIdentificacion,
     string Nombres,
     string Apellidos,
-    Guid IdCatProvincia,
-    Guid IdCatCiudad,
+    string IdCatProvincia,
+    string IdCatCiudad,
     string Direccion,
     string Telefono,
     string? Celular = null,
@@ -28,17 +28,17 @@ public record GuardarPersonaCompletaRequest(
 /// </summary>
 public record ClienteCompletoRequest(
     Guid? IdClientes,  // null = nuevo, valor = actualizar existente
-    Guid IdCatGenero,
-    Guid IdCatEstadoCivil,
-    Guid IdCatNacionalidad,
-    Guid IdCatProvinciaNacimiento,
+    string IdCatGenero,
+    string IdCatEstadoCivil,
+    string IdCatNacionalidad,
+    string IdCatProvinciaNacimiento,
     DateTime FechaNacimiento,
-    Guid IdCatProvinciaResidencia,
-    Guid IdCatCiudadResidencia,
-    Guid IdCatOcupacion,
+    string IdCatProvinciaResidencia,
+    string IdCatCiudadResidencia,
+    string IdCatOcupacion,
     string? NombreEmpresaTrabajo = null,
-    Guid? IdCatProvinciaTrabajo = null,
-    Guid? IdCatCiudadTrabajo = null,
+    string? IdCatProvinciaTrabajo = null,
+    string? IdCatCiudadTrabajo = null,
     string? TelefonoTrabajo = null,
     
     // OPCIONAL siempre

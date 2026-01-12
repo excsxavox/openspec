@@ -9,12 +9,12 @@ public class Persona : EntidadAuditable
 {
     public Guid IdPersonas { get; private set; }
     public Guid IdCompania { get; private set; }
-    public Guid IdCatTipoIdentificacion { get; private set; }
+    public string IdCatTipoIdentificacion { get; private set; } = string.Empty;
     public string NumeroIdentificacion { get; private set; } = string.Empty;
     public string Nombres { get; private set; } = string.Empty;
     public string Apellidos { get; private set; } = string.Empty;
-    public Guid IdCatProvincia { get; private set; }
-    public Guid IdCatCiudad { get; private set; }
+    public string IdCatProvincia { get; private set; } = string.Empty;
+    public string IdCatCiudad { get; private set; } = string.Empty;
     public string Direccion { get; private set; } = string.Empty;
     public string Telefono { get; private set; } = string.Empty;
     public string? Celular { get; private set; }
@@ -31,12 +31,12 @@ public class Persona : EntidadAuditable
     /// </summary>
     public Persona(
         Guid idCompania,
-        Guid idCatTipoIdentificacion,
+        string idCatTipoIdentificacion,
         string numeroIdentificacion,
         string nombres,
         string apellidos,
-        Guid idCatProvincia,
-        Guid idCatCiudad,
+        string idCatProvincia,
+        string idCatCiudad,
         string direccion,
         string telefono,
         string? celular,
@@ -45,15 +45,17 @@ public class Persona : EntidadAuditable
     {
         if (idCompania == Guid.Empty)
             throw new ArgumentException("El IdCompania no puede ser vacío", nameof(idCompania));
+        if (string.IsNullOrWhiteSpace(idCatTipoIdentificacion))
+            throw new ArgumentException("El IdCatTipoIdentificacion no puede ser vacío", nameof(idCatTipoIdentificacion));
         if (string.IsNullOrWhiteSpace(numeroIdentificacion))
             throw new ArgumentException("El número de identificación es requerido", nameof(numeroIdentificacion));
         if (string.IsNullOrWhiteSpace(nombres))
             throw new ArgumentException("Los nombres son requeridos", nameof(nombres));
         if (string.IsNullOrWhiteSpace(apellidos))
             throw new ArgumentException("Los apellidos son requeridos", nameof(apellidos));
-        if (idCatProvincia == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(idCatProvincia))
             throw new ArgumentException("El IdCatProvincia no puede ser vacío", nameof(idCatProvincia));
-        if (idCatCiudad == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(idCatCiudad))
             throw new ArgumentException("El IdCatCiudad no puede ser vacío", nameof(idCatCiudad));
         if (string.IsNullOrWhiteSpace(correoElectronico))
             throw new ArgumentException("El correo electrónico es requerido", nameof(correoElectronico));
@@ -79,12 +81,12 @@ public class Persona : EntidadAuditable
     /// </summary>
     public void Actualizar(
         Guid idCompania,
-        Guid idCatTipoIdentificacion,
+        string idCatTipoIdentificacion,
         string numeroIdentificacion,
         string nombres,
         string apellidos,
-        Guid idCatProvincia,
-        Guid idCatCiudad,
+        string idCatProvincia,
+        string idCatCiudad,
         string direccion,
         string telefono,
         string? celular,
@@ -93,15 +95,17 @@ public class Persona : EntidadAuditable
     {
         if (idCompania == Guid.Empty)
             throw new ArgumentException("El IdCompania no puede ser vacío", nameof(idCompania));
+        if (string.IsNullOrWhiteSpace(idCatTipoIdentificacion))
+            throw new ArgumentException("El IdCatTipoIdentificacion no puede ser vacío", nameof(idCatTipoIdentificacion));
         if (string.IsNullOrWhiteSpace(numeroIdentificacion))
             throw new ArgumentException("El número de identificación es requerido", nameof(numeroIdentificacion));
         if (string.IsNullOrWhiteSpace(nombres))
             throw new ArgumentException("Los nombres son requeridos", nameof(nombres));
         if (string.IsNullOrWhiteSpace(apellidos))
             throw new ArgumentException("Los apellidos son requeridos", nameof(apellidos));
-        if (idCatProvincia == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(idCatProvincia))
             throw new ArgumentException("El IdCatProvincia no puede ser vacío", nameof(idCatProvincia));
-        if (idCatCiudad == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(idCatCiudad))
             throw new ArgumentException("El IdCatCiudad no puede ser vacío", nameof(idCatCiudad));
         if (string.IsNullOrWhiteSpace(correoElectronico))
             throw new ArgumentException("El correo electrónico es requerido", nameof(correoElectronico));

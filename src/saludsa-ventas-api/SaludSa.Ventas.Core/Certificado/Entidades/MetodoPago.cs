@@ -10,7 +10,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     {
         public Guid IdMetodosPago { get; set; }
         public Guid IdVentas { get; set; } // FK a Ventas_Ventas
-        public Guid IdCatTipoMetodoPago { get; set; } // Catálogo: TipoMetodoPago (TarjetaCredito, DebitoBancario, Efectivo, etc.)
+        public string IdCatTipoMetodoPago { get; set; } = string.Empty; // Catálogo: TipoMetodoPago (TarjetaCredito, DebitoBancario, Efectivo, etc.)
         public string InformacionMetodoPago { get; set; } = string.Empty; // JSON con información específica según tipo de pago
         public string? Observaciones { get; set; }
         public bool Activo { get; set; }

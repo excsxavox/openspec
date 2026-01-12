@@ -551,7 +551,7 @@ public class GuardarVentaCompletaCasoDeUso
 
     private string? ValidarMetodoPago(MetodoPagoCompletoRequest request)
     {
-        if (request.IdCatTipoMetodoPago == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
         {
             return "El tipo de método de pago es requerido";
         }

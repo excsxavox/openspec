@@ -16,12 +16,15 @@ public class InmuebleConfiguration : IEntityTypeConfiguration<Inmueble>
                .IsRequired();
 
         builder.Property(i => i.IdCatTipoBien)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(i => i.IdCatProvincia)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(i => i.IdCatCiudad)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(i => i.CallePrincipal)

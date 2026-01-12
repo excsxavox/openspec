@@ -64,8 +64,8 @@ public interface IDocumentoRepositorio
 /// </summary>
 public record ConsultarDocumentosFiltros(
     Guid? IdVentas = null,
-    Guid? IdCatTipoDocumento = null,
-    Guid? IdCatEstadoDocumento = null,
+    string? IdCatTipoDocumento = null,
+    string? IdCatEstadoDocumento = null,
     string? NumeroCertificado = null,
     Guid? IdGeneradoPorUsuario = null,
     DateTime? FechaGeneracionDesde = null,
