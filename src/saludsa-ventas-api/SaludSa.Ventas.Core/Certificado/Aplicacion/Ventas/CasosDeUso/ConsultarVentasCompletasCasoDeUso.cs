@@ -162,10 +162,10 @@ public class ConsultarVentasCompletasCasoDeUso
                 var metodosPago = resultadoMetodosPago.Valor?.MetodosPago ?? new List<MetodoPagoDto>();
 
                 // Aplicar filtros opcionales de Métodos de Pago
-                if (request.IdCatTipoMetodoPago.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
                 {
                     metodosPago = metodosPago
-                        .Where(mp => mp.IdCatTipoMetodoPago == request.IdCatTipoMetodoPago.Value)
+                        .Where(mp => mp.IdCatTipoMetodoPago == request.IdCatTipoMetodoPago)
                         .ToList();
                 }
 
@@ -192,20 +192,20 @@ public class ConsultarVentasCompletasCasoDeUso
 
                 // Aplicar filtros opcionales de Inmuebles
                 var inmueblesFiltrados = inmueblesEntidades.AsEnumerable();
-                if (request.IdCatTipoBien.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoBien))
                 {
                     inmueblesFiltrados = inmueblesFiltrados
-                        .Where(i => i.IdCatTipoBien == request.IdCatTipoBien.Value);
+                        .Where(i => i.IdCatTipoBien == request.IdCatTipoBien);
                 }
-                if (request.IdCatProvincia.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatProvincia))
                 {
                     inmueblesFiltrados = inmueblesFiltrados
-                        .Where(i => i.IdCatProvincia == request.IdCatProvincia.Value);
+                        .Where(i => i.IdCatProvincia == request.IdCatProvincia);
                 }
-                if (request.IdCatCiudad.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatCiudad))
                 {
                     inmueblesFiltrados = inmueblesFiltrados
-                        .Where(i => i.IdCatCiudad == request.IdCatCiudad.Value);
+                        .Where(i => i.IdCatCiudad == request.IdCatCiudad);
                 }
                 if (!string.IsNullOrWhiteSpace(request.Sector))
                 {
@@ -250,13 +250,13 @@ public class ConsultarVentasCompletasCasoDeUso
                 // Si se especifican filtros de relaciones y no hay coincidencias, excluir la venta
                 bool incluirVenta = true;
                 
-                if (request.IdCatTipoMetodoPago.HasValue && !metodosPago.Any())
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && !metodosPago.Any())
                 {
                     incluirVenta = false;
                 }
                 
-                if (request.IdCatTipoDocumento.HasValue || 
-                    request.IdCatEstadoDocumento.HasValue || 
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoDocumento) || 
+                    !string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento) || 
                     !string.IsNullOrWhiteSpace(request.NumeroCertificado) ||
                     request.IdGeneradoPorUsuario.HasValue ||
                     request.FechaGeneracionDesde.HasValue ||
@@ -268,9 +268,9 @@ public class ConsultarVentasCompletasCasoDeUso
                     }
                 }
                 
-                if (request.IdCatTipoBien.HasValue || 
-                    request.IdCatProvincia.HasValue || 
-                    request.IdCatCiudad.HasValue ||
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoBien) || 
+                    !string.IsNullOrWhiteSpace(request.IdCatProvincia) || 
+                    !string.IsNullOrWhiteSpace(request.IdCatCiudad) ||
                     !string.IsNullOrWhiteSpace(request.Sector) ||
                     request.CumpleValidaciones.HasValue)
                 {

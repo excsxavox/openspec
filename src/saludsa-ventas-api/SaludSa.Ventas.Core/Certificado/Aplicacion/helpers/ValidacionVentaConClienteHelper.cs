@@ -12,15 +12,15 @@ public static class ValidacionVentaConClienteHelper
         
         if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
             camposFaltantes.Add("NumeroIdentificacion");
-        if (request.IdCatTipoIdentificacion == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
             camposFaltantes.Add("IdCatTipoIdentificacion");
         if (string.IsNullOrWhiteSpace(request.Nombres))
             camposFaltantes.Add("Nombres");
         if (string.IsNullOrWhiteSpace(request.Apellidos))
             camposFaltantes.Add("Apellidos");
-        if (request.IdCatProvincia == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
             camposFaltantes.Add("IdCatProvincia");
-        if (request.IdCatCiudad == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
             camposFaltantes.Add("IdCatCiudad");
         if (string.IsNullOrWhiteSpace(request.Direccion))
             camposFaltantes.Add("Direccion");
@@ -32,21 +32,21 @@ public static class ValidacionVentaConClienteHelper
         // Validar datos de Cliente si está presente
         if (request.Cliente != null)
         {
-            if (request.Cliente.IdCatGenero == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
                 camposFaltantes.Add("Cliente.IdCatGenero");
-            if (request.Cliente.IdCatEstadoCivil == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatEstadoCivil))
                 camposFaltantes.Add("Cliente.IdCatEstadoCivil");
-            if (request.Cliente.IdCatNacionalidad == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatNacionalidad))
                 camposFaltantes.Add("Cliente.IdCatNacionalidad");
-            if (request.Cliente.IdCatProvinciaNacimiento == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaNacimiento))
                 camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
             if (request.Cliente.FechaNacimiento == default)
                 camposFaltantes.Add("Cliente.FechaNacimiento");
-            if (request.Cliente.IdCatProvinciaResidencia == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
                 camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
-            if (request.Cliente.IdCatCiudadResidencia == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatCiudadResidencia))
                 camposFaltantes.Add("Cliente.IdCatCiudadResidencia");
-            if (request.Cliente.IdCatOcupacion == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
                 camposFaltantes.Add("Cliente.IdCatOcupacion");
         }
 
@@ -59,15 +59,15 @@ public static class ValidacionVentaConClienteHelper
         
         if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
             camposFaltantes.Add("NumeroIdentificacion");
-        if (request.IdCatTipoIdentificacion == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
             camposFaltantes.Add("IdCatTipoIdentificacion");
         if (string.IsNullOrWhiteSpace(request.Nombres))
             camposFaltantes.Add("Nombres");
         if (string.IsNullOrWhiteSpace(request.Apellidos))
             camposFaltantes.Add("Apellidos");
-        if (request.IdCatProvincia == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
             camposFaltantes.Add("IdCatProvincia");
-        if (request.IdCatCiudad == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
             camposFaltantes.Add("IdCatCiudad");
         if (string.IsNullOrWhiteSpace(request.Direccion))
             camposFaltantes.Add("Direccion");
@@ -92,17 +92,17 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("IdProducto");
         if (request.IdPlan <= 0)
             camposFaltantes.Add("IdPlan");
-        if (request.IdCatPeriodicidadPago == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatPeriodicidadPago))
             camposFaltantes.Add("IdCatPeriodicidadPago");
         if (request.Monto <= 0)
             camposFaltantes.Add("Monto (debe ser mayor a cero)");
-        if (request.IdCatFormaPago == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatFormaPago))
             camposFaltantes.Add("IdCatFormaPago");
-        if (request.IdCatEtapa == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatEtapa))
             camposFaltantes.Add("IdCatEtapa");
-        if (request.IdCatEstado == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatEstado))
             camposFaltantes.Add("IdCatEstado");
-        if (request.IdCatTipoVenta == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
             camposFaltantes.Add("IdCatTipoVenta");
         if (request.IdVendedor == Guid.Empty)
             camposFaltantes.Add("IdVendedor");

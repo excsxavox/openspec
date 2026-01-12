@@ -12,7 +12,7 @@ public record MetodoPagoDto
 {
     public Guid IdMetodosPago { get; init; }
     public Guid IdVentas { get; init; }
-    public Guid IdCatTipoMetodoPago { get; init; }
+    public string IdCatTipoMetodoPago { get; init; } = string.Empty;
     public string InformacionMetodoPago { get; init; } = string.Empty;
     public string? Observaciones { get; init; }
     public bool Activo { get; init; }

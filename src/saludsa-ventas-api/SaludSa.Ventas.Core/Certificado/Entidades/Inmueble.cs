@@ -10,9 +10,9 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     {
         public Guid IdInmuebles { get; set; }
         public Guid IdVentas { get; set; } // FK a Ventas_Ventas
-        public Guid IdCatTipoBien { get; set; } // Catálogo: TipoBien (Inmueble, Estructura, Edificacion)
-        public Guid IdCatProvincia { get; set; } // Catálogo: Provincia
-        public Guid IdCatCiudad { get; set; } // Catálogo: Ciudad
+        public string IdCatTipoBien { get; set; } = string.Empty; // Catálogo: TipoBien (Inmueble, Estructura, Edificacion)
+        public string IdCatProvincia { get; set; } = string.Empty; // Catálogo: Provincia
+        public string IdCatCiudad { get; set; } = string.Empty; // Catálogo: Ciudad
         public string CallePrincipal { get; set; } = string.Empty;
         public string? CalleSecundaria { get; set; }
         public string Sector { get; set; } = string.Empty;

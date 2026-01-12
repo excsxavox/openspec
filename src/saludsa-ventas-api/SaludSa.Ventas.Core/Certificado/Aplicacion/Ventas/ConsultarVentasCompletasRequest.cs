@@ -10,9 +10,9 @@ public record ConsultarVentasCompletasRequest(
     string? NumeroIdentificacion = null,  // Si se envía, busca primero el IdPersona por número de identificación y luego reutiliza la búsqueda por IdPersona
     Guid? IdClienteTipoContratante = null,
     Guid? IdClienteTipoTitular = null,
-    Guid? IdCatEtapa = null,
-    Guid? IdCatEstado = null,
-    Guid? IdCatTipoVenta = null,
+    string? IdCatEtapa = null,
+    string? IdCatEstado = null,
+    string? IdCatTipoVenta = null,
     Guid? IdVendedor = null,
     int? IdGrupoProducto = null,
     int? IdProducto = null,
@@ -23,19 +23,19 @@ public record ConsultarVentasCompletasRequest(
     DateTime? FechaCreacionHasta = null,
     
     // Filtros opcionales para Métodos de Pago
-    Guid? IdCatTipoMetodoPago = null,
+    string? IdCatTipoMetodoPago = null,
     
     // Filtros opcionales para Documentos
-    Guid? IdCatTipoDocumento = null,
-    Guid? IdCatEstadoDocumento = null,
+    string? IdCatTipoDocumento = null,
+    string? IdCatEstadoDocumento = null,
     string? NumeroCertificado = null,
     Guid? IdGeneradoPorUsuario = null,
     DateTime? FechaGeneracionDesde = null,
     DateTime? FechaGeneracionHasta = null,
     
     // Filtros opcionales para Inmuebles
-    Guid? IdCatTipoBien = null,
-    Guid? IdCatProvincia = null,
-    Guid? IdCatCiudad = null,
+    string? IdCatTipoBien = null,
+    string? IdCatProvincia = null,
+    string? IdCatCiudad = null,
     string? Sector = null,
     bool? CumpleValidaciones = null);

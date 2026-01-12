@@ -6,7 +6,7 @@ public record ActualizarMetodoPagoRequest
 {
     public Guid IdMetodosPago { get; init; }
     public Guid IdVentas { get; init; }
-    public Guid IdCatTipoMetodoPago { get; init; }
+    public string IdCatTipoMetodoPago { get; init; } = string.Empty;
     public string? Observaciones { get; init; }
     
     // Datos de tarjeta de crédito (opcional si Tipo es "TARJETA_CREDITO")
