@@ -195,7 +195,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
 
         if (!string.IsNullOrWhiteSpace(filtros.NumeroCertificado))
         {
-            query = query.Where(d => d.NumeroCertificado.Contains(filtros.NumeroCertificado));
+            query = query.Where(d => d.NumeroCertificado != null && d.NumeroCertificado.Contains(filtros.NumeroCertificado));
         }
 
         if (filtros.IdGeneradoPorUsuario.HasValue)
