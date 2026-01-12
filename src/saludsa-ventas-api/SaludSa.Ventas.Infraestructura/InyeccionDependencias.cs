@@ -71,6 +71,7 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IPersonaRepositorio, Repositorios.PersonaRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio, Repositorios.ClienteRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio, Repositorios.ContactoRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio, Repositorios.MetodoPagoClienteRepositorio>();
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();

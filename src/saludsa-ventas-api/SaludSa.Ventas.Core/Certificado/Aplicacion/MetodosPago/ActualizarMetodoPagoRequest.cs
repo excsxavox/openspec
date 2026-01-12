@@ -1,4 +1,5 @@
 using System;
+using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 
