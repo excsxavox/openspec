@@ -534,6 +534,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.HasIndex("IdClientes");
 
+                    b.HasIndex("IdClientes", "Identificacion")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Contactos_IdClientes_Identificacion");
+
                     b.ToTable("Contactos", "Clientes");
                 });
 
@@ -623,6 +627,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdPersonas");
+
+                    b.HasIndex("IdCompania", "NumeroIdentificacion")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Personas_IdCompania_NumeroIdentificacion");
 
                     b.ToTable("Personas", "Clientes");
                 });
