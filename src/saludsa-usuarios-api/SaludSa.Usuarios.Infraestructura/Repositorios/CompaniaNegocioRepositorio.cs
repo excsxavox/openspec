@@ -44,6 +44,21 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<List<(CompaniaNegocio Negocio, Compania Compania)>> ObtenerPorRolConCompaniaAsync(
+        Guid idCodigoRol, 
+        CancellationToken cancellationToken = default)
+    {
+        var query = from negocio in _contexto.CompaniaNegocios
+                    join compania in _contexto.Companias
+                        on negocio.IdCompania equals compania.IdCompania
+                    where negocio.IdCodigoRol == idCodigoRol && negocio.Activo
+                    select new { Negocio = negocio, Compania = compania };
+
+        var resultados = await query.ToListAsync(cancellationToken);
+        
+        return resultados.Select(r => (r.Negocio, r.Compania)).ToList();
+    }
+
     public async Task<CompaniaNegocio?> ObtenerPorCompaniaYRolAsync(Guid idCompania, Guid idCodigoRol, CancellationToken cancellationToken = default)
     {
         return await _contexto.CompaniaNegocios

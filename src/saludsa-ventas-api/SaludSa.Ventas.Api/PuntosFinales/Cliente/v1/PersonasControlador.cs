@@ -22,6 +22,7 @@ public class PersonasControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly GuardarPersonaCompletaCasoDeUso _guardarPersonaCompletaCasoDeUso;
+    private readonly ActualizarPersonaCompletaCasoDeUso _actualizarPersonaCompletaCasoDeUso;
     private readonly ConsultarPersonasCompletasCasoDeUso _consultarPersonasCompletasCasoDeUso;
 
     public PersonasControlador(
@@ -29,12 +30,14 @@ public class PersonasControlador : ControllerBase
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         GuardarPersonaCompletaCasoDeUso guardarPersonaCompletaCasoDeUso,
+        ActualizarPersonaCompletaCasoDeUso actualizarPersonaCompletaCasoDeUso,
         ConsultarPersonasCompletasCasoDeUso consultarPersonasCompletasCasoDeUso)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _guardarPersonaCompletaCasoDeUso = guardarPersonaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarPersonaCompletaCasoDeUso));
+        _actualizarPersonaCompletaCasoDeUso = actualizarPersonaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarPersonaCompletaCasoDeUso));
         _consultarPersonasCompletasCasoDeUso = consultarPersonasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarPersonasCompletasCasoDeUso));
     }
 
@@ -90,7 +93,9 @@ public class PersonasControlador : ControllerBase
     }
 
     /// <summary>
-    /// Actualiza una persona completa con todas sus relaciones
+    /// Actualiza una persona completa con actualización parcial
+    /// Solo se actualizan los campos que vengan en el request (no null)
+    /// Los campos que no vengan se mantienen como están en la base de datos
     /// </summary>
     [HttpPut("{idPersona}")]
     [ProducesResponseType(typeof(RespuestaApi<GuardarPersonaCompletaResponse>), StatusCodes.Status200OK)]
@@ -98,35 +103,26 @@ public class PersonasControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ActualizarPersonaCompleta(
         Guid idPersona,
-        [FromBody] GuardarPersonaCompletaRequest request,
+        [FromBody] ActualizarPersonaCompletaRequest request,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info("Actualización de persona completa", new Dictionary<string, string>
+            _loggerEventGrid.Info("Actualización parcial de persona completa", new Dictionary<string, string>
             {
                 { "Accion", "ActualizarPersonaCompleta" },
                 { "IdPersonas", idPersona.ToString() }
             });
 
-            // Validar que IdPersonas esté presente en el request
-            if (!request.IdPersonas.HasValue || request.IdPersonas.Value == Guid.Empty)
-            {
-                return this.BadRequest("El IdPersonas es requerido en el body para actualizar una persona");
-            }
-
-            // Validar que el IdPersonas de la ruta coincida con el del body
-            if (request.IdPersonas.Value != idPersona)
-            {
-                return this.BadRequest("El IdPersonas de la ruta no coincide con el del body");
-            }
+            // Usar el IdPersonas de la ruta (no requiere que venga en el body)
+            request.IdPersonas = idPersona;
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            var resultado = await _guardarPersonaCompletaCasoDeUso.EjecutarAsync(
+            var resultado = await _actualizarPersonaCompletaCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
                 usuarioAuditoria,
@@ -159,12 +155,12 @@ public class PersonasControlador : ControllerBase
     /// Soporta búsqueda por IdPersonas, IdClientes y NumeroIdentificacion
     /// Los filtros se envían en el body (JSON) y la paginación en query parameters
     /// </summary>
-    [HttpGet]
+    [HttpPost("consultar")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<PersonaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi<List<PersonaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarPersonasCompletas(
+    public async Task<IActionResult> ConsultarPersonas(
         [FromBody] ConsultarPersonasCompletasRequest? request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
@@ -174,7 +170,7 @@ public class PersonasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de personas completas", new Dictionary<string, string>
             {
-                { "Accion", "ConsultarPersonasCompletas" },
+                { "Accion", "ConsultarPersonas" },
                 { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() }
             });
 

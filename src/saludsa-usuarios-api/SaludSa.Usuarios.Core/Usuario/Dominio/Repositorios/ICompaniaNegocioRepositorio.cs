@@ -28,6 +28,13 @@ public interface ICompaniaNegocioRepositorio
     Task<List<CompaniaNegocio>> ObtenerPorRolAsync(Guid idCodigoRol, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene todas las relaciones de negocio activas de un rol con información de la compañía asociada
+    /// </summary>
+    Task<List<(CompaniaNegocio Negocio, Compania Compania)>> ObtenerPorRolConCompaniaAsync(
+        Guid idCodigoRol, 
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene una relación específica compañía-rol (sin compañía relacionada)
     /// </summary>
     Task<CompaniaNegocio?> ObtenerPorCompaniaYRolAsync(Guid idCompania, Guid idCodigoRol, CancellationToken cancellationToken = default);

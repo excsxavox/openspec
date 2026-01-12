@@ -39,8 +39,8 @@ public class ConsultarVentasCasoDeUso
             var filtros = new ConsultarVentasFiltros(
                 IdCompania: idCompania,
                 IdVentas: request.IdVentas,
-                IdClienteTipoContratante: request.IdClienteTipoContratante,
-                IdClienteTipoTitular: request.IdClienteTipoTitular,
+                IdCliente: request.IdCliente,
+                IdPersona: request.IdPersona,
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,
                 IdCatTipoVenta: request.IdCatTipoVenta,

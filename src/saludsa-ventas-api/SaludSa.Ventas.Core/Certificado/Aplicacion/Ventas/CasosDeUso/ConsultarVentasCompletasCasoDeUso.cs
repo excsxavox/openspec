@@ -25,6 +25,7 @@ public class ConsultarVentasCompletasCasoDeUso
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IPersonaRepositorio _personaRepositorio;
     private readonly ILogger<ConsultarVentasCompletasCasoDeUso> _logger;
 
     public ConsultarVentasCompletasCasoDeUso(
@@ -33,6 +34,7 @@ public class ConsultarVentasCompletasCasoDeUso
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
+        IPersonaRepositorio personaRepositorio,
         ILogger<ConsultarVentasCompletasCasoDeUso> logger)
     {
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
@@ -40,6 +42,7 @@ public class ConsultarVentasCompletasCasoDeUso
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _personaRepositorio = personaRepositorio ?? throw new ArgumentNullException(nameof(personaRepositorio));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -54,29 +57,68 @@ public class ConsultarVentasCompletasCasoDeUso
     {
         try
         {
-            // 1. Si se envía IdPersona, buscar los IdClientes correspondientes
-            Guid? idClienteTipoContratante = request.IdClienteTipoContratante;
-            Guid? idClienteTipoTitular = request.IdClienteTipoTitular;
+            // 1. Si se envía NumeroIdentificacion, buscar primero el IdPersona
+            Guid? idPersona = request.IdPersona;
+            
+            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            {
+                // Buscar persona por número de identificación usando el filtro con IdCompania
+                // Usamos ConsultarTodosAsync con filtros para asegurar que se filtre por IdCompania
+                var filtrosPersona = new ConsultarPersonasFiltros(
+                    IdCompania: request.IdCompania,
+                    NumeroIdentificacion: request.NumeroIdentificacion);
+                
+                var personas = await _personaRepositorio.ConsultarTodosAsync(
+                    filtrosPersona,
+                    cancellationToken);
 
-            if (request.IdPersona.HasValue)
+                // Buscar la persona que no este eliminada
+                var persona = personas.FirstOrDefault(p => p.Activo);
+
+                if (persona != null)
+                {
+                    // Si no se especificó IdPersona, usar el encontrado por número de identificación
+                    if (!idPersona.HasValue)
+                    {
+                        idPersona = persona.IdPersonas;
+                    }
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "No se encontró persona activa con NumeroIdentificacion: {NumeroIdentificacion} para IdCompania: {IdCompania}",
+                        request.NumeroIdentificacion,
+                        request.IdCompania);
+                    
+                    // Si no se encuentra la persona, retornar lista vacía
+                    if (pagina.HasValue && tamanoPagina.HasValue)
+                    {
+                        return RespuestaConsultaRepositorio<VentaCompletaDto>.ConPaginacion(
+                            datos: new List<VentaCompletaDto>(),
+                            totalRegistros: 0,
+                            pagina: pagina.Value,
+                            tamanoPagina: tamanoPagina.Value);
+                    }
+                    else
+                    {
+                        return RespuestaConsultaRepositorio<VentaCompletaDto>.SinPaginacion(new List<VentaCompletaDto>());
+                    }
+                }
+            }
+
+            // 2. Si se envía IdPersona (ya sea directamente o encontrado por NumeroIdentificacion), buscar los IdClientes correspondientes
+            Guid? idCliente = null;
+
+            if (idPersona.HasValue)
             {
                 // Buscar cliente por IdPersona para obtener IdCliente
                 var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
-                    request.IdPersona.Value,
+                    idPersona.Value,
                     cancellationToken);
 
                 if (cliente != null)
                 {
-                    // Si no se especificó IdClienteTipoContratante, usar el encontrado
-                    if (!idClienteTipoContratante.HasValue)
-                    {
-                        idClienteTipoContratante = cliente.IdClientes;
-                    }
-                    // Si no se especificó IdClienteTipoTitular, usar el encontrado
-                    if (!idClienteTipoTitular.HasValue)
-                    {
-                        idClienteTipoTitular = cliente.IdClientes;
-                    }
+                    idCliente = cliente.IdClientes;
                 }
             }
 
@@ -84,8 +126,8 @@ public class ConsultarVentasCompletasCasoDeUso
             var consultarVentasRequest = new ConsultarVentasRequest(
                 IdCompania: request.IdCompania,
                 IdVentas: request.IdVentas,
-                IdClienteTipoContratante: idClienteTipoContratante,
-                IdClienteTipoTitular: idClienteTipoTitular,
+                IdCliente: idCliente,
+                IdPersona: idPersona,
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,
                 IdCatTipoVenta: request.IdCatTipoVenta,
@@ -107,15 +149,6 @@ public class ConsultarVentasCompletasCasoDeUso
 
             // 3. Aplicar filtros adicionales que no están en el repositorio
             List<VentaDto> ventasFiltradas = respuestaVentas.Datos;
-
-            // Filtrar por IdPersonaTipoFacturacion si se especificó IdPersona
-            // (Este filtro se aplica en memoria porque IdPersonaTipoFacturacion es un campo de la entidad Venta)
-            if (request.IdPersona.HasValue)
-            {
-                ventasFiltradas = ventasFiltradas
-                    .Where(v => v.IdPersonaTipoFacturacion == request.IdPersona.Value)
-                    .ToList();
-            }
 
             // 3. Para cada venta, cargar relaciones
             var ventasCompletas = new List<VentaCompletaDto>();

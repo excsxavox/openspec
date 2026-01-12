@@ -69,8 +69,8 @@ public interface IVentaRepositorio
 public record ConsultarVentasFiltros(
     Guid? IdCompania = null,
     Guid? IdVentas = null,
-    Guid? IdClienteTipoContratante = null,
-    Guid? IdClienteTipoTitular = null,
+    Guid? IdCliente = null,
+    Guid? IdPersona = null,
     Guid? IdCatEtapa = null,
     Guid? IdCatEstado = null,
     Guid? IdCatTipoVenta = null,
