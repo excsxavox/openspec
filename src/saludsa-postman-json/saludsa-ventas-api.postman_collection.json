@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** 🆕 - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** 🆕 - Actualiza venta completa\n- **POST /api/ventas/v1/ventas/renovar** 🆕 - Renueva una venta (crea copia con IdVentasPadre)\n- **GET /api/ventas/v1/ventas** 🆕 - Consulta ventas completas con filtros y paginación\n\n### 3. Personas Orquestadas 🆕\n- **POST /api/ventas/v1/personas** - Crea persona completa con cliente y contactos\n- **PUT /api/ventas/v1/personas/{idPersona}** - Actualiza persona completa\n- **POST /api/ventas/v1/personas/consultar** - Consulta personas completas con filtros y paginación\n\n### 4. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados (ventas completas y personas completas) requieren autenticación JWT con el header `Authorization: Bearer {token}`. El token debe contener los claims `IdCompania` y el nombre de usuario para auditoría.\n\n**Formato de Respuesta:**\n- Endpoints orquestados utilizan `RespuestaApi<T>`\n- Endpoints de catálogos y configuración utilizan `Resultado<T>`\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Personas Orquestadas\n- **POST /api/ventas/v1/personas** - Crea persona completa con cliente y contactos\n- **PUT /api/ventas/v1/personas/{idPersona}** - Actualiza persona completa (parcial)\n- **POST /api/ventas/v1/personas/consultar** - Consulta personas completas con filtros y paginación\n\n### 4. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 5. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -1504,6 +1504,200 @@
 				}
 			],
 			"description": "Endpoints para configuración de nueva venta y consumo de catálogos desde el microservicio de Catálogos"
+		},
+		{
+			"name": "Ventas Affinity",
+			"description": "Endpoints para registrar ventas directamente en Affinity.\n\n## IDs de Catálogos REALES de Affinity:\n\n### Tipos de Identificación:\n- 1 = CEDULA (personas naturales)\n- 2 = PASAPORTE (extranjeros)\n- 3 = RUC (empresas)\n\n### Géneros:\n- 1 = MASCULINO\n- 2 = FEMENINO\n\n### Provincias principales:\n- 9 = GUAYAS (Guayaquil)\n- 17 = PICHINCHA (Quito)\n- 1 = AZUAY (Cuenca)\n\n### Tipos de Cuenta (para débito):\n- 1 = AHORROS\n- 2 = CORRIENTE\n- 17 = DIGITAL\n- 13 = MASTER CARD (tarjeta)\n- 14 = VISA (tarjeta)\n\n### Sponsor 9 (Banco Internacional) - Combinaciones válidas:\n\n**Para PERSONA (tipoCliente=NATURAL):**\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 o 16 (Familia Protegida / Plus)\n- detallePlanId: 26 (ejemplo)\n- Usar endpoint: `registrar-persona`\n\n**Para PROPIEDAD (tipoCliente=JURIDICO):**\n- grupoId: 13 (Empresa Protegida)\n- productoId: 25, 26, 27 (Empresa Protegida 1/2/3)\n- detallePlanId: 42 (ejemplo)\n- Usar endpoint: `registrar-propiedad`",
+			"item": [
+				{
+					"name": "Registrar Persona en Affinity (con titular/holder)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"0912345678\",\n  \"nombre\": \"Juan Carlos\",\n  \"apellido\": \"Pérez López\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"0991234567\",\n  \"email\": \"juan.perez@email.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"1234567890\",\n  \"aceptacionDigital\": true,\n  \"titular\": {\n    \"tipoIdentificacionId\": 1,\n    \"identificacion\": \"0998765432\",\n    \"nombre\": \"María\",\n    \"apellido\": \"González\",\n    \"generoId\": 2,\n    \"fechaNacimiento\": \"1985-08-20T00:00:00Z\",\n    \"provinciaId\": 11,\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Secundaria 456\",\n    \"telefono\": \"0991234568\",\n    \"email\": \"maria.gonzalez@email.com\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/registrar-persona",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"registrar-persona"
+							]
+						},
+						"description": "Registra una persona/venta en Affinity (POST /api/sales/person).\n\n## IDs REALES para este request:\n\n### Campos obligatorios:\n- **tipoIdentificacionId**: 1 (CEDULA), 2 (PASAPORTE)\n- **identificacion**: Cédula ecuatoriana válida (10 dígitos)\n- **generoId**: 1 (MASCULINO), 2 (FEMENINO)\n- **provinciaId**: Ver catálogo provincias (ej: 17=Pichincha, 9=Guayas)\n- **ciudadId**: Depende de provinciaId (obtener de `/catalogo/ciudades?id={provinciaId}`)\n- **detallePlanId**: 26 (Familia Protegida Plus) - IMPORTANTE: obtener de planes válidos\n- **vendedorId**: 1 (vendedor por defecto)\n- **zonificacionId**: 1 (obtener de zonificación del sponsor)\n- **tipoCuentaId**: 1 (AHORROS), 2 (CORRIENTE), 13 (MASTERCARD), 14 (VISA)\n\n### Campos opcionales:\n- **titular**: Datos del titular si es diferente al contratante\n- **aceptacionDigital**: true/false\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 3 (Familia Protegida)\n- Producto: 16 (Familia Protegida Plus)\n- Plan: 26\n- tipoCliente: NATURAL\n- tipoProducto: PERSONA\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"person_id\": 67890,\n    \"contract_number\": \"INT-2026-001234\",\n    \"certificate_number\": \"CERT-2026-001234\"\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Registrar Persona - Datos Reales Quito",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"1712345678\",\n  \"nombre\": \"Carlos Andrés\",\n  \"apellido\": \"Martínez Rodríguez\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-03-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. 6 de Diciembre N34-120 y Whymper\",\n  \"telefono\": \"0998765432\",\n  \"email\": \"carlos.martinez@gmail.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200123456\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/registrar-persona",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"registrar-persona"
+							]
+						},
+						"description": "Ejemplo con datos reales de Quito, Pichincha. Usa IDs de catálogos precargados en Redis.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 16 (Familia Protegida Plus)\n- planId: 26 (Familia Protegida Plus)\n- detallePlanId: 26\n- tipoCliente: NATURAL"
+					},
+					"response": []
+				},
+				{
+					"name": "Registrar Propiedad en Affinity - Empresa Quito",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 3,\n  \"identificacion\": \"1792345678001\",\n  \"nombre\": \"Comercial El Éxito\",\n  \"apellido\": \"Cía. Ltda.\",\n  \"fechaNacimiento\": \"2010-03-20T00:00:00Z\",\n  \"vendedorId\": 1,\n  \"detallePlanId\": 42,\n  \"provinciaId\": 11,\n  \"ciudadId\": 1,\n  \"tipoCuentaId\": 1,\n  \"tieneCoberturaContenido\": true,\n  \"tieneCoberturaEstructura\": true,\n  \"estructuraId\": 1,\n  \"nombreNegocio\": \"Comercial El Éxito Cía. Ltda.\",\n  \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n  \"email\": \"ventas@elexito.com.ec\",\n  \"cuentaOnlineId\": 1,\n  \"anoConstruccion\": \"2015\",\n  \"numeroPisos\": 3,\n  \"telefono\": \"022234567\",\n  \"tipoTelefonoId\": 1,\n  \"callesPrincipales\": \"Av. Amazonas\",\n  \"numeracion\": \"N24-03\",\n  \"facturacion\": {\n    \"tipoIdentificacionId\": 3,\n    \"identificacion\": \"1792345678001\",\n    \"nombre\": \"Comercial El Éxito\",\n    \"apellido\": \"Cía. Ltda.\",\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n    \"email\": \"facturacion@elexito.com.ec\",\n    \"provinciaTelefonoId\": 2,\n    \"telefono\": \"022234567\"\n  },\n  \"sucursales\": [\n    {\n      \"ciudadId\": 1,\n      \"direccion\": \"Av. 6 de Diciembre N33-150\",\n      \"porcentajeContenido\": 60.0,\n      \"porcentajeEstructura\": 60.0,\n      \"callePrincipal\": \"Av. 6 de Diciembre\",\n      \"numeracion\": \"N33-150\",\n      \"calleSecundaria\": \"Av. República\",\n      \"sector\": \"Norte\",\n      \"informacionAdicional\": \"Local comercial - Planta baja\",\n      \"materialesEstructura\": [1, 2]\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/registrar-propiedad",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"registrar-propiedad"
+							]
+						},
+						"description": "Registra una propiedad/empresa en Affinity (POST /api/sales/property).\n\n## IDs REALES para este request:\n\n### Campos obligatorios:\n- **tipoIdentificacionId**: 3 (RUC) - obligatorio para empresas\n- **identificacion**: RUC ecuatoriano válido (13 dígitos: 10 + 001)\n- **provinciaId**: Ver catálogo provincias (ej: 17=Pichincha, 9=Guayas)\n- **ciudadId**: Depende de provinciaId\n- **detallePlanId**: 42 (Empresa Protegida - Opción 1 con Edificación)\n- **vendedorId**: 1 (vendedor por defecto)\n- **tipoCuentaId**: 1 (AHORROS), 2 (CORRIENTE)\n- **estructuraId**: 1 (obtener de catálogo estructurasPyme)\n- **tieneCoberturaContenido**: true/false\n- **tieneCoberturaEstructura**: true/false\n\n### Catálogos PyME:\n- **estructuraId**: De `/catalogo/estructurasPyme`\n- **materialesEstructura[]**: De `/catalogo/materialesPyme`\n- **partesPyme**: De `/catalogo/partesPyme`\n- **aceptacionesPyme**: De `/catalogo/aceptacionesPyme`\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 13 (Empresa Protegida)\n- Producto: 25 (Empresa Protegida 1)\n- Plan: 42 (Opción 1 con Edificación)\n- tipoCliente: JURIDICO\n- tipoProducto: PROPIEDAD\n\n**Planes de Empresa Protegida disponibles:**\n- 42 = Opción 1 CON Edificación\n- 43 = Opción 1 SIN Edificación\n- 44 = Opción 2 CON Edificación\n- 45 = Opción 2 SIN Edificación\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"contract_id\": 67890,\n    \"contract_number\": \"EMP-2026-001234\"\n  }\n}\n```"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Certificados",
+			"description": "Endpoints para generación de certificados PDF/HTML.\n\n## Requisitos:\n1. API de Catálogos corriendo (puerto 5006 gRPC)\n2. Catálogo CERTIFICADOS en BD (ejecutar `scripts/seed-certificados.sql`)\n3. Acceso a Affinity para plantillas HTML\n\n## Configuración:\nEn `appsettings.json`:\n```json\n\"Certificado\": { \"FormatoSalidaPorDefecto\": \"PDF\" }\n\"Pdf\": { \"Escala\": 1.0, \"ViewportAncho\": 794 }\n```\n\n## Variables del catálogo CERTIFICADOS:\n\n**Datos del Cliente:**\n- `[@prmNombres]` - Nombres completos\n- `[@prmSoloNombres]` - Solo nombres\n- `[@prmSoloApellidos]` - Solo apellidos\n- `[@prmIdentificacion]` - Cédula/RUC\n- `[@prmTipoIdentificacion]` - CEDULA, RUC, PASAPORTE\n- `[@prmFechaNacimiento]` - Fecha nacimiento\n\n**Plan y Póliza:**\n- `[@prmPlan]` - Nombre del plan\n- `[@prmNPoliza]` - Número de póliza\n- `[@prmPrecio]` - Prima mensual\n- `[@prmCoberturas]` - Tabla HTML coberturas\n\n**Cuenta:**\n- `[@prmTipoCuenta]` - AHORROS, CORRIENTE\n- `[@prmNCuenta]` - Número cuenta\n\n**Recursos:**\n- `[@directorio]` - URL base CDN",
+			"item": [
+				{
+					"name": "Generar Certificado (PDF/HTML)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 26,\n  \"idTipoPago\": 1,\n  \"NombresCompletos\": \"Juan Carlos Pérez López\",\n  \"SoloNombres\": \"Juan Carlos\",\n  \"SoloApellidos\": \"Pérez López\",\n  \"NumeroIdentificacion\": \"1712345678\",\n  \"TipoIdentificacion\": \"CEDULA\",\n  \"FechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"NombrePlan\": \"Familia Protegida Plus\",\n  \"NumeroPoliza\": \"POL-2026-001234\",\n  \"PrecioMensual\": 45.50,\n  \"TipoCuenta\": \"AHORROS\",\n  \"NumeroCuenta\": \"2200123456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"certificado",
+								"generar"
+							]
+						},
+						"description": "Genera un certificado con datos del cliente.\n\n**Endpoint:** `POST /api/ventas/v1/certificado/generar`\n\n## Flujo interno:\n1. Consulta Affinity para obtener plantillas HTML del certificado\n2. Consulta Catálogos (gRPC) para obtener catálogo CERTIFICADOS con las 16 variables\n3. Obtiene coberturas del plan desde Redis\n4. Reemplaza las variables en las plantillas\n5. Retorna HTML o PDF según configuración\n\n## Campos requeridos:\n- **idEmpresa**: ID del sponsor (ej: 9 = Banco Internacional)\n- **idTipoCliente**: 1 = NATURAL, 2 = JURIDICO\n- **idPlan**: ID del plan (ej: 26 = Familia Protegida Plus)\n- **idTipoPago**: 1 = MENSUAL, 2 = ANUAL\n\n## Campos opcionales (datos del cliente):\n- NombresCompletos, SoloNombres, SoloApellidos\n- NumeroIdentificacion, TipoIdentificacion\n- FechaNacimiento\n- NombrePlan, NumeroPoliza, PrecioMensual\n- TipoCuenta, NumeroCuenta\n\n## Variables del catálogo CERTIFICADOS:\n```\n@prmNombres, @prmSoloNombres, @prmSoloApellidos\n@prmIdentificacion, @prmTipoIdentificacion\n@prmFechaNacimiento, @prmPlan, @prmNPoliza\n@prmPrecio, @prmCoberturas, @imgxplan\n@prmTipoCuenta, @prmNCuenta, @directorio, @prmFirma\n```\n\n## Respuesta exitosa (HTML):\n```json\n{\n  \"esExitoso\": true,\n  \"datos\": {\n    \"plantillasHtml\": [\"<html>...</html>\", \"<html>...</html>\"],\n    \"variablesReemplazadas\": [\"@prmNombres\", \"@prmPlan\", ...],\n    \"totalPlantillas\": 2\n  },\n  \"mensaje\": \"Certificado generado exitosamente\"\n}\n```\n\n## Respuesta exitosa (PDF):\nRetorna archivo binario `application/pdf`\n\n## Configuración formato:\nEn `appsettings.json`:\n```json\n\"Certificado\": {\n  \"FormatoSalidaPorDefecto\": \"PDF\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar Certificado - Solo campos requeridos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 26,\n  \"idTipoPago\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"certificado",
+								"generar"
+							]
+						},
+						"description": "Genera certificado con solo los campos requeridos. Las variables del cliente que no se proporcionen quedarán vacías o se obtendrán de otras fuentes.\n\n**IDs REALES - Sponsor 9 (Banco Internacional):**\n- idEmpresa: 9\n- idTipoCliente: 1 (NATURAL) o 2 (JURIDICO)\n- idPlan: 26 (Familia Protegida Plus) o 42 (Empresa Protegida)\n- idTipoPago: 1 (MENSUAL) o 2 (ANUAL)"
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [

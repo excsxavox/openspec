@@ -213,7 +213,23 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         {
             var valorVariable = ObtenerValorDeRequest(variable.CodigoVariable, datos);
             var valorFinal = ProcesarValorVariable(variable.CodigoVariable, valorVariable);
+            
+            // Reemplazar variable en el formato que viene del catálogo
             htmlProcesado = htmlProcesado.Replace(variable.CodigoVariable, valorFinal);
+            
+            // Compatibilidad bidireccional entre formatos con y sin corchetes
+            if (variable.CodigoVariable.StartsWith("[") && variable.CodigoVariable.EndsWith("]"))
+            {
+                // Si viene con corchetes, también buscar sin corchetes: [@prmX] → @prmX
+                var codigoSinCorchetes = variable.CodigoVariable.TrimStart('[').TrimEnd(']');
+                htmlProcesado = htmlProcesado.Replace(codigoSinCorchetes, valorFinal);
+            }
+            else
+            {
+                // Si viene sin corchetes, también buscar con corchetes: @prmX → [@prmX]
+                var codigoConCorchetes = $"[{variable.CodigoVariable}]";
+                htmlProcesado = htmlProcesado.Replace(codigoConCorchetes, valorFinal);
+            }
         }
 
         return htmlProcesado;
@@ -233,8 +249,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     private static bool EsVariableCoberturas(string codigoVariable)
     {
-        return codigoVariable.Equals("[@prmCoberturas]", StringComparison.OrdinalIgnoreCase) ||
-               codigoVariable.Equals("@prmCoberturas", StringComparison.OrdinalIgnoreCase);
+        var codigoLimpio = codigoVariable.Trim('[', ']');
+        return codigoLimpio.Equals("@prmCoberturas", StringComparison.OrdinalIgnoreCase);
     }
 
     private string ObtenerValorDeRequest(string codigoVariable, GenerarCertificadoRequest datos)
@@ -269,16 +285,23 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         return null; // No es una variable especial
     }
 
-    private static bool EsVariableDirectorio(string codigo) =>
-        codigo.Equals("[@directorio]", StringComparison.OrdinalIgnoreCase);
+    private static bool EsVariableDirectorio(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@directorio", StringComparison.OrdinalIgnoreCase);
+    }
 
-    private static bool EsVariableTipoCuenta(string codigo) =>
-        codigo.Equals("[@prmTipoCuenta]", StringComparison.OrdinalIgnoreCase) ||
-        codigo.Equals("@prmTipoCuenta", StringComparison.OrdinalIgnoreCase);
+    private static bool EsVariableTipoCuenta(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmTipoCuenta", StringComparison.OrdinalIgnoreCase);
+    }
 
-    private static bool EsVariableNumeroCuenta(string codigo) =>
-        codigo.Equals("[@prmNCuenta]", StringComparison.OrdinalIgnoreCase) ||
-        codigo.Equals("@prmNCuenta", StringComparison.OrdinalIgnoreCase);
+    private static bool EsVariableNumeroCuenta(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmNCuenta", StringComparison.OrdinalIgnoreCase);
+    }
 
     private string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
     {
@@ -386,14 +409,15 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (string.IsNullOrEmpty(html))
             return html;
 
-        if (!html.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
-            return html;
-
         var baseUrl = _servicioImagenes.ObtenerUrlBaseCdn();
         if (string.IsNullOrWhiteSpace(baseUrl))
             return html;
 
-        return html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
+        // Reemplazar en ambos formatos para compatibilidad
+        html = html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@directorio", baseUrl, StringComparison.OrdinalIgnoreCase);
+        
+        return html;
     }
 
     private static string LimpiarHtml(string html)
