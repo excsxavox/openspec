@@ -46,7 +46,7 @@ public record MetodoPagoCompletoRequest(
 public record DocumentoCompletoRequest(
     Guid? IdDocumentos,  // null = nuevo, valor = actualizar existente
     string IdCatTipoDocumento,
-    string NumeroCertificado,
+    string? NumeroCertificado,
     string Repositorio,
     string NombreArchivo,
     string Extension,

@@ -11,7 +11,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public Guid IdDocumentos { get; set; }
         public Guid IdVentas { get; set; } // FK a Ventas_Ventas
         public string IdCatTipoDocumento { get; set; } = string.Empty; // Catálogo: TipoDocumento
-        public string NumeroCertificado { get; set; } = string.Empty; // UK
+        public string? NumeroCertificado { get; set; } // UK (nullable)
         public string Repositorio { get; set; } = string.Empty;
         public string NombreArchivo { get; set; } = string.Empty;
         public string Extension { get; set; } = string.Empty;

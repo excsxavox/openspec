@@ -20,7 +20,7 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
 
         builder.Property(d => d.NumeroCertificado)
                .HasMaxLength(200)
-               .IsRequired();
+               .IsRequired(false);
 
         builder.HasIndex(d => d.NumeroCertificado)
                .IsUnique()

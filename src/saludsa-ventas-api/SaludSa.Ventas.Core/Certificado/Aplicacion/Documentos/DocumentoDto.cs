@@ -7,7 +7,7 @@ public record DocumentoDto(
     Guid IdDocumentos,
     Guid IdVentas,
     string IdCatTipoDocumento,
-    string NumeroCertificado,
+    string? NumeroCertificado,
     string Repositorio,
     string NombreArchivo,
     string Extension,

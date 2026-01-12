@@ -6,7 +6,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 public record CrearDocumentoRequest(
     Guid IdVentas,
     string IdCatTipoDocumento,
-    string NumeroCertificado,
+    string? NumeroCertificado,
     string Repositorio,
     string NombreArchivo,
     string Extension,

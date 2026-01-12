@@ -208,7 +208,7 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (filtros.IdCliente.HasValue || filtros.IdPersona.HasValue)
         {
-            query = query.Where(v => v.IdClienteTipoContratante == filtros.IdCliente.Value || v.IdClienteTipoTitular == filtros.IdCliente.Value || v.IdPersonaTipoFacturacion == filtros.IdPersona.Value);
+            query = query.Where(v => v.IdClienteTipoContratante == filtros.IdCliente.Value || v.IdClienteTipoTitular == filtros.IdCliente.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
