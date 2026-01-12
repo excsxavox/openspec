@@ -213,15 +213,16 @@
           "className": "bg-[var(--color-white)]"
         },
         "ocupacion": {
-          "tipo": "input",
-          "inputType": "text",
+          "tipo": "select",
           "show": true,
           "label": "Ocupación",
           "labelColor": "primary",
           "required": false,
           "readonly": false,
           "validators": {},
-          "className": "bg-[var(--color-white)]"
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "OCUPACION"
+
         },
         "provinciaTrabajo": {
           "tipo": "select",
