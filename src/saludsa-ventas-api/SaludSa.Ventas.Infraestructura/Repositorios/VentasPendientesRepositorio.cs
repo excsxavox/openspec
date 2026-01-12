@@ -63,7 +63,7 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
             {
                 VentaId = v.IdVentas, // Ya es Guid ahora
                 UsuarioId = usuarioId, // Mantener el usuarioId original del parámetro
-                Estado = v.IdCatEstado.ToString(), // IdCatEstado es Guid
+                Estado = v.IdCatEstado, // IdCatEstado es string
                 FechaCreacion = v.FechaCreacion,
                 Monto = v.Monto,
                 Producto = "N/A", // TODO: Obtener del catálogo usando IdProducto

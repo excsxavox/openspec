@@ -64,7 +64,7 @@ public interface IClienteRepositorio
 /// </summary>
 public record ConsultarClientesFiltros(
     Guid? IdPersona = null,
-    Guid? IdCatGenero = null,
-    Guid? IdCatEstadoCivil = null,
-    Guid? IdCatProvinciaResidencia = null,
-    Guid? IdCatCiudadResidencia = null);
+    string? IdCatGenero = null,
+    string? IdCatEstadoCivil = null,
+    string? IdCatProvinciaResidencia = null,
+    string? IdCatCiudadResidencia = null);

@@ -21,12 +21,12 @@ public class ActualizarVentaCompletaRequest
     public int? IdGrupoProducto { get; set; }
     public int? IdProducto { get; set; }
     public int? IdPlan { get; set; }
-    public Guid? IdCatPeriodicidadPago { get; set; }
+    public string? IdCatPeriodicidadPago { get; set; }
     public decimal? Monto { get; set; }
-    public Guid? IdCatFormaPago { get; set; }
-    public Guid? IdCatEtapa { get; set; }
-    public Guid? IdCatEstado { get; set; }
-    public Guid? IdCatTipoVenta { get; set; }
+    public string? IdCatFormaPago { get; set; }
+    public string? IdCatEtapa { get; set; }
+    public string? IdCatEstado { get; set; }
+    public string? IdCatTipoVenta { get; set; }
     public Guid? IdVendedor { get; set; }
     public Guid? IdJerarquiaZona { get; set; }
     public Guid? IdLugar { get; set; }
@@ -50,7 +50,7 @@ public class ActualizarMetodoPagoRequest
     public Guid? IdMetodosPago { get; set; }
     
     // Campos OPCIONALES (solo se actualizan si vienen)
-    public Guid? IdCatTipoMetodoPago { get; set; }
+    public string? IdCatTipoMetodoPago { get; set; }
     public TarjetaCreditoRequest? TarjetaCredito { get; set; }
     public TransferenciaBancariaRequest? TransferenciaBancaria { get; set; }
     public string? Observaciones { get; set; }
@@ -70,13 +70,13 @@ public class ActualizarDocumentoRequest
     public Guid? IdDocumentos { get; set; }
     
     // Campos OPCIONALES (solo se actualizan si vienen)
-    public Guid? IdCatTipoDocumento { get; set; }
+    public string? IdCatTipoDocumento { get; set; }
     public string? NumeroCertificado { get; set; }
     public string? Repositorio { get; set; }
     public string? NombreArchivo { get; set; }
     public string? Extension { get; set; }
     public int? Tamanio { get; set; }
-    public Guid? IdCatEstadoDocumento { get; set; }
+    public string? IdCatEstadoDocumento { get; set; }
     public Guid? IdGeneradoPorUsuario { get; set; }
     public DateTime? FechaGeneracion { get; set; }
     public string? ReferenciaExterna { get; set; }
@@ -92,9 +92,9 @@ public class ActualizarInmuebleRequest
     public Guid? IdInmuebles { get; set; }
     
     // Campos OPCIONALES (solo se actualizan si vienen)
-    public Guid? IdCatTipoBien { get; set; }
-    public Guid? IdCatProvincia { get; set; }
-    public Guid? IdCatCiudad { get; set; }
+    public string? IdCatTipoBien { get; set; }
+    public string? IdCatProvincia { get; set; }
+    public string? IdCatCiudad { get; set; }
     public string? CallePrincipal { get; set; }
     public string? CalleSecundaria { get; set; }
     public string? Sector { get; set; }

@@ -40,6 +40,7 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .IsRequired();
 
         builder.Property(v => v.IdCatPeriodicidadPago)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(v => v.Monto)
@@ -47,15 +48,19 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .IsRequired();
 
         builder.Property(v => v.IdCatFormaPago)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(v => v.IdCatEtapa)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(v => v.IdCatEstado)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(v => v.IdCatTipoVenta)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(v => v.Activo)

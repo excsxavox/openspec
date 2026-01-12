@@ -118,19 +118,19 @@ public class PersonaRepositorio : IPersonaRepositorio
             query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
         }
 
-        if (filtros.IdCatTipoIdentificacion.HasValue)
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoIdentificacion))
         {
-            query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion.Value);
+            query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion);
         }
 
-        if (filtros.IdCatProvincia.HasValue)
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatProvincia))
         {
-            query = query.Where(p => p.IdCatProvincia == filtros.IdCatProvincia.Value);
+            query = query.Where(p => p.IdCatProvincia == filtros.IdCatProvincia);
         }
 
-        if (filtros.IdCatCiudad.HasValue)
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatCiudad))
         {
-            query = query.Where(p => p.IdCatCiudad == filtros.IdCatCiudad.Value);
+            query = query.Where(p => p.IdCatCiudad == filtros.IdCatCiudad);
         }
 
         return query;

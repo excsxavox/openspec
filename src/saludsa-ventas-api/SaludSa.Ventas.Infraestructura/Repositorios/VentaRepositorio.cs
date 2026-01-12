@@ -56,7 +56,7 @@ public class VentaRepositorio : IVentaRepositorio
             return new VentaEstadoActual
             {
                 VentaId = venta.IdVentas,
-                EstadoActual = venta.IdCatEstado.ToString(), // IdCatEstado es Guid
+                EstadoActual = venta.IdCatEstado, // IdCatEstado es string
                 FechaCambio = venta.FechaModificacion ?? venta.FechaCreacion,
                 EstadoAnterior = null
             };
@@ -100,12 +100,12 @@ public class VentaRepositorio : IVentaRepositorio
                 return false;
             }
 
-            // Convertir string a Guid para IdCatEstado
-            if (Guid.TryParse(nuevoEstado, out var estadoGuid))
+            // Asignar directamente el string a IdCatEstado
+            if (!string.IsNullOrWhiteSpace(nuevoEstado))
             {
-                venta.IdCatEstado = estadoGuid;
+                venta.IdCatEstado = nuevoEstado;
             }
-            // Si no es un Guid válido, mantener el estado actual o usar un valor por defecto
+            // Si está vacío, mantener el estado actual
             venta.FechaModificacion = DateTime.UtcNow;
             venta.UsuarioModificacion = usuarioId.ToString();
 
@@ -208,22 +208,22 @@ public class VentaRepositorio : IVentaRepositorio
 
         if (filtros.IdCliente.HasValue || filtros.IdPersona.HasValue)
         {
-            query = query.Where(v => v.IdClienteTipoContratante == filtros.IdCliente.Value || v.IdClienteTipoTitular == filtros.IdCliente.Value || v.IdPersonaTipoFacturacion == filtros.IdPersona.Value);
+            query = query.Where(v => v.IdClienteTipoContratante == filtros.IdCliente.Value || v.IdClienteTipoTitular == filtros.IdCliente.Value);
         }
 
-        if (filtros.IdCatEtapa.HasValue)
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
         {
-            query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa.Value);
+            query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
         }
 
-        if (filtros.IdCatEstado.HasValue)
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
         {
-            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado.Value);
+            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
         }
 
-        if (filtros.IdCatTipoVenta.HasValue)
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
         {
-            query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta.Value);
+            query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta);
         }
 
         if (filtros.IdVendedor.HasValue)

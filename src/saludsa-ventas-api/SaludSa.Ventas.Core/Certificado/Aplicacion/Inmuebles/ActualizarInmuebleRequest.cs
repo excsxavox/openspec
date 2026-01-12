@@ -8,9 +8,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 public record ActualizarInmuebleRequest(
     Guid IdInmuebles,
     Guid IdVentas,
-    Guid IdCatTipoBien,
-    Guid IdCatProvincia,
-    Guid IdCatCiudad,
+    string IdCatTipoBien,
+    string IdCatProvincia,
+    string IdCatCiudad,
     string CallePrincipal,
     string? CalleSecundaria = null,
     string Sector = "",

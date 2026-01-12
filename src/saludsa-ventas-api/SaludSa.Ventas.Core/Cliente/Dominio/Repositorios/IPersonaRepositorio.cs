@@ -68,6 +68,6 @@ public record ConsultarPersonasFiltros(
     string? NumeroIdentificacion = null,
     string? Nombres = null,
     string? Apellidos = null,
-    Guid? IdCatTipoIdentificacion = null,
-    Guid? IdCatProvincia = null,
-    Guid? IdCatCiudad = null);
+    string? IdCatTipoIdentificacion = null,
+    string? IdCatProvincia = null,
+    string? IdCatCiudad = null);

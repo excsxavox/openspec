@@ -16,6 +16,7 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
                .IsRequired();
 
         builder.Property(p => p.IdCatTipoIdentificacion)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(p => p.NumeroIdentificacion)
@@ -31,9 +32,11 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
                .IsRequired();
 
         builder.Property(p => p.IdCatProvincia)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(p => p.IdCatCiudad)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(p => p.Direccion)

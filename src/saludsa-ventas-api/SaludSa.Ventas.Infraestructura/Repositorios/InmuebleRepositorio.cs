@@ -36,35 +36,7 @@ public class InmuebleRepositorio : IInmuebleRepositorio
                 .Where(i => i.Activo);
 
             // Aplicar filtros
-            if (filtros.IdVentas.HasValue)
-            {
-                query = query.Where(i => i.IdVentas == filtros.IdVentas.Value);
-            }
-
-            if (filtros.IdCatTipoBien.HasValue)
-            {
-                query = query.Where(i => i.IdCatTipoBien == filtros.IdCatTipoBien.Value);
-            }
-
-            if (filtros.IdCatProvincia.HasValue)
-            {
-                query = query.Where(i => i.IdCatProvincia == filtros.IdCatProvincia.Value);
-            }
-
-            if (filtros.IdCatCiudad.HasValue)
-            {
-                query = query.Where(i => i.IdCatCiudad == filtros.IdCatCiudad.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.Sector))
-            {
-                query = query.Where(i => i.Sector.Contains(filtros.Sector));
-            }
-
-            if (filtros.CumpleValidaciones.HasValue)
-            {
-                query = query.Where(i => i.CumpleValidaciones == filtros.CumpleValidaciones.Value);
-            }
+            query = AplicarFiltros(query, filtros);
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -95,36 +67,8 @@ public class InmuebleRepositorio : IInmuebleRepositorio
                 .AsNoTracking()
                 .Where(i => i.Activo);
 
-            // Aplicar filtros (mismo código que ConsultarAsync)
-            if (filtros.IdVentas.HasValue)
-            {
-                query = query.Where(i => i.IdVentas == filtros.IdVentas.Value);
-            }
-
-            if (filtros.IdCatTipoBien.HasValue)
-            {
-                query = query.Where(i => i.IdCatTipoBien == filtros.IdCatTipoBien.Value);
-            }
-
-            if (filtros.IdCatProvincia.HasValue)
-            {
-                query = query.Where(i => i.IdCatProvincia == filtros.IdCatProvincia.Value);
-            }
-
-            if (filtros.IdCatCiudad.HasValue)
-            {
-                query = query.Where(i => i.IdCatCiudad == filtros.IdCatCiudad.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.Sector))
-            {
-                query = query.Where(i => i.Sector.Contains(filtros.Sector));
-            }
-
-            if (filtros.CumpleValidaciones.HasValue)
-            {
-                query = query.Where(i => i.CumpleValidaciones == filtros.CumpleValidaciones.Value);
-            }
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
 
             // Aplicar ordenamiento
             var resultados = await query
@@ -242,5 +186,45 @@ public class InmuebleRepositorio : IInmuebleRepositorio
             _logger.LogError(ex, "Error al actualizar inmueble: {Mensaje}", ex.Message);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de inmuebles
+    /// </summary>
+    private static IQueryable<Inmueble> AplicarFiltros(
+        IQueryable<Inmueble> query,
+        ConsultarInmueblesFiltros filtros)
+    {
+        if (filtros.IdVentas.HasValue)
+        {
+            query = query.Where(i => i.IdVentas == filtros.IdVentas.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoBien))
+        {
+            query = query.Where(i => i.IdCatTipoBien == filtros.IdCatTipoBien);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatProvincia))
+        {
+            query = query.Where(i => i.IdCatProvincia == filtros.IdCatProvincia);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatCiudad))
+        {
+            query = query.Where(i => i.IdCatCiudad == filtros.IdCatCiudad);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.Sector))
+        {
+            query = query.Where(i => i.Sector.Contains(filtros.Sector));
+        }
+
+        if (filtros.CumpleValidaciones.HasValue)
+        {
+            query = query.Where(i => i.CumpleValidaciones == filtros.CumpleValidaciones.Value);
+        }
+
+        return query;
     }
 }
