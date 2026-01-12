@@ -15,12 +15,12 @@ public class ActualizarPersonaCompletaRequest
     public Guid IdCompania { get; set; }  // Requerido - para validación de pertenencia
     
     // Campos OPCIONALES (solo se actualizan si vienen)
-    public Guid? IdCatTipoIdentificacion { get; set; }
+    public string? IdCatTipoIdentificacion { get; set; }
     public string? NumeroIdentificacion { get; set; }
     public string? Nombres { get; set; }
     public string? Apellidos { get; set; }
-    public Guid? IdCatProvincia { get; set; }
-    public Guid? IdCatCiudad { get; set; }
+    public string? IdCatProvincia { get; set; }
+    public string? IdCatCiudad { get; set; }
     public string? Direccion { get; set; }
     public string? Telefono { get; set; }
     public string? Celular { get; set; }
@@ -43,17 +43,17 @@ public class ActualizarClienteRequest
     public Guid? IdClientes { get; set; }
     
     // Campos OPCIONALES (solo se actualizan si vienen)
-    public Guid? IdCatGenero { get; set; }
-    public Guid? IdCatEstadoCivil { get; set; }
-    public Guid? IdCatNacionalidad { get; set; }
-    public Guid? IdCatProvinciaNacimiento { get; set; }
+    public string? IdCatGenero { get; set; }
+    public string? IdCatEstadoCivil { get; set; }
+    public string? IdCatNacionalidad { get; set; }
+    public string? IdCatProvinciaNacimiento { get; set; }
     public DateTime? FechaNacimiento { get; set; }
-    public Guid? IdCatProvinciaResidencia { get; set; }
-    public Guid? IdCatCiudadResidencia { get; set; }
-    public Guid? IdCatOcupacion { get; set; }
+    public string? IdCatProvinciaResidencia { get; set; }
+    public string? IdCatCiudadResidencia { get; set; }
+    public string? IdCatOcupacion { get; set; }
     public string? NombreEmpresaTrabajo { get; set; }
-    public Guid? IdCatProvinciaTrabajo { get; set; }
-    public Guid? IdCatCiudadTrabajo { get; set; }
+    public string? IdCatProvinciaTrabajo { get; set; }
+    public string? IdCatCiudadTrabajo { get; set; }
     public string? TelefonoTrabajo { get; set; }
     
     // Lista de contactos OPCIONAL (solo se actualiza si viene)

@@ -5,13 +5,13 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 /// </summary>
 public record CrearDocumentoRequest(
     Guid IdVentas,
-    Guid IdCatTipoDocumento,
+    string IdCatTipoDocumento,
     string NumeroCertificado,
     string Repositorio,
     string NombreArchivo,
     string Extension,
     int Tamanio,
-    Guid IdCatEstadoDocumento,
+    string IdCatEstadoDocumento,
     Guid IdGeneradoPorUsuario,
     DateTime? FechaGeneracion,
     string? ReferenciaExterna);

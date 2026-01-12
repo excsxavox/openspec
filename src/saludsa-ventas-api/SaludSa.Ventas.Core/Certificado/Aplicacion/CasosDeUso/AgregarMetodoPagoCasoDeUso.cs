@@ -29,7 +29,7 @@ public class AgregarMetodoPagoCasoDeUso : IAgregarMetodoPagoCasoDeUso
                 "El ID de venta es requerido");
         }
 
-        if (request.IdCatTipoMetodoPago == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
         {
             return Resultado<AgregarMetodoPagoResponse>.Fallo(
                 "El tipo de método de pago es requerido");

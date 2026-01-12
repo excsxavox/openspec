@@ -37,30 +37,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 .Where(c => c.Activo);
 
             // Aplicar filtros
-            if (filtros.IdPersona.HasValue)
-            {
-                query = query.Where(c => c.IdPersonas == filtros.IdPersona.Value);
-            }
-
-            if (filtros.IdCatGenero.HasValue)
-            {
-                query = query.Where(c => c.IdCatGenero == filtros.IdCatGenero.Value);
-            }
-
-            if (filtros.IdCatEstadoCivil.HasValue)
-            {
-                query = query.Where(c => c.IdCatEstadoCivil == filtros.IdCatEstadoCivil.Value);
-            }
-
-            if (filtros.IdCatProvinciaResidencia.HasValue)
-            {
-                query = query.Where(c => c.IdCatProvinciaResidencia == filtros.IdCatProvinciaResidencia.Value);
-            }
-
-            if (filtros.IdCatCiudadResidencia.HasValue)
-            {
-                query = query.Where(c => c.IdCatCiudadResidencia == filtros.IdCatCiudadResidencia.Value);
-            }
+            query = AplicarFiltros(query, filtros);
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -93,30 +70,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 .Where(c => c.Activo);
 
             // Aplicar filtros
-            if (filtros.IdPersona.HasValue)
-            {
-                query = query.Where(c => c.IdPersonas == filtros.IdPersona.Value);
-            }
-
-            if (filtros.IdCatGenero.HasValue)
-            {
-                query = query.Where(c => c.IdCatGenero == filtros.IdCatGenero.Value);
-            }
-
-            if (filtros.IdCatEstadoCivil.HasValue)
-            {
-                query = query.Where(c => c.IdCatEstadoCivil == filtros.IdCatEstadoCivil.Value);
-            }
-
-            if (filtros.IdCatProvinciaResidencia.HasValue)
-            {
-                query = query.Where(c => c.IdCatProvinciaResidencia == filtros.IdCatProvinciaResidencia.Value);
-            }
-
-            if (filtros.IdCatCiudadResidencia.HasValue)
-            {
-                query = query.Where(c => c.IdCatCiudadResidencia == filtros.IdCatCiudadResidencia.Value);
-            }
+            query = AplicarFiltros(query, filtros);
 
             // Aplicar ordenamiento
             var resultados = await query
@@ -215,5 +169,40 @@ public class ClienteRepositorio : IClienteRepositorio
             _logger.LogError(ex, "Error al actualizar cliente: {Mensaje}", ex.Message);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de clientes
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltros(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (filtros.IdPersona.HasValue)
+        {
+            query = query.Where(c => c.IdPersonas == filtros.IdPersona.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))
+        {
+            query = query.Where(c => c.IdCatGenero == filtros.IdCatGenero);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstadoCivil))
+        {
+            query = query.Where(c => c.IdCatEstadoCivil == filtros.IdCatEstadoCivil);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatProvinciaResidencia))
+        {
+            query = query.Where(c => c.IdCatProvinciaResidencia == filtros.IdCatProvinciaResidencia);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatCiudadResidencia))
+        {
+            query = query.Where(c => c.IdCatCiudadResidencia == filtros.IdCatCiudadResidencia);
+        }
+
+        return query;
     }
 }

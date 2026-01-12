@@ -62,7 +62,7 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
             {
                 VentaId = v.IdVentas, // Ya es Guid ahora
                 UsuarioId = v.IdVendedor.ToString(),
-                Estado = v.IdCatEstado.ToString(),
+                Estado = v.IdCatEstado,
                 FechaCreacion = v.FechaCreacion,
                 FechaRealizacion = v.FechaModificacion ?? v.FechaCreacion,
                 Producto = "N/A", // TODO: Obtener del catálogo usando IdProducto

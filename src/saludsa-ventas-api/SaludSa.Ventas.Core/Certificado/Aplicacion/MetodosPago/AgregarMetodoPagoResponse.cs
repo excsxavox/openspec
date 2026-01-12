@@ -6,7 +6,7 @@ public record AgregarMetodoPagoResponse
 {
     public Guid IdMetodosPago { get; init; }
     public Guid IdVentas { get; init; }
-    public Guid IdCatTipoMetodoPago { get; init; }
+    public string IdCatTipoMetodoPago { get; init; } = string.Empty;
     public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }
 }

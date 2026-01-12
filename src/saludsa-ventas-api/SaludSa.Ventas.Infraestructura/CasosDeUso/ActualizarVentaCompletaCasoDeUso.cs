@@ -334,23 +334,23 @@ public class ActualizarVentaCompletaCasoDeUso
         if (request.IdPlan.HasValue)
             venta.IdPlan = request.IdPlan.Value;
 
-        if (request.IdCatPeriodicidadPago.HasValue)
-            venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago.Value;
+        if (!string.IsNullOrWhiteSpace(request.IdCatPeriodicidadPago))
+            venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
 
         if (request.Monto.HasValue)
             venta.Monto = request.Monto.Value;
 
-        if (request.IdCatFormaPago.HasValue)
-            venta.IdCatFormaPago = request.IdCatFormaPago.Value;
+        if (!string.IsNullOrWhiteSpace(request.IdCatFormaPago))
+            venta.IdCatFormaPago = request.IdCatFormaPago;
 
-        if (request.IdCatEtapa.HasValue)
-            venta.IdCatEtapa = request.IdCatEtapa.Value;
+        if (!string.IsNullOrWhiteSpace(request.IdCatEtapa))
+            venta.IdCatEtapa = request.IdCatEtapa;
 
-        if (request.IdCatEstado.HasValue)
-            venta.IdCatEstado = request.IdCatEstado.Value;
+        if (!string.IsNullOrWhiteSpace(request.IdCatEstado))
+            venta.IdCatEstado = request.IdCatEstado;
 
-        if (request.IdCatTipoVenta.HasValue)
-            venta.IdCatTipoVenta = request.IdCatTipoVenta.Value;
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
+            venta.IdCatTipoVenta = request.IdCatTipoVenta;
 
         if (request.IdVendedor.HasValue)
             venta.IdVendedor = request.IdVendedor.Value;
@@ -397,8 +397,8 @@ public class ActualizarVentaCompletaCasoDeUso
             }
 
             // Actualizar solo campos presentes
-            if (request.IdCatTipoMetodoPago.HasValue)
-                metodoPago.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago.Value;
+            if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
+                metodoPago.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;
 
             if (!string.IsNullOrWhiteSpace(request.InformacionMetodoPago))
             {
@@ -421,7 +421,7 @@ public class ActualizarVentaCompletaCasoDeUso
         else
         {
             // Crear nuevo - requiere campos obligatorios
-            if (!request.IdCatTipoMetodoPago.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
             {
                 return Resultado<MetodoPagoDto>.Fallo(
                     "El IdCatTipoMetodoPago es requerido para crear un nuevo método de pago");
@@ -446,7 +446,7 @@ public class ActualizarVentaCompletaCasoDeUso
             {
                 IdMetodosPago = Guid.NewGuid(),
                 IdVentas = idVentas,
-                IdCatTipoMetodoPago = request.IdCatTipoMetodoPago.Value,
+                IdCatTipoMetodoPago = request.IdCatTipoMetodoPago!,
                 InformacionMetodoPago = informacionJson,
                 Observaciones = request.Observaciones,
                 Activo = true,
@@ -501,8 +501,8 @@ public class ActualizarVentaCompletaCasoDeUso
             }
 
             // Actualizar solo campos presentes
-            if (request.IdCatTipoDocumento.HasValue)
-                documento.IdCatTipoDocumento = request.IdCatTipoDocumento.Value;
+            if (!string.IsNullOrWhiteSpace(request.IdCatTipoDocumento))
+                documento.IdCatTipoDocumento = request.IdCatTipoDocumento;
 
             if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
                 documento.NumeroCertificado = request.NumeroCertificado;
@@ -519,8 +519,8 @@ public class ActualizarVentaCompletaCasoDeUso
             if (request.Tamanio.HasValue)
                 documento.Tamanio = request.Tamanio.Value;
 
-            if (request.IdCatEstadoDocumento.HasValue)
-                documento.IdCatEstadoDocumento = request.IdCatEstadoDocumento.Value;
+            if (!string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento))
+                documento.IdCatEstadoDocumento = request.IdCatEstadoDocumento;
 
             if (request.IdGeneradoPorUsuario.HasValue)
                 documento.IdGeneradoPorUsuario = request.IdGeneradoPorUsuario.Value;
@@ -537,7 +537,7 @@ public class ActualizarVentaCompletaCasoDeUso
         else
         {
             // Crear nuevo - requiere campos obligatorios
-            if (!request.IdCatTipoDocumento.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoDocumento))
                 return Resultado<DocumentoDto>.Fallo("El IdCatTipoDocumento es requerido para crear un nuevo documento");
 
             if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
@@ -555,7 +555,7 @@ public class ActualizarVentaCompletaCasoDeUso
             if (!request.Tamanio.HasValue || request.Tamanio.Value <= 0)
                 return Resultado<DocumentoDto>.Fallo("El Tamanio es requerido y debe ser mayor a cero para crear un nuevo documento");
 
-            if (!request.IdCatEstadoDocumento.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento))
                 return Resultado<DocumentoDto>.Fallo("El IdCatEstadoDocumento es requerido para crear un nuevo documento");
 
             if (!request.IdGeneradoPorUsuario.HasValue)
@@ -565,13 +565,13 @@ public class ActualizarVentaCompletaCasoDeUso
             {
                 IdDocumentos = Guid.NewGuid(),
                 IdVentas = idVentas,
-                IdCatTipoDocumento = request.IdCatTipoDocumento.Value,
+                IdCatTipoDocumento = request.IdCatTipoDocumento!,
                 NumeroCertificado = request.NumeroCertificado,
                 Repositorio = request.Repositorio,
                 NombreArchivo = request.NombreArchivo,
                 Extension = request.Extension,
                 Tamanio = request.Tamanio.Value,
-                IdCatEstadoDocumento = request.IdCatEstadoDocumento.Value,
+                IdCatEstadoDocumento = request.IdCatEstadoDocumento!,
                 IdGeneradoPorUsuario = request.IdGeneradoPorUsuario.Value,
                 FechaGeneracion = request.FechaGeneracion,
                 ReferenciaExterna = request.ReferenciaExterna,
@@ -637,14 +637,14 @@ public class ActualizarVentaCompletaCasoDeUso
             }
 
             // Actualizar solo campos presentes
-            if (request.IdCatTipoBien.HasValue)
-                inmueble.IdCatTipoBien = request.IdCatTipoBien.Value;
+            if (!string.IsNullOrWhiteSpace(request.IdCatTipoBien))
+                inmueble.IdCatTipoBien = request.IdCatTipoBien;
 
-            if (request.IdCatProvincia.HasValue)
-                inmueble.IdCatProvincia = request.IdCatProvincia.Value;
+            if (!string.IsNullOrWhiteSpace(request.IdCatProvincia))
+                inmueble.IdCatProvincia = request.IdCatProvincia;
 
-            if (request.IdCatCiudad.HasValue)
-                inmueble.IdCatCiudad = request.IdCatCiudad.Value;
+            if (!string.IsNullOrWhiteSpace(request.IdCatCiudad))
+                inmueble.IdCatCiudad = request.IdCatCiudad;
 
             if (!string.IsNullOrWhiteSpace(request.CallePrincipal))
                 inmueble.CallePrincipal = request.CallePrincipal;
@@ -691,13 +691,13 @@ public class ActualizarVentaCompletaCasoDeUso
         else
         {
             // Crear nuevo - requiere campos obligatorios
-            if (!request.IdCatTipoBien.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoBien))
                 return Resultado<InmuebleDto>.Fallo("El IdCatTipoBien es requerido para crear un nuevo inmueble");
 
-            if (!request.IdCatProvincia.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
                 return Resultado<InmuebleDto>.Fallo("El IdCatProvincia es requerido para crear un nuevo inmueble");
 
-            if (!request.IdCatCiudad.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
                 return Resultado<InmuebleDto>.Fallo("El IdCatCiudad es requerido para crear un nuevo inmueble");
 
             if (string.IsNullOrWhiteSpace(request.CallePrincipal))
@@ -710,9 +710,9 @@ public class ActualizarVentaCompletaCasoDeUso
             {
                 IdInmuebles = Guid.NewGuid(),
                 IdVentas = idVentas,
-                IdCatTipoBien = request.IdCatTipoBien.Value,
-                IdCatProvincia = request.IdCatProvincia.Value,
-                IdCatCiudad = request.IdCatCiudad.Value,
+                IdCatTipoBien = request.IdCatTipoBien!,
+                IdCatProvincia = request.IdCatProvincia!,
+                IdCatCiudad = request.IdCatCiudad!,
                 CallePrincipal = request.CallePrincipal,
                 CalleSecundaria = request.CalleSecundaria,
                 Sector = request.Sector ?? string.Empty,

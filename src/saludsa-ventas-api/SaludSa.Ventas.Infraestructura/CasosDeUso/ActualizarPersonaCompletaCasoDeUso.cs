@@ -326,18 +326,18 @@ public class ActualizarPersonaCompletaCasoDeUso
             }
 
             // Obtener valores actuales y combinar con los del request
-            var idCatGenero = request.IdCatGenero ?? cliente.IdCatGenero;
-            var idCatEstadoCivil = request.IdCatEstadoCivil ?? cliente.IdCatEstadoCivil;
-            var idCatNacionalidad = request.IdCatNacionalidad ?? cliente.IdCatNacionalidad;
-            var idCatProvinciaNacimiento = request.IdCatProvinciaNacimiento ?? cliente.IdCatProvinciaNacimiento;
-            var fechaNacimiento = request.FechaNacimiento ?? cliente.FechaNacimiento;
-            var idCatProvinciaResidencia = request.IdCatProvinciaResidencia ?? cliente.IdCatProvinciaResidencia;
-            var idCatCiudadResidencia = request.IdCatCiudadResidencia ?? cliente.IdCatCiudadResidencia;
-            var idCatOcupacion = request.IdCatOcupacion ?? cliente.IdCatOcupacion;
-            var nombreEmpresaTrabajo = request.NombreEmpresaTrabajo ?? cliente.NombreEmpresaTrabajo;
-            var idCatProvinciaTrabajo = request.IdCatProvinciaTrabajo ?? cliente.IdCatProvinciaTrabajo;
-            var idCatCiudadTrabajo = request.IdCatCiudadTrabajo ?? cliente.IdCatCiudadTrabajo;
-            var telefonoTrabajo = request.TelefonoTrabajo ?? cliente.TelefonoTrabajo;
+            string idCatGenero = !string.IsNullOrWhiteSpace(request.IdCatGenero) ? request.IdCatGenero! : cliente.IdCatGenero;
+            string idCatEstadoCivil = !string.IsNullOrWhiteSpace(request.IdCatEstadoCivil) ? request.IdCatEstadoCivil! : cliente.IdCatEstadoCivil;
+            string idCatNacionalidad = !string.IsNullOrWhiteSpace(request.IdCatNacionalidad) ? request.IdCatNacionalidad! : cliente.IdCatNacionalidad;
+            string idCatProvinciaNacimiento = !string.IsNullOrWhiteSpace(request.IdCatProvinciaNacimiento) ? request.IdCatProvinciaNacimiento! : cliente.IdCatProvinciaNacimiento;
+            DateTime fechaNacimiento = request.FechaNacimiento ?? cliente.FechaNacimiento;
+            string idCatProvinciaResidencia = !string.IsNullOrWhiteSpace(request.IdCatProvinciaResidencia) ? request.IdCatProvinciaResidencia! : cliente.IdCatProvinciaResidencia;
+            string idCatCiudadResidencia = !string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia) ? request.IdCatCiudadResidencia! : cliente.IdCatCiudadResidencia;
+            string idCatOcupacion = !string.IsNullOrWhiteSpace(request.IdCatOcupacion) ? request.IdCatOcupacion! : cliente.IdCatOcupacion;
+            string? nombreEmpresaTrabajo = request.NombreEmpresaTrabajo ?? cliente.NombreEmpresaTrabajo;
+            string? idCatProvinciaTrabajo = !string.IsNullOrWhiteSpace(request.IdCatProvinciaTrabajo) ? request.IdCatProvinciaTrabajo : cliente.IdCatProvinciaTrabajo;
+            string? idCatCiudadTrabajo = !string.IsNullOrWhiteSpace(request.IdCatCiudadTrabajo) ? request.IdCatCiudadTrabajo : cliente.IdCatCiudadTrabajo;
+            string? telefonoTrabajo = request.TelefonoTrabajo ?? cliente.TelefonoTrabajo;
 
             // Actualizar usando método de dominio
             cliente.Actualizar(
@@ -376,40 +376,40 @@ public class ActualizarPersonaCompletaCasoDeUso
         else
         {
             // Crear nuevo - requiere campos obligatorios
-            if (!request.IdCatGenero.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatGenero))
                 return Resultado<ClienteDto>.Fallo("El IdCatGenero es requerido para crear un nuevo cliente");
 
-            if (!request.IdCatEstadoCivil.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatEstadoCivil))
                 return Resultado<ClienteDto>.Fallo("El IdCatEstadoCivil es requerido para crear un nuevo cliente");
 
-            if (!request.IdCatNacionalidad.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatNacionalidad))
                 return Resultado<ClienteDto>.Fallo("El IdCatNacionalidad es requerido para crear un nuevo cliente");
 
-            if (!request.IdCatProvinciaNacimiento.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatProvinciaNacimiento))
                 return Resultado<ClienteDto>.Fallo("El IdCatProvinciaNacimiento es requerido para crear un nuevo cliente");
 
             if (!request.FechaNacimiento.HasValue)
                 return Resultado<ClienteDto>.Fallo("La FechaNacimiento es requerida para crear un nuevo cliente");
 
-            if (!request.IdCatProvinciaResidencia.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatProvinciaResidencia))
                 return Resultado<ClienteDto>.Fallo("El IdCatProvinciaResidencia es requerido para crear un nuevo cliente");
 
-            if (!request.IdCatCiudadResidencia.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia))
                 return Resultado<ClienteDto>.Fallo("El IdCatCiudadResidencia es requerido para crear un nuevo cliente");
 
-            if (!request.IdCatOcupacion.HasValue)
+            if (string.IsNullOrWhiteSpace(request.IdCatOcupacion))
                 return Resultado<ClienteDto>.Fallo("El IdCatOcupacion es requerido para crear un nuevo cliente");
 
             cliente = new Cliente(
                 idPersonas: idPersonas,
-                idCatGenero: request.IdCatGenero.Value,
-                idCatEstadoCivil: request.IdCatEstadoCivil.Value,
-                idCatNacionalidad: request.IdCatNacionalidad.Value,
-                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento.Value,
+                idCatGenero: request.IdCatGenero!,
+                idCatEstadoCivil: request.IdCatEstadoCivil!,
+                idCatNacionalidad: request.IdCatNacionalidad!,
+                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento!,
                 fechaNacimiento: request.FechaNacimiento.Value,
-                idCatProvinciaResidencia: request.IdCatProvinciaResidencia.Value,
-                idCatCiudadResidencia: request.IdCatCiudadResidencia.Value,
-                idCatOcupacion: request.IdCatOcupacion.Value,
+                idCatProvinciaResidencia: request.IdCatProvinciaResidencia!,
+                idCatCiudadResidencia: request.IdCatCiudadResidencia!,
+                idCatOcupacion: request.IdCatOcupacion!,
                 nombreEmpresaTrabajo: request.NombreEmpresaTrabajo,
                 idCatProvinciaTrabajo: request.IdCatProvinciaTrabajo,
                 idCatCiudadTrabajo: request.IdCatCiudadTrabajo,
