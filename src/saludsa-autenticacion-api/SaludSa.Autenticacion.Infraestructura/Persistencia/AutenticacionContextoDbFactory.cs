@@ -36,7 +36,9 @@ public class AutenticacionContextoDbFactory : IDesignTimeDbContextFactory<Autent
         var tenantId = configuration["KeyVault:TenantId"];
         var clientId = configuration["KeyVault:ClientId"];
         var clientSecret = configuration["KeyVault:ClientSecret"];
-        var connectionSecretName = configuration["KeyVault:ConnectionSecret"] ?? "AZURE-SQ--CONS";
+        var connectionSecretName = configuration["KeyVault:ConnectionSecret"]
+            ?? throw new InvalidOperationException(
+                "La configuración 'KeyVault:ConnectionSecret' es requerida. Agregue esta configuración en appsettings.Development.json");
 
         if (string.IsNullOrEmpty(keyVaultUrl))
         {
