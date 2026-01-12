@@ -9,9 +9,8 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para crear cliente y opcionalmente una venta
-/// Si el cliente existe por cédula, se actualiza con los datos enviados
-/// Reutiliza GuardarPersonaCompletaRequest y GuardarVentaCompletaRequest para mantener consistencia
+/// Caso de uso para crear venta con contratante, titular y facturación
+/// Solo crea, no actualiza
 /// </summary>
 public class CrearVentaConClienteCasoDeUso
 {
@@ -41,79 +40,151 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        // 1. Procesar cliente
-        var resultadoCliente = await _procesadorCliente.ProcesarClienteAsync(
-            request, idCompania, cancellationToken);
+        // 1. Procesar Contratante
+        var resultadoContratante = await _procesadorCliente.ProcesarClienteAsync(
+            request.Contratante, TipoCliente.Contratante, idCompania, cancellationToken);
 
-        if (resultadoCliente.EsFallido)
-            return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoCliente.Errores);
+        if (resultadoContratante.EsFallido)
+            return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoContratante.Errores);
 
-        var clienteInfo = resultadoCliente.Valor!;
+        var contratanteInfo = resultadoContratante.Valor!;
 
-        // 2. Si es cliente nuevo, crearlo/actualizarlo
-        if (request.ClienteNuevo != null)
+        // 2. Procesar Titular
+        var resultadoTitular = await _procesadorCliente.ProcesarClienteAsync(
+            request.Titular, TipoCliente.Titular, idCompania, cancellationToken);
+
+        if (resultadoTitular.EsFallido)
+            return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoTitular.Errores);
+
+        var titularInfo = resultadoTitular.Valor!;
+
+        // 3. Procesar Facturación
+        var resultadoFacturacion = await _procesadorCliente.ProcesarPersonaFacturacionAsync(
+            request.Facturacion, idCompania, cancellationToken);
+
+        if (resultadoFacturacion.EsFallido)
+            return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoFacturacion.Errores);
+
+        var facturacionInfo = resultadoFacturacion.Valor!;
+
+        // 4. Crear Contratante si es nuevo (solo si realmente no existe)
+        if (request.Contratante.PersonaCompleta != null && contratanteInfo.ClienteCreado)
         {
-            var resultadoGuardarCliente = await GuardarClienteAsync(
-                request.ClienteNuevo,
-                clienteInfo,
+            // Validar que realmente no existe
+            if (contratanteInfo.PersonaExistente != null)
+            {
+                return Resultado<CrearVentaConClienteResponse>.Fallo(
+                    $"El contratante con cédula {request.Contratante.PersonaCompleta.NumeroIdentificacion} ya existe. Use idPersonas en lugar de PersonaCompleta.");
+            }
+
+            var resultadoGuardarContratante = await GuardarClienteAsync(
+                request.Contratante.PersonaCompleta,
+                contratanteInfo,
                 idCompania,
                 usuarioAuditoria,
                 cancellationToken);
 
-            if (resultadoGuardarCliente.EsFallido)
-                return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoGuardarCliente.Errores);
+            if (resultadoGuardarContratante.EsFallido)
+                return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoGuardarContratante.Errores);
 
-            clienteInfo = resultadoGuardarCliente.Valor!;
+            contratanteInfo = resultadoGuardarContratante.Valor!;
         }
 
-        // 3. Determinar si se intenta crear venta
-        if (!ValidacionVentaConClienteHelper.IntentarCrearVenta(request))
+        // 5. Crear Titular si es nuevo (solo si realmente no existe)
+        if (request.Titular.PersonaCompleta != null && titularInfo.ClienteCreado)
         {
-            return CrearRespuestaSoloCliente(clienteInfo);
+            // Validar que realmente no existe
+            if (titularInfo.PersonaExistente != null)
+            {
+                return Resultado<CrearVentaConClienteResponse>.Fallo(
+                    $"El titular con cédula {request.Titular.PersonaCompleta.NumeroIdentificacion} ya existe. Use idPersonas en lugar de PersonaCompleta.");
+            }
+
+            var resultadoGuardarTitular = await GuardarClienteAsync(
+                request.Titular.PersonaCompleta,
+                titularInfo,
+                idCompania,
+                usuarioAuditoria,
+                cancellationToken);
+
+            if (resultadoGuardarTitular.EsFallido)
+                return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoGuardarTitular.Errores);
+
+            titularInfo = resultadoGuardarTitular.Valor!;
         }
 
-        // 4. Validar campos de venta
-        var ventaRequest = request.Venta!;
-        var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(ventaRequest);
+        // 6. Crear Facturación si es nueva (solo si realmente no existe)
+        if (request.Facturacion.PersonaCompleta != null && facturacionInfo.ClienteCreado)
+        {
+            // Validar que realmente no existe
+            if (facturacionInfo.PersonaExistente != null)
+            {
+                return Resultado<CrearVentaConClienteResponse>.Fallo(
+                    $"La persona de facturación con cédula {request.Facturacion.PersonaCompleta.NumeroIdentificacion} ya existe. Use idPersonas en lugar de PersonaCompleta.");
+            }
+
+            var resultadoGuardarFacturacion = await GuardarPersonaAsync(
+                request.Facturacion.PersonaCompleta,
+                facturacionInfo,
+                idCompania,
+                usuarioAuditoria,
+                cancellationToken);
+
+            if (resultadoGuardarFacturacion.EsFallido)
+                return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoGuardarFacturacion.Errores);
+
+            facturacionInfo = resultadoGuardarFacturacion.Valor!;
+        }
+
+        // 7. Determinar si se intenta crear venta
+        if (request.Venta == null)
+        {
+            return CrearRespuestaSoloClientes(contratanteInfo, titularInfo, facturacionInfo);
+        }
+
+        // 8. Validar campos de venta (sin validar IDs que se asignan automáticamente)
+        var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(request.Venta);
         if (camposFaltantes.Any())
         {
-            return CrearRespuestaConCamposFaltantes(clienteInfo, camposFaltantes);
+            return CrearRespuestaConCamposFaltantes(
+                contratanteInfo, titularInfo, facturacionInfo, camposFaltantes);
         }
 
-        // 5. Crear venta completa usando helper (con IDs del cliente procesado)
+        // 9. Crear venta completa usando helper (con IDs de los clientes procesados)
         var ventaRequestConIds = new GuardarVentaCompletaRequest(
-            IdVentas: ventaRequest.IdVentas,
+            IdVentas: request.Venta.IdVentas,
             IdCompania: idCompania,
-            IdVentasPadre: ventaRequest.IdVentasPadre,
-            IdClienteTipoContratante: clienteInfo.IdCliente,
-            IdClienteTipoTitular: clienteInfo.IdCliente,
-            IdPersonaTipoFacturacion: clienteInfo.IdPersona,
-            IdGrupoProducto: ventaRequest.IdGrupoProducto,
-            IdProducto: ventaRequest.IdProducto,
-            IdPlan: ventaRequest.IdPlan,
-            IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
-            Monto: ventaRequest.Monto,
-            IdCatFormaPago: ventaRequest.IdCatFormaPago,
-            IdCatEtapa: ventaRequest.IdCatEtapa,
-            IdCatEstado: ventaRequest.IdCatEstado,
-            IdCatTipoVenta: ventaRequest.IdCatTipoVenta,
-            IdVendedor: ventaRequest.IdVendedor,
-            IdJerarquiaZona: ventaRequest.IdJerarquiaZona,
-            IdLugar: ventaRequest.IdLugar,
-            MetodosPago: ventaRequest.MetodosPago,
-            Documentos: ventaRequest.Documentos,
-            Inmuebles: ventaRequest.Inmuebles);
+            IdVentasPadre: request.Venta.IdVentasPadre,
+            IdClienteTipoContratante: contratanteInfo.IdCliente,
+            IdClienteTipoTitular: titularInfo.IdCliente,
+            IdPersonaTipoFacturacion: facturacionInfo.IdPersona,
+            IdGrupoProducto: request.Venta.IdGrupoProducto,
+            IdProducto: request.Venta.IdProducto,
+            IdPlan: request.Venta.IdPlan,
+            IdCatPeriodicidadPago: request.Venta.IdCatPeriodicidadPago,
+            Monto: request.Venta.Monto,
+            IdCatFormaPago: request.Venta.IdCatFormaPago,
+            IdCatEtapa: request.Venta.IdCatEtapa,
+            IdCatEstado: request.Venta.IdCatEstado,
+            IdCatTipoVenta: request.Venta.IdCatTipoVenta,
+            IdVendedor: request.Venta.IdVendedor,
+            IdJerarquiaZona: request.Venta.IdJerarquiaZona,
+            IdLugar: request.Venta.IdLugar,
+            MetodosPago: request.Venta.MetodosPago,
+            Documentos: request.Venta.Documentos,
+            Inmuebles: request.Venta.Inmuebles);
 
+        // Usar contratanteInfo como referencia para el helper (solo necesita los IDs)
         var resultadoVenta = await _creadorVentaCompleta.CrearVentaCompletaAsync(
-            ventaRequestConIds, clienteInfo, idCompania, usuarioAuditoria, cancellationToken);
+            ventaRequestConIds, contratanteInfo, idCompania, usuarioAuditoria, cancellationToken);
 
         if (resultadoVenta.EsFallido)
         {
             return Resultado<CrearVentaConClienteResponse>.Fallo(
-                $"Cliente procesado exitosamente, pero error al crear venta: {string.Join(", ", resultadoVenta.Errores)}");
+                $"Clientes procesados exitosamente, pero error al crear venta: {string.Join(", ", resultadoVenta.Errores)}");
         }
 
-        return CrearRespuestaExito(clienteInfo, resultadoVenta.Valor);
+        return CrearRespuestaExito(contratanteInfo, titularInfo, facturacionInfo, resultadoVenta.Valor!);
     }
 
     private async Task<Resultado<ClienteInfo>> GuardarClienteAsync(
@@ -134,20 +205,16 @@ public class CrearVentaConClienteCasoDeUso
             }
         }
 
-        // Obtener o crear persona
+        // Obtener o crear persona (solo crear, no actualizar)
         var persona = clienteInfo.PersonaExistente;
         if (persona == null)
         {
+            // Solo crear si no existe
             persona = ConstructorEntidadesHelper.ConstruirPersona(
                 request, idCompania, null, usuarioAuditoria);
             persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
         }
-        else
-        {
-            persona = ConstructorEntidadesHelper.ConstruirPersona(
-                request, idCompania, persona, usuarioAuditoria);
-            persona = await _personaRepositorio.ActualizarAsync(persona, cancellationToken);
-        }
+        // Si persona existe, no actualizar, solo usar la existente
 
         // Obtener o crear cliente (solo si hay datos de cliente en el request)
         var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
@@ -157,16 +224,12 @@ public class CrearVentaConClienteCasoDeUso
         {
             if (cliente == null)
             {
+                // Solo crear si no existe
                 cliente = ConstructorEntidadesHelper.ConstruirCliente(
                     request, persona.IdPersonas, null, usuarioAuditoria);
                 cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
             }
-            else
-            {
-                cliente = ConstructorEntidadesHelper.ConstruirCliente(
-                    request, persona.IdPersonas, cliente, usuarioAuditoria);
-                cliente = await _clienteRepositorio.ActualizarAsync(cliente, cancellationToken);
-            }
+            // Si cliente existe, no actualizar, solo usar la existente
         }
 
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
@@ -174,60 +237,111 @@ public class CrearVentaConClienteCasoDeUso
             IdCliente = cliente?.IdClientes ?? Guid.Empty,
             IdPersona = persona.IdPersonas,
             ClienteCreado = clienteInfo.ClienteCreado,
-            EsActualizacion = clienteInfo.EsActualizacion,
-            PersonaExistente = persona
+            EsActualizacion = false, // Nunca se actualiza, solo se crea o usa existente
+            PersonaExistente = persona,
+            Tipo = clienteInfo.Tipo
         });
     }
 
-    private Resultado<CrearVentaConClienteResponse> CrearRespuestaSoloCliente(ClienteInfo clienteInfo)
+    private async Task<Resultado<ClienteInfo>> GuardarPersonaAsync(
+        GuardarPersonaCompletaRequest request,
+        ClienteInfo personaInfo,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        // Validar que NO tenga Cliente (facturación solo es persona)
+        if (request.Cliente != null)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                "La persona de facturación no debe incluir datos de Cliente");
+        }
+
+        // Validar campos obligatorios si es creación (solo persona, sin cliente)
+        if (personaInfo.ClienteCreado)
+        {
+            var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosPersona(request);
+            if (camposFaltantes.Any())
+            {
+                return Resultado<ClienteInfo>.Fallo(
+                    $"Para crear una nueva persona de facturación, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
+            }
+        }
+
+        // Obtener o crear persona (solo crear, no actualizar)
+        var persona = personaInfo.PersonaExistente;
+        if (persona == null)
+        {
+            // Solo crear si no existe
+            persona = ConstructorEntidadesHelper.ConstruirPersona(
+                request, idCompania, null, usuarioAuditoria);
+            persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
+        }
+        // Si persona existe, no actualizar, solo usar la existente
+
+        return Resultado<ClienteInfo>.Exito(new ClienteInfo
+        {
+            IdCliente = Guid.Empty, // Facturación no tiene cliente
+            IdPersona = persona.IdPersonas,
+            ClienteCreado = personaInfo.ClienteCreado,
+            EsActualizacion = false, // Nunca se actualiza, solo se crea o usa existente
+            PersonaExistente = persona,
+            Tipo = TipoCliente.Facturacion
+        });
+    }
+
+    private Resultado<CrearVentaConClienteResponse> CrearRespuestaSoloClientes(
+        ClienteInfo contratanteInfo,
+        ClienteInfo titularInfo,
+        ClienteInfo facturacionInfo)
     {
         return Resultado<CrearVentaConClienteResponse>.Exito(
             new CrearVentaConClienteResponse(
                 Venta: null,
-                ClienteCreado: clienteInfo.ClienteCreado,
-                ClienteActualizado: clienteInfo.EsActualizacion,
-                IdClienteContratante: clienteInfo.IdCliente,
-                IdClienteTitular: clienteInfo.IdCliente,
-                IdPersonaFacturacion: clienteInfo.IdPersona,
+                ClienteCreado: contratanteInfo.ClienteCreado || titularInfo.ClienteCreado || facturacionInfo.ClienteCreado,
+                ClienteActualizado: false, // Nunca se actualiza
+                IdClienteContratante: contratanteInfo.IdCliente,
+                IdClienteTitular: titularInfo.IdCliente,
+                IdPersonaFacturacion: facturacionInfo.IdPersona,
                 CamposFaltantesParaVenta: null,
-                Mensaje: clienteInfo.EsActualizacion
-                    ? "Cliente actualizado exitosamente. No se creó venta porque no se proporcionaron los datos necesarios."
-                    : "Cliente guardado exitosamente. No se creó venta porque no se proporcionaron los datos necesarios."));
+                Mensaje: "Clientes procesados exitosamente. No se creó venta porque no se proporcionaron los datos necesarios."));
     }
 
     private Resultado<CrearVentaConClienteResponse> CrearRespuestaConCamposFaltantes(
-        ClienteInfo clienteInfo,
+        ClienteInfo contratanteInfo,
+        ClienteInfo titularInfo,
+        ClienteInfo facturacionInfo,
         List<string> camposFaltantes)
     {
-        var mensaje = $"Cliente procesado exitosamente. Para crear la venta, faltan los siguientes campos obligatorios: {string.Join(", ", camposFaltantes)}";
+        var mensaje = $"Clientes procesados exitosamente. Para crear la venta, faltan los siguientes campos obligatorios: {string.Join(", ", camposFaltantes)}";
 
         return Resultado<CrearVentaConClienteResponse>.Exito(
             new CrearVentaConClienteResponse(
                 Venta: null,
-                ClienteCreado: clienteInfo.ClienteCreado,
-                ClienteActualizado: clienteInfo.EsActualizacion,
-                IdClienteContratante: clienteInfo.IdCliente,
-                IdClienteTitular: clienteInfo.IdCliente,
-                IdPersonaFacturacion: clienteInfo.IdPersona,
+                ClienteCreado: contratanteInfo.ClienteCreado || titularInfo.ClienteCreado || facturacionInfo.ClienteCreado,
+                ClienteActualizado: false, // Nunca se actualiza
+                IdClienteContratante: contratanteInfo.IdCliente,
+                IdClienteTitular: titularInfo.IdCliente,
+                IdPersonaFacturacion: facturacionInfo.IdPersona,
                 CamposFaltantesParaVenta: camposFaltantes,
                 Mensaje: mensaje));
     }
 
     private Resultado<CrearVentaConClienteResponse> CrearRespuestaExito(
-        ClienteInfo clienteInfo,
+        ClienteInfo contratanteInfo,
+        ClienteInfo titularInfo,
+        ClienteInfo facturacionInfo,
         VentaDto venta)
     {
         return Resultado<CrearVentaConClienteResponse>.Exito(
             new CrearVentaConClienteResponse(
                 Venta: venta,
-                ClienteCreado: clienteInfo.ClienteCreado,
-                ClienteActualizado: clienteInfo.EsActualizacion,
-                IdClienteContratante: clienteInfo.IdCliente,
-                IdClienteTitular: clienteInfo.IdCliente,
-                IdPersonaFacturacion: clienteInfo.IdPersona,
+                ClienteCreado: contratanteInfo.ClienteCreado || titularInfo.ClienteCreado || facturacionInfo.ClienteCreado,
+                ClienteActualizado: false, // Nunca se actualiza
+                IdClienteContratante: contratanteInfo.IdCliente,
+                IdClienteTitular: titularInfo.IdCliente,
+                IdPersonaFacturacion: facturacionInfo.IdPersona,
                 CamposFaltantesParaVenta: null,
-                Mensaje: clienteInfo.EsActualizacion
-                    ? "Cliente actualizado y venta creada exitosamente"
-                    : "Cliente y venta creados exitosamente"));
+                Mensaje: "Clientes y venta creados exitosamente"));
     }
 }

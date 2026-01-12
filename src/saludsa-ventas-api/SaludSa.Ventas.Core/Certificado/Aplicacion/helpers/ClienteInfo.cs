@@ -1,11 +1,7 @@
-// SaludSa.Ventas.Core/Certificado/Aplicacion/Ventas/Helpers/ClienteInfo.cs
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
-/// <summary>
-/// Información del cliente procesado
-/// </summary>
 public class ClienteInfo
 {
     public Guid IdCliente { get; set; }
@@ -13,4 +9,14 @@ public class ClienteInfo
     public bool ClienteCreado { get; set; }
     public bool EsActualizacion { get; set; }
     public Persona? PersonaExistente { get; set; }
+    
+    // Nuevo: tipo de cliente
+    public TipoCliente Tipo { get; set; }
+}
+
+public enum TipoCliente
+{
+    Contratante,
+    Titular,
+    Facturacion
 }
