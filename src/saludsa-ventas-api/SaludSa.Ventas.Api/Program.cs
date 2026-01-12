@@ -169,7 +169,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("PermitirTodo");
-app.UseHttpsRedirection();
+
+// Deshabilitar HTTPS redirection en desarrollo para evitar 307 redirects
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthorization();
 app.MapControllers();
 
