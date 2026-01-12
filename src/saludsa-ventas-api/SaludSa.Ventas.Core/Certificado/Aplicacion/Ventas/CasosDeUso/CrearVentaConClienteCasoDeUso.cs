@@ -10,7 +10,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para crear venta con contratante, titular y facturación
-/// Solo crea, no actualiza
+/// Si ya existe una persona con el mismo número de identificación, usa la existente
 /// </summary>
 public class CrearVentaConClienteCasoDeUso
 {
@@ -67,16 +67,10 @@ public class CrearVentaConClienteCasoDeUso
 
         var facturacionInfo = resultadoFacturacion.Valor!;
 
-        // 4. Crear Contratante si es nuevo (solo si realmente no existe)
-        if (request.Contratante.PersonaCompleta != null && contratanteInfo.ClienteCreado)
+        // 4. Crear Contratante solo si es nuevo (ClienteCreado = true y PersonaExistente = null)
+        // Si PersonaExistente != null, el helper ya detectó que existe y usará la existente
+        if (request.Contratante.PersonaCompleta != null && contratanteInfo.ClienteCreado && contratanteInfo.PersonaExistente == null)
         {
-            // Validar que realmente no existe
-            if (contratanteInfo.PersonaExistente != null)
-            {
-                return Resultado<CrearVentaConClienteResponse>.Fallo(
-                    $"El contratante con cédula {request.Contratante.PersonaCompleta.NumeroIdentificacion} ya existe. Use idPersonas en lugar de PersonaCompleta.");
-            }
-
             var resultadoGuardarContratante = await GuardarClienteAsync(
                 request.Contratante.PersonaCompleta,
                 contratanteInfo,
@@ -90,16 +84,10 @@ public class CrearVentaConClienteCasoDeUso
             contratanteInfo = resultadoGuardarContratante.Valor!;
         }
 
-        // 5. Crear Titular si es nuevo (solo si realmente no existe)
-        if (request.Titular.PersonaCompleta != null && titularInfo.ClienteCreado)
+        // 5. Crear Titular solo si es nuevo (ClienteCreado = true y PersonaExistente = null)
+        // Si PersonaExistente != null, el helper ya detectó que existe y usará la existente
+        if (request.Titular.PersonaCompleta != null && titularInfo.ClienteCreado && titularInfo.PersonaExistente == null)
         {
-            // Validar que realmente no existe
-            if (titularInfo.PersonaExistente != null)
-            {
-                return Resultado<CrearVentaConClienteResponse>.Fallo(
-                    $"El titular con cédula {request.Titular.PersonaCompleta.NumeroIdentificacion} ya existe. Use idPersonas en lugar de PersonaCompleta.");
-            }
-
             var resultadoGuardarTitular = await GuardarClienteAsync(
                 request.Titular.PersonaCompleta,
                 titularInfo,
@@ -113,16 +101,10 @@ public class CrearVentaConClienteCasoDeUso
             titularInfo = resultadoGuardarTitular.Valor!;
         }
 
-        // 6. Crear Facturación si es nueva (solo si realmente no existe)
-        if (request.Facturacion.PersonaCompleta != null && facturacionInfo.ClienteCreado)
+        // 6. Crear Facturación solo si es nueva (ClienteCreado = true y PersonaExistente = null)
+        // Si PersonaExistente != null, el helper ya detectó que existe y usará la existente
+        if (request.Facturacion.PersonaCompleta != null && facturacionInfo.ClienteCreado && facturacionInfo.PersonaExistente == null)
         {
-            // Validar que realmente no existe
-            if (facturacionInfo.PersonaExistente != null)
-            {
-                return Resultado<CrearVentaConClienteResponse>.Fallo(
-                    $"La persona de facturación con cédula {request.Facturacion.PersonaCompleta.NumeroIdentificacion} ya existe. Use idPersonas en lugar de PersonaCompleta.");
-            }
-
             var resultadoGuardarFacturacion = await GuardarPersonaAsync(
                 request.Facturacion.PersonaCompleta,
                 facturacionInfo,
