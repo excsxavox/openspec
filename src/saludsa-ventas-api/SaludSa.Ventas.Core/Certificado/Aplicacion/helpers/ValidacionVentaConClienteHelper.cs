@@ -112,10 +112,7 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("IdLugar");
         if (request.MetodosPago == null || !request.MetodosPago.Any())
             camposFaltantes.Add("MetodosPago (al menos uno es requerido)");
-        if (request.Documentos == null || !request.Documentos.Any())
-            camposFaltantes.Add("Documentos (al menos uno es requerido)");
-        if (request.Inmuebles == null || !request.Inmuebles.Any())
-            camposFaltantes.Add("Inmuebles (al menos uno es requerido)");
+        // Documentos e Inmuebles son opcionales - no se validan como obligatorios
 
         return camposFaltantes;
     }
