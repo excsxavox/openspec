@@ -212,6 +212,11 @@ public class VentaRepositorio : IVentaRepositorio
             query = query.Where(v => v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente);
         }
 
+        if (filtros.IdPersona.HasValue)
+        {
+            query = query.Where(v => v.IdPersonaTipoFacturacion == filtros.IdPersona.Value);
+        }
+
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
         {
             query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);

@@ -64,6 +64,12 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
         builder.Property(c => c.UsuarioEliminacion)
                .HasMaxLength(100);
 
+        // Índice único compuesto: IdClientes + Identificacion
+        // No puede existir el mismo número de identificación para el mismo cliente
+        builder.HasIndex(c => new { c.IdClientes, c.Identificacion })
+               .IsUnique()
+               .HasDatabaseName("IX_Contactos_IdClientes_Identificacion");
+
         // Relación con Cliente (ya configurada en ClienteConfiguration)
     }
 }

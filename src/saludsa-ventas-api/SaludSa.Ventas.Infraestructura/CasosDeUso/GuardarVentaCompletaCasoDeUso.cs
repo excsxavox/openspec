@@ -614,29 +614,9 @@ public class GuardarVentaCompletaCasoDeUso
 
     private string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
     {
-        if (request.TarjetaCredito != null)
-        {
-            var tarjetaInfo = new
-            {
-                NumeroTarjeta = request.TarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = request.TarjetaCredito.TitularTarjeta,
-                FechaExpiracion = request.TarjetaCredito.FechaExpiracion,
-                TipoTarjeta = request.TarjetaCredito.TipoTarjeta
-            };
-            return JsonSerializer.Serialize(tarjetaInfo);
-        }
-        else if (request.TransferenciaBancaria != null)
-        {
-            var transferenciaInfo = new
-            {
-                NombreBanco = request.TransferenciaBancaria.NombreBanco,
-                NumeroCuenta = request.TransferenciaBancaria.NumeroCuenta,
-                TipoCuenta = request.TransferenciaBancaria.TipoCuenta
-            };
-            return JsonSerializer.Serialize(transferenciaInfo);
-        }
-
-        return string.Empty;
+        return SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            request.TarjetaCredito,
+            request.TransferenciaBancaria);
     }
 
     #endregion
