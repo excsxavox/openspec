@@ -1,5 +1,6 @@
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 
@@ -54,13 +55,19 @@ public class ActualizarClienteRequest
     public string? NombreEmpresaTrabajo { get; set; }
     public string? IdCatProvinciaTrabajo { get; set; }
     public string? IdCatCiudadTrabajo { get; set; }
-    public string? TelefonoTrabajo { get; set; }
+    public     string? TelefonoTrabajo { get; set; }
     
     // Lista de contactos OPCIONAL (solo se actualiza si viene)
     // Si viene un item con ID → actualizar ese contacto
     // Si viene un item sin ID → crear nuevo contacto
     // Si no viene la lista → no tocar los contactos existentes
     public List<ActualizarContactoRequest>? Contactos { get; set; }
+    
+    // Lista de métodos de pago OPCIONAL (solo se actualiza si viene)
+    // Si viene un item con ID → actualizar ese método de pago
+    // Si viene un item sin ID → crear nuevo método de pago
+    // Si no viene la lista → no tocar los métodos de pago existentes
+    public List<ActualizarMetodoPagoClientePersonaRequest>? MetodosPago { get; set; }
 }
 
 /// <summary>
@@ -80,4 +87,20 @@ public class ActualizarContactoRequest
     public string? Telefono1 { get; set; }
     public string? Telefono2 { get; set; }
     public string? Telefono3 { get; set; }
+}
+
+/// <summary>
+/// Request para actualización parcial de método de pago de cliente dentro del contexto de actualización de persona
+/// </summary>
+public class ActualizarMetodoPagoClientePersonaRequest
+{
+    // ID OBLIGATORIO si se quiere actualizar un método de pago existente
+    // Si es null, se crea un nuevo método de pago
+    public Guid? IdMetodosPago { get; set; }
+    
+    // Campos OPCIONALES (solo se actualizan si vienen)
+    public string? IdCatTipoMetodoPago { get; set; }
+    public string? Observaciones { get; set; }
+    public TarjetaCreditoRequest? TarjetaCredito { get; set; }
+    public TransferenciaBancariaRequest? TransferenciaBancaria { get; set; }
 }

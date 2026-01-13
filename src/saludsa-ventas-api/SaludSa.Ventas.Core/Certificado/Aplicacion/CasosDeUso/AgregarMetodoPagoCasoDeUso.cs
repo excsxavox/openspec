@@ -1,11 +1,11 @@
 using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -35,30 +35,10 @@ public class AgregarMetodoPagoCasoDeUso : IAgregarMetodoPagoCasoDeUso
                 "El tipo de método de pago es requerido");
         }
 
-        // Serializar información específica a JSON
-        string informacionMetodoPagoJson = string.Empty;
-        
-        if (request.TarjetaCredito != null)
-        {
-            var tarjetaInfo = new
-            {
-                NumeroTarjeta = request.TarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = request.TarjetaCredito.TitularTarjeta,
-                FechaExpiracion = request.TarjetaCredito.FechaExpiracion,
-                TipoTarjeta = request.TarjetaCredito.TipoTarjeta
-            };
-            informacionMetodoPagoJson = JsonSerializer.Serialize(tarjetaInfo);
-        }
-        else if (request.TransferenciaBancaria != null)
-        {
-            var transferenciaInfo = new
-            {
-                NombreBanco = request.TransferenciaBancaria.NombreBanco,
-                NumeroCuenta = request.TransferenciaBancaria.NumeroCuenta,
-                TipoCuenta = request.TransferenciaBancaria.TipoCuenta
-            };
-            informacionMetodoPagoJson = JsonSerializer.Serialize(transferenciaInfo);
-        }
+        // Serializar información específica a JSON usando helper compartido
+        string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            request.TarjetaCredito,
+            request.TransferenciaBancaria);
 
         // Crear entidad MetodoPago
         var metodoPago = new Core.Certificado.Entidades.MetodoPago

@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** 🆕 - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** 🆕 - Actualiza venta completa\n- **POST /api/ventas/v1/ventas/renovar** 🆕 - Renueva una venta (crea copia con IdVentasPadre)\n- **GET /api/ventas/v1/ventas** 🆕 - Consulta ventas completas con filtros y paginación\n\n### 3. Personas Orquestadas 🆕\n- **POST /api/ventas/v1/personas** - Crea persona completa con cliente y contactos\n- **PUT /api/ventas/v1/personas/{idPersona}** - Actualiza persona completa\n- **POST /api/ventas/v1/personas/consultar** - Consulta personas completas con filtros y paginación\n\n### 4. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados (ventas completas y personas completas) requieren autenticación JWT con el header `Authorization: Bearer {token}`. El token debe contener los claims `IdCompania` y el nombre de usuario para auditoría.\n\n**Formato de Respuesta:**\n- Endpoints orquestados utilizan `RespuestaApi<T>`\n- Endpoints de catálogos y configuración utilizan `Resultado<T>`\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** 🆕 - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** 🆕 - Actualiza venta completa\n- **POST /api/ventas/v1/ventas/renovar** 🆕 - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/consultar** 🆕 - Consulta ventas completas con filtros y paginación\n\n### 3. Personas Orquestadas 🆕\n- **POST /api/ventas/v1/personas** - Crea persona completa con cliente, contactos y métodos de pago\n- **PUT /api/ventas/v1/personas/{idPersona}** - Actualiza persona completa (actualización parcial)\n- **POST /api/ventas/v1/personas/consultar** - Consulta personas completas con filtros y paginación\n\n### 4. Métodos de Pago por Cliente 🆕\n- **POST /api/ventas/v1/clientes/{idCliente}/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/{idCliente}/metodos-pago/{idMetodoPago}** - Actualiza método de pago de un cliente\n- **GET /api/ventas/v1/clientes/{idCliente}/metodos-pago** - Consulta métodos de pago de un cliente con filtros\n\n### 4. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados (ventas completas y personas completas) requieren autenticación JWT con el header `Authorization: Bearer {token}`. El token debe contener los claims `IdCompania` y el nombre de usuario para auditoría.\n\n**Formato de Respuesta:**\n- Endpoints orquestados utilizan `RespuestaApi<T>`\n- Endpoints de catálogos y configuración utilizan `Resultado<T>`\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -342,7 +342,7 @@
 							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idPersona\": null,\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/api/ventas/v1/ventas?pagina=1&tamanoPagina=10",
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar?pagina=1&tamanoPagina=10",
 							"host": [
 								"{{base_url}}"
 							],
@@ -350,7 +350,8 @@
 								"api",
 								"ventas",
 								"v1",
-								"ventas"
+								"ventas",
+								"consultar"
 							],
 							"query": [
 								{
@@ -401,7 +402,8 @@
 								"api",
 								"ventas",
 								"v1",
-								"ventas"
+								"ventas",
+								"consultar"
 							]
 						},
 						"description": "Consulta ventas completas sin paginación. Los filtros se envían en el body (JSON). Soporta búsqueda por IdVentas e IdPersona. El filtro IdVentas está implementado en el repositorio para búsqueda eficiente. Si se envía IdPersona, busca en Clientes para obtener IdClienteTipoContratante e IdClienteTipoTitular, y también busca por IdPersonaTipoFacturacion. Retorna lista completa de ventas que cumplan los filtros. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Filtros opcionales adicionales:**\n- **Métodos de Pago:** `idCatTipoMetodoPago`\n- **Documentos:** `idCatTipoDocumento`, `idCatEstadoDocumento`, `numeroCertificado`, `idGeneradoPorUsuario`, `fechaGeneracionDesde`, `fechaGeneracionHasta`\n- **Inmuebles:** `idCatTipoBien`, `idCatProvincia`, `idCatCiudad`, `sector`, `cumpleValidaciones`\n\nSi se especifican filtros de relaciones y no hay coincidencias, la venta se excluye de los resultados."
@@ -445,7 +447,8 @@
 								"api",
 								"ventas",
 								"v1",
-								"ventas"
+								"ventas",
+								"consultar"
 							]
 						},
 						"description": "Consulta una venta completa específica por su ID (IdVentas). El filtro IdVentas está implementado en el repositorio para búsqueda eficiente. Los filtros se envían en el body (JSON). Retorna la venta con todas sus relaciones (métodos de pago, documentos e inmuebles). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body (solo campos requeridos):**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\n**Ejemplo completo con filtros opcionales:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoMetodoPago\": \"TIPO_METODO_PAGO_TARJETA_CREDITO\",\n  \"idCatTipoDocumento\": \"TIPO_DOCUMENTO_CERTIFICADO\",\n  \"idCatTipoBien\": \"MIX_MAD\",\n  \"sector\": \"Centro\"\n}\n```\n\n**Filtros opcionales disponibles:**\n- **Venta:** `idVentas`, `idPersona`, `idClienteTipoContratante`, `idClienteTipoTitular`, `idCatEtapa`, `idCatEstado`, `idCatTipoVenta`, `idVendedor`, `idGrupoProducto`, `idProducto`, `idPlan`, `montoMinimo`, `montoMaximo`, `fechaCreacionDesde`, `fechaCreacionHasta`\n- **Métodos de Pago:** `idCatTipoMetodoPago`\n- **Documentos:** `idCatTipoDocumento`, `idCatEstadoDocumento`, `numeroCertificado`, `idGeneradoPorUsuario`, `fechaGeneracionDesde`, `fechaGeneracionHasta`\n- **Inmuebles:** `idCatTipoBien`, `idCatProvincia`, `idCatCiudad`, `sector`, `cumpleValidaciones`\n\n**Nota importante:** El campo `idCompania` es OBLIGATORIO. Puede ser diferente al IdCompania del token JWT, permitiendo consultar datos de otras empresas. Todos los demás campos son opcionales y pueden ser `null`."
@@ -516,7 +519,7 @@
 							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idPersona\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClienteTipoTitular\": \"00000000-0000-0000-0000-000000000002\",\n  \"idCatEtapa\": \"PREVENTA\",\n  \"idCatEstado\": \"PENDIENTE\",\n  \"idCatTipoVenta\": \"NUEVA\",\n  \"idVendedor\": \"00000000-0000-0000-0000-000000000009\",\n  \"idGrupoProducto\": 1,\n  \"idProducto\": 1,\n  \"idPlan\": 1,\n  \"montoMinimo\": 100.00,\n  \"montoMaximo\": 1000.00,\n  \"fechaCreacionDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaCreacionHasta\": \"2024-12-31T23:59:59Z\",\n  \"idCatTipoMetodoPago\": \"TIPO_METODO_PAGO_TARJETA_CREDITO\",\n  \"idCatTipoDocumento\": \"TIPO_DOCUMENTO_CERTIFICADO\",\n  \"idCatEstadoDocumento\": \"ESTADO_DOCUMENTO_GENERADO\",\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": \"MIX_MAD\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"sector\": \"Centro\",\n  \"cumpleValidaciones\": true\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/api/ventas/v1/ventas?pagina=1&tamanoPagina=10",
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar?pagina=1&tamanoPagina=10",
 							"host": [
 								"{{base_url}}"
 							],
@@ -524,7 +527,8 @@
 								"api",
 								"ventas",
 								"v1",
-								"ventas"
+								"ventas",
+								"consultar"
 							],
 							"query": [
 								{
@@ -570,10 +574,10 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez López\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"022345678\",\n  \"celular\": \"0998765432\",\n  \"correoElectronico\": \"juan.perez@ejemplo.com\",\n  \"cliente\": {\n    \"idCatGenero\": \"M\",\n    \"idCatEstadoCivil\": \"SOL\",\n    \"idCatNacionalidad\": \"EC\",\n    \"idCatProvinciaNacimiento\": \"PICH\",\n    \"fechaNacimiento\": \"1990-01-15T00:00:00Z\",\n    \"idCatProvinciaResidencia\": \"PICH\",\n    \"idCatCiudadResidencia\": \"UIO\",\n    \"idCatOcupacion\": \"EMPLEADO\",\n    \"nombreEmpresaTrabajo\": \"Empresa XYZ S.A.\",\n    \"idCatProvinciaTrabajo\": \"PICH\",\n    \"idCatCiudadTrabajo\": \"UIO\",\n    \"telefonoTrabajo\": \"022345679\",\n    \"contactos\": [\n      {\n        \"identificacion\": \"0912345679\",\n        \"nombres\": \"María\",\n        \"apellidos\": \"García\",\n        \"correo\": \"maria.garcia@ejemplo.com\",\n        \"telefono1\": \"022345679\",\n        \"telefono2\": \"0998765433\",\n        \"telefono3\": \"0998765434\"\n      },\n      {\n        \"identificacion\": \"0912345680\",\n        \"nombres\": \"Pedro\",\n        \"apellidos\": \"González\",\n        \"correo\": \"pedro.gonzalez@ejemplo.com\",\n        \"telefono1\": \"022345680\"\n      }\n    ]\n  }\n}"
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez López\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"022345678\",\n  \"celular\": \"0998765432\",\n  \"correoElectronico\": \"juan.perez@ejemplo.com\",\n  \"cliente\": {\n    \"idCatGenero\": \"M\",\n    \"idCatEstadoCivil\": \"SOL\",\n    \"idCatNacionalidad\": \"EC\",\n    \"idCatProvinciaNacimiento\": \"PICH\",\n    \"fechaNacimiento\": \"1990-01-15T00:00:00Z\",\n    \"idCatProvinciaResidencia\": \"PICH\",\n    \"idCatCiudadResidencia\": \"UIO\",\n    \"idCatOcupacion\": \"EMPLEADO\",\n    \"nombreEmpresaTrabajo\": \"Empresa XYZ S.A.\",\n    \"idCatProvinciaTrabajo\": \"PICH\",\n    \"idCatCiudadTrabajo\": \"UIO\",\n    \"telefonoTrabajo\": \"022345679\",\n    \"contactos\": [\n      {\n        \"identificacion\": \"0912345679\",\n        \"nombres\": \"María\",\n        \"apellidos\": \"García\",\n        \"correo\": \"maria.garcia@ejemplo.com\",\n        \"telefono1\": \"022345679\",\n        \"telefono2\": \"0998765433\",\n        \"telefono3\": \"0998765434\"\n      },\n      {\n        \"identificacion\": \"0912345680\",\n        \"nombres\": \"Pedro\",\n        \"apellidos\": \"González\",\n        \"correo\": \"pedro.gonzalez@ejemplo.com\",\n        \"telefono1\": \"022345680\"\n      }\n    ],\n    \"metodosPago\": [\n      {\n        \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n        \"observaciones\": \"Tarjeta principal del cliente\",\n        \"tarjetaCredito\": {\n          \"numeroTarjeta\": \"4111111111111111\",\n          \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n          \"fechaExpiracion\": \"12/25\",\n          \"tipoTarjeta\": \"VISA\"\n        }\n      },\n      {\n        \"idCatTipoMetodoPago\": \"TRANSFERENCIA_BANCARIA\",\n        \"observaciones\": \"Cuenta bancaria para pagos recurrentes\",\n        \"transferenciaBancaria\": {\n          \"nombreBanco\": \"Banco del Pichincha\",\n          \"numeroCuenta\": \"1234567890\",\n          \"tipoCuenta\": \"AHORROS\"\n        }\n      }\n    ]\n  }\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/api/ventas/v1/personas/consultar",
+							"raw": "{{base_url}}/api/ventas/v1/personas",
 							"host": [
 								"{{base_url}}"
 							],
@@ -581,11 +585,10 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
-								"consultar"
+								"personas"
 							]
 						},
-						"description": "Crea una persona completa con todas sus relaciones (cliente y contactos) en una transacción atómica. Si falla cualquier parte, se revierte toda la transacción. El campo cliente es OPCIONAL. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+						"description": "Crea una persona completa con todas sus relaciones (cliente, contactos y métodos de pago) en una transacción atómica. Si falla cualquier parte, se revierte toda la transacción. El campo cliente es OPCIONAL. Dentro del cliente, tanto contactos como metodosPago son OPCIONALES. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Estructura de métodos de pago:**\n- `metodosPago`: Lista opcional de métodos de pago del cliente\n- Cada método de pago debe tener:\n  - `idMetodosPago`: null para crear nuevo, o GUID para actualizar existente\n  - `idCatTipoMetodoPago`: Código del catálogo (ej: \"TARJETA_CREDITO\", \"TRANSFERENCIA_BANCARIA\")\n  - `observaciones`: Opcional\n  - `tarjetaCredito`: Objeto con datos de tarjeta (opcional, solo si tipo es tarjeta)\n  - `transferenciaBancaria`: Objeto con datos de transferencia (opcional, solo si tipo es transferencia)\n- Solo uno de `tarjetaCredito` o `transferenciaBancaria` debe estar presente"
 					},
 					"response": []
 				},
@@ -613,7 +616,7 @@
 							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Ana María\",\n  \"apellidos\": \"Rodríguez Sánchez\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Calle Secundaria 456\",\n  \"telefono\": \"022345680\",\n  \"celular\": \"0998765435\",\n  \"correoElectronico\": \"ana.rodriguez@ejemplo.com\",\n  \"cliente\": null\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/api/ventas/v1/personas/consultar",
+							"raw": "{{base_url}}/api/ventas/v1/personas",
 							"host": [
 								"{{base_url}}"
 							],
@@ -621,8 +624,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
-								"consultar"
+								"personas"
 							]
 						},
 						"description": "Crea una persona sin cliente asociado. El campo cliente es OPCIONAL. Útil cuando solo se necesita registrar información básica de la persona sin datos de cliente. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
@@ -670,7 +672,7 @@
 								"{{id_persona}}"
 							]
 						},
-						"description": "Actualiza una persona completa con **actualización parcial**. Solo se actualizan los campos que vengan en el request (no null). Los campos que no vengan se mantienen como están en la base de datos.\n\n**Características:**\n- **Campos obligatorios:** Solo `idPersonas` (en ruta y body) e `idCompania` (en body)\n- **Campos opcionales:** Todos los demás campos de la persona (solo se actualizan si vienen)\n- **Cliente opcional:** Solo se actualiza si viene\n  - Si viene con ID → actualizar cliente existente (solo campos presentes)\n  - Si viene sin ID → crear nuevo cliente (requiere campos obligatorios)\n  - Si no viene → no tocar el cliente existente\n- **Contactos opcionales:** Solo se actualizan si vienen en la lista de cliente\n  - Si viene un item con ID → actualizar ese contacto (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo contacto (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los contactos existentes\n\n**Ejemplo 1: Actualizar solo los nombres**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos Actualizado\"\n}\n```\n\n**Ejemplo 2: Actualizar solo el correo electrónico**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"correoElectronico\": \"nuevo.correo@ejemplo.com\"\n}\n```\n\n**Ejemplo 3: Actualizar solo un campo del cliente**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"telefonoTrabajo\": \"022345678\"\n  }\n}\n```\n\n**Ejemplo 4: Actualizar solo un contacto**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"contactos\": [\n      {\n        \"idContactos\": \"00000000-0000-0000-0000-000000000001\",\n        \"correo\": \"contacto.actualizado@ejemplo.com\"\n      }\n    ]\n  }\n}\n```\n\n**Transacción atómica:** Si falla cualquier parte, se revierte toda la transacción.\n\n**Validación:** Los campos que vengan deben existir en la entidad de creación de persona. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+						"description": "Actualiza una persona completa con **actualización parcial**. Solo se actualizan los campos que vengan en el request (no null). Los campos que no vengan se mantienen como están en la base de datos.\n\n**Características:**\n- **Campos obligatorios:** Solo `idPersonas` (en ruta y body) e `idCompania` (en body)\n- **Campos opcionales:** Todos los demás campos de la persona (solo se actualizan si vienen)\n- **Cliente opcional:** Solo se actualiza si viene\n  - Si viene con ID → actualizar cliente existente (solo campos presentes)\n  - Si viene sin ID → crear nuevo cliente (requiere campos obligatorios)\n  - Si no viene → no tocar el cliente existente\n- **Contactos opcionales:** Solo se actualizan si vienen en la lista de cliente\n  - Si viene un item con ID → actualizar ese contacto (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo contacto (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los contactos existentes\n- **Métodos de pago opcionales:** Solo se actualizan si vienen en la lista de cliente\n  - Si viene un item con ID → actualizar ese método de pago (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo método de pago (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los métodos de pago existentes\n\n**Ejemplo 1: Actualizar solo los nombres**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos Actualizado\"\n}\n```\n\n**Ejemplo 2: Actualizar solo el correo electrónico**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"correoElectronico\": \"nuevo.correo@ejemplo.com\"\n}\n```\n\n**Ejemplo 3: Actualizar solo un campo del cliente**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"telefonoTrabajo\": \"022345678\"\n  }\n}\n```\n\n**Ejemplo 4: Actualizar solo un contacto**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"contactos\": [\n      {\n        \"idContactos\": \"00000000-0000-0000-0000-000000000001\",\n        \"correo\": \"contacto.actualizado@ejemplo.com\"\n      }\n    ]\n  }\n}\n```\n\n**Ejemplo 5: Actualizar solo observaciones de un método de pago**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"metodosPago\": [\n      {\n        \"idMetodosPago\": \"00000000-0000-0000-0000-000000000001\",\n        \"observaciones\": \"Solo actualizo las observaciones\"\n      }\n    ]\n  }\n}\n```\n\n**Ejemplo 6: Crear nuevo método de pago**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"metodosPago\": [\n      {\n        \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n        \"tarjetaCredito\": {\n          \"numeroTarjeta\": \"4111111111111111\",\n          \"titularTarjeta\": \"JUAN CARLOS PEREZ\",\n          \"fechaExpiracion\": \"12/25\",\n          \"tipoTarjeta\": \"VISA\"\n        }\n      }\n    ]\n  }\n}\n```\n\n**Transacción atómica:** Si falla cualquier parte, se revierte toda la transacción.\n\n**Validación:** Los campos que vengan deben existir en la entidad de creación de persona. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
 					},
 					"response": []
 				},
@@ -729,7 +731,7 @@
 				{
 					"name": "Consultar Personas Completas - Sin Paginación",
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -889,7 +891,7 @@
 				{
 					"name": "Consultar Personas Completas - Por Nombres y Apellidos (Búsqueda Parcial)",
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -993,7 +995,7 @@
 				{
 					"name": "Consultar Personas Completas - Por Tipo de Identificación",
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -1048,7 +1050,269 @@
 					"response": []
 				}
 			],
-			"description": "Endpoints orquestados para gestión de personas completas con todas sus relaciones (cliente y contactos) en transacciones atómicas"
+			"description": "Endpoints orquestados para gestión de personas completas con todas sus relaciones (cliente, contactos y métodos de pago) en transacciones atómicas"
+		},
+		{
+			"name": "Métodos de Pago por Cliente",
+			"item": [
+				{
+					"name": "Crear Método de Pago para Cliente",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idClientes\": \"{{id_cliente}}\",\n  \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n  \"observaciones\": \"Tarjeta principal del cliente\",\n  \"tarjetaCredito\": {\n    \"numeroTarjeta\": \"4111111111111111\",\n    \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n    \"fechaExpiracion\": \"12/25\",\n    \"tipoTarjeta\": \"VISA\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							]
+						},
+						"description": "Crea un nuevo método de pago para un cliente específico. Requiere `idClientes` y `idCatTipoMetodoPago`. Debe proporcionar información de `tarjetaCredito` o `transferenciaBancaria` según el tipo. Solo uno de los dos debe estar presente. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Método de Pago - Transferencia Bancaria",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idClientes\": \"{{id_cliente}}\",\n  \"idCatTipoMetodoPago\": \"TRANSFERENCIA_BANCARIA\",\n  \"observaciones\": \"Cuenta bancaria para pagos recurrentes\",\n  \"transferenciaBancaria\": {\n    \"nombreBanco\": \"Banco del Pichincha\",\n    \"numeroCuenta\": \"1234567890\",\n    \"tipoCuenta\": \"AHORROS\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							]
+						},
+						"description": "Crea un método de pago de tipo transferencia bancaria para un cliente. Requiere `idClientes`, `idCatTipoMetodoPago` (TRANSFERENCIA_BANCARIA) y `transferenciaBancaria` con los datos del banco. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Método de Pago de Cliente",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idClientes\": \"{{id_cliente}}\",\n  \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n  \"observaciones\": \"Tarjeta actualizada\",\n  \"tarjetaCredito\": {\n    \"numeroTarjeta\": \"4111111111111111\",\n    \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n    \"fechaExpiracion\": \"12/26\",\n    \"tipoTarjeta\": \"VISA\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago/{{id_metodo_pago}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago",
+								"{{id_metodo_pago}}"
+							]
+						},
+						"description": "Actualiza un método de pago existente de un cliente. El `idMetodosPago` viene en la ruta y debe coincidir con el `idClientes` del body. Todos los campos son opcionales excepto `idClientes`. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Métodos de Pago de Cliente - Todos",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							]
+						},
+						"description": "Consulta todos los métodos de pago de clientes. Retorna lista completa sin filtros. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Métodos de Pago de Cliente - Por ID de Cliente",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago?idClientes={{id_cliente}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							],
+							"query": [
+								{
+									"key": "idClientes",
+									"value": "{{id_cliente}}",
+									"description": "ID del cliente para filtrar métodos de pago"
+								}
+							]
+						},
+						"description": "Consulta métodos de pago filtrados por ID de cliente. Retorna todos los métodos de pago activos del cliente especificado. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Métodos de Pago de Cliente - Por Tipo",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago?idClientes={{id_cliente}}&idCatTipoMetodoPago=TARJETA_CREDITO&activo=true",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							],
+							"query": [
+								{
+									"key": "idClientes",
+									"value": "{{id_cliente}}",
+									"description": "ID del cliente para filtrar"
+								},
+								{
+									"key": "idCatTipoMetodoPago",
+									"value": "TARJETA_CREDITO",
+									"description": "Tipo de método de pago (TARJETA_CREDITO, TRANSFERENCIA_BANCARIA)"
+								},
+								{
+									"key": "activo",
+									"value": "true",
+									"description": "Filtrar por estado activo (true/false)"
+								}
+							]
+						},
+						"description": "Consulta métodos de pago con múltiples filtros: ID de cliente, tipo de método de pago y estado activo. Todos los filtros son opcionales. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para gestión de métodos de pago por cliente. Permite crear, actualizar y consultar métodos de pago asociados a clientes específicos."
 		},
 		{
 			"name": "Catálogos y Configuración",

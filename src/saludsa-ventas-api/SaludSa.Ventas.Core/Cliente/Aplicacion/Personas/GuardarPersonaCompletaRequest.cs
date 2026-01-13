@@ -1,5 +1,7 @@
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 
@@ -42,7 +44,8 @@ public record ClienteCompletoRequest(
     string? TelefonoTrabajo = null,
     
     // OPCIONAL siempre
-    List<ContactoCompletoRequest>? Contactos = null);
+    List<ContactoCompletoRequest>? Contactos = null,
+    List<MetodoPagoClienteCompletoRequest>? MetodosPago = null);
 
 /// <summary>
 /// Request para contacto completo (sin IdClientes porque viene del padre)
@@ -56,3 +59,13 @@ public record ContactoCompletoRequest(
     string Telefono1,
     string? Telefono2 = null,
     string? Telefono3 = null);
+
+/// <summary>
+/// Request para método de pago completo de cliente (sin IdClientes porque viene del padre)
+/// </summary>
+public record MetodoPagoClienteCompletoRequest(
+    Guid? IdMetodosPago,  // null = nuevo, valor = actualizar existente
+    string IdCatTipoMetodoPago,
+    string? Observaciones = null,
+    TarjetaCreditoRequest? TarjetaCredito = null,
+    TransferenciaBancariaRequest? TransferenciaBancaria = null);

@@ -3,11 +3,14 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using ActualizarClienteRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.ActualizarClienteRequest;
 using ActualizarContactoRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.ActualizarContactoRequest;
+using ActualizarMetodoPagoClientePersonaRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.ActualizarMetodoPagoClientePersonaRequest;
 
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 
@@ -134,6 +137,7 @@ public class ActualizarPersonaCompletaCasoDeUso
                 // 3. Actualizar/Crear Cliente (solo si viene)
                 ClienteDto? clienteDto = null;
                 List<ContactoDto> contactosDto = new List<ContactoDto>();
+                List<MetodoPagoClienteDto> metodosPagoDto = new List<MetodoPagoClienteDto>();
 
                 if (request.Cliente != null)
                 {
@@ -150,7 +154,7 @@ public class ActualizarPersonaCompletaCasoDeUso
 
                     clienteDto = resultadoCliente.Valor;
 
-                    // Cargar contactos del cliente procesado
+                    // Cargar contactos y métodos de pago del cliente procesado
                     if (clienteDto != null)
                     {
                         var contactos = await _context.Contactos
@@ -175,6 +179,13 @@ public class ActualizarPersonaCompletaCasoDeUso
                             UsuarioCreacion: c.UsuarioCreacion,
                             UsuarioModificacion: c.UsuarioModificacion,
                             UsuarioEliminacion: c.UsuarioEliminacion)).ToList();
+
+                        var metodosPago = await _context.MetodosPagoClientes
+                            .AsNoTracking()
+                            .Where(mp => mp.IdClientes == clienteDto.IdClientes && mp.Activo)
+                            .ToListAsync(cancellationToken);
+
+                        metodosPagoDto = metodosPago.Select(mp => MapearMetodoPagoClienteADto(mp)).ToList();
                     }
                 }
                 else
@@ -209,7 +220,7 @@ public class ActualizarPersonaCompletaCasoDeUso
                             UsuarioModificacion: clienteExistente.UsuarioModificacion,
                             UsuarioEliminacion: clienteExistente.UsuarioEliminacion);
 
-                        // Cargar contactos del cliente existente
+                        // Cargar contactos y métodos de pago del cliente existente
                         var contactos = await _context.Contactos
                             .AsNoTracking()
                             .Where(c => c.IdClientes == clienteDto.IdClientes && c.Activo)
@@ -232,6 +243,13 @@ public class ActualizarPersonaCompletaCasoDeUso
                             UsuarioCreacion: c.UsuarioCreacion,
                             UsuarioModificacion: c.UsuarioModificacion,
                             UsuarioEliminacion: c.UsuarioEliminacion)).ToList();
+
+                        var metodosPago = await _context.MetodosPagoClientes
+                            .AsNoTracking()
+                            .Where(mp => mp.IdClientes == clienteDto.IdClientes && mp.Activo)
+                            .ToListAsync(cancellationToken);
+
+                        metodosPagoDto = metodosPago.Select(mp => MapearMetodoPagoClienteADto(mp)).ToList();
                     }
                 }
 
@@ -265,7 +283,8 @@ public class ActualizarPersonaCompletaCasoDeUso
                 var response = new GuardarPersonaCompletaResponse(
                     Persona: personaDto,
                     Cliente: clienteDto,
-                    Contactos: contactosDto);
+                    Contactos: contactosDto,
+                    MetodosPago: metodosPagoDto);
 
                 _logger.LogInformation(
                     "Persona actualizada parcialmente. IdPersonas: {IdPersonas}",
@@ -372,6 +391,24 @@ public class ActualizarPersonaCompletaCasoDeUso
                     }
                 }
             }
+
+            // Procesar métodos de pago si vienen
+            if (request.MetodosPago != null && request.MetodosPago.Any())
+            {
+                foreach (var metodoPagoRequest in request.MetodosPago)
+                {
+                    var resultadoMetodoPago = await ProcesarMetodoPagoClienteAsync(
+                        metodoPagoRequest,
+                        cliente.IdClientes,
+                        usuarioAuditoria,
+                        cancellationToken);
+
+                    if (resultadoMetodoPago.EsFallido)
+                    {
+                        return Resultado<ClienteDto>.Fallo(resultadoMetodoPago.Errores);
+                    }
+                }
+            }
         }
         else
         {
@@ -432,6 +469,24 @@ public class ActualizarPersonaCompletaCasoDeUso
                     if (resultadoContacto.EsFallido)
                     {
                         return Resultado<ClienteDto>.Fallo(resultadoContacto.Errores);
+                    }
+                }
+            }
+
+            // Procesar métodos de pago si vienen
+            if (request.MetodosPago != null && request.MetodosPago.Any())
+            {
+                foreach (var metodoPagoRequest in request.MetodosPago)
+                {
+                    var resultadoMetodoPago = await ProcesarMetodoPagoClienteAsync(
+                        metodoPagoRequest,
+                        cliente.IdClientes,
+                        usuarioAuditoria,
+                        cancellationToken);
+
+                    if (resultadoMetodoPago.EsFallido)
+                    {
+                        return Resultado<ClienteDto>.Fallo(resultadoMetodoPago.Errores);
                     }
                 }
             }
@@ -568,5 +623,152 @@ public class ActualizarPersonaCompletaCasoDeUso
             UsuarioCreacion: contacto.UsuarioCreacion,
             UsuarioModificacion: contacto.UsuarioModificacion,
             UsuarioEliminacion: contacto.UsuarioEliminacion));
+    }
+
+    /// <summary>
+    /// Procesa un método de pago de cliente: actualiza si tiene ID, crea si no tiene
+    /// </summary>
+    private async Task<Resultado<MetodoPagoClienteDto>> ProcesarMetodoPagoClienteAsync(
+        ActualizarMetodoPagoClientePersonaRequest request,
+        Guid idClientes,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        MetodoPagoCliente metodoPago;
+
+        if (request.IdMetodosPago.HasValue && request.IdMetodosPago.Value != Guid.Empty)
+        {
+            // Actualizar existente
+            metodoPago = await _context.MetodosPagoClientes
+                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == request.IdMetodosPago.Value, cancellationToken);
+
+            if (metodoPago == null)
+            {
+                return Resultado<MetodoPagoClienteDto>.Fallo(
+                    $"No se encontró el método de pago con ID {request.IdMetodosPago}");
+            }
+
+            // Validar que pertenece al cliente correcto
+            if (metodoPago.IdClientes != idClientes)
+            {
+                return Resultado<MetodoPagoClienteDto>.Fallo(
+                    "El método de pago no pertenece a este cliente");
+            }
+
+            // Obtener valores actuales y combinar con los del request
+            string idCatTipoMetodoPago = !string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) 
+                ? request.IdCatTipoMetodoPago! 
+                : metodoPago.IdCatTipoMetodoPago;
+            string? observaciones = request.Observaciones ?? metodoPago.Observaciones;
+
+            // Serializar información del método de pago
+            string informacionMetodoPagoJson;
+            if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
+            {
+                // Si viene nueva información, serializarla
+                informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+                    request.TarjetaCredito,
+                    request.TransferenciaBancaria);
+            }
+            else
+            {
+                // Si no viene, mantener la actual
+                informacionMetodoPagoJson = metodoPago.InformacionMetodoPago;
+            }
+
+            // Actualizar propiedades
+            metodoPago.IdCatTipoMetodoPago = idCatTipoMetodoPago;
+            metodoPago.InformacionMetodoPago = informacionMetodoPagoJson;
+            metodoPago.Observaciones = observaciones;
+            metodoPago.FechaModificacion = DateTime.UtcNow;
+            metodoPago.UsuarioModificacion = usuarioAuditoria;
+        }
+        else
+        {
+            // Crear nuevo - requiere campos obligatorios
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
+                return Resultado<MetodoPagoClienteDto>.Fallo("El IdCatTipoMetodoPago es requerido para crear un nuevo método de pago");
+
+            // Validar que tenga información de método de pago
+            if (request.TarjetaCredito == null && request.TransferenciaBancaria == null)
+                return Resultado<MetodoPagoClienteDto>.Fallo("Debe proporcionar información de tarjeta de crédito o transferencia bancaria para crear un nuevo método de pago");
+
+            // Serializar información del método de pago
+            string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+                request.TarjetaCredito,
+                request.TransferenciaBancaria);
+
+            metodoPago = new MetodoPagoCliente
+            {
+                IdMetodosPago = Guid.NewGuid(),
+                IdClientes = idClientes,
+                IdCatTipoMetodoPago = request.IdCatTipoMetodoPago!,
+                InformacionMetodoPago = informacionMetodoPagoJson,
+                Observaciones = request.Observaciones,
+                Activo = true,
+                FechaCreacion = DateTime.UtcNow,
+                UsuarioCreacion = usuarioAuditoria
+            };
+
+            await _context.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
+        }
+
+        // Mapear a DTO
+        return Resultado<MetodoPagoClienteDto>.Exito(MapearMetodoPagoClienteADto(metodoPago));
+    }
+
+    private MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
+    {
+        TarjetaCreditoClienteDto? tarjetaCredito = null;
+        TransferenciaBancariaClienteDto? transferenciaBancaria = null;
+
+        // Intentar deserializar la información del método de pago
+        if (!string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(metodoPago.InformacionMetodoPago);
+                var root = doc.RootElement;
+
+                // Verificar si es tarjeta de crédito
+                if (root.TryGetProperty("NumeroTarjeta", out _))
+                {
+                    tarjetaCredito = new TarjetaCreditoClienteDto
+                    {
+                        NumeroTarjeta = root.GetProperty("NumeroTarjeta").GetString() ?? string.Empty,
+                        TitularTarjeta = root.GetProperty("TitularTarjeta").GetString() ?? string.Empty,
+                        FechaExpiracion = root.GetProperty("FechaExpiracion").GetString() ?? string.Empty,
+                        TipoTarjeta = root.GetProperty("TipoTarjeta").GetString() ?? string.Empty
+                    };
+                }
+                // Verificar si es transferencia bancaria
+                else if (root.TryGetProperty("NombreBanco", out _))
+                {
+                    transferenciaBancaria = new TransferenciaBancariaClienteDto
+                    {
+                        NombreBanco = root.GetProperty("NombreBanco").GetString() ?? string.Empty,
+                        NumeroCuenta = root.GetProperty("NumeroCuenta").GetString() ?? string.Empty,
+                        TipoCuenta = root.GetProperty("TipoCuenta").GetString() ?? string.Empty
+                    };
+                }
+            }
+            catch
+            {
+                // Si falla la deserialización, se dejan como null
+            }
+        }
+
+        return new MetodoPagoClienteDto
+        {
+            IdMetodosPago = metodoPago.IdMetodosPago,
+            IdClientes = metodoPago.IdClientes,
+            IdCatTipoMetodoPago = metodoPago.IdCatTipoMetodoPago,
+            InformacionMetodoPago = metodoPago.InformacionMetodoPago,
+            Observaciones = metodoPago.Observaciones,
+            Activo = metodoPago.Activo,
+            FechaCreacion = metodoPago.FechaCreacion,
+            TarjetaCredito = tarjetaCredito,
+            TransferenciaBancaria = transferenciaBancaria
+        };
     }
 }

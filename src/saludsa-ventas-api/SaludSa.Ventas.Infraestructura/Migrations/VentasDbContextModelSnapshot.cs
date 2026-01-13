@@ -534,7 +534,67 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.HasIndex("IdClientes");
 
+                    b.HasIndex("IdClientes", "Identificacion")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Contactos_IdClientes_Identificacion");
+
                     b.ToTable("Contactos", "Clientes");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente", b =>
+                {
+                    b.Property<Guid>("IdMetodosPago")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IdClientes")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IdCatTipoMetodoPago")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("InformacionMetodoPago")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdMetodosPago");
+
+                    b.HasIndex("IdClientes");
+
+                    b.ToTable("MetodosPago", "Clientes");
                 });
 
             modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Persona", b =>
@@ -624,6 +684,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.HasKey("IdPersonas");
 
+                    b.HasIndex("IdCompania", "NumeroIdentificacion")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Personas_IdCompania_NumeroIdentificacion");
+
                     b.ToTable("Personas", "Clientes");
                 });
 
@@ -685,6 +749,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                 {
                     b.HasOne("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", "Cliente")
                         .WithMany("Contactos")
+                        .HasForeignKey("IdClientes")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente", b =>
+                {
+                    b.HasOne("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", "Cliente")
+                        .WithMany()
                         .HasForeignKey("IdClientes")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
