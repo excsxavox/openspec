@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace SaludSa.Ventas.Core.Certificado.Entidades
 {
@@ -9,8 +9,8 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     public class MetodoPago
     {
         public Guid IdMetodosPago { get; set; }
-        public int IdVentas { get; set; } // FK a Ventas_Ventas
-        public Guid IdCatTipoMetodoPago { get; set; } // Catálogo: TipoMetodoPago (TarjetaCredito, DebitoBancario, Efectivo, etc.)
+        public Guid IdVentas { get; set; } // FK a Ventas_Ventas
+        public string IdCatTipoMetodoPago { get; set; } = string.Empty; // Catálogo: TipoMetodoPago (TarjetaCredito, DebitoBancario, Efectivo, etc.)
         public string InformacionMetodoPago { get; set; } = string.Empty; // JSON con información específica según tipo de pago
         public string? Observaciones { get; set; }
         public bool Activo { get; set; }

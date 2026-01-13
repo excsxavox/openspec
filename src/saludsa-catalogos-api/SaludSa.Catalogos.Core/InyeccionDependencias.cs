@@ -12,7 +12,7 @@ public static class InyeccionDependencias
     /// </summary>
     public static IServiceCollection AgregarNucleoCatalogos(this IServiceCollection services)
     {
-        // Casos de uso - Affinity/Redis
+        // Casos de uso - Affinity/Redis (lectura)
         services.AddScoped<IPrecargarCatalogosCasoDeUso, PrecargarCatalogosCasoDeUso>();
         services.AddScoped<IObtenerCatalogoDinamicoCasoDeUso, ObtenerCatalogoDinamicoCasoDeUso>();
         services.AddScoped<IObtenerEmpresasCasoDeUso, ObtenerEmpresasCasoDeUso>();
@@ -20,19 +20,24 @@ public static class InyeccionDependencias
         services.AddScoped<IObtenerGruposProductoCasoDeUso, ObtenerGruposProductoCasoDeUso>();
         services.AddScoped<IObtenerProductosCasoDeUso, ObtenerProductosCasoDeUso>();
         services.AddScoped<IObtenerPlanesCasoDeUso, ObtenerPlanesCasoDeUso>();
+        services.AddScoped<IObtenerPlanesConPreciosCasoDeUso, ObtenerPlanesConPreciosCasoDeUso>();
 
-        // Casos de uso CRUD - Catálogos Maestros
-        services.AddScoped<IObtenerCatalogoMaestroCasoDeUso, ObtenerCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IObtenerTodosCatalogosMaestrosCasoDeUso, ObtenerTodosCatalogosMaestrosCasoDeUso>();
-        services.AddScoped<ICrearCatalogoMaestroCasoDeUso, CrearCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IActualizarCatalogoMaestroCasoDeUso, ActualizarCatalogoMaestroCasoDeUso>();
-        services.AddScoped<IEliminarCatalogoMaestroCasoDeUso, EliminarCatalogoMaestroCasoDeUso>();
+        // Casos de uso CRUD - Catálogos
+        services.AddScoped<IObtenerCatalogoCasoDeUso, ObtenerCatalogoCasoDeUso>();
+        services.AddScoped<IObtenerTodosCatalogosCasoDeUso, ObtenerTodosCatalogosCasoDeUso>();
+        services.AddScoped<ICrearCatalogoCasoDeUso, CrearCatalogoCasoDeUso>();
+        services.AddScoped<IActualizarCatalogoCasoDeUso, ActualizarCatalogoCasoDeUso>();
+        services.AddScoped<IEliminarCatalogoCasoDeUso, EliminarCatalogoCasoDeUso>();
         services.AddScoped<IObtenerCatalogoDetallesCasoDeUso, ObtenerCatalogoDetallesCasoDeUso>();
 
         // Casos de uso CRUD - Catálogos Detalles
         services.AddScoped<ICrearCatalogoDetalleCasoDeUso, CrearCatalogoDetalleCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorMaestroCasoDeUso, ObtenerDetallesPorMaestroCasoDeUso>();
         services.AddScoped<IObtenerDetallesPorNivelCasoDeUso, ObtenerDetallesPorNivelCasoDeUso>();
+
+        // Casos de uso - Affinity/Ventas (escritura)
+        services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();
+        services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
 
         return services;
     }

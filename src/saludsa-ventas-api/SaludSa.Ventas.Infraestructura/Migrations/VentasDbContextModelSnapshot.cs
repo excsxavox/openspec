@@ -44,23 +44,27 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaEliminacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("FechaGeneracion")
+                    b.Property<DateTime?>("FechaGeneracion")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("IdCatEstadoDocumento")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatEstadoDocumento")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("IdCatTipoDocumento")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatTipoDocumento")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<Guid>("IdGeneradoPorUsuario")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("IdVentas")
-                        .HasColumnType("int");
+                    b.Property<Guid>("IdVentas")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("NombreArchivo")
                         .IsRequired()
@@ -68,13 +72,12 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("NumeroCertificado")
-                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("ReferenciaExterna")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Repositorio")
                         .IsRequired()
@@ -102,7 +105,8 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.HasIndex("IdVentas");
 
                     b.HasIndex("NumeroCertificado")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Documentos_NumeroCertificado");
 
                     b.ToTable("Documentos", "Ventas");
                 });
@@ -135,22 +139,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<string>("DetalleEstructura")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<decimal?>("DistanciaMarMetros")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<bool>("EsRegionInsular")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
+                    b.Property<bool?>("EsRegionInsular")
+                        .HasColumnType("bit");
 
-                    b.Property<bool>("EsZonaUrbana")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
+                    b.Property<bool?>("EsZonaUrbana")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
@@ -161,26 +158,30 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("IdCatCiudad")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatCiudad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("IdCatProvincia")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatProvincia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("IdCatTipoBien")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatTipoBien")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("IdVentas")
-                        .HasColumnType("int");
+                    b.Property<Guid>("IdVentas")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("NombreConjunto")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<int?>("NumeroPisos")
-                        .HasColumnType("int");
-
                     b.Property<string>("NumeroCasa")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -188,11 +189,15 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int?>("NumeroPisos")
+                        .HasColumnType("int");
+
                     b.Property<string>("Observaciones")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("Sector")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -237,11 +242,13 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("IdCatTipoMetodoPago")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatTipoMetodoPago")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("IdVentas")
-                        .HasColumnType("int");
+                    b.Property<Guid>("IdVentas")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("InformacionMetodoPago")
                         .IsRequired()
@@ -273,11 +280,8 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
             modelBuilder.Entity("SaludSa.Ventas.Core.Certificado.Entidades.Venta", b =>
                 {
-                    b.Property<int>("IdVentas")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdVentas"));
+                    b.Property<Guid>("IdVentas")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("Activo")
                         .ValueGeneratedOnAdd()
@@ -293,20 +297,30 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("IdCatEstado")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatEstado")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("IdCatEtapa")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatEtapa")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("IdCatFormaPago")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatFormaPago")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("IdCatPeriodicidadPago")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatPeriodicidadPago")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("IdCatTipoVenta")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("IdCatTipoVenta")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<Guid>("IdClienteTipoContratante")
                         .HasColumnType("uniqueidentifier");
@@ -326,11 +340,11 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<Guid>("IdLugar")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("IdPlan")
-                        .HasColumnType("int");
-
                     b.Property<Guid>("IdPersonaTipoFacturacion")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("IdPlan")
+                        .HasColumnType("int");
 
                     b.Property<int>("IdProducto")
                         .HasColumnType("int");
@@ -338,7 +352,7 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<Guid>("IdVendedor")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int?>("IdVentasPadre")
+                    b.Property<Guid?>("IdVentasPadre")
                         .HasColumnType("int");
 
                     b.Property<decimal>("Monto")
@@ -363,6 +377,318 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.HasIndex("IdVentasPadre");
 
                     b.ToTable("Ventas", "Ventas");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", b =>
+                {
+                    b.Property<Guid>("IdClientes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaNacimiento")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IdCatCiudadResidencia")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("IdCatCiudadTrabajo")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdCatEstadoCivil")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdCatGenero")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdCatNacionalidad")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdCatOcupacion")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdCatProvinciaNacimiento")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdCatProvinciaResidencia")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("IdCatProvinciaTrabajo")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IdPersonas")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NombreEmpresaTrabajo")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TelefonoTrabajo")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdClientes");
+
+                    b.HasIndex("IdPersonas")
+                        .IsUnique();
+
+                    b.ToTable("Clientes", "Clientes");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Contacto", b =>
+                {
+                    b.Property<Guid>("IdContactos")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Apellidos")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IdClientes")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Identificacion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Nombres")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Telefono1")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Telefono2")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Telefono3")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdContactos");
+
+                    b.HasIndex("IdClientes");
+
+                    b.HasIndex("IdClientes", "Identificacion")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Contactos_IdClientes_Identificacion");
+
+                    b.ToTable("Contactos", "Clientes");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente", b =>
+                {
+                    b.Property<Guid>("IdMetodosPago")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IdClientes")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IdCatTipoMetodoPago")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("InformacionMetodoPago")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Observaciones")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdMetodosPago");
+
+                    b.HasIndex("IdClientes");
+
+                    b.ToTable("MetodosPago", "Clientes");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Persona", b =>
+                {
+                    b.Property<Guid>("IdPersonas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Apellidos")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Celular")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CorreoElectronico")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Direccion")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IdCatCiudad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IdCatProvincia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IdCatTipoIdentificacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("IdCompania")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Nombres")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NumeroIdentificacion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Telefono")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("UsuarioCreacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioEliminacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UsuarioModificacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("IdPersonas");
+
+                    b.HasIndex("IdCompania", "NumeroIdentificacion")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Personas_IdCompania_NumeroIdentificacion");
+
+                    b.ToTable("Personas", "Clientes");
                 });
 
             modelBuilder.Entity("SaludSa.Ventas.Core.Certificado.Entidades.Documento", b =>
@@ -408,6 +734,39 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Navigation("VentaPadre");
                 });
 
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", b =>
+                {
+                    b.HasOne("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Persona", "Persona")
+                        .WithOne("Cliente")
+                        .HasForeignKey("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", "IdPersonas")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Persona");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Contacto", b =>
+                {
+                    b.HasOne("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", "Cliente")
+                        .WithMany("Contactos")
+                        .HasForeignKey("IdClientes")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente", b =>
+                {
+                    b.HasOne("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("IdClientes")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+                });
+
             modelBuilder.Entity("SaludSa.Ventas.Core.Certificado.Entidades.Venta", b =>
                 {
                     b.Navigation("Documentos");
@@ -418,7 +777,17 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
 
                     b.Navigation("VentasHijas");
                 });
-        }
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente", b =>
+                {
+                    b.Navigation("Contactos");
+                });
+
+            modelBuilder.Entity("SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Persona", b =>
+                {
+                    b.Navigation("Cliente");
+                });
 #pragma warning restore 612, 618
+        }
     }
 }

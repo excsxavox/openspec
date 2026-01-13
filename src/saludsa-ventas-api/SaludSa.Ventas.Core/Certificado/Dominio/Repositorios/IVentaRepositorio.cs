@@ -1,4 +1,5 @@
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -7,13 +8,77 @@ namespace SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 public interface IVentaRepositorio
 {
     Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
-        int ventaId,
+        Guid ventaId,
         CancellationToken cancellationToken);
 
     Task<bool> ActualizarEstadoAsync(
-        int ventaId,
+        Guid ventaId,
         string nuevoEstado,
         int usuarioId,
         string? observacion,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Consulta ventas con filtros y paginación
+    /// </summary>
+    Task<(List<Venta> Datos, int TotalRegistros)> ConsultarAsync(
+        ConsultarVentasFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Consulta todas las ventas con filtros (sin paginación)
+    /// </summary>
+    Task<List<Venta>> ConsultarTodosAsync(
+        ConsultarVentasFiltros filtros,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una venta por su ID (sin tracking, para consultas)
+    /// </summary>
+    Task<Venta?> ObtenerPorIdAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una venta por su ID con tracking (para actualizaciones)
+    /// </summary>
+    Task<Venta?> ObtenerPorIdConTrackingAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Crea una nueva venta
+    /// </summary>
+    Task<Venta> CrearAsync(
+        Venta venta,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza una venta existente
+    /// </summary>
+    Task<Venta> ActualizarAsync(
+        Venta venta,
+        CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Filtros para consultar ventas
+/// </summary>
+public record ConsultarVentasFiltros(
+    Guid? IdCompania = null,
+    Guid? IdVentas = null,
+    Guid? IdCliente = null,
+    Guid? IdPersona = null,
+    string? IdCatEtapa = null,
+    string? IdCatEstado = null,
+    string? IdCatTipoVenta = null,
+    Guid? IdVendedor = null,
+    int? IdGrupoProducto = null,
+    int? IdProducto = null,
+    int? IdPlan = null,
+    decimal? MontoMinimo = null,
+    decimal? MontoMaximo = null,
+    DateTime? FechaCreacionDesde = null,
+    DateTime? FechaCreacionHasta = null);

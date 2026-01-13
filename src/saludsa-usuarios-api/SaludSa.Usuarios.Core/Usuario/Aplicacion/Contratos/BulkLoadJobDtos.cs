@@ -151,3 +151,26 @@ public record BulkLoadJobNotificationDto(
     int? FilasConErrores = null,
     List<ErrorValidacionDto>? Errores = null
 );
+
+/// <summary>
+/// DTO para representar un paso del proceso con su porcentaje
+/// </summary>
+public record ProgresoPasoDto(
+    /// <summary>
+    /// Porcentaje de progreso (0-100)
+    /// </summary>
+    [property: JsonPropertyName("porcentaje")]
+    int Porcentaje,
+
+    /// <summary>
+    /// Descripción del proceso o paso
+    /// </summary>
+    [property: JsonPropertyName("proceso")]
+    string Proceso,
+
+    /// <summary>
+    /// Timestamp del paso
+    /// </summary>
+    [property: JsonPropertyName("timestamp")]
+    DateTime Timestamp
+);

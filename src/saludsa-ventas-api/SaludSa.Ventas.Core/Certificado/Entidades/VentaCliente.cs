@@ -7,7 +7,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     {
         public int Id { get; set; }
         public Guid IdClienteTipo { get; set; } // Relacionamiento lógico: Clientes.ClienteTipos
-        public Guid IdCatRol { get; set; } // Catálogo: Rol
+        public string IdCatRol { get; set; } = string.Empty; // Catálogo: Rol
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }
         public DateTime? FechaModificacion { get; set; }

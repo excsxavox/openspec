@@ -30,6 +30,8 @@ public class ReporteControlador : ControllerBase
     private readonly ConsultarCancelacionesCasoDeUso _consultarCancelacionesCasoDeUso;
     private readonly ObtenerFiltrosVentasDesempenoCasoDeUso _obtenerFiltrosDesempenoCasoDeUso;
     private readonly ConsultarVentasDesempenoCasoDeUso _consultarVentasDesempenoCasoDeUso;
+    private readonly ObtenerFiltrosCuotasCobradasCasoDeUso _obtenerFiltrosCuotasCobradasCasoDeUso;
+    private readonly ConsultarCuotasCobradasCasoDeUso _consultarCuotasCobradasCasoDeUso;
     private readonly ExportService _exportService;
 
     public ReporteControlador(
@@ -43,6 +45,8 @@ public class ReporteControlador : ControllerBase
         ConsultarCancelacionesCasoDeUso consultarCancelacionesCasoDeUso,
         ObtenerFiltrosVentasDesempenoCasoDeUso obtenerFiltrosDesempenoCasoDeUso,
         ConsultarVentasDesempenoCasoDeUso consultarVentasDesempenoCasoDeUso,
+        ObtenerFiltrosCuotasCobradasCasoDeUso obtenerFiltrosCuotasCobradasCasoDeUso,
+        ConsultarCuotasCobradasCasoDeUso consultarCuotasCobradasCasoDeUso,
         ExportService exportService)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -55,6 +59,8 @@ public class ReporteControlador : ControllerBase
         _consultarCancelacionesCasoDeUso = consultarCancelacionesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCancelacionesCasoDeUso));
         _obtenerFiltrosDesempenoCasoDeUso = obtenerFiltrosDesempenoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosDesempenoCasoDeUso));
         _consultarVentasDesempenoCasoDeUso = consultarVentasDesempenoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasDesempenoCasoDeUso));
+        _obtenerFiltrosCuotasCobradasCasoDeUso = obtenerFiltrosCuotasCobradasCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCuotasCobradasCasoDeUso));
+        _consultarCuotasCobradasCasoDeUso = consultarCuotasCobradasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCuotasCobradasCasoDeUso));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
     }
 
@@ -695,6 +701,159 @@ public class ReporteControlador : ControllerBase
             _loggerEventGrid.Error("Error al exportar reporte de ventas y desempeño", ex);
             _logger.LogError(ex, "Error al exportar reporte de ventas y desempeño: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Ventas y Desempeño");
+        }
+    }
+
+    #endregion
+
+    #region Endpoints - Reporte de Cuotas Cobradas
+
+    /// <summary>
+    /// Obtiene las opciones disponibles para los filtros del Reporte de Cuotas Cobradas
+    /// </summary>
+    [HttpGet("cuotas-cobradas/filtros")]
+    [ProducesResponseType(typeof(RespuestaApi<ReporteCuotasCobradasFiltrosDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerFiltrosCuotasCobradas(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Consulta de filtros de cuotas cobradas", new Dictionary<string, string>
+            {
+                { "Reporte", "CuotasCobradas" },
+                { "Accion", "ObtenerFiltros" }
+            });
+
+            var filtros = await _obtenerFiltrosCuotasCobradasCasoDeUso.EjecutarAsync(cancellationToken);
+
+            return this.Ok(filtros, "Filtros obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener filtros de cuotas cobradas", ex);
+            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Cuotas Cobradas");
+        }
+    }
+
+    /// <summary>
+    /// Consulta el Reporte de Cuotas Cobradas con los filtros especificados.
+    /// Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
+    /// Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// </summary>
+    [HttpPost("cuotas-cobradas/consultar")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteCuotasCobradasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteCuotasCobradasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteCuotasCobradas(
+        [FromBody] ReporteCuotasCobradasConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuestaRepositorio = await _consultarCuotasCobradasCasoDeUso.EjecutarAsync(
+                request,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning("Validación fallida en consulta de cuotas cobradas", new Dictionary<string, string>
+            {
+                { "Error", ex.Message }
+            });
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de validación", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al consultar cuotas cobradas", ex);
+            _logger.LogError(ex, "Error al consultar cuotas cobradas: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cuotas Cobradas");
+        }
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Cuotas Cobradas a Excel
+    /// </summary>
+    [HttpPost("cuotas-cobradas/exportar")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteCuotasCobradas(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Exportación de reporte de cuotas cobradas iniciada", new Dictionary<string, string>
+            {
+                { "Reporte", "CuotasCobradas" },
+                { "Accion", "Exportar" },
+                { "Formato", request.TipoExportacion.ToString() },
+                { "NombreArchivo", request.NombreArchivo }
+            });
+
+            // Validar que el tipo de exportación sea Excel (por ahora)
+            if (request.TipoExportacion != ExportType.Excel)
+            {
+                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                {
+                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                });
+                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+            }
+
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+            {
+                return this.BadRequest("El nombre del archivo es requerido");
+            }
+
+            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            {
+                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+            }
+
+            var tipoReporte = TipoReporte.CuotasCobradas;
+
+            var archivoBytes = await _exportService.ExportAsync<ReporteCuotasCobradasExportarRequest, ReporteCuotasCobradasItemDto>(
+                tipoReporte,
+                request,
+                cancellationToken);
+
+            _loggerEventGrid.Info("Exportación de reporte de cuotas cobradas completada", new Dictionary<string, string>
+            {
+                { "Reporte", "CuotasCobradas" },
+                { "NombreArchivo", request.NombreArchivo },
+                { "TamañoBytes", archivoBytes.Length.ToString() }
+            });
+
+            return File(
+                archivoBytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                request.NombreArchivo);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            {
+                { "Error", ex.Message }
+            });
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de validación", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al exportar reporte de cuotas cobradas", ex);
+            _logger.LogError(ex, "Error al exportar reporte de cuotas cobradas: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Cuotas Cobradas");
         }
     }
 

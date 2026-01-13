@@ -25,6 +25,18 @@ public interface IServicioAffinityCliente
         string nombreCatalogo, 
         Dictionary<string, string>? parametros = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Envía una petición POST a un endpoint de Affinity
+    /// </summary>
+    /// <param name="endpoint">Endpoint relativo (ej: "sales/person")</param>
+    /// <param name="jsonBody">JSON del body a enviar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con (éxito, JSON respuesta, mensaje error)</returns>
+    Task<(bool Exitoso, string? JsonRespuesta, string? MensajeError)> EnviarPostAsync(
+        string endpoint,
+        string jsonBody,
+        CancellationToken cancellationToken = default);
 }
 
 

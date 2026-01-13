@@ -11,46 +11,44 @@ public record ResultadoResponse<T>
 }
 
 /// <summary>
-/// Respuesta de catálogo completo (maestro + detalles)
+/// Response combinado: Catalogo + Detalles
 /// </summary>
 public record CatalogoCompletoResponse
 {
-    public CatalogoMaestroResponse Maestro { get; init; } = null!;
+    public CatalogoResponse Catalogo { get; init; } = null!;
     public List<CatalogoDetalleResponse> Detalles { get; init; } = new();
     public int TotalDetalles { get; init; }
 }
 
 /// <summary>
-/// Respuesta de catálogo maestro
+/// Response del catálogo
 /// </summary>
-public record CatalogoMaestroResponse
+public record CatalogoResponse
 {
-    public Guid IdCatalogoMaestro { get; init; }
-    public Guid? IdEmpresa { get; init; }
+    public Guid IdCatalogos { get; init; }
+    public Guid? IdCompania { get; init; }
     public string Codigo { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
-    public int OrdenNivel { get; init; }
-    public bool EstaActivo { get; init; }
+    public int Orden { get; init; }
+    public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }
     public DateTime FechaActualizacion { get; init; }
 }
 
 /// <summary>
-/// Respuesta de catálogo detalle
+/// Response del catálogo detalle
 /// </summary>
 public record CatalogoDetalleResponse
 {
-    public Guid IdCatalogoDetalle { get; init; }
-    public Guid IdCatalogoMaestro { get; init; }
-    public Guid? IdEmpresa { get; init; }
-    public int Nivel { get; init; }
-    public string CodigoDetalle { get; init; } = string.Empty;
+    public Guid IdCatalogoDetalles { get; init; }
+    public Guid IdCatalogos { get; init; }
+    public Guid? IdCompania { get; init; }
+    public Guid? IdCatalogoDetallePadre { get; init; }
+    public string Codigo { get; init; } = string.Empty;
     public string Valor { get; init; } = string.Empty;
-    public int OrdenNivel { get; init; }
-    public int OrdenRelacion { get; init; }
-    public bool EstaActivo { get; init; }
+    public int Orden { get; init; }
+    public bool Activo { get; init; }
     public DateTime FechaCreacion { get; init; }
-    public DateTime FechaActualizacion { get; init; }
-    public string? CodigoMaestro { get; init; }
+    public DateTime FechaModificacion { get; init; }
+    public string? CodigoCatalogo { get; init; }
 }
-

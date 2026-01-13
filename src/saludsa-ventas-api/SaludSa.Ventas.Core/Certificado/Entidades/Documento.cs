@@ -9,16 +9,16 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     public class Documento
     {
         public Guid IdDocumentos { get; set; }
-        public int IdVentas { get; set; } // FK a Ventas_Ventas
-        public Guid IdCatTipoDocumento { get; set; } // Catálogo: TipoDocumento
-        public string NumeroCertificado { get; set; } = string.Empty; // UK
+        public Guid IdVentas { get; set; } // FK a Ventas_Ventas
+        public string IdCatTipoDocumento { get; set; } = string.Empty; // Catálogo: TipoDocumento
+        public string? NumeroCertificado { get; set; } // UK (nullable)
         public string Repositorio { get; set; } = string.Empty;
         public string NombreArchivo { get; set; } = string.Empty;
         public string Extension { get; set; } = string.Empty;
         public int Tamanio { get; set; }
-        public Guid IdCatEstadoDocumento { get; set; } // Catálogo: EstadoDocumento
+        public string IdCatEstadoDocumento { get; set; } = string.Empty; // Catálogo: EstadoDocumento
         public Guid IdGeneradoPorUsuario { get; set; }
-        public DateTime FechaGeneracion { get; set; }
+        public DateTime? FechaGeneracion { get; set; }
         public string? ReferenciaExterna { get; set; }
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }

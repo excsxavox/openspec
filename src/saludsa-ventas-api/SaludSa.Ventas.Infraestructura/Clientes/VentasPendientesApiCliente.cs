@@ -32,7 +32,7 @@ public class VentasPendientesApiCliente : IVentasPendientesApiCliente
     }
 
     public Task<bool> ReabrirAsync(
-        int ventaId,
+        Guid ventaId,
         int usuarioId,
         CancellationToken cancellationToken)
     {

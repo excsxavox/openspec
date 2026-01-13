@@ -16,18 +16,18 @@
 						"value": "application/json"
 					}
 				],
-				"url": {
-					"raw": "{{base_url}}/api/v1/autenticacion/health",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"v1",
-						"autenticacion",
-						"health"
-					]
-				},
+			"url": {
+				"raw": "{{base_url}}/api/autenticacion/v1/health",
+				"host": [
+					"{{base_url}}"
+				],
+				"path": [
+					"api",
+					"autenticacion",
+					"v1",
+					"health"
+				]
+			},
 				"description": "Verifica que el servicio esté funcionando correctamente. Retorna información del servicio y su estado."
 			},
 			"response": []
@@ -51,14 +51,14 @@
 					"raw": "{\n  \"correo\": \"usuario@ejemplo.com\"\n}"
 				},
 				"url": {
-					"raw": "{{base_url}}/api/v1/autenticacion/validar-correo",
+					"raw": "{{base_url}}/api/autenticacion/v1/validar-correo",
 					"host": [
 						"{{base_url}}"
 					],
 					"path": [
 						"api",
-						"v1",
 						"autenticacion",
+						"v1",
 						"validar-correo"
 					]
 				},
@@ -85,14 +85,14 @@
 					"raw": "{\n  \"code\": \"codigo_oauth_recibido\",\n  \"state\": \"state_recibido\"\n}"
 				},
 				"url": {
-					"raw": "{{base_url}}/api/v1/autenticacion/callback",
+					"raw": "{{base_url}}/api/autenticacion/v1/callback",
 					"host": [
 						"{{base_url}}"
 					],
 					"path": [
 						"api",
-						"v1",
 						"autenticacion",
+						"v1",
 						"callback"
 					]
 				},
@@ -119,14 +119,14 @@
 					"raw": "{\n  \"refreshToken\": \"refresh_token_aqui\"\n}"
 				},
 				"url": {
-					"raw": "{{base_url}}/api/v1/autenticacion/refrescar-token",
+					"raw": "{{base_url}}/api/autenticacion/v1/refrescar-token",
 					"host": [
 						"{{base_url}}"
 					],
 					"path": [
 						"api",
-						"v1",
 						"autenticacion",
+						"v1",
 						"refrescar-token"
 					]
 				},
@@ -154,14 +154,14 @@
 					}
 				],
 				"url": {
-					"raw": "{{base_url}}/api/v1/autenticacion/cerrar-sesion",
+					"raw": "{{base_url}}/api/autenticacion/v1/cerrar-sesion",
 					"host": [
 						"{{base_url}}"
 					],
 					"path": [
 						"api",
-						"v1",
 						"autenticacion",
+						"v1",
 						"cerrar-sesion"
 					]
 				},

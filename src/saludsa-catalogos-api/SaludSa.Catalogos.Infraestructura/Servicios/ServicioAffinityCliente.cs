@@ -207,6 +207,74 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         }
     }
 
+    /// <summary>
+    /// Envía una petición POST a un endpoint de Affinity
+    /// </summary>
+    public async Task<(bool Exitoso, string? JsonRespuesta, string? MensajeError)> EnviarPostAsync(
+        string endpoint,
+        string jsonBody,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Asegurar autenticación
+            if (_token == null)
+            {
+                await AutenticarAsync(cancellationToken);
+            }
+
+            var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+            var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
+            
+            _logger.LogInformation("POST a Affinity: {FullUrl}", fullUrl);
+            
+            var respuesta = await _httpClient.PostAsync(fullUrl, content, cancellationToken);
+
+            // Si falla por autenticación, reintentar
+            if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _logger.LogWarning("Token expirado, reautenticando...");
+                await AutenticarAsync(cancellationToken);
+                respuesta = await _httpClient.PostAsync(fullUrl, content, cancellationToken);
+            }
+
+            var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+            
+            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
+                endpoint, respuesta.StatusCode, contenidoRespuesta.Length);
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Affinity POST retornó error. Status: {StatusCode}, Response: {Response}",
+                    respuesta.StatusCode, contenidoRespuesta);
+                return (false, contenidoRespuesta, $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}");
+            }
+
+            // Deserializar para verificar status de Affinity
+            var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
+
+            if (resultado?.Status != true)
+            {
+                var errorMessage = resultado?.Message ?? "Error desconocido de Affinity";
+                _logger.LogWarning("Affinity POST retornó status=false: {Mensaje}", errorMessage);
+                return (false, contenidoRespuesta, errorMessage);
+            }
+
+            // Retornar el JSON del Data
+            var jsonData = resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined 
+                && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null
+                ? resultado.Data.GetRawText()
+                : contenidoRespuesta;
+
+            return (true, jsonData, null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al enviar POST a Affinity: {Endpoint}", endpoint);
+            return (false, null, ex.Message);
+        }
+    }
+
     // Clases auxiliares para deserialización
     
     /// <summary>

@@ -12,7 +12,7 @@ namespace SaludSa.Menu.Api.PuntosFinales.Permiso.v1;
 /// Controlador para operaciones relacionadas con permisos
 /// </summary>
 [ApiController]
-[Route("api/menu/v1/permisos")]
+[Route("api/menu/permisos/v1")]
 [Produces("application/json")]
 public class PermisoControlador : ControllerBase
 {

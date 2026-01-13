@@ -96,7 +96,6 @@ public class CertificadoControlador : ControllerBase
 
             try
             {
-                // Usar fecha actual como fecha del certificado (puede modificarse según requerimientos)
                 // Enviar TODAS las plantillas - el servicio PDF las procesará como páginas separadas
                 // Las páginas [page] y [toPage] se calculan automáticamente por wkhtmltopdf
                 var pdfBytes = await _servicioPdf.ConvertirHtmlAPdfAsync(
@@ -139,4 +138,3 @@ public class CertificadoControlador : ControllerBase
         });
     }
 }
-

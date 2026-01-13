@@ -20,7 +20,7 @@ public class VentasApiCliente : IVentasApiCliente
     }
 
     public Task<VentaEstadoActual?> ObtenerEstadoVentaAsync(
-        int ventaId,
+        Guid ventaId,
         CancellationToken cancellationToken)
     {
         _logger.LogInformation(
@@ -31,7 +31,7 @@ public class VentasApiCliente : IVentasApiCliente
     }
 
     public Task<bool> ActualizarEstadoVentaAsync(
-        int ventaId,
+        Guid ventaId,
         string nuevoEstado,
         int usuarioId,
         string? observacion,

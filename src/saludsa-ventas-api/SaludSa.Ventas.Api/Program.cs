@@ -41,6 +41,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
@@ -50,17 +51,35 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
 });
 
-builder.Services.AddDbContext<VentasDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("VentasDb"),
-        sqlOptions =>
-        {
-            sqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(30),
-                errorNumbersToAdd: null);
-            sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
-        }));
+builder.Services.AddDbContext<VentasDbContext>((sp, options) =>
+{
+    var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
+    if (string.IsNullOrEmpty(nombreSecreto))
+    {
+        throw new InvalidOperationException(
+            "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.json");
+    }
+
+    var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+    var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+        .GetAwaiter()
+        .GetResult();
+
+    if (string.IsNullOrEmpty(cadenaConexion))
+    {
+        throw new InvalidOperationException(
+            $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
+    }
+
+    options.UseSqlServer(cadenaConexion, sqlOptions =>
+    {
+        sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(30),
+            errorNumbersToAdd: null);
+        sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
+    });
+});
 
 
 // Capas de la aplicación
@@ -83,6 +102,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// HttpClient para proxy
+builder.Services.AddHttpClient();
+
 var app = builder.Build();
 
 // Configuracion ya validada en InyeccionDependencias.cs al construir los servicios
@@ -98,11 +120,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("PermitirTodo");
 
-// Solo redirigir a HTTPS en producción
+// Deshabilitar HTTPS redirection en desarrollo para evitar 307 redirects
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
+
+app.UseRouting();
 
 app.UseAuthorization();
 app.MapControllers();

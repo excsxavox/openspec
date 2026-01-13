@@ -1,10 +1,13 @@
-@SaludSa.Ventas.Api_HostAddress = http://localhost:7008
+### API de Ventas SaludSa - Testing de Endpoints
+### Base URL (HTTPS)
+@baseUrl = https://localhost:7008
+@contentType = application/json
 
 ###
 
 ### Health Check - Ventas API
 # Verifica que el servicio de Ventas esté funcionando correctamente
-GET {{SaludSa.Ventas.Api_HostAddress}}/api/salud/v1
+GET {{baseUrl}}/api/salud/v1
 Accept: application/json
 
 ###
@@ -12,9 +15,118 @@ Accept: application/json
 # ℹ️ NOTA:
 # El microservicio de Ventas se enfoca en:
 # - Generación de certificados (ver Certificado.Api.http)
+# - Registro de personas/ventas en Affinity
 #
 # Para consultas de catálogos, usa directamente el microservicio de Catalogos:
-# - http://localhost:7006/api/catalogos/v1/...
+# - https://localhost:7006/api/catalogos/v1/...
 #
 # Ver: src/saludsa-catalogos-api/SaludSa.Catalogos.Api/CatalogosMaestros.Api.http
+
+###
+
+#######################################
+# ENDPOINTS DE AFFINITY
+#######################################
+
+### Registrar Persona en Affinity (con titular/holder)
+# Endpoint: POST /api/sales/person de Affinity
+# NOTA: Este endpoint NO está implementado en Ventas API
+# Usa el endpoint de Catálogos: https://localhost:7006/api/catalogos/v1/registrar-persona
+POST https://localhost:7006/api/catalogos/v1/registrar-persona
+Content-Type: {{contentType}}
+
+{
+  "tipoIdentificacionId": 1,
+  "identificacion": "0912345678",
+  "nombre": "Juan Carlos",
+  "apellido": "Pérez López",
+  "generoId": 1,
+  "fechaNacimiento": "1990-05-15T00:00:00Z",
+  "provinciaId": 11,
+  "vendedorId": 1,
+  "zonificacionId": 1,
+  "ciudadId": 1,
+  "direccion": "Av. Principal 123",
+  "telefono": "0991234567",
+  "email": "juan.perez@email.com",
+  "detallePlanId": 100,
+  "tipoCuentaId": 1,
+  "numeroCuenta": "1234567890",
+  "aceptacionDigital": true,
+  "titular": {
+    "tipoIdentificacionId": 1,
+    "identificacion": "0998765432",
+    "nombre": "María",
+    "apellido": "González",
+    "generoId": 2,
+    "fechaNacimiento": "1985-08-20T00:00:00Z",
+    "provinciaId": 11,
+    "ciudadId": 1,
+    "direccion": "Av. Secundaria 456",
+    "telefono": "0991234568",
+    "email": "maria.gonzalez@email.com"
+  }
+}
+
+###
+
+### Registrar Propiedad en Affinity
+# Endpoint: POST /api/sales/property de Affinity
+# NOTA: Este endpoint NO está implementado en Ventas API
+# Usa el endpoint de Catálogos: https://localhost:7006/api/catalogos/v1/registrar-propiedad
+POST https://localhost:7006/api/catalogos/v1/registrar-propiedad
+Content-Type: {{contentType}}
+
+{
+  "tipoIdentificacionId": 3,
+  "identificacion": "0912345678001",
+  "nombre": "Empresa ABC",
+  "apellido": "S.A.",
+  "fechaNacimiento": "1995-03-20T00:00:00Z",
+  "vendedorId": 1,
+  "detallePlanId": 100,
+  "provinciaId": 11,
+  "ciudadId": 1,
+  "tipoCuentaId": 1,
+  "tieneCoberturaContenido": true,
+  "tieneCoberturaEstructura": true,
+  "estructuraId": 1,
+  "nombreNegocio": "Empresa ABC S.A.",
+  "direccion": "Av. Principal 456",
+  "email": "contacto@empresa.com",
+  "cuentaOnlineId": null,
+  "anoConstruccion": "2020",
+  "numeroPisos": 2,
+  "telefono": "0412345678",
+  "tipoTelefonoId": 1,
+  "callesPrincipales": "Av. Principal",
+  "numeracion": "456",
+  "facturacion": {
+    "tipoIdentificacionId": 3,
+    "identificacion": "0912345678001",
+    "nombre": "Empresa ABC",
+    "apellido": "S.A.",
+    "ciudadId": 1,
+    "direccion": "Av. Principal 456",
+    "email": "facturacion@empresa.com",
+    "provinciaTelefonoId": 2,
+    "telefono": "0412345678"
+  },
+  "sucursales": [
+    {
+      "ciudadId": 1,
+      "direccion": "Calle Secundaria 789",
+      "porcentajeContenido": 50.5,
+      "porcentajeEstructura": 49.5,
+      "callePrincipal": "Calle Secundaria",
+      "numeracion": "789",
+      "calleSecundaria": "Calle Terciaria",
+      "sector": "Norte",
+      "informacionAdicional": "Local comercial",
+      "materialesEstructura": [1, 2, 3]
+    }
+  ]
+}
+
+###
 

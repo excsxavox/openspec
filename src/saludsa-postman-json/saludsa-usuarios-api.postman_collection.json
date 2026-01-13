@@ -293,6 +293,95 @@
             "description": "Obtiene el estado actual de un job de carga masiva. Retorna información detallada incluyendo: JobId, Estado (EnCola, Procesando, Completado, Error), FechaCreacion, FechaInicio, FechaFinalizacion, Progreso (0-100), Mensaje, TotalFilas, FilasExitosas, FilasConErrores, y Errores de validación si los hay. Requiere autenticación JWT."
           },
           "response": []
+        },
+        {
+          "name": "Exportar Usuarios a Excel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "description": "Content-Type para descarga de archivo Excel"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/exportar?perfil=&estado=&identificacion=&correo=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "exportar"],
+              "query": [
+                {
+                  "key": "perfil",
+                  "value": "",
+                  "description": "Filtro por nombre de perfil (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "",
+                  "description": "Filtro por estado: ACTIVO o INACTIVO (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "identificacion",
+                  "value": "",
+                  "description": "Filtro por identificación (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "correo",
+                  "value": "",
+                  "description": "Filtro por correo electrónico (opcional)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Exporta usuarios a Excel con los mismos filtros que el método Listar. Retorna un archivo Excel con nombre formato 'Usuarios_YYYYMMDD_HHmmss.xlsx'. Los filtros son opcionales y pueden combinarse. Si no se encuentran usuarios para exportar, retorna error 400. Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Usuarios por Jerarquía",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/v1/por-jerarquia?idCompania=&idAffinity=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", "v1", "por-jerarquia"],
+              "query": [
+                {
+                  "key": "idCompania",
+                  "value": "",
+                  "description": "ID de la compañía (opcional, si no viene se toma del token)",
+                  "disabled": true
+                },
+                {
+                  "key": "idAffinity",
+                  "value": "",
+                  "description": "IdAffinity del lugar para obtener su jerarquía (opcional)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Obtiene usuarios por jerarquía según el IdAffinity del lugar especificado. Solo retorna usuarios si el usuario autenticado tiene jerarquía superior o igual. Si no se proporciona idAffinity, retorna solo el usuario autenticado. El campo idCompania es opcional; si no se proporciona, se toma del token JWT. Retorna una lista de usuarios con idUsuario, idAffinity, nombres y apellidos. Requiere autenticación JWT."
+          },
+          "response": []
         }
       ],
       "description": "Endpoints para gestión de usuarios según el prompt de jerarquía"

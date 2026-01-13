@@ -61,9 +61,9 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
 
             return ventas.Select(v => new VentaPendiente
             {
-                VentaId = v.IdVentas,
+                VentaId = v.IdVentas, // Ya es Guid ahora
                 UsuarioId = usuarioId, // Mantener el usuarioId original del parámetro
-                Estado = v.IdCatEstado.ToString(), // IdCatEstado es Guid
+                Estado = v.IdCatEstado, // IdCatEstado es string
                 FechaCreacion = v.FechaCreacion,
                 Monto = v.Monto,
                 Producto = "N/A", // TODO: Obtener del catálogo usando IdProducto
@@ -82,7 +82,7 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
     }
 
     public async Task<bool> ReabrirAsync(
-        int ventaId,
+        Guid ventaId,
         int usuarioId,
         CancellationToken cancellationToken)
     {

@@ -5,6 +5,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Grpc.Clientes;
+using GrpcContratos = SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
 
@@ -154,8 +155,8 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         }
 
         return catalogoCompleto.Detalles
-            .Where(d => d.EstaActivo)
-            .Select(d => (d.CodigoDetalle, d.Valor))
+            .Where(d => d.Activo)
+            .Select(d => (d.Codigo, d.Valor))
             .ToList();
     }
 

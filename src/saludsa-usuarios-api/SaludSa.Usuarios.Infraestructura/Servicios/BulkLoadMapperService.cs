@@ -3,6 +3,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Grpc.Clientes;
+using GrpcContratos = SaludSa.Compartido.Grpc.Contratos;
 using System.Text.Json;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
@@ -228,7 +229,7 @@ public class BulkLoadMapperService
             }
 
             // Deserializar el catálogo completo
-            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
+            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
             });
@@ -242,12 +243,12 @@ public class BulkLoadMapperService
             // Buscar el detalle que coincida con el código (case-insensitive)
             var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
             var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
-                d.CodigoDetalle?.Trim().Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true &&
-                d.EstaActivo);
+                d.Codigo?.Trim().Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true &&
+                d.Activo);
 
             if (detalle != null)
             {
-                return detalle.IdCatalogoDetalle;
+                return detalle.IdCatalogoDetalles;
             }
 
             _logger.LogWarning("No se encontró tipo de identificación activo con código '{Codigo}' en el catálogo", 

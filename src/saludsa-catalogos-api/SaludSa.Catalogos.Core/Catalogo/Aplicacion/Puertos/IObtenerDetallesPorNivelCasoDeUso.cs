@@ -1,13 +1,13 @@
-using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
+using SaludSa.Compartido.Dominio.Resultados;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 
 /// <summary>
-/// Puerto de entrada para obtener detalles por nivel de un catálogo maestro
+/// Puerto de entrada para obtener detalles por padre (jerarquía)
 /// </summary>
 public interface IObtenerDetallesPorNivelCasoDeUso
 {
-    Task<Resultado<List<CatalogoDetalleDto>>> EjecutarAsync(Guid idCatalogoMaestro, int nivel, CancellationToken cancellationToken = default);
+    Task<Resultado<List<CatalogoDetalleDto>>> EjecutarAsync(Guid idCatalogos, Guid? idCatalogoDetallePadre, CancellationToken cancellationToken = default);
 }
 

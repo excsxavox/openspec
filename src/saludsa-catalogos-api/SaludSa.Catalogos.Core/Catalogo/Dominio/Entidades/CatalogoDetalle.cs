@@ -1,24 +1,143 @@
+using SaludSa.Compartido.Dominio.Entidades;
+
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 
 /// <summary>
 /// Entidad de dominio para Catálogo Detalle
 /// </summary>
-public class CatalogoDetalle
+public class CatalogoDetalle : EntidadAuditable
 {
-    public Guid IdCatalogoDetalle { get; set; }
-    public Guid IdCatalogoMaestro { get; set; }
-    public Guid? IdEmpresa { get; set; } // Nullable para catálogos globales
-    public int Nivel { get; set; }
-    public string CodigoDetalle { get; set; } = string.Empty;
-    public string Valor { get; set; } = string.Empty;
-    public int OrdenNivel { get; set; }
-    public int OrdenRelacion { get; set; }
-    public bool EstaActivo { get; set; }
-    public DateTime FechaCreacion { get; set; }
-    public DateTime FechaActualizacion { get; set; }
-    public DateTime FechaEliminacion { get; set; }
+    /// <summary>
+    /// Identificador único del detalle del catálogo
+    /// </summary>
+    public Guid IdCatalogoDetalles { get; private set; }
+
+    /// <summary>
+    /// Identificador del catálogo maestro
+    /// </summary>
+    public Guid IdCatalogos { get; private set; }
+
+    /// <summary>
+    /// Identificador del detalle padre (para jerarquía)
+    /// </summary>
+    public Guid? IdCatalogoDetallePadre { get; private set; }
+
+    /// <summary>
+    /// Código del detalle
+    /// </summary>
+    public string Codigo { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Valor del detalle
+    /// </summary>
+    public string Valor { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Orden del detalle
+    /// </summary>
+    public int Orden { get; private set; }
+
+    // Constructor privado para Entity Framework
+    private CatalogoDetalle()
+    {
+    }
+
+    /// <summary>
+    /// Constructor para crear un nuevo detalle de catálogo
+    /// </summary>
+    public CatalogoDetalle(
+        Guid idCatalogos,
+        string codigo,
+        string valor,
+        int orden,
+        Guid? idCatalogoDetallePadre,
+        string usuarioAuditoria)
+    {
+        if (idCatalogos == Guid.Empty)
+            throw new ArgumentException("El IdCatalogos es requerido", nameof(idCatalogos));
+
+        if (string.IsNullOrWhiteSpace(codigo))
+            throw new ArgumentException("El código del detalle es requerido", nameof(codigo));
+
+        if (string.IsNullOrWhiteSpace(valor))
+            throw new ArgumentException("El valor del detalle es requerido", nameof(valor));
+
+        if (orden < 0)
+            throw new ArgumentException("El orden debe ser mayor o igual a cero", nameof(orden));
+
+        IdCatalogoDetalles = Guid.NewGuid();
+        IdCatalogos = idCatalogos;
+        Codigo = codigo;
+        Valor = valor;
+        Orden = orden;
+        IdCatalogoDetallePadre = idCatalogoDetallePadre;
+        MarcarCreacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Actualiza el valor del detalle
+    /// </summary>
+    public void ActualizarValor(string valor, string usuarioAuditoria)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+            throw new ArgumentException("El valor del detalle es requerido", nameof(valor));
+
+        Valor = valor;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Actualiza el código del detalle
+    /// </summary>
+    public void ActualizarCodigo(string codigo, string usuarioAuditoria)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+            throw new ArgumentException("El código del detalle es requerido", nameof(codigo));
+
+        Codigo = codigo;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Actualiza el orden del detalle
+    /// </summary>
+    public void ActualizarOrden(int orden, string usuarioAuditoria)
+    {
+        if (orden < 0)
+            throw new ArgumentException("El orden debe ser mayor o igual a cero", nameof(orden));
+
+        Orden = orden;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Establece el detalle padre
+    /// </summary>
+    public void EstablecerPadre(Guid? idCatalogoDetallePadre, string usuarioAuditoria)
+    {
+        IdCatalogoDetallePadre = idCatalogoDetallePadre;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Desactiva el detalle
+    /// </summary>
+    public void Desactivar(string usuarioAuditoria)
+    {
+        MarcarEliminacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Reactiva el detalle
+    /// </summary>
+    public void Reactivar(string usuarioAuditoria)
+    {
+        MarcarReactivacion(usuarioAuditoria);
+    }
 
     // Navegación
-    public virtual CatalogoMaestro? CatalogoMaestro { get; set; }
+    public virtual Catalogo? Catalogo { get; set; }
+    public virtual CatalogoDetalle? CatalogoDetallePadre { get; set; }
+    public virtual ICollection<CatalogoDetalle> CatalogoDetallesHijos { get; set; } = new List<CatalogoDetalle>();
 }
 

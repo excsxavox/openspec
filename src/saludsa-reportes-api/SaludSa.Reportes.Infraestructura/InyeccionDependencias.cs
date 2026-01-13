@@ -27,6 +27,7 @@ public static class InyeccionDependencias
         services.AddScoped<ITotalRepositorio, TotalRepositorio>();
         services.AddSingleton<IExportJobRepositorio, ExportJobRepositorio>();
         services.AddScoped<ICancelacionRepositorio, CancelacionRepositorio>();
+        services.AddScoped<ICuotasCobradasRepositorio, CuotasCobradasRepositorio>();
         
         // Registrar servicios de infraestructura
         services.AddScoped<IBlobStorageService, BlobStorageService>();

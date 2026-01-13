@@ -23,7 +23,12 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Ventas y Desempeño
     /// </summary>
-    VentasDesempeno
+    VentasDesempeno,
+
+    /// <summary>
+    /// Reporte de Cuotas Cobradas
+    /// </summary>
+    CuotasCobradas
 }
 
 

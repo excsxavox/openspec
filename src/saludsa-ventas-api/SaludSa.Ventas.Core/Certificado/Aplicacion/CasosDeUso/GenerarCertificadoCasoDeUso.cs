@@ -1,11 +1,6 @@
 using System.Net;
-using System.Net.Http;
-using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
-using Azure.Identity;
-using Azure.Storage.Blobs;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
@@ -21,18 +16,18 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 {
     private readonly IServicioAffinityApi _servicioAffinityApi;
     private readonly IServicioCatalogos _servicioCatalogos;
-    private readonly IConfiguration _configuration;
+    private readonly IServicioImagenes _servicioImagenes;
     private readonly ILogger<GenerarCertificadoCasoDeUso> _logger;
 
     public GenerarCertificadoCasoDeUso(
         IServicioAffinityApi servicioAffinityApi,
         IServicioCatalogos servicioCatalogos,
-        IConfiguration configuration,
+        IServicioImagenes servicioImagenes,
         ILogger<GenerarCertificadoCasoDeUso> logger)
     {
         _servicioAffinityApi = servicioAffinityApi;
         _servicioCatalogos = servicioCatalogos;
-        _configuration = configuration;
+        _servicioImagenes = servicioImagenes;
         _logger = logger;
     }
 
@@ -46,26 +41,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 "Generando certificado para cliente {Identificacion}, Plan {idPlan}, Tipo Cliente {idTipoCliente}",
                 request.NumeroIdentificacion, request.idPlan, request.idTipoCliente);
 
-            // 1. Obtener TODAS las plantillas HTML DIRECTAMENTE desde Affinity
-            var resultadoPlantillasAffinity = await ObtenerPlantillasDesdeAffinityAsync(
-                request.idTipoCliente,
-                request.idPlan,
-                request.idTipoPago,
-                cancellationToken);
-
-            if (!resultadoPlantillasAffinity.EsExitoso || resultadoPlantillasAffinity.Valor == null || resultadoPlantillasAffinity.Valor.Count == 0)
+            var htmlTemplates = await ObtenerPlantillasAsync(request, cancellationToken);
+            if (htmlTemplates == null)
             {
                 return Resultado<GenerarCertificadoResponse>.Fallo(
                     "No se pudieron obtener las plantillas del certificado desde Affinity");
             }
 
-            var htmlTemplates = resultadoPlantillasAffinity.Valor;
-
-            _logger.LogInformation(
-                "Se obtuvieron {Count} plantillas desde Affinity. Procesando...",
-                htmlTemplates.Count);
-
-            // 2. Obtener catálogo de variables desde Catalogos
             var catalogoVariables = await ObtenerCatalogoVariablesAsync(cancellationToken);
             if (catalogoVariables == null)
             {
@@ -73,109 +55,10 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                     "No se pudo obtener el catálogo de variables CERTIFICADOS");
             }
 
-            _logger.LogInformation(
-                "Catálogo CERTIFICADOS obtenido con {Count} variables",
-                catalogoVariables.Variables.Count);
+            request = await EnriquecerRequestConCoberturasAsync(request, cancellationToken);
 
-            // Verificar configuración de imágenes
-            var baseUrl = _configuration["CDN:BaseUrl"];
-            var rutaLocal = _configuration["CDN:RutaLocal"];
-            _logger.LogInformation(
-                "Configuración de imágenes - BaseUrl: {BaseUrl}, RutaLocal: {RutaLocal}",
-                string.IsNullOrWhiteSpace(baseUrl) ? "(vacío)" : baseUrl,
-                string.IsNullOrWhiteSpace(rutaLocal) ? "(vacío)" : rutaLocal);
-
-            // 2.5 Si no hay HTML de coberturas en el request, obtenerlo automáticamente
-            if (string.IsNullOrWhiteSpace(request.HtmlCoberturas))
-            {
-                _logger.LogInformation(
-                    "HtmlCoberturas no proporcionado. Obteniendo automáticamente desde catálogo de planes...");
-
-                var coberturasHtml = await ObtenerCoberturasAutomaticamenteAsync(
-                    request.idPlan,
-                    request.idEmpresa,
-                    cancellationToken);
-
-                // SIEMPRE establecer HtmlCoberturas (string vacío si no hay coberturas)
-                // Esto asegura que [@prmCoberturas] se reemplace correctamente
-                var htmlCoberturasFinal = coberturasHtml ?? string.Empty;
-                request = request with { HtmlCoberturas = htmlCoberturasFinal };
-                
-                if (!string.IsNullOrWhiteSpace(coberturasHtml))
-                {
-                    _logger.LogInformation(
-                        "Coberturas obtenidas automáticamente del catálogo de planes (tamaño: {Tamaño} chars)",
-                        coberturasHtml.Length);
-                }
-                else
-                {
-                    _logger.LogInformation(
-                        "No se encontraron coberturas. [@prmCoberturas] se reemplazará con string vacío");
-                }
-            }
-
-            // 2.6 Si no hay CodigoImagenPlan en el request, obtenerlo automáticamente del plan
-            if (string.IsNullOrWhiteSpace(request.CodigoImagenPlan))
-            {
-                _logger.LogInformation(
-                    "CodigoImagenPlan no proporcionado. Obteniendo automáticamente desde catálogo de planes...");
-
-                var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(
-                    request.idPlan,
-                    request.idEmpresa,
-                    cancellationToken);
-
-                if (plan != null && !string.IsNullOrWhiteSpace(plan.CodigoImagen))
-                {
-                    request = request with { CodigoImagenPlan = plan.CodigoImagen };
-                    _logger.LogInformation(
-                        "Código de imagen obtenido automáticamente del catálogo de planes: {CodigoImagen}",
-                        plan.CodigoImagen);
-                }
-                else
-                {
-                    _logger.LogWarning(
-                        "No se pudo obtener el código de imagen del plan {PlanId}. [@imgxplan] se reemplazará con string vacío. ImageCode del plan: {ImageCode}",
-                        request.idPlan, plan?.CodigoImagen ?? "null");
-                }
-            }
-
-            // 3. Procesar CADA plantilla del array
-            var plantillasHtml = new List<string>();
-            List<string>? variablesEncontradas = null;
-
-            foreach (var htmlTemplate in htmlTemplates)
-            {
-                // Reemplazar variables dinámicamente usando el catálogo
-                var htmlProcesado = ReemplazarVariablesDinamicamente(
-                    htmlTemplate, 
-                    catalogoVariables, 
-                    request);
-
-                // Asegurar que [@directorio] y [@imgxplan] estén reemplazados (pueden no estar en el catálogo)
-                htmlProcesado = ReemplazarVariablesEspeciales(htmlProcesado, request);
-
-                // Procesar todas las referencias a imágenes/iconos para asegurar URLs completas o Base64
-                htmlProcesado = await ProcesarReferenciasImagenesAsync(htmlProcesado, cancellationToken);
-
-                // Limpiar solo caracteres de escape literales, preservando el formato del HTML
-                // NO hacer limpieza agresiva que pueda romper el diseño
-                var htmlLimpio = LimpiarHtml(htmlProcesado);
-
-                // Corregir tabla de firmas para que funcione con márgenes del PDF
-                htmlLimpio = CorregirTablaFirmas(htmlLimpio);
-
-                // Agregar el HTML limpio a la lista
-                plantillasHtml.Add(htmlLimpio);
-
-                // Solo contar variables en la primera plantilla (para el reporte)
-                if (variablesEncontradas == null)
-                {
-                    variablesEncontradas = catalogoVariables.Variables
-                        .Select(v => v.CodigoVariable)
-                        .ToList();
-                }
-            }
+            var (plantillasHtml, variablesEncontradas) = await ProcesarPlantillasAsync(
+                htmlTemplates, catalogoVariables, request, cancellationToken);
 
             var response = new GenerarCertificadoResponse(
                 PlantillasHtml: plantillasHtml,
@@ -193,40 +76,30 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al generar certificado");
-            return Resultado<GenerarCertificadoResponse>.Fallo(
-                $"Error al generar certificado: {ex.Message}");
+            return Resultado<GenerarCertificadoResponse>.Fallo($"Error al generar certificado: {ex.Message}");
         }
     }
 
-    private async Task<Resultado<List<string>>> ObtenerPlantillasDesdeAffinityAsync(
-        long clientTypeId,
-        long planId,
-        long paymentTypeId,
+    #region Obtención de Datos
+
+    private async Task<List<string>?> ObtenerPlantillasAsync(
+        GenerarCertificadoRequest request,
         CancellationToken cancellationToken)
     {
-        // Llamar DIRECTAMENTE a la API de Affinity (sin pasar por Catalogos)
         var plantillas = await _servicioAffinityApi.ObtenerPlantillasCertificadoAsync(
-            clientTypeId,
-            planId,
-            paymentTypeId,
+            request.idTipoCliente,
+            request.idPlan,
+            request.idTipoPago,
             cancellationToken);
 
-        if (plantillas == null || plantillas.Count == 0)
-        {
-            return Resultado<List<string>>.Fallo("No se pudieron obtener las plantillas desde Affinity");
-        }
-
-        return Resultado<List<string>>.Exito(plantillas);
+        return plantillas is { Count: > 0 } ? plantillas : null;
     }
 
-    private async Task<CatalogoCompleto?> ObtenerCatalogoVariablesAsync(
-        CancellationToken cancellationToken)
+    private async Task<CatalogoCompleto?> ObtenerCatalogoVariablesAsync(CancellationToken cancellationToken)
     {
         try
         {
-            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync(
-                "CERTIFICADOS",
-                cancellationToken);
+            var catalogo = await _servicioCatalogos.ObtenerCatalogoCompletoAsync("CERTIFICADOS", cancellationToken);
 
             if (catalogo == null || catalogo.Variables.Count == 0)
             {
@@ -243,6 +116,19 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
     }
 
+    private async Task<GenerarCertificadoRequest> EnriquecerRequestConCoberturasAsync(
+        GenerarCertificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(request.HtmlCoberturas))
+            return request;
+
+        var coberturasHtml = await ObtenerCoberturasAutomaticamenteAsync(
+            request.idPlan, request.idEmpresa, cancellationToken);
+
+        return request with { HtmlCoberturas = coberturasHtml ?? string.Empty };
+    }
+
     private async Task<string?> ObtenerCoberturasAutomaticamenteAsync(
         long planId,
         long empresaId,
@@ -250,204 +136,74 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo plan {PlanId} para empresa {EmpresaId} desde catálogo de planes...",
-                planId, empresaId);
-
-            // Obtener el plan desde el catálogo (Redis)
-            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(
-                planId,
-                empresaId,
-                cancellationToken);
-
+            var plan = await _servicioCatalogos.ObtenerPlanPorIdAsync(planId, empresaId, cancellationToken);
             if (plan == null)
-            {
-                _logger.LogWarning(
-                    "Plan {PlanId} no encontrado en el catálogo de planes",
-                    planId);
                 return null;
-            }
 
-            // Si el plan tiene HTML de coberturas directamente, limpiarlo para extraer solo las filas
             if (!string.IsNullOrWhiteSpace(plan.HtmlCoberturas))
-            {
-                _logger.LogInformation(
-                    "Plan {PlanId} tiene coberturas como HTML directo (tamaño: {Tamaño} chars)",
-                    planId, plan.HtmlCoberturas.Length);
-                
-                // Log del HTML original para debugging
-                _logger.LogDebug(
-                    "HTML original de coberturas (primeros 500 chars): {HtmlPreview}",
-                    plan.HtmlCoberturas.Length > 500 
-                        ? plan.HtmlCoberturas.Substring(0, 500) + "..." 
-                        : plan.HtmlCoberturas);
-                
-                // Limpiar el HTML para extraer solo las filas del tbody (sin headers duplicados)
-                var htmlLimpio = ExtraerFilasTablaCoberturas(plan.HtmlCoberturas);
-                
-                _logger.LogDebug(
-                    "HTML procesado de coberturas (primeros 500 chars): {HtmlPreview}",
-                    htmlLimpio.Length > 500 
-                        ? htmlLimpio.Substring(0, 500) + "..." 
-                        : htmlLimpio);
-                
-                return htmlLimpio;
-            }
+                return ExtraerFilasTablaCoberturas(plan.HtmlCoberturas);
 
-            // Si no tiene HTML pero tiene lista de coberturas, convertirla
-            if (plan.Coberturas != null && plan.Coberturas.Any())
-            {
-                // Convertir las coberturas a HTML (formato de tabla)
-                var htmlCoberturas = ConvertirCoberturasAHtml(plan.Coberturas);
+            if (plan.Coberturas is { Count: > 0 })
+                return ConvertirCoberturasAHtml(plan.Coberturas);
 
-                _logger.LogInformation(
-                    "Coberturas convertidas a HTML desde lista. Total: {Total}",
-                    plan.Coberturas.Count);
-
-                return htmlCoberturas;
-            }
-
-            _logger.LogWarning(
-                "Plan {PlanId} no tiene coberturas definidas (ni HTML ni lista)",
-                planId);
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Error al obtener coberturas automáticamente para plan {PlanId}",
-                planId);
+            _logger.LogError(ex, "Error al obtener coberturas para plan {PlanId}", planId);
             return null;
         }
     }
 
-    private string ConvertirCoberturasAHtml(List<Cobertura> coberturas)
-    {
-        var sb = new StringBuilder();
+    #endregion
 
-        foreach (var cobertura in coberturas)
+    #region Procesamiento de Plantillas
+
+    private async Task<(List<string> Plantillas, List<string>? Variables)> ProcesarPlantillasAsync(
+        List<string> htmlTemplates,
+        CatalogoCompleto catalogoVariables,
+        GenerarCertificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var plantillasHtml = new List<string>();
+        List<string>? variablesEncontradas = null;
+
+        foreach (var htmlTemplate in htmlTemplates)
         {
-            // Formato: <tr><td>Nombre</td><td>Límite</td><td>Asegurado</td></tr>
-            // Solo generar filas de datos, sin headers (el template ya tiene los headers)
-            sb.Append("<tr>");
-            
-            // Columna 1: Nombre de la cobertura
-            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt;\">{WebUtility.HtmlEncode(cobertura.Nombre)}</td>");
-            
-            // Columna 2: Límite
-            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center;\">{WebUtility.HtmlEncode(cobertura.Limite)}</td>");
-            
-            // Columna 3: Asegurado Cubierto (solo si existe)
-            if (!string.IsNullOrWhiteSpace(cobertura.AseguradoCubierto))
-            {
-                sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center;\">{WebUtility.HtmlEncode(cobertura.AseguradoCubierto)}</td>");
-            }
-            
-            sb.Append("</tr>");
+            var htmlProcesado = await ProcesarPlantillaIndividualAsync(
+                htmlTemplate, catalogoVariables, request, cancellationToken);
+
+            plantillasHtml.Add(htmlProcesado);
+
+            variablesEncontradas ??= catalogoVariables.Variables
+                .Select(v => v.CodigoVariable)
+                .ToList();
         }
 
-        return sb.ToString();
+        return (plantillasHtml, variablesEncontradas);
     }
 
-    /// <summary>
-    /// Extrae solo las filas del tbody de una tabla HTML completa.
-    /// Si el HTML ya contiene solo filas, las retorna tal cual.
-    /// Esto evita duplicar headers y problemas de formato.
-    /// </summary>
-    private string ExtraerFilasTablaCoberturas(string htmlCoberturas)
+    private async Task<string> ProcesarPlantillaIndividualAsync(
+        string htmlTemplate,
+        CatalogoCompleto catalogoVariables,
+        GenerarCertificadoRequest request,
+        CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(htmlCoberturas))
-            return string.Empty;
+        // PRIMERO limpiar el HTML para que los caracteres escapados se conviertan a normales
+        var htmlProcesado = LimpiarHtml(htmlTemplate);
+        
+        // LUEGO reemplazar variables (ahora los corchetes están sin escapar)
+        htmlProcesado = ReemplazarVariablesDinamicamente(htmlProcesado, catalogoVariables, request);
+        htmlProcesado = ReemplazarVariablesEspeciales(htmlProcesado, request);
+        htmlProcesado = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(htmlProcesado, cancellationToken);
+        htmlProcesado = CorregirTablaFirmas(htmlProcesado);
 
-        try
-        {
-            var htmlLimpio = htmlCoberturas.Trim();
-            // PASO 1: Eliminar completamente cualquier <thead> que pueda existir
-            htmlLimpio = Regex.Replace(htmlLimpio, @"<thead[^>]*>.*?</thead>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-            
-            // PASO 2: Si contiene <tbody>, extraer SOLO su contenido
-            var tbodyMatch = Regex.Match(
-                htmlLimpio, 
-                @"<tbody[^>]*>(.*?)</tbody>", 
-                RegexOptions.Singleline | RegexOptions.IgnoreCase);
-            
-            if (tbodyMatch.Success)
-            {
-                var contenidoTbody = tbodyMatch.Groups[1].Value.Trim();
-                
-                // Extraer solo las filas <tr> que NO contengan <th> (headers)
-                var filasTbody = Regex.Matches(
-                    contenidoTbody,
-                    @"<tr[^>]*>.*?</tr>",
-                    RegexOptions.Singleline | RegexOptions.IgnoreCase);
-                
-                if (filasTbody.Count > 0)
-                {
-                    var sb = new StringBuilder();
-                    int filasValidas = 0;
-                    foreach (Match fila in filasTbody)
-                    {
-                        var filaHtml = fila.Value;
-                        // Excluir filas que contengan headers (<th>)
-                        if (!filaHtml.Contains("<th", StringComparison.OrdinalIgnoreCase))
-                        {
-                            sb.Append(filaHtml);
-                            filasValidas++;
-                        }
-                    }
-                    
-                    if (sb.Length > 0)
-                    {
-                        _logger.LogInformation("Extraídas {Count} filas de datos del <tbody> (de {Total} filas encontradas)", filasValidas, filasTbody.Count);
-                        return sb.ToString();
-                    }
-                }
-                
-                // Si no hay filas válidas en tbody, retornar el contenido tal cual
-                return contenidoTbody;
-            }
-
-            // PASO 3: Si no tiene <tbody>, buscar todas las filas <tr> directamente
-            // Ya eliminamos <thead> arriba, así que solo deberían quedar filas de datos
-            var filasMatch = Regex.Matches(
-                htmlLimpio,
-                @"<tr[^>]*>.*?</tr>",
-                RegexOptions.Singleline | RegexOptions.IgnoreCase);
-
-            if (filasMatch.Count > 0)
-            {
-                var sb = new StringBuilder();
-                int filasValidas = 0;
-                foreach (Match match in filasMatch)
-                {
-                    var fila = match.Value;
-                    // Excluir filas que contengan headers (<th>)
-                    if (!fila.Contains("<th", StringComparison.OrdinalIgnoreCase))
-                    {
-                        sb.Append(fila);
-                        filasValidas++;
-                    }
-                }
-                
-                if (sb.Length > 0)
-                {
-                    _logger.LogInformation("Extraídas {Count} filas de datos del HTML (de {Total} filas encontradas, sin thead/tbody)", filasValidas, filasMatch.Count);
-                    return sb.ToString();
-                }
-            }
-
-            // PASO 4: Si no tiene estructura de tabla reconocible, retornar tal cual
-            _logger.LogWarning("HTML de coberturas no tiene estructura de tabla reconocible. Retornando tal cual. HTML (primeros 200 chars): {Preview}",
-                htmlLimpio.Length > 200 ? htmlLimpio.Substring(0, 200) + "..." : htmlLimpio);
-            return htmlLimpio;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al extraer filas de tabla de coberturas, retornando HTML original");
-            return htmlCoberturas.Trim();
-        }
+        return htmlProcesado;
     }
+
+    #endregion
+
+    #region Reemplazo de Variables
 
     private string ReemplazarVariablesDinamicamente(
         string htmlTemplate, 
@@ -456,174 +212,203 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         var htmlProcesado = htmlTemplate;
 
-        // Iterar por cada variable del catálogo
-        foreach (var variable in catalogo.Variables.Where(v => v.EstaActiva))
+        // CRÍTICO: Ordenar por longitud DESCENDENTE para evitar reemplazos parciales
+        // Ej: [@prmTipoIdentificacion2] debe procesarse ANTES que [@prmTipoIdentificacion]
+        foreach (var variable in catalogo.Variables
+            .Where(v => v.EstaActiva)
+            .OrderByDescending(v => v.CodigoVariable.Length))
         {
-            var codigoVariable = variable.CodigoVariable; // ej: @prmNombres o [@prmCoberturas]
-            var valorVariable = ObtenerValorDeRequest(codigoVariable, datos);
-
-            // SIEMPRE reemplazar, incluso si el valor es null o vacío (reemplazar con string vacío)
-            // Esto asegura que los placeholders no queden en el HTML final
-            var valorFinal = valorVariable ?? string.Empty;
+            var valorVariable = ObtenerValorDeRequest(variable.CodigoVariable, datos);
+            var valorFinal = ProcesarValorVariable(variable.CodigoVariable, valorVariable);
             
-            // Para coberturas, SIEMPRE procesar para asegurar que solo se inserten las filas (sin headers duplicados)
-            if (codigoVariable.Equals("[@prmCoberturas]", StringComparison.OrdinalIgnoreCase) ||
-                codigoVariable.Equals("@prmCoberturas", StringComparison.OrdinalIgnoreCase))
+            // Reemplazar variable en el formato que viene del catálogo
+            htmlProcesado = htmlProcesado.Replace(variable.CodigoVariable, valorFinal);
+            
+            // Compatibilidad bidireccional entre formatos con y sin corchetes
+            if (variable.CodigoVariable.StartsWith("[") && variable.CodigoVariable.EndsWith("]"))
             {
-                if (!string.IsNullOrWhiteSpace(valorFinal))
-                {
-                    // SIEMPRE procesar el HTML de coberturas para extraer solo las filas
-                    // Esto asegura que no se inserten headers duplicados ni estructuras de tabla completas
-                    var valorProcesado = ExtraerFilasTablaCoberturas(valorFinal);
-                    
-                    if (valorProcesado != valorFinal)
-                    {
-                        _logger.LogInformation(
-                            "HTML de coberturas procesado: tamaño original {Original} chars → tamaño procesado {Procesado} chars",
-                            valorFinal.Length, valorProcesado.Length);
-                    }
-                    
-                    valorFinal = valorProcesado;
-                }
+                // Si viene con corchetes, también buscar sin corchetes: [@prmX] → @prmX
+                var codigoSinCorchetes = variable.CodigoVariable.TrimStart('[').TrimEnd(']');
+                htmlProcesado = htmlProcesado.Replace(codigoSinCorchetes, valorFinal);
             }
-            
-            // Reemplazar la variable en el HTML
-            htmlProcesado = htmlProcesado.Replace(codigoVariable, valorFinal);
+            else
+            {
+                // Si viene sin corchetes, también buscar con corchetes: @prmX → [@prmX]
+                var codigoConCorchetes = $"[{variable.CodigoVariable}]";
+                htmlProcesado = htmlProcesado.Replace(codigoConCorchetes, valorFinal);
+            }
         }
 
         return htmlProcesado;
     }
 
+    private string ProcesarValorVariable(string codigoVariable, string? valor)
+    {
+        var valorFinal = valor ?? string.Empty;
+
+        if (EsVariableCoberturas(codigoVariable) && !string.IsNullOrWhiteSpace(valorFinal))
+        {
+            valorFinal = ExtraerFilasTablaCoberturas(valorFinal);
+        }
+
+        return valorFinal;
+    }
+
+    private static bool EsVariableCoberturas(string codigoVariable)
+    {
+        var codigoLimpio = codigoVariable.Trim('[', ']');
+        return codigoLimpio.Equals("@prmCoberturas", StringComparison.OrdinalIgnoreCase);
+    }
+
     private string ObtenerValorDeRequest(string codigoVariable, GenerarCertificadoRequest datos)
+    {
+        // Mapeos especiales primero (early return)
+        var valorEspecial = ObtenerValorVariableEspecial(codigoVariable, datos);
+        if (valorEspecial != null)
+            return valorEspecial;
+
+        // Mapeo dinámico por reflexión
+        return ObtenerValorPorReflexion(codigoVariable, datos);
+    }
+
+    private string? ObtenerValorVariableEspecial(string codigoVariable, GenerarCertificadoRequest datos)
+    {
+        var codigoLimpio = codigoVariable.Trim('[', ']', '@').ToLowerInvariant();
+        
+        // MAPEOS EXPLÍCITOS CRÍTICOS (evitar confusión por reflexión)
+        
+        // [@prmIdentificacion] → NÚMERO de identificación (cédula)
+        if (codigoLimpio == "prmidentificacion" || codigoLimpio == "prmnumeroidentificacion")
+            return datos.NumeroIdentificacion ?? string.Empty;
+        
+        // [@prmTipoIdentificacion] → Texto descriptivo del tipo (ej: "de la CEDULA")
+        if (codigoLimpio == "prmtipoidentificacion")
+            return datos.TipoIdentificacion ?? string.Empty;
+        
+        // [@prmTipoIdentificacion2] → Solo el tipo (ej: "CEDULA")
+        if (codigoLimpio == "prmtipoidentificacion2")
+            return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
+        
+        // [@prmNumeroIdentificacion2] o similar → Número de identificación 2
+        if (codigoLimpio == "prmnumeroidentificacion2" || codigoLimpio == "prmidentificacion2")
+            return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
+
+        // [@directorio] → URL base del CDN
+        if (EsVariableDirectorio(codigoVariable))
+            return _servicioImagenes.ObtenerUrlBaseCdn();
+
+        // [@prmCoberturas] → HtmlCoberturas
+        if (EsVariableCoberturas(codigoVariable))
+            return datos.HtmlCoberturas ?? string.Empty;
+
+        // [@prmTipoCuenta] → TipoCuenta
+        if (EsVariableTipoCuenta(codigoVariable))
+            return datos.TipoCuenta ?? string.Empty;
+
+        // [@prmNCuenta] → NumeroCuenta
+        if (EsVariableNumeroCuenta(codigoVariable))
+            return datos.NumeroCuenta ?? string.Empty;
+
+        // [@prmFecha] → Fecha actual automática
+        if (EsVariableFecha(codigoVariable))
+            return DateTime.Now.ToString("dd/MM/yyyy");
+
+        return null; // No es una variable especial, usar reflexión
+    }
+
+    private static bool EsVariableDirectorio(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@directorio", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsVariableTipoCuenta(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmTipoCuenta", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsVariableNumeroCuenta(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmNCuenta", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsVariableFecha(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmFecha", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsVariableTipoIdentificacion2(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmTipoIdentificacion2", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
     {
         try
         {
-            // Manejo especial para [@directorio]: solo reemplazar con la base URL desde configuración
-            // El nombre de la imagen ya viene en la plantilla HTML (ej: <img src="[@directorio]/3_3_3.png">)
-            // Las imágenes están en el contenedor "imagenes/ImagenesCertificados" del blob storage público
-            // La URL completa debe venir desde Key Vault: CDN--BaseUrl = https://blnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados
-            if (codigoVariable.Equals("[@directorio]", StringComparison.OrdinalIgnoreCase))
-            {
-                // Obtener de configuración: CDN:BaseUrl (Key Vault: CDN--BaseUrl o appsettings.Development.json)
-                // Formato esperado: https://blnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados
-                var baseUrl = _configuration["CDN:BaseUrl"];
-                if (!string.IsNullOrWhiteSpace(baseUrl))
-                {
-                    return baseUrl;
-                }
-                
-                _logger.LogWarning("No se encontró BaseUrl en configuración (CDN:BaseUrl) para [@directorio]. Verificar Key Vault (CDN--BaseUrl) o appsettings.Development.json");
-                // Retornar string vacío para que se reemplace el placeholder
-                return string.Empty;
-            }
-
-            // Manejo especial para [@prmCoberturas]: mapear a HtmlCoberturas del request
-            if (codigoVariable.Equals("[@prmCoberturas]", StringComparison.OrdinalIgnoreCase) ||
-                codigoVariable.Equals("@prmCoberturas", StringComparison.OrdinalIgnoreCase))
-            {
-                // SIEMPRE retornar un valor (string vacío si no hay coberturas)
-                // Esto asegura que el placeholder se reemplace incluso si no hay coberturas
-                var htmlCoberturas = datos.HtmlCoberturas ?? string.Empty;
-                
-                
-                return htmlCoberturas;
-            }
-
-            // Manejo especial para [@imgxplan]: mapear a CodigoImagenPlan del request
-            // Solo retorna el código de la imagen (sin URL base). La URL completa se construye en el HTML
-            // combinando [@directorio] y [@imgxplan] (ej: <img src="[@directorio]/[@imgxplan].png">)
-            if (codigoVariable.Equals("[@imgxplan]", StringComparison.OrdinalIgnoreCase) ||
-                codigoVariable.Equals("@imgxplan", StringComparison.OrdinalIgnoreCase))
-            {
-                return datos.CodigoImagenPlan ?? string.Empty;
-            }
-
-            // Manejo especial para variables de firma: mapear a UrlFirma del request
-            if (codigoVariable.Contains("firma", StringComparison.OrdinalIgnoreCase) ||
-                codigoVariable.Contains("signature", StringComparison.OrdinalIgnoreCase))
-            {
-                return datos.UrlFirma ?? string.Empty;
-            }
-
-            // Mapeo específico para tipo de cuenta: [@prmTipoCuenta] → TipoCuenta (ej: "AHORROS")
-            if (codigoVariable.Equals("[@prmTipoCuenta]", StringComparison.OrdinalIgnoreCase) ||
-                codigoVariable.Equals("@prmTipoCuenta", StringComparison.OrdinalIgnoreCase))
-            {
-                return datos.TipoCuenta ?? string.Empty;
-            }
-
-            // Mapeo específico para número de cuenta: [@prmNCuenta] → NumeroCuenta
-            if (codigoVariable.Equals("[@prmNCuenta]", StringComparison.OrdinalIgnoreCase) ||
-                codigoVariable.Equals("@prmNCuenta", StringComparison.OrdinalIgnoreCase))
-            {
-                return datos.NumeroCuenta ?? string.Empty;
-            }
-
-            // Limpiar el código de la variable para obtener el nombre de la propiedad
-            // [@prmNombresCompletos] → NombresCompletos
-            var nombreLimpio = codigoVariable
-                .Replace("[", "")
-                .Replace("]", "")
-                .Replace("@prm", "")
-                .Replace("@", "")
-                .Trim();
-
-            // Obtener todas las propiedades del request
+            var nombreLimpio = LimpiarNombreVariable(codigoVariable);
             var propiedades = typeof(GenerarCertificadoRequest).GetProperties(
                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
 
-            // 1. Buscar coincidencia exacta (case-insensitive)
-            var propiedadExacta = propiedades.FirstOrDefault(p => 
-                p.Name.Equals(nombreLimpio, StringComparison.OrdinalIgnoreCase));
+            // Buscar coincidencia exacta
+            var propiedad = BuscarPropiedadExacta(propiedades, nombreLimpio)
+                         ?? BuscarPropiedadParcial(propiedades, nombreLimpio)
+                         ?? BuscarPropiedadPorPalabras(propiedades, nombreLimpio);
 
-            if (propiedadExacta != null)
-            {
-                return ObtenerValorPropiedad(propiedadExacta, datos);
-            }
-
-            // 2. Buscar coincidencia parcial (la propiedad contiene el nombre de la variable o viceversa)
-            var propiedadParcial = propiedades.FirstOrDefault(p => 
-                p.Name.Contains(nombreLimpio, StringComparison.OrdinalIgnoreCase) ||
-                nombreLimpio.Contains(p.Name, StringComparison.OrdinalIgnoreCase));
-
-            if (propiedadParcial != null)
-            {
-                return ObtenerValorPropiedad(propiedadParcial, datos);
-            }
-
-            // 3. Buscar por similitud: dividir por mayúsculas y comparar palabras clave
-            var palabrasVariable = SepararPorMayusculas(nombreLimpio);
-            var propiedadSimilar = propiedades.FirstOrDefault(p =>
-            {
-                var palabrasPropiedad = SepararPorMayusculas(p.Name);
-                return palabrasPropiedad.Any(pp => palabrasVariable.Any(pv => 
-                    pp.Equals(pv, StringComparison.OrdinalIgnoreCase)));
-            });
-
-            if (propiedadSimilar != null)
-            {
-                return ObtenerValorPropiedad(propiedadSimilar, datos);
-            }
-
-            // Retornar string vacío en lugar de null para que siempre se reemplace el placeholder
-            return string.Empty;
+            return propiedad != null ? ObtenerValorPropiedad(propiedad, datos) : string.Empty;
         }
-        catch (Exception ex)
+        catch
         {
-            _logger.LogWarning(ex, "Error al obtener valor para variable {Variable}", codigoVariable);
-            return null;
+            return string.Empty;
         }
     }
 
-    private string ObtenerValorPropiedad(System.Reflection.PropertyInfo propiedad, GenerarCertificadoRequest datos)
+    private static string LimpiarNombreVariable(string codigoVariable) =>
+        codigoVariable
+            .Replace("[", "")
+            .Replace("]", "")
+            .Replace("@prm", "")
+            .Replace("@", "")
+            .Trim();
+
+    private static System.Reflection.PropertyInfo? BuscarPropiedadExacta(
+        System.Reflection.PropertyInfo[] propiedades,
+        string nombre) =>
+        propiedades.FirstOrDefault(p => p.Name.Equals(nombre, StringComparison.OrdinalIgnoreCase));
+
+    private static System.Reflection.PropertyInfo? BuscarPropiedadParcial(
+        System.Reflection.PropertyInfo[] propiedades,
+        string nombre) =>
+        propiedades.FirstOrDefault(p =>
+            p.Name.Contains(nombre, StringComparison.OrdinalIgnoreCase) ||
+            nombre.Contains(p.Name, StringComparison.OrdinalIgnoreCase));
+
+    private System.Reflection.PropertyInfo? BuscarPropiedadPorPalabras(
+        System.Reflection.PropertyInfo[] propiedades,
+        string nombre)
+    {
+        var palabrasVariable = SepararPorMayusculas(nombre);
+
+        return propiedades.FirstOrDefault(p =>
+        {
+            var palabrasPropiedad = SepararPorMayusculas(p.Name);
+            return palabrasPropiedad.Any(pp =>
+                palabrasVariable.Any(pv => pp.Equals(pv, StringComparison.OrdinalIgnoreCase)));
+        });
+    }
+
+    private static string ObtenerValorPropiedad(
+        System.Reflection.PropertyInfo propiedad,
+        GenerarCertificadoRequest datos)
     {
         var valor = propiedad.GetValue(datos);
-
-        // Si el valor es null, retornar string vacío para que siempre se reemplace el placeholder
         if (valor == null)
             return string.Empty;
 
-        // Formatear según el tipo
         return valor switch
         {
             DateTime fecha => fecha.ToString("dd/MM/yyyy"),
@@ -634,13 +419,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         };
     }
 
-    private List<string> SepararPorMayusculas(string texto)
+    private static List<string> SepararPorMayusculas(string texto)
     {
         if (string.IsNullOrWhiteSpace(texto))
             return new List<string>();
 
         var palabras = new List<string>();
-        var palabraActual = new System.Text.StringBuilder();
+        var palabraActual = new StringBuilder();
 
         foreach (var caracter in texto)
         {
@@ -653,500 +438,167 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
 
         if (palabraActual.Length > 0)
-        {
             palabras.Add(palabraActual.ToString());
-        }
 
         return palabras;
     }
 
-    private string ReemplazarVariablesEspeciales(string html, GenerarCertificadoRequest request)
+    #endregion
+
+    #region Variables Especiales y Limpieza
+
+    private string ReemplazarVariablesEspeciales(string html, GenerarCertificadoRequest datos)
     {
         if (string.IsNullOrEmpty(html))
             return html;
 
-        // Reemplazar [@directorio] si aún no fue reemplazado
-        // La URL completa debe venir desde Key Vault: CDN--BaseUrl = https://blnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados
-        if (html.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
+        // [@directorio] → URL base del CDN
+        var baseUrl = _servicioImagenes.ObtenerUrlBaseCdn();
+        if (!string.IsNullOrWhiteSpace(baseUrl))
         {
-            var baseUrl = _configuration["CDN:BaseUrl"];
-            if (!string.IsNullOrWhiteSpace(baseUrl))
-            {
-                html = html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
-            }
-            else
-            {
-                _logger.LogWarning("No se encontró BaseUrl para reemplazar [@directorio]. Las imágenes pueden no funcionar.");
-            }
+            html = html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
+            html = html.Replace("@directorio", baseUrl, StringComparison.OrdinalIgnoreCase);
         }
 
-        // Reemplazar [@imgxplan] si aún no fue reemplazado
-        if (html.Contains("[@imgxplan]", StringComparison.OrdinalIgnoreCase))
-        {
-            var codigoImagen = request.CodigoImagenPlan ?? string.Empty;
-            html = html.Replace("[@imgxplan]", codigoImagen, StringComparison.OrdinalIgnoreCase);
-        }
+        // [@prmFecha] → Fecha actual automática (SIEMPRE se reemplaza)
+        var fechaActual = DateTime.Now.ToString("dd/MM/yyyy");
+        html = html.Replace("[@prmFecha]", fechaActual, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmFecha", fechaActual, StringComparison.OrdinalIgnoreCase);
+
+        // [@prmTipoIdentificacion2] → Versión corta del tipo de identificación
+        var tipoId2 = datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
+        // Usar Regex para capturar cualquier variante con o sin corchetes
+        html = Regex.Replace(html, @"\[@\s*prmTipoIdentificacion2\s*\]", tipoId2, RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"@prmTipoIdentificacion2", tipoId2, RegexOptions.IgnoreCase);
 
         return html;
     }
 
-    private async Task<string> ProcesarReferenciasImagenesAsync(string html, CancellationToken cancellationToken)
+    private static string LimpiarHtml(string html)
     {
         if (string.IsNullOrEmpty(html))
             return html;
 
-        try
-        {
-            // Obtener la base URL del blob storage desde configuración
-            var baseUrl = _configuration["CDN:BaseUrl"];
-            if (string.IsNullOrWhiteSpace(baseUrl))
-            {
-                _logger.LogWarning("No se encontró BaseUrl en configuración (CDN:BaseUrl) para procesar imágenes. Las rutas relativas no se convertirán. Verificar Key Vault (CDN--BaseUrl) o appsettings.Development.json");
-                return html;
-            }
-
-
-            // Asegurar que la base URL termine con / (la URL completa debe venir desde Key Vault)
-            if (!baseUrl.EndsWith("/"))
-            {
-                baseUrl = baseUrl + "/";
-            }
-
-            var htmlProcesado = html;
-
-            // Contar cuántas imágenes hay antes de procesar
-            var imgPatternCount = Regex.Matches(html, @"<img\s+[^>]*?src\s*=\s*[""'][^""']+[""'][^>]*?>", RegexOptions.IgnoreCase | RegexOptions.Multiline).Count;
-
-            // Procesar todas las etiquetas <img> con src
-            // Usar un patrón que capture toda la etiqueta para preservar el orden exacto de atributos
-            var imgPattern = @"<img\s+([^>]*?)src\s*=\s*[""']([^""']+)[""']([^>]*?)>";
-            var imagenesProcesadas = 0;
-            
-            // Necesitamos procesar de forma asíncrona, así que usamos un bucle en lugar de Regex.Replace
-            var matches = Regex.Matches(htmlProcesado, imgPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline);
-            var replacements = new List<(string Original, string Replacement)>();
-            
-            foreach (Match match in matches)
-            {
-                var src = match.Groups[2].Value;
-                string? nuevaSrc = null;
-
-                // Si ya es Base64, dejarla como está
-                if (src.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                // Si es una URL HTTP (blob storage o externa), descargarla y convertirla a Base64
-                // PERO: Si la imagen tiene estilos CSS explícitos (como firmas), asegurarnos de preservarlos
-                if (src.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                    src.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-                {
-                    try
-                    {
-                        string imagenBase64;
-                        
-                        // Si es blob storage, usar el método específico
-                        if (src.Contains("blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
-                        {
-                            imagenBase64 = await DescargarImagenDesdeBlobStorageAsync(src, cancellationToken);
-                        }
-                        else
-                        {
-                            // Para URLs externas (como firmas de CDN), usar método genérico
-                            imagenBase64 = await DescargarImagenDesdeUrlAsync(src, cancellationToken);
-                        }
-                        
-                        if (!string.IsNullOrWhiteSpace(imagenBase64))
-                        {
-                            imagenesProcesadas++;
-                            nuevaSrc = imagenBase64;
-                            // NO modificar atributos - preservarlos exactamente como están en el HTML original
-                        }
-                        else
-                        {
-                            _logger.LogWarning("No se pudo descargar la imagen desde URL: {Url}", src);
-                            // Si no se pudo descargar, mantener la URL original para que el HTML intente cargarla
-                            continue;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Error al descargar imagen desde URL: {Url}. Se mantendrá la URL original.", src);
-                        // Si hay error, mantener la URL original
-                        continue;
-                    }
-                }
-                // Si contiene [@directorio], aún no fue procesado - esto no debería pasar
-                else if (src.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
-                {
-                    _logger.LogWarning("Imagen contiene [@directorio] sin reemplazar: {Src}. Esto indica que ReemplazarVariablesEspeciales no funcionó correctamente.", src);
-                    // Intentar reemplazar aquí como fallback
-                    var baseUrlTemp = _configuration["CDN:BaseUrl"];
-                    if (!string.IsNullOrWhiteSpace(baseUrlTemp))
-                    {
-                        // Asegurar que termine con /
-                        if (!baseUrlTemp.EndsWith("/"))
-                        {
-                            baseUrlTemp = baseUrlTemp + "/";
-                        }
-                        src = src.Replace("[@directorio]", baseUrlTemp, StringComparison.OrdinalIgnoreCase);
-                        nuevaSrc = src; // Intentar descargar después del reemplazo
-                    }
-                }
-                // Si es una ruta relativa (no empieza con /), convertirla a URL completa
-                else if (!src.StartsWith("/"))
-                {
-                    // Limpiar la ruta relativa (remover ./ o ../)
-                    var rutaLimpia = src.TrimStart('.', '/');
-                    nuevaSrc = baseUrl + rutaLimpia;
-                    imagenesProcesadas++;
-                }
-                // Si empieza con /, es una ruta absoluta relativa al dominio
-                else
-                {
-                    var rutaAbsoluta = src.TrimStart('/');
-                    nuevaSrc = baseUrl + rutaAbsoluta;
-                    imagenesProcesadas++;
-                }
-
-                // Si tenemos una nueva fuente (URL después de conversión), intentar descargarla y convertirla a Base64
-                if (!string.IsNullOrWhiteSpace(nuevaSrc) && 
-                    (nuevaSrc.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                     nuevaSrc.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
-                {
-                    try
-                    {
-                        string imagenBase64;
-                        
-                        // Si es blob storage, usar el método específico
-                        if (nuevaSrc.Contains("blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
-                        {
-                            imagenBase64 = await DescargarImagenDesdeBlobStorageAsync(nuevaSrc, cancellationToken);
-                        }
-                        else
-                        {
-                            // Para URLs externas, usar método genérico
-                            imagenBase64 = await DescargarImagenDesdeUrlAsync(nuevaSrc, cancellationToken);
-                        }
-                        
-                        if (!string.IsNullOrWhiteSpace(imagenBase64))
-                        {
-                            nuevaSrc = imagenBase64;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Error al descargar imagen convertida desde URL: {Url}. Se usará la URL.", nuevaSrc);
-                    }
-                }
-
-                // Aplicar el reemplazo si tenemos una nueva fuente
-                // Preservar TODOS los atributos del HTML original EXACTAMENTE como están, solo cambiando el src
-                if (!string.IsNullOrWhiteSpace(nuevaSrc))
-                {
-                    // Chromium (PuppeteerSharp) respeta CSS correctamente, incluyendo porcentajes
-                    // Solo necesitamos reemplazar el src, preservando todos los atributos originales
-                    var nuevaEtiqueta = Regex.Replace(
-                        match.Value,
-                        @"src\s*=\s*[""']([^""']+)[""']",
-                        (m) => $"src=\"{nuevaSrc}\"",
-                        RegexOptions.IgnoreCase);
-                    
-                    replacements.Add((match.Value, nuevaEtiqueta));
-                }
-            }
-
-            // Aplicar todos los reemplazos
-            foreach (var (original, replacement) in replacements)
-            {
-                htmlProcesado = htmlProcesado.Replace(original, replacement);
-            }
-
-
-            // Procesar referencias en CSS (background-image, url(), etc.)
-            // Buscar patrones como: url('logo.png'), url("./iconos/logo.png"), background-image: url('logo.png')
-            var cssUrlPattern = @"url\s*\(\s*[""']?([^""'()]+)[""']?\s*\)";
-            htmlProcesado = Regex.Replace(htmlProcesado, cssUrlPattern, (match) =>
-            {
-                var url = match.Groups[1].Value;
-
-                // Si ya es una URL completa, dejarla como está
-                if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                    url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
-                    url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                {
-                    return match.Value; // No cambiar nada
-                }
-
-                // Si contiene [@directorio], ya fue procesado, dejarlo como está
-                if (url.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
-                {
-                    return match.Value; // No cambiar nada
-                }
-
-                // Convertir ruta relativa a URL completa
-                var rutaLimpia = url.TrimStart('.', '/');
-                var nuevaUrl = baseUrl + rutaLimpia;
-                
-                return $"url('{nuevaUrl}')";
-            }, RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
-            // Verificar que no queden placeholders sin reemplazar
-            if (htmlProcesado.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("ADVERTENCIA: El HTML procesado aún contiene [@directorio] sin reemplazar. Las imágenes pueden no funcionar.");
-            }
-            if (htmlProcesado.Contains("[@imgxplan]", StringComparison.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("ADVERTENCIA: El HTML procesado aún contiene [@imgxplan] sin reemplazar.");
-            }
-
-            return htmlProcesado;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al procesar referencias de imágenes en HTML. Retornando HTML original.");
-            return html;
-        }
-    }
-
-    private async Task<string> DescargarImagenDesdeBlobStorageAsync(string urlImagen, CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Parsear la URL del blob storage
-            // Formato: https://{account}.blob.core.windows.net/{container}/{blob}
-            if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
-            {
-                _logger.LogWarning("URL de imagen inválida: {Url}", urlImagen);
-                return string.Empty;
-            }
-
-            var segments = uri.Segments;
-            if (segments.Length < 3)
-            {
-                _logger.LogWarning("URL de blob storage no tiene el formato esperado: {Url}", urlImagen);
-                return string.Empty;
-            }
-
-            var accountName = uri.Host.Split('.')[0];
-            var containerName = segments[1].TrimEnd('/');
-            var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
-
-            byte[] imageBytes;
-
-            // Primero intentar descargar usando HttpClient (para contenedores públicos)
-            try
-            {
-                using var httpClient = new HttpClient();
-                httpClient.Timeout = TimeSpan.FromSeconds(10); // Reducir timeout para fallar más rápido
-                
-                var response = await httpClient.GetAsync(urlImagen, cancellationToken);
-                
-                // Si es 404, el blob no existe - no intentar con Managed Identity
-                if (response.StatusCode == HttpStatusCode.NotFound)
-                {
-                    _logger.LogWarning("Imagen no encontrada (404) en blob storage: {Url}. No se intentará con Managed Identity.", urlImagen);
-                    return string.Empty;
-                }
-                
-                response.EnsureSuccessStatusCode();
-                
-                imageBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-            }
-            catch (HttpRequestException httpEx) when (httpEx.Message.Contains("404") || httpEx.Message.Contains("Not Found"))
-            {
-                // Si es específicamente un 404, no intentar con Managed Identity
-                _logger.LogWarning("Imagen no encontrada (404) en blob storage: {Url}. No se intentará con Managed Identity.", urlImagen);
-                return string.Empty;
-            }
-            catch (HttpRequestException)
-            {
-                // Solo intentar con Managed Identity si NO es un 404 (puede ser un problema de autenticación)
-                
-                try
-                {
-                    var blobServiceClient = new BlobServiceClient(
-                        new Uri($"https://{accountName}.blob.core.windows.net"),
-                        new DefaultAzureCredential());
-
-                    var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
-                    var blobClient = containerClient.GetBlobClient(blobName);
-
-                    // Descargar el blob con timeout más corto
-                    using var memoryStream = new MemoryStream();
-                    using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                    cts.CancelAfter(TimeSpan.FromSeconds(10)); // Timeout de 10 segundos
-                    
-                    await blobClient.DownloadToAsync(memoryStream, cts.Token);
-                    
-                    imageBytes = memoryStream.ToArray();
-                }
-                catch (Exception authEx)
-                {
-                    _logger.LogWarning(authEx, "No se pudo descargar imagen con Managed Identity: {Url}", urlImagen);
-                    return string.Empty;
-                }
-            }
-            
-            // Determinar el tipo MIME basado en la extensión
-            var extension = Path.GetExtension(blobName).ToLowerInvariant();
-            var mimeType = extension switch
-            {
-                ".png" => "image/png",
-                ".jpg" or ".jpeg" => "image/jpeg",
-                ".gif" => "image/gif",
-                ".svg" => "image/svg+xml",
-                ".webp" => "image/webp",
-                _ => "image/png" // Por defecto PNG
-            };
-
-            // Convertir a Base64
-            var base64String = Convert.ToBase64String(imageBytes);
-            var dataUri = $"data:{mimeType};base64,{base64String}";
-
-            return dataUri;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al descargar imagen desde blob storage: {Url}", urlImagen);
-            return string.Empty;
-        }
-    }
-
-    private async Task<string> DescargarImagenDesdeUrlAsync(string urlImagen, CancellationToken cancellationToken)
-    {
-        try
-        {
-            if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
-            {
-                _logger.LogWarning("URL de imagen inválida: {Url}", urlImagen);
-                return string.Empty;
-            }
-
-            using var httpClient = new HttpClient();
-            httpClient.Timeout = TimeSpan.FromSeconds(10);
-            
-            var response = await httpClient.GetAsync(urlImagen, cancellationToken);
-            
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                _logger.LogWarning("Imagen no encontrada (404) en URL: {Url}", urlImagen);
-                return string.Empty;
-            }
-            
-            response.EnsureSuccessStatusCode();
-            
-            var imageBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-            
-            // Determinar el tipo MIME desde el Content-Type del response, o desde la extensión
-            var contentType = response.Content.Headers.ContentType?.MediaType;
-            var mimeType = contentType ?? "image/png"; // Por defecto PNG
-            
-            // Si no hay Content-Type, intentar determinarlo desde la extensión
-            if (string.IsNullOrWhiteSpace(contentType))
-            {
-                var extension = Path.GetExtension(uri.AbsolutePath).ToLowerInvariant();
-                mimeType = extension switch
-                {
-                    ".png" => "image/png",
-                    ".jpg" or ".jpeg" => "image/jpeg",
-                    ".gif" => "image/gif",
-                    ".svg" => "image/svg+xml",
-                    ".webp" => "image/webp",
-                    _ => "image/png" // Por defecto PNG
-                };
-            }
-
-            // Convertir a Base64
-            var base64String = Convert.ToBase64String(imageBytes);
-            var dataUri = $"data:{mimeType};base64,{base64String}";
-
-            return dataUri;
-        }
-        catch (HttpRequestException httpEx) when (httpEx.Message.Contains("404") || httpEx.Message.Contains("Not Found"))
-        {
-            _logger.LogWarning("Imagen no encontrada (404) en URL: {Url}", urlImagen);
-            return string.Empty;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al descargar imagen desde URL externa: {Url}", urlImagen);
-            return string.Empty;
-        }
-    }
-
-    private string LimpiarHtml(string html)
-    {
-        if (string.IsNullOrEmpty(html))
-            return html;
-
-        // El HTML viene con secuencias de escape como TEXTO LITERAL (ej: "\r\n" = 4 caracteres)
-        // Necesitamos reemplazarlos por los caracteres reales
         var htmlLimpio = html
-            .Replace("\\r\\n", "\n")      // \r\n literal → salto de línea real
-            .Replace("\\r", "\n")          // \r literal → salto de línea real
-            .Replace("\\n", "\n")          // \n literal → salto de línea real
-            .Replace("\\t", "\t")          // \t literal → tab real
-            .Replace("\\\"", "\"")         // \" literal → comilla real
-            .Replace("\\'", "'");          // \' literal → comilla simple real
+            .Replace("\\r\\n", "\n")
+            .Replace("\\r", "\n")
+            .Replace("\\n", "\n")
+            .Replace("\\t", "\t")
+            .Replace("\\\"", "\"")
+            .Replace("\\'", "'");
 
-        // NO eliminar espacios entre tags porque pueden ser importantes para el formato
-        // Solo normalizar saltos de línea múltiples excesivos (más de 2 seguidos)
         htmlLimpio = Regex.Replace(htmlLimpio, @"\n{3,}", "\n\n", RegexOptions.Multiline);
 
         return htmlLimpio.Trim();
     }
 
-    /// <summary>
-    /// Corrige la tabla de firmas para que los anchos se adapten correctamente
-    /// cuando hay márgenes en el PDF. Cambia anchos fijos en pixels a porcentajes.
-    /// </summary>
-    private string CorregirTablaFirmas(string html)
+    #endregion
+
+    #region Procesamiento de Coberturas
+
+    private static string ConvertirCoberturasAHtml(List<Cobertura> coberturas)
     {
-        // Buscar la tabla que contiene "Seguros Atlántida" y "Asegurado"
-        // Esta tabla tiene anchos fijos muy pequeños que se descuadran con márgenes
-        if (!html.Contains("Seguros Atlántida", StringComparison.OrdinalIgnoreCase) ||
-            !html.Contains("Asegurado", StringComparison.OrdinalIgnoreCase))
+        var sb = new StringBuilder();
+
+        foreach (var cobertura in coberturas)
         {
+            sb.Append("<tr>");
+            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt;\">{WebUtility.HtmlEncode(cobertura.Nombre)}</td>");
+            sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center;\">{WebUtility.HtmlEncode(cobertura.Limite)}</td>");
+
+            if (!string.IsNullOrWhiteSpace(cobertura.AseguradoCubierto))
+            {
+                sb.Append($"<td style=\"border: 1px solid #000; padding: 2pt; text-align: center;\">{WebUtility.HtmlEncode(cobertura.AseguradoCubierto)}</td>");
+            }
+
+            sb.Append("</tr>");
+        }
+
+        return sb.ToString();
+    }
+
+    private static string ExtraerFilasTablaCoberturas(string htmlCoberturas)
+    {
+        if (string.IsNullOrWhiteSpace(htmlCoberturas))
+            return string.Empty;
+
+        try
+        {
+            var htmlLimpio = EliminarThead(htmlCoberturas.Trim());
+            return ExtraerFilasDelContenido(htmlLimpio);
+                    }
+                    catch
+                    {
+            return htmlCoberturas.Trim();
+        }
+    }
+
+    private static string EliminarThead(string html) =>
+        Regex.Replace(html, @"<thead[^>]*>.*?</thead>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
+    private static string ExtraerFilasDelContenido(string html)
+    {
+        // Intentar extraer del tbody primero
+        var tbodyMatch = Regex.Match(html, @"<tbody[^>]*>(.*?)</tbody>",
+            RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
+        var contenido = tbodyMatch.Success ? tbodyMatch.Groups[1].Value.Trim() : html;
+
+        return ExtraerFilasSinHeaders(contenido);
+    }
+
+    private static string ExtraerFilasSinHeaders(string contenido)
+    {
+        var filas = Regex.Matches(contenido, @"<tr[^>]*>.*?</tr>",
+            RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
+        if (filas.Count == 0)
+            return contenido;
+
+        var sb = new StringBuilder();
+        foreach (Match fila in filas)
+        {
+            if (!fila.Value.Contains("<th", StringComparison.OrdinalIgnoreCase))
+            {
+                sb.Append(fila.Value);
+            }
+        }
+
+        return sb.Length > 0 ? sb.ToString() : contenido;
+    }
+
+    #endregion
+
+    #region Corrección de Tabla de Firmas
+
+    private static string CorregirTablaFirmas(string html)
+    {
+        if (!ContieneTablaFirmas(html))
             return html;
-        }
 
-        var resultado = html;
-
-        // Reemplazar los anchos fijos pequeños por porcentajes proporcionales
-        // width: 15px -> width: 5%  (márgenes)
-        // width: 25px -> width: 35% (firma empresa)
-        // width: 24px -> width: 35% (firma asegurado)
-        // width: 13px -> width: 5%  (espaciadores)
-        
-        // Patrón para encontrar celdas con anchos pequeños en la sección de firmas
-        // Buscamos el contexto de la tabla de firmas
         var patronTablaFirmas = @"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)";
-        var matchTabla = Regex.Match(resultado, patronTablaFirmas, RegexOptions.IgnoreCase);
-        
-        if (matchTabla.Success)
-        {
-            var tablaOriginal = matchTabla.Value;
-            var tablaCorregida = tablaOriginal;
-            
-            // Reemplazar anchos específicos dentro de esta tabla
-            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*15px", "width: 5%", RegexOptions.IgnoreCase);
-            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*25px", "width: 35%", RegexOptions.IgnoreCase);
-            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*24px", "width: 35%", RegexOptions.IgnoreCase);
-            tablaCorregida = Regex.Replace(tablaCorregida, @"width:\s*13px", "width: 5%", RegexOptions.IgnoreCase);
-            
-            resultado = resultado.Replace(tablaOriginal, tablaCorregida);
-        }
+        var matchTabla = Regex.Match(html, patronTablaFirmas, RegexOptions.IgnoreCase);
 
+        if (!matchTabla.Success)
+            return html;
+
+        var tablaCorregida = CorregirAnchosTabla(matchTabla.Value);
+        return html.Replace(matchTabla.Value, tablaCorregida);
+    }
+
+    private static bool ContieneTablaFirmas(string html) =>
+        html.Contains("Seguros Atlántida", StringComparison.OrdinalIgnoreCase) &&
+        html.Contains("Asegurado", StringComparison.OrdinalIgnoreCase);
+
+    private static string CorregirAnchosTabla(string tabla)
+    {
+        var resultado = tabla;
+        resultado = Regex.Replace(resultado, @"width:\s*15px", "width: 5%", RegexOptions.IgnoreCase);
+        resultado = Regex.Replace(resultado, @"width:\s*25px", "width: 35%", RegexOptions.IgnoreCase);
+        resultado = Regex.Replace(resultado, @"width:\s*24px", "width: 35%", RegexOptions.IgnoreCase);
+        resultado = Regex.Replace(resultado, @"width:\s*13px", "width: 5%", RegexOptions.IgnoreCase);
         return resultado;
     }
 
-    private string ConvertirHtmlABase64(string html)
-    {
-        var bytes = Encoding.UTF8.GetBytes(html);
-        return Convert.ToBase64String(bytes);
-    }
+    #endregion
 }
-

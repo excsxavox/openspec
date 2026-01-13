@@ -8,8 +8,8 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     /// </summary>
     public class Venta
     {
-        public int IdVentas { get; set; }
-        public int? IdVentasPadre { get; set; }
+        public Guid IdVentas { get; set; }
+        public Guid? IdVentasPadre { get; set; }
         public Guid IdCompania { get; set; }
         public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante
         public Guid IdClienteTipoTitular { get; set; } // Cliente Titular
@@ -17,12 +17,12 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public int IdGrupoProducto { get; set; }
         public int IdProducto { get; set; }
         public int IdPlan { get; set; }
-        public Guid IdCatPeriodicidadPago { get; set; } // Catálogo: PeriodicidadPago
+        public string IdCatPeriodicidadPago { get; set; } = string.Empty; // Catálogo: PeriodicidadPago
         public decimal Monto { get; set; }
-        public Guid IdCatFormaPago { get; set; } // Catálogo: FormaPago
-        public Guid IdCatEtapa { get; set; } // Catálogo: Etapa (PREVENTA, CIERRE VENTA, POSTVENTA)
-        public Guid IdCatEstado { get; set; } // Catálogo: Estado (dentro de la Etapa)
-        public Guid IdCatTipoVenta { get; set; } // Catálogo: TipoVenta
+        public string IdCatFormaPago { get; set; } = string.Empty; // Catálogo: FormaPago
+        public string IdCatEtapa { get; set; } = string.Empty; // Catálogo: Etapa (PREVENTA, CIERRE VENTA, POSTVENTA)
+        public string IdCatEstado { get; set; } = string.Empty; // Catálogo: Estado (dentro de la Etapa)
+        public string IdCatTipoVenta { get; set; } = string.Empty; // Catálogo: TipoVenta
         public bool Activo { get; set; }
         public Guid IdVendedor { get; set; }
         public Guid IdJerarquiaZona { get; set; }
