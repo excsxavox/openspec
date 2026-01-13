@@ -1,0 +1,129 @@
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
+using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Seguridad.Infraestructura;
+using SaludSa.Seguridad.Infraestructura.DbContext;
+using SaludSa.Seguridad.Infraestructura.Servicios;
+using SaludSa.Seguridad.Nucleo;
+using SaludSa.Seguridad.Api.Grpc;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ============================================
+// CONFIGURACIÓN COMPARTIDA + KEY VAULT
+// ============================================
+builder.Configuration.AddJsonFile(
+    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "SaludSa.Compartido", "shared-settings.json"),
+    optional: true,
+    reloadOnChange: true);
+builder.Configuration.AddKeyVaultIfConfigured();
+
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));
+    
+// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+{
+    if (string.IsNullOrEmpty(options.UrlKeyVault))
+    {
+        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+    }
+});
+
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+
+// Configurar servicios
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+    });
+
+// Configuración Base de Datos
+builder.Services.AddDbContext<SeguridadDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("SeguridadDb"),
+        sqlOptions =>
+        {
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+        }));
+        
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "SaludSa Seguridad API", Version = "v1" });
+});
+
+// gRPC
+builder.Services.AddGrpc();
+builder.Services.AddGrpcReflection();
+
+// Capas de la aplicación
+builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
+builder.Services.AgregarNucleoSeguridad();
+builder.Services.AgregarInfraestructuraSeguridad(builder.Configuration);
+
+// Configurar ASP.NET Core Data Protection
+builder.Services.AgregarDataProtection(builder.Configuration);
+
+// Logging y Auditoría con Event Grid
+var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Seguridad.Api";
+builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+
+// CORS (para desarrollo)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PermitirTodo", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
+    });
+});
+
+var app = builder.Build();
+
+// Validar configuración de Data Protection
+var logger = app.Services.GetRequiredService<ILogger<Program>>();
+var environment = app.Services.GetRequiredService<IWebHostEnvironment>();
+DataProtectionService.ValidarConfiguracion(builder.Configuration, environment, logger);
+
+logger.LogInformation("Aplicación iniciada correctamente. Todas las configuraciones validadas.");
+
+// Configurar pipeline HTTP
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+    app.MapGrpcReflectionService();
+}
+
+app.UseCors("PermitirTodo");
+
+// Solo redirigir a HTTPS en producción
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseAuthorization();
+app.MapControllers();
+
+// Mapear servicios gRPC
+app.MapGrpcService<SeguridadServicioGrpc>();
+
+// Endpoint de salud para gRPC
+app.MapGet("/", () => "Seguridad API con gRPC en puerto 5009. Use un cliente gRPC para conectarse.");
+
+app.Run();

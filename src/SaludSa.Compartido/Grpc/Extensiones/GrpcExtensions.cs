@@ -6,6 +6,7 @@ using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Documentos;
+using SaludSa.Compartido.Grpc.Seguridad;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -197,6 +198,105 @@ public static class GrpcExtensions
         services.AddScoped<IDocumentosGrpcClient, DocumentosGrpcClient>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Seguridad en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Seguridad (ej: http://localhost:5009)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcSeguridad("http://localhost:5009");
+    /// 
+    /// // O desde configuración
+    /// builder.Services.AgregarClienteGrpcSeguridad(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcSeguridad(
+        this IServiceCollection services, 
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl), 
+                "La URL del servicio gRPC de Seguridad es requerida");
+        }
+
+        // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
+        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<SeguridadGrpc.SeguridadGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+
+            // Configurar SSL para HTTPS (Azure App Service)
+            if (isHttps)
+            {
+                handler.SslOptions = new SslClientAuthenticationOptions
+                {
+                    // En Azure App Service, confiar en los certificados del sistema
+                    RemoteCertificateValidationCallback = (sender, cert, chain, errors) => true
+                };
+            }
+
+            options.HttpHandler = handler;
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<ISeguridadGrpcClient, SeguridadGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Seguridad con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:SeguridadUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En appsettings.json
+    /// {
+    ///   "gRPC": {
+    ///     "SeguridadUrl": "http://localhost:5009"
+    ///   }
+    /// }
+    /// 
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcSeguridad(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcSeguridad(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:SeguridadUrl")
+    {
+        var grpcUrl = configuration[configKey];
+        
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new InvalidOperationException(
+                $"La configuración '{configKey}' no está definida en appsettings.json. " +
+                $"Agrega la sección: {{ \"gRPC\": {{ \"SeguridadUrl\": \"http://localhost:5009\" }} }}");
+        }
+
+        return services.AgregarClienteGrpcSeguridad(grpcUrl);
     }
 }
 

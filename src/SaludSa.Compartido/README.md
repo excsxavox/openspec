@@ -251,6 +251,91 @@ Para más detalles, ver: [guia-uso-grpc-catalogos.md](../../docs/guia-uso-grpc-c
 
 ---
 
+## Cliente gRPC de Seguridad
+
+Cliente para consumir el servicio de Seguridad (encriptación/desencriptación de datos sensibles).
+
+### Configuración
+
+Agregar en `appsettings.json`:
+
+```json
+{
+  "gRPC": {
+    "SeguridadUrl": "http://localhost:5009"
+  }
+}
+```
+
+### Registro en DI
+
+En `Program.cs`:
+
+```csharp
+using SaludSa.Compartido.Infraestructura;
+
+builder.Services.AgregarClienteGrpcSeguridad(builder.Configuration);
+```
+
+### Uso en Servicios
+
+```csharp
+using SaludSa.Compartido.Grpc.Clientes;
+
+public class MiServicio
+{
+    private readonly ISeguridadGrpcClient _seguridad;
+
+    public MiServicio(ISeguridadGrpcClient seguridad)
+    {
+        _seguridad = seguridad;
+    }
+
+    public async Task<string> GuardarTarjetaCredito(string numeroTarjeta)
+    {
+        // Encriptar antes de guardar
+        var datoEncriptado = await _seguridad.EncriptarAsync(
+            numeroTarjeta, 
+            "SaludSa.DatosFinancieros");
+        
+        // Guardar datoEncriptado en base de datos
+        return datoEncriptado;
+    }
+
+    public async Task<string> ObtenerTarjetaCredito(string datoEncriptado)
+    {
+        // Desencriptar al recuperar
+        var numeroTarjeta = await _seguridad.DesencriptarAsync(
+            datoEncriptado, 
+            "SaludSa.DatosFinancieros");
+        
+        return numeroTarjeta;
+    }
+}
+```
+
+### Métodos Disponibles
+
+| Método | Descripción |
+|--------|-------------|
+| `EncriptarAsync(datoPlano, proposito)` | Encripta un dato sensible usando un propósito específico |
+| `DesencriptarAsync(datoEncriptado, proposito)` | Desencripta un dato usando el mismo propósito usado para encriptar |
+
+### Propósitos Disponibles
+
+- `SaludSa.DatosUsuario` - Datos de usuarios
+- `SaludSa.DatosVenta` - Información de ventas
+- `SaludSa.DatosMedicos` - Información médica
+- `SaludSa.DatosFinancieros` - Información financiera (tarjetas, cuentas)
+- `SaludSa.DatosIdentificacion` - Identificación personal
+- `SaludSa.DatosContacto` - Información de contacto
+- `SaludSa.Tokens` - Tokens y credenciales temporales
+- `SaludSa.Autenticacion` - Información de autenticación
+
+**Importante:** El propósito debe ser el mismo al encriptar y desencriptar.
+
+---
+
 ## Mejoras Implementadas
 
 ### Conexiones a Fabric
