@@ -189,10 +189,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         GenerarCertificadoRequest request,
         CancellationToken cancellationToken)
     {
-        var htmlProcesado = ReemplazarVariablesDinamicamente(htmlTemplate, catalogoVariables, request);
-        htmlProcesado = ReemplazarVariablesEspeciales(htmlProcesado);
+        // PRIMERO limpiar el HTML para que los caracteres escapados se conviertan a normales
+        var htmlProcesado = LimpiarHtml(htmlTemplate);
+        
+        // LUEGO reemplazar variables (ahora los corchetes están sin escapar)
+        htmlProcesado = ReemplazarVariablesDinamicamente(htmlProcesado, catalogoVariables, request);
+        htmlProcesado = ReemplazarVariablesEspeciales(htmlProcesado, request);
         htmlProcesado = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(htmlProcesado, cancellationToken);
-        htmlProcesado = LimpiarHtml(htmlProcesado);
         htmlProcesado = CorregirTablaFirmas(htmlProcesado);
 
         return htmlProcesado;
@@ -209,7 +212,11 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         var htmlProcesado = htmlTemplate;
 
-        foreach (var variable in catalogo.Variables.Where(v => v.EstaActiva))
+        // CRÍTICO: Ordenar por longitud DESCENDENTE para evitar reemplazos parciales
+        // Ej: [@prmTipoIdentificacion2] debe procesarse ANTES que [@prmTipoIdentificacion]
+        foreach (var variable in catalogo.Variables
+            .Where(v => v.EstaActiva)
+            .OrderByDescending(v => v.CodigoVariable.Length))
         {
             var valorVariable = ObtenerValorDeRequest(variable.CodigoVariable, datos);
             var valorFinal = ProcesarValorVariable(variable.CodigoVariable, valorVariable);
@@ -266,6 +273,26 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     private string? ObtenerValorVariableEspecial(string codigoVariable, GenerarCertificadoRequest datos)
     {
+        var codigoLimpio = codigoVariable.Trim('[', ']', '@').ToLowerInvariant();
+        
+        // MAPEOS EXPLÍCITOS CRÍTICOS (evitar confusión por reflexión)
+        
+        // [@prmIdentificacion] → NÚMERO de identificación (cédula)
+        if (codigoLimpio == "prmidentificacion" || codigoLimpio == "prmnumeroidentificacion")
+            return datos.NumeroIdentificacion ?? string.Empty;
+        
+        // [@prmTipoIdentificacion] → Texto descriptivo del tipo (ej: "de la CEDULA")
+        if (codigoLimpio == "prmtipoidentificacion")
+            return datos.TipoIdentificacion ?? string.Empty;
+        
+        // [@prmTipoIdentificacion2] → Solo el tipo (ej: "CEDULA")
+        if (codigoLimpio == "prmtipoidentificacion2")
+            return datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
+        
+        // [@prmNumeroIdentificacion2] o similar → Número de identificación 2
+        if (codigoLimpio == "prmnumeroidentificacion2" || codigoLimpio == "prmidentificacion2")
+            return datos.NumeroIdentificacion2 ?? datos.NumeroIdentificacion ?? string.Empty;
+
         // [@directorio] → URL base del CDN
         if (EsVariableDirectorio(codigoVariable))
             return _servicioImagenes.ObtenerUrlBaseCdn();
@@ -276,13 +303,17 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         // [@prmTipoCuenta] → TipoCuenta
         if (EsVariableTipoCuenta(codigoVariable))
-                return datos.TipoCuenta ?? string.Empty;
+            return datos.TipoCuenta ?? string.Empty;
 
         // [@prmNCuenta] → NumeroCuenta
         if (EsVariableNumeroCuenta(codigoVariable))
-                return datos.NumeroCuenta ?? string.Empty;
+            return datos.NumeroCuenta ?? string.Empty;
 
-        return null; // No es una variable especial
+        // [@prmFecha] → Fecha actual automática
+        if (EsVariableFecha(codigoVariable))
+            return DateTime.Now.ToString("dd/MM/yyyy");
+
+        return null; // No es una variable especial, usar reflexión
     }
 
     private static bool EsVariableDirectorio(string codigo)
@@ -301,6 +332,18 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         var codigoLimpio = codigo.Trim('[', ']');
         return codigoLimpio.Equals("@prmNCuenta", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsVariableFecha(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmFecha", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool EsVariableTipoIdentificacion2(string codigo)
+    {
+        var codigoLimpio = codigo.Trim('[', ']');
+        return codigoLimpio.Equals("@prmTipoIdentificacion2", StringComparison.OrdinalIgnoreCase);
     }
 
     private string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
@@ -404,19 +447,30 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     #region Variables Especiales y Limpieza
 
-    private string ReemplazarVariablesEspeciales(string html)
+    private string ReemplazarVariablesEspeciales(string html, GenerarCertificadoRequest datos)
     {
         if (string.IsNullOrEmpty(html))
             return html;
 
+        // [@directorio] → URL base del CDN
         var baseUrl = _servicioImagenes.ObtenerUrlBaseCdn();
-        if (string.IsNullOrWhiteSpace(baseUrl))
-            return html;
+        if (!string.IsNullOrWhiteSpace(baseUrl))
+        {
+            html = html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
+            html = html.Replace("@directorio", baseUrl, StringComparison.OrdinalIgnoreCase);
+        }
 
-        // Reemplazar en ambos formatos para compatibilidad
-        html = html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
-        html = html.Replace("@directorio", baseUrl, StringComparison.OrdinalIgnoreCase);
-        
+        // [@prmFecha] → Fecha actual automática (SIEMPRE se reemplaza)
+        var fechaActual = DateTime.Now.ToString("dd/MM/yyyy");
+        html = html.Replace("[@prmFecha]", fechaActual, StringComparison.OrdinalIgnoreCase);
+        html = html.Replace("@prmFecha", fechaActual, StringComparison.OrdinalIgnoreCase);
+
+        // [@prmTipoIdentificacion2] → Versión corta del tipo de identificación
+        var tipoId2 = datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
+        // Usar Regex para capturar cualquier variante con o sin corchetes
+        html = Regex.Replace(html, @"\[@\s*prmTipoIdentificacion2\s*\]", tipoId2, RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"@prmTipoIdentificacion2", tipoId2, RegexOptions.IgnoreCase);
+
         return html;
     }
 
