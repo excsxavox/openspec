@@ -84,7 +84,34 @@ public class ServicioPdf : IServicioPdf
                 return _chromiumPath;
             }
 
-            // 3. Buscar en rutas comunes del sistema (producción/Docker)
+            // 3. En Linux (Azure App Service), priorizar BrowserFetcher para descargar Chromium automáticamente
+            // Esto evita problemas con dependencias del sistema
+            var isLinux = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux);
+            
+            if (isLinux)
+            {
+                _logger.LogInformation("Sistema Linux detectado. Usando BrowserFetcher para descargar Chromium automáticamente...");
+                var browserFetcher = new BrowserFetcher();
+                var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                
+                if (installedBrowser == null)
+                {
+                    _logger.LogInformation("No se encontró Chromium. Descargando (~300MB, solo una vez)...");
+                    await browserFetcher.DownloadAsync();
+                    installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                    _logger.LogInformation("Chromium descargado exitosamente");
+                }
+
+                if (installedBrowser != null)
+                {
+                    _chromiumPath = installedBrowser.GetExecutablePath();
+                    _browserListo = true;
+                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado automáticamente): {Path}", _chromiumPath);
+                    return _chromiumPath;
+                }
+            }
+
+            // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
             foreach (var ruta in RutasChromiumComunes)
             {
                 if (File.Exists(ruta))
@@ -96,21 +123,21 @@ public class ServicioPdf : IServicioPdf
                 }
             }
 
-            // 4. Usar BrowserFetcher para descargar o encontrar Chromium instalado por Puppeteer
-            var browserFetcher = new BrowserFetcher();
-            var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+            // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
+            var browserFetcherFallback = new BrowserFetcher();
+            var installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
             
-            if (installedBrowser == null)
+            if (installedBrowserFallback == null)
             {
                 _logger.LogInformation("No se encontró Chrome/Chromium. Descargando (~300MB, solo una vez)...");
-                await browserFetcher.DownloadAsync();
-                installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                await browserFetcherFallback.DownloadAsync();
+                installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
                 _logger.LogInformation("Chromium descargado exitosamente");
             }
 
-            if (installedBrowser != null)
+            if (installedBrowserFallback != null)
             {
-                _chromiumPath = installedBrowser.GetExecutablePath();
+                _chromiumPath = installedBrowserFallback.GetExecutablePath();
                 _browserListo = true;
                 _logger.LogInformation("Usando Chromium de Puppeteer: {Path}", _chromiumPath);
                 return _chromiumPath;
