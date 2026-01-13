@@ -177,7 +177,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                             GrupoProductoId = grupoId.Value,
                             NombreGrupoProducto = ObtenerPropiedad(plan, "product_group_name"),
                             TipoCliente = planInfo.TipoCliente,
-                            TipoProducto = planInfo.TipoProducto
+                            TipoProducto = planInfo.TipoProducto,
+                            Coverages = planInfo.Coverages,
+                            AssistanceServices = planInfo.AssistanceServices
                         };
                         planesAgrupados[claveAgrupacion] = builder;
                     }
@@ -235,6 +237,38 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         if (!productId.HasValue || productId.Value <= 0)
             return null;
 
+        // Extraer coverages y assistance_services
+        string? coverages = null;
+        string? assistanceServices = null;
+
+        // coverages puede venir como string o como JsonElement
+        if (plan.TryGetProperty("coverages", out var coveragesProp))
+        {
+            if (coveragesProp.ValueKind == JsonValueKind.String)
+            {
+                coverages = coveragesProp.GetString();
+            }
+            else if (coveragesProp.ValueKind != JsonValueKind.Null && coveragesProp.ValueKind != JsonValueKind.Undefined)
+            {
+                // Si es otro tipo (array, object), convertir a string
+                coverages = coveragesProp.GetRawText();
+            }
+        }
+
+        // assistance_services puede venir como string o como JsonElement
+        if (plan.TryGetProperty("assistance_services", out var assistanceProp))
+        {
+            if (assistanceProp.ValueKind == JsonValueKind.String)
+            {
+                assistanceServices = assistanceProp.GetString();
+            }
+            else if (assistanceProp.ValueKind != JsonValueKind.Null && assistanceProp.ValueKind != JsonValueKind.Undefined)
+            {
+                // Si es otro tipo (array, object), convertir a string
+                assistanceServices = assistanceProp.GetRawText();
+            }
+        }
+
         return new PlanInfoInterno
         {
             PlanId = planId.Value,
@@ -250,7 +284,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             TipoProducto = ObtenerPropiedad(plan, "plan_product_type_name"),
             EdadMinimaIngreso = (int?)(ObtenerValorLong(plan, "minimum_entry_age")),
             EdadMaximaIngreso = (int?)(ObtenerValorLong(plan, "maximum_entry_age")),
-            EdadMaximaPermanencia = (int?)(ObtenerValorLong(plan, "maximum_permanence_age"))
+            EdadMaximaPermanencia = (int?)(ObtenerValorLong(plan, "maximum_permanence_age")),
+            Coverages = coverages,
+            AssistanceServices = assistanceServices
         };
     }
 
@@ -473,6 +509,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         public int? EdadMinimaIngreso { get; set; }
         public int? EdadMaximaIngreso { get; set; }
         public int? EdadMaximaPermanencia { get; set; }
+        public string? Coverages { get; set; }
+        public string? AssistanceServices { get; set; }
     }
 
     private class PlanAgrupadoBuilder
@@ -485,6 +523,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         public string? NombreGrupoProducto { get; set; }
         public string? TipoCliente { get; set; }
         public string? TipoProducto { get; set; }
+        public string? Coverages { get; set; }
+        public string? AssistanceServices { get; set; }
 
         private DetallePrecioPlanDto? _contenidoMensual;
         private DetallePrecioPlanDto? _contenidoAnual;
@@ -544,7 +584,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 NombreGrupoProducto: NombreGrupoProducto,
                 TipoCliente: TipoCliente,
                 TipoProducto: TipoProducto,
-                Variantes: variantes
+                Variantes: variantes,
+                Coverages: Coverages,
+                AssistanceServices: AssistanceServices
             );
         }
     }

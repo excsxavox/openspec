@@ -55,7 +55,17 @@ public record PlanAgrupadoDto(
     /// <summary>
     /// Variantes de precios organizadas por tipo de cobertura
     /// </summary>
-    VariantesPreciosDto Variantes
+    VariantesPreciosDto Variantes,
+    
+    /// <summary>
+    /// URL o ruta de coberturas (ej: "/servialamo/FA/coberturas.html")
+    /// </summary>
+    string? Coverages,
+    
+    /// <summary>
+    /// URL o ruta de servicios de asistencia (ej: "/servialamo/FA/asistencias.html")
+    /// </summary>
+    string? AssistanceServices
 );
 
 /// <summary>
