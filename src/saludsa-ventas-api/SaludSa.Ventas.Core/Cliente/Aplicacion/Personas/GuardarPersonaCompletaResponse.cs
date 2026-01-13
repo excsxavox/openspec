@@ -1,5 +1,6 @@
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 
@@ -9,4 +10,5 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 public record GuardarPersonaCompletaResponse(
     PersonaDto Persona,
     ClienteDto? Cliente,
-    List<ContactoDto> Contactos);
+    List<ContactoDto> Contactos,
+    List<MetodoPagoClienteDto> MetodosPago);
