@@ -3,8 +3,10 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
@@ -325,11 +327,184 @@ public class GuardarPersonaCompletaCasoDeUso
                         }
                     }
 
-                    // 4. Guardar TODOS los cambios en una sola operación
-                    await _context.SaveChangesAsync(cancellationToken);
+                    // 4. Crear/Actualizar MétodosPago (hijos opcionales)
+                    var metodosPagoDto = new List<MetodoPagoClienteDto>();
+                    if (request.Cliente.MetodosPago != null && request.Cliente.MetodosPago.Any())
+                    {
+                        _logger.LogInformation(
+                            "Procesando {Cantidad} métodos de pago para cliente {IdClientes}",
+                            request.Cliente.MetodosPago.Count,
+                            cliente.IdClientes);
 
-                    // 5. Si llegamos aquí, TODO fue exitoso → Confirmar transacción
+                        foreach (var metodoPagoRequest in request.Cliente.MetodosPago)
+                        {
+                            // Validar método de pago
+                            var validacionMetodoPago = ValidarMetodoPagoCliente(metodoPagoRequest);
+                            if (validacionMetodoPago != null)
+                            {
+                                _logger.LogWarning(
+                                    "Validación fallida para método de pago: {Error}",
+                                    validacionMetodoPago);
+                                return Resultado<GuardarPersonaCompletaResponse>.Fallo(validacionMetodoPago);
+                            }
+
+                            // Serializar información específica a JSON usando helper compartido
+                            string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+                                metodoPagoRequest.TarjetaCredito,
+                                metodoPagoRequest.TransferenciaBancaria);
+
+                            _logger.LogInformation(
+                                "Serializando método de pago. Tipo: {Tipo}, JSON: {Json}",
+                                metodoPagoRequest.IdCatTipoMetodoPago,
+                                informacionMetodoPagoJson);
+
+                            MetodoPagoCliente metodoPago;
+                            if (metodoPagoRequest.IdMetodosPago == null || metodoPagoRequest.IdMetodosPago == Guid.Empty)
+                            {
+                                // Crear nuevo método de pago
+                                var idMetodoPago = Guid.NewGuid();
+                                metodoPago = new MetodoPagoCliente
+                                {
+                                    IdMetodosPago = idMetodoPago,
+                                    IdClientes = cliente.IdClientes,
+                                    IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago,
+                                    InformacionMetodoPago = informacionMetodoPagoJson,
+                                    Observaciones = metodoPagoRequest.Observaciones,
+                                    Activo = true,
+                                    FechaCreacion = DateTime.UtcNow,
+                                    UsuarioCreacion = usuarioAuditoria
+                                };
+
+                                _logger.LogInformation(
+                                    "Agregando método de pago al contexto. IdMetodosPago: {IdMetodosPago}, IdClientes: {IdClientes}",
+                                    idMetodoPago,
+                                    cliente.IdClientes);
+
+                                await _context.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
+                                
+                                // Verificar que la entidad fue agregada al contexto
+                                var entry = _context.Entry(metodoPago);
+                                _logger.LogInformation(
+                                    "Método de pago agregado al contexto. IdMetodosPago: {IdMetodosPago}, Estado: {Estado}, IdClientes: {IdClientes}",
+                                    idMetodoPago,
+                                    entry.State,
+                                    metodoPago.IdClientes);
+                            }
+                            else
+                            {
+                                // Actualizar existente
+                                metodoPago = await _context.MetodosPagoClientes
+                                    .FirstOrDefaultAsync(mp => mp.IdMetodosPago == metodoPagoRequest.IdMetodosPago.Value, cancellationToken);
+
+                                if (metodoPago == null)
+                                {
+                                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
+                                        $"No se encontró el método de pago con ID {metodoPagoRequest.IdMetodosPago}");
+                                }
+
+                                // Validar que pertenece al cliente correcto
+                                if (metodoPago.IdClientes != cliente.IdClientes)
+                                {
+                                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
+                                        "El método de pago no pertenece a este cliente");
+                                }
+
+                                // Actualizar propiedades
+                                metodoPago.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
+                                metodoPago.InformacionMetodoPago = informacionMetodoPagoJson;
+                                metodoPago.Observaciones = metodoPagoRequest.Observaciones;
+                                metodoPago.FechaModificacion = DateTime.UtcNow;
+                                metodoPago.UsuarioModificacion = usuarioAuditoria;
+                            }
+
+                            // Mapear a DTO para la respuesta
+                            var metodoPagoDto = MapearMetodoPagoClienteADto(metodoPago);
+                            metodosPagoDto.Add(metodoPagoDto);
+                        }
+                    }
+
+                    // 5. Guardar TODOS los cambios en una sola operación
+                    _logger.LogInformation(
+                        "Guardando cambios en la base de datos. Cliente: {IdClientes}, MétodosPago: {CantidadMetodosPago}",
+                        cliente.IdClientes,
+                        metodosPagoDto.Count);
+                    
+                    try
+                    {
+                        // Verificar entidades en el contexto antes de guardar
+                        var entidadesMetodosPagoEnContexto = _context.ChangeTracker.Entries<MetodoPagoCliente>()
+                            .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
+                            .Count();
+                        
+                        _logger.LogInformation(
+                            "Entidades MetodoPagoCliente en contexto antes de SaveChanges: {Cantidad}",
+                            entidadesMetodosPagoEnContexto);
+                        
+                        var cambiosGuardados = await _context.SaveChangesAsync(cancellationToken);
+                        
+                        _logger.LogInformation(
+                            "Cambios guardados exitosamente. Entidades afectadas: {CambiosGuardados}",
+                            cambiosGuardados);
+                        
+                        // Verificar que los métodos de pago se guardaron inmediatamente después
+                        if (metodosPagoDto.Count > 0)
+                        {
+                            // Usar una nueva consulta para verificar que se guardaron
+                            var metodosPagoGuardados = await _context.MetodosPagoClientes
+                                .AsNoTracking()
+                                .Where(mp => mp.IdClientes == cliente.IdClientes && mp.Activo)
+                                .ToListAsync(cancellationToken);
+                            
+                            _logger.LogInformation(
+                                "Verificación POST-SaveChanges: Se encontraron {Cantidad} métodos de pago guardados para cliente {IdClientes}. IDs: {Ids}",
+                                metodosPagoGuardados.Count,
+                                cliente.IdClientes,
+                                string.Join(", ", metodosPagoGuardados.Select(mp => mp.IdMetodosPago)));
+                            
+                            if (metodosPagoGuardados.Count != metodosPagoDto.Count)
+                            {
+                                _logger.LogWarning(
+                                    "DISCREPANCIA: Se esperaban {Esperados} métodos de pago pero se encontraron {Encontrados}",
+                                    metodosPagoDto.Count,
+                                    metodosPagoGuardados.Count);
+                            }
+                        }
+                    }
+                    catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
+                    {
+                        _logger.LogError(dbEx,
+                            "Error de base de datos al guardar cambios. Mensaje: {Mensaje}, InnerException: {InnerException}, StackTrace: {StackTrace}",
+                            dbEx.Message,
+                            dbEx.InnerException?.Message,
+                            dbEx.StackTrace);
+                        
+                        // Log de entidades que causaron el error
+                        var entidadesConError = _context.ChangeTracker.Entries()
+                            .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
+                            .Select(e => new { Entity = e.Entity.GetType().Name, State = e.State })
+                            .ToList();
+                        
+                        _logger.LogError(
+                            "Entidades en contexto al momento del error: {Entidades}",
+                            string.Join(", ", entidadesConError.Select(e => $"{e.Entity} ({e.State})")));
+                        
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex,
+                            "Error inesperado al guardar cambios. Mensaje: {Mensaje}, StackTrace: {StackTrace}",
+                            ex.Message,
+                            ex.StackTrace);
+                        throw;
+                    }
+
+                    // 6. Si llegamos aquí, TODO fue exitoso → Confirmar transacción
                     await transaction.CommitAsync(cancellationToken);
+                    
+                    _logger.LogInformation(
+                        "Transacción confirmada exitosamente. Cliente: {IdClientes}",
+                        cliente.IdClientes);
 
                     // 6. Mapear Persona a DTO para la respuesta
                     var personaDto = new PersonaDto(
@@ -355,7 +530,8 @@ public class GuardarPersonaCompletaCasoDeUso
                     var response = new GuardarPersonaCompletaResponse(
                         Persona: personaDto,
                         Cliente: clienteDto,
-                        Contactos: contactosDto);
+                        Contactos: contactosDto,
+                        MetodosPago: metodosPagoDto);
 
                     _logger.LogInformation(
                         "Persona completa guardada exitosamente. IdPersonas: {IdPersonas}, EsCreacion: {EsCreacion}",
@@ -392,7 +568,8 @@ public class GuardarPersonaCompletaCasoDeUso
                     var response = new GuardarPersonaCompletaResponse(
                         Persona: personaDto,
                         Cliente: null,
-                        Contactos: new List<ContactoDto>());
+                        Contactos: new List<ContactoDto>(),
+                        MetodosPago: new List<MetodoPagoClienteDto>());
 
                     _logger.LogInformation(
                         "Persona guardada exitosamente (sin cliente). IdPersonas: {IdPersonas}, EsCreacion: {EsCreacion}",
@@ -498,6 +675,83 @@ public class GuardarPersonaCompletaCasoDeUso
         }
 
         return null;
+    }
+
+    private string? ValidarMetodoPagoCliente(MetodoPagoClienteCompletoRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
+        {
+            return "El tipo de método de pago es requerido";
+        }
+
+        // Debe tener al menos uno de los dos: TarjetaCredito o TransferenciaBancaria
+        if (request.TarjetaCredito == null && request.TransferenciaBancaria == null)
+        {
+            return "Debe proporcionar información de tarjeta de crédito o transferencia bancaria";
+        }
+
+        // No puede tener ambos a la vez
+        if (request.TarjetaCredito != null && request.TransferenciaBancaria != null)
+        {
+            return "No se puede proporcionar información de tarjeta de crédito y transferencia bancaria al mismo tiempo";
+        }
+
+        return null;
+    }
+
+    private MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
+    {
+        TarjetaCreditoClienteDto? tarjetaCredito = null;
+        TransferenciaBancariaClienteDto? transferenciaBancaria = null;
+
+        // Intentar deserializar la información del método de pago
+        if (!string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(metodoPago.InformacionMetodoPago);
+                var root = doc.RootElement;
+
+                // Verificar si es tarjeta de crédito
+                if (root.TryGetProperty("NumeroTarjeta", out _))
+                {
+                    tarjetaCredito = new TarjetaCreditoClienteDto
+                    {
+                        NumeroTarjeta = root.GetProperty("NumeroTarjeta").GetString() ?? string.Empty,
+                        TitularTarjeta = root.GetProperty("TitularTarjeta").GetString() ?? string.Empty,
+                        FechaExpiracion = root.GetProperty("FechaExpiracion").GetString() ?? string.Empty,
+                        TipoTarjeta = root.GetProperty("TipoTarjeta").GetString() ?? string.Empty
+                    };
+                }
+                // Verificar si es transferencia bancaria
+                else if (root.TryGetProperty("NombreBanco", out _))
+                {
+                    transferenciaBancaria = new TransferenciaBancariaClienteDto
+                    {
+                        NombreBanco = root.GetProperty("NombreBanco").GetString() ?? string.Empty,
+                        NumeroCuenta = root.GetProperty("NumeroCuenta").GetString() ?? string.Empty,
+                        TipoCuenta = root.GetProperty("TipoCuenta").GetString() ?? string.Empty
+                    };
+                }
+            }
+            catch
+            {
+                // Si falla la deserialización, se dejan como null
+            }
+        }
+
+        return new MetodoPagoClienteDto
+        {
+            IdMetodosPago = metodoPago.IdMetodosPago,
+            IdClientes = metodoPago.IdClientes,
+            IdCatTipoMetodoPago = metodoPago.IdCatTipoMetodoPago,
+            InformacionMetodoPago = metodoPago.InformacionMetodoPago,
+            Observaciones = metodoPago.Observaciones,
+            Activo = metodoPago.Activo,
+            FechaCreacion = metodoPago.FechaCreacion,
+            TarjetaCredito = tarjetaCredito,
+            TransferenciaBancaria = transferenciaBancaria
+        };
     }
 
     #endregion
