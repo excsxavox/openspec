@@ -84,19 +84,29 @@ public class ServicioPdf : IServicioPdf
                 return _chromiumPath;
             }
 
-            // 3. En Linux (Azure App Service), priorizar BrowserFetcher para descargar Chromium automáticamente
-            // Esto evita problemas con dependencias del sistema
+            // 3. En Linux (Azure App Service/Functions), usar BrowserFetcher con ruta específica
+            // Este enfoque funcionó exitosamente en Azure Functions
             var isLinux = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux);
             
             if (isLinux)
             {
-                _logger.LogInformation("Sistema Linux detectado. Usando BrowserFetcher para descargar Chromium automáticamente...");
-                var browserFetcher = new BrowserFetcher();
+                _logger.LogInformation("Sistema Linux detectado. Usando BrowserFetcher con ruta /tmp (enfoque Azure Functions)...");
+                
+                // Usar el mismo enfoque que funcionó en Azure Functions
+                // Especificar ruta /tmp explícitamente (compatible con Azure Functions/App Service)
+                var browserFetcher = new BrowserFetcher(new BrowserFetcherOptions
+                {
+                    Path = "/tmp" // Ruta donde se guarda Chromium
+                });
+
+                // Verificar si ya está descargado
                 var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
                 
                 if (installedBrowser == null)
                 {
-                    _logger.LogInformation("No se encontró Chromium. Descargando (~300MB, solo una vez)...");
+                    // Descargar Chromium si no existe (solo una vez)
+                    // DownloadAsync() sin parámetros descarga la versión estable por defecto
+                    _logger.LogInformation("No se encontró Chromium. Descargando versión estable (~300MB, solo una vez)...");
                     await browserFetcher.DownloadAsync();
                     installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
                     _logger.LogInformation("Chromium descargado exitosamente");
@@ -106,7 +116,7 @@ public class ServicioPdf : IServicioPdf
                 {
                     _chromiumPath = installedBrowser.GetExecutablePath();
                     _browserListo = true;
-                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado automáticamente): {Path}", _chromiumPath);
+                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado en /tmp): {Path}", _chromiumPath);
                     return _chromiumPath;
                 }
             }
@@ -124,12 +134,20 @@ public class ServicioPdf : IServicioPdf
             }
 
             // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
-            var browserFetcherFallback = new BrowserFetcher();
+            // Usar el mismo enfoque que funcionó en Azure Functions
+            _logger.LogInformation("Usando BrowserFetcher como último recurso (Windows/macOS)...");
+            var browserFetcherFallback = new BrowserFetcher(new BrowserFetcherOptions
+            {
+                Path = Path.GetTempPath() // Usar directorio temporal del sistema
+            });
+
+            // Verificar si ya está descargado
             var installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
             
             if (installedBrowserFallback == null)
             {
-                _logger.LogInformation("No se encontró Chrome/Chromium. Descargando (~300MB, solo una vez)...");
+                _logger.LogInformation("No se encontró Chrome/Chromium. Descargando versión estable (~300MB, solo una vez)...");
+                // DownloadAsync() sin parámetros descarga la versión estable por defecto
                 await browserFetcherFallback.DownloadAsync();
                 installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
                 _logger.LogInformation("Chromium descargado exitosamente");
