@@ -21,7 +21,7 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
 
         builder.Property(p => p.NumeroIdentificacion)
                .HasMaxLength(50)
-               .IsRequired();
+               .IsRequired(false);
 
         builder.Property(p => p.Nombres)
                .HasMaxLength(200)
@@ -79,8 +79,10 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
 
         // Índice único compuesto: IdCompania + NumeroIdentificacion
         // No puede existir el mismo número de identificación para la misma compañía
+        // Solo aplica cuando NumeroIdentificacion no es null (permite múltiples nulls)
         builder.HasIndex(p => new { p.IdCompania, p.NumeroIdentificacion })
                .IsUnique()
+               .HasFilter("[NumeroIdentificacion] IS NOT NULL")
                .HasDatabaseName("IX_Personas_IdCompania_NumeroIdentificacion");
 
         // Relación con Cliente (1:0..1)

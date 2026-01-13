@@ -10,7 +10,7 @@ public class Persona : EntidadAuditable
     public Guid IdPersonas { get; private set; }
     public Guid IdCompania { get; private set; }
     public string IdCatTipoIdentificacion { get; private set; } = string.Empty;
-    public string NumeroIdentificacion { get; private set; } = string.Empty;
+    public string? NumeroIdentificacion { get; private set; }
     public string Nombres { get; private set; } = string.Empty;
     public string Apellidos { get; private set; } = string.Empty;
     public string IdCatProvincia { get; private set; } = string.Empty;
@@ -32,7 +32,7 @@ public class Persona : EntidadAuditable
     public Persona(
         Guid idCompania,
         string idCatTipoIdentificacion,
-        string numeroIdentificacion,
+        string? numeroIdentificacion,
         string nombres,
         string apellidos,
         string idCatProvincia,
@@ -47,8 +47,7 @@ public class Persona : EntidadAuditable
             throw new ArgumentException("El IdCompania no puede ser vacío", nameof(idCompania));
         if (string.IsNullOrWhiteSpace(idCatTipoIdentificacion))
             throw new ArgumentException("El IdCatTipoIdentificacion no puede ser vacío", nameof(idCatTipoIdentificacion));
-        if (string.IsNullOrWhiteSpace(numeroIdentificacion))
-            throw new ArgumentException("El número de identificación es requerido", nameof(numeroIdentificacion));
+        // NumeroIdentificacion ahora es opcional (solo requerido para contratante)
         if (string.IsNullOrWhiteSpace(nombres))
             throw new ArgumentException("Los nombres son requeridos", nameof(nombres));
         if (string.IsNullOrWhiteSpace(apellidos))
@@ -63,7 +62,7 @@ public class Persona : EntidadAuditable
         IdPersonas = Guid.NewGuid();
         IdCompania = idCompania;
         IdCatTipoIdentificacion = idCatTipoIdentificacion;
-        NumeroIdentificacion = numeroIdentificacion.Trim();
+        NumeroIdentificacion = numeroIdentificacion?.Trim();
         Nombres = nombres.Trim();
         Apellidos = apellidos.Trim();
         IdCatProvincia = idCatProvincia;
@@ -82,7 +81,7 @@ public class Persona : EntidadAuditable
     public void Actualizar(
         Guid idCompania,
         string idCatTipoIdentificacion,
-        string numeroIdentificacion,
+        string? numeroIdentificacion,
         string nombres,
         string apellidos,
         string idCatProvincia,
@@ -97,8 +96,7 @@ public class Persona : EntidadAuditable
             throw new ArgumentException("El IdCompania no puede ser vacío", nameof(idCompania));
         if (string.IsNullOrWhiteSpace(idCatTipoIdentificacion))
             throw new ArgumentException("El IdCatTipoIdentificacion no puede ser vacío", nameof(idCatTipoIdentificacion));
-        if (string.IsNullOrWhiteSpace(numeroIdentificacion))
-            throw new ArgumentException("El número de identificación es requerido", nameof(numeroIdentificacion));
+        // NumeroIdentificacion ahora es opcional (solo requerido para contratante)
         if (string.IsNullOrWhiteSpace(nombres))
             throw new ArgumentException("Los nombres son requeridos", nameof(nombres));
         if (string.IsNullOrWhiteSpace(apellidos))
@@ -112,7 +110,7 @@ public class Persona : EntidadAuditable
 
         IdCompania = idCompania;
         IdCatTipoIdentificacion = idCatTipoIdentificacion;
-        NumeroIdentificacion = numeroIdentificacion.Trim();
+        NumeroIdentificacion = numeroIdentificacion?.Trim();
         Nombres = nombres.Trim();
         Apellidos = apellidos.Trim();
         IdCatProvincia = idCatProvincia;

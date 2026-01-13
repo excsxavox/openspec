@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 /// </summary>
 public record ActualizarPersonaResponse(
     Guid IdPersonas,
-    string NumeroIdentificacion,
+    string? NumeroIdentificacion,  // Opcional (solo requerido para contratante)
     string Nombres,
     string Apellidos,
     DateTime FechaModificacion);
