@@ -8,6 +8,9 @@ package seguridad;
 service SeguridadGrpc {
   // Encripta un dato sensible usando un propósito específico
   rpc Encriptar (EncriptarSolicitud) returns (EncriptarRespuesta);
+  
+  // Desencripta un dato sensible usando un propósito específico
+  rpc Desencriptar (DesencriptarSolicitud) returns (DesencriptarRespuesta);
 }
 
 // Solicitud para encriptar un dato
@@ -19,6 +22,19 @@ message EncriptarSolicitud {
 // Respuesta con el dato encriptado
 message EncriptarRespuesta {
   string dato_encriptado = 1; // Dato encriptado listo para persistir
+  bool exito = 2;              // Indica si la operación fue exitosa
+  string mensaje = 3;          // Mensaje descriptivo (opcional)
+}
+
+// Solicitud para desencriptar un dato
+message DesencriptarSolicitud {
+  string dato_encriptado = 1;  // Dato encriptado a desencriptar
+  string proposito = 2;        // Purpose string (debe ser el mismo usado para encriptar)
+}
+
+// Respuesta con el dato desencriptado
+message DesencriptarRespuesta {
+  string dato_plano = 1;       // Dato desencriptado en texto plano
   bool exito = 2;              // Indica si la operación fue exitosa
   string mensaje = 3;          // Mensaje descriptivo (opcional)
 }

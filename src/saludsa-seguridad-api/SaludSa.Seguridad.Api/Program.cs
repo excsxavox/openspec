@@ -94,8 +94,11 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configuración ya validada en InyeccionDependencias.cs al construir los servicios
+// Validar configuración de Data Protection
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
+var environment = app.Services.GetRequiredService<IWebHostEnvironment>();
+DataProtectionService.ValidarConfiguracion(builder.Configuration, environment, logger);
+
 logger.LogInformation("Aplicación iniciada correctamente. Todas las configuraciones validadas.");
 
 // Configurar pipeline HTTP

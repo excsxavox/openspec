@@ -10,13 +10,16 @@ namespace SaludSa.Seguridad.Api.Grpc;
 public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
 {
     private readonly IEncriptarDatoSensibleCasoDeUso _encriptarCasoDeUso;
+    private readonly IDesencriptarDatoSensibleCasoDeUso _desencriptarCasoDeUso;
     private readonly ILogger<SeguridadServicioGrpc> _logger;
 
     public SeguridadServicioGrpc(
         IEncriptarDatoSensibleCasoDeUso encriptarCasoDeUso,
+        IDesencriptarDatoSensibleCasoDeUso desencriptarCasoDeUso,
         ILogger<SeguridadServicioGrpc> logger)
     {
         _encriptarCasoDeUso = encriptarCasoDeUso ?? throw new ArgumentNullException(nameof(encriptarCasoDeUso));
+        _desencriptarCasoDeUso = desencriptarCasoDeUso ?? throw new ArgumentNullException(nameof(desencriptarCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -64,6 +67,55 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
         {
             var mensaje = $"Error al encriptar dato: {ex.Message}";
             _logger.LogError(ex, "Error al encriptar dato vía gRPC. Propósito: {Proposito}", request.Proposito);
+            
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+        }
+    }
+
+    public override async Task<DesencriptarRespuesta> Desencriptar(
+        DesencriptarSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.DatoEncriptado))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El dato encriptado es requerido"));
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Proposito))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El propósito es requerido"));
+            }
+
+            _logger.LogInformation(
+                "Solicitud gRPC de desencriptación recibida. Propósito: {Proposito}",
+                request.Proposito);
+
+            var datoPlano = await _desencriptarCasoDeUso.EjecutarAsync(
+                request.DatoEncriptado,
+                request.Proposito);
+
+            _logger.LogInformation(
+                "Dato desencriptado exitosamente vía gRPC. Propósito: {Proposito}",
+                request.Proposito);
+
+            return new DesencriptarRespuesta
+            {
+                DatoPlano = datoPlano,
+                Exito = true,
+                Mensaje = "Dato desencriptado exitosamente"
+            };
+        }
+        catch (RpcException)
+        {
+            // Re-lanzar excepciones gRPC sin modificar
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var mensaje = $"Error al desencriptar dato: {ex.Message}";
+            _logger.LogError(ex, "Error al desencriptar dato vía gRPC. Propósito: {Proposito}", request.Proposito);
             
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
