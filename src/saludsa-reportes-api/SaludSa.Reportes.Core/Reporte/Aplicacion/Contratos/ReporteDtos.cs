@@ -527,6 +527,119 @@ public record ReporteVentasDesempenoExportarRequest(
 
 #endregion
 
+#region Reporte de Cuotas Cobradas - DTOs
+
+/// <summary>
+/// DTO para opciones de Grupo de Producto
+/// </summary>
+public record GrupoProductoFiltroDto(
+    string Id,
+    string Codigo,
+    string Nombre,
+    string SponsorId
+);
+
+/// <summary>
+/// DTO para zonificación dinámica por sponsor
+/// </summary>
+public record ZonificacionFiltroDto(
+    string Id,
+    string Codigo,
+    string Nombre,
+    string Nivel,
+    string? PadreId,
+    string SponsorId
+);
+
+/// <summary>
+/// Respuesta con todas las opciones de filtros para Reporte de Cuotas Cobradas
+/// </summary>
+public record ReporteCuotasCobradasFiltrosDto(
+    List<SponsorFiltroDto> Sponsors,
+    List<GrupoProductoFiltroDto> GruposProducto,
+    List<ProductoFiltroDto> Productos,
+    List<PlanFiltroDto> Planes,
+    List<ZonificacionFiltroDto> Zonificaciones
+);
+
+/// <summary>
+/// Request para consultar Reporte de Cuotas Cobradas
+/// </summary>
+public record ReporteCuotasCobradasConsultaRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Zonificaciones = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Cuotas Cobradas
+/// </summary>
+public record ReporteCuotasCobradasItemDto(
+    string? FechaVenta,
+    string? IdentificacionTitular,
+    string? NombreTitular,
+    string? Zonificacion,
+    string? IdentificacionVendedor,
+    string? NombreVendedor,
+    long? CuotasCobradas,
+    string? FechaCoberturaDesde,
+    string? FechaRealUltimoPago,
+    string? Estado,
+    string? MotivoCancelacion,
+    string? IdentificacionContratante,
+    string? NombreContratante
+);
+
+/// <summary>
+/// Respuesta paginada de Reporte de Cuotas Cobradas
+/// </summary>
+public record ReporteCuotasCobradasConsultaResponse(
+    List<ReporteCuotasCobradasItemDto> Datos,
+    PaginacionDto Paginado
+);
+
+/// <summary>
+/// Request para exportar Reporte de Cuotas Cobradas
+/// </summary>
+public record ReporteCuotasCobradasExportarRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Zonificaciones = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Metadatos del reporte para el encabezado del archivo Excel
+/// </summary>
+public record ReporteCuotasCobradasMetadataDto(
+    string NombreSponsor,
+    string Usuario,
+    DateTime FechaConsulta,
+    int NumeroSecuencial,
+    string PeriodoSeleccionado,
+    string? GruposProducto,
+    string? Productos,
+    string? Planes,
+    string? Zonificacion
+);
+
+#endregion
+
 #region DTOs de Respuesta Común
 
 /// <summary>
