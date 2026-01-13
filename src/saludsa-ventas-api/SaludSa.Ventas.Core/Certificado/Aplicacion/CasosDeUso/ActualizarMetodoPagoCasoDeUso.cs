@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -7,6 +6,7 @@ using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -37,7 +37,7 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
                     "El ID de venta es requerido");
             }
 
-            if (request.IdCatTipoMetodoPago == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
             {
                 return Resultado<ActualizarMetodoPagoResponse>.Fallo(
                     "El tipo de método de pago es requerido");
@@ -71,30 +71,10 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
                     $"No se encontró el método de pago con ID {request.IdMetodosPago}");
             }
 
-            // Serializar información específica a JSON
-            string informacionMetodoPagoJson = string.Empty;
-            
-            if (request.TarjetaCredito != null)
-            {
-                var tarjetaInfo = new
-                {
-                    NumeroTarjeta = request.TarjetaCredito.NumeroTarjeta,
-                    TitularTarjeta = request.TarjetaCredito.TitularTarjeta,
-                    FechaExpiracion = request.TarjetaCredito.FechaExpiracion,
-                    TipoTarjeta = request.TarjetaCredito.TipoTarjeta
-                };
-                informacionMetodoPagoJson = JsonSerializer.Serialize(tarjetaInfo);
-            }
-            else if (request.TransferenciaBancaria != null)
-            {
-                var transferenciaInfo = new
-                {
-                    NombreBanco = request.TransferenciaBancaria.NombreBanco,
-                    NumeroCuenta = request.TransferenciaBancaria.NumeroCuenta,
-                    TipoCuenta = request.TransferenciaBancaria.TipoCuenta
-                };
-                informacionMetodoPagoJson = JsonSerializer.Serialize(transferenciaInfo);
-            }
+            // Serializar información específica a JSON usando helper compartido
+            string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+                request.TarjetaCredito,
+                request.TransferenciaBancaria);
 
             // Actualizar propiedades
             metodoPagoParaActualizar.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;

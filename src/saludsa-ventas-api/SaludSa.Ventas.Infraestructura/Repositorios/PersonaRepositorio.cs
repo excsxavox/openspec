@@ -37,45 +37,7 @@ public class PersonaRepositorio : IPersonaRepositorio
                 .Where(p => p.Activo);
 
             // Aplicar filtros
-            if (filtros.IdCompania.HasValue)
-            {
-                query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
-            }
-
-            if (filtros.IdPersonas.HasValue)
-            {
-                query = query.Where(p => p.IdPersonas == filtros.IdPersonas.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
-            {
-                query = query.Where(p => p.NumeroIdentificacion.Contains(filtros.NumeroIdentificacion));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.Nombres))
-            {
-                query = query.Where(p => p.Nombres.Contains(filtros.Nombres));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
-            {
-                query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
-            }
-
-            if (filtros.IdCatTipoIdentificacion.HasValue)
-            {
-                query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion.Value);
-            }
-
-            if (filtros.IdCatProvincia.HasValue)
-            {
-                query = query.Where(p => p.IdCatProvincia == filtros.IdCatProvincia.Value);
-            }
-
-            if (filtros.IdCatCiudad.HasValue)
-            {
-                query = query.Where(p => p.IdCatCiudad == filtros.IdCatCiudad.Value);
-            }
+            query = AplicarFiltros(query, filtros);
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -108,45 +70,7 @@ public class PersonaRepositorio : IPersonaRepositorio
                 .Where(p => p.Activo);
 
             // Aplicar filtros
-            if (filtros.IdCompania.HasValue)
-            {
-                query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
-            }
-
-            if (filtros.IdPersonas.HasValue)
-            {
-                query = query.Where(p => p.IdPersonas == filtros.IdPersonas.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
-            {
-                query = query.Where(p => p.NumeroIdentificacion.Contains(filtros.NumeroIdentificacion));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.Nombres))
-            {
-                query = query.Where(p => p.Nombres.Contains(filtros.Nombres));
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
-            {
-                query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
-            }
-
-            if (filtros.IdCatTipoIdentificacion.HasValue)
-            {
-                query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion.Value);
-            }
-
-            if (filtros.IdCatProvincia.HasValue)
-            {
-                query = query.Where(p => p.IdCatProvincia == filtros.IdCatProvincia.Value);
-            }
-
-            if (filtros.IdCatCiudad.HasValue)
-            {
-                query = query.Where(p => p.IdCatCiudad == filtros.IdCatCiudad.Value);
-            }
+            query = AplicarFiltros(query, filtros);
 
             // Aplicar ordenamiento
             var resultados = await query
@@ -160,6 +84,56 @@ public class PersonaRepositorio : IPersonaRepositorio
             _logger.LogError(ex, "Error al consultar todas las personas: {Mensaje}", ex.Message);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de personas
+    /// </summary>
+    private static IQueryable<Persona> AplicarFiltros(
+        IQueryable<Persona> query,
+        ConsultarPersonasFiltros filtros)
+    {
+        if (filtros.IdCompania.HasValue)
+        {
+            query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
+        }
+
+        if (filtros.IdPersonas.HasValue)
+        {
+            query = query.Where(p => p.IdPersonas == filtros.IdPersonas.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
+        {
+            query = query.Where(p => p.NumeroIdentificacion.Contains(filtros.NumeroIdentificacion));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.Nombres))
+        {
+            query = query.Where(p => p.Nombres.Contains(filtros.Nombres));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
+        {
+            query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoIdentificacion))
+        {
+            query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatProvincia))
+        {
+            query = query.Where(p => p.IdCatProvincia == filtros.IdCatProvincia);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatCiudad))
+        {
+            query = query.Where(p => p.IdCatCiudad == filtros.IdCatCiudad);
+        }
+
+        return query;
     }
 
     public async Task<Persona?> ObtenerPorIdAsync(

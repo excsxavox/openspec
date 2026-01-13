@@ -10,6 +10,6 @@ public record ConsultarPersonasCompletasRequest(
     string? NumeroIdentificacion = null,  // Buscar por número de identificación
     string? Nombres = null,
     string? Apellidos = null,
-    Guid? IdCatTipoIdentificacion = null,
-    Guid? IdCatProvincia = null,
-    Guid? IdCatCiudad = null);
+    string? IdCatTipoIdentificacion = null,
+    string? IdCatProvincia = null,
+    string? IdCatCiudad = null);

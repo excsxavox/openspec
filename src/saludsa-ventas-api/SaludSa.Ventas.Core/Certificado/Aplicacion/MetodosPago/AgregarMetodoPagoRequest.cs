@@ -1,11 +1,12 @@
 using System;
+using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 
 public record AgregarMetodoPagoRequest
 {
     public Guid IdVentas { get; init; }
-    public Guid IdCatTipoMetodoPago { get; init; }
+    public string IdCatTipoMetodoPago { get; init; } = string.Empty;
     public string UsuarioCreacion { get; init; } = string.Empty;
     public string? Observaciones { get; init; }
     
@@ -14,19 +15,4 @@ public record AgregarMetodoPagoRequest
     
     // Datos de transferencia bancaria (opcional si Tipo es "TRANSFERENCIA_BANCARIA")
     public TransferenciaBancariaRequest? TransferenciaBancaria { get; init; }
-}
-
-public record TarjetaCreditoRequest
-{
-    public string NumeroTarjeta { get; init; } = string.Empty;
-    public string TitularTarjeta { get; init; } = string.Empty;
-    public string FechaExpiracion { get; init; } = string.Empty;
-    public string TipoTarjeta { get; init; } = string.Empty; // "VISA", "MASTERCARD", etc.
-}
-
-public record TransferenciaBancariaRequest
-{
-    public string NombreBanco { get; init; } = string.Empty;
-    public string NumeroCuenta { get; init; } = string.Empty;
-    public string TipoCuenta { get; init; } = string.Empty; // "AHORROS", "CORRIENTE", etc.
 }

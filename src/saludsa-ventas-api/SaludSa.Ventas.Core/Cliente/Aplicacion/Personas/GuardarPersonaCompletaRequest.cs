@@ -1,5 +1,7 @@
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 
@@ -9,12 +11,12 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 public record GuardarPersonaCompletaRequest(
     Guid? IdPersonas,  // null o Guid.Empty = Creación, valor = Actualización
     Guid IdCompania,
-    Guid IdCatTipoIdentificacion,
+    string IdCatTipoIdentificacion,
     string NumeroIdentificacion,
     string Nombres,
     string Apellidos,
-    Guid IdCatProvincia,
-    Guid IdCatCiudad,
+    string IdCatProvincia,
+    string IdCatCiudad,
     string Direccion,
     string Telefono,
     string? Celular = null,
@@ -28,21 +30,22 @@ public record GuardarPersonaCompletaRequest(
 /// </summary>
 public record ClienteCompletoRequest(
     Guid? IdClientes,  // null = nuevo, valor = actualizar existente
-    Guid IdCatGenero,
-    Guid IdCatEstadoCivil,
-    Guid IdCatNacionalidad,
-    Guid IdCatProvinciaNacimiento,
+    string IdCatGenero,
+    string IdCatEstadoCivil,
+    string IdCatNacionalidad,
+    string IdCatProvinciaNacimiento,
     DateTime FechaNacimiento,
-    Guid IdCatProvinciaResidencia,
-    Guid IdCatCiudadResidencia,
-    Guid IdCatOcupacion,
+    string IdCatProvinciaResidencia,
+    string IdCatCiudadResidencia,
+    string IdCatOcupacion,
     string? NombreEmpresaTrabajo = null,
-    Guid? IdCatProvinciaTrabajo = null,
-    Guid? IdCatCiudadTrabajo = null,
+    string? IdCatProvinciaTrabajo = null,
+    string? IdCatCiudadTrabajo = null,
     string? TelefonoTrabajo = null,
     
     // OPCIONAL siempre
-    List<ContactoCompletoRequest>? Contactos = null);
+    List<ContactoCompletoRequest>? Contactos = null,
+    List<MetodoPagoClienteCompletoRequest>? MetodosPago = null);
 
 /// <summary>
 /// Request para contacto completo (sin IdClientes porque viene del padre)
@@ -56,3 +59,13 @@ public record ContactoCompletoRequest(
     string Telefono1,
     string? Telefono2 = null,
     string? Telefono3 = null);
+
+/// <summary>
+/// Request para método de pago completo de cliente (sin IdClientes porque viene del padre)
+/// </summary>
+public record MetodoPagoClienteCompletoRequest(
+    Guid? IdMetodosPago,  // null = nuevo, valor = actualizar existente
+    string IdCatTipoMetodoPago,
+    string? Observaciones = null,
+    TarjetaCreditoRequest? TarjetaCredito = null,
+    TransferenciaBancariaRequest? TransferenciaBancaria = null);

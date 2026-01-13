@@ -6,7 +6,9 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Infraestructura.CasosDeUso;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -29,7 +31,12 @@ public class VentasControlador : ControllerBase
     private readonly IReabrirVentaPendienteCasoDeUso _reabrirVentaCasoDeUso;
     private readonly IConsultarVentasRealizadasCasoDeUso _consultarRealizadasCasoDeUso;
     private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
+    private readonly ActualizarVentaCompletaCasoDeUso _actualizarVentaCompletaCasoDeUso;
     private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly RenovarVentaCasoDeUso _renovarVentaCasoDeUso;
+    private readonly CrearVentaConClienteCasoDeUso _crearVentaConClienteCasoDeUso;
+    private readonly ObtenerClientePorCedulaCasoDeUso _obtenerClientePorCedulaCasoDeUso;
+    private readonly IAgregarMetodoPagoCasoDeUso _agregarMetodoPagoCasoDeUso;
 
     public VentasControlador(
         ILogger<VentasControlador> logger,
@@ -40,7 +47,12 @@ public class VentasControlador : ControllerBase
         IReabrirVentaPendienteCasoDeUso reabrirVentaCasoDeUso,
         IConsultarVentasRealizadasCasoDeUso consultarRealizadasCasoDeUso,
         GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
-        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
+        ActualizarVentaCompletaCasoDeUso actualizarVentaCompletaCasoDeUso,
+        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        RenovarVentaCasoDeUso renovarVentaCasoDeUso,
+        CrearVentaConClienteCasoDeUso crearVentaConClienteCasoDeUso,
+        ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso,
+        IAgregarMetodoPagoCasoDeUso agregarMetodoPagoCasoDeUso)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
@@ -50,7 +62,12 @@ public class VentasControlador : ControllerBase
         _reabrirVentaCasoDeUso = reabrirVentaCasoDeUso ?? throw new ArgumentNullException(nameof(reabrirVentaCasoDeUso));
         _consultarRealizadasCasoDeUso = consultarRealizadasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarRealizadasCasoDeUso));
         _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
+        _actualizarVentaCompletaCasoDeUso = actualizarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarVentaCompletaCasoDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+        _renovarVentaCasoDeUso = renovarVentaCasoDeUso ?? throw new ArgumentNullException(nameof(renovarVentaCasoDeUso));
+        _crearVentaConClienteCasoDeUso = crearVentaConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(crearVentaConClienteCasoDeUso));
+        _obtenerClientePorCedulaCasoDeUso = obtenerClientePorCedulaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerClientePorCedulaCasoDeUso));
+        _agregarMetodoPagoCasoDeUso = agregarMetodoPagoCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoCasoDeUso));
     }
 
     /// <summary>
@@ -228,6 +245,112 @@ public class VentasControlador : ControllerBase
     }
 
     /// <summary>
+    /// Crea contratante, titular, facturación y opcionalmente una venta
+    /// Si solo se envía idPersonas, el cliente/persona ya existe y se usa ese ID
+    /// Si se intenta crear venta con campos faltantes, se informa qué falta
+    /// </summary>
+    [HttpPost("ventas-con-cliente")]
+    [ProducesResponseType(typeof(RespuestaApi<CrearVentaConClienteResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<CrearVentaConClienteResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CrearVentaConCliente(
+        [FromBody] CrearVentaConClienteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Creación de cliente con venta opcional", new Dictionary<string, string>
+            {
+                { "Accion", "CrearVentaConCliente" },
+                { "Contratante", (request.Contratante != null).ToString() },
+                { "Titular", (request.Titular != null).ToString() },
+                { "Facturacion", (request.Facturacion != null).ToString() },
+                { "Venta", (request.Venta != null).ToString() }
+            });
+
+            var idCompania = User.ObtenerIdCompania() 
+                ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
+            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+
+            var resultado = await _crearVentaConClienteCasoDeUso.EjecutarAsync(
+                request,
+                idCompania,
+                usuarioAuditoria,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("Error al procesar solicitud", resultado.Errores);
+            }
+
+            var response = resultado.Valor!;
+
+            // Si se creó venta, retornar 201 Created
+            if (response.Venta != null)
+            {
+                return this.Created(response, response.Mensaje);
+            }
+
+            // Si solo se guardó cliente (con o sin campos faltantes), retornar 200 OK
+            return this.Ok(response, response.Mensaje);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al crear cliente con venta", ex);
+            _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al procesar solicitud");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene toda la información del cliente por número de identificación (cédula)
+    /// </summary>
+    [HttpGet("cliente-por-cedula")]
+    [ProducesResponseType(typeof(RespuestaApi<ObtenerClientePorCedulaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerClientePorCedula(
+        [FromQuery] string numeroIdentificacion,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Consulta de cliente por cédula", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerClientePorCedula" },
+                { "NumeroIdentificacion", numeroIdentificacion }
+            });
+
+            var idCompania = User.ObtenerIdCompania() 
+                ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
+
+            var resultado = await _obtenerClientePorCedulaCasoDeUso.EjecutarAsync(
+                numeroIdentificacion,
+                idCompania,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                if (resultado.Errores.Any(e => e.Contains("No se encontró")))
+                {
+                    return this.NotFound("Cliente no encontrado", resultado.Errores);
+                }
+                return this.BadRequest("Error al obtener cliente", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor, resultado.Valor!.Mensaje);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener cliente por cédula", ex);
+            _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener cliente");
+        }
+    }
+
+    /// <summary>
     /// Crea una venta completa con todas sus relaciones
     /// </summary>
     [HttpPost("ventas")]
@@ -279,7 +402,9 @@ public class VentasControlador : ControllerBase
     }
 
     /// <summary>
-    /// Actualiza una venta completa con todas sus relaciones
+    /// Actualiza una venta completa con actualización parcial
+    /// Solo se actualizan los campos que vengan en el request (no null)
+    /// Los campos que no vengan se mantienen como están en la base de datos
     /// </summary>
     [HttpPut("ventas/{idVenta}")]
     [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status200OK)]
@@ -287,35 +412,26 @@ public class VentasControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ActualizarVentaCompleta(
         Guid idVenta,
-        [FromBody] GuardarVentaCompletaRequest request,
+        [FromBody] ActualizarVentaCompletaRequest request,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            _loggerEventGrid.Info("Actualización de venta completa", new Dictionary<string, string>
+            _loggerEventGrid.Info("Actualización parcial de venta completa", new Dictionary<string, string>
             {
                 { "Accion", "ActualizarVentaCompleta" },
                 { "IdVentas", idVenta.ToString() }
             });
 
-            // Validar que IdVentas esté presente en el request
-            if (!request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty)
-            {
-                return this.BadRequest("El IdVentas es requerido en el body para actualizar una venta");
-            }
-
-            // Validar que el IdVentas de la ruta coincida con el del body
-            if (request.IdVentas.Value != idVenta)
-            {
-                return this.BadRequest("El IdVentas de la ruta no coincide con el del body");
-            }
+            // Usar el IdVentas de la ruta (no requiere que venga en el body)
+            request.IdVentas = idVenta;
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
+            var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
                 request,
                 idCompania,
                 usuarioAuditoria,
@@ -344,15 +460,75 @@ public class VentasControlador : ControllerBase
     }
 
     /// <summary>
+    /// Renueva una venta (crea una copia con IdVentasPadre)
+    /// Copia todas las condiciones de la venta original, métodos de pago e inmuebles
+    /// Los documentos NO se copian porque es un nuevo contrato
+    /// </summary>
+    [HttpPost("ventas/renovar")]
+    [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> RenovarVenta(
+        [FromBody] RenovarVentaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Renovación de venta", new Dictionary<string, string>
+            {
+                { "Accion", "RenovarVenta" },
+                { "IdVentasPadre", request.IdVentasPadre.ToString() }
+            });
+
+            // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
+            var idCompania = User.ObtenerIdCompania() 
+                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+
+            var resultado = await _renovarVentaCasoDeUso.EjecutarAsync(
+                request,
+                idCompania,
+                usuarioAuditoria,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                // Verificar si es un error de "no encontrado"
+                if (resultado.Errores.Any(e => e.Contains("No se encontró")))
+                {
+                    return this.NotFound("Venta no encontrada", resultado.Errores);
+                }
+                return this.BadRequest("Error al renovar venta", resultado.Errores);
+            }
+
+            // Para POST, siempre retornar 201 Created
+            return this.Created(resultado.Valor, "Renovación creada exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error("Error de autorización al renovar venta", ex);
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            return this.BadRequest("Error de autorización", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al renovar venta", ex);
+            _logger.LogError(ex, "Error al renovar venta: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al renovar venta");
+        }
+    }
+
+    /// <summary>
     /// Consulta ventas completas con todas sus relaciones (metodosPago, documentos, inmueble)
     /// Los filtros se envían en el body (JSON) y la paginación en query parameters
     /// </summary>
-    [HttpGet("ventas")]
+    [HttpPost("ventas/consultar")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<VentaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi<List<VentaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarVentasCompletas(
+    public async Task<IActionResult> ConsultarVentas(
         [FromBody] ConsultarVentasCompletasRequest? request,
         [FromQuery] int? pagina = null,
         [FromQuery] int? tamanoPagina = null,
@@ -362,7 +538,7 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de ventas completas", new Dictionary<string, string>
             {
-                { "Accion", "ConsultarVentasCompletas" },
+                { "Accion", "ConsultarVentas" },
                 { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() }
             });
 
@@ -383,6 +559,7 @@ public class VentasControlador : ControllerBase
                     IdCompania: idCompania,
                     IdVentas: request.IdVentas,
                     IdPersona: request.IdPersona,
+                    NumeroIdentificacion: request.NumeroIdentificacion,
                     IdClienteTipoContratante: request.IdClienteTipoContratante,
                     IdClienteTipoTitular: request.IdClienteTipoTitular,
                     IdCatEtapa: request.IdCatEtapa,
@@ -429,6 +606,59 @@ public class VentasControlador : ControllerBase
             _loggerEventGrid.Error("Error al consultar ventas completas", ex);
             _logger.LogError(ex, "Error al consultar ventas completas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
+        }
+    }
+
+    /// <summary>
+    /// Agrega un nuevo método de pago a una venta existente
+    /// Puede ser tarjeta de crédito o cuenta bancaria
+    /// </summary>
+    [HttpPost("ventas/{idVenta}/metodos-pago")]
+    [ProducesResponseType(typeof(RespuestaApi<AgregarMetodoPagoResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> AgregarMetodoPago(
+        Guid idVenta,
+        [FromBody] AgregarMetodoPagoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Agregando método de pago a venta", new Dictionary<string, string>
+            {
+                { "Accion", "AgregarMetodoPago" },
+                { "IdVentas", idVenta.ToString() },
+                { "IdCatTipoMetodoPago", request.IdCatTipoMetodoPago.ToString() }
+            });
+
+            // Validar que IdVentas del request coincida con el de la ruta
+            if (request.IdVentas != idVenta)
+            {
+                return this.BadRequest("El IdVentas de la ruta no coincide con el del body");
+            }
+
+            // Obtener usuario de auditoría
+            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+
+            // Actualizar el request con el usuario de auditoría
+            var requestConUsuario = request with { UsuarioCreacion = usuarioAuditoria };
+
+            var resultado = await _agregarMetodoPagoCasoDeUso.EjecutarAsync(
+                requestConUsuario,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("Error al agregar método de pago", resultado.Errores);
+            }
+
+            return this.Created(resultado.Valor, "Método de pago agregado exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al agregar método de pago", ex);
+            _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al agregar método de pago");
         }
     }
 }

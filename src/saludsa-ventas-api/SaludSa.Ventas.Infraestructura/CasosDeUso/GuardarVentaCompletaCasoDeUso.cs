@@ -65,11 +65,8 @@ public class GuardarVentaCompletaCasoDeUso
                             "Los métodos de pago son obligatorios en la creación");
                     }
 
-                    if (request.Documentos == null || !request.Documentos.Any())
-                    {
-                        return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                            "Los documentos son obligatorios en la creación");
-                    }
+                    // Documentos son opcionales en creación y renovación
+                    // No se valida que vengan documentos
 
                     if (request.Inmuebles == null || !request.Inmuebles.Any())
                     {
@@ -554,7 +551,7 @@ public class GuardarVentaCompletaCasoDeUso
 
     private string? ValidarMetodoPago(MetodoPagoCompletoRequest request)
     {
-        if (request.IdCatTipoMetodoPago == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
         {
             return "El tipo de método de pago es requerido";
         }
@@ -617,29 +614,9 @@ public class GuardarVentaCompletaCasoDeUso
 
     private string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
     {
-        if (request.TarjetaCredito != null)
-        {
-            var tarjetaInfo = new
-            {
-                NumeroTarjeta = request.TarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = request.TarjetaCredito.TitularTarjeta,
-                FechaExpiracion = request.TarjetaCredito.FechaExpiracion,
-                TipoTarjeta = request.TarjetaCredito.TipoTarjeta
-            };
-            return JsonSerializer.Serialize(tarjetaInfo);
-        }
-        else if (request.TransferenciaBancaria != null)
-        {
-            var transferenciaInfo = new
-            {
-                NombreBanco = request.TransferenciaBancaria.NombreBanco,
-                NumeroCuenta = request.TransferenciaBancaria.NumeroCuenta,
-                TipoCuenta = request.TransferenciaBancaria.TipoCuenta
-            };
-            return JsonSerializer.Serialize(transferenciaInfo);
-        }
-
-        return string.Empty;
+        return SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            request.TarjetaCredito,
+            request.TransferenciaBancaria);
     }
 
     #endregion

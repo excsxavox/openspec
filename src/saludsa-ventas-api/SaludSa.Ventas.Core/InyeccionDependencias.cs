@@ -1,14 +1,20 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
+using SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 
 namespace SaludSa.Ventas.Nucleo;
 
@@ -70,19 +76,43 @@ public static class InyeccionDependencias
         services.AddScoped<IActualizarMetodoPagoCasoDeUso, ActualizarMetodoPagoCasoDeUso>();
         services.AddScoped<IEliminarMetodoPagoCasoDeUso, EliminarMetodoPagoCasoDeUso>();
 
+        // Casos de uso de MetodosPago Cliente
+        services.AddScoped<IConsultarMetodosPagoClienteCasoDeUso, ConsultarMetodosPagoClienteCasoDeUso>();
+        services.AddScoped<IAgregarMetodoPagoClienteCasoDeUso, AgregarMetodoPagoClienteCasoDeUso>();
+        services.AddScoped<IActualizarMetodoPagoClienteCasoDeUso, ActualizarMetodoPagoClienteCasoDeUso>();
+        services.AddScoped<IObtenerMetodosPagoPorCedulaCasoDeUso, ObtenerMetodosPagoPorCedulaCasoDeUso>();
+
         // Casos de uso de Inmuebles
         services.AddScoped<ConsultarInmueblesCasoDeUso>();
         services.AddScoped<ObtenerInmuebleCasoDeUso>();
         services.AddScoped<CrearInmuebleCasoDeUso>();
         services.AddScoped<ActualizarInmuebleCasoDeUso>();
         services.AddScoped<EliminarInmuebleCasoDeUso>();
+
+        // Casos de uso de Ventas con Cliente
+        services.AddScoped<CrearVentaConClienteCasoDeUso>();
+        services.AddScoped<ObtenerClientePorCedulaCasoDeUso>();
+        services.AddScoped<ProcesadorClienteHelper>();
+        services.AddScoped<CreadorVentaCompletaHelper>();
         
         // Casos de uso de Certificados
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
         
-        // Casos de uso de Digitalizaci�n (con puerto de entrada)
+        // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
+
+        // Casos de uso de Ventas Affinity (registro directo en Affinity)
+        services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();
+        services.AddScoped<IRegistrarPropiedadAffinityCasoDeUso, RegistrarPropiedadAffinityCasoDeUso>();
+
+        // Casos de uso de Zonificación de Venta
+        services.AddScoped<ConsultarZonificacionVentaCasoDeUso>();
+        services.AddScoped<ObtenerZonificacionVentaCasoDeUso>();
+        services.AddScoped<CrearZonificacionVentaCasoDeUso>();
+        services.AddScoped<ActualizarZonificacionVentaCasoDeUso>();
+        services.AddScoped<EliminarZonificacionVentaCasoDeUso>();
+        services.AddScoped<ObtenerZonificacionesPorUsuarioCasoDeUso>();
 
         return services;
     }

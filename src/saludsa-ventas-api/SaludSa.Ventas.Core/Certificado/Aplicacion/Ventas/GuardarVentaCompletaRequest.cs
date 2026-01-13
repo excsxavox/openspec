@@ -1,4 +1,4 @@
-using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
@@ -15,16 +15,16 @@ public record GuardarVentaCompletaRequest(
     int IdGrupoProducto,
     int IdProducto,
     int IdPlan,
-    Guid IdCatPeriodicidadPago,
+    string IdCatPeriodicidadPago,
     decimal Monto,
-    Guid IdCatFormaPago,
-    Guid IdCatEtapa,
-    Guid IdCatEstado,
-    Guid IdCatTipoVenta,
+    string IdCatFormaPago,
+    string IdCatEtapa,
+    string IdCatEstado,
+    string IdCatTipoVenta,
     Guid IdVendedor,
     Guid IdJerarquiaZona,
     Guid IdLugar,
-    
+
     // OBLIGATORIO en creación, OPCIONAL en actualización
     List<MetodoPagoCompletoRequest>? MetodosPago = null,
     List<DocumentoCompletoRequest>? Documentos = null,
@@ -35,7 +35,8 @@ public record GuardarVentaCompletaRequest(
 /// </summary>
 public record MetodoPagoCompletoRequest(
     Guid? IdMetodosPago,  // null = nuevo, valor = actualizar existente
-    Guid IdCatTipoMetodoPago,
+    string IdCatTipoMetodoPago,
+    Guid? IdMetodosPagoCliente = null,  // Si viene, usar método de pago del cliente existente
     TarjetaCreditoRequest? TarjetaCredito = null,
     TransferenciaBancariaRequest? TransferenciaBancaria = null,
     string? Observaciones = null);
@@ -45,13 +46,13 @@ public record MetodoPagoCompletoRequest(
 /// </summary>
 public record DocumentoCompletoRequest(
     Guid? IdDocumentos,  // null = nuevo, valor = actualizar existente
-    Guid IdCatTipoDocumento,
-    string NumeroCertificado,
+    string IdCatTipoDocumento,
+    string? NumeroCertificado,
     string Repositorio,
     string NombreArchivo,
     string Extension,
     int Tamanio,
-    Guid IdCatEstadoDocumento,
+    string IdCatEstadoDocumento,
     Guid IdGeneradoPorUsuario,
     DateTime? FechaGeneracion = null,
     string? ReferenciaExterna = null);
@@ -61,9 +62,9 @@ public record DocumentoCompletoRequest(
 /// </summary>
 public record InmuebleCompletoRequest(
     Guid? IdInmuebles,  // null = nuevo, valor = actualizar existente
-    Guid IdCatTipoBien,
-    Guid IdCatProvincia,
-    Guid IdCatCiudad,
+    string IdCatTipoBien,
+    string IdCatProvincia,
+    string IdCatCiudad,
     string CallePrincipal,
     string? CalleSecundaria = null,
     string Sector = "",

@@ -71,8 +71,8 @@ public interface IInmuebleRepositorio
 /// </summary>
 public record ConsultarInmueblesFiltros(
     Guid? IdVentas = null,
-    Guid? IdCatTipoBien = null,
-    Guid? IdCatProvincia = null,
-    Guid? IdCatCiudad = null,
+    string? IdCatTipoBien = null,
+    string? IdCatProvincia = null,
+    string? IdCatCiudad = null,
     string? Sector = null,
     bool? CumpleValidaciones = null);

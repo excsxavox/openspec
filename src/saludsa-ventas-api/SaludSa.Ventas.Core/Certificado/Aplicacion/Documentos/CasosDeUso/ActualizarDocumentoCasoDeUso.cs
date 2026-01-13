@@ -32,12 +32,6 @@ public class ActualizarDocumentoCasoDeUso
         try
         {
             // Validaciones
-            if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
-            {
-                return Resultado<ActualizarDocumentoResponse>.Fallo(
-                    "El número de certificado es requerido");
-            }
-
             if (request.Tamanio <= 0)
             {
                 return Resultado<ActualizarDocumentoResponse>.Fallo(

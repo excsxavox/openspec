@@ -16,6 +16,7 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
                .IsRequired();
 
         builder.Property(p => p.IdCatTipoIdentificacion)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(p => p.NumeroIdentificacion)
@@ -31,9 +32,11 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
                .IsRequired();
 
         builder.Property(p => p.IdCatProvincia)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(p => p.IdCatCiudad)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(p => p.Direccion)
@@ -73,6 +76,12 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
 
         builder.Property(p => p.UsuarioEliminacion)
                .HasMaxLength(100);
+
+        // Índice único compuesto: IdCompania + NumeroIdentificacion
+        // No puede existir el mismo número de identificación para la misma compañía
+        builder.HasIndex(p => new { p.IdCompania, p.NumeroIdentificacion })
+               .IsUnique()
+               .HasDatabaseName("IX_Personas_IdCompania_NumeroIdentificacion");
 
         // Relación con Cliente (1:0..1)
         builder.HasOne(p => p.Cliente)

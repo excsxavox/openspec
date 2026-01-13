@@ -5,8 +5,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 /// </summary>
 public record ConsultarDocumentosRequest(
     Guid? IdVentas = null,
-    Guid? IdCatTipoDocumento = null,
-    Guid? IdCatEstadoDocumento = null,
+    string? IdCatTipoDocumento = null,
+    string? IdCatEstadoDocumento = null,
     string? NumeroCertificado = null,
     Guid? IdGeneradoPorUsuario = null,
     DateTime? FechaGeneracionDesde = null,

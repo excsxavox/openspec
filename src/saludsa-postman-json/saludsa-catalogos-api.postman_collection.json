@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "saludsa-catalogos-api-collection",
 		"name": "SaludSa Catalogos API",
-		"description": "Colección de endpoints para la API de Catálogos de SaludSa.\n\n## Controladores Disponibles:\n\n### 1. CatalogoControlador (`api/catalogos/v1`)\n- **Catálogos Dinámicos (Affinity):** Endpoints para obtener catálogos desde Affinity/Redis\n  - Obtener catálogo dinámico por tipo\n  - Obtener empresas con filtro opcional\n  - Obtener grupos de productos por sponsor\n  - Obtener productos por sponsor y grupos\n  - Obtener planes por sponsor y productos\n\n### 2. CatalogoMaestroControlador (`api/catalogos/v1`)\n- **CRUD de catálogos maestros:** Gestión de catálogos maestros en base de datos SQL\n  - Obtener todos los catálogos maestros por empresa\n  - Obtener catálogo maestro por ID\n  - Obtener catálogo maestro con detalles por código\n  - Crear, actualizar y eliminar catálogos maestros\n  - Herencia de EntidadAuditable\n  - Campos: IdCatalogoMaestro, IdEmpresa, Codigo, Valor, OrdenNivel + auditoría\n\n### 3. CatalogoDetalleControlador (`api/catalogos/v1/detalles`)\n- CRUD de detalles de catálogos\n- Soporte para jerarquías (IdCatalogoDetallePadre)\n- Campos: IdCatalogoDetalles, IdCatalogos, Codigo, Valor, Orden + auditoría\n\n### 4. SaludControlador (`api/salud/v1`)\n- Health checks del servicio\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`:\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Operación exitosa\",\n    \"detalle\": []\n  },\n  \"datos\": { ... }\n}\n```\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
+		"description": "Colección de endpoints para la API de Catálogos de SaludSa.\n\n## Controladores Disponibles:\n\n### 1. CatalogoControlador (`api/catalogos/v1`)\n- **Catálogos Dinámicos (Affinity):** Endpoints para obtener catálogos desde Affinity/Redis\n  - Obtener catálogo dinámico por tipo (provincias, géneros, tipos identificación, etc.)\n  - Obtener empresas/sponsors con filtro opcional por classification_id\n  - Obtener grupos de productos por sponsor\n  - Obtener productos por sponsor y grupos\n  - Obtener planes por sponsor y productos\n  - Obtener ciudades por provincia\n\n### 2. CatalogoMaestroControlador (`api/catalogos/v1`)\n- **CRUD de catálogos maestros:** Gestión de catálogos maestros en base de datos SQL\n  - Obtener todos los catálogos maestros por empresa\n  - Obtener catálogo maestro por ID\n  - Obtener catálogo maestro con detalles por código\n  - Crear, actualizar y eliminar catálogos maestros\n\n### 3. CatalogoDetalleControlador (`api/catalogos/v1/detalles`)\n- CRUD de detalles de catálogos\n- Soporte para jerarquías (IdCatalogoDetallePadre)\n\n### 4. SaludControlador (`api/salud/v1`)\n- Health checks del servicio (liveness y readiness)\n\n**Nota:** Los endpoints de Ventas Affinity (registrar-persona, registrar-propiedad) fueron movidos a `saludsa-ventas-api`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\nPuertos:\n- HTTP: 7006\n- gRPC: 5006",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "saludsa-dev"
 	},
@@ -92,7 +92,7 @@
 								"provincias"
 							]
 						},
-						"description": "Obtiene el catálogo de provincias desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/provincias`\n\n**Clave Redis:** `affinity:catalogos:provincias`\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo obtenido exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\"id\": 1, \"name\": \"Azuay\", \"code\": \"AZ\"},\n    {\"id\": 2, \"name\": \"Bolívar\", \"code\": \"BL\"},\n    {\"id\": 3, \"name\": \"Cañar\", \"code\": \"CN\"},\n    {\"id\": 9, \"name\": \"Guayas\", \"code\": \"GY\"},\n    {\"id\": 17, \"name\": \"Pichincha\", \"code\": \"PC\"}\n  ]\n}\n```"
+						"description": "Obtiene el catálogo de provincias desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/provincias`\n\n**Clave Redis:** `affinity:catalogos:provincias`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"AZUAY\", \"code\": \"01\"},\n    {\"id\": 2, \"name\": \"BOLIVAR\", \"code\": \"02\"},\n    {\"id\": 3, \"name\": \"CAÑAR\", \"code\": \"03\"},\n    {\"id\": 4, \"name\": \"CARCHI\", \"code\": \"04\"},\n    {\"id\": 5, \"name\": \"COTOPAXI\", \"code\": \"05\"},\n    {\"id\": 6, \"name\": \"CHIMBORAZO\", \"code\": \"06\"},\n    {\"id\": 7, \"name\": \"EL ORO\", \"code\": \"07\"},\n    {\"id\": 8, \"name\": \"ESMERALDAS\", \"code\": \"08\"},\n    {\"id\": 9, \"name\": \"GUAYAS\", \"code\": \"09\"},\n    {\"id\": 10, \"name\": \"IMBABURA\", \"code\": \"10\"},\n    {\"id\": 11, \"name\": \"LOJA\", \"code\": \"11\"},\n    {\"id\": 12, \"name\": \"LOS RIOS\", \"code\": \"12\"},\n    {\"id\": 13, \"name\": \"MANABI\", \"code\": \"13\"},\n    {\"id\": 14, \"name\": \"MORONA SANTIAGO\", \"code\": \"14\"},\n    {\"id\": 15, \"name\": \"NAPO\", \"code\": \"15\"},\n    {\"id\": 16, \"name\": \"PASTAZA\", \"code\": \"16\"},\n    {\"id\": 17, \"name\": \"PICHINCHA\", \"code\": \"17\"},\n    {\"id\": 18, \"name\": \"TUNGURAHUA\", \"code\": \"18\"},\n    {\"id\": 19, \"name\": \"ZAMORA CHINCHIPE\", \"code\": \"19\"},\n    {\"id\": 20, \"name\": \"GALAPAGOS\", \"code\": \"20\"},\n    {\"id\": 21, \"name\": \"SUCUMBIOS\", \"code\": \"21\"},\n    {\"id\": 22, \"name\": \"ORELLANA\", \"code\": \"22\"},\n    {\"id\": 23, \"name\": \"SANTO DOMINGO\", \"code\": \"23\"},\n    {\"id\": 24, \"name\": \"SANTA ELENA\", \"code\": \"24\"}\n  ]\n}\n```\n\n**IDs más usados:**\n- 9 = GUAYAS (Guayaquil)\n- 17 = PICHINCHA (Quito)\n- 1 = AZUAY (Cuenca)"
 					},
 					"response": []
 				},
@@ -119,7 +119,7 @@
 								"generos"
 							]
 						},
-						"description": "Obtiene el catálogo de géneros desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/generos`\n\n**Clave Redis:** `affinity:catalogos:generos`\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo obtenido exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\"id\": 1, \"name\": \"Masculino\", \"code\": \"M\"},\n    {\"id\": 2, \"name\": \"Femenino\", \"code\": \"F\"}\n  ]\n}\n```"
+						"description": "Obtiene el catálogo de géneros desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/generos`\n\n**Clave Redis:** `affinity:catalogos:generos`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"MASCULINO\", \"code\": \"M\"},\n    {\"id\": 2, \"name\": \"FEMENINO\", \"code\": \"F\"}\n  ]\n}\n```\n\n**Uso en ventas:**\n- generoId: 1 = MASCULINO\n- generoId: 2 = FEMENINO"
 					},
 					"response": []
 				},
@@ -146,7 +146,7 @@
 								"tiposIdentificacion"
 							]
 						},
-						"description": "Obtiene el catálogo de tipos de identificación desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/tiposIdentificacion`\n\n**Clave Redis:** `affinity:catalogos:tiposIdentificacion`\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo obtenido exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\"id\": 1, \"name\": \"Cédula\", \"code\": \"CI\"},\n    {\"id\": 2, \"name\": \"Pasaporte\", \"code\": \"PAS\"},\n    {\"id\": 3, \"name\": \"RUC\", \"code\": \"RUC\"}\n  ]\n}\n```"
+						"description": "Obtiene el catálogo de tipos de identificación desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/tiposIdentificacion`\n\n**Clave Redis:** `affinity:catalogos:tiposIdentificacion`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"CEDULA\", \"code\": \"C\"},\n    {\"id\": 2, \"name\": \"PASAPORTE\", \"code\": \"P\"},\n    {\"id\": 3, \"name\": \"RUC\", \"code\": \"R\"}\n  ]\n}\n```\n\n**Uso en ventas:**\n- tipoIdentificacionId: 1 = CEDULA (personas naturales)\n- tipoIdentificacionId: 2 = PASAPORTE (extranjeros)\n- tipoIdentificacionId: 3 = RUC (personas jurídicas/empresas)"
 					},
 					"response": []
 				},
@@ -173,7 +173,7 @@
 								"tiposCuenta"
 							]
 						},
-						"description": "Obtiene el catálogo de tipos de cuenta bancaria desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/tiposCuenta`\n\n**Clave Redis:** `affinity:catalogos:tiposCuenta`\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo obtenido exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\"id\": 1, \"name\": \"Cuenta de Ahorros\", \"code\": \"AHO\"},\n    {\"id\": 2, \"name\": \"Cuenta Corriente\", \"code\": \"CTE\"}\n  ]\n}\n```"
+						"description": "Obtiene el catálogo de tipos de cuenta bancaria desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/tiposCuenta`\n\n**Clave Redis:** `affinity:catalogos:tiposCuenta`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\n      \"account_type_category_id\": 1,\n      \"account_type_category_name\": \"CUENTA\",\n      \"account_type_id\": 1,\n      \"account_type_name\": \"AHORROS\",\n      \"account_type_code\": \"AH\"\n    },\n    {\n      \"account_type_category_id\": 1,\n      \"account_type_category_name\": \"CUENTA\",\n      \"account_type_id\": 2,\n      \"account_type_name\": \"CORRIENTE\",\n      \"account_type_code\": \"CT\"\n    },\n    {\n      \"account_type_category_id\": 1,\n      \"account_type_category_name\": \"CUENTA\",\n      \"account_type_id\": 17,\n      \"account_type_name\": \"DIGITAL\",\n      \"account_type_code\": \"DG\"\n    },\n    {\n      \"account_type_category_id\": 2,\n      \"account_type_category_name\": \"TARJETA\",\n      \"account_type_id\": 13,\n      \"account_type_name\": \"MASTER CARD\",\n      \"account_type_code\": \"MC\"\n    },\n    {\n      \"account_type_category_id\": 2,\n      \"account_type_category_name\": \"TARJETA\",\n      \"account_type_id\": 14,\n      \"account_type_name\": \"VISA\",\n      \"account_type_code\": \"VS\"\n    }\n  ]\n}\n```\n\n**Uso en ventas:**\n- Para débito de cuenta bancaria usar `account_type_id`: 1 (AHORROS) o 2 (CORRIENTE)\n- Para pago con tarjeta usar `account_type_id`: 13 (MASTER CARD) o 14 (VISA)"
 					},
 					"response": []
 				},
@@ -200,7 +200,115 @@
 								"periodicidadesPago"
 							]
 						},
-						"description": "Obtiene el catálogo de periodicidades de pago desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/periodicidadesPago`\n\n**Clave Redis:** `affinity:catalogos:periodicidadesPago`\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo obtenido exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\"id\": 1, \"name\": \"Mensual\", \"code\": \"MEN\"},\n    {\"id\": 2, \"name\": \"Anual\", \"code\": \"ANU\"},\n    {\"id\": 3, \"name\": \"Semestral\", \"code\": \"SEM\"}\n  ]\n}\n```"
+						"description": "Obtiene el catálogo de periodicidades de pago desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/periodicidadesPago`\n\n**Clave Redis:** `affinity:catalogos:periodicidadesPago`\n\n**Respuesta exitosa (200) - Datos REALES de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"MENSUAL\", \"code\": \"M\"},\n    {\"id\": 2, \"name\": \"ANUAL\", \"code\": \"A\"}\n  ]\n}\n```\n\n**Uso en ventas:**\n- Los planes tienen precios diferentes según periodicidad\n- MENSUAL = pago mensual recurrente\n- ANUAL = pago único anual (generalmente con descuento)"
+					},
+					"response": []
+				},
+				{
+					"name": "5a. Obtener Estructuras PyME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/estructurasPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"estructurasPyme"
+							]
+						},
+						"description": "Obtiene el catálogo de estructuras para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/estructurasPyme`\n\n**Uso:** Requerido para ventas de PROPIEDAD (Empresa Protegida)\n\n**Respuesta REAL de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"HORMIGON ARMADO\", \"code\": \"HA\"},\n    {\"id\": 2, \"name\": \"METALICA\", \"code\": \"MT\"},\n    {\"id\": 3, \"name\": \"MIXTA\", \"code\": \"MX\"},\n    {\"id\": 4, \"name\": \"MADERA\", \"code\": \"MD\"}\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "5b. Obtener Partes PyME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/partesPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"partesPyme"
+							]
+						},
+						"description": "Obtiene el catálogo de partes para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/partesPyme`\n\n**Uso:** Para detallar partes del inmueble en ventas de PROPIEDAD"
+					},
+					"response": []
+				},
+				{
+					"name": "5c. Obtener Materiales PyME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/materialesPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"materialesPyme"
+							]
+						},
+						"description": "Obtiene el catálogo de materiales para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/materialesPyme`\n\n**Uso:** Para campo `materialesEstructura[]` en ventas de PROPIEDAD\n\n**Respuesta REAL de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"BLOQUE\", \"code\": \"BL\"},\n    {\"id\": 2, \"name\": \"LADRILLO\", \"code\": \"LD\"},\n    {\"id\": 3, \"name\": \"ADOBE\", \"code\": \"AD\"},\n    {\"id\": 4, \"name\": \"PREFABRICADO\", \"code\": \"PF\"}\n  ]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "5d. Obtener Aceptaciones PyME",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/aceptacionesPyme",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"aceptacionesPyme"
+							]
+						},
+						"description": "Obtiene el catálogo de aceptaciones para PyMEs desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/aceptacionesPyme`\n\n**Uso:** Para validaciones y aceptaciones en ventas de PROPIEDAD"
 					},
 					"response": []
 				},
@@ -234,7 +342,7 @@
 								}
 							]
 						},
-						"description": "Obtiene las ciudades de una provincia específica desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/ciudades?id={provinciaId}`\n\n**Clave Redis:** `affinity:catalogos:ciudades:id={provinciaId}`\n\n**Parámetros:**\n- `id` (int, requerido): ID de la provincia\n\n**Ejemplos de IDs:**\n- 9 = Guayas\n- 17 = Pichincha\n- 1 = Azuay\n\n**Respuesta exitosa (200) - Ejemplo con Guayas (id=9):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Catálogo obtenido exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": [\n    {\"id\": 100, \"name\": \"Guayaquil\", \"province_id\": 9},\n    {\"id\": 101, \"name\": \"Durán\", \"province_id\": 9},\n    {\"id\": 102, \"name\": \"Milagro\", \"province_id\": 9}\n  ]\n}\n```"
+						"description": "Obtiene las ciudades de una provincia específica desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/ciudades?id={provinciaId}`\n\n**Clave Redis:** `affinity:catalogos:ciudades:id={provinciaId}`\n\n**Parámetros:**\n- `id` (int, requerido): ID de la provincia\n\n**Provincias principales:**\n- 17 = PICHINCHA (incluye Quito)\n- 9 = GUAYAS (incluye Guayaquil)\n- 1 = AZUAY (incluye Cuenca)\n\n**Respuesta REAL - Pichincha (id=17):**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 1, \"name\": \"QUITO\", \"province_id\": 17},\n    {\"id\": 176, \"name\": \"CAYAMBE\", \"province_id\": 17},\n    {\"id\": 177, \"name\": \"MEJIA\", \"province_id\": 17},\n    {\"id\": 178, \"name\": \"PEDRO MONCAYO\", \"province_id\": 17},\n    {\"id\": 179, \"name\": \"RUMIÑAHUI\", \"province_id\": 17},\n    {\"id\": 222, \"name\": \"PEDRO VICENTE MALDONADO\", \"province_id\": 17},\n    {\"id\": 223, \"name\": \"PUERTO QUITO\", \"province_id\": 17},\n    {\"id\": 224, \"name\": \"SAN MIGUEL DE LOS BANCOS\", \"province_id\": 17}\n  ]\n}\n```\n\n**Respuesta REAL - Guayas (id=9):**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\"id\": 89, \"name\": \"GUAYAQUIL\", \"province_id\": 9},\n    {\"id\": 90, \"name\": \"DURAN\", \"province_id\": 9},\n    {\"id\": 91, \"name\": \"MILAGRO\", \"province_id\": 9},\n    {\"id\": 92, \"name\": \"DAULE\", \"province_id\": 9},\n    {\"id\": 93, \"name\": \"SAMBORONDON\", \"province_id\": 9}\n  ]\n}\n```\n\n**Uso en ventas:**\n- El ciudadId debe corresponder a la provinciaId seleccionada\n- Para Quito: provinciaId=17, ciudadId=1"
 					},
 					"response": []
 				},
@@ -308,7 +416,7 @@
 								}
 							]
 						},
-						"description": "Obtiene grupos de productos filtrados por sponsor desde los planes cacheados.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/grupos-producto?idSponsor={sponsorId}`\n\n**Fuente de datos:** Se obtiene desde `affinity:catalogos:planes:sponsor_id={sponsorId}` y se procesan los grupos únicos\n\n**Parámetros de query:**\n- `idSponsor` (long, requerido): ID del sponsor (debe ser mayor a 0)\n\n**Ejemplos de sponsors:**\n- 9 = BMI\n- 15 = LATINA SEGUROS\n\n**Respuesta exitosa (200) - Ejemplo con sponsor BMI (id=9):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Grupos de productos obtenidos exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"BMI - BANCO MULTIPLE INTERNACIONAL\",\n    \"grupos\": [\n      {\n        \"id\": 1,\n        \"codigo\": \"SALUD\",\n        \"nombre\": \"Salud\",\n        \"descripcion\": \"Planes de salud individual y familiar\",\n        \"orden\": 1,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 5\n      },\n      {\n        \"id\": 2,\n        \"codigo\": \"VIDA\",\n        \"nombre\": \"Vida\",\n        \"descripcion\": \"Planes de seguro de vida\",\n        \"orden\": 2,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 3\n      }\n    ],\n    \"totalGrupos\": 2\n  }\n}\n```\n\n**Respuesta error (400/404):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 404,\n    \"mensaje\": \"No se encontraron planes para el sponsor especificado\",\n    \"detalle\": [\"El sponsor 999 no tiene planes disponibles\"]\n  }\n}\n```"
+						"description": "Obtiene grupos de productos filtrados por sponsor desde los planes cacheados.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/grupos-producto?idSponsor={sponsorId}`\n\n**Fuente de datos:** `affinity:catalogos:planes:sponsor_id={sponsorId}`\n\n**Parámetros de query:**\n- `idSponsor` (long, requerido): ID del sponsor\n- `tipoCliente` (string, opcional): NATURAL o JURIDICO\n\n**Sponsors REALES disponibles:**\n- 9 = Banco Internacional\n- 15, 20, 30, 31, 37, 38, etc.\n\n**Respuesta exitosa (200) - Datos REALES Sponsor 9 (Banco Internacional):**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"grupos\": [\n      {\n        \"id\": 3,\n        \"codigo\": \"INT0001\",\n        \"nombre\": \"Familia Protegida\",\n        \"descripcion\": null,\n        \"orden\": 3,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadProductos\": 2,\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\",\n          \"requiereDigitalizacion\": true\n        }\n      },\n      {\n        \"id\": 13,\n        \"codigo\": \"INT0002\",\n        \"nombre\": \"Empresa Protegida\",\n        \"descripcion\": null,\n        \"orden\": 13,\n        \"activo\": true,\n        \"tipoCliente\": \"JURIDICO\",\n        \"cantidadProductos\": 3,\n        \"metadata\": {\n          \"tipoProducto\": \"PROPIEDAD\",\n          \"requiereDigitalizacion\": false\n        }\n      }\n    ],\n    \"totalGrupos\": 2\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Grupos de productos obtenidos exitosamente\"\n  }\n}\n```\n\n**Combinaciones válidas para ventas:**\n- Grupo 3 (Familia Protegida) → tipoCliente: NATURAL → usa endpoint `registrar-persona`\n- Grupo 13 (Empresa Protegida) → tipoCliente: JURIDICO → usa endpoint `registrar-propiedad`"
 					},
 					"response": []
 				},
@@ -328,7 +436,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": [1, 2]\n}",
+							"raw": "{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": [3, 13]\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -348,7 +456,7 @@
 								"productos"
 							]
 						},
-						"description": "Obtiene productos filtrados por sponsor y grupos de productos desde planes cacheados.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/productos`\n\n**Fuente de datos:** Se obtiene desde `affinity:catalogos:planes:sponsor_id={sponsorId}` y se procesan los productos únicos\n\n**Body (ObtenerProductosRequest):**\n```json\n{\n  \"idSponsor\": 9,                 // Requerido - ID del sponsor (ej: 9=BMI)\n  \"idGruposProducto\": [1, 2]      // Requerido - Lista de IDs de grupos\n}\n```\n\n**Respuesta exitosa (200) - Ejemplo con BMI (sponsor=9) y grupos [1,2]:**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Productos obtenidos exitosamente\",\n    \"detalle\": []\n  },\n  \"datos\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"BMI - BANCO MULTIPLE INTERNACIONAL\",\n    \"productos\": [\n      {\n        \"id\": 10,\n        \"codigo\": \"SALUD_IND\",\n        \"nombre\": \"Salud Individual\",\n        \"descripcion\": \"Plan de salud individual\",\n        \"orden\": 1,\n        \"grupoProductoId\": 1,\n        \"nombreGrupo\": \"Salud\",\n        \"nombrePersonalizado\": \"Plan Básico Salud\",\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadPlanes\": 5\n      },\n      {\n        \"id\": 11,\n        \"codigo\": \"SALUD_FAM\",\n        \"nombre\": \"Salud Familiar\",\n        \"descripcion\": \"Plan de salud familiar\",\n        \"orden\": 2,\n        \"grupoProductoId\": 1,\n        \"nombreGrupo\": \"Salud\",\n        \"nombrePersonalizado\": null,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadPlanes\": 8\n      },\n      {\n        \"id\": 20,\n        \"codigo\": \"VIDA_IND\",\n        \"nombre\": \"Vida Individual\",\n        \"descripcion\": \"Seguro de vida individual\",\n        \"orden\": 1,\n        \"grupoProductoId\": 2,\n        \"nombreGrupo\": \"Vida\",\n        \"nombrePersonalizado\": null,\n        \"activo\": true,\n        \"tipoCliente\": \"NATURAL\",\n        \"cantidadPlanes\": 3\n      }\n    ],\n    \"totalProductos\": 3,\n    \"idGruposConsultados\": [1, 2]\n  }\n}\n```\n\n**Respuesta error (400):**\n```json\n{\n  \"resultado\": {\n    \"codigo\": 400,\n    \"mensaje\": \"Error de validación\",\n    \"detalle\": [\n      \"El ID del sponsor debe ser mayor a 0\",\n      \"Debe proporcionar al menos un grupo de productos\"\n    ]\n  }\n}\n```"
+						"description": "Obtiene productos filtrados por sponsor y grupos de productos.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/productos`\n\n**Body (ObtenerProductosRequest):**\n```json\n{\n  \"idSponsor\": 9,\n  \"idGruposProducto\": [3, 13]\n}\n```\n\n**Respuesta exitosa (200) - Datos REALES Sponsor 9:**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"productos\": [\n      {\n        \"id\": 3,\n        \"nombre\": \"Familia Protegida\",\n        \"orden\": 3,\n        \"grupoProductoId\": 3,\n        \"nombreGrupo\": \"Familia Protegida\",\n        \"disponible\": true,\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\",\n          \"requiereDigitalizacion\": true\n        }\n      },\n      {\n        \"id\": 16,\n        \"nombre\": \"Familia Protegida Plus\",\n        \"orden\": 16,\n        \"grupoProductoId\": 3,\n        \"nombreGrupo\": \"Familia Protegida\",\n        \"disponible\": true,\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\",\n          \"requiereDigitalizacion\": true\n        }\n      },\n      {\n        \"id\": 25,\n        \"nombre\": \"Empresa Protegida 1\",\n        \"orden\": 25,\n        \"grupoProductoId\": 13,\n        \"nombreGrupo\": \"Empresa Protegida\",\n        \"disponible\": true,\n        \"metadata\": {\n          \"tipoProducto\": \"PROPIEDAD\"\n        }\n      },\n      {\n        \"id\": 26,\n        \"nombre\": \"Empresa Protegida 2\",\n        \"orden\": 26,\n        \"grupoProductoId\": 13,\n        \"nombreGrupo\": \"Empresa Protegida\",\n        \"disponible\": true\n      },\n      {\n        \"id\": 27,\n        \"nombre\": \"Empresa Protegida 3\",\n        \"orden\": 27,\n        \"grupoProductoId\": 13,\n        \"nombreGrupo\": \"Empresa Protegida\",\n        \"disponible\": true\n      }\n    ],\n    \"totalProductos\": 5,\n    \"idGruposConsultados\": [3, 13]\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Productos obtenidos exitosamente\"\n  }\n}\n```\n\n**Productos para ventas de PERSONA (tipoCliente=NATURAL):**\n- 3 = Familia Protegida\n- 16 = Familia Protegida Plus\n\n**Productos para ventas de PROPIEDAD (tipoCliente=JURIDICO):**\n- 25 = Empresa Protegida 1\n- 26 = Empresa Protegida 2\n- 27 = Empresa Protegida 3"
 					},
 					"response": []
 				},
@@ -425,9 +533,49 @@
 						"description": "Obtiene planes filtrados por sponsor y productos desde cache Redis.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/planes`\n\n**Clave Redis:** `affinity:catalogos:planes:sponsor_id={sponsorId}`\n\n**Body (ObtenerPlanesRequest):**\n```json\n{\n  \"idSponsor\": 9,              // Requerido - ID del sponsor (BMI)\n  \"idProductos\": [3, 16, 25]   // Requerido - IDs de productos (Familia Protegida, Familia Protegida Plus, Empresa Protegida 1)\n}\n```\n\n**Productos disponibles para Sponsor 9 (BMI):**\n- **3** - Familia Protegida (1 plan)\n- **16** - Familia Protegida Plus (1 plan)\n- **25** - Empresa Protegida 1 (4 planes)\n- **26** - Empresa Protegida 2 (4 planes)\n- **27** - Empresa Protegida 3 (4 planes)\n- **55** - Plan Básico (4 planes)\n- **69-72** - Plan A/B/C/D (6 planes c/u)\n```\n\n**Respuesta exitosa (200) - Ejemplo REAL con BMI (sponsor=9) y productos [3,16,25]:**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"planes\": [\n      {\n        \"id\": 3,\n        \"nombre\": \"Familia Protegida\",\n        \"orden\": 3,\n        \"productoId\": 3,\n        \"nombreProducto\": \"Familia Protegida\",\n        \"grupoProductoId\": 3,\n        \"nombreGrupoProducto\": \"Familia Protegida\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"precioBase\": null,\n        \"descripcion\": null,\n        \"tipoCliente\": \"NATURAL\",\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\",\n          \"requiereDigitalizacion\": true\n        }\n      },\n      {\n        \"id\": 26,\n        \"nombre\": \"Familia Protegida Plus\",\n        \"orden\": 26,\n        \"productoId\": 16,\n        \"nombreProducto\": \"Familia Protegida Plus\",\n        \"grupoProductoId\": 3,\n        \"nombreGrupoProducto\": \"Familia Protegida\",\n        \"nombrePersonalizado\": null,\n        \"disponible\": true,\n        \"precioBase\": null,\n        \"descripcion\": null,\n        \"tipoCliente\": \"NATURAL\",\n        \"metadata\": {\n          \"tipoProducto\": \"PERSONA\",\n          \"requiereDigitalizacion\": true\n        }\n      }\n    ],\n    \"totalPlanes\": 2,\n    \"idProductosConsultados\": [3, 16, 25]\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Planes obtenidos exitosamente\",\n    \"detalle\": []\n  }\n}\n```\n\n**Nota:** Producto 25 no retornó planes (posiblemente filtrado por tipo de cliente o disponibilidad).\n\n**Ejemplo con más productos:**\n```json\n{\n  \"idSponsor\": 9,\n  \"idProductos\": [69, 70]  // Plan A y Plan B (6 planes cada uno = 12 total)\n}\n```"
 					},
 					"response": []
+				},
+				{
+					"name": "12. Obtener Planes con Precios (Jerárquico)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"IdSponsor\": 9,\n  \"IdGruposProducto\": [1, 2],\n  \"Periodicidad\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/planes-con-precios",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"planes-con-precios"
+							]
+						},
+						"description": "Obtiene planes con precios organizados jerárquicamente por tipo de cobertura y periodicidad.\n\n**Endpoint:** `POST /api/catalogos/v1/catalogo/planes-con-precios`\n\n**Clave Redis:** `affinity:catalogos:planes:sponsor_id={sponsorId}`\n\n**Propósito:**\nÚtil para llenar tablas comparativas de precios con columnas: Contenido, Estructura, Contenido+Estructura y filas filtradas por periodicidad (Mensual/Anual).\n\n**Body (ObtenerPlanesConPreciosRequest):**\n```json\n{\n  \"IdSponsor\": 9,                    // Requerido - ID del sponsor (BMI)\n  \"IdGruposProducto\": [1, 2],        // Requerido - IDs de grupos de productos\n  \"Periodicidad\": null               // Opcional - \"MENSUAL\", \"ANUAL\" o null para ambas\n}\n```\n\n**Parámetros:**\n- `IdSponsor` (long, requerido): Identificador del sponsor\n- `IdGruposProducto` (List<long>, requerido): Lista de IDs de grupos de productos\n- `Periodicidad` (string, opcional): \"MENSUAL\", \"ANUAL\" o null para obtener ambas\n\n**Respuesta exitosa (200) - Estructura jerárquica:**\n```json\n{\n  \"data\": {\n    \"idSponsor\": 9,\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"planesAgrupados\": [\n      {\n        \"nombrePlan\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n        \"productoId\": 25,\n        \"nombreProducto\": \"Empresa Protegida 1\",\n        \"nombreComercialProducto\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n        \"codigoProducto\": \"EP1\",\n        \"grupoProductoId\": 1,\n        \"nombreGrupoProducto\": \"Empresa Protegida\",\n        \"tipoCliente\": \"JURIDICO\",\n        \"tipoProducto\": \"BIENES\",\n        \"variantes\": {\n          \"contenido\": {\n            \"mensual\": {\n              \"planId\": 42,\n              \"nombrePlan\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n              \"codigoPlan\": \"EP1-C-M\",\n              \"precio\": 150.50,\n              \"periodicidadId\": 1,\n              \"periodicidadNombre\": \"MENSUAL\",\n              \"disponible\": true,\n              \"edadMinimaIngreso\": 18,\n              \"edadMaximaIngreso\": 65,\n              \"edadMaximaPermanencia\": 80\n            },\n            \"anual\": {\n              \"planId\": 43,\n              \"nombrePlan\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n              \"codigoPlan\": \"EP1-C-A\",\n              \"precio\": 1800.00,\n              \"periodicidadId\": 2,\n              \"periodicidadNombre\": \"ANUAL\",\n              \"disponible\": true\n            }\n          },\n          \"estructura\": {\n            \"mensual\": {\n              \"planId\": 44,\n              \"nombrePlan\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n              \"codigoPlan\": \"EP1-E-M\",\n              \"precio\": 200.75,\n              \"periodicidadId\": 1,\n              \"periodicidadNombre\": \"MENSUAL\",\n              \"disponible\": true\n            }\n          },\n          \"contenidoYEstructura\": {\n            \"mensual\": {\n              \"planId\": 45,\n              \"nombrePlan\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n              \"codigoPlan\": \"EP1-CE-M\",\n              \"precio\": 350.25,\n              \"periodicidadId\": 1,\n              \"periodicidadNombre\": \"MENSUAL\",\n              \"disponible\": true\n            },\n            \"anual\": {\n              \"planId\": 46,\n              \"nombrePlan\": \"OPCIÓN 1 CON EDIFICACIÓN\",\n              \"codigoPlan\": \"EP1-CE-A\",\n              \"precio\": 4200.00,\n              \"periodicidadId\": 2,\n              \"periodicidadNombre\": \"ANUAL\",\n              \"disponible\": true\n            }\n          }\n        },\n        \"coverages\": \"/servialamo/FA/coberturas.html\",\n        \"assistanceServices\": \"/servialamo/FA/asistencias.html\"\n      }\n    ],\n    \"totalPlanesUnicos\": 1,\n    \"periodicidadesDisponibles\": [\"MENSUAL\", \"ANUAL\"],\n    \"idGruposConsultados\": [1, 2]\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Planes con precios obtenidos exitosamente\",\n    \"detalle\": []\n  }\n}\n```\n\n**Estructura de Variantes:**\n- `contenido`: Precio solo para contenido (is_content_covered=true, is_structure_covered=false)\n- `estructura`: Precio solo para estructura (is_content_covered=false, is_structure_covered=true)\n- `contenidoYEstructura`: Precio para contenido + estructura (is_content_covered=true, is_structure_covered=true)\n\n**Campos adicionales:**\n- `coverages`: URL o ruta de coberturas (ej: \"/servialamo/FA/coberturas.html\")\n- `assistanceServices`: URL o ruta de servicios de asistencia (ej: \"/servialamo/FA/asistencias.html\")\n\n**Ejemplo con periodicidad filtrada:**\n```json\n{\n  \"IdSponsor\": 9,\n  \"IdGruposProducto\": [1],\n  \"Periodicidad\": \"MENSUAL\"\n}\n```\n\n**Ventajas sobre el endpoint `/planes`:**\n- ✅ Organización jerárquica por tipo de cobertura\n- ✅ Separación clara de precios mensuales/anuales\n- ✅ Ideal para tablas comparativas\n- ✅ Incluye campos coverages y assistance_services\n\n**Nota:** Este endpoint agrupa planes por producto y organiza las variantes de precio según el tipo de cobertura y periodicidad."
+					},
+					"response": []
 				}
 			],
-			"description": "Endpoints para obtener catálogos dinámicos desde Affinity/Redis.\n\n**Fuente de datos:** Affinity API + Redis Cache\n**Expiración:** 72 horas (planes y catálogos)\n**Precarga:** Automática al iniciar (si Redis está vacío) + Renovación cada 24 horas\n\n## 📋 Catálogos Disponibles\n\n### Catálogos Simples (sin parámetros)\n1. **provincias** - Provincias de Ecuador\n2. **generos** - Géneros (Masculino/Femenino)\n3. **tiposIdentificacion** - Tipos de identificación (CI, RUC, Pasaporte)\n4. **tiposCuenta** - Tipos de cuenta bancaria (Ahorros, Corriente)\n5. **periodicidadesPago** - Periodicidades de pago (Mensual, Anual, etc.)\n6. **estructurasPyme** - Estructuras para PyMEs\n7. **partesPyme** - Partes de PyMEs\n8. **materialesPyme** - Materiales para PyMEs\n9. **aceptacionesPyme** - Aceptaciones para PyMEs\n\n### Catálogos con Parámetros\n10. **ciudades** - Requiere `id` (provincia_id)\n11. **empresas** - Opcional `classificationId` para filtrar\n12. **planes** - Requiere `sponsor_id` (se obtiene de empresas)\n13. **zonificacion** - Requiere `sponsor_id`\n\n### Endpoints Especializados\n14. **grupos-producto** - GET con `idSponsor` (procesa desde planes)\n15. **productos** - POST con `idSponsor` + `idGruposProducto[]`\n16. **planes** - POST con `idSponsor` + `idProductos[]`\n\n## 🔑 Claves Redis\n- Simples: `affinity:catalogos:{tipo}`\n- Con parámetro: `affinity:catalogos:{tipo}:{param}={valor}`\n- Ejemplo: `affinity:catalogos:planes:sponsor_id=9`\n\n## 💡 Flujo de Trabajo Típico\n1. Obtener **empresas** (sponsors activos con classification_id=3)\n2. Con el sponsor_id, obtener **grupos-producto**\n3. Con sponsor_id + grupos, obtener **productos**\n4. Con sponsor_id + productos, obtener **planes** con precios\n\n## ⚡ Notas de Rendimiento\n- Primera consulta: ~500ms (desde Affinity)\n- Consultas subsecuentes: ~5ms (desde Redis)\n- Precarga inicial: 1-2 minutos (todos los catálogos)\n- Lock distribuido evita precarga duplicada en múltiples pods"
+			"description": "Endpoints para obtener catálogos dinámicos desde Affinity/Redis.\n\n**Fuente de datos:** Affinity API + Redis Cache\n**Expiración:** 72 horas (planes y catálogos)\n**Precarga:** Automática al iniciar (si Redis está vacío) + Renovación cada 24 horas\n\n## 📋 Catálogos Disponibles\n\n### Catálogos Simples (sin parámetros)\n1. **provincias** - Provincias de Ecuador\n2. **generos** - Géneros (Masculino/Femenino)\n3. **tiposIdentificacion** - Tipos de identificación (CI, RUC, Pasaporte)\n4. **tiposCuenta** - Tipos de cuenta bancaria (Ahorros, Corriente)\n5. **periodicidadesPago** - Periodicidades de pago (Mensual, Anual, etc.)\n6. **estructurasPyme** - Estructuras para PyMEs\n7. **partesPyme** - Partes de PyMEs\n8. **materialesPyme** - Materiales para PyMEs\n9. **aceptacionesPyme** - Aceptaciones para PyMEs\n\n### Catálogos con Parámetros\n10. **ciudades** - Requiere `id` (provincia_id)\n11. **empresas** - Opcional `classificationId` para filtrar\n12. **planes** - Requiere `sponsor_id` (se obtiene de empresas)\n13. **zonificacion** - Requiere `sponsor_id`\n\n### Endpoints Especializados\n14. **grupos-producto** - GET con `idSponsor` (procesa desde planes)\n15. **productos** - POST con `idSponsor` + `idGruposProducto[]`\n16. **planes** - POST con `idSponsor` + `idProductos[]`\n17. **planes-con-precios** - POST con `idSponsor` + `idGruposProducto[]` + `periodicidad` (opcional) - Organización jerárquica por tipo de cobertura\n\n## 🔑 Claves Redis\n- Simples: `affinity:catalogos:{tipo}`\n- Con parámetro: `affinity:catalogos:{tipo}:{param}={valor}`\n- Ejemplo: `affinity:catalogos:planes:sponsor_id=9`\n\n## 💡 Flujo de Trabajo Típico\n1. Obtener **empresas** (sponsors activos con classification_id=3)\n2. Con el sponsor_id, obtener **grupos-producto**\n3. Con sponsor_id + grupos, obtener **productos**\n4. Con sponsor_id + productos, obtener **planes** con precios\n\n## ⚡ Notas de Rendimiento\n- Primera consulta: ~500ms (desde Affinity)\n- Consultas subsecuentes: ~5ms (desde Redis)\n- Precarga inicial: 1-2 minutos (todos los catálogos)\n- Lock distribuido evita precarga duplicada en múltiples pods"
 		},
 		{
 			"name": "Catálogos",
@@ -502,7 +650,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/codigo/{{codigoCatalogo}}/detalles?idCompania={{idCompania}}",
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestro-detalles?codigo=CERTIFICADOS&idEmpresa={{id_empresa}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -510,19 +658,22 @@
 								"api",
 								"catalogos",
 								"v1",
-								"codigo",
-								"{{codigoCatalogo}}",
-								"detalles"
+								"maestro-detalles"
 							],
 							"query": [
 								{
-									"key": "idCompania",
-									"value": "{{idCompania}}",
-									"description": "ID de la compañía (GUID) - requerido"
+									"key": "codigo",
+									"value": "CERTIFICADOS",
+									"description": "Código del catálogo (ej: CERTIFICADOS, TIPO_DOCUMENTO, ESTADO_CIVIL)"
+								},
+								{
+									"key": "idEmpresa",
+									"value": "{{id_empresa}}",
+									"description": "ID de la empresa (GUID) - opcional"
 								}
 							]
 						},
-						"description": "Obtiene un catálogo completo con todos sus detalles por código.\n\n**Endpoint:** `GET /api/catalogos/v1/codigo/{codigo}/detalles`\n\n**Parámetros de ruta:**\n- `codigo` (string): Código del catálogo (ej: CERTIFICADOS, TIPO_DOCUMENTO)\n\n**Parámetros de query:**\n- `idCompania` (GUID, requerido): ID de la compañía\n\n**Respuesta exitosa (200):**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": {\n    \"catalogo\": {\n      \"idCatalogos\": \"guid\",\n      \"codigo\": \"CERTIFICADOS\",\n      \"valor\": \"Tipos de Certificados\"\n    },\n    \"detalles\": [\n      {\n        \"idCatalogoDetalles\": \"guid\",\n        \"codigo\": \"CERT_001\",\n        \"valor\": \"Certificado A\",\n        \"orden\": 1\n      }\n    ],\n    \"totalDetalles\": 5\n  }\n}\n```"
+						"description": "Obtiene un catálogo maestro con todos sus detalles por código.\n\n**Endpoint:** `GET /api/catalogos/v1/maestro-detalles?codigo={codigo}&idEmpresa={guid}`\n\n**Parámetros:**\n- `codigo` (string, requerido): Código del catálogo\n- `idEmpresa` (GUID, opcional): ID de la empresa\n\n## Catálogo CERTIFICADOS - Variables para PDF:\n\n**Datos del Cliente:**\n- `[@prmNombres]` - Nombres completos\n- `[@prmSoloNombres]` - Solo nombres\n- `[@prmSoloApellidos]` - Solo apellidos\n- `[@prmIdentificacion]` - Número de cédula/RUC\n- `[@prmTipoIdentificacion]` - Tipo (CEDULA, RUC, PASAPORTE)\n- `[@prmFechaNacimiento]` - Fecha de nacimiento\n\n**Plan y Póliza:**\n- `[@prmPlan]` - Nombre del plan\n- `[@prmNPoliza]` - Número de póliza\n- `[@prmPrecio]` - Prima mensual\n- `[@prmCoberturas]` - Tabla HTML de coberturas\n\n**Cuenta Bancaria:**\n- `[@prmTipoCuenta]` - AHORROS, CORRIENTE\n- `[@prmNCuenta]` - Número de cuenta\n\n**Recursos:**\n- `[@directorio]` - URL base del CDN para imágenes\n- `[@prmFirma]` - URL de firma digital"
 					},
 					"response": []
 				},
@@ -1030,114 +1181,6 @@
 				}
 			],
 			"description": "Endpoints CRUD para gestionar catálogos en la base de datos SQL.\n\n**Esquema:** Sistema\n**Tabla:** Catalogo\n\n**Herencia:** EntidadAuditable\n\n**Campos:**\n- IdCatalogos (GUID, PK)\n- IdCompania (GUID?, FK)\n- Codigo (string, único)\n- Valor (string)\n- Activo (bool)\n- FechaCreacion (DateTime)\n- FechaModificacion (DateTime)\n- FechaEliminacion (DateTime?)\n- UsuarioCreacion (string)\n- UsuarioModificacion (string)\n- UsuarioEliminacion (string?)\n\n**Relaciones:**\n- Un catálogo puede tener múltiples detalles (CatalogoDetalles)\n- Los catálogos pueden estar asociados a una compañía específica o ser globales (IdCompania = null)\n\n**Endpoints desarrollados:**\n- GET /api/catalogos/v1/maestros-empresa - Obtener catálogos por compañía\n- GET /api/catalogos/v1/maestros - Obtener catálogo por ID\n- GET /api/catalogos/v1/maestro-detalles - Obtener catálogo con detalles por código\n- POST /api/catalogos/v1/maestros - Crear catálogo\n- PUT /api/catalogos/v1/maestros - Actualizar catálogo\n- DELETE /api/catalogos/v1/maestros - Eliminar catálogo"
-		},
-		{
-			"name": "Ventas Affinity",
-			"description": "Endpoints para registrar ventas en Affinity (sales/person y sales/property)",
-			"item": [
-				{
-					"name": "Registrar Persona en Affinity (con titular/holder)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"0912345678\",\n  \"nombre\": \"Juan Carlos\",\n  \"apellido\": \"Pérez López\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"0991234567\",\n  \"email\": \"juan.perez@email.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"1234567890\",\n  \"aceptacionDigital\": true,\n  \"titular\": {\n    \"tipoIdentificacionId\": 1,\n    \"identificacion\": \"0998765432\",\n    \"nombre\": \"María\",\n    \"apellido\": \"González\",\n    \"generoId\": 2,\n    \"fechaNacimiento\": \"1985-08-20T00:00:00Z\",\n    \"provinciaId\": 11,\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Secundaria 456\",\n    \"telefono\": \"0991234568\",\n    \"email\": \"maria.gonzalez@email.com\"\n  }\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/registrar-persona",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"registrar-persona"
-							]
-						},
-						"description": "Registra una persona/venta en Affinity. Llama al endpoint POST /api/sales/person de Affinity.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- detallePlanId: 26 (Familia Protegida Plus - NATURAL)\n\n**Respuesta exitosa:**\n```json\n{\n  \"data\": {\n    \"ventaId\": 12345,\n    \"personaId\": 67890,\n    \"numeroPoliza\": \"POL-2025-001\",\n    \"numeroCertificado\": \"CERT-2025-001\",\n    \"mensaje\": \"Persona registrada exitosamente\"\n  },\n  \"resultado\": {\n    \"codigo\": 200,\n    \"mensaje\": \"Persona registrada exitosamente\"\n  }\n}\n```"
-					},
-					"response": []
-				},
-				{
-					"name": "Registrar Persona - Datos Reales Quito",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"1712345678\",\n  \"nombre\": \"Carlos Andrés\",\n  \"apellido\": \"Martínez Rodríguez\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-03-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. 6 de Diciembre N34-120 y Whymper\",\n  \"telefono\": \"0998765432\",\n  \"email\": \"carlos.martinez@gmail.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200123456\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/registrar-persona",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"registrar-persona"
-							]
-						},
-						"description": "Ejemplo con datos reales de Quito, Pichincha. Usa IDs de catálogos precargados en Redis.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 16 (Familia Protegida Plus)\n- planId: 26 (Familia Protegida Plus)\n- detallePlanId: 26\n- tipoCliente: NATURAL"
-					},
-					"response": []
-				},
-				{
-					"name": "Registrar Propiedad en Affinity - Empresa Quito",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"tipoIdentificacionId\": 3,\n  \"identificacion\": \"1792345678001\",\n  \"nombre\": \"Comercial El Éxito\",\n  \"apellido\": \"Cía. Ltda.\",\n  \"fechaNacimiento\": \"2010-03-20T00:00:00Z\",\n  \"vendedorId\": 1,\n  \"detallePlanId\": 42,\n  \"provinciaId\": 11,\n  \"ciudadId\": 1,\n  \"tipoCuentaId\": 1,\n  \"tieneCoberturaContenido\": true,\n  \"tieneCoberturaEstructura\": true,\n  \"estructuraId\": 1,\n  \"nombreNegocio\": \"Comercial El Éxito Cía. Ltda.\",\n  \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n  \"email\": \"ventas@elexito.com.ec\",\n  \"cuentaOnlineId\": 1,\n  \"anoConstruccion\": \"2015\",\n  \"numeroPisos\": 3,\n  \"telefono\": \"022234567\",\n  \"tipoTelefonoId\": 1,\n  \"callesPrincipales\": \"Av. Amazonas\",\n  \"numeracion\": \"N24-03\",\n  \"facturacion\": {\n    \"tipoIdentificacionId\": 3,\n    \"identificacion\": \"1792345678001\",\n    \"nombre\": \"Comercial El Éxito\",\n    \"apellido\": \"Cía. Ltda.\",\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n    \"email\": \"facturacion@elexito.com.ec\",\n    \"provinciaTelefonoId\": 2,\n    \"telefono\": \"022234567\"\n  },\n  \"sucursales\": [\n    {\n      \"ciudadId\": 1,\n      \"direccion\": \"Av. 6 de Diciembre N33-150\",\n      \"porcentajeContenido\": 60.0,\n      \"porcentajeEstructura\": 60.0,\n      \"callePrincipal\": \"Av. 6 de Diciembre\",\n      \"numeracion\": \"N33-150\",\n      \"calleSecundaria\": \"Av. República\",\n      \"sector\": \"Norte\",\n      \"informacionAdicional\": \"Local comercial - Planta baja\",\n      \"materialesEstructura\": [1, 2]\n    }\n  ]\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/api/catalogos/v1/registrar-propiedad",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"api",
-								"catalogos",
-								"v1",
-								"registrar-propiedad"
-							]
-						},
-						"description": "Ejemplo con datos reales de Quito, Pichincha. RUC ecuatoriano válido, incluye sucursal, facturación y coberturas. Usa IDs de catálogos precargados en Redis.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 13 (EMPRESA PROTEGIDA)\n- productoId: 25 (EMPRESA PROTEGIDA 1)\n- planId: 42 (OPCIÓN 1 CON EDIFICACIÓN)\n- detallePlanId: 42\n- tipoCliente: JURIDICO"
-					},
-					"response": []
-				}
-			]
 		}
 	],
 	"event": [

@@ -88,6 +88,9 @@ temp-analisis/
 ## Herramientas locales (no subir)
 LimpiarRedis/
 
+## Scripts de seed/inserción (datos locales, no subir)
+scripts/seed-*.sql
+
 ## Documentación local (no subir)
 ARQUITECTURA-HEXAGONAL-IMPLEMENTADA.md
 GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md

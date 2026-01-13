@@ -36,40 +36,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 .Where(d => d.Activo);
 
             // Aplicar filtros
-            if (filtros.IdVentas.HasValue)
-            {
-                query = query.Where(d => d.IdVentas == filtros.IdVentas.Value);
-            }
-
-            if (filtros.IdCatTipoDocumento.HasValue)
-            {
-                query = query.Where(d => d.IdCatTipoDocumento == filtros.IdCatTipoDocumento.Value);
-            }
-
-            if (filtros.IdCatEstadoDocumento.HasValue)
-            {
-                query = query.Where(d => d.IdCatEstadoDocumento == filtros.IdCatEstadoDocumento.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.NumeroCertificado))
-            {
-                query = query.Where(d => d.NumeroCertificado.Contains(filtros.NumeroCertificado));
-            }
-
-            if (filtros.IdGeneradoPorUsuario.HasValue)
-            {
-                query = query.Where(d => d.IdGeneradoPorUsuario == filtros.IdGeneradoPorUsuario.Value);
-            }
-
-            if (filtros.FechaGeneracionDesde.HasValue)
-            {
-                query = query.Where(d => d.FechaGeneracion >= filtros.FechaGeneracionDesde.Value);
-            }
-
-            if (filtros.FechaGeneracionHasta.HasValue)
-            {
-                query = query.Where(d => d.FechaGeneracion <= filtros.FechaGeneracionHasta.Value);
-            }
+            query = AplicarFiltros(query, filtros);
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -100,41 +67,8 @@ public class DocumentoRepositorio : IDocumentoRepositorio
                 .AsNoTracking()
                 .Where(d => d.Activo);
 
-            // Aplicar filtros (mismo código que ConsultarAsync)
-            if (filtros.IdVentas.HasValue)
-            {
-                query = query.Where(d => d.IdVentas == filtros.IdVentas.Value);
-            }
-
-            if (filtros.IdCatTipoDocumento.HasValue)
-            {
-                query = query.Where(d => d.IdCatTipoDocumento == filtros.IdCatTipoDocumento.Value);
-            }
-
-            if (filtros.IdCatEstadoDocumento.HasValue)
-            {
-                query = query.Where(d => d.IdCatEstadoDocumento == filtros.IdCatEstadoDocumento.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(filtros.NumeroCertificado))
-            {
-                query = query.Where(d => d.NumeroCertificado.Contains(filtros.NumeroCertificado));
-            }
-
-            if (filtros.IdGeneradoPorUsuario.HasValue)
-            {
-                query = query.Where(d => d.IdGeneradoPorUsuario == filtros.IdGeneradoPorUsuario.Value);
-            }
-
-            if (filtros.FechaGeneracionDesde.HasValue)
-            {
-                query = query.Where(d => d.FechaGeneracion >= filtros.FechaGeneracionDesde.Value);
-            }
-
-            if (filtros.FechaGeneracionHasta.HasValue)
-            {
-                query = query.Where(d => d.FechaGeneracion <= filtros.FechaGeneracionHasta.Value);
-            }
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
 
             // Aplicar ordenamiento
             var resultados = await query
@@ -235,5 +169,50 @@ public class DocumentoRepositorio : IDocumentoRepositorio
             _logger.LogError(ex, "Error al actualizar documento: {Mensaje}", ex.Message);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de documentos
+    /// </summary>
+    private static IQueryable<Documento> AplicarFiltros(
+        IQueryable<Documento> query,
+        ConsultarDocumentosFiltros filtros)
+    {
+        if (filtros.IdVentas.HasValue)
+        {
+            query = query.Where(d => d.IdVentas == filtros.IdVentas.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoDocumento))
+        {
+            query = query.Where(d => d.IdCatTipoDocumento == filtros.IdCatTipoDocumento);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstadoDocumento))
+        {
+            query = query.Where(d => d.IdCatEstadoDocumento == filtros.IdCatEstadoDocumento);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.NumeroCertificado))
+        {
+            query = query.Where(d => d.NumeroCertificado != null && d.NumeroCertificado.Contains(filtros.NumeroCertificado));
+        }
+
+        if (filtros.IdGeneradoPorUsuario.HasValue)
+        {
+            query = query.Where(d => d.IdGeneradoPorUsuario == filtros.IdGeneradoPorUsuario.Value);
+        }
+
+        if (filtros.FechaGeneracionDesde.HasValue)
+        {
+            query = query.Where(d => d.FechaGeneracion >= filtros.FechaGeneracionDesde.Value);
+        }
+
+        if (filtros.FechaGeneracionHasta.HasValue)
+        {
+            query = query.Where(d => d.FechaGeneracion <= filtros.FechaGeneracionHasta.Value);
+        }
+
+        return query;
     }
 }

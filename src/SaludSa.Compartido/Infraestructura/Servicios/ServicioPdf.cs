@@ -84,7 +84,34 @@ public class ServicioPdf : IServicioPdf
                 return _chromiumPath;
             }
 
-            // 3. Buscar en rutas comunes del sistema (producción/Docker)
+            // 3. En Linux (Azure App Service), priorizar BrowserFetcher para descargar Chromium automáticamente
+            // Esto evita problemas con dependencias del sistema
+            var isLinux = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux);
+            
+            if (isLinux)
+            {
+                _logger.LogInformation("Sistema Linux detectado. Usando BrowserFetcher para descargar Chromium automáticamente...");
+                var browserFetcher = new BrowserFetcher();
+                var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                
+                if (installedBrowser == null)
+                {
+                    _logger.LogInformation("No se encontró Chromium. Descargando (~300MB, solo una vez)...");
+                    await browserFetcher.DownloadAsync();
+                    installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                    _logger.LogInformation("Chromium descargado exitosamente");
+                }
+
+                if (installedBrowser != null)
+                {
+                    _chromiumPath = installedBrowser.GetExecutablePath();
+                    _browserListo = true;
+                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado automáticamente): {Path}", _chromiumPath);
+                    return _chromiumPath;
+                }
+            }
+
+            // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
             foreach (var ruta in RutasChromiumComunes)
             {
                 if (File.Exists(ruta))
@@ -96,21 +123,21 @@ public class ServicioPdf : IServicioPdf
                 }
             }
 
-            // 4. Usar BrowserFetcher para descargar o encontrar Chromium instalado por Puppeteer
-            var browserFetcher = new BrowserFetcher();
-            var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+            // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
+            var browserFetcherFallback = new BrowserFetcher();
+            var installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
             
-            if (installedBrowser == null)
+            if (installedBrowserFallback == null)
             {
                 _logger.LogInformation("No se encontró Chrome/Chromium. Descargando (~300MB, solo una vez)...");
-                await browserFetcher.DownloadAsync();
-                installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                await browserFetcherFallback.DownloadAsync();
+                installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
                 _logger.LogInformation("Chromium descargado exitosamente");
             }
 
-            if (installedBrowser != null)
+            if (installedBrowserFallback != null)
             {
-                _chromiumPath = installedBrowser.GetExecutablePath();
+                _chromiumPath = installedBrowserFallback.GetExecutablePath();
                 _browserListo = true;
                 _logger.LogInformation("Usando Chromium de Puppeteer: {Path}", _chromiumPath);
                 return _chromiumPath;
@@ -167,6 +194,19 @@ public class ServicioPdf : IServicioPdf
 
             await using var page = await browser.NewPageAsync();
 
+            // Configurar viewport para que coincida con el diseño original de la plantilla
+            await page.SetViewportAsync(new ViewPortOptions
+            {
+                Width = opcionesFinales.ViewportAncho,
+                Height = opcionesFinales.ViewportAlto
+            });
+
+            // Usar CSS de impresión si está configurado
+            if (opcionesFinales.PreferirCssImpresion)
+            {
+                await page.EmulateMediaTypeAsync(MediaType.Print);
+            }
+
             // Cargar el HTML
             await page.SetContentAsync(htmlCombinado, new NavigationOptions
             {
@@ -183,6 +223,7 @@ public class ServicioPdf : IServicioPdf
                 Format = ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
                 Landscape = opcionesFinales.Orientacion?.Equals("Landscape", StringComparison.OrdinalIgnoreCase) == true,
                 PrintBackground = true,
+                Scale = (decimal)opcionesFinales.Escala,
                 MarginOptions = new MarginOptions
                 {
                     Top = $"{opcionesFinales.MargenSuperior}mm",
@@ -190,7 +231,8 @@ public class ServicioPdf : IServicioPdf
                     Bottom = $"{opcionesFinales.MargenInferior}mm",
                     Left = $"{opcionesFinales.MargenIzquierdo}mm"
                 },
-                DisplayHeaderFooter = opcionesFinales.IncluirHeader || opcionesFinales.IncluirFooter
+                DisplayHeaderFooter = opcionesFinales.IncluirHeader || opcionesFinales.IncluirFooter,
+                PreferCSSPageSize = false // Usar márgenes del appsettings, NO del CSS
             });
 
             _logger.LogInformation(
@@ -209,34 +251,38 @@ public class ServicioPdf : IServicioPdf
 
     /// <summary>
     /// Prepara el HTML completo SIN modificar los estilos del HTML original.
-    /// Solo agrega estructura mínima y page-break entre plantillas.
+    /// Cada plantilla se envuelve en un contenedor con page-break para mantener estilos aislados.
     /// </summary>
     private string PrepararHtmlCompleto(List<string> plantillas, OpcionesPdf opciones)
     {
         var sb = new System.Text.StringBuilder();
         
-        // Estructura HTML mínima - NO agregar estilos que puedan afectar el diseño original
+        // Estructura HTML mínima - SIN estilos globales que puedan afectar las plantillas
         sb.AppendLine("<!DOCTYPE html>");
         sb.AppendLine("<html>");
         sb.AppendLine("<head>");
         sb.AppendLine("<meta charset=\"UTF-8\">");
+        sb.AppendLine("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">");
+        // Ancho A4 en píxeles a 96 DPI = 794px (210mm)
+        var anchoA4 = opciones.ViewportAncho > 0 ? opciones.ViewportAncho : 794;
+        
         sb.AppendLine("<style>");
-        sb.AppendLine("  body { margin: 0; padding: 0; }");
-        sb.AppendLine("  .page-break { page-break-after: always; }");
+        sb.AppendLine("  @page { size: A4; }");
+        sb.AppendLine("  html, body { margin: 0; padding: 0; font-size: 11px; }");
+        sb.AppendLine("  * { box-sizing: border-box; }");
+        sb.AppendLine($"  .pdf-page {{ page-break-after: always; width: {anchoA4}px; max-width: {anchoA4}px; }}");
+        sb.AppendLine("  .pdf-page:last-child { page-break-after: auto; }");
         sb.AppendLine("</style>");
         sb.AppendLine("</head>");
-        sb.AppendLine("<body>");
+        sb.AppendLine("<body style=\"margin: 0; padding: 0;\">");
         
         for (int i = 0; i < plantillas.Count; i++)
         {
+            // Envolver cada plantilla en un contenedor de página
+            sb.AppendLine("<div class=\"pdf-page\">");
             // Insertar el HTML tal cual viene del proveedor
             sb.AppendLine(plantillas[i]);
-            
-            // Agregar page-break después de cada plantilla (excepto la última)
-            if (i < plantillas.Count - 1)
-            {
-                sb.AppendLine("<div class=\"page-break\"></div>");
-            }
+            sb.AppendLine("</div>");
         }
         
         sb.AppendLine("</body>");

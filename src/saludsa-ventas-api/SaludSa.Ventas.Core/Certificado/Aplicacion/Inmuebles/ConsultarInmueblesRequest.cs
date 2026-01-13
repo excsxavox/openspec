@@ -7,8 +7,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 /// </summary>
 public record ConsultarInmueblesRequest(
     Guid? IdVentas = null,
-    Guid? IdCatTipoBien = null,
-    Guid? IdCatProvincia = null,
-    Guid? IdCatCiudad = null,
+    string? IdCatTipoBien = null,
+    string? IdCatProvincia = null,
+    string? IdCatCiudad = null,
     string? Sector = null,
     bool? CumpleValidaciones = null);

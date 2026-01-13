@@ -16,6 +16,7 @@ public class MetodoPagoConfiguration : IEntityTypeConfiguration<MetodoPago>
                .IsRequired();
 
         builder.Property(mp => mp.IdCatTipoMetodoPago)
+               .HasMaxLength(100)
                .IsRequired();
 
         builder.Property(mp => mp.InformacionMetodoPago)

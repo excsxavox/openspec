@@ -27,13 +27,17 @@ public static class InyeccionDependencias
         IConfiguration configuration)
     {
         // DbContext para Autenticación usando KeyVault (igual que Menu)
-        var servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Autenticacion.Api";
+        var servicioOrigen = configuration["Auditoria:ServicioOrigen"]
+            ?? throw new InvalidOperationException(
+                "La configuración 'Auditoria:ServicioOrigen' es requerida. Agregue esta configuración en appsettings.json");
 
         services.AddDbContext<AutenticacionContextoDb>((sp, options) =>
         {
             // Obtener conexión desde KeyVault
             var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var secretName = configuration["KeyVault:ConnectionSecret"] ?? "AZURE-SQ--CONS";
+            var secretName = configuration["KeyVault:ConnectionSecret"]
+                ?? throw new InvalidOperationException(
+                    "La configuración 'KeyVault:ConnectionSecret' es requerida. Agregue esta configuración en appsettings.json");
             var connectionString = keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
 
             options.UseSqlServer(connectionString, sqlOptions =>
@@ -60,7 +64,9 @@ public static class InyeccionDependencias
         services.AddSingleton<IConnectionMultiplexer>(sp =>
         {
             var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var secretName = configuration["KeyVault:RedisConnectionSecret"] ?? "redis-conn-affinity-dev";
+            var secretName = configuration["KeyVault:RedisConnectionSecret"]
+                ?? throw new InvalidOperationException(
+                    "La configuración 'KeyVault:RedisConnectionSecret' es requerida. Agregue esta configuración en appsettings.json");
             var redisConnectionString = keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
 
             var config = ConfigurationOptions.Parse(redisConnectionString);
@@ -78,7 +84,8 @@ public static class InyeccionDependencias
 
         // Cliente gRPC para Usuarios.Service
         var usuariosGrpcUrl = configuration["gRPC:ServicioUsuariosUrl"]
-            ?? "http://localhost:5012";
+            ?? throw new InvalidOperationException(
+                "La configuración 'gRPC:ServicioUsuariosUrl' es requerida. Agregue esta configuración en appsettings.json");
 
         services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
         {

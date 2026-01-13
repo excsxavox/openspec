@@ -25,6 +25,7 @@ public class ConsultarVentasCompletasCasoDeUso
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IPersonaRepositorio _personaRepositorio;
     private readonly ILogger<ConsultarVentasCompletasCasoDeUso> _logger;
 
     public ConsultarVentasCompletasCasoDeUso(
@@ -33,6 +34,7 @@ public class ConsultarVentasCompletasCasoDeUso
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
+        IPersonaRepositorio personaRepositorio,
         ILogger<ConsultarVentasCompletasCasoDeUso> logger)
     {
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
@@ -40,6 +42,7 @@ public class ConsultarVentasCompletasCasoDeUso
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _personaRepositorio = personaRepositorio ?? throw new ArgumentNullException(nameof(personaRepositorio));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -54,29 +57,68 @@ public class ConsultarVentasCompletasCasoDeUso
     {
         try
         {
-            // 1. Si se envía IdPersona, buscar los IdClientes correspondientes
-            Guid? idClienteTipoContratante = request.IdClienteTipoContratante;
-            Guid? idClienteTipoTitular = request.IdClienteTipoTitular;
+            // 1. Si se envía NumeroIdentificacion, buscar primero el IdPersona
+            Guid? idPersona = request.IdPersona;
+            
+            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            {
+                // Buscar persona por número de identificación usando el filtro con IdCompania
+                // Usamos ConsultarTodosAsync con filtros para asegurar que se filtre por IdCompania
+                var filtrosPersona = new ConsultarPersonasFiltros(
+                    IdCompania: request.IdCompania,
+                    NumeroIdentificacion: request.NumeroIdentificacion);
+                
+                var personas = await _personaRepositorio.ConsultarTodosAsync(
+                    filtrosPersona,
+                    cancellationToken);
 
-            if (request.IdPersona.HasValue)
+                // Buscar la persona que no este eliminada
+                var persona = personas.FirstOrDefault(p => p.Activo);
+
+                if (persona != null)
+                {
+                    // Si no se especificó IdPersona, usar el encontrado por número de identificación
+                    if (!idPersona.HasValue)
+                    {
+                        idPersona = persona.IdPersonas;
+                    }
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "No se encontró persona activa con NumeroIdentificacion: {NumeroIdentificacion} para IdCompania: {IdCompania}",
+                        request.NumeroIdentificacion,
+                        request.IdCompania);
+                    
+                    // Si no se encuentra la persona, retornar lista vacía
+                    if (pagina.HasValue && tamanoPagina.HasValue)
+                    {
+                        return RespuestaConsultaRepositorio<VentaCompletaDto>.ConPaginacion(
+                            datos: new List<VentaCompletaDto>(),
+                            totalRegistros: 0,
+                            pagina: pagina.Value,
+                            tamanoPagina: tamanoPagina.Value);
+                    }
+                    else
+                    {
+                        return RespuestaConsultaRepositorio<VentaCompletaDto>.SinPaginacion(new List<VentaCompletaDto>());
+                    }
+                }
+            }
+
+            // 2. Si se envía IdPersona (ya sea directamente o encontrado por NumeroIdentificacion), buscar los IdClientes correspondientes
+            Guid? idCliente = null;
+
+            if (idPersona.HasValue)
             {
                 // Buscar cliente por IdPersona para obtener IdCliente
                 var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
-                    request.IdPersona.Value,
+                    idPersona.Value,
                     cancellationToken);
 
                 if (cliente != null)
                 {
-                    // Si no se especificó IdClienteTipoContratante, usar el encontrado
-                    if (!idClienteTipoContratante.HasValue)
-                    {
-                        idClienteTipoContratante = cliente.IdClientes;
-                    }
-                    // Si no se especificó IdClienteTipoTitular, usar el encontrado
-                    if (!idClienteTipoTitular.HasValue)
-                    {
-                        idClienteTipoTitular = cliente.IdClientes;
-                    }
+                    idCliente = cliente.IdClientes;
                 }
             }
 
@@ -84,8 +126,8 @@ public class ConsultarVentasCompletasCasoDeUso
             var consultarVentasRequest = new ConsultarVentasRequest(
                 IdCompania: request.IdCompania,
                 IdVentas: request.IdVentas,
-                IdClienteTipoContratante: idClienteTipoContratante,
-                IdClienteTipoTitular: idClienteTipoTitular,
+                IdCliente: idCliente,
+                IdPersona: idPersona,
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,
                 IdCatTipoVenta: request.IdCatTipoVenta,
@@ -108,15 +150,6 @@ public class ConsultarVentasCompletasCasoDeUso
             // 3. Aplicar filtros adicionales que no están en el repositorio
             List<VentaDto> ventasFiltradas = respuestaVentas.Datos;
 
-            // Filtrar por IdPersonaTipoFacturacion si se especificó IdPersona
-            // (Este filtro se aplica en memoria porque IdPersonaTipoFacturacion es un campo de la entidad Venta)
-            if (request.IdPersona.HasValue)
-            {
-                ventasFiltradas = ventasFiltradas
-                    .Where(v => v.IdPersonaTipoFacturacion == request.IdPersona.Value)
-                    .ToList();
-            }
-
             // 3. Para cada venta, cargar relaciones
             var ventasCompletas = new List<VentaCompletaDto>();
             foreach (var ventaDto in ventasFiltradas)
@@ -129,10 +162,10 @@ public class ConsultarVentasCompletasCasoDeUso
                 var metodosPago = resultadoMetodosPago.Valor?.MetodosPago ?? new List<MetodoPagoDto>();
 
                 // Aplicar filtros opcionales de Métodos de Pago
-                if (request.IdCatTipoMetodoPago.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
                 {
                     metodosPago = metodosPago
-                        .Where(mp => mp.IdCatTipoMetodoPago == request.IdCatTipoMetodoPago.Value)
+                        .Where(mp => mp.IdCatTipoMetodoPago == request.IdCatTipoMetodoPago)
                         .ToList();
                 }
 
@@ -159,20 +192,20 @@ public class ConsultarVentasCompletasCasoDeUso
 
                 // Aplicar filtros opcionales de Inmuebles
                 var inmueblesFiltrados = inmueblesEntidades.AsEnumerable();
-                if (request.IdCatTipoBien.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoBien))
                 {
                     inmueblesFiltrados = inmueblesFiltrados
-                        .Where(i => i.IdCatTipoBien == request.IdCatTipoBien.Value);
+                        .Where(i => i.IdCatTipoBien == request.IdCatTipoBien);
                 }
-                if (request.IdCatProvincia.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatProvincia))
                 {
                     inmueblesFiltrados = inmueblesFiltrados
-                        .Where(i => i.IdCatProvincia == request.IdCatProvincia.Value);
+                        .Where(i => i.IdCatProvincia == request.IdCatProvincia);
                 }
-                if (request.IdCatCiudad.HasValue)
+                if (!string.IsNullOrWhiteSpace(request.IdCatCiudad))
                 {
                     inmueblesFiltrados = inmueblesFiltrados
-                        .Where(i => i.IdCatCiudad == request.IdCatCiudad.Value);
+                        .Where(i => i.IdCatCiudad == request.IdCatCiudad);
                 }
                 if (!string.IsNullOrWhiteSpace(request.Sector))
                 {
@@ -217,13 +250,13 @@ public class ConsultarVentasCompletasCasoDeUso
                 // Si se especifican filtros de relaciones y no hay coincidencias, excluir la venta
                 bool incluirVenta = true;
                 
-                if (request.IdCatTipoMetodoPago.HasValue && !metodosPago.Any())
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && !metodosPago.Any())
                 {
                     incluirVenta = false;
                 }
                 
-                if (request.IdCatTipoDocumento.HasValue || 
-                    request.IdCatEstadoDocumento.HasValue || 
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoDocumento) || 
+                    !string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento) || 
                     !string.IsNullOrWhiteSpace(request.NumeroCertificado) ||
                     request.IdGeneradoPorUsuario.HasValue ||
                     request.FechaGeneracionDesde.HasValue ||
@@ -235,9 +268,9 @@ public class ConsultarVentasCompletasCasoDeUso
                     }
                 }
                 
-                if (request.IdCatTipoBien.HasValue || 
-                    request.IdCatProvincia.HasValue || 
-                    request.IdCatCiudad.HasValue ||
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoBien) || 
+                    !string.IsNullOrWhiteSpace(request.IdCatProvincia) || 
+                    !string.IsNullOrWhiteSpace(request.IdCatCiudad) ||
                     !string.IsNullOrWhiteSpace(request.Sector) ||
                     request.CumpleValidaciones.HasValue)
                 {
