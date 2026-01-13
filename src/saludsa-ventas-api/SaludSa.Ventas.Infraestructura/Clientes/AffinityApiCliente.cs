@@ -115,15 +115,18 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
 
-            var queryParams = new[]
+            var queryParams = new Dictionary<string, string>
             {
-                $"client_type_id={Uri.EscapeDataString(clientTypeId.ToString())}",
-                $"plan_id={Uri.EscapeDataString(planId.ToString())}",
-                $"payment_type_id={Uri.EscapeDataString(paymentTypeId.ToString())}"
+                { "client_type_id", clientTypeId.ToString() },
+                { "plan_id", planId.ToString() },
+                { "payment_type_id", paymentTypeId.ToString() }
             };
-            var queryString = string.Join("&", queryParams);
+            
+            var queryString = string.Join("&", 
+                queryParams.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
             var url = $"sales/certificate?{queryString}";
 
+            _logger.LogInformation("URL: {Url}", url);
             var response = await _httpClient.GetAsync(url, cancellationToken);
 
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
