@@ -79,6 +79,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarMetodosPagoClienteCasoDeUso, ConsultarMetodosPagoClienteCasoDeUso>();
         services.AddScoped<IAgregarMetodoPagoClienteCasoDeUso, AgregarMetodoPagoClienteCasoDeUso>();
         services.AddScoped<IActualizarMetodoPagoClienteCasoDeUso, ActualizarMetodoPagoClienteCasoDeUso>();
+        services.AddScoped<IObtenerMetodosPagoPorCedulaCasoDeUso, ObtenerMetodosPagoPorCedulaCasoDeUso>();
 
         // Casos de uso de Inmuebles
         services.AddScoped<ConsultarInmueblesCasoDeUso>();
