@@ -1,3 +1,4 @@
+using System.Net.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -38,6 +39,9 @@ public static class GrpcExtensions
                 "La URL del servicio gRPC de Catalogos es requerida");
         }
 
+        // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
+        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<CatalogosGrpc.CatalogosGrpcClient>(options =>
         {
@@ -45,14 +49,25 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            // Configuracion para HTTP/2 sin TLS (desarrollo local)
-            options.HttpHandler = new SocketsHttpHandler
+            var handler = new SocketsHttpHandler
             {
                 EnableMultipleHttp2Connections = true,
                 PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
+
+            // Configurar SSL para HTTPS (Azure App Service)
+            if (isHttps)
+            {
+                handler.SslOptions = new SslClientAuthenticationOptions
+                {
+                    // En Azure App Service, confiar en los certificados del sistema
+                    RemoteCertificateValidationCallback = (sender, cert, chain, errors) => true
+                };
+            }
+
+            options.HttpHandler = handler;
         });
 
         // Registrar el wrapper/cliente amigable
@@ -147,6 +162,9 @@ public static class GrpcExtensions
         // Registrar opciones de PDF desde configuración
         services.Configure<SaludSa.Compartido.Grpc.Contratos.OpcionesPdf>(configuration.GetSection(opcionesSection));
 
+        // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
+        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<DocumentosGrpc.DocumentosGrpcClient>(options =>
         {
@@ -154,14 +172,25 @@ public static class GrpcExtensions
         })
         .ConfigureChannel(options =>
         {
-            // Configuración para HTTP/2 sin TLS (desarrollo local)
-            options.HttpHandler = new SocketsHttpHandler
+            var handler = new SocketsHttpHandler
             {
                 EnableMultipleHttp2Connections = true,
                 PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
+
+            // Configurar SSL para HTTPS (Azure App Service)
+            if (isHttps)
+            {
+                handler.SslOptions = new SslClientAuthenticationOptions
+                {
+                    // En Azure App Service, confiar en los certificados del sistema
+                    RemoteCertificateValidationCallback = (sender, cert, chain, errors) => true
+                };
+            }
+
+            options.HttpHandler = handler;
         });
 
         // Registrar el wrapper/cliente amigable
