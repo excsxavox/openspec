@@ -2,85 +2,25 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Contratos.NuevaVenta;
 using SaludSa.Ventas.Core.Servicios;
-using SaludSa.Ventas.Infraestructura.Clientes;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
+/// <summary>
+/// Controlador de configuración para el flujo de nueva venta
+/// </summary>
 [ApiController]
 [Route("api/ventas/v1")]
 public class CatalogosVentasControlador : ControllerBase
 {
-    private readonly ICatalogosApiCliente _catalogosClient;
     private readonly IConfiguracionNuevaVentaServicio _configuracionServicio;
     private readonly ILogger<CatalogosVentasControlador> _logger;
 
     public CatalogosVentasControlador(
-        ICatalogosApiCliente catalogosClient,
         IConfiguracionNuevaVentaServicio configuracionServicio,
         ILogger<CatalogosVentasControlador> logger)
     {
-        _catalogosClient = catalogosClient;
         _configuracionServicio = configuracionServicio;
         _logger = logger;
-    }
-
-    /// <summary>
-    /// Ejemplo: Obtiene todos los catálogos desde el microservicio de Catálogos
-    /// </summary>
-    [HttpGet("catalogos/compania/{idCompania}")]
-    [ProducesResponseType(typeof(Resultado<List<CatalogoResponse>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerCatalogos(Guid idCompania)
-    {
-        _logger.LogInformation("Consumiendo catálogos para compañía: {IdCompania}", idCompania);
-        
-        var catalogos = await _catalogosClient.ObtenerCatalogosAsync(idCompania);
-        
-        if (catalogos == null || !catalogos.Any())
-        {
-            return NotFound(Resultado<string>.Fallo("No se encontraron catálogos para la compañía"));
-        }
-        
-        return Ok(Resultado<List<CatalogoResponse>>.Exito(catalogos));
-    }
-
-    /// <summary>
-    /// Ejemplo: Obtiene catálogo completo (catalogo + detalles) desde el microservicio de Catálogos
-    /// </summary>
-    [HttpGet("catalogo-completo/{codigo}/compania/{idCompania}")]
-    [ProducesResponseType(typeof(Resultado<CatalogoCompletoResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ObtenerCatalogoCompleto(string codigo, Guid idCompania)
-    {
-        _logger.LogInformation("Consumiendo catálogo completo: {Codigo} para compañía: {IdCompania}", 
-            codigo, idCompania);
-        
-        var catalogo = await _catalogosClient.ObtenerCatalogoCompletoAsync(codigo);
-        
-        if (catalogo == null)
-        {
-            return NotFound(Resultado<string>.Fallo($"Catálogo '{codigo}' no encontrado"));
-        }
-        
-        return Ok(Resultado<CatalogoCompletoResponse>.Exito(catalogo));
-    }
-
-    /// <summary>
-    /// Ejemplo: Obtiene detalles de un catálogo desde el microservicio de Catálogos
-    /// </summary>
-    [HttpGet("catalogos-detalles/catalogo/{idCatalogos}")]
-    [ProducesResponseType(typeof(Resultado<List<CatalogoDetalleResponse>>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ObtenerDetallesPorCatalogo(Guid idCatalogos)
-    {
-        _logger.LogInformation("Consumiendo detalles para catálogo: {IdCatalogos}", idCatalogos);
-        
-        var detalles = await _catalogosClient.ObtenerDetallesPorCatalogoAsync(idCatalogos);
-        
-        if (detalles == null || !detalles.Any())
-        {
-            return NotFound(Resultado<string>.Fallo("No se encontraron detalles para el catálogo"));
-        }
-        
-        return Ok(Resultado<List<CatalogoDetalleResponse>>.Exito(detalles));
     }
 
     // ============ ENDPOINTS DE CONFIGURACIÓN NUEVA VENTA ============

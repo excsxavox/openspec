@@ -57,6 +57,39 @@ public record CatalogoMaestroDto
 }
 
 /// <summary>
+/// DTO para crear un catálogo maestro
+/// </summary>
+public record CrearCatalogoMaestroDto
+{
+    [JsonPropertyName("idCompania")]
+    public Guid? IdCompania { get; init; }
+    
+    [JsonPropertyName("codigo")]
+    public string Codigo { get; init; } = string.Empty;
+    
+    [JsonPropertyName("valor")]
+    public string Valor { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// DTO para actualizar un catálogo maestro
+/// </summary>
+public record ActualizarCatalogoMaestroDto
+{
+    [JsonPropertyName("idCatalogos")]
+    public Guid IdCatalogos { get; init; }
+    
+    [JsonPropertyName("valor")]
+    public string? Valor { get; init; }
+    
+    [JsonPropertyName("codigo")]
+    public string? Codigo { get; init; }
+    
+    [JsonPropertyName("activo")]
+    public bool? Activo { get; init; }
+}
+
+/// <summary>
 /// DTO para el detalle del catálogo
 /// </summary>
 public record CatalogoDetalleDto

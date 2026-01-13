@@ -65,5 +65,27 @@ public class OpcionesPdf
     /// Texto del pie de página (opcional, se puede usar {date} como placeholder)
     /// </summary>
     public string? TextoFooter { get; set; } = "Generado el {date}";
+
+    /// <summary>
+    /// Escala del PDF (1.0 = 100%, 0.8 = 80%, 1.2 = 120%)
+    /// Ajustar si el texto/imágenes salen más pequeños o grandes de lo esperado
+    /// </summary>
+    public decimal Escala { get; set; } = 1.0m;
+
+    /// <summary>
+    /// Ancho del viewport en píxeles (afecta cómo se renderiza el HTML)
+    /// Usar el mismo ancho con el que se diseñó la plantilla original
+    /// </summary>
+    public int ViewportAncho { get; set; } = 800;
+
+    /// <summary>
+    /// Alto del viewport en píxeles
+    /// </summary>
+    public int ViewportAlto { get; set; } = 1200;
+
+    /// <summary>
+    /// Preferir CSS de impresión (@media print) si está disponible
+    /// </summary>
+    public bool PreferirCssImpresion { get; set; } = true;
 }
 
