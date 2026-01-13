@@ -185,4 +185,98 @@ public class AffinityApiCliente : IAffinityApiCliente
         [JsonPropertyName("html_content")]
         public List<string> HtmlContent { get; set; } = new();
     }
+
+    /// <summary>
+    /// Envía una petición POST a un endpoint de Affinity
+    /// </summary>
+    public async Task<(bool Exitoso, string? JsonRespuesta, string? MensajeError)> EnviarPostAsync(
+        string endpoint,
+        string jsonBody,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Asegurar autenticación
+            if (_token == null)
+            {
+                var token = await AutenticarAsync(cancellationToken);
+                if (token == null)
+                {
+                    return (false, null, "No se pudo autenticar en Affinity");
+                }
+            }
+
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+
+            var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+            var endpointTrimmed = endpoint.TrimStart('/');
+            
+            _logger.LogInformation("POST a Affinity: {Endpoint}", endpointTrimmed);
+            
+            var response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
+
+            // Si falla por autenticación, reintentar
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _logger.LogWarning("Token expirado, reautenticando...");
+                var token = await AutenticarAsync(cancellationToken);
+                if (token == null)
+                {
+                    return (false, null, "No se pudo reautenticar en Affinity");
+                }
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+                response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
+            }
+
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            
+            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
+                endpoint, response.StatusCode, responseContent.Length);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Affinity POST retornó error. Status: {StatusCode}, Response: {Response}",
+                    response.StatusCode, responseContent);
+                return (false, responseContent, $"Error HTTP {(int)response.StatusCode}: {response.StatusCode}");
+            }
+
+            // Deserializar para verificar status de Affinity
+            var resultado = JsonSerializer.Deserialize<AffinityPostResponse>(responseContent, _jsonOptions);
+
+            if (resultado?.Status != true)
+            {
+                var errorMessage = resultado?.Message ?? "Error desconocido de Affinity";
+                _logger.LogWarning("Affinity POST retornó status=false: {Mensaje}", errorMessage);
+                return (false, responseContent, errorMessage);
+            }
+
+            // Retornar el JSON del Data
+            var jsonData = resultado.Data.ValueKind != JsonValueKind.Undefined 
+                && resultado.Data.ValueKind != JsonValueKind.Null
+                ? resultado.Data.GetRawText()
+                : responseContent;
+
+            return (true, jsonData, null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al enviar POST a Affinity: {Endpoint}", endpoint);
+            return (false, null, ex.Message);
+        }
+    }
+
+    private class AffinityPostResponse
+    {
+        [JsonPropertyName("status")]
+        public bool Status { get; set; }
+
+        [JsonPropertyName("data")]
+        public JsonElement Data { get; set; }
+
+        [JsonPropertyName("error")]
+        public JsonElement? Error { get; set; }
+
+        [JsonPropertyName("message")]
+        public string? Message { get; set; }
+    }
 }

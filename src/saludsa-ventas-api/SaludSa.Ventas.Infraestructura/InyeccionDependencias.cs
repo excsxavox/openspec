@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Servicios;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
+using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Infraestructura;
 
@@ -54,6 +55,9 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
+        
+        // Servicio para ventas en Affinity (registro de personas y propiedades)
+        services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
 
         services.AddScoped<IServicioVentasRealizadas, ServicioVentasRealizadas>();
 

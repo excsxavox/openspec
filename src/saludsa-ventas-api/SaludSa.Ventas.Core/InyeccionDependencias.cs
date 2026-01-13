@@ -12,6 +12,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
+using SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Nucleo;
 
@@ -77,6 +79,7 @@ public static class InyeccionDependencias
         services.AddScoped<IConsultarMetodosPagoClienteCasoDeUso, ConsultarMetodosPagoClienteCasoDeUso>();
         services.AddScoped<IAgregarMetodoPagoClienteCasoDeUso, AgregarMetodoPagoClienteCasoDeUso>();
         services.AddScoped<IActualizarMetodoPagoClienteCasoDeUso, ActualizarMetodoPagoClienteCasoDeUso>();
+        services.AddScoped<IObtenerMetodosPagoPorCedulaCasoDeUso, ObtenerMetodosPagoPorCedulaCasoDeUso>();
 
         // Casos de uso de Inmuebles
         services.AddScoped<ConsultarInmueblesCasoDeUso>();
@@ -97,6 +100,10 @@ public static class InyeccionDependencias
         // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();
         services.AddScoped<IConsultarEstadoCertificadoCasoDeUso, ConsultarEstadoCertificadoCasoDeUso>();
+
+        // Casos de uso de Ventas Affinity (registro directo en Affinity)
+        services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();
+        services.AddScoped<IRegistrarPropiedadAffinityCasoDeUso, RegistrarPropiedadAffinityCasoDeUso>();
 
         return services;
     }

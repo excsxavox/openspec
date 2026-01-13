@@ -23,6 +23,8 @@ public record GenerarCertificadoRequest(
     string? SoloApellidos = null,
     string? NumeroIdentificacion = null,
     string? TipoIdentificacion = null,
+    string? TipoIdentificacion2 = null, // Versión corta del tipo (ej: "CEDULA")
+    string? NumeroIdentificacion2 = null, // Número de identificación para segunda instancia
     DateTime? FechaNacimiento = null,
     string? NombrePlan = null,
     string? NumeroPoliza = null,

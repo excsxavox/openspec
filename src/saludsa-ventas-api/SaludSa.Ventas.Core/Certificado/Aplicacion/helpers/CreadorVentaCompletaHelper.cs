@@ -7,6 +7,9 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
@@ -20,6 +23,8 @@ public class CreadorVentaCompletaHelper
     private readonly IMetodoPagoRepositorio _metodoPagoRepositorio;
     private readonly IDocumentoRepositorio _documentoRepositorio;
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
+    private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
+    private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
     private readonly ILogger<CreadorVentaCompletaHelper> _logger;
 
     public CreadorVentaCompletaHelper(
@@ -27,18 +32,22 @@ public class CreadorVentaCompletaHelper
         IMetodoPagoRepositorio metodoPagoRepositorio,
         IDocumentoRepositorio documentoRepositorio,
         IInmuebleRepositorio inmuebleRepositorio,
+        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
+        IAgregarMetodoPagoClienteCasoDeUso agregarMetodoPagoClienteCasoDeUso,
         ILogger<CreadorVentaCompletaHelper> logger)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _metodoPagoRepositorio = metodoPagoRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoRepositorio));
         _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
+        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
+        _agregarMetodoPagoClienteCasoDeUso = agregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoClienteCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
         GuardarVentaCompletaRequest request,
-        ClienteInfo clienteInfo,
+        ClienteInfo contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
@@ -78,8 +87,75 @@ public class CreadorVentaCompletaHelper
             {
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
-                    var informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
-                    
+                    string informacionJson;
+
+                    // Si viene IdMetodosPagoCliente, obtener el método de pago del cliente
+                    if (metodoPagoRequest.IdMetodosPagoCliente.HasValue && 
+                        metodoPagoRequest.IdMetodosPagoCliente.Value != Guid.Empty)
+                    {
+                        var metodoPagoCliente = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
+                            metodoPagoRequest.IdMetodosPagoCliente.Value, cancellationToken);
+
+                        if (metodoPagoCliente == null || !metodoPagoCliente.Activo)
+                        {
+                            return Resultado<VentaDto>.Fallo(
+                                $"No se encontró el método de pago del cliente con ID {metodoPagoRequest.IdMetodosPagoCliente}");
+                        }
+
+                        // Validar que el método de pago pertenezca al cliente contratante o titular
+                        // (ambos están en la venta, así que cualquiera puede tener métodos de pago)
+                        if (metodoPagoCliente.IdClientes != request.IdClienteTipoContratante && 
+                            metodoPagoCliente.IdClientes != request.IdClienteTipoTitular)
+                        {
+                            return Resultado<VentaDto>.Fallo(
+                                $"El método de pago del cliente no pertenece al cliente contratante ni al titular de esta venta");
+                        }
+
+                        // Usar la información del método de pago del cliente
+                        informacionJson = metodoPagoCliente.InformacionMetodoPago;
+                    }
+                    // Si no viene IdMetodosPagoCliente pero vienen datos completos, crear en cliente primero
+                    else if (metodoPagoRequest.TarjetaCredito != null || metodoPagoRequest.TransferenciaBancaria != null)
+                    {
+                        // Crear método de pago en el cliente contratante (por defecto)
+                        // Nota: Si se necesita asociar al titular, se debería agregar un campo adicional en el request
+                        var agregarMetodoPagoClienteRequest = new AgregarMetodoPagoClienteRequest
+                        {
+                            IdClientes = request.IdClienteTipoContratante, // Usar el ID del cliente contratante por defecto
+                            IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago,
+                            UsuarioCreacion = usuarioAuditoria,
+                            Observaciones = metodoPagoRequest.Observaciones,
+                            TarjetaCredito = metodoPagoRequest.TarjetaCredito,
+                            TransferenciaBancaria = metodoPagoRequest.TransferenciaBancaria
+                        };
+
+                        var resultadoMetodoPagoCliente = await _agregarMetodoPagoClienteCasoDeUso.EjecutarAsync(
+                            agregarMetodoPagoClienteRequest, cancellationToken);
+
+                        if (resultadoMetodoPagoCliente.EsFallido)
+                        {
+                            return Resultado<VentaDto>.Fallo(
+                                $"Error al crear método de pago del cliente: {string.Join(", ", resultadoMetodoPagoCliente.Errores)}");
+                        }
+
+                        // Obtener el método de pago creado para usar su información
+                        var metodoPagoClienteCreado = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
+                            resultadoMetodoPagoCliente.Valor!.IdMetodosPago, cancellationToken);
+
+                        if (metodoPagoClienteCreado == null)
+                        {
+                            return Resultado<VentaDto>.Fallo("Error al obtener el método de pago del cliente creado");
+                        }
+
+                        informacionJson = metodoPagoClienteCreado.InformacionMetodoPago;
+                    }
+                    else
+                    {
+                        // Si no viene ni ID ni datos, serializar lo que venga (comportamiento anterior)
+                        informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
+                    }
+
+                    // Crear método de pago en la venta
                     var metodoPago = new MetodoPago
                     {
                         IdMetodosPago = Guid.NewGuid(),
