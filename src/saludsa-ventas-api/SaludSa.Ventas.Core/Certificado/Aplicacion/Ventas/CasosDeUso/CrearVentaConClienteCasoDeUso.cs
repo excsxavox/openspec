@@ -191,10 +191,26 @@ public class CrearVentaConClienteCasoDeUso
         var persona = clienteInfo.PersonaExistente;
         if (persona == null)
         {
-            // Solo crear si no existe
-            persona = ConstructorEntidadesHelper.ConstruirPersona(
-                request, idCompania, null, usuarioAuditoria);
-            persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
+            // Verificación adicional: buscar por número de identificación y compañía antes de crear
+            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            {
+                var personaExistente = await _personaRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                    request.NumeroIdentificacion, cancellationToken);
+                
+                if (personaExistente != null && personaExistente.Activo && personaExistente.IdCompania == idCompania)
+                {
+                    // La persona ya existe, usar la existente
+                    persona = personaExistente;
+                }
+            }
+            
+            // Solo crear si realmente no existe
+            if (persona == null)
+            {
+                persona = ConstructorEntidadesHelper.ConstruirPersona(
+                    request, idCompania, null, usuarioAuditoria);
+                persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
+            }
         }
         // Si persona existe, no actualizar, solo usar la existente
 
@@ -254,10 +270,26 @@ public class CrearVentaConClienteCasoDeUso
         var persona = personaInfo.PersonaExistente;
         if (persona == null)
         {
-            // Solo crear si no existe
-            persona = ConstructorEntidadesHelper.ConstruirPersona(
-                request, idCompania, null, usuarioAuditoria);
-            persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
+            // Verificación adicional: buscar por número de identificación y compañía antes de crear
+            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            {
+                var personaExistente = await _personaRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                    request.NumeroIdentificacion, cancellationToken);
+                
+                if (personaExistente != null && personaExistente.Activo && personaExistente.IdCompania == idCompania)
+                {
+                    // La persona ya existe, usar la existente
+                    persona = personaExistente;
+                }
+            }
+            
+            // Solo crear si realmente no existe
+            if (persona == null)
+            {
+                persona = ConstructorEntidadesHelper.ConstruirPersona(
+                    request, idCompania, null, usuarioAuditoria);
+                persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
+            }
         }
         // Si persona existe, no actualizar, solo usar la existente
 

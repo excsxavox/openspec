@@ -47,7 +47,7 @@ public class CreadorVentaCompletaHelper
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
         GuardarVentaCompletaRequest request,
-        ClienteInfo clienteInfo,
+        ClienteInfo contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
@@ -88,7 +88,6 @@ public class CreadorVentaCompletaHelper
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
                     string informacionJson;
-                    Guid? idMetodosPagoClienteCreado = null;
 
                     // Si viene IdMetodosPagoCliente, obtener el método de pago del cliente
                     if (metodoPagoRequest.IdMetodosPagoCliente.HasValue && 
@@ -103,11 +102,13 @@ public class CreadorVentaCompletaHelper
                                 $"No se encontró el método de pago del cliente con ID {metodoPagoRequest.IdMetodosPagoCliente}");
                         }
 
-                        // Validar que el método de pago pertenezca al cliente contratante
-                        if (metodoPagoCliente.IdClientes != clienteInfo.IdCliente)
+                        // Validar que el método de pago pertenezca al cliente contratante o titular
+                        // (ambos están en la venta, así que cualquiera puede tener métodos de pago)
+                        if (metodoPagoCliente.IdClientes != request.IdClienteTipoContratante && 
+                            metodoPagoCliente.IdClientes != request.IdClienteTipoTitular)
                         {
                             return Resultado<VentaDto>.Fallo(
-                                $"El método de pago del cliente no pertenece al cliente contratante");
+                                $"El método de pago del cliente no pertenece al cliente contratante ni al titular de esta venta");
                         }
 
                         // Usar la información del método de pago del cliente
@@ -116,10 +117,11 @@ public class CreadorVentaCompletaHelper
                     // Si no viene IdMetodosPagoCliente pero vienen datos completos, crear en cliente primero
                     else if (metodoPagoRequest.TarjetaCredito != null || metodoPagoRequest.TransferenciaBancaria != null)
                     {
-                        // Crear método de pago en el cliente primero
+                        // Crear método de pago en el cliente contratante (por defecto)
+                        // Nota: Si se necesita asociar al titular, se debería agregar un campo adicional en el request
                         var agregarMetodoPagoClienteRequest = new AgregarMetodoPagoClienteRequest
                         {
-                            IdClientes = clienteInfo.IdCliente, // Usar el ID del cliente contratante
+                            IdClientes = request.IdClienteTipoContratante, // Usar el ID del cliente contratante por defecto
                             IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago,
                             UsuarioCreacion = usuarioAuditoria,
                             Observaciones = metodoPagoRequest.Observaciones,
@@ -146,7 +148,6 @@ public class CreadorVentaCompletaHelper
                         }
 
                         informacionJson = metodoPagoClienteCreado.InformacionMetodoPago;
-                        idMetodosPagoClienteCreado = metodoPagoClienteCreado.IdMetodosPago;
                     }
                     else
                     {

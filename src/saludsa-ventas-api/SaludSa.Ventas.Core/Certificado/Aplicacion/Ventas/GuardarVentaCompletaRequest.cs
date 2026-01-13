@@ -35,8 +35,8 @@ public record GuardarVentaCompletaRequest(
 /// </summary>
 public record MetodoPagoCompletoRequest(
     Guid? IdMetodosPago,  // null = nuevo, valor = actualizar existente
-    Guid? IdMetodosPagoCliente = null,  // Si viene, usar método de pago del cliente existente
     string IdCatTipoMetodoPago,
+    Guid? IdMetodosPagoCliente = null,  // Si viene, usar método de pago del cliente existente
     TarjetaCreditoRequest? TarjetaCredito = null,
     TransferenciaBancariaRequest? TransferenciaBancaria = null,
     string? Observaciones = null);
