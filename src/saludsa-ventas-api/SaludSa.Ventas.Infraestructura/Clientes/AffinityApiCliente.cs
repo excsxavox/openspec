@@ -115,7 +115,14 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
 
-            var url = $"sales/certificate?client_type_id={clientTypeId}&plan_id={planId}&payment_type_id={paymentTypeId}";
+            var queryParams = new[]
+            {
+                $"client_type_id={Uri.EscapeDataString(clientTypeId.ToString())}",
+                $"plan_id={Uri.EscapeDataString(planId.ToString())}",
+                $"payment_type_id={Uri.EscapeDataString(paymentTypeId.ToString())}"
+            };
+            var queryString = string.Join("&", queryParams);
+            var url = $"sales/certificate?{queryString}";
 
             var response = await _httpClient.GetAsync(url, cancellationToken);
 
