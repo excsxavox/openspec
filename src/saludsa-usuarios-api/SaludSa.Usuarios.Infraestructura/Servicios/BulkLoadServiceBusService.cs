@@ -62,6 +62,7 @@ public class BulkLoadServiceBusService
         int filasExitosas,
         int filasConErrores,
         string? mensaje = null,
+        List<ProgresoPasoDto>? pasosProgreso = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -76,6 +77,7 @@ public class BulkLoadServiceBusService
                 filasExitosas,
                 filasConErrores,
                 mensaje,
+                pasosProgreso = pasosProgreso ?? new List<ProgresoPasoDto>(),
                 timestamp = DateTime.UtcNow
             };
 
