@@ -102,6 +102,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// HttpClient para proxy
+builder.Services.AddHttpClient();
+
 var app = builder.Build();
 
 // Configuracion ya validada en InyeccionDependencias.cs al construir los servicios
@@ -122,6 +125,8 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
+
+app.UseRouting();
 
 app.UseAuthorization();
 app.MapControllers();
