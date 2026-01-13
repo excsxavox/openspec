@@ -20,19 +20,22 @@ public class MetodosPagoControlador : ControllerBase
     private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
     private readonly IActualizarMetodoPagoClienteCasoDeUso _actualizarMetodoPagoClienteCasoDeUso;
     private readonly IConsultarMetodosPagoClienteCasoDeUso _consultarMetodosPagoClienteCasoDeUso;
+    private readonly IObtenerMetodosPagoPorCedulaCasoDeUso _obtenerMetodosPagoPorCedulaCasoDeUso;
 
     public MetodosPagoControlador(
         ILogger<MetodosPagoControlador> logger,
         ILoggerPort loggerEventGrid,
         IAgregarMetodoPagoClienteCasoDeUso agregarMetodoPagoClienteCasoDeUso,
         IActualizarMetodoPagoClienteCasoDeUso actualizarMetodoPagoClienteCasoDeUso,
-        IConsultarMetodosPagoClienteCasoDeUso consultarMetodosPagoClienteCasoDeUso)
+        IConsultarMetodosPagoClienteCasoDeUso consultarMetodosPagoClienteCasoDeUso,
+        IObtenerMetodosPagoPorCedulaCasoDeUso obtenerMetodosPagoPorCedulaCasoDeUso)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _agregarMetodoPagoClienteCasoDeUso = agregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoClienteCasoDeUso));
         _actualizarMetodoPagoClienteCasoDeUso = actualizarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarMetodoPagoClienteCasoDeUso));
         _consultarMetodosPagoClienteCasoDeUso = consultarMetodosPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarMetodosPagoClienteCasoDeUso));
+        _obtenerMetodosPagoPorCedulaCasoDeUso = obtenerMetodosPagoPorCedulaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerMetodosPagoPorCedulaCasoDeUso));
     }
 
     /// <summary>
@@ -167,6 +170,49 @@ public class MetodosPagoControlador : ControllerBase
             _loggerEventGrid.Error("Error al consultar métodos de pago de cliente", ex);
             _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar métodos de pago de cliente");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene los métodos de pago de un cliente por número de identificación (cédula)
+    /// </summary>
+    [HttpGet("por-cedula")]
+    [ProducesResponseType(typeof(RespuestaApi<ConsultarMetodosPagoClienteResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerMetodosPagoPorCedula(
+        [FromQuery] string numeroIdentificacion,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Consulta de métodos de pago por cédula", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerMetodosPagoPorCedula" },
+                { "NumeroIdentificacion", numeroIdentificacion }
+            });
+
+            var resultado = await _obtenerMetodosPagoPorCedulaCasoDeUso.EjecutarAsync(
+                numeroIdentificacion,
+                cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                if (resultado.Errores.Any(e => e.Contains("No se encontró")))
+                {
+                    return this.NotFound("Cliente o métodos de pago no encontrados", resultado.Errores);
+                }
+                return this.BadRequest("Error al obtener métodos de pago", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor, "Métodos de pago obtenidos exitosamente");
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener métodos de pago por cédula", ex);
+            _logger.LogError(ex, "Error al obtener métodos de pago por cédula: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener métodos de pago por cédula");
         }
     }
 }

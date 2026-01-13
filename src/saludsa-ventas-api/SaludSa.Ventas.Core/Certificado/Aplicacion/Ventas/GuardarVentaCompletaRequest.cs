@@ -24,7 +24,7 @@ public record GuardarVentaCompletaRequest(
     Guid IdVendedor,
     Guid IdJerarquiaZona,
     Guid IdLugar,
-    
+
     // OBLIGATORIO en creación, OPCIONAL en actualización
     List<MetodoPagoCompletoRequest>? MetodosPago = null,
     List<DocumentoCompletoRequest>? Documentos = null,
@@ -36,6 +36,7 @@ public record GuardarVentaCompletaRequest(
 public record MetodoPagoCompletoRequest(
     Guid? IdMetodosPago,  // null = nuevo, valor = actualizar existente
     string IdCatTipoMetodoPago,
+    Guid? IdMetodosPagoCliente = null,  // Si viene, usar método de pago del cliente existente
     TarjetaCreditoRequest? TarjetaCredito = null,
     TransferenciaBancariaRequest? TransferenciaBancaria = null,
     string? Observaciones = null);
