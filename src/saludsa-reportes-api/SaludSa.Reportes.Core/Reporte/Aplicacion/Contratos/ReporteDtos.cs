@@ -90,19 +90,6 @@ public record ProvinciaFiltroDto(
 #region Reporte de Ventas - DTOs
 
 /// <summary>
-/// Respuesta con todas las opciones de filtros para Reporte de Ventas
-/// </summary>
-public record ReporteVentasFiltrosDto(
-    List<SponsorFiltroDto> Sponsors,
-    List<TipoProductoFiltroDto> TiposProducto,
-    List<ProductoFiltroDto> Productos,
-    List<PlanFiltroDto> Planes,
-    List<AgenciaFiltroDto> Agencias,
-    List<CiudadFiltroDto> Ciudades,
-    List<ProvinciaFiltroDto> Provincias
-);
-
-/// <summary>
 /// Request para consultar Reporte de Ventas (solo filtros, sin paginación)
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
@@ -183,20 +170,6 @@ public record ReporteVentasExportarRequest(
 #endregion
 
 #region Reporte Total - DTOs
-
-/// <summary>
-/// Respuesta con todas las opciones de filtros para Reporte Total
-/// </summary>
-public record ReporteTotalFiltrosDto(
-    List<SponsorFiltroDto> Sponsors,
-    List<TipoProductoFiltroDto> TiposProducto,
-    List<ProductoFiltroDto> Productos,
-    List<PlanFiltroDto> Planes,
-    List<AgenciaFiltroDto> Agencias,
-    List<CiudadFiltroDto> Ciudades,
-    List<ProvinciaFiltroDto> Provincias,
-    List<TipoFechaDto> TiposFecha
-);
 
 /// <summary>
 /// Tipo de fecha para filtrado en Reporte Totales
@@ -363,19 +336,6 @@ public record ReporteTotalConsultaResponse(
 #endregion
 
 #region Reporte de Cancelaciones - DTOs
-
-/// <summary>
-/// Respuesta con todas las opciones de filtros para Reporte de Cancelaciones
-/// </summary>
-public record ReporteCancelacionesFiltrosDto(
-    List<SponsorFiltroDto> Sponsors,
-    List<TipoProductoFiltroDto> TiposProducto,
-    List<ProductoFiltroDto> Productos,
-    List<PlanFiltroDto> Planes,
-    List<AgenciaFiltroDto> Agencias,
-    List<CiudadFiltroDto> Ciudades,
-    List<ProvinciaFiltroDto> Provincias
-);
 
 /// <summary>
 /// Request para consultar Reporte de Cancelaciones (solo filtros, sin paginación)

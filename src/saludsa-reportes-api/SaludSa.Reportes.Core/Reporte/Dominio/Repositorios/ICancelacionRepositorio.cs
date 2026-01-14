@@ -8,11 +8,6 @@ namespace Reportes.Dominio.Repositorios;
 public interface ICancelacionRepositorio
 {
     /// <summary>
-    /// Obtiene las opciones de filtros disponibles
-    /// </summary>
-    Task<ReporteCancelacionesFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Consulta cancelaciones con los filtros especificados (paginado)
     /// </summary>
     Task<(List<ReporteCancelacionesItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesAsync(
