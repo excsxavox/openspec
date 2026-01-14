@@ -409,6 +409,51 @@
 					"response": []
 				},
 				{
+					"name": "Consultar Ventas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta ventas completas con todas sus relaciones (métodos de pago, documentos e inmuebles). Los filtros se envían en el body (JSON) y la paginación opcional en query parameters `pagina` y `tamanoPagina`. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
 					"name": "Consultar Ventas Completas - Con Paginación",
 					"request": {
 						"method": "POST",

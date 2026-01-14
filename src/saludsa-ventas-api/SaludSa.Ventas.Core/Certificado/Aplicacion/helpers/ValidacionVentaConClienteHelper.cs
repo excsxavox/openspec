@@ -114,8 +114,7 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("IdCatFormaPago");
         if (string.IsNullOrWhiteSpace(request.IdCatEtapa))
             camposFaltantes.Add("IdCatEtapa");
-        if (string.IsNullOrWhiteSpace(request.IdCatEstado))
-            camposFaltantes.Add("IdCatEstado");
+        // IdCatEstado es opcional: si no se envía, se establece "PENDIENTE" por defecto
         if (string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
             camposFaltantes.Add("IdCatTipoVenta");
         if (request.IdVendedor == Guid.Empty)
