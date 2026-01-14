@@ -6,8 +6,10 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 /// Request para generar un certificado con datos reales
 /// </summary>
 public record GenerarCertificadoRequest(
-    [Required(ErrorMessage = "El ID de la empresa es requerido")]
-    long idEmpresa,
+    /// <summary>
+    /// ID de la empresa (idAffinity). Puede ser null si no está configurado en la compañía.
+    /// </summary>
+    long? idEmpresa,
     
     [Required(ErrorMessage = "El tipo de cliente es requerido")]
     long idTipoCliente,

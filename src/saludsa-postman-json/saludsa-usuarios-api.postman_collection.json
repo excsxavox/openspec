@@ -493,7 +493,7 @@
               "host": ["{{base_url}}"],
               "path": ["api", "lugares", "v1", "compania", "{{compania_id}}"]
             },
-            "description": "Obtiene todos los lugares jerárquicos de una compañía usando el patrón Composite. Si no se proporciona idCompania en la ruta, se obtiene automáticamente del token JWT. Retorna la jerarquía completa con estructura anidada desde las raíces hasta las hojas. Requiere autenticación JWT."
+            "description": "Obtiene todos los lugares jerárquicos de una compañía usando el patrón Composite. Si no se proporciona idCompania en la ruta, se obtiene automáticamente del token JWT. Retorna la jerarquía completa con estructura anidada desde las raíces hasta las hojas. La respuesta incluye 'idAffinity' a nivel de compañía (obtenido de la tabla CompaniaNegocios haciendo join por IdCompania). Requiere autenticación JWT."
           },
           "response": []
         },
@@ -517,12 +517,12 @@
               "host": ["{{base_url}}"],
               "path": ["api", "lugares", "v1", "compania"]
             },
-            "description": "Obtiene todos los lugares jerárquicos de la compañía del usuario autenticado (obtenida del token JWT). Retorna la jerarquía completa con estructura anidada usando el patrón Composite. Requiere autenticación JWT."
+            "description": "Obtiene todos los lugares jerárquicos de la compañía del usuario autenticado (obtenida del token JWT). Retorna la jerarquía completa con estructura anidada usando el patrón Composite. La respuesta incluye 'idAffinity' a nivel de compañía (obtenido de la tabla CompaniaNegocios haciendo join por IdCompania). Requiere autenticación JWT."
           },
           "response": []
         }
       ],
-      "description": "Endpoints para gestión de lugares jerárquicos usando el patrón Composite"
+      "description": "Endpoints para gestión de lugares jerárquicos usando el patrón Composite. La respuesta incluye idAffinity a nivel de compañía."
     }
   ],
   "variable": [

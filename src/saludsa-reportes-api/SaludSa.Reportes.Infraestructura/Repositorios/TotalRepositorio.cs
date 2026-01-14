@@ -6,6 +6,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -150,34 +151,11 @@ public class TotalRepositorio : ITotalRepositorio
             {
                 foreach (var filtro in request.FiltrosDinamicos)
                 {
-                    var key = filtro.Key;
-                    var jsonElement = filtro.Value;
-
-                    if (string.IsNullOrWhiteSpace(key)) continue;
-
-                    if (jsonElement.ValueKind == JsonValueKind.Null) continue;
-
-                    string? value = null;
-                    try
+                    var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                    if (pattern != null)
                     {
-                        if (jsonElement.ValueKind == JsonValueKind.String)
-                        {
-                            value = jsonElement.GetString();
-                        }
-                        else
-                        {
-                            value = jsonElement.GetRawText();
-                        }
+                        queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
                     }
-                    catch
-                    {
-                        continue;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(value)) continue;
-
-                    var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
-                    queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
                 }
             }
 
@@ -368,34 +346,11 @@ public class TotalRepositorio : ITotalRepositorio
             {
                 foreach (var filtro in request.FiltrosDinamicos)
                 {
-                    var key = filtro.Key;
-                    var jsonElement = filtro.Value;
-
-                    if (string.IsNullOrWhiteSpace(key)) continue;
-
-                    if (jsonElement.ValueKind == JsonValueKind.Null) continue;
-
-                    string? value = null;
-                    try
+                    var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                    if (pattern != null)
                     {
-                        if (jsonElement.ValueKind == JsonValueKind.String)
-                        {
-                            value = jsonElement.GetString();
-                        }
-                        else
-                        {
-                            value = jsonElement.GetRawText();
-                        }
+                        queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
                     }
-                    catch
-                    {
-                        continue;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(value)) continue;
-
-                    var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
-                    queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
                 }
             }
 

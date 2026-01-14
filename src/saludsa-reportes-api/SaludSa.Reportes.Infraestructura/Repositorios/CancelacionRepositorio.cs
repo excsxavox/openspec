@@ -6,6 +6,7 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -231,34 +232,11 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         {
             foreach (var filtro in filtrosDinamicos)
             {
-                var key = filtro.Key;
-                var jsonElement = filtro.Value;
-
-                if (string.IsNullOrWhiteSpace(key)) continue;
-
-                if (jsonElement.ValueKind == JsonValueKind.Null) continue;
-
-                string? value = null;
-                try
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                if (pattern != null)
                 {
-                    if (jsonElement.ValueKind == JsonValueKind.String)
-                    {
-                        value = jsonElement.GetString();
-                    }
-                    else
-                    {
-                        value = jsonElement.GetRawText();
-                    }
+                    query = query.Where(c => c.IdJson != null && EF.Functions.Like(c.IdJson, pattern));
                 }
-                catch
-                {
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(value)) continue;
-
-                var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
-                query = query.Where(c => c.IdJson != null && EF.Functions.Like(c.IdJson, pattern));
             }
         }
 
