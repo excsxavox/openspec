@@ -97,7 +97,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         try
         {
             var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
-
             if (!respuesta.Exito)
             {
                 return new List<(string, string)>();

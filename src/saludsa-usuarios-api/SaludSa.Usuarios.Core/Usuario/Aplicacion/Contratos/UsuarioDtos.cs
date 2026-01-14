@@ -123,7 +123,7 @@ public record ObtenerPorCorreoSolicitud(
 public record ListarUsuariosSolicitud(
     int Page = 1,
     int PageSize = 10,
-    string? Perfil = null,
+    List<Guid>? IdPerfiles = null,  // Lista de IDs de perfiles para filtrar (opcional)
     string? Estado = null,
     string? Identificacion = null,
     string? Correo = null

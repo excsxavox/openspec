@@ -39,6 +39,28 @@ public interface IServicioPerfilUsuario
     /// Obtiene todos los perfiles activos por compañía
     /// </summary>
     Task<List<PerfilDto>> ObtenerPerfilesPorCompaniaAsync(Guid? idCompania, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen ALGUNO de los perfiles especificados (para filtrado)
+    /// </summary>
+    /// <param name="idPerfiles">Lista de IDs de perfiles a buscar</param>
+    /// <param name="idCompania">ID de compañía (opcional)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de IDs de usuarios que tienen al menos uno de los perfiles</returns>
+    Task<List<Guid>> ObtenerUsuariosPorPerfilesAsync(
+        List<Guid> idPerfiles, 
+        Guid? idCompania = null,
+        CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Obtiene perfiles activos para múltiples usuarios en una sola llamada (batch)
+    /// </summary>
+    /// <param name="idsUsuarios">Lista de IDs de usuarios</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Diccionario de IdUsuario → PerfilDto</returns>
+    Task<Dictionary<Guid, PerfilDto?>> ObtenerPerfilesActivosPorUsuariosAsync(
+        List<Guid> idsUsuarios,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

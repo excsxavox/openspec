@@ -38,6 +38,21 @@ public interface IClientePerfilGrpc
     /// Obtiene todos los perfiles activos por compañía
     /// </summary>
     Task<ListaPerfilesRespuesta> ObtenerPerfilesPorCompaniaAsync(Guid? idCompania, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Obtiene los IDs de usuarios que tienen ALGUNO de los perfiles especificados
+    /// </summary>
+    Task<List<Guid>> ObtenerUsuariosPorPerfilesAsync(
+        List<Guid> idPerfiles,
+        Guid? idCompania = null,
+        CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Obtiene perfiles activos para múltiples usuarios en una sola llamada (batch)
+    /// </summary>
+    Task<Dictionary<Guid, PerfilRespuestaGrpc?>> ObtenerPerfilesActivosPorUsuariosAsync(
+        List<Guid> idsUsuarios,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -252,6 +267,139 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
                 _logger.LogError(ex, "Error al obtener perfiles por compañía vía gRPC: {IdCompania}", idCompania);
             }
             throw;
+        }
+    }
+
+    public async Task<List<Guid>> ObtenerUsuariosPorPerfilesAsync(
+        List<Guid> idPerfiles,
+        Guid? idCompania = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (idPerfiles == null || !idPerfiles.Any())
+            {
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("ObtenerUsuariosPorPerfiles llamado sin IDs de perfiles");
+                }
+                return new List<Guid>();
+            }
+            
+            var request = new ObtenerUsuariosPorPerfilesSolicitud
+            {
+                IdCompania = idCompania?.ToString() ?? string.Empty,
+                SoloActivos = true
+            };
+            request.IdPerfiles.AddRange(idPerfiles.Select(id => id.ToString()));
+            
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Llamando a Perfil API para obtener usuarios con perfiles: {Perfiles}", 
+                    string.Join(", ", idPerfiles));
+            }
+            
+            var respuesta = await _client.ObtenerUsuariosPorPerfilesAsync(
+                request, 
+                cancellationToken: cancellationToken);
+            
+            var userIds = respuesta.IdUsuarios
+                .Where(id => Guid.TryParse(id, out _))
+                .Select(id => Guid.Parse(id))
+                .ToList();
+            
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Obtenidos {Count} usuarios con los perfiles solicitados", 
+                    userIds.Count);
+            }
+            
+            return userIds;
+        }
+        catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
+        {
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, 
+                    "Servicio de Perfil no disponible al obtener usuarios por perfiles");
+            }
+            // Return empty list if service unavailable (graceful degradation)
+            return new List<Guid>();
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, 
+                    "Error al obtener usuarios por perfiles vía gRPC");
+            }
+            // Return empty list on error (graceful degradation)
+            return new List<Guid>();
+        }
+    }
+
+    public async Task<Dictionary<Guid, PerfilRespuestaGrpc?>> ObtenerPerfilesActivosPorUsuariosAsync(
+        List<Guid> idsUsuarios,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!idsUsuarios.Any())
+            {
+                return new Dictionary<Guid, PerfilRespuestaGrpc?>();
+            }
+            
+            var request = new ObtenerPerfilesActivosPorUsuariosSolicitud();
+            request.IdUsuarios.AddRange(idsUsuarios.Select(id => id.ToString()));
+            
+            var respuesta = await _client.ObtenerPerfilesActivosPorUsuariosAsync(
+                request, 
+                cancellationToken: cancellationToken);
+            
+            var resultado = new Dictionary<Guid, PerfilRespuestaGrpc?>();
+            
+            foreach (var kvp in respuesta.PerfilesPorUsuario)
+            {
+                if (!Guid.TryParse(kvp.Key, out var userId))
+                    continue;
+                
+                if (kvp.Value.TienePerfil)
+                {
+                    // Convert PerfilActivoInfo to PerfilRespuestaGrpc
+                    resultado[userId] = new PerfilRespuestaGrpc
+                    {
+                        IdPerfil = kvp.Value.IdPerfil,
+                        CodigoPerfil = kvp.Value.CodigoPerfil,
+                        NombrePerfil = kvp.Value.NombrePerfil,
+                        DescripcionPerfil = string.Empty,
+                        IdCompania = string.Empty,
+                        Activo = true
+                    };
+                }
+                else
+                {
+                    resultado[userId] = null;
+                }
+            }
+            
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Obtenidos perfiles para {Count} usuarios", 
+                    resultado.Count);
+            }
+            
+            return resultado;
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfiles activos por usuarios vía gRPC");
+            }
+            return new Dictionary<Guid, PerfilRespuestaGrpc?>();
         }
     }
 }
