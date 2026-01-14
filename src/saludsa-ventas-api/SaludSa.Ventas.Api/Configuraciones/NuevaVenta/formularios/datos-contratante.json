@@ -10,11 +10,11 @@
       "columns": 2,
       "sectionColSpan": 2,
       "campos": {
-        "cedula": {
+        "documentoIdentidad": {
           "tipo": "input",
           "inputType": "text",
           "show": true,
-          "label": "Cédula",
+          "label": "Documento de identidad",
           "labelColor": "primary",
           "required": true,
           "readonly": false,
