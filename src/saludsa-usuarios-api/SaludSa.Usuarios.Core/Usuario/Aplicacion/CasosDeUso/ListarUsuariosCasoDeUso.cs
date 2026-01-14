@@ -28,32 +28,42 @@ public class ListarUsuariosCasoDeUso
         ListarUsuariosSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation(
+            "Listando usuarios - IdCompania: {IdCompania}, Página: {Page}/{PageSize}", 
+            solicitud.IdCompania,
+            solicitud.Page,
+            solicitud.PageSize);
+        
         // ===== STEP 1: Pre-filter by profile IDs if requested =====
         List<Guid>? idsUsuariosFiltrados = null;
         
         if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Any())
         {
             _logger.LogInformation(
-                "Filtrando usuarios por {Count} perfiles: {Perfiles}", 
+                "Filtrando usuarios por {Count} perfiles en compañía {IdCompania}", 
                 solicitud.IdPerfiles.Count,
-                string.Join(", ", solicitud.IdPerfiles));
+                solicitud.IdCompania);
             
-            // Call Perfil API to get user IDs that have ANY of these profiles
+            // CRITICAL: Call Perfil API with idCompania to filter:
+            // - Table Perfil: Profiles belonging to this company
+            // - Table PerfilUsuario: User-profile relationships in this company
             idsUsuariosFiltrados = await _servicioPerfilUsuario
                 .ObtenerUsuariosPorPerfilesAsync(
                     solicitud.IdPerfiles, 
-                    idCompania: null, // Could add to solicitud if needed
+                    idCompania: solicitud.IdCompania,  // MANDATORY for Perfil API filtering
                     cancellationToken);
             
             _logger.LogInformation(
-                "Encontrados {Count} usuarios con los perfiles solicitados", 
-                idsUsuariosFiltrados.Count);
+                "Encontrados {Count} usuarios con perfiles en compañía {IdCompania}", 
+                idsUsuariosFiltrados.Count,
+                solicitud.IdCompania);
             
             // If no users found with these profiles, return empty result early
             if (!idsUsuariosFiltrados.Any())
             {
                 _logger.LogInformation(
-                    "No se encontraron usuarios con los perfiles especificados");
+                    "No se encontraron usuarios con los perfiles especificados en compañía {IdCompania}",
+                    solicitud.IdCompania);
                 
                 return new UsuariosPaginadosRespuesta(
                     Usuarios: new List<UsuarioListadoRespuesta>(),
@@ -66,17 +76,20 @@ public class ListarUsuariosCasoDeUso
         }
         
         // ===== STEP 2: Paginate with all filters =====
+        // Query usuarios filtered by company from Usuario API database
         var (usuarios, total) = await _usuarioRepositorio.ObtenerConPaginacionAsync(
             solicitud.Page,
             solicitud.PageSize,
-            idsUsuariosFiltrados,  // Pre-filtered IDs from Perfil API (or null)
+            solicitud.IdCompania,  // Filter users by company in Usuarios table
+            idsUsuariosFiltrados,  // Pre-filtered by Perfil API (already company-filtered)
             solicitud.Estado,
             solicitud.Identificacion,
             solicitud.Correo,
             cancellationToken);
         
         _logger.LogInformation(
-            "Paginación completada: Página {Page}, Tamaño {PageSize}, Total {Total}", 
+            "Paginación completada: Compañía {IdCompania}, Página {Page}, Tamaño {PageSize}, Total {Total}", 
+            solicitud.IdCompania,
             solicitud.Page, 
             solicitud.PageSize, 
             total);
@@ -94,13 +107,18 @@ public class ListarUsuariosCasoDeUso
         }
         
         // ===== STEP 3: Batch fetch profile names for display =====
+        // CRITICAL: Pass idCompania to filter PerfilUsuario relationships by company
         var userIds = usuarios.Select(u => u.IdUsuario).ToList();
         var perfilesPorUsuario = await _servicioPerfilUsuario
-            .ObtenerPerfilesActivosPorUsuariosAsync(userIds, cancellationToken);
+            .ObtenerPerfilesActivosPorUsuariosAsync(
+                userIds, 
+                solicitud.IdCompania,  // MANDATORY: Filters table PerfilUsuario by IdCompania
+                cancellationToken);
         
         _logger.LogInformation(
-            "Obtenidos perfiles para {Count} usuarios en la página", 
-            perfilesPorUsuario.Count);
+            "Obtenidos perfiles de tabla PerfilUsuario para {Count} usuarios en compañía {IdCompania}", 
+            perfilesPorUsuario.Count,
+            solicitud.IdCompania);
         
         // ===== STEP 4: Map to DTOs =====
         var usuariosDtos = new List<UsuarioListadoRespuesta>();

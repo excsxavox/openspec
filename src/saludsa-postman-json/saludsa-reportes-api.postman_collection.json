@@ -1149,12 +1149,12 @@
 								"filtros"
 							]
 						},
-						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Cuotas Cobradas.\n\n**Filtros disponibles:**\n- **Sponsors:** Lista de patrocinadores según perfil del usuario\n- **Grupos de Producto:** Agrupación de productos por categoría\n- **Productos:** Lista de productos disponibles\n- **Planes:** Lista de planes asociados a productos\n- **Zonificaciones:** Estructura jerárquica (Región, Zona, Agencia) según perfil\n\n**Control de acceso:**\nLos filtros se adaptan dinámicamente según el perfil del usuario:\n- **TPA:** Acceso total a todos los sponsors\n- **Sponsor Administrador:** Solo su sponsor\n- **Gerencias/Jefaturas/Asesores:** Según jerarquía (región, zona, agencia)\n- **Aseguradora:** Sponsors asociados al usuario\n\n**Ejemplo de respuesta:**\n```json\n{\n  \"exitoso\": true,\n  \"datos\": {\n    \"sponsors\": [{\"id\": \"1\", \"nombre\": \"Banco Internacional\"}],\n    \"gruposProducto\": [{\"id\": \"1\", \"nombre\": \"Seguros de Vida\"}],\n    \"productos\": [{\"id\": \"101\", \"nombre\": \"Vida Individual\"}],\n    \"planes\": [{\"id\": \"1001\", \"nombre\": \"Plan Premium\"}],\n    \"zonificaciones\": [{\"id\": \"14-38-108\", \"nombre\": \"Región 14 > Zona 38 > Agencia 108\"}]\n  }\n}\n```"
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Cuotas Cobradas.\n\n**Filtros disponibles:**\n- **Sponsors:** Lista de patrocinadores (ej: Banco Internacional = 9)\n- **Grupos de Producto:** Agrupación de productos por categoría\n- **Productos:** Lista de productos disponibles\n- **Planes:** Lista de planes asociados a productos\n\n**Nota sobre Zonificación:**\nLa zonificación se maneja mediante **filtros dinámicos** en el request de consulta/exportación (igual que los demás reportes). El campo `zonificaciones` retorna vacío porque las opciones dependen de cada sponsor.\n\n**Control de acceso:**\nLos filtros se adaptan dinámicamente según el perfil del usuario:\n- **TPA:** Acceso total a todos los sponsors\n- **Sponsor Administrador:** Solo su sponsor (bloqueado)\n- **Gerencias/Jefaturas/Asesores:** Según jerarquía\n- **Aseguradora:** Sponsors asociados al usuario\n\n**Ejemplo de respuesta:**\n```json\n{\n  \"exito\": true,\n  \"datos\": {\n    \"sponsors\": [\n      {\"id\": \"9\", \"codigo\": \"9\", \"nombre\": \"Banco Internacional\"}\n    ],\n    \"gruposProducto\": [\n      {\"id\": \"1\", \"codigo\": \"1\", \"nombre\": \"SEGUROS DE VIDA\", \"sponsorId\": \"9\"}\n    ],\n    \"productos\": [\n      {\"id\": \"1\", \"codigo\": \"1\", \"nombre\": \"Vida Individual\", \"tipoProductoId\": \"1\"}\n    ],\n    \"planes\": [\n      {\"id\": \"26\", \"codigo\": \"26\", \"nombre\": \"Familia Protegida Plus\", \"productoId\": \"1\"}\n    ],\n    \"zonificaciones\": []\n  }\n}\n```"
 					},
 					"response": []
 				},
 				{
-					"name": "Consultar Cuotas Cobradas CON Paginación",
+					"name": "Consultar Cuotas Cobradas - Con Paginación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1176,7 +1176,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2023\",\n  \"fechaHasta\": \"31/12/2023\",\n  \"sponsors\": [\"1\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zonificacion\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1184,7 +1184,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar?pagina=1&tamanoPagina=20",
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1203,17 +1203,17 @@
 								},
 								{
 									"key": "tamanoPagina",
-									"value": "20",
-									"description": "Cantidad de registros por página"
+									"value": "25",
+									"description": "Cantidad de registros por página (máximo 100)"
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Cuotas Cobradas CON paginación.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Campos opcionales:**\n- `sponsors`: Lista de IDs de sponsors (null = todos según perfil)\n- `gruposProducto`: Lista de IDs de grupos de producto\n- `productos`: Lista de IDs de productos\n- `planes`: Lista de IDs de planes\n- `zonificacion`: Objeto JSON con filtros dinámicos de zonificación\n\n**Query Parameters:**\n- `pagina`: Número de página (inicia en 1)\n- `tamanoPagina`: Cantidad de registros por página (recomendado: 20-100)\n\n**Ejemplo de zonificación:**\n```json\n{\n  \"region\": \"14\",\n  \"zona\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**13 Campos del reporte:**\n1. FECHA VENTA\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. ZONIFICACIÓN\n5. IDENTIFICACIÓN VENDEDOR\n6. NOMBRE VENDEDOR\n7. CUOTAS COBRADAS\n8. FECHA COBERTURA DESDE\n9. FECHA REAL ÚLTIMO PAGO\n10. ESTADO\n11. MOTIVO CANCELACIÓN\n12. IDENTIFICACIÓN CONTRATANTE\n13. NOMBRE CONTRATANTE\n\n**Estructura de respuesta paginada:**\n```json\n{\n  \"exitoso\": true,\n  \"datos\": {\n    \"datos\": [...],\n    \"totalRegistros\": 1500,\n    \"paginaActual\": 1,\n    \"tamanoPagina\": 20,\n    \"totalPaginas\": 75\n  }\n}\n```"
+						"description": "Consulta el Reporte de Cuotas Cobradas CON paginación.\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Campos opcionales (filtros estáticos):**\n- `sponsors`: Lista de IDs de sponsors (ej: [\"9\"] = Banco Internacional)\n- `gruposProducto`: Lista de IDs de grupos de producto\n- `productos`: Lista de IDs de productos\n- `planes`: Lista de IDs de planes\n\n**Query Parameters:**\n- `pagina`: Número de página (inicia en 1)\n- `tamanoPagina`: Cantidad de registros por página (máximo 100)\n\n**13 Campos del reporte:**\n1. FECHA VENTA\n2. IDENTIFICACIÓN TITULAR\n3. NOMBRE TITULAR\n4. ZONIFICACIÓN (según sponsor)\n5. IDENTIFICACIÓN VENDEDOR\n6. NOMBRE VENDEDOR\n7. CUOTAS COBRADAS\n8. FECHA COBERTURA DESDE\n9. FECHA REAL ÚLTIMO PAGO\n10. ESTADO\n11. MOTIVO CANCELACIÓN\n12. IDENTIFICACIÓN CONTRATANTE\n13. NOMBRE CONTRATANTE\n\n**Estructura de respuesta paginada:**\n```json\n{\n  \"exito\": true,\n  \"datos\": {\n    \"datos\": [\n      {\n        \"fechaVenta\": \"15/03/2025\",\n        \"identificacionTitular\": \"1712345678\",\n        \"nombreTitular\": \"GARCIA MARTINEZ JUAN CARLOS\",\n        \"zonificacion\": \"{\\\"zona\\\": \\\"14\\\", \\\"sucursal\\\": \\\"38\\\", \\\"agencia\\\": \\\"108\\\"}\",\n        \"identificacionVendedor\": \"1804428710\",\n        \"nombreVendedor\": \"GARCIA CARRERA GUADALUPE KARIN\",\n        \"cuotasCobradas\": 5,\n        \"fechaCoberturaDesde\": \"01/04/2025\",\n        \"fechaRealUltimoPago\": \"01/08/2025\",\n        \"estado\": \"ACTIVO\",\n        \"motivoCancelacion\": null,\n        \"identificacionContratante\": \"1712345678\",\n        \"nombreContratante\": \"GARCIA MARTINEZ JUAN CARLOS\"\n      }\n    ],\n    \"paginado\": {\n      \"paginaActual\": 1,\n      \"tamanoPagina\": 25,\n      \"totalRegistros\": 1500,\n      \"totalPaginas\": 60\n    }\n  }\n}\n```"
 					},
 					"response": []
 				},
 				{
-					"name": "Consultar Cuotas Cobradas SIN Paginación",
+					"name": "Consultar Cuotas Cobradas - Con Filtros de Zonificación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1235,7 +1235,64 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2023\",\n  \"fechaHasta\": \"31/03/2023\",\n  \"sponsors\": [\"1\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zonificacion\": null\n}",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Cuotas Cobradas con **filtros dinámicos de zonificación**.\n\n**Filtros dinámicos (zonificación):**\nCualquier campo adicional enviado en el JSON que no sea uno de los campos fijos (`fechaDesde`, `fechaHasta`, `sponsors`, `gruposProducto`, `productos`, `planes`) será capturado automáticamente y aplicado como filtro sobre la columna `ID_JSON` en la base de datos.\n\n**Estructura del JSON en ID_JSON:**\n```json\n{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}\n```\n\n**Filtros de zonificación disponibles:**\n- `zona`: Filtra por zona (ej: \"14\")\n- `sucursal`: Filtra por sucursal (ej: \"38\")\n- `agencia`: Filtra por agencia (ej: \"108\")\n\n**Ejemplo de request con zonificación:**\n```json\n{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Cómo funciona:**\n- Si envías `\"zona\": \"14\"`, filtrará todos los registros donde ID_JSON contenga `\"zona\":\"14\"`\n- Si envías `\"zona\": \"14\"` y `\"sucursal\": \"38\"`, filtrará registros que tengan ambos valores\n- Los filtros son jerárquicos: Zona → Sucursal → Agencia\n\n**Nota:** Este patrón de filtros dinámicos es el mismo usado en los reportes de Ventas, Ventas y Desempeño, Cancelaciones y Total."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Cuotas Cobradas - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/10/2025\",\n  \"fechaHasta\": \"31/10/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1255,12 +1312,12 @@
 								"consultar"
 							]
 						},
-						"description": "Consulta el Reporte de Cuotas Cobradas SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación, usar el endpoint `/exportar`\n\n**Estructura de respuesta sin paginación:**\n```json\n{\n  \"exitoso\": true,\n  \"datos\": [...] // Array directo de registros\n}\n```"
+						"description": "Consulta el Reporte de Cuotas Cobradas SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Campos obligatorios:**\n- `fechaDesde`: Fecha de inicio (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha de fin (formato: dd/MM/yyyy)\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`\n\n**Estructura de respuesta sin paginación:**\n```json\n{\n  \"exito\": true,\n  \"datos\": [\n    {\n      \"fechaVenta\": \"15/10/2025\",\n      \"identificacionTitular\": \"1712345678\",\n      \"nombreTitular\": \"GARCIA MARTINEZ JUAN CARLOS\",\n      ...\n    }\n  ]\n}\n```"
 					},
 					"response": []
 				},
 				{
-					"name": "Exportar Cuotas Cobradas a Excel",
+					"name": "Exportar Cuotas Cobradas - Básico",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1282,7 +1339,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCuotasCobradas_BcoInternacional_jperez_10012026_001.xlsx\",\n  \"fechaDesde\": \"01/01/2023\",\n  \"fechaHasta\": \"31/12/2023\",\n  \"sponsors\": [\"1\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zonificacion\": null,\n  \"metadata\": {\n    \"nombreSponsor\": \"Banco Internacional\",\n    \"periodoDesde\": \"01/01/2023\",\n    \"periodoHasta\": \"31/12/2023\",\n    \"gruposProductoSeleccionados\": \"Todos\",\n    \"productosSeleccionados\": \"Todos\",\n    \"planesSeleccionados\": \"Todos\",\n    \"zonificacionSeleccionada\": \"Todas\"\n  }\n}",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCuotasCobradas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1302,12 +1359,522 @@
 								"exportar"
 							]
 						},
-						"description": "Exporta el Reporte de Cuotas Cobradas a Excel (.xlsx) con formato corporativo.\n\n**Estructura del archivo Excel:**\n1. **Encabezado corporativo:**\n   - Logo del sponsor (si está disponible)\n   - Título: \"REPORTE DE CUOTAS COBRADAS\"\n   - Fecha de generación\n\n2. **Filtros aplicados:**\n   - Período seleccionado: dd/MM/yyyy - dd/MM/yyyy\n   - Grupo Producto: Lista o \"Todos\"\n   - Lista Producto: Lista o \"Todos\"\n   - Plan: Lista o \"Todos\"\n   - Zonificación: Detalle o \"Todas\"\n\n3. **Tabla de datos:**\n   - 13 columnas según especificación\n   - Encabezados en negrita con fondo azul\n   - Formato de fechas: dd/MM/yyyy\n   - Números formateados\n   - Bordes en todas las celdas\n\n**Nomenclatura del archivo:**\n`RptCuotasCobradas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptCuotasCobradas_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Campos del request:**\n- `tipoExportacion`: \"Excel\" (único valor soportado)\n- `nombreArchivo`: Nombre del archivo a descargar\n- `fechaDesde` (obligatorio): Fecha inicio\n- `fechaHasta` (obligatorio): Fecha fin\n- `sponsors` (opcional): Filtro de sponsors\n- `gruposProducto` (opcional): Filtro de grupos\n- `productos` (opcional): Filtro de productos\n- `planes` (opcional): Filtro de planes\n- `zonificacion` (opcional): Filtro de zonificación\n- `metadata` (obligatorio): Información para el encabezado del Excel\n\n**Objeto metadata:**\n```json\n{\n  \"nombreSponsor\": \"Banco Internacional\",\n  \"periodoDesde\": \"01/01/2023\",\n  \"periodoHasta\": \"31/12/2023\",\n  \"gruposProductoSeleccionados\": \"Seguros de Vida, Seguros Médicos\",\n  \"productosSeleccionados\": \"Vida Individual, Médico Familiar\",\n  \"planesSeleccionados\": \"Plan Premium, Plan Básico\",\n  \"zonificacionSeleccionada\": \"Región 14 > Zona 38\"\n}\n```\n\n**Performance:**\n- Hasta 25,000 registros: < 30 segundos\n- Exportación del archivo: < 5 segundos\n- Tamaño promedio: 2-5 MB por cada 10,000 registros\n\n**Nota:** El archivo se descarga automáticamente. Configurar Postman para \"Send and Download\" en las opciones del request."
+						"description": "Exporta el Reporte de Cuotas Cobradas a Excel (.xlsx) con formato corporativo.\n\n**Nomenclatura del archivo (según documento de requerimientos):**\n`RptCuotasCobradas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptCuotasCobradas_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Campos del request:**\n- `tipoExportacion`: \"Excel\" (único valor soportado)\n- `nombreArchivo`: Nombre del archivo a descargar (debe terminar en .xlsx)\n- `fechaDesde` (obligatorio): Fecha inicio (formato: dd/MM/yyyy)\n- `fechaHasta` (obligatorio): Fecha fin (formato: dd/MM/yyyy)\n- `sponsors` (opcional): Lista de IDs de sponsors\n- `gruposProducto` (opcional): Lista de IDs de grupos de producto\n- `productos` (opcional): Lista de IDs de productos\n- `planes` (opcional): Lista de IDs de planes\n\n**Estructura del archivo Excel:**\n1. **Encabezado corporativo:**\n   - Logo Nexsa + Logo del sponsor\n   - Título: \"REPORTE DE CUOTAS COBRADAS\"\n   - Fecha de generación\n\n2. **Filtros aplicados (encabezado):**\n   - Período seleccionado\n   - Grupo Producto\n   - Lista Producto\n   - Plan\n   - Zonificación\n\n3. **Tabla de datos (13 columnas):**\n   - FECHA VENTA\n   - IDENTIFICACIÓN TITULAR\n   - NOMBRE TITULAR\n   - ZONIFICACIÓN\n   - IDENTIFICACIÓN VENDEDOR\n   - NOMBRE VENDEDOR\n   - CUOTAS COBRADAS\n   - FECHA COBERTURA DESDE\n   - FECHA REAL ÚLTIMO PAGO\n   - ESTADO\n   - MOTIVO CANCELACIÓN\n   - IDENTIFICACIÓN CONTRATANTE\n   - NOMBRE CONTRATANTE\n\n**Performance:**\n- Hasta 25,000 registros: < 30 segundos\n- Exportación del archivo: < 5 segundos\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Cuotas Cobradas - Con Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCuotasCobradas_BcoInternacional_aleon_13012026_002.xlsx\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": null,\n  \"planes\": [\"26\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/cuotas-cobradas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"cuotas-cobradas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Cuotas Cobradas con **filtros de zonificación** aplicados.\n\n**Filtros aplicados en este ejemplo:**\n- `sponsors`: Banco Internacional (ID: 9)\n- `gruposProducto`: Grupo 1\n- `planes`: Familia Protegida Plus (ID: 26)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Filtros dinámicos de zonificación:**\nLos campos `zona`, `sucursal`, `agencia` son capturados automáticamente y aplicados como filtro sobre `ID_JSON` en la base de datos.\n\n**Estructura del JSON en ID_JSON:**\n```json\n{\"zona\": \"14\", \"sucursal\": \"38\", \"agencia\": \"108\"}\n```\n\n**Nomenclatura del archivo:**\n`RptCuotasCobradas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\n**Nota:** El número secuencial (001, 002, ...) se usa cuando el usuario genera múltiples reportes el mismo día."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte de Cuotas Cobradas.\n\n**Propósito:**\nVisualizar y exportar información detallada de las cuotas cobradas por sponsor, incluyendo datos del titular, vendedor, contratante y estado de los pagos.\n\n**Fuentes de datos:**\n- `sl_rp_hechos_contratos`: Tabla principal de contratos\n- `sl_rp_dim_clientes`: Información del titular\n- `sl_rp_dim_titulares`: Información del contratante/pagador\n- `sl_rp_dim_ejecutivos`: Información del vendedor\n- `sl_rp_dim_productos`: Información de producto, plan y grupo\n- `sl_rp_metricas_pagos`: Métricas de pagos y cuotas cobradas\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación jerárquica\n- ✅ Control de acceso por perfil de usuario\n- ✅ 13 campos de información detallada\n- ✅ Performance optimizado (<30s para 25K registros)\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Sponsor Gerencias/Jefaturas/Asesores:** Según jerarquía\n4. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/filtros`)\n2. Consultar con paginación para vista previa (`/consultar?pagina=1&tamanoPagina=20`)\n3. Exportar a Excel con los filtros deseados (`/exportar`)"
+			"description": "Endpoints relacionados con el Reporte de Cuotas Cobradas.\n\n**Propósito:**\nVisualizar y exportar información detallada de las cuotas cobradas por sponsor, incluyendo datos del titular, vendedor, contratante y estado de los pagos.\n\n**Fuentes de datos:**\n- `sl_rp_hechos_contratos`: Tabla principal de contratos\n- `sl_rp_dim_clientes`: Información del titular\n- `sl_rp_dim_titulares`: Información del contratante/pagador\n- `sl_rp_dim_ejecutivos`: Información del vendedor\n- `sl_rp_dim_productos`: Información de producto, plan y grupo\n- `sl_rp_metricas_pagos`: Métricas de pagos y cuotas cobradas\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ **Filtros dinámicos por zonificación** (zona, sucursal, agencia)\n- ✅ Control de acceso por perfil de usuario\n- ✅ 13 campos de información detallada\n- ✅ Performance optimizado (<30s para 25K registros)\n\n**Filtros disponibles:**\n1. **Filtros estáticos** (del endpoint /filtros):\n   - Sponsors\n   - Grupos de Producto\n   - Productos\n   - Planes\n\n2. **Filtros dinámicos** (en el request):\n   - `zona`: Filtra por zona\n   - `sucursal`: Filtra por sucursal\n   - `agencia`: Filtra por agencia\n   - Cualquier otro campo que coincida con la estructura del ID_JSON\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor (bloqueado)\n3. **Sponsor Gerencias/Jefaturas/Asesores:** Según jerarquía\n4. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/filtros`)\n2. Consultar con paginación para vista previa (`/consultar?pagina=1&tamanoPagina=25`)\n3. Exportar a Excel con los filtros deseados (`/exportar`)"
+		},
+		{
+			"name": "Reporte de Alertas",
+			"item": [
+				{
+					"name": "Obtener Filtros de Alertas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/filtros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"filtros"
+							]
+						},
+						"description": "Obtiene las opciones disponibles para los filtros del Reporte de Alertas.\n\n**Filtros disponibles (compartidos entre todos los sub-reportes):**\n- **Sponsors:** Lista de patrocinadores\n- **Grupos de Producto:** Agrupación de productos por categoría\n- **Productos:** Lista de productos disponibles\n- **Planes:** Lista de planes asociados a productos\n- **Vendedores:** Lista de vendedores (solo para sub-reporte Cancelaciones por Vendedor)"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Re-ventas - Consultar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/reventas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"reventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Re-ventas.\n\n**Propósito:**\nIdentificar casos donde un cliente tuvo una venta, se canceló y se registró una nueva venta dentro de un período definido.\n\n**Reglas de negocio:**\n- RB1: Coincidencia por Identificación Cliente\n- RB2: Debe existir Fecha Venta y Fecha Cancelación de una venta previa\n- RB3: Debe existir una nueva venta del mismo cliente después de cancelación\n\n**13 Campos del reporte:**\n1. GRUPO PRODUCTO\n2. PRODUCTO\n3. PLAN\n4. IDENTIFICACIÓN TITULAR\n5. NOMBRE TITULAR\n6. DIRECCIÓN INMUEBLE\n7. FECHA VENTA\n8. FECHA CANCELACIÓN\n9. CUOTAS COBRADAS\n10. IDENTIFICACIÓN VENDEDOR\n11. NOMBRE VENDEDOR\n12. SUCURSAL\n13. ESTADO"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Re-ventas - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/reventas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"reventas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Re-ventas a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasReventas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasReventas_BancoInternacional_aleon_13012026_001.xlsx`"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Cancelaciones Cuota 0 y 1 - Consultar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/cancelaciones-cuota01/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"cancelaciones-cuota01",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones Cuota 0 y 1.\n\n**Propósito:**\nListar ventas canceladas en cuota inicial (0) o cuota 1 para análisis de cancelaciones tempranas.\n\n**Reglas de negocio:**\n- RB1: Incluir planes cancelados con Nº Cuotas cobradas = 0 o 1\n\n**13 Campos del reporte:**\n1. GRUPO PRODUCTO\n2. PRODUCTO\n3. PLAN\n4. IDENTIFICACIÓN TITULAR\n5. NOMBRE TITULAR\n6. DIRECCIÓN INMUEBLE\n7. FECHA VENTA\n8. FECHA CANCELACIÓN\n9. CUOTAS COBRADAS\n10. IDENTIFICACIÓN VENDEDOR\n11. NOMBRE VENDEDOR\n12. SUCURSAL\n13. ESTADO"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Cancelaciones Cuota 0 y 1 - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasCancelacionescuotas0y1_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/cancelaciones-cuota01/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"cancelaciones-cuota01",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionescuotas0y1_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Cancelaciones por Vendedor - Consultar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/cancelaciones-vendedor/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"cancelaciones-vendedor",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor.\n\n**Propósito:**\nCalcular y exportar métricas de cancelación por vendedor en un período.\n\n**Reglas de negocio:**\n- RB1: Número de ventas = total de ventas del vendedor en el período seleccionado\n- RB2: Planes cancelados 0-2 cuotas = cancelaciones con cuotas pagadas 0 a 2\n- RB4: % CANCELACIONES CON 0 A 2 CUOTAS = (Cancelados 0-2 / Ventas) * 100\n- RB5: % CANCELACIONES CON 3 O MÁS CUOTAS = (Cancelados 3+ / Ventas) * 100\n\n**11 Campos del reporte:**\n1. GRUPO PRODUCTO\n2. PRODUCTO\n3. PLAN\n4. IDENTIFICACIÓN VENDEDOR\n5. NOMBRE VENDEDOR\n6. SUCURSAL\n7. NUM. VENTAS\n8. NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n9. % CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n10. NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n11. % CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Cancelaciones por Vendedor - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasCancelacionVendedores_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": null\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/cancelaciones-vendedor/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"cancelaciones-vendedor",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Cancelaciones por Vendedor a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionVendedores_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Devoluciones - Consultar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/devoluciones/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"devoluciones",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Devoluciones.\n\n**Propósito:**\nExportar devoluciones/notas de crédito aplicadas a clientes (total o parcial) para control y auditoría.\n\n**Reglas de negocio:**\n- RB1: Incluir solo registros con devolución registrada\n- RB2: Valor devolución corresponde al monto aplicado\n\n**9 Campos del reporte:**\n1. IDENTIFICACIÓN TITULAR\n2. NOMBRE TITULAR\n3. VALORES DEVUELTOS\n4. ESTADO\n5. FECHA CANCELACIÓN\n6. IDENTIFICACIÓN VENDEDOR\n7. NOMBRE VENDEDOR\n8. SUCURSAL\n9. FECHA ÚLTIMA DEVOLUCIÓN"
+					},
+					"response": []
+				},
+				{
+					"name": "Alertas - Devoluciones - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasDevoluciones_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/devoluciones/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"devoluciones",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Devoluciones a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasDevoluciones_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Alertas.\n\n**Propósito:**\nCentralizar información crítica relacionada con reventas, cancelaciones tempranas (cuota 0 o 1), cancelaciones por vendedor y devoluciones.\n\n**4 Sub-reportes disponibles:**\n1. **Re-ventas:** Identificar ventas canceladas y nuevamente vendidas al mismo cliente\n2. **Cancelaciones Cuota 0 y 1:** Ventas canceladas en cuota inicial o primera cuota\n3. **Cancelaciones por Vendedor:** Porcentaje de cancelaciones por vendedor\n4. **Devoluciones:** Información de devoluciones a clientes\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada exportación\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/alertas/filtros`)\n2. Seleccionar sub-reporte\n3. Consultar con paginación para vista previa\n4. Exportar a Excel"
 		}
 	],
 	"event": [

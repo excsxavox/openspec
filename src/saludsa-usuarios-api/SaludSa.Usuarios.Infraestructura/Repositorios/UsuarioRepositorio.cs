@@ -40,6 +40,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     public async Task<(List<UsuarioEntidad> Usuarios, int Total)> ObtenerConPaginacionAsync(
         int numeroPagina,
         int tamanoPagina,
+        Guid idCompania,  // MANDATORY parameter
         List<Guid>? idsUsuariosFiltrados = null,
         string? estado = null,
         string? identificacion = null,
@@ -49,8 +50,12 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         // Construir consulta base con todos los filtros
         IQueryable<UsuarioEntidad> consultaBase = _contexto.Usuarios;
 
-        // Filtrar por IDs de usuarios pre-filtrados (ej: por perfil desde Perfil API)
-        // IMPORTANTE: Solo aplicar si la lista no es null y tiene elementos
+        // ✅ FILTRO OBLIGATORIO: Filtrar por compañía PRIMERO
+        // Filtra tabla Usuarios por IdCompania para asegurar aislamiento de datos
+        consultaBase = consultaBase.Where(u => u.IdCompania == idCompania);
+
+        // Filtrar por IDs de usuarios pre-filtrados desde Perfil API
+        // Estos IDs ya están filtrados por idCompania en las tablas Perfil y PerfilUsuario
         if (idsUsuariosFiltrados != null && idsUsuariosFiltrados.Count > 0)
         {
             consultaBase = consultaBase.Where(u => idsUsuariosFiltrados.Contains(u.IdUsuario));
