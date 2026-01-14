@@ -97,6 +97,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         try
         {
             var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
+            
             if (!respuesta.Exito)
             {
                 return new List<(string, string)>();
@@ -108,6 +109,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
             }
 
             var catalogoCompleto = DeserializarCatalogo(respuesta.DatosJson);
+            
             if (catalogoCompleto == null)
             {
                 return new List<(string, string)>();
@@ -130,17 +132,32 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// </summary>
     private CatalogoCompletoDto? DeserializarCatalogo(string datosJson)
     {
-        var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, new JsonSerializerOptions
+        try
         {
-            PropertyNameCaseInsensitive = true
-        });
+            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
 
-        if (catalogoCompleto == null)
+            return catalogoCompleto;
+        }
+        catch (JsonException ex)
         {
+            _loggerEventGrid.Error("Error al deserializar JSON del catálogo", ex, new Dictionary<string, string>
+            {
+                { "Accion", "DeserializarCatalogo" },
+                { "DatosJson", datosJson?.Substring(0, Math.Min(200, datosJson?.Length ?? 0)) ?? "null" }
+            });
             return null;
         }
-
-        return catalogoCompleto;
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error inesperado al deserializar catálogo", ex, new Dictionary<string, string>
+            {
+                { "Accion", "DeserializarCatalogo" }
+            });
+            return null;
+        }
     }
 
     /// <summary>
