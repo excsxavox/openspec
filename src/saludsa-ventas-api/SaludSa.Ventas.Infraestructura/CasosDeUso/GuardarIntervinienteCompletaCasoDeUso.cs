@@ -92,12 +92,12 @@ public class GuardarIntervinienteCompletaCasoDeUso
                         idCatProvincia: request.IdCatProvincia,
                         idCatCiudad: request.IdCatCiudad,
                         direccion: request.Direccion,
-                        telefono: request.Telefono,
-                        correoElectronico: request.CorreoElectronico,
                         usuarioAuditoria: usuarioAuditoria,
                         razonSocial: request.RazonSocial,
                         nombreComercial: request.NombreComercial,
                         giroNegocio: request.GiroNegocio,
+                        telefono: request.Telefono,
+                        correoElectronico: request.CorreoElectronico,
                         celular: request.Celular);
 
                     await _context.Intervinientes.AddAsync(interviniente, cancellationToken);
@@ -147,16 +147,16 @@ public class GuardarIntervinienteCompletaCasoDeUso
                         numeroIdentificacion: request.NumeroIdentificacion,
                         nombres: request.Nombres,
                         apellidos: request.Apellidos,
-                        razonSocial: request.RazonSocial,
-                        nombreComercial: request.NombreComercial,
-                        giroNegocio: request.GiroNegocio,
                         idCatProvincia: request.IdCatProvincia,
                         idCatCiudad: request.IdCatCiudad,
                         direccion: request.Direccion,
+                        usuarioAuditoria: usuarioAuditoria,
+                        razonSocial: request.RazonSocial,
+                        nombreComercial: request.NombreComercial,
+                        giroNegocio: request.GiroNegocio,
                         telefono: request.Telefono,
-                        celular: request.Celular,
                         correoElectronico: request.CorreoElectronico,
-                        usuarioAuditoria: usuarioAuditoria);
+                        celular: request.Celular);
                 }
 
                 // 2. Crear/Actualizar Cliente (hijo opcional)

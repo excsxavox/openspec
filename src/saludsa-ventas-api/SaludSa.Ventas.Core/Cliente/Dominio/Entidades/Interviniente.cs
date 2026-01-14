@@ -42,12 +42,12 @@ public class Interviniente : EntidadAuditable
         string idCatProvincia,
         string idCatCiudad,
         string direccion,
-        string telefono,
-        string correoElectronico,
         string usuarioAuditoria,
         string? razonSocial = null,
         string? nombreComercial = null,
         string? giroNegocio = null,
+        string? telefono = null,
+        string? correoElectronico = null,
         string? celular = null)
     {
         if (idCompania == Guid.Empty)
@@ -72,8 +72,7 @@ public class Interviniente : EntidadAuditable
             throw new ArgumentException("El IdCatProvincia no puede ser vacío", nameof(idCatProvincia));
         if (string.IsNullOrWhiteSpace(idCatCiudad))
             throw new ArgumentException("El IdCatCiudad no puede ser vacío", nameof(idCatCiudad));
-        if (string.IsNullOrWhiteSpace(correoElectronico))
-            throw new ArgumentException("El correo electrónico es requerido", nameof(correoElectronico));
+        // Telefono y CorreoElectronico son opcionales - no se validan como obligatorios
 
         IdIntervinientes = Guid.NewGuid();
         IdCompania = idCompania;
@@ -89,7 +88,7 @@ public class Interviniente : EntidadAuditable
         Direccion = direccion?.Trim() ?? string.Empty;
         Telefono = telefono?.Trim() ?? string.Empty;
         Celular = celular?.Trim();
-        CorreoElectronico = correoElectronico.Trim();
+        CorreoElectronico = correoElectronico?.Trim() ?? string.Empty;
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -106,12 +105,12 @@ public class Interviniente : EntidadAuditable
         string idCatProvincia,
         string idCatCiudad,
         string direccion,
-        string telefono,
-        string correoElectronico,
         string usuarioAuditoria,
         string? razonSocial = null,
         string? nombreComercial = null,
         string? giroNegocio = null,
+        string? telefono = null,
+        string? correoElectronico = null,
         string? celular = null)
     {
         if (idCompania == Guid.Empty)
@@ -136,8 +135,7 @@ public class Interviniente : EntidadAuditable
             throw new ArgumentException("El IdCatProvincia no puede ser vacío", nameof(idCatProvincia));
         if (string.IsNullOrWhiteSpace(idCatCiudad))
             throw new ArgumentException("El IdCatCiudad no puede ser vacío", nameof(idCatCiudad));
-        if (string.IsNullOrWhiteSpace(correoElectronico))
-            throw new ArgumentException("El correo electrónico es requerido", nameof(correoElectronico));
+        // Telefono y CorreoElectronico son opcionales - no se validan como obligatorios
 
         IdCompania = idCompania;
         IdCatTipoIdentificacion = idCatTipoIdentificacion;
@@ -152,7 +150,7 @@ public class Interviniente : EntidadAuditable
         Direccion = direccion?.Trim() ?? string.Empty;
         Telefono = telefono?.Trim() ?? string.Empty;
         Celular = celular?.Trim();
-        CorreoElectronico = correoElectronico.Trim();
+        CorreoElectronico = correoElectronico?.Trim() ?? string.Empty;
 
         MarcarModificacion(usuarioAuditoria);
     }
