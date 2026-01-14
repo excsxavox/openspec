@@ -12,15 +12,17 @@ public record GuardarPersonaCompletaRequest(
     Guid? IdPersonas,  // null o Guid.Empty = Creación, valor = Actualización
     Guid IdCompania,
     string IdCatTipoIdentificacion,
-    string NumeroIdentificacion,
     string Nombres,
     string Apellidos,
     string IdCatProvincia,
     string IdCatCiudad,
     string Direccion,
     string Telefono,
-    string? Celular = null,
     string CorreoElectronico = "",
+    
+    // OPCIONALES (deben ir después de los requeridos)
+    string? NumeroIdentificacion = null,  // Opcional (solo requerido para contratante)
+    string? Celular = null,
     
     // OPCIONAL siempre
     ClienteCompletoRequest? Cliente = null);

@@ -7,7 +7,7 @@ public record PersonaDto(
     Guid IdPersonas,
     Guid IdCompania,
     string IdCatTipoIdentificacion,
-    string NumeroIdentificacion,
+    string? NumeroIdentificacion,  // Opcional (solo requerido para contratante)
     string Nombres,
     string Apellidos,
     string IdCatProvincia,

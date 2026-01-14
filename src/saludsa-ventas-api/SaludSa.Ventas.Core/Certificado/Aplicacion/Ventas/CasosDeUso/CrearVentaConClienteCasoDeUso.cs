@@ -49,6 +49,25 @@ public class CrearVentaConClienteCasoDeUso
 
         var contratanteInfo = resultadoContratante.Valor!;
 
+        // Validar que el contratante tenga número de identificación (obligatorio)
+        if (request.Contratante.PersonaCompleta != null)
+        {
+            if (string.IsNullOrWhiteSpace(request.Contratante.PersonaCompleta.NumeroIdentificacion))
+            {
+                return Resultado<CrearVentaConClienteResponse>.Fallo(
+                    "El número de identificación (cédula) es obligatorio para el contratante");
+            }
+        }
+        else if (contratanteInfo.PersonaExistente != null)
+        {
+            // Si la persona ya existe, verificar que tenga número de identificación
+            if (string.IsNullOrWhiteSpace(contratanteInfo.PersonaExistente.NumeroIdentificacion))
+            {
+                return Resultado<CrearVentaConClienteResponse>.Fallo(
+                    "La persona del contratante debe tener un número de identificación (cédula)");
+            }
+        }
+
         // 2. Procesar Titular
         var resultadoTitular = await _procesadorCliente.ProcesarClienteAsync(
             request.Titular, TipoCliente.Titular, idCompania, cancellationToken);
@@ -186,6 +205,8 @@ public class CrearVentaConClienteCasoDeUso
                     $"Para crear un nuevo cliente, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
             }
         }
+
+        // Nota: La validación de NumeroIdentificacion para contratante se hace en EjecutarAsync
 
         // Obtener o crear persona (solo crear, no actualizar)
         var persona = clienteInfo.PersonaExistente;

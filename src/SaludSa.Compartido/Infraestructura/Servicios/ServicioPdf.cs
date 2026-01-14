@@ -84,7 +84,44 @@ public class ServicioPdf : IServicioPdf
                 return _chromiumPath;
             }
 
-            // 3. Buscar en rutas comunes del sistema (producción/Docker)
+            // 3. En Linux (Azure App Service/Functions), usar BrowserFetcher con ruta específica
+            // Este enfoque funcionó exitosamente en Azure Functions
+            var isLinux = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux);
+            
+            if (isLinux)
+            {
+                _logger.LogInformation("Sistema Linux detectado. Usando BrowserFetcher con ruta /tmp (enfoque Azure Functions)...");
+                
+                // Usar el mismo enfoque que funcionó en Azure Functions
+                // Especificar ruta /tmp explícitamente (compatible con Azure Functions/App Service)
+                var browserFetcher = new BrowserFetcher(new BrowserFetcherOptions
+                {
+                    Path = "/tmp" // Ruta donde se guarda Chromium
+                });
+
+                // Verificar si ya está descargado
+                var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                
+                if (installedBrowser == null)
+                {
+                    // Descargar Chromium si no existe (solo una vez)
+                    // DownloadAsync() sin parámetros descarga la versión estable por defecto
+                    _logger.LogInformation("No se encontró Chromium. Descargando versión estable (~300MB, solo una vez)...");
+                    await browserFetcher.DownloadAsync();
+                    installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                    _logger.LogInformation("Chromium descargado exitosamente");
+                }
+
+                if (installedBrowser != null)
+                {
+                    _chromiumPath = installedBrowser.GetExecutablePath();
+                    _browserListo = true;
+                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado en /tmp): {Path}", _chromiumPath);
+                    return _chromiumPath;
+                }
+            }
+
+            // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
             foreach (var ruta in RutasChromiumComunes)
             {
                 if (File.Exists(ruta))
@@ -96,21 +133,29 @@ public class ServicioPdf : IServicioPdf
                 }
             }
 
-            // 4. Usar BrowserFetcher para descargar o encontrar Chromium instalado por Puppeteer
-            var browserFetcher = new BrowserFetcher();
-            var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
-            
-            if (installedBrowser == null)
+            // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
+            // Usar el mismo enfoque que funcionó en Azure Functions
+            _logger.LogInformation("Usando BrowserFetcher como último recurso (Windows/macOS)...");
+            var browserFetcherFallback = new BrowserFetcher(new BrowserFetcherOptions
             {
-                _logger.LogInformation("No se encontró Chrome/Chromium. Descargando (~300MB, solo una vez)...");
-                await browserFetcher.DownloadAsync();
-                installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+                Path = Path.GetTempPath() // Usar directorio temporal del sistema
+            });
+
+            // Verificar si ya está descargado
+            var installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
+            
+            if (installedBrowserFallback == null)
+            {
+                _logger.LogInformation("No se encontró Chrome/Chromium. Descargando versión estable (~300MB, solo una vez)...");
+                // DownloadAsync() sin parámetros descarga la versión estable por defecto
+                await browserFetcherFallback.DownloadAsync();
+                installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
                 _logger.LogInformation("Chromium descargado exitosamente");
             }
 
-            if (installedBrowser != null)
+            if (installedBrowserFallback != null)
             {
-                _chromiumPath = installedBrowser.GetExecutablePath();
+                _chromiumPath = installedBrowserFallback.GetExecutablePath();
                 _browserListo = true;
                 _logger.LogInformation("Usando Chromium de Puppeteer: {Path}", _chromiumPath);
                 return _chromiumPath;

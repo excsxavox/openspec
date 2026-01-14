@@ -10,8 +10,7 @@ public static class ValidacionVentaConClienteHelper
     {
         var camposFaltantes = new List<string>();
         
-        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
-            camposFaltantes.Add("NumeroIdentificacion");
+        // NumeroIdentificacion es opcional (solo requerido para contratante, se valida en otro lugar)
         if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
             camposFaltantes.Add("IdCatTipoIdentificacion");
         if (string.IsNullOrWhiteSpace(request.Nombres))
@@ -57,8 +56,7 @@ public static class ValidacionVentaConClienteHelper
     {
         var camposFaltantes = new List<string>();
         
-        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
-            camposFaltantes.Add("NumeroIdentificacion");
+        // NumeroIdentificacion es opcional (solo requerido para contratante, se valida en otro lugar)
         if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
             camposFaltantes.Add("IdCatTipoIdentificacion");
         if (string.IsNullOrWhiteSpace(request.Nombres))
