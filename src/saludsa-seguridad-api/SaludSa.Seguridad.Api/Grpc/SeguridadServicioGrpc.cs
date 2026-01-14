@@ -160,4 +160,42 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
     }
+
+    public override async Task<DesencriptarRSARespuesta> DesencriptarRSA(
+        DesencriptarRSASolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(request.DatoCifradoRsa))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "El dato cifrado RSA es requerido"));
+            }
+
+            _logger.LogInformation("Solicitud gRPC de desencriptación RSA recibida");
+
+            var datoPlano = await _servicioCifradoRSA.DescifrarAsync(request.DatoCifradoRsa);
+
+            _logger.LogInformation("Dato desencriptado con RSA exitosamente vía gRPC");
+
+            return new DesencriptarRSARespuesta
+            {
+                DatoPlano = datoPlano,
+                Exito = true,
+                Mensaje = "Dato desencriptado con RSA exitosamente"
+            };
+        }
+        catch (RpcException)
+        {
+            // Re-lanzar excepciones gRPC sin modificar
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var mensaje = $"Error al desencriptar dato con RSA: {ex.Message}";
+            _logger.LogError(ex, "Error al desencriptar dato con RSA vía gRPC");
+            
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+        }
+    }
 }

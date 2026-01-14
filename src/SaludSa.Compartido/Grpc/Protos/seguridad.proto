@@ -14,6 +14,9 @@ service SeguridadGrpc {
   
   // Obtiene la clave pública RSA para cifrado asimétrico
   rpc ObtenerClavePublicaRSA (ObtenerClavePublicaRSASolicitud) returns (ObtenerClavePublicaRSARespuesta);
+  
+  // Desencripta un dato cifrado con RSA usando la clave privada
+  rpc DesencriptarRSA (DesencriptarRSASolicitud) returns (DesencriptarRSARespuesta);
 }
 
 // Solicitud para encriptar un dato
@@ -55,4 +58,16 @@ message ObtenerClavePublicaRSARespuesta {
   int32 tamano_clave = 4;      // Tamaño de la clave en bits (ej: 2048)
   bool exito = 5;              // Indica si la operación fue exitosa
   string mensaje = 6;          // Mensaje descriptivo (opcional)
+}
+
+// Solicitud para desencriptar un dato cifrado con RSA
+message DesencriptarRSASolicitud {
+  string dato_cifrado_rsa = 1; // Dato cifrado con RSA (Base64)
+}
+
+// Respuesta con el dato desencriptado de RSA
+message DesencriptarRSARespuesta {
+  string dato_plano = 1;       // Dato desencriptado en texto plano
+  bool exito = 2;              // Indica si la operación fue exitosa
+  string mensaje = 3;          // Mensaje descriptivo (opcional)
 }

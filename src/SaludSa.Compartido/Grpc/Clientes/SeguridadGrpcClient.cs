@@ -164,4 +164,46 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public async Task<string> DesencriptarRSAAsync(
+        string datoCifradoRSA,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(datoCifradoRSA))
+        {
+            throw new ArgumentException("El dato cifrado RSA no puede estar vacío", nameof(datoCifradoRSA));
+        }
+
+        _logger.LogInformation("Llamando a Seguridad.Service gRPC: DesencriptarRSA");
+
+        try
+        {
+            var solicitud = new DesencriptarRSASolicitud
+            {
+                DatoCifradoRsa = datoCifradoRSA
+            };
+
+            var respuesta = await _cliente.DesencriptarRSAAsync(solicitud, cancellationToken: cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                var mensajeError = $"Error al desencriptar dato con RSA: {respuesta.Mensaje}";
+                _logger.LogError(mensajeError);
+                throw new InvalidOperationException(mensajeError);
+            }
+
+            _logger.LogInformation("Dato desencriptado con RSA exitosamente");
+
+            return respuesta.DatoPlano ?? throw new InvalidOperationException(
+                "El servicio de seguridad retornó éxito pero el dato desencriptado está vacío");
+        }
+        catch (RpcException ex)
+        {
+            _logger.LogError(ex,
+                "Error gRPC al desencriptar dato con RSA. Status: {Status}",
+                ex.StatusCode);
+            throw;
+        }
+    }
 }
