@@ -143,7 +143,8 @@ steps:
     set -euo pipefail
     echo "Creando script de inicio para instalar dependencias de Chrome Headless Shell..."
     
-    STARTUP_SCRIPT='#!/bin/bash
+    cat > "$(Build.ArtifactStagingDirectory)/publish/startup.sh" << 'EOFSCRIPT'
+    #!/bin/bash
     set -e
     
     # Función simplificada usando el método que sabemos que funciona
@@ -204,9 +205,9 @@ steps:
     fi
     
     # Ejecutar la aplicación
-    dotnet SaludSa.Ventas.Api.dll'
+    dotnet SaludSa.Ventas.Api.dll
+    EOFSCRIPT
     
-    echo "$STARTUP_SCRIPT" > "$(Build.ArtifactStagingDirectory)/publish/startup.sh"
     chmod +x "$(Build.ArtifactStagingDirectory)/publish/startup.sh"
     echo "✅ Script de inicio creado exitosamente"
   displayName: 'Crear script de inicio para dependencias Chrome Headless Shell'
