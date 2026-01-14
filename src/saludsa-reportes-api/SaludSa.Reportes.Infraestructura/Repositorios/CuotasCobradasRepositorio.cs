@@ -5,6 +5,7 @@ using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -148,9 +149,18 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 "Consultando cuotas cobradas: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}, Pagina={Pagina}",
                 fechaDesde, fechaHasta, pagina);
 
+            // Log de filtros dinámicos para debugging
+            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+            {
+                _logger.LogInformation(
+                    "Filtros dinámicos recibidos: {Filtros}",
+                    string.Join(", ", request.FiltrosDinamicos.Select(f => $"{f.Key}={f.Value}")));
+            }
+
             var query = ConstruirQueryCuotasCobradas(context, request, fechaDesde, fechaHasta);
 
             // Optimización: Usar helper centralizado para COUNT optimizado
+            _logger.LogInformation("Ejecutando COUNT optimizado...");
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
             _logger.LogInformation("Total de registros encontrados: {Total}", totalRegistros);
@@ -256,7 +266,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         DateTime fechaDesde,
         DateTime fechaHasta)
     {
-        var query = from hecho in context.HechosContratos
+        // Query base con joins - seleccionar objeto anónimo para mantener acceso a las entidades
+        var queryBase = from hecho in context.HechosContratos
                     join cliente in context.DimClientes
                         on hecho.IdCliente equals cliente.IdCliente into clienteGrp
                     from cli in clienteGrp.DefaultIfEmpty()
@@ -280,55 +291,42 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     where hecho.CmpFechaVenta >= fechaDesde
                        && hecho.CmpFechaVenta <= fechaHasta
 
-                    select new CuotasCobradasQueryResult
-                    {
-                        // Datos del reporte
-                        FechaVenta = hecho.CmpFechaVenta,
-                        IdentificacionTitular = cli != null ? cli.Identificacion : null,
-                        NombreTitular = cli != null ? cli.NombresApellidos : null,
-                        Zonificacion = hecho.IdJson,
-                        IdentificacionVendedor = eje != null ? eje.CedulaEjecutivo : null,
-                        NombreVendedor = eje != null ? eje.EjecutivoSponsor : null,
-                        CuotasCobradas = pag != null ? pag.CuotasCobradas : 0,
-                        FechaCoberturaDesde = hecho.FechaCoberturaDesde,
-                        FechaRealUltimoPago = pag != null ? pag.FechaRealUltimoPago : null,
-                        Estado = hecho.Estado,
-                        MotivoCancelacion = hecho.MotivoCancelacion,
-                        IdentificacionContratante = tit != null ? tit.CedulaTitularPagador : null,
-                        NombreContratante = tit != null ? tit.TitularPagador : null,
+                    select new { hecho, cli, tit, eje, pro, pag };
 
-                        // Campos para filtros
-                        SponsorId = hecho.IdEmpresa ?? 0,
-                        GrupoProductoId = pro != null ? pro.IdGrupoProducto ?? 0 : 0,
-                        ProductoId = hecho.IdProducto ?? 0,
-                        PlanId = hecho.IdPlanProducto ?? 0
-                    };
-
-        // Aplicar filtros adicionales
-        query = AplicarFiltros(query, request);
-
-        return query;
-    }
-
-    private IQueryable<CuotasCobradasQueryResult> AplicarFiltros(
-        IQueryable<CuotasCobradasQueryResult> query,
-        ReporteCuotasCobradasConsultaRequest request)
-    {
-        // Filtro por Sponsors
+        // Aplicar filtros de Sponsors ANTES de proyectar
+        // IMPORTANTE: El frontend debe enviar IDs numéricos (campo 'Id' del SponsorFiltroDto), NO nombres
         if (request.Sponsors != null && request.Sponsors.Any())
         {
-            var sponsorIds = request.Sponsors
-                .Where(s => short.TryParse(s, out _))
-                .Select(short.Parse)
-                .ToList();
+            var sponsorIds = new List<int>();
+            var valoresInvalidos = new List<string>();
+
+            foreach (var sponsorValue in request.Sponsors)
+            {
+                if (int.TryParse(sponsorValue, out int sponsorId))
+                {
+                    sponsorIds.Add(sponsorId);
+                }
+                else
+                {
+                    valoresInvalidos.Add(sponsorValue);
+                }
+            }
+
+            if (valoresInvalidos.Any())
+            {
+                _logger.LogWarning(
+                    "Se recibieron valores inválidos para sponsors (deben ser IDs numéricos): {Valores}. Se omitirán del filtro.",
+                    string.Join(", ", valoresInvalidos));
+            }
 
             if (sponsorIds.Any())
             {
-                query = query.Where(x => sponsorIds.Contains((short)x.SponsorId));
+                _logger.LogInformation("Aplicando filtro de sponsors: {Sponsors}", string.Join(", ", sponsorIds));
+                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
 
-        // Filtro por Grupos de Producto
+        // Aplicar filtros de Grupos de Producto ANTES de proyectar
         if (request.GruposProducto != null && request.GruposProducto.Any())
         {
             var grupoIds = request.GruposProducto
@@ -338,11 +336,12 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (grupoIds.Any())
             {
-                query = query.Where(x => grupoIds.Contains((short)x.GrupoProductoId));
+                _logger.LogInformation("Aplicando filtro de grupos de producto: {Grupos}", string.Join(", ", grupoIds));
+                queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
             }
         }
 
-        // Filtro por Productos
+        // Aplicar filtros de Productos ANTES de proyectar
         if (request.Productos != null && request.Productos.Any())
         {
             var productoIds = request.Productos
@@ -352,11 +351,12 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (productoIds.Any())
             {
-                query = query.Where(x => productoIds.Contains(x.ProductoId));
+                _logger.LogInformation("Aplicando filtro de productos: {Productos}", string.Join(", ", productoIds));
+                queryBase = queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
             }
         }
 
-        // Filtro por Planes
+        // Aplicar filtros de Planes ANTES de proyectar
         if (request.Planes != null && request.Planes.Any())
         {
             var planIds = request.Planes
@@ -366,15 +366,55 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (planIds.Any())
             {
-                query = query.Where(x => planIds.Contains(x.PlanId));
+                _logger.LogInformation("Aplicando filtro de planes: {Planes}", string.Join(", ", planIds));
+                queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
             }
         }
 
-        // TODO: Implementar filtro por zonificación dinámica
-        // Esto requiere parsear el JSON de IdJson y filtrar según la jerarquía
+        // Aplicar filtros dinámicos para zonificación (ID_JSON) ANTES de proyectar
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        {
+            _logger.LogInformation("Aplicando {Count} filtros dinámicos de zonificación", request.FiltrosDinamicos.Count);
+            
+            foreach (var filtro in request.FiltrosDinamicos)
+            {
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                if (pattern != null)
+                {
+                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+                }
+            }
+        }
+
+        // Ahora proyectar al resultado
+        var query = queryBase
+                    .Select(x => new CuotasCobradasQueryResult
+                    {
+                        // Datos del reporte
+                        FechaVenta = x.hecho.CmpFechaVenta,
+                        IdentificacionTitular = x.tit.CedulaTitularPagador, // Contratante
+                        NombreTitular = x.tit.TitularPagador, // Contratante
+                        Zonificacion = x.hecho.IdJson,
+                        IdentificacionVendedor = x.eje.CedulaEjecutivo,
+                        NombreVendedor = x.eje.EjecutivoSponsor,
+                        CuotasCobradas = x.pag.CuotasCobradas ?? 0,
+                        FechaCoberturaDesde = x.hecho.FechaCoberturaDesde,
+                        FechaRealUltimoPago = x.pag.FechaRealUltimoPago,
+                        Estado = x.hecho.Estado,
+                        MotivoCancelacion = x.hecho.MotivoCancelacion,
+                        IdentificacionContratante = x.cli.Identificacion, // Titular
+                        NombreContratante = x.cli.NombresApellidos, // Titular
+
+                        // Campos para filtros (ya no necesarios para filtrar, pero se mantienen para compatibilidad)
+                        SponsorId = x.hecho.IdSponsor ?? 0,
+                        GrupoProductoId = x.pro.IdGrupoProducto ?? 0,
+                        ProductoId = x.hecho.IdProducto ?? 0,
+                        PlanId = x.hecho.IdPlanProducto ?? 0
+                    });
 
         return query;
     }
+
 
     // Clase interna para resultado de query
     private class CuotasCobradasQueryResult

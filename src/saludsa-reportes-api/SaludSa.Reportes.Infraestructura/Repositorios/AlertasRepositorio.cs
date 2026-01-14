@@ -5,6 +5,7 @@ using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Utilities.Fecha;
 
@@ -59,16 +60,13 @@ public class AlertasRepositorio : IAlertasRepositorio
                 .Select(p => new
                 {
                     p.IdGrupoProducto,
-                    p.CmpNombreGrupoProducto,
-                    p.IdEmpresa
+                    p.CmpNombreGrupoProducto
                 })
                 .Distinct()
                 .OrderBy(g => g.CmpNombreGrupoProducto)
-                .Select(g => new GrupoProductoFiltroDto(
+                .Select(g => new TipoProductoFiltroDto(
                     g.IdGrupoProducto.ToString()!,
-                    g.IdGrupoProducto.ToString()!,
-                    g.CmpNombreGrupoProducto!,
-                    g.IdEmpresa.ToString()!
+                    g.CmpNombreGrupoProducto!
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -229,7 +227,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         // RB1: Coincidencia por Identificación Cliente
         // RB2: Debe existir Fecha Venta y Fecha Cancelación de una venta previa
         // RB3: Debe existir una nueva venta del mismo cliente después de cancelación
-        var query = from hecho in context.HechosContratos.AsNoTracking()
+        // Query base con objeto anónimo para aplicar filtros antes de proyectar
+        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
                     join cliente in context.DimClientes.AsNoTracking()
                         on hecho.IdCliente equals cliente.IdCliente into clienteGrp
                     from cli in clienteGrp.DefaultIfEmpty()
@@ -258,36 +257,54 @@ public class AlertasRepositorio : IAlertasRepositorio
                        && prev.FechaCancelacion < hecho.CmpFechaVenta
                        && prev.IdClientePlanProducto != hecho.IdClientePlanProducto
                     
-                    select new ReporteAlertasReventasItemDto(
-                        pro != null ? pro.CmpNombreGrupoProducto : null,
-                        pro != null ? pro.Producto : null,
-                        pro != null ? pro.PlanProducto : null,
-                        cli != null ? cli.Identificacion : null,
-                        cli != null ? cli.NombresApellidos : null,
-                        cli != null ? cli.Direccion : null,
-                        hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(hecho.CmpFechaVenta.Value) : null,
-                        prev.FechaCancelacion.HasValue ? Formato.DateTimeToString(prev.FechaCancelacion.Value) : null,
-                        pag != null ? pag.CuotasCobradas : 0,
-                        eje != null ? eje.CedulaEjecutivo : null,
-                        eje != null ? eje.EjecutivoSponsor : null,
-                        hecho.IdJson, // Sucursal desde zonificación
-                        hecho.Estado
-                    );
+                    select new { hecho, cli, pro, eje, pag, prev };
 
-        // Aplicar filtros
-        query = AplicarFiltrosReventas(query, request, context);
+        // Aplicar filtros de Sponsors ANTES de proyectar
+        if (request.Sponsors != null && request.Sponsors.Any())
+        {
+            var sponsorIds = request.Sponsors
+                .Where(s => int.TryParse(s, out _))
+                .Select(int.Parse)
+                .ToList();
+
+            if (sponsorIds.Any())
+            {
+                _logger.LogInformation("Aplicando filtro de sponsors en Reventas: {Sponsors}", string.Join(", ", sponsorIds));
+                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+            }
+        }
+
+        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        {
+            foreach (var filtro in request.FiltrosDinamicos)
+            {
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                if (pattern != null)
+                {
+                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+                }
+            }
+        }
+
+        // Ahora proyectar al DTO
+        var query = queryBase.Select(x => new ReporteAlertasReventasItemDto(
+                        x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                        x.pro != null ? x.pro.Producto : null,
+                        x.pro != null ? x.pro.PlanProducto : null,
+                        x.cli != null ? x.cli.Identificacion : null,
+                        x.cli != null ? x.cli.NombresApellidos : null,
+                        x.cli != null ? x.cli.Ciudad : null, // Usamos Ciudad en lugar de Direccion
+                        x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
+                        x.prev.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.prev.FechaCancelacion.Value) : null,
+                        (int)(x.pag != null ? x.pag.CuotasCobradas ?? 0 : 0),
+                        x.eje != null ? x.eje.CedulaEjecutivo : null,
+                        x.eje != null ? x.eje.EjecutivoSponsor : null,
+                        x.hecho.IdJson, // Sucursal desde zonificación
+                        x.hecho.Estado
+                    ));
 
         return query.Distinct();
-    }
-
-    private IQueryable<ReporteAlertasReventasItemDto> AplicarFiltrosReventas(
-        IQueryable<ReporteAlertasReventasItemDto> query,
-        ReporteAlertasReventasConsultaRequest request,
-        ReportesDbContext context)
-    {
-        // Los filtros se aplicarán sobre HechosContratos antes de la proyección
-        // Por ahora retornamos la query tal cual
-        return query;
     }
 
     #endregion
@@ -366,7 +383,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime fechaHasta)
     {
         // RB1: Incluir planes cancelados con Nº Cuotas cobradas = 0 o 1
-        var query = from hecho in context.HechosContratos.AsNoTracking()
+        // Query base con objeto anónimo para aplicar filtros antes de proyectar
+        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
                     join cliente in context.DimClientes.AsNoTracking()
                         on hecho.IdCliente equals cliente.IdCliente into clienteGrp
                     from cli in clienteGrp.DefaultIfEmpty()
@@ -388,39 +406,52 @@ public class AlertasRepositorio : IAlertasRepositorio
                        && hecho.FechaCancelacion != null
                        && (pag == null || pag.CuotasCobradas == 0 || pag.CuotasCobradas == 1)
                     
-                    select new ReporteAlertasCancelacionesCuota01ItemDto(
-                        pro != null ? pro.CmpNombreGrupoProducto : null,
-                        pro != null ? pro.Producto : null,
-                        pro != null ? pro.PlanProducto : null,
-                        cli != null ? cli.Identificacion : null,
-                        cli != null ? cli.NombresApellidos : null,
-                        cli != null ? cli.Direccion : null,
-                        hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(hecho.CmpFechaVenta.Value) : null,
-                        hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(hecho.FechaCancelacion.Value) : null,
-                        pag != null ? pag.CuotasCobradas : 0,
-                        eje != null ? eje.CedulaEjecutivo : null,
-                        eje != null ? eje.EjecutivoSponsor : null,
-                        hecho.IdJson,
-                        hecho.Estado
-                    );
+                    select new { hecho, cli, pro, eje, pag };
 
-        // Aplicar filtros por Sponsors
+        // Aplicar filtros de Sponsors ANTES de proyectar
         if (request.Sponsors != null && request.Sponsors.Any())
         {
             var sponsorIds = request.Sponsors
-                .Where(s => short.TryParse(s, out _))
-                .Select(short.Parse)
+                .Where(s => int.TryParse(s, out _))
+                .Select(int.Parse)
                 .ToList();
 
             if (sponsorIds.Any())
             {
-                query = from item in query
-                        join hecho in context.HechosContratos.AsNoTracking()
-                            on true equals true
-                        where sponsorIds.Contains((short)(hecho.IdEmpresa ?? 0))
-                        select item;
+                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesCuota01: {Sponsors}", string.Join(", ", sponsorIds));
+                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
+
+        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        {
+            foreach (var filtro in request.FiltrosDinamicos)
+            {
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                if (pattern != null)
+                {
+                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+                }
+            }
+        }
+
+        // Ahora proyectar al DTO
+        var query = queryBase.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto(
+                        x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                        x.pro != null ? x.pro.Producto : null,
+                        x.pro != null ? x.pro.PlanProducto : null,
+                        x.cli != null ? x.cli.Identificacion : null,
+                        x.cli != null ? x.cli.NombresApellidos : null,
+                        x.cli != null ? x.cli.Ciudad : null, // Usamos Ciudad en lugar de Direccion
+                        x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
+                        x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
+                        (int)(x.pag != null ? x.pag.CuotasCobradas ?? 0 : 0),
+                        x.eje != null ? x.eje.CedulaEjecutivo : null,
+                        x.eje != null ? x.eje.EjecutivoSponsor : null,
+                        x.hecho.IdJson,
+                        x.hecho.Estado
+                    ));
 
         return query;
     }
@@ -505,7 +536,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         // RB1: "Número de ventas" = total de ventas del vendedor en el período seleccionado
         // RB2: "Planes cancelados 0–2 cuotas" = cancelaciones con cuotas pagadas 0 a 2
         // RB4: % CANCELACIONES = (Cancelados / Ventas) * 100
-        var ventasPorVendedor = from hecho in context.HechosContratos.AsNoTracking()
+        // Query base con objeto anónimo para aplicar filtros antes de agrupar
+        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
                                  join producto in context.DimProductos.AsNoTracking()
                                      on hecho.IdProducto equals producto.IdProducto into productoGrp
                                  from pro in productoGrp.DefaultIfEmpty()
@@ -522,18 +554,48 @@ public class AlertasRepositorio : IAlertasRepositorio
                                     && hecho.CmpFechaVenta <= fechaHasta
                                     && eje != null
                                  
-                                 group new { hecho, pro, eje, pag } 
-                                 by new 
+                                 select new { hecho, pro, eje, pag };
+
+        // Aplicar filtros de Sponsors ANTES de agrupar
+        if (request.Sponsors != null && request.Sponsors.Any())
+        {
+            var sponsorIds = request.Sponsors
+                .Where(s => int.TryParse(s, out _))
+                .Select(int.Parse)
+                .ToList();
+
+            if (sponsorIds.Any())
+            {
+                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesVendedor: {Sponsors}", string.Join(", ", sponsorIds));
+                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+            }
+        }
+
+        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de agrupar
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        {
+            foreach (var filtro in request.FiltrosDinamicos)
+            {
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                if (pattern != null)
+                {
+                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+                }
+            }
+        }
+
+        // Ahora agrupar y proyectar al DTO
+        var ventasPorVendedor = queryBase
+                                 .GroupBy(x => new 
                                  { 
-                                     GrupoProducto = pro != null ? pro.CmpNombreGrupoProducto : null,
-                                     Producto = pro != null ? pro.Producto : null,
-                                     Plan = pro != null ? pro.PlanProducto : null,
-                                     IdentificacionVendedor = eje.CedulaEjecutivo,
-                                     NombreVendedor = eje.EjecutivoSponsor,
-                                     Sucursal = eje.Sucursal
-                                 } into g
-                                 
-                                 select new ReporteAlertasCancelacionesVendedorItemDto(
+                                     GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                                     Producto = x.pro != null ? x.pro.Producto : null,
+                                     Plan = x.pro != null ? x.pro.PlanProducto : null,
+                                     IdentificacionVendedor = x.eje.CedulaEjecutivo,
+                                     NombreVendedor = x.eje.EjecutivoSponsor,
+                                     Sucursal = x.hecho.IdJson // Usamos IdJson como sucursal/zonificación
+                                 })
+                                 .Select(g => new ReporteAlertasCancelacionesVendedorItemDto(
                                      g.Key.GrupoProducto,
                                      g.Key.Producto,
                                      g.Key.Plan,
@@ -553,7 +615,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                                          ? Math.Round((decimal)g.Count(x => x.hecho.FechaCancelacion != null && 
                                                        x.pag != null && x.pag.CuotasCobradas >= 3) / g.Count() * 100, 2)
                                          : 0 // % Cancelaciones 3+
-                                 );
+                                ));
 
         return ventasPorVendedor;
     }
@@ -635,7 +697,8 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         // RB1: Incluir solo registros con devolución registrada
         // RB2: "Valor devolución" corresponde al monto aplicado
-        var query = from hecho in context.HechosContratos.AsNoTracking()
+        // Query base con objeto anónimo para aplicar filtros antes de proyectar
+        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
                     join cliente in context.DimClientes.AsNoTracking()
                         on hecho.IdCliente equals cliente.IdCliente into clienteGrp
                     from cli in clienteGrp.DefaultIfEmpty()
@@ -644,7 +707,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
                     from eje in ejecutivoGrp.DefaultIfEmpty()
                     
-                    join devolucion in context.MetricasDevoluciones.AsNoTracking()
+                    join devolucion in context.MetricasDevolucion.AsNoTracking()
                         on hecho.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGrp
                     from dev in devolucionGrp.DefaultIfEmpty()
                     
@@ -653,17 +716,48 @@ public class AlertasRepositorio : IAlertasRepositorio
                        && dev.UltimaFechaDevolucion >= fechaDesde
                        && dev.UltimaFechaDevolucion <= fechaHasta
                     
-                    select new ReporteAlertasDevolucionesItemDto(
-                        cli != null ? cli.Identificacion : null,
-                        cli != null ? cli.NombresApellidos : null,
-                        dev.ValoresDevueltos,
-                        hecho.Estado,
-                        hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(hecho.FechaCancelacion.Value) : null,
-                        eje != null ? eje.CedulaEjecutivo : null,
-                        eje != null ? eje.EjecutivoSponsor : null,
-                        hecho.IdJson, // Sucursal desde zonificación
-                        dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(dev.UltimaFechaDevolucion.Value) : null
-                    );
+                    select new { hecho, cli, eje, dev };
+
+        // Aplicar filtros de Sponsors ANTES de proyectar
+        if (request.Sponsors != null && request.Sponsors.Any())
+        {
+            var sponsorIds = request.Sponsors
+                .Where(s => int.TryParse(s, out _))
+                .Select(int.Parse)
+                .ToList();
+
+            if (sponsorIds.Any())
+            {
+                _logger.LogInformation("Aplicando filtro de sponsors en Devoluciones: {Sponsors}", string.Join(", ", sponsorIds));
+                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+            }
+        }
+
+        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        {
+            foreach (var filtro in request.FiltrosDinamicos)
+            {
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                if (pattern != null)
+                {
+                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+                }
+            }
+        }
+
+        // Ahora proyectar al DTO
+        var query = queryBase.Select(x => new ReporteAlertasDevolucionesItemDto(
+                        x.cli != null ? x.cli.Identificacion : null,
+                        x.cli != null ? x.cli.NombresApellidos : null,
+                        x.dev.ValoresDevueltos ?? 0m,
+                        x.hecho.Estado,
+                        x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
+                        x.eje != null ? x.eje.CedulaEjecutivo : null,
+                        x.eje != null ? x.eje.EjecutivoSponsor : null,
+                        x.hecho.IdJson, // Sucursal desde zonificación
+                        x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
+                    ));
 
         return query;
     }

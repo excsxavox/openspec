@@ -85,6 +85,16 @@ public record ProvinciaFiltroDto(
     string Nombre
 );
 
+/// <summary>
+/// Opciones disponibles para filtro de Vendedores
+/// </summary>
+public record VendedorFiltroDto(
+    string Id,
+    string Codigo,
+    string Nombre,
+    string? Cargo = null
+);
+
 #endregion
 
 #region Reporte de Ventas - DTOs
@@ -597,6 +607,237 @@ public record ReporteCuotasCobradasMetadataDto(
     string? Planes,
     string? Zonificacion
 );
+
+#endregion
+
+#region DTOs para Reporte de Alertas
+
+/// <summary>
+/// Filtros disponibles para el Reporte de Alertas (compartidos entre sub-reportes)
+/// </summary>
+public record ReporteAlertasFiltrosDto(
+    List<SponsorFiltroDto> Sponsors,
+    List<TipoProductoFiltroDto> GruposProducto,
+    List<ProductoFiltroDto> Productos,
+    List<PlanFiltroDto> Planes,
+    List<VendedorFiltroDto> Vendedores
+);
+
+#region Sub-reporte: Re-ventas
+
+/// <summary>
+/// Request para consultar el sub-reporte de Re-ventas
+/// </summary>
+public record ReporteAlertasReventasConsultaRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item del sub-reporte de Re-ventas
+/// </summary>
+public record ReporteAlertasReventasItemDto(
+    string? GrupoProducto,
+    string? Producto,
+    string? Plan,
+    string? IdentificacionTitular,
+    string? NombreTitular,
+    string? DireccionInmueble,
+    string? FechaVenta,
+    string? FechaCancelacion,
+    int CuotasCobradas,
+    string? IdentificacionVendedor,
+    string? NombreVendedor,
+    string? Sucursal,
+    string? Estado
+);
+
+/// <summary>
+/// Request para exportar el sub-reporte de Re-ventas
+/// </summary>
+public record ReporteAlertasReventasExportarRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
+#region Sub-reporte: Cancelaciones Cuota 0 y 1
+
+/// <summary>
+/// Request para consultar el sub-reporte de Cancelaciones Cuota 0 y 1
+/// </summary>
+public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item del sub-reporte de Cancelaciones Cuota 0 y 1
+/// </summary>
+public record ReporteAlertasCancelacionesCuota01ItemDto(
+    string? GrupoProducto,
+    string? Producto,
+    string? Plan,
+    string? IdentificacionTitular,
+    string? NombreTitular,
+    string? DireccionInmueble,
+    string? FechaVenta,
+    string? FechaCancelacion,
+    int CuotasCobradas,
+    string? IdentificacionVendedor,
+    string? NombreVendedor,
+    string? Sucursal,
+    string? Estado
+);
+
+/// <summary>
+/// Request para exportar el sub-reporte de Cancelaciones Cuota 0 y 1
+/// </summary>
+public record ReporteAlertasCancelacionesCuota01ExportarRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
+#region Sub-reporte: Cancelaciones por Vendedor
+
+/// <summary>
+/// Request para consultar el sub-reporte de Cancelaciones por Vendedor
+/// </summary>
+public record ReporteAlertasCancelacionesVendedorConsultaRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Vendedores = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item del sub-reporte de Cancelaciones por Vendedor
+/// </summary>
+public record ReporteAlertasCancelacionesVendedorItemDto(
+    string? GrupoProducto,
+    string? Producto,
+    string? Plan,
+    string? IdentificacionVendedor,
+    string? NombreVendedor,
+    string? Sucursal,
+    int NumVentas,
+    int CancelacionesCuota02,
+    decimal PorcentajeCancelacionesCuota02,
+    int CancelacionesCuota3Mas,
+    decimal PorcentajeCancelacionesCuota3Mas
+);
+
+/// <summary>
+/// Request para exportar el sub-reporte de Cancelaciones por Vendedor
+/// </summary>
+public record ReporteAlertasCancelacionesVendedorExportarRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Vendedores = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
+#region Sub-reporte: Devoluciones
+
+/// <summary>
+/// Request para consultar el sub-reporte de Devoluciones
+/// </summary>
+public record ReporteAlertasDevolucionesConsultaRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item del sub-reporte de Devoluciones
+/// </summary>
+public record ReporteAlertasDevolucionesItemDto(
+    string? IdentificacionTitular,
+    string? NombreTitular,
+    decimal ValoresDevueltos,
+    string? Estado,
+    string? FechaCancelacion,
+    string? IdentificacionVendedor,
+    string? NombreVendedor,
+    string? Sucursal,
+    string? FechaUltimaDevolucion
+);
+
+/// <summary>
+/// Request para exportar el sub-reporte de Devoluciones
+/// </summary>
+public record ReporteAlertasDevolucionesExportarRequest(
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null
+)
+{
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
 
 #endregion
 
