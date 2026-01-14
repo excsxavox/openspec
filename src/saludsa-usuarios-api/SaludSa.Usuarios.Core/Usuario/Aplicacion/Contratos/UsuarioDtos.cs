@@ -120,7 +120,12 @@ public record ObtenerPorCorreoSolicitud(
 /// <summary>
 /// DTO para listar usuarios con paginación
 /// </summary>
+/// <summary>
+/// DTO para solicitud de listado de usuarios
+/// </summary>
+/// <param name="IdCompania">ID de compañía (obligatorio) - filtra usuarios y sus relaciones con perfiles</param>
 public record ListarUsuariosSolicitud(
+    Guid IdCompania,  // MANDATORY - Required for Perfil table and PerfilUsuario table filtering (must be first)
     int Page = 1,
     int PageSize = 10,
     List<Guid>? IdPerfiles = null,  // Lista de IDs de perfiles para filtrar (opcional)

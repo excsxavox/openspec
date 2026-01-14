@@ -62,6 +62,7 @@ public class UsuarioControlador : ControllerBase
     /// </summary>
     /// <param name="page">Número de página (mínimo 1)</param>
     /// <param name="pageSize">Tamaño de página (entre 1 y 100)</param>
+    /// <param name="idCompania">ID de la compañía (requerido). Filtra usuarios en Usuario API y perfiles en Perfil API (tablas Perfil y PerfilUsuario)</param>
     /// <param name="idPerfiles">Filtro por IDs de perfiles (opcional). Acepta múltiples valores.
     /// Ejemplo: ?idPerfiles=guid1&idPerfiles=guid2 o ?idPerfiles=guid1,guid2</param>
     /// <param name="estado">Filtro por estado: ACTIVO o INACTIVO (opcional)</param>
@@ -74,17 +75,22 @@ public class UsuarioControlador : ControllerBase
     /// <remarks>
     /// Ejemplos de uso:
     /// 
-    /// - Listar todos: GET /usuarios?page=1&pageSize=10
-    /// - Filtrar por un perfil: GET /usuarios?page=1&pageSize=10&idPerfiles=550e8400-e29b-41d4-a716-446655440000
-    /// - Filtrar por múltiples perfiles: GET /usuarios?page=1&pageSize=10&idPerfiles=guid1&idPerfiles=guid2
-    /// - Todos los filtros: GET /usuarios?page=1&pageSize=10&idPerfiles=guid1&estado=ACTIVO&identificacion=123
+    /// - Listar todos: GET /usuarios?idCompania=guid&page=1&pageSize=10
+    /// - Filtrar por perfil: GET /usuarios?idCompania=guid&idPerfiles=guid1&page=1&pageSize=10
+    /// - Múltiples perfiles: GET /usuarios?idCompania=guid&idPerfiles=guid1&idPerfiles=guid2&page=1&pageSize=10
+    /// - Todos los filtros: GET /usuarios?idCompania=guid&idPerfiles=guid1&estado=ACTIVO&identificacion=123&page=1&pageSize=10
     /// 
-    /// Nota: Si se proporciona idPerfiles, solo se retornarán usuarios que tengan AL MENOS UNO de los perfiles especificados.
+    /// IMPORTANTE: El idCompania es obligatorio y se usa para:
+    /// 1. Filtrar usuarios en la tabla Usuarios (Usuario API)
+    /// 2. Filtrar perfiles en la tabla Perfil (Perfil API)
+    /// 3. Filtrar relaciones usuario-perfil en la tabla PerfilUsuario (Perfil API)
+    /// Si se proporciona idPerfiles, solo se retornarán usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.
     /// </remarks>
     [HttpGet]
     [ProducesResponseType(typeof(RespuestaApi<UsuariosPaginadosRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Listar(
+        [FromQuery] Guid idCompania,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] List<Guid>? idPerfiles = null,
@@ -105,6 +111,14 @@ public class UsuarioControlador : ControllerBase
                 return this.BadRequest("El tamaño de página debe estar entre 1 y 100", "Parámetro 'pageSize' inválido");
             }
 
+            // Validate idCompania (mandatory)
+            if (idCompania == Guid.Empty)
+            {
+                return this.BadRequest(
+                    "El IdCompania es requerido y debe ser un GUID válido", 
+                    "Parámetro 'idCompania' inválido");
+            }
+
             // Validate idPerfiles (optional but if provided must be valid GUIDs)
             if (idPerfiles != null && idPerfiles.Any())
             {
@@ -116,12 +130,22 @@ public class UsuarioControlador : ControllerBase
                 _loggerEventGrid.Info("Listando usuarios con filtro de perfiles", new Dictionary<string, string>
                 {
                     { "Accion", "ListarUsuarios" },
+                    { "IdCompania", idCompania.ToString() },
                     { "CantidadPerfiles", idPerfiles.Count.ToString() },
                     { "Perfiles", string.Join(", ", idPerfiles) }
                 });
             }
+            else
+            {
+                _loggerEventGrid.Info("Listando usuarios por compañía", new Dictionary<string, string>
+                {
+                    { "Accion", "ListarUsuarios" },
+                    { "IdCompania", idCompania.ToString() }
+                });
+            }
 
             var solicitud = new ListarUsuariosSolicitud(
+                IdCompania: idCompania,
                 Page: page,
                 PageSize: pageSize,
                 IdPerfiles: idPerfiles,
