@@ -32,11 +32,15 @@
     </None>
   </ItemGroup>
 
-  <!-- Copiar archivos JSON de configuraci�n de nueva venta al directorio de salida -->
+  <!-- Copiar archivos JSON de configuración de nueva venta al directorio de salida -->
   <ItemGroup>
     <None Include="Configuraciones\NuevaVenta\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Link>Configuraciones\NuevaVenta\%(Filename)%(Extension)</Link>
+    </None>
+    <None Include="Configuraciones\NuevaVenta\formularios\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Configuraciones\NuevaVenta\formularios\%(Filename)%(Extension)</Link>
     </None>
   </ItemGroup>
 
