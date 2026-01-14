@@ -5,7 +5,7 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 /// </summary>
 public record ClienteDto(
     Guid IdClientes,
-    Guid IdPersonas,
+    Guid IdIntervinientes,  // Renombrado de IdPersonas para mejor entendimiento de negocio
     string IdCatGenero,
     string IdCatEstadoCivil,
     string IdCatNacionalidad,

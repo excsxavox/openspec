@@ -36,7 +36,7 @@ public class ConsultarClientesCasoDeUso
         {
             // Convertir request a filtros del repositorio
             var filtros = new ConsultarClientesFiltros(
-                IdPersona: request.IdPersona,
+                IdInterviniente: request.IdInterviniente,
                 IdCatGenero: request.IdCatGenero,
                 IdCatEstadoCivil: request.IdCatEstadoCivil,
                 IdCatProvinciaResidencia: request.IdCatProvinciaResidencia,
@@ -86,7 +86,7 @@ public class ConsultarClientesCasoDeUso
     {
         return new ClienteDto(
             IdClientes: cliente.IdClientes,
-            IdPersonas: cliente.IdPersonas,
+            IdIntervinientes: cliente.IdIntervinientes,
             IdCatGenero: cliente.IdCatGenero,
             IdCatEstadoCivil: cliente.IdCatEstadoCivil,
             IdCatNacionalidad: cliente.IdCatNacionalidad,

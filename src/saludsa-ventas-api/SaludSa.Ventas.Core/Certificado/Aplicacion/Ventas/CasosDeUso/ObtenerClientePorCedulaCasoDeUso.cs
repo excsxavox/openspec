@@ -2,8 +2,8 @@ using System.Linq;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -12,15 +12,15 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ObtenerClientePorCedulaCasoDeUso
 {
-    private readonly ConsultarPersonasCompletasCasoDeUso _consultarPersonasCompletasCasoDeUso;
+    private readonly ConsultarIntervinientesCompletasCasoDeUso _consultarIntervinientesCompletasCasoDeUso;
     private readonly ILogger<ObtenerClientePorCedulaCasoDeUso> _logger;
 
     public ObtenerClientePorCedulaCasoDeUso(
-        ConsultarPersonasCompletasCasoDeUso consultarPersonasCompletasCasoDeUso,
+        ConsultarIntervinientesCompletasCasoDeUso consultarPersonasCompletasCasoDeUso,
         ILogger<ObtenerClientePorCedulaCasoDeUso> logger)
     {
-        _consultarPersonasCompletasCasoDeUso = consultarPersonasCompletasCasoDeUso 
-            ?? throw new ArgumentNullException(nameof(consultarPersonasCompletasCasoDeUso));
+        _consultarIntervinientesCompletasCasoDeUso = _consultarIntervinientesCompletasCasoDeUso 
+            ?? throw new ArgumentNullException(nameof(_consultarIntervinientesCompletasCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -37,11 +37,11 @@ public class ObtenerClientePorCedulaCasoDeUso
 
         try
         {
-            var request = new ConsultarPersonasCompletasRequest(
+            var request = new ConsultarIntervinientesCompletasRequest(
                 IdCompania: idCompania,
                 NumeroIdentificacion: numeroIdentificacion.Trim());
 
-            var respuesta = await _consultarPersonasCompletasCasoDeUso.EjecutarAsync(
+            var respuesta = await _consultarIntervinientesCompletasCasoDeUso.EjecutarAsync(
                 request,
                 null,
                 null,

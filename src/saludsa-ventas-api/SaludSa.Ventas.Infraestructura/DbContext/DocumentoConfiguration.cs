@@ -22,9 +22,8 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
                .HasMaxLength(200)
                .IsRequired(false);
 
-        builder.HasIndex(d => d.NumeroCertificado)
-               .IsUnique()
-               .HasDatabaseName("IX_Documentos_NumeroCertificado");
+        // Nota: Se eliminó el índice único de NumeroCertificado
+        // El número de certificado puede repetirse y se discrimina por Empresa, Plan y Producto
 
         builder.Property(d => d.Repositorio)
                .HasMaxLength(500)

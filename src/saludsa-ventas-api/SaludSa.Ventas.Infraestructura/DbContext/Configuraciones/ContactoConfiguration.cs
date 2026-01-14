@@ -27,19 +27,17 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
                .HasMaxLength(200)
                .IsRequired();
 
+        builder.Property(c => c.IdCatTipoContacto)
+               .HasMaxLength(100)
+               .IsRequired();
+
         builder.Property(c => c.Correo)
                .HasMaxLength(200)
                .IsRequired();
 
-        builder.Property(c => c.Telefono1)
-               .HasMaxLength(20)
+        builder.Property(c => c.Telefonos)
+               .HasMaxLength(200)
                .IsRequired();
-
-        builder.Property(c => c.Telefono2)
-               .HasMaxLength(20);
-
-        builder.Property(c => c.Telefono3)
-               .HasMaxLength(20);
 
         builder.Property(c => c.Activo)
                .IsRequired()

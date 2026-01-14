@@ -4,13 +4,13 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext.Configuraciones;
 
-public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
+public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente>
 {
-    public void Configure(EntityTypeBuilder<Persona> builder)
+    public void Configure(EntityTypeBuilder<Interviniente> builder)
     {
-        builder.ToTable("Personas", "Clientes");
+        builder.ToTable("Intervinientes", "Clientes");
 
-        builder.HasKey(p => p.IdPersonas);
+        builder.HasKey(p => p.IdIntervinientes);
 
         builder.Property(p => p.IdCompania)
                .IsRequired();
@@ -21,15 +21,24 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
 
         builder.Property(p => p.NumeroIdentificacion)
                .HasMaxLength(50)
-               .IsRequired(false);
+               .IsRequired(false);  // Nullable para permitir empresas sin número de identificación personal
 
         builder.Property(p => p.Nombres)
                .HasMaxLength(200)
-               .IsRequired();
+               .IsRequired(false);  // Nullable para permitir empresas sin nombres personales
 
         builder.Property(p => p.Apellidos)
                .HasMaxLength(200)
-               .IsRequired();
+               .IsRequired(false);  // Nullable para permitir empresas sin apellidos personales
+
+        builder.Property(p => p.RazonSocial)
+               .HasMaxLength(500);
+
+        builder.Property(p => p.NombreComercial)
+               .HasMaxLength(500);
+
+        builder.Property(p => p.GiroNegocio)
+               .HasMaxLength(500);
 
         builder.Property(p => p.IdCatProvincia)
                .HasMaxLength(100)
@@ -79,16 +88,16 @@ public class PersonaConfiguration : IEntityTypeConfiguration<Persona>
 
         // Índice único compuesto: IdCompania + NumeroIdentificacion
         // No puede existir el mismo número de identificación para la misma compañía
-        // Solo aplica cuando NumeroIdentificacion no es null (permite múltiples nulls)
+        // Nota: Como NumeroIdentificacion es nullable, el índice permitirá múltiples NULLs
+        // (comportamiento estándar de SQL Server para índices únicos con campos nullable)
         builder.HasIndex(p => new { p.IdCompania, p.NumeroIdentificacion })
                .IsUnique()
-               .HasFilter("[NumeroIdentificacion] IS NOT NULL")
-               .HasDatabaseName("IX_Personas_IdCompania_NumeroIdentificacion");
+               .HasDatabaseName("IX_Intervinientes_IdCompania_NumeroIdentificacion");
 
         // Relación con Cliente (1:0..1)
         builder.HasOne(p => p.Cliente)
-               .WithOne(c => c.Persona)
-               .HasForeignKey<Cliente>(c => c.IdPersonas)
+               .WithOne(c => c.Interviniente)
+               .HasForeignKey<Cliente>(c => c.IdIntervinientes)
                .OnDelete(DeleteBehavior.Restrict);
     }
 }

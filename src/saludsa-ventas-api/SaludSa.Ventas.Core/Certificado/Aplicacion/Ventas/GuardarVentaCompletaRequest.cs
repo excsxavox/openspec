@@ -11,7 +11,7 @@ public record GuardarVentaCompletaRequest(
     Guid? IdVentasPadre,
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,
-    Guid IdPersonaTipoFacturacion,
+    Guid IdIntervinienteTipoFacturacion,
     int IdGrupoProducto,
     int IdProducto,
     int IdPlan,

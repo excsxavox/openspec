@@ -119,21 +119,30 @@ public class ClienteRepositorio : IClienteRepositorio
         }
     }
 
-    public async Task<Entidades.Cliente?> ObtenerPorIdPersonaAsync(
-        Guid idPersona,
+    public async Task<Entidades.Cliente?> ObtenerPorIdIntervinienteAsync(
+        Guid idInterviniente,
         CancellationToken cancellationToken = default)
     {
         try
         {
             return await _contexto.Clientes
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.IdPersonas == idPersona && c.Activo, cancellationToken);
+                .FirstOrDefaultAsync(c => c.IdIntervinientes == idInterviniente && c.Activo, cancellationToken);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener cliente por ID de persona: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al obtener cliente por ID de interviniente: {Mensaje}", ex.Message);
             throw;
         }
+    }
+
+    [Obsolete("Usar ObtenerPorIdIntervinienteAsync")]
+    public async Task<Entidades.Cliente?> ObtenerPorIdPersonaAsync(
+        Guid idPersona,
+        CancellationToken cancellationToken = default)
+    {
+        // Mantener compatibilidad hacia atrás
+        return await ObtenerPorIdIntervinienteAsync(idPersona, cancellationToken);
     }
 
     public async Task<Entidades.Cliente> CrearAsync(
@@ -178,9 +187,9 @@ public class ClienteRepositorio : IClienteRepositorio
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
-        if (filtros.IdPersona.HasValue)
+        if (filtros.IdInterviniente.HasValue)
         {
-            query = query.Where(c => c.IdPersonas == filtros.IdPersona.Value);
+            query = query.Where(c => c.IdIntervinientes == filtros.IdInterviniente.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))
