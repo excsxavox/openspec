@@ -34,12 +34,12 @@ public static class ConstructorEntidadesHelper
             idCatProvincia: request.IdCatProvincia,
             idCatCiudad: request.IdCatCiudad,
             direccion: request.Direccion,
-            telefono: request.Telefono,
-            correoElectronico: request.CorreoElectronico,
             usuarioAuditoria: usuarioAuditoria,
             razonSocial: request.RazonSocial,
             nombreComercial: request.NombreComercial,
             giroNegocio: request.GiroNegocio,
+            telefono: request.Telefono,
+            correoElectronico: request.CorreoElectronico,
             celular: request.Celular);
     }
 
