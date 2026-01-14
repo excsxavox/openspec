@@ -17,7 +17,7 @@ public class ActualizarVentaCompletaRequest
     public Guid? IdVentasPadre { get; set; }
     public Guid? IdClienteTipoContratante { get; set; }
     public Guid? IdClienteTipoTitular { get; set; }
-    public Guid? IdPersonaTipoFacturacion { get; set; }
+    public Guid? IdIntervinienteTipoFacturacion { get; set; }
     public int? IdGrupoProducto { get; set; }
     public int? IdProducto { get; set; }
     public int? IdPlan { get; set; }

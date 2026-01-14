@@ -141,7 +141,7 @@ public class RenovarVentaCasoDeUso
             IdVentasPadre: idVentasPadre,  // ID de la venta original
             IdClienteTipoContratante: ventaPadre.Venta.IdClienteTipoContratante,
             IdClienteTipoTitular: ventaPadre.Venta.IdClienteTipoTitular,
-            IdPersonaTipoFacturacion: ventaPadre.Venta.IdPersonaTipoFacturacion,
+            IdIntervinienteTipoFacturacion: ventaPadre.Venta.IdIntervinienteTipoFacturacion,
             IdGrupoProducto: ventaPadre.Venta.IdGrupoProducto,
             IdProducto: ventaPadre.Venta.IdProducto,
             IdPlan: ventaPadre.Venta.IdPlan,

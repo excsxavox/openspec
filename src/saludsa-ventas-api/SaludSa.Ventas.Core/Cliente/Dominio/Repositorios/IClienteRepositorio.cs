@@ -38,8 +38,17 @@ public interface IClienteRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene un cliente por ID de persona
+    /// Obtiene un cliente por ID de interviniente
+    /// (Renombrado de Persona para mejor entendimiento de negocio)
     /// </summary>
+    Task<Entidades.Cliente?> ObtenerPorIdIntervinienteAsync(
+        Guid idInterviniente,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un cliente por ID de persona (obsoleto, usar ObtenerPorIdIntervinienteAsync)
+    /// </summary>
+    [Obsolete("Usar ObtenerPorIdIntervinienteAsync")]
     Task<Entidades.Cliente?> ObtenerPorIdPersonaAsync(
         Guid idPersona,
         CancellationToken cancellationToken = default);
@@ -63,7 +72,7 @@ public interface IClienteRepositorio
 /// Filtros para consultar clientes
 /// </summary>
 public record ConsultarClientesFiltros(
-    Guid? IdPersona = null,
+    Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
     string? IdCatGenero = null,
     string? IdCatEstadoCivil = null,
     string? IdCatProvinciaResidencia = null,

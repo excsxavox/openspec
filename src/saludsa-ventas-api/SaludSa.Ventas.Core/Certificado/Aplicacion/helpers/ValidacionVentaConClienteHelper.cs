@@ -1,33 +1,38 @@
 using System.Linq;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
 public static class ValidacionVentaConClienteHelper
 {
-    public static List<string> ValidarCamposObligatoriosCliente(GuardarPersonaCompletaRequest request)
+    public static List<string> ValidarCamposObligatoriosCliente(GuardarIntervinienteCompletaRequest request)
     {
         var camposFaltantes = new List<string>();
-        
-        // NumeroIdentificacion es opcional (solo requerido para contratante, se valida en otro lugar)
+
+        // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
+        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
+            camposFaltantes.Add("NumeroIdentificacion o RazonSocial (al menos uno es requerido)");
+
         if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
             camposFaltantes.Add("IdCatTipoIdentificacion");
-        if (string.IsNullOrWhiteSpace(request.Nombres))
-            camposFaltantes.Add("Nombres");
-        if (string.IsNullOrWhiteSpace(request.Apellidos))
-            camposFaltantes.Add("Apellidos");
+
+        // Si es persona natural (sin RazonSocial), debe tener nombres y apellidos
+        if (string.IsNullOrWhiteSpace(request.RazonSocial))
+        {
+            if (string.IsNullOrWhiteSpace(request.Nombres))
+                camposFaltantes.Add("Nombres (requerido para personas naturales)");
+            if (string.IsNullOrWhiteSpace(request.Apellidos))
+                camposFaltantes.Add("Apellidos (requerido para personas naturales)");
+        }
         if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
             camposFaltantes.Add("IdCatProvincia");
         if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
             camposFaltantes.Add("IdCatCiudad");
         if (string.IsNullOrWhiteSpace(request.Direccion))
             camposFaltantes.Add("Direccion");
-        if (string.IsNullOrWhiteSpace(request.Telefono))
-            camposFaltantes.Add("Telefono");
-        if (string.IsNullOrWhiteSpace(request.CorreoElectronico))
-            camposFaltantes.Add("CorreoElectronico");
-        
+        // Telefono y CorreoElectronico son opcionales - no se validan como obligatorios
+
         // Validar datos de Cliente si está presente
         if (request.Cliente != null)
         {
@@ -52,27 +57,32 @@ public static class ValidacionVentaConClienteHelper
         return camposFaltantes;
     }
 
-    public static List<string> ValidarCamposObligatoriosPersona(GuardarPersonaCompletaRequest request)
+    public static List<string> ValidarCamposObligatoriosInterviniente(GuardarIntervinienteCompletaRequest request)
     {
         var camposFaltantes = new List<string>();
-        
-        // NumeroIdentificacion es opcional (solo requerido para contratante, se valida en otro lugar)
+
+        // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
+        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
+            camposFaltantes.Add("NumeroIdentificacion o RazonSocial (al menos uno es requerido)");
+
         if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
             camposFaltantes.Add("IdCatTipoIdentificacion");
-        if (string.IsNullOrWhiteSpace(request.Nombres))
-            camposFaltantes.Add("Nombres");
-        if (string.IsNullOrWhiteSpace(request.Apellidos))
-            camposFaltantes.Add("Apellidos");
+
+        // Si es persona natural (sin RazonSocial), debe tener nombres y apellidos
+        if (string.IsNullOrWhiteSpace(request.RazonSocial))
+        {
+            if (string.IsNullOrWhiteSpace(request.Nombres))
+                camposFaltantes.Add("Nombres (requerido para personas naturales)");
+            if (string.IsNullOrWhiteSpace(request.Apellidos))
+                camposFaltantes.Add("Apellidos (requerido para personas naturales)");
+        }
         if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
             camposFaltantes.Add("IdCatProvincia");
         if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
             camposFaltantes.Add("IdCatCiudad");
         if (string.IsNullOrWhiteSpace(request.Direccion))
             camposFaltantes.Add("Direccion");
-        if (string.IsNullOrWhiteSpace(request.Telefono))
-            camposFaltantes.Add("Telefono");
-        if (string.IsNullOrWhiteSpace(request.CorreoElectronico))
-            camposFaltantes.Add("CorreoElectronico");
+        // Telefono y CorreoElectronico son opcionales - no se validan como obligatorios
 
         return camposFaltantes;
     }
@@ -81,7 +91,7 @@ public static class ValidacionVentaConClienteHelper
     {
         var camposFaltantes = new List<string>();
 
-        // NO validar IdClienteTipoContratante, IdClienteTipoTitular, IdPersonaTipoFacturacion
+        // NO validar IdClienteTipoContratante, IdClienteTipoTitular, IdIntervinienteTipoFacturacion
         // porque se asignan automáticamente después de procesar los clientes
 
         if (request.IdGrupoProducto <= 0)
@@ -98,8 +108,7 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("IdCatFormaPago");
         if (string.IsNullOrWhiteSpace(request.IdCatEtapa))
             camposFaltantes.Add("IdCatEtapa");
-        if (string.IsNullOrWhiteSpace(request.IdCatEstado))
-            camposFaltantes.Add("IdCatEstado");
+        // IdCatEstado es opcional: si no se envía, se establece "PENDIENTE" por defecto
         if (string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
             camposFaltantes.Add("IdCatTipoVenta");
         if (request.IdVendedor == Guid.Empty)

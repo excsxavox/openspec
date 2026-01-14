@@ -324,15 +324,17 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         public string? Icon { get; set; }
     }
 
-    public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo)
+    public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL")
     {
-        _logger.LogInformation("Obteniendo configuración de formulario: {Tipo}", tipo);
+        _logger.LogInformation("Obteniendo configuración de formulario: {Tipo} para tipo cliente: {TipoCliente}", tipo, tipoCliente);
 
         try
         {
+            var esJuridico = tipoCliente.ToUpperInvariant() == "JURIDICO";
+            
             var nombreArchivo = tipo.ToLowerInvariant() switch
             {
-                "datoscontratante" => "datos-contratante.json",
+                "datoscontratante" => esJuridico ? "datos-contratante-juridico.json" : "datos-contratante.json",
                 "datosbien" => "datos-bien.json",
                 "datosfacturacion" => "datos-facturacion.json",
                 _ => throw new ArgumentException($"Tipo de formulario '{tipo}' no es válido. Tipos válidos: datosContratante, datosBien, datosFacturacion", nameof(tipo))
@@ -349,7 +351,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 Tipo = tipo,
                 Titulo = tipo switch
                 {
-                    "datoscontratante" => "Datos del Contratante",
+                    "datoscontratante" => esJuridico ? "Datos del Contratante (Jurídico)" : "Datos del Contratante",
                     "datosbien" => "Datos del Bien",
                     "datosfacturacion" => "Datos de Facturación",
                     _ => string.Empty

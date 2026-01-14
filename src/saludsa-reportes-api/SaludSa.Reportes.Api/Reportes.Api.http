@@ -19,11 +19,7 @@ Accept: application/json
 # REPORTE DE VENTAS - ENDPOINTS
 ###############################################################################
 
-### 3. Obtener Filtros para Reporte de Ventas
-GET {{baseUrl}}/api/reportes/ventas/filtros
-Accept: application/json
-
-### 4. Consultar Reporte de Ventas (Sin filtros - Primera página)
+### 3. Consultar Reporte de Ventas (Sin filtros - Primera página)
 POST {{baseUrl}}/api/reportes/ventas/consultar
 Content-Type: {{contentType}}
 
@@ -149,11 +145,7 @@ Content-Type: {{contentType}}
 # REPORTE TOTAL - ENDPOINTS
 ###############################################################################
 
-### 11. Obtener Filtros para Reporte Total
-GET {{baseUrl}}/api/reportes/total/filtros
-Accept: application/json
-
-### 12. Contar Registros de Reporte Total (Tipo: venta)
+### 11. Contar Registros de Reporte Total (Tipo: venta)
 POST {{baseUrl}}/api/reportes/total/contar
 Content-Type: {{contentType}}
 
@@ -293,11 +285,7 @@ Content-Type: {{contentType}}
 # REPORTE DE CANCELACIONES - ENDPOINTS
 ###############################################################################
 
-### 20. Obtener Filtros para Reporte de Cancelaciones
-GET {{baseUrl}}/api/reportes/v1/cancelaciones/filtros
-Accept: application/json
-
-### 21. Consultar Reporte de Cancelaciones (Sin paginación - Todos los datos)
+### 20. Consultar Reporte de Cancelaciones (Sin paginación - Todos los datos)
 POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar
 Content-Type: {{contentType}}
 

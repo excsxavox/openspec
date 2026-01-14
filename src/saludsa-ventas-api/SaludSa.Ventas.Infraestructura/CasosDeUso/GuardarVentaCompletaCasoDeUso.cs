@@ -86,6 +86,9 @@ public class GuardarVentaCompletaCasoDeUso
                         return Resultado<GuardarVentaCompletaResponse>.Fallo(validacionVenta);
                     }
 
+                    // Establecer estado "PENDIENTE" por defecto si no se proporciona
+                    var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
+                    
                     venta = new Venta
                     {
                         IdVentas = Guid.NewGuid(), // Generar GUID para nueva venta
@@ -93,7 +96,7 @@ public class GuardarVentaCompletaCasoDeUso
                         IdCompania = idCompania,
                         IdClienteTipoContratante = request.IdClienteTipoContratante,
                         IdClienteTipoTitular = request.IdClienteTipoTitular,
-                        IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion,
+                        IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
                         IdGrupoProducto = request.IdGrupoProducto,
                         IdProducto = request.IdProducto,
                         IdPlan = request.IdPlan,
@@ -101,7 +104,7 @@ public class GuardarVentaCompletaCasoDeUso
                         Monto = request.Monto,
                         IdCatFormaPago = request.IdCatFormaPago,
                         IdCatEtapa = request.IdCatEtapa,
-                        IdCatEstado = request.IdCatEstado,
+                        IdCatEstado = estadoVenta,
                         IdCatTipoVenta = request.IdCatTipoVenta,
                         IdVendedor = request.IdVendedor,
                         IdJerarquiaZona = request.IdJerarquiaZona,
@@ -155,7 +158,7 @@ public class GuardarVentaCompletaCasoDeUso
                     venta.IdVentasPadre = request.IdVentasPadre;
                     venta.IdClienteTipoContratante = request.IdClienteTipoContratante;
                     venta.IdClienteTipoTitular = request.IdClienteTipoTitular;
-                    venta.IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion;
+                    venta.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
                     venta.IdGrupoProducto = request.IdGrupoProducto;
                     venta.IdProducto = request.IdProducto;
                     venta.IdPlan = request.IdPlan;
@@ -463,7 +466,7 @@ public class GuardarVentaCompletaCasoDeUso
                     IdCompania: venta.IdCompania,
                     IdClienteTipoContratante: venta.IdClienteTipoContratante,
                     IdClienteTipoTitular: venta.IdClienteTipoTitular,
-                    IdPersonaTipoFacturacion: venta.IdPersonaTipoFacturacion,
+                    IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
                     IdGrupoProducto: venta.IdGrupoProducto,
                     IdProducto: venta.IdProducto,
                     IdPlan: venta.IdPlan,

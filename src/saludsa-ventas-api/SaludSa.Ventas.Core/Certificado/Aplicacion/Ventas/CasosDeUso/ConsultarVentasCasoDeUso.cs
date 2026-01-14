@@ -40,7 +40,7 @@ public class ConsultarVentasCasoDeUso
                 IdCompania: idCompania,
                 IdVentas: request.IdVentas,
                 IdCliente: request.IdCliente,
-                IdPersona: request.IdPersona,
+                IdInterviniente: request.IdInterviniente,  // Mantener compatibilidad hacia atrás
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,
                 IdCatTipoVenta: request.IdCatTipoVenta,
@@ -101,7 +101,7 @@ public class ConsultarVentasCasoDeUso
             IdCompania: venta.IdCompania,
             IdClienteTipoContratante: venta.IdClienteTipoContratante,
             IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdPersonaTipoFacturacion: venta.IdPersonaTipoFacturacion,
+            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
             IdGrupoProducto: venta.IdGrupoProducto,
             IdProducto: venta.IdProducto,
             IdPlan: venta.IdPlan,

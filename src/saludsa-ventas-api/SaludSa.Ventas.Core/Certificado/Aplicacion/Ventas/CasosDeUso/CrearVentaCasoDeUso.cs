@@ -58,6 +58,9 @@ public class CrearVentaCasoDeUso
                     "El IdVendedor es requerido");
             }
 
+            // Establecer estado "PENDIENTE" por defecto si no se proporciona
+            var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
+            
             // Crear entidad
             var venta = new Venta
             {
@@ -65,7 +68,7 @@ public class CrearVentaCasoDeUso
                 IdCompania = idCompania,
                 IdClienteTipoContratante = request.IdClienteTipoContratante,
                 IdClienteTipoTitular = request.IdClienteTipoTitular,
-                IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion,
+                IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
                 IdGrupoProducto = request.IdGrupoProducto,
                 IdProducto = request.IdProducto,
                 IdPlan = request.IdPlan,
@@ -73,7 +76,7 @@ public class CrearVentaCasoDeUso
                 Monto = request.Monto,
                 IdCatFormaPago = request.IdCatFormaPago,
                 IdCatEtapa = request.IdCatEtapa,
-                IdCatEstado = request.IdCatEstado,
+                IdCatEstado = estadoVenta,
                 IdCatTipoVenta = request.IdCatTipoVenta,
                 IdVendedor = request.IdVendedor,
                 IdJerarquiaZona = request.IdJerarquiaZona,

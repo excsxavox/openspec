@@ -11,7 +11,7 @@ public record GuardarVentaCompletaRequest(
     Guid? IdVentasPadre,
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,
-    Guid IdPersonaTipoFacturacion,
+    Guid IdIntervinienteTipoFacturacion,
     int IdGrupoProducto,
     int IdProducto,
     int IdPlan,
@@ -19,12 +19,12 @@ public record GuardarVentaCompletaRequest(
     decimal Monto,
     string IdCatFormaPago,
     string IdCatEtapa,
-    string IdCatEstado,
     string IdCatTipoVenta,
     Guid IdVendedor,
     Guid IdJerarquiaZona,
     Guid IdLugar,
-
+    string? IdCatEstado = null,  // Opcional: si no se envía, se establece "PENDIENTE" por defecto
+    
     // OBLIGATORIO en creación, OPCIONAL en actualización
     List<MetodoPagoCompletoRequest>? MetodosPago = null,
     List<DocumentoCompletoRequest>? Documentos = null,

@@ -73,7 +73,7 @@ public static class InyeccionDependencias
         services.AddScoped<IInmuebleRepositorio, InmuebleRepositorio>();
 
         // Repositorios de Cliente
-        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IPersonaRepositorio, Repositorios.PersonaRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio, Repositorios.IntervinienteRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio, Repositorios.ClienteRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio, Repositorios.ContactoRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio, Repositorios.MetodoPagoClienteRepositorio>();
@@ -102,8 +102,8 @@ public static class InyeccionDependencias
         // Casos de uso orquestados (requieren DbContext directamente)
         services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.ActualizarVentaCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.GuardarPersonaCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.ActualizarPersonaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
 
         return services;

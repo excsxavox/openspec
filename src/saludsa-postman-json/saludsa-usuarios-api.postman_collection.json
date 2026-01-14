@@ -221,11 +221,18 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/usuarios/v1/masivos/plantilla",
+              "raw": "{{base_url}}/api/usuarios/v1/masivos/plantilla/{{compania_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "usuarios", "v1", "masivos", "plantilla"]
+              "path": [
+                "api",
+                "usuarios",
+                "v1",
+                "masivos",
+                "plantilla",
+                "{{compania_id}}"
+              ]
             },
-            "description": "Obtiene la plantilla Excel para carga masiva de usuarios. El endpoint retorna directamente el archivo Excel 'plantilla-usuarios.xlsx' que se descarga automáticamente. El archivo contiene 3 hojas: 1) Guía de plantilla (descripción de campos), 2) Base - Catálogo (valores permitidos), y 3) Plantilla para Carga Masiva (500 filas vacías para llenar). Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo, o haz clic en 'Save Response' → 'Save to a file' después de enviar la solicitud."
+            "description": "Obtiene la plantilla Excel para carga masiva de usuarios de una compañía específica. El parámetro 'idCompania' es REQUERIDO y debe ser un GUID válido proporcionado en la ruta. El endpoint retorna directamente el archivo Excel 'plantilla usuarios.xlsx' que se descarga automáticamente. El archivo contiene 3 hojas: 1) Guía de plantilla (descripción de campos), 2) Base - Catálogo (valores permitidos), y 3) Plantilla para Carga Masiva (500 filas vacías para llenar). AUDITORÍA: Si el idCompania proporcionado difiere del idCompania del token JWT del usuario autenticado, se registrará un log de advertencia para auditoría. Esto permite monitorear accesos cross-company. Requiere autenticación JWT. IMPORTANTE: En Postman, usa 'Send and Download' para guardar el archivo, o haz clic en 'Save Response' → 'Save to a file' después de enviar la solicitud."
           },
           "response": []
         },

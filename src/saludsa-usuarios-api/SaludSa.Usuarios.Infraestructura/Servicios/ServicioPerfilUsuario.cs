@@ -249,5 +249,69 @@ public class ServicioPerfilUsuario : IServicioPerfilUsuario
             return new List<PerfilDto>();
         }
     }
+
+    public async Task<List<Guid>> ObtenerUsuariosPorPerfilesAsync(
+        List<Guid> idPerfiles,
+        Guid idCompania,  // MANDATORY
+        CancellationToken cancellationToken = default)
+    {
+        return await _clientePerfilGrpc.ObtenerUsuariosPorPerfilesAsync(
+            idPerfiles, 
+            idCompania,  // Pass through
+            cancellationToken);
+    }
+
+    public async Task<Dictionary<Guid, PerfilDto?>> ObtenerPerfilesActivosPorUsuariosAsync(
+        List<Guid> idsUsuarios,
+        Guid idCompania,  // MANDATORY
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfilesGrpc = await _clientePerfilGrpc.ObtenerPerfilesActivosPorUsuariosAsync(
+                idsUsuarios, 
+                idCompania,  // Pass through
+                cancellationToken);
+            
+            var resultado = new Dictionary<Guid, PerfilDto?>();
+            
+            foreach (var kvp in perfilesGrpc)
+            {
+                if (kvp.Value != null)
+                {
+                    if (Guid.TryParse(kvp.Value.IdPerfil, out var idPerfilGuid) &&
+                        Guid.TryParse(kvp.Value.IdCompania, out var idCompaniaGuid))
+                    {
+                        resultado[kvp.Key] = new PerfilDto(
+                            idPerfilGuid,
+                            kvp.Value.CodigoPerfil,
+                            kvp.Value.NombrePerfil,
+                            kvp.Value.DescripcionPerfil,
+                            idCompaniaGuid,
+                            kvp.Value.Activo
+                        );
+                    }
+                    else
+                    {
+                        resultado[kvp.Key] = null;
+                    }
+                }
+                else
+                {
+                    resultado[kvp.Key] = null;
+                }
+            }
+            
+            return resultado;
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener perfiles activos por usuarios");
+            }
+            return new Dictionary<Guid, PerfilDto?>();
+        }
+    }
 }
 

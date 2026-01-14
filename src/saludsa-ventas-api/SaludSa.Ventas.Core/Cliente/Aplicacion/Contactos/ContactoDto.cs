@@ -6,13 +6,12 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 public record ContactoDto(
     Guid IdContactos,
     Guid IdClientes,
+    string IdCatTipoContacto,  // Catálogo: TipoContacto (Contacto, Representante Legal)
     string Identificacion,
     string Nombres,
     string Apellidos,
     string Correo,
-    string Telefono1,
-    string? Telefono2,
-    string? Telefono3,
+    string Telefonos,  // Renombrado de Telefono1
     bool Activo,
     DateTime FechaCreacion,
     DateTime? FechaModificacion,

@@ -9,21 +9,21 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 public class ProcesadorClienteHelper
 {
     private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IPersonaRepositorio _personaRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
 
     public ProcesadorClienteHelper(
         IClienteRepositorio clienteRepositorio,
-        IPersonaRepositorio personaRepositorio)
+        IIntervinienteRepositorio intervinienteRepositorio)
     {
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _personaRepositorio = personaRepositorio ?? throw new ArgumentNullException(nameof(personaRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
     }
 
     /// <summary>
     /// Procesa un cliente por tipo (contratante, titular o facturación)
     /// </summary>
     public async Task<Resultado<ClienteInfo>> ProcesarClienteAsync(
-        ClientePersonaRequest? request,
+        ClienteIntervinienteRequest? request,
         TipoCliente tipo,
         Guid idCompania,
         CancellationToken cancellationToken)
@@ -36,61 +36,58 @@ public class ProcesadorClienteHelper
         }
 
         // Validar que no se envíen ambos campos
-        if (request.IdPersonas.HasValue && request.PersonaCompleta != null)
+        if (request.IdIntervinientes.HasValue && request.IntervinienteCompleto != null)
         {
             return Resultado<ClienteInfo>.Fallo(
-                $"Para {tipo}, no puede enviar idPersonas y PersonaCompleta al mismo tiempo. Use uno u otro.");
+                $"Para {tipo}, no puede enviar idIntervinientes y IntervinienteCompleto al mismo tiempo. Use uno u otro.");
         }
 
         // Validar que se envíe al menos uno
-        if (!request.IdPersonas.HasValue && request.PersonaCompleta == null)
+        if (!request.IdIntervinientes.HasValue && request.IntervinienteCompleto == null)
         {
             return Resultado<ClienteInfo>.Fallo(
-                $"Para {tipo}, debe proporcionar idPersonas (cliente existente) o PersonaCompleta (cliente nuevo)");
+                $"Para {tipo}, debe proporcionar idIntervinientes (cliente existente) o IntervinienteCompleto (cliente nuevo)");
         }
 
-        // Caso 1: Cliente existente (solo se envía idPersonas)
-        if (request.IdPersonas.HasValue && request.IdPersonas.Value != Guid.Empty)
+        // Caso 1: Cliente existente (solo se envía idIntervinientes)
+        if (request.IdIntervinientes.HasValue && request.IdIntervinientes.Value != Guid.Empty)
         {
-            return await ObtenerClienteExistentePorIdPersonaAsync(
-                request.IdPersonas.Value,
+            return await ObtenerClienteExistentePorIdIntervinienteAsync(
+                request.IdIntervinientes.Value,
                 tipo,
                 cancellationToken);
         }
 
-        // Caso 2: Cliente nuevo (se envía PersonaCompleta)
-        var personaRequest = request.PersonaCompleta!;
+        // Caso 2: Cliente nuevo (se envía IntervinienteCompleto)
+        var intervinienteRequest = request.IntervinienteCompleto!;
 
-        // Validar que tenga número de identificación
-        if (string.IsNullOrWhiteSpace(personaRequest.NumeroIdentificacion))
+        // Buscar por cédula para ver si ya existe (solo si se proporciona número de identificación)
+        Interviniente? intervinienteExistente = null;
+        if (!string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
         {
-            return Resultado<ClienteInfo>.Fallo(
-                $"El número de identificación es requerido para crear el {tipo}");
+            intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                intervinienteRequest.NumeroIdentificacion,
+                cancellationToken);
         }
 
-        // Buscar por cédula para ver si ya existe
-        var personaExistente = await _personaRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            personaRequest.NumeroIdentificacion,
-            cancellationToken);
-
-        if (personaExistente != null && personaExistente.Activo)
+        if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
-            if (personaExistente.IdCompania != idCompania)
+            if (intervinienteExistente.IdCompania != idCompania)
             {
                 return Resultado<ClienteInfo>.Fallo(
-                    $"La persona del {tipo} no pertenece a la compañía especificada");
+                    $"El interviniente del {tipo} no pertenece a la compañía especificada");
             }
 
-            var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
-                personaExistente.IdPersonas, cancellationToken);
+            var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+                intervinienteExistente.IdIntervinientes, cancellationToken);
 
             return Resultado<ClienteInfo>.Exito(new ClienteInfo
             {
                 IdCliente = cliente?.IdClientes ?? Guid.Empty,
-                IdPersona = personaExistente.IdPersonas,
+                IdInterviniente = intervinienteExistente.IdIntervinientes,
                 ClienteCreado = false,
-                EsActualizacion = false, // No se actualiza, solo se usa la existente
-                PersonaExistente = personaExistente,
+                EsActualizacion = false, // No se actualiza, solo se usa el existente
+                IntervinienteExistente = intervinienteExistente,
                 Tipo = tipo
             });
         }
@@ -99,19 +96,20 @@ public class ProcesadorClienteHelper
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
             IdCliente = Guid.Empty,
-            IdPersona = Guid.Empty,
+            IdInterviniente = Guid.Empty,
             ClienteCreado = true,
             EsActualizacion = false,
-            PersonaExistente = null,
+            IntervinienteExistente = null,
             Tipo = tipo
         });
     }
 
     /// <summary>
-    /// Procesa una persona de facturación (solo persona, sin cliente)
+    /// Procesa un interviniente de facturación (solo interviniente, sin cliente)
+    /// (Renombrado de Persona para mejor entendimiento de negocio)
     /// </summary>
-    public async Task<Resultado<ClienteInfo>> ProcesarPersonaFacturacionAsync(
-        PersonaFacturacionRequest? request,
+    public async Task<Resultado<ClienteInfo>> ProcesarIntervinienteFacturacionAsync(
+        IntervinienteFacturacionRequest? request,
         Guid idCompania,
         CancellationToken cancellationToken)
     {
@@ -122,105 +120,102 @@ public class ProcesadorClienteHelper
         }
 
         // Validar que no se envíen ambos campos
-        if (request.IdPersonas.HasValue && request.PersonaCompleta != null)
+        if (request.IdIntervinientes.HasValue && request.IntervinienteCompleto != null)
         {
             return Resultado<ClienteInfo>.Fallo(
-                "Para facturación, no puede enviar idPersonas y PersonaCompleta al mismo tiempo. Use uno u otro.");
+                "Para facturación, no puede enviar idIntervinientes y IntervinienteCompleto al mismo tiempo. Use uno u otro.");
         }
 
         // Validar que se envíe al menos uno
-        if (!request.IdPersonas.HasValue && request.PersonaCompleta == null)
+        if (!request.IdIntervinientes.HasValue && request.IntervinienteCompleto == null)
         {
             return Resultado<ClienteInfo>.Fallo(
-                "Para facturación, debe proporcionar idPersonas (persona existente) o PersonaCompleta (persona nueva)");
+                "Para facturación, debe proporcionar idIntervinientes (interviniente existente) o IntervinienteCompleto (interviniente nuevo)");
         }
 
-        // Caso 1: Persona existente (solo se envía idPersonas)
-        if (request.IdPersonas.HasValue && request.IdPersonas.Value != Guid.Empty)
+        // Caso 1: Interviniente existente (solo se envía idIntervinientes)
+        if (request.IdIntervinientes.HasValue && request.IdIntervinientes.Value != Guid.Empty)
         {
-            var persona = await _personaRepositorio.ObtenerPorIdAsync(
-                request.IdPersonas.Value, cancellationToken);
+            var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                request.IdIntervinientes.Value, cancellationToken);
 
-            if (persona == null || !persona.Activo)
+            if (interviniente == null || !interviniente.Activo)
             {
                 return Resultado<ClienteInfo>.Fallo(
-                    $"No se encontró la persona de facturación con ID {request.IdPersonas.Value}");
+                    $"No se encontró el interviniente de facturación con ID {request.IdIntervinientes.Value}");
             }
 
-            if (persona.IdCompania != idCompania)
+            if (interviniente.IdCompania != idCompania)
             {
                 return Resultado<ClienteInfo>.Fallo(
-                    "La persona de facturación no pertenece a la compañía especificada");
+                    "El interviniente de facturación no pertenece a la compañía especificada");
             }
 
             return Resultado<ClienteInfo>.Exito(new ClienteInfo
             {
                 IdCliente = Guid.Empty, // Facturación no tiene cliente
-                IdPersona = persona.IdPersonas,
+                IdInterviniente = interviniente.IdIntervinientes,
                 ClienteCreado = false,
                 EsActualizacion = false,
-                PersonaExistente = persona,
+                IntervinienteExistente = interviniente,
                 Tipo = TipoCliente.Facturacion
             });
         }
 
-        // Caso 2: Persona nueva (se envía PersonaCompleta)
-        var personaRequest = request.PersonaCompleta!;
+        // Caso 2: Interviniente nuevo (se envía IntervinienteCompleto)
+        var intervinienteRequest = request.IntervinienteCompleto!;
 
-        // Validar que tenga número de identificación
-        if (string.IsNullOrWhiteSpace(personaRequest.NumeroIdentificacion))
+        // Buscar por cédula para ver si ya existe (solo si se proporciona número de identificación)
+        Interviniente? intervinienteExistente = null;
+        if (!string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
         {
-            return Resultado<ClienteInfo>.Fallo(
-                "El número de identificación es requerido para crear la persona de facturación");
+            intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                intervinienteRequest.NumeroIdentificacion,
+                cancellationToken);
         }
 
-        // Buscar por cédula para ver si ya existe
-        var personaExistente = await _personaRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            personaRequest.NumeroIdentificacion,
-            cancellationToken);
-
-        if (personaExistente != null && personaExistente.Activo)
+        if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
-            if (personaExistente.IdCompania != idCompania)
+            if (intervinienteExistente.IdCompania != idCompania)
             {
                 return Resultado<ClienteInfo>.Fallo(
-                    "La persona de facturación no pertenece a la compañía especificada");
+                    "El interviniente de facturación no pertenece a la compañía especificada");
             }
 
             return Resultado<ClienteInfo>.Exito(new ClienteInfo
             {
                 IdCliente = Guid.Empty,
-                IdPersona = personaExistente.IdPersonas,
+                IdInterviniente = intervinienteExistente.IdIntervinientes,
                 ClienteCreado = false,
-                EsActualizacion = false, // No se actualiza, solo se usa la existente
-                PersonaExistente = personaExistente,
+                EsActualizacion = false, // No se actualiza, solo se usa el existente
+                IntervinienteExistente = intervinienteExistente,
                 Tipo = TipoCliente.Facturacion
             });
         }
 
-        // Persona no existe, se creará nueva
+        // Interviniente no existe, se creará nuevo
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
             IdCliente = Guid.Empty,
-            IdPersona = Guid.Empty,
+            IdInterviniente = Guid.Empty,
             ClienteCreado = true,
             EsActualizacion = false,
-            PersonaExistente = null,
+            IntervinienteExistente = null,
             Tipo = TipoCliente.Facturacion
         });
     }
 
-    private async Task<Resultado<ClienteInfo>> ObtenerClienteExistentePorIdPersonaAsync(
-        Guid idPersona,
+    private async Task<Resultado<ClienteInfo>> ObtenerClienteExistentePorIdIntervinienteAsync(
+        Guid idInterviniente,
         TipoCliente tipo,
         CancellationToken cancellationToken)
     {
-        var persona = await _personaRepositorio.ObtenerPorIdAsync(idPersona, cancellationToken);
+        var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(idInterviniente, cancellationToken);
 
-        if (persona == null || !persona.Activo)
+        if (interviniente == null || !interviniente.Activo)
         {
             return Resultado<ClienteInfo>.Fallo(
-                $"No se encontró la persona del {tipo} con ID {idPersona}");
+                $"No se encontró el interviniente del {tipo} con ID {idInterviniente}");
         }
 
         // Para facturación, no necesita cliente
@@ -229,30 +224,30 @@ public class ProcesadorClienteHelper
             return Resultado<ClienteInfo>.Exito(new ClienteInfo
             {
                 IdCliente = Guid.Empty,
-                IdPersona = idPersona,
+                IdInterviniente = idInterviniente,
                 ClienteCreado = false,
                 EsActualizacion = false,
-                PersonaExistente = persona,
+                IntervinienteExistente = interviniente,
                 Tipo = tipo
             });
         }
 
         // Para contratante y titular, buscar el cliente
-        var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(idPersona, cancellationToken);
+        var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(idInterviniente, cancellationToken);
 
         if (cliente == null || !cliente.Activo)
         {
             return Resultado<ClienteInfo>.Fallo(
-                $"No se encontró el cliente del {tipo} para la persona con ID {idPersona}");
+                $"No se encontró el cliente del {tipo} para el interviniente con ID {idInterviniente}");
         }
 
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
             IdCliente = cliente.IdClientes,
-            IdPersona = idPersona,
+            IdInterviniente = idInterviniente,
             ClienteCreado = false,
             EsActualizacion = false,
-            PersonaExistente = persona,
+            IntervinienteExistente = interviniente,
             Tipo = tipo
         });
     }

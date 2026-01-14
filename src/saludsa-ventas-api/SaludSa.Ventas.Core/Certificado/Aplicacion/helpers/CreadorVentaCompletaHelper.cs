@@ -55,6 +55,9 @@ public class CreadorVentaCompletaHelper
         try
         {
             // 1. Crear venta
+            // Establecer estado "PENDIENTE" por defecto si no se proporciona
+            var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
+            
             var venta = new Venta
             {
                 IdVentas = Guid.NewGuid(),
@@ -62,7 +65,7 @@ public class CreadorVentaCompletaHelper
                 IdCompania = idCompania,
                 IdClienteTipoContratante = request.IdClienteTipoContratante,
                 IdClienteTipoTitular = request.IdClienteTipoTitular,
-                IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion,
+                IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
                 IdGrupoProducto = request.IdGrupoProducto,
                 IdProducto = request.IdProducto,
                 IdPlan = request.IdPlan,
@@ -70,7 +73,7 @@ public class CreadorVentaCompletaHelper
                 Monto = request.Monto,
                 IdCatFormaPago = request.IdCatFormaPago,
                 IdCatEtapa = request.IdCatEtapa,
-                IdCatEstado = request.IdCatEstado,
+                IdCatEstado = estadoVenta,
                 IdCatTipoVenta = request.IdCatTipoVenta,
                 IdVendedor = request.IdVendedor,
                 IdJerarquiaZona = request.IdJerarquiaZona,
@@ -241,7 +244,7 @@ public class CreadorVentaCompletaHelper
                 IdCompania: ventaGuardada.IdCompania,
                 IdClienteTipoContratante: ventaGuardada.IdClienteTipoContratante,
                 IdClienteTipoTitular: ventaGuardada.IdClienteTipoTitular,
-                IdPersonaTipoFacturacion: ventaGuardada.IdPersonaTipoFacturacion,
+                IdIntervinienteTipoFacturacion: ventaGuardada.IdIntervinienteTipoFacturacion,
                 IdGrupoProducto: ventaGuardada.IdGrupoProducto,
                 IdProducto: ventaGuardada.IdProducto,
                 IdPlan: ventaGuardada.IdPlan,

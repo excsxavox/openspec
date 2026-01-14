@@ -7,7 +7,7 @@ public record CrearVentaRequest(
     Guid? IdVentasPadre,
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,
-    Guid IdPersonaTipoFacturacion,
+    Guid IdIntervinienteTipoFacturacion,
     int IdGrupoProducto,
     int IdProducto,
     int IdPlan,
@@ -15,8 +15,8 @@ public record CrearVentaRequest(
     decimal Monto,
     string IdCatFormaPago,
     string IdCatEtapa,
-    string IdCatEstado,
     string IdCatTipoVenta,
     Guid IdVendedor,
     Guid IdJerarquiaZona,
-    Guid IdLugar);
+    Guid IdLugar,
+    string? IdCatEstado = null);  // Opcional: si no se envía, se establece "PENDIENTE" por defecto

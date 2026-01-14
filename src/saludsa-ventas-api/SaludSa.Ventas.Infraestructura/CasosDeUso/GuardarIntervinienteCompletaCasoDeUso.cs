@@ -4,7 +4,7 @@ using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -12,27 +12,28 @@ using SaludSa.Ventas.Infraestructura.DbContext;
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para guardar una persona completa con todas sus relaciones (crear o actualizar)
+/// Caso de uso para guardar un interviniente completo con todas sus relaciones (crear o actualizar)
 /// Maneja transacciones atómicas: si falla cualquier operación, se revierte todo
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public class GuardarPersonaCompletaCasoDeUso
+public class GuardarIntervinienteCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<GuardarPersonaCompletaCasoDeUso> _logger;
+    private readonly ILogger<GuardarIntervinienteCompletaCasoDeUso> _logger;
 
-    public GuardarPersonaCompletaCasoDeUso(
+    public GuardarIntervinienteCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<GuardarPersonaCompletaCasoDeUso> logger)
+        ILogger<GuardarIntervinienteCompletaCasoDeUso> logger)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
-    /// Ejecuta el guardado de una persona completa con todas sus relaciones
+    /// Ejecuta el guardado de un interviniente completo con todas sus relaciones
     /// </summary>
-    public async Task<Resultado<GuardarPersonaCompletaResponse>> EjecutarAsync(
-        GuardarPersonaCompletaRequest request,
+    public async Task<Resultado<GuardarIntervinienteCompletaResponse>> EjecutarAsync(
+        GuardarIntervinienteCompletaRequest request,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
@@ -40,7 +41,7 @@ public class GuardarPersonaCompletaCasoDeUso
         // Validar IdCompania
         if (idCompania == Guid.Empty)
         {
-            return Resultado<GuardarPersonaCompletaResponse>.Fallo("El IdCompania es requerido");
+            return Resultado<GuardarIntervinienteCompletaResponse>.Fallo("El IdCompania es requerido");
         }
 
         // Usar ExecutionStrategy para manejar errores transitorios y reintentos
@@ -53,21 +54,21 @@ public class GuardarPersonaCompletaCasoDeUso
             try
             {
                 // Determinar si es creación o actualización
-                var esCreacion = request.IdPersonas == null || request.IdPersonas == Guid.Empty;
+                var esCreacion = request.IdIntervinientes == null || request.IdIntervinientes == Guid.Empty;
 
                 // Validaciones de negocio
-                var validacionPersona = ValidarPersona(request);
-                if (validacionPersona != null)
+                var validacionInterviniente = ValidarInterviniente(request);
+                if (validacionInterviniente != null)
                 {
-                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(validacionPersona);
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(validacionInterviniente);
                 }
 
-                // 1. Crear/Actualizar Persona (padre)
-                Persona persona;
+                // 1. Crear/Actualizar Interviniente (padre)
+                Interviniente interviniente;
                 if (esCreacion)
                 {
-                    // Validar que no exista otra persona activa con el mismo número de identificación
-                    var personaExistente = await _context.Personas
+                    // Validar que no exista otro interviniente activo con el mismo número de identificación
+                    var intervinienteExistente = await _context.Intervinientes
                         .AsNoTracking()
                         .FirstOrDefaultAsync(p => 
                             p.NumeroIdentificacion == request.NumeroIdentificacion && 
@@ -75,14 +76,14 @@ public class GuardarPersonaCompletaCasoDeUso
                             p.Activo, 
                             cancellationToken);
 
-                    if (personaExistente != null)
+                    if (intervinienteExistente != null)
                     {
-                        return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                            $"Ya existe una persona activa con el número de identificación {request.NumeroIdentificacion}");
+                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                            $"Ya existe un interviniente activo con el número de identificación {request.NumeroIdentificacion}");
                     }
 
-                    // Crear nueva persona usando constructor (EntidadAuditable)
-                    persona = new Persona(
+                    // Crear nuevo interviniente usando constructor (EntidadAuditable)
+                    interviniente = new Interviniente(
                         idCompania: idCompania,
                         idCatTipoIdentificacion: request.IdCatTipoIdentificacion,
                         numeroIdentificacion: request.NumeroIdentificacion,
@@ -91,53 +92,56 @@ public class GuardarPersonaCompletaCasoDeUso
                         idCatProvincia: request.IdCatProvincia,
                         idCatCiudad: request.IdCatCiudad,
                         direccion: request.Direccion,
+                        usuarioAuditoria: usuarioAuditoria,
+                        razonSocial: request.RazonSocial,
+                        nombreComercial: request.NombreComercial,
+                        giroNegocio: request.GiroNegocio,
                         telefono: request.Telefono,
-                        celular: request.Celular,
                         correoElectronico: request.CorreoElectronico,
-                        usuarioAuditoria: usuarioAuditoria);
+                        celular: request.Celular);
 
-                    await _context.Personas.AddAsync(persona, cancellationToken);
+                    await _context.Intervinientes.AddAsync(interviniente, cancellationToken);
                 }
                 else
                 {
-                    // Actualización: obtener persona existente con tracking
-                    persona = await _context.Personas
-                        .FirstOrDefaultAsync(p => p.IdPersonas == request.IdPersonas.Value && p.Activo, cancellationToken);
+                    // Actualización: obtener interviniente existente con tracking
+                    interviniente = await _context.Intervinientes
+                        .FirstOrDefaultAsync(p => p.IdIntervinientes == request.IdIntervinientes.Value && p.Activo, cancellationToken);
 
-                    if (persona == null)
+                    if (interviniente == null)
                     {
-                        return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                            $"No se encontró la persona con ID {request.IdPersonas}");
+                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                            $"No se encontró el interviniente con ID {request.IdIntervinientes}");
                     }
 
                     // Validar que pertenece a la compañía correcta
-                    if (persona.IdCompania != idCompania)
+                    if (interviniente.IdCompania != idCompania)
                     {
-                        return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                            "La persona no pertenece a la compañía especificada");
+                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                            "El interviniente no pertenece a la compañía especificada");
                     }
 
-                    // Validar que no exista otra persona activa con el mismo número de identificación
-                    if (persona.NumeroIdentificacion != request.NumeroIdentificacion)
+                    // Validar que no exista otro interviniente activo con el mismo número de identificación
+                    if (interviniente.NumeroIdentificacion != request.NumeroIdentificacion)
                     {
-                        var personaConMismoNumero = await _context.Personas
+                        var intervinienteConMismoNumero = await _context.Intervinientes
                             .AsNoTracking()
                             .FirstOrDefaultAsync(p => 
                                 p.NumeroIdentificacion == request.NumeroIdentificacion && 
                                 p.IdCompania == idCompania && 
-                                p.IdPersonas != request.IdPersonas.Value &&
+                                p.IdIntervinientes != request.IdIntervinientes.Value &&
                                 p.Activo, 
                                 cancellationToken);
 
-                        if (personaConMismoNumero != null)
+                        if (intervinienteConMismoNumero != null)
                         {
-                            return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                                $"Ya existe otra persona activa con el número de identificación {request.NumeroIdentificacion}");
+                            return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                                $"Ya existe otro interviniente activo con el número de identificación {request.NumeroIdentificacion}");
                         }
                     }
 
                     // Actualizar usando método de dominio (EntidadAuditable)
-                    persona.Actualizar(
+                    interviniente.Actualizar(
                         idCompania: idCompania,
                         idCatTipoIdentificacion: request.IdCatTipoIdentificacion,
                         numeroIdentificacion: request.NumeroIdentificacion,
@@ -146,10 +150,13 @@ public class GuardarPersonaCompletaCasoDeUso
                         idCatProvincia: request.IdCatProvincia,
                         idCatCiudad: request.IdCatCiudad,
                         direccion: request.Direccion,
+                        usuarioAuditoria: usuarioAuditoria,
+                        razonSocial: request.RazonSocial,
+                        nombreComercial: request.NombreComercial,
+                        giroNegocio: request.GiroNegocio,
                         telefono: request.Telefono,
-                        celular: request.Celular,
                         correoElectronico: request.CorreoElectronico,
-                        usuarioAuditoria: usuarioAuditoria);
+                        celular: request.Celular);
                 }
 
                 // 2. Crear/Actualizar Cliente (hijo opcional)
@@ -160,7 +167,7 @@ public class GuardarPersonaCompletaCasoDeUso
                     var validacionCliente = ValidarCliente(request.Cliente);
                     if (validacionCliente != null)
                     {
-                        return Resultado<GuardarPersonaCompletaResponse>.Fallo(validacionCliente);
+                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(validacionCliente);
                     }
 
                     Cliente cliente;
@@ -168,7 +175,7 @@ public class GuardarPersonaCompletaCasoDeUso
                     {
                         // Crear nuevo cliente usando constructor (EntidadAuditable)
                         cliente = new Cliente(
-                            idPersonas: persona.IdPersonas,
+                            idIntervinientes: interviniente.IdIntervinientes,
                             idCatGenero: request.Cliente.IdCatGenero,
                             idCatEstadoCivil: request.Cliente.IdCatEstadoCivil,
                             idCatNacionalidad: request.Cliente.IdCatNacionalidad,
@@ -193,15 +200,15 @@ public class GuardarPersonaCompletaCasoDeUso
 
                         if (cliente == null)
                         {
-                            return Resultado<GuardarPersonaCompletaResponse>.Fallo(
+                            return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                                 $"No se encontró el cliente con ID {request.Cliente.IdClientes}");
                         }
 
-                        // Validar que pertenece a la persona correcta
-                        if (cliente.IdPersonas != persona.IdPersonas)
+                        // Validar que pertenece al interviniente correcto
+                        if (cliente.IdIntervinientes != interviniente.IdIntervinientes)
                         {
-                            return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                                "El cliente no pertenece a esta persona");
+                            return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                                "El cliente no pertenece a este interviniente");
                         }
 
                         // Actualizar usando método de dominio (EntidadAuditable)
@@ -224,7 +231,7 @@ public class GuardarPersonaCompletaCasoDeUso
                     // Mapear a DTO para la respuesta
                     clienteDto = new ClienteDto(
                         IdClientes: cliente.IdClientes,
-                        IdPersonas: cliente.IdPersonas,
+                        IdIntervinientes: cliente.IdIntervinientes,
                         IdCatGenero: cliente.IdCatGenero,
                         IdCatEstadoCivil: cliente.IdCatEstadoCivil,
                         IdCatNacionalidad: cliente.IdCatNacionalidad,
@@ -255,7 +262,7 @@ public class GuardarPersonaCompletaCasoDeUso
                             var validacionContacto = ValidarContacto(contactoRequest);
                             if (validacionContacto != null)
                             {
-                                return Resultado<GuardarPersonaCompletaResponse>.Fallo(validacionContacto);
+                                return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(validacionContacto);
                             }
 
                             Contacto contacto;
@@ -264,13 +271,12 @@ public class GuardarPersonaCompletaCasoDeUso
                                 // Crear nuevo contacto usando constructor (EntidadAuditable)
                                 contacto = new Contacto(
                                     idClientes: cliente.IdClientes,
+                                    idCatTipoContacto: contactoRequest.IdCatTipoContacto,
                                     identificacion: contactoRequest.Identificacion,
                                     nombres: contactoRequest.Nombres,
                                     apellidos: contactoRequest.Apellidos,
                                     correo: contactoRequest.Correo,
-                                    telefono1: contactoRequest.Telefono1,
-                                    telefono2: contactoRequest.Telefono2,
-                                    telefono3: contactoRequest.Telefono3,
+                                    telefonos: contactoRequest.Telefonos,
                                     usuarioAuditoria: usuarioAuditoria);
 
                                 await _context.Contactos.AddAsync(contacto, cancellationToken);
@@ -283,26 +289,25 @@ public class GuardarPersonaCompletaCasoDeUso
 
                                 if (contacto == null)
                                 {
-                                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
+                                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                                         $"No se encontró el contacto con ID {contactoRequest.IdContactos}");
                                 }
 
                                 // Validar que pertenece al cliente correcto
                                 if (contacto.IdClientes != cliente.IdClientes)
                                 {
-                                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
+                                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                                         "El contacto no pertenece a este cliente");
                                 }
 
                                 // Actualizar usando método de dominio (EntidadAuditable)
                                 contacto.Actualizar(
+                                    idCatTipoContacto: contactoRequest.IdCatTipoContacto,
                                     identificacion: contactoRequest.Identificacion,
                                     nombres: contactoRequest.Nombres,
                                     apellidos: contactoRequest.Apellidos,
                                     correo: contactoRequest.Correo,
-                                    telefono1: contactoRequest.Telefono1,
-                                    telefono2: contactoRequest.Telefono2,
-                                    telefono3: contactoRequest.Telefono3,
+                                    telefonos: contactoRequest.Telefonos,
                                     usuarioAuditoria: usuarioAuditoria);
                             }
 
@@ -310,13 +315,12 @@ public class GuardarPersonaCompletaCasoDeUso
                             contactosDto.Add(new ContactoDto(
                                 IdContactos: contacto.IdContactos,
                                 IdClientes: contacto.IdClientes,
+                                IdCatTipoContacto: contacto.IdCatTipoContacto,
                                 Identificacion: contacto.Identificacion,
                                 Nombres: contacto.Nombres,
                                 Apellidos: contacto.Apellidos,
                                 Correo: contacto.Correo,
-                                Telefono1: contacto.Telefono1,
-                                Telefono2: contacto.Telefono2,
-                                Telefono3: contacto.Telefono3,
+                                Telefonos: contacto.Telefonos,
                                 Activo: contacto.Activo,
                                 FechaCreacion: contacto.FechaCreacion,
                                 FechaModificacion: contacto.FechaModificacion,
@@ -345,7 +349,7 @@ public class GuardarPersonaCompletaCasoDeUso
                                 _logger.LogWarning(
                                     "Validación fallida para método de pago: {Error}",
                                     validacionMetodoPago);
-                                return Resultado<GuardarPersonaCompletaResponse>.Fallo(validacionMetodoPago);
+                                return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(validacionMetodoPago);
                             }
 
                             // Serializar información específica a JSON usando helper compartido
@@ -398,14 +402,14 @@ public class GuardarPersonaCompletaCasoDeUso
 
                                 if (metodoPago == null)
                                 {
-                                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
+                                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                                         $"No se encontró el método de pago con ID {metodoPagoRequest.IdMetodosPago}");
                                 }
 
                                 // Validar que pertenece al cliente correcto
                                 if (metodoPago.IdClientes != cliente.IdClientes)
                                 {
-                                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
+                                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                                         "El método de pago no pertenece a este cliente");
                                 }
 
@@ -506,77 +510,83 @@ public class GuardarPersonaCompletaCasoDeUso
                         "Transacción confirmada exitosamente. Cliente: {IdClientes}",
                         cliente.IdClientes);
 
-                    // 6. Mapear Persona a DTO para la respuesta
-                    var personaDto = new PersonaDto(
-                        IdPersonas: persona.IdPersonas,
-                        IdCompania: persona.IdCompania,
-                        IdCatTipoIdentificacion: persona.IdCatTipoIdentificacion,
-                        NumeroIdentificacion: persona.NumeroIdentificacion,
-                        Nombres: persona.Nombres,
-                        Apellidos: persona.Apellidos,
-                        IdCatProvincia: persona.IdCatProvincia,
-                        IdCatCiudad: persona.IdCatCiudad,
-                        Direccion: persona.Direccion,
-                        Telefono: persona.Telefono,
-                        Celular: persona.Celular,
-                        CorreoElectronico: persona.CorreoElectronico,
-                        Activo: persona.Activo,
-                        FechaCreacion: persona.FechaCreacion,
-                        FechaModificacion: persona.FechaModificacion,
-                        UsuarioCreacion: persona.UsuarioCreacion,
-                        UsuarioModificacion: persona.UsuarioModificacion);
+                    // 6. Mapear Interviniente a DTO para la respuesta
+                    var intervinienteDto = new IntervinienteDto(
+                        IdIntervinientes: interviniente.IdIntervinientes,
+                        IdCompania: interviniente.IdCompania,
+                        IdCatTipoIdentificacion: interviniente.IdCatTipoIdentificacion,
+                        NumeroIdentificacion: interviniente.NumeroIdentificacion,
+                        Nombres: interviniente.Nombres,
+                        Apellidos: interviniente.Apellidos,
+                        RazonSocial: interviniente.RazonSocial,
+                        NombreComercial: interviniente.NombreComercial,
+                        GiroNegocio: interviniente.GiroNegocio,
+                        IdCatProvincia: interviniente.IdCatProvincia,
+                        IdCatCiudad: interviniente.IdCatCiudad,
+                        Direccion: interviniente.Direccion,
+                        Telefono: interviniente.Telefono,
+                        Celular: interviniente.Celular,
+                        CorreoElectronico: interviniente.CorreoElectronico,
+                        Activo: interviniente.Activo,
+                        FechaCreacion: interviniente.FechaCreacion,
+                        FechaModificacion: interviniente.FechaModificacion,
+                        UsuarioCreacion: interviniente.UsuarioCreacion,
+                        UsuarioModificacion: interviniente.UsuarioModificacion);
 
                     // 7. Retornar respuesta exitosa
-                    var response = new GuardarPersonaCompletaResponse(
-                        Persona: personaDto,
+                    var response = new GuardarIntervinienteCompletaResponse(
+                        Interviniente: intervinienteDto,
                         Cliente: clienteDto,
                         Contactos: contactosDto,
                         MetodosPago: metodosPagoDto);
 
                     _logger.LogInformation(
-                        "Persona completa guardada exitosamente. IdPersonas: {IdPersonas}, EsCreacion: {EsCreacion}",
-                        persona.IdPersonas,
+                        "Interviniente completo guardado exitosamente. IdIntervinientes: {IdIntervinientes}, EsCreacion: {EsCreacion}",
+                        interviniente.IdIntervinientes,
                         esCreacion);
 
-                    return Resultado<GuardarPersonaCompletaResponse>.Exito(response);
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
                 }
                 else
                 {
-                    // No hay cliente, solo guardar persona
+                    // No hay cliente, solo guardar interviniente
                     await _context.SaveChangesAsync(cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
 
-                    var personaDto = new PersonaDto(
-                        IdPersonas: persona.IdPersonas,
-                        IdCompania: persona.IdCompania,
-                        IdCatTipoIdentificacion: persona.IdCatTipoIdentificacion,
-                        NumeroIdentificacion: persona.NumeroIdentificacion,
-                        Nombres: persona.Nombres,
-                        Apellidos: persona.Apellidos,
-                        IdCatProvincia: persona.IdCatProvincia,
-                        IdCatCiudad: persona.IdCatCiudad,
-                        Direccion: persona.Direccion,
-                        Telefono: persona.Telefono,
-                        Celular: persona.Celular,
-                        CorreoElectronico: persona.CorreoElectronico,
-                        Activo: persona.Activo,
-                        FechaCreacion: persona.FechaCreacion,
-                        FechaModificacion: persona.FechaModificacion,
-                        UsuarioCreacion: persona.UsuarioCreacion,
-                        UsuarioModificacion: persona.UsuarioModificacion);
+                    var intervinienteDto = new IntervinienteDto(
+                        IdIntervinientes: interviniente.IdIntervinientes,
+                        IdCompania: interviniente.IdCompania,
+                        IdCatTipoIdentificacion: interviniente.IdCatTipoIdentificacion,
+                        NumeroIdentificacion: interviniente.NumeroIdentificacion,
+                        Nombres: interviniente.Nombres,
+                        Apellidos: interviniente.Apellidos,
+                        RazonSocial: interviniente.RazonSocial,
+                        NombreComercial: interviniente.NombreComercial,
+                        GiroNegocio: interviniente.GiroNegocio,
+                        IdCatProvincia: interviniente.IdCatProvincia,
+                        IdCatCiudad: interviniente.IdCatCiudad,
+                        Direccion: interviniente.Direccion,
+                        Telefono: interviniente.Telefono,
+                        Celular: interviniente.Celular,
+                        CorreoElectronico: interviniente.CorreoElectronico,
+                        Activo: interviniente.Activo,
+                        FechaCreacion: interviniente.FechaCreacion,
+                        FechaModificacion: interviniente.FechaModificacion,
+                        UsuarioCreacion: interviniente.UsuarioCreacion,
+                        UsuarioModificacion: interviniente.UsuarioModificacion);
 
-                    var response = new GuardarPersonaCompletaResponse(
-                        Persona: personaDto,
+                    var response = new GuardarIntervinienteCompletaResponse(
+                        Interviniente: intervinienteDto,
                         Cliente: null,
                         Contactos: new List<ContactoDto>(),
                         MetodosPago: new List<MetodoPagoClienteDto>());
 
                     _logger.LogInformation(
-                        "Persona guardada exitosamente (sin cliente). IdPersonas: {IdPersonas}, EsCreacion: {EsCreacion}",
-                        persona.IdPersonas,
+                        "Interviniente guardado exitosamente (sin cliente). IdIntervinientes: {IdIntervinientes}, EsCreacion: {EsCreacion}",
+                        interviniente.IdIntervinientes,
                         esCreacion);
 
-                    return Resultado<GuardarPersonaCompletaResponse>.Exito(response);
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
                 }
             }
             catch (Exception ex)
@@ -585,11 +595,11 @@ public class GuardarPersonaCompletaCasoDeUso
                 await transaction.RollbackAsync(cancellationToken);
 
                 _logger.LogError(ex,
-                    "Error en transacción de GuardarPersonaCompleta: {Mensaje}",
+                    "Error en transacción de GuardarIntervinienteCompleta: {Mensaje}",
                     ex.Message);
 
-                return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                    $"Error al guardar persona completa: {ex.Message}");
+                return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                    $"Error al guardar interviniente completo: {ex.Message}");
             }
             // El 'await using' garantiza que si no se hace commit, se hace rollback automáticamente
         });
@@ -597,36 +607,56 @@ public class GuardarPersonaCompletaCasoDeUso
 
     #region Métodos Privados de Validación
 
-    private string? ValidarPersona(GuardarPersonaCompletaRequest request)
+    private string? ValidarInterviniente(GuardarIntervinienteCompletaRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+        // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
+        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
         {
-            return "El número de identificación es requerido";
+            return "Debe proporcionar al menos el número de identificación o la razón social";
         }
 
-        if (request.NumeroIdentificacion.Length > 50)
+        // Validación de longitud de NumeroIdentificacion (si se proporciona)
+        if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && request.NumeroIdentificacion.Length > 50)
         {
             return "El número de identificación no puede exceder 50 caracteres";
         }
 
-        if (string.IsNullOrWhiteSpace(request.Nombres))
+        // Validación: Si es persona natural (sin RazonSocial), debe tener nombres y apellidos
+        // Si es empresa (con RazonSocial), nombres y apellidos son opcionales
+        if (string.IsNullOrWhiteSpace(request.RazonSocial))
         {
-            return "Los nombres son requeridos";
-        }
+            if (string.IsNullOrWhiteSpace(request.Nombres))
+            {
+                return "Los nombres son requeridos para personas naturales";
+            }
 
-        if (request.Nombres.Length > 200)
-        {
-            return "Los nombres no pueden exceder 200 caracteres";
-        }
+            if (request.Nombres.Length > 200)
+            {
+                return "Los nombres no pueden exceder 200 caracteres";
+            }
 
-        if (string.IsNullOrWhiteSpace(request.Apellidos))
-        {
-            return "Los apellidos son requeridos";
-        }
+            if (string.IsNullOrWhiteSpace(request.Apellidos))
+            {
+                return "Los apellidos son requeridos para personas naturales";
+            }
 
-        if (request.Apellidos.Length > 200)
+            if (request.Apellidos.Length > 200)
+            {
+                return "Los apellidos no pueden exceder 200 caracteres";
+            }
+        }
+        else
         {
-            return "Los apellidos no pueden exceder 200 caracteres";
+            // Para empresas, validar longitud si se proporcionan nombres/apellidos
+            if (!string.IsNullOrWhiteSpace(request.Nombres) && request.Nombres.Length > 200)
+            {
+                return "Los nombres no pueden exceder 200 caracteres";
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Apellidos) && request.Apellidos.Length > 200)
+            {
+                return "Los apellidos no pueden exceder 200 caracteres";
+            }
         }
 
         if (string.IsNullOrWhiteSpace(request.CorreoElectronico))
@@ -669,9 +699,14 @@ public class GuardarPersonaCompletaCasoDeUso
             return "El correo es requerido";
         }
 
-        if (string.IsNullOrWhiteSpace(request.Telefono1))
+        if (string.IsNullOrWhiteSpace(request.Telefonos))
         {
-            return "El teléfono 1 es requerido";
+            return "El teléfono es requerido";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoContacto))
+        {
+            return "El IdCatTipoContacto es requerido";
         }
 
         return null;

@@ -35,7 +35,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
 
         // Entidades del esquema Clientes
         public DbSet<Cliente> Clientes { get; set; }
-        public DbSet<Persona> Personas { get; set; }
+        public DbSet<Interviniente> Intervinientes { get; set; }
         public DbSet<Contacto> Contactos { get; set; }
         public DbSet<MetodoPagoCliente> MetodosPagoClientes { get; set; }
     }
