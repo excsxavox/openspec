@@ -124,12 +124,12 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                     idCatProvincia: idCatProvincia,
                     idCatCiudad: idCatCiudad,
                     direccion: direccion,
-                    telefono: telefono,
-                    correoElectronico: correoElectronico,
                     usuarioAuditoria: usuarioAuditoria,
                     razonSocial: razonSocial,
                     nombreComercial: nombreComercial,
                     giroNegocio: giroNegocio,
+                    telefono: telefono,
+                    correoElectronico: correoElectronico,
                     celular: celular);
 
                 // 3. Actualizar/Crear Cliente (solo si viene)

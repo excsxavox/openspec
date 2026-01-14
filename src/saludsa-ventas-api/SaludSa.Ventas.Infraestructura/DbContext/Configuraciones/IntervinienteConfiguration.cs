@@ -54,14 +54,14 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
 
         builder.Property(p => p.Telefono)
                .HasMaxLength(20)
-               .IsRequired();
+               .IsRequired(false);  // Opcional
 
         builder.Property(p => p.Celular)
                .HasMaxLength(20);
 
         builder.Property(p => p.CorreoElectronico)
                .HasMaxLength(200)
-               .IsRequired();
+               .IsRequired(false);  // Opcional
 
         builder.Property(p => p.Activo)
                .IsRequired()

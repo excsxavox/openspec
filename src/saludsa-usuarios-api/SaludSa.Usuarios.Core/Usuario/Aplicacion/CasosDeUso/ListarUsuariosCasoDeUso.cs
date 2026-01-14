@@ -28,58 +28,133 @@ public class ListarUsuariosCasoDeUso
         ListarUsuariosSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation(
+            "Listando usuarios - IdCompania: {IdCompania}, Página: {Page}/{PageSize}", 
+            solicitud.IdCompania,
+            solicitud.Page,
+            solicitud.PageSize);
+        
+        // ===== STEP 1: Pre-filter by profile IDs if requested =====
+        List<Guid>? idsUsuariosFiltrados = null;
+        
+        if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Any())
+        {
+            _logger.LogInformation(
+                "Filtrando usuarios por {Count} perfiles en compañía {IdCompania}", 
+                solicitud.IdPerfiles.Count,
+                solicitud.IdCompania);
+            
+            // CRITICAL: Call Perfil API with idCompania to filter:
+            // - Table Perfil: Profiles belonging to this company
+            // - Table PerfilUsuario: User-profile relationships in this company
+            idsUsuariosFiltrados = await _servicioPerfilUsuario
+                .ObtenerUsuariosPorPerfilesAsync(
+                    solicitud.IdPerfiles, 
+                    idCompania: solicitud.IdCompania,  // MANDATORY for Perfil API filtering
+                    cancellationToken);
+            
+            _logger.LogInformation(
+                "Encontrados {Count} usuarios con perfiles en compañía {IdCompania}", 
+                idsUsuariosFiltrados.Count,
+                solicitud.IdCompania);
+            
+            // If no users found with these profiles, return empty result early
+            if (!idsUsuariosFiltrados.Any())
+            {
+                _logger.LogInformation(
+                    "No se encontraron usuarios con los perfiles especificados en compañía {IdCompania}",
+                    solicitud.IdCompania);
+                
+                return new UsuariosPaginadosRespuesta(
+                    Usuarios: new List<UsuarioListadoRespuesta>(),
+                    TotalRegistros: 0,
+                    NumeroPagina: solicitud.Page,
+                    TamanoPagina: solicitud.PageSize,
+                    TotalPaginas: 0
+                );
+            }
+        }
+        
+        // ===== STEP 2: Paginate with all filters =====
+        // Query usuarios filtered by company from Usuario API database
         var (usuarios, total) = await _usuarioRepositorio.ObtenerConPaginacionAsync(
             solicitud.Page,
             solicitud.PageSize,
-            solicitud.Perfil,
+            solicitud.IdCompania,  // Filter users by company in Usuarios table
+            idsUsuariosFiltrados,  // Pre-filtered by Perfil API (already company-filtered)
             solicitud.Estado,
             solicitud.Identificacion,
             solicitud.Correo,
             cancellationToken);
-
-        // Mapear a DTOs según el prompt
+        
+        _logger.LogInformation(
+            "Paginación completada: Compañía {IdCompania}, Página {Page}, Tamaño {PageSize}, Total {Total}", 
+            solicitud.IdCompania,
+            solicitud.Page, 
+            solicitud.PageSize, 
+            total);
+        
+        // If no users in this page, return empty
+        if (!usuarios.Any())
+        {
+            return new UsuariosPaginadosRespuesta(
+                Usuarios: new List<UsuarioListadoRespuesta>(),
+                TotalRegistros: total,
+                NumeroPagina: solicitud.Page,
+                TamanoPagina: solicitud.PageSize,
+                TotalPaginas: total > 0 ? (int)Math.Ceiling(total / (double)solicitud.PageSize) : 0
+            );
+        }
+        
+        // ===== STEP 3: Batch fetch profile names for display =====
+        // CRITICAL: Pass idCompania to filter PerfilUsuario relationships by company
+        var userIds = usuarios.Select(u => u.IdUsuario).ToList();
+        var perfilesPorUsuario = await _servicioPerfilUsuario
+            .ObtenerPerfilesActivosPorUsuariosAsync(
+                userIds, 
+                solicitud.IdCompania,  // MANDATORY: Filters table PerfilUsuario by IdCompania
+                cancellationToken);
+        
+        _logger.LogInformation(
+            "Obtenidos perfiles de tabla PerfilUsuario para {Count} usuarios en compañía {IdCompania}", 
+            perfilesPorUsuario.Count,
+            solicitud.IdCompania);
+        
+        // ===== STEP 4: Map to DTOs =====
         var usuariosDtos = new List<UsuarioListadoRespuesta>();
-        var secuencial = (solicitud.Page - 1) * solicitud.PageSize + 1;
-
+        var secuencial = (solicitud.Page - 1) * solicitud.PageSize;
+        
         foreach (var usuario in usuarios)
         {
-            // Obtener perfil del usuario vía gRPC
-            var nombrePerfil = await _servicioPerfilUsuario.ObtenerNombrePerfilAsync(
-                usuario.IdUsuario,
-                cancellationToken);
-
-            // Filtrar por perfil si se especificó
-            if (!string.IsNullOrWhiteSpace(solicitud.Perfil))
-            {
-                if (nombrePerfil == null || !nombrePerfil.Contains(solicitud.Perfil, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue; // Saltar este usuario si no coincide con el filtro de perfil
-                }
-            }
-
+            secuencial++;
+            
+            var nombrePerfil = perfilesPorUsuario.TryGetValue(usuario.IdUsuario, out var perfil)
+                ? perfil?.NombrePerfil
+                : null;
+            
             usuariosDtos.Add(new UsuarioListadoRespuesta(
                 IdUsuario: usuario.IdUsuario,
-                SecuencialUsuario: secuencial++,
+                SecuencialUsuario: secuencial,
                 Nombres: usuario.Nombre,
                 Apellidos: usuario.Apellido,
                 Identificacion: usuario.Documento ?? string.Empty,
                 Correo: usuario.Correo,
                 Estado: usuario.Activo ? "ACTIVO" : "INACTIVO",
-                Perfil: nombrePerfil // null si no hay perfil
+                Perfil: nombrePerfil
             ));
         }
-
-        // Nota: Si se filtró por perfil, el total puede ser menor que el total de la consulta inicial
-        // ya que el filtro de perfil se aplica post-consulta vía gRPC
-        var totalFinal = usuariosDtos.Count;
-        var totalPaginas = totalFinal > 0 ? (int)Math.Ceiling(totalFinal / (double)solicitud.PageSize) : 0;
-
+        
+        // ===== STEP 5: Calculate pagination metadata =====
+        var totalPaginas = total > 0 
+            ? (int)Math.Ceiling(total / (double)solicitud.PageSize) 
+            : 0;
+        
         return new UsuariosPaginadosRespuesta(
-            usuariosDtos,
-            totalFinal,
-            solicitud.Page,
-            solicitud.PageSize,
-            totalPaginas
+            Usuarios: usuariosDtos,
+            TotalRegistros: total,
+            NumeroPagina: solicitud.Page,
+            TamanoPagina: solicitud.PageSize,
+            TotalPaginas: totalPaginas
         );
     }
 }
