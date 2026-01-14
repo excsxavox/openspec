@@ -144,11 +144,12 @@ steps:
     echo "Creando script de inicio para instalar dependencias de Chrome Headless Shell..."
     
     STARTUP_SCRIPT='#!/bin/bash
-    set -euo pipefail
+    set -eo pipefail
     
     # Función para verificar si un paquete está instalado
     is_package_installed() {
-        dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed"
+        dpkg -l "$1" 2>/dev/null | grep -q "^ii" || return 1
+        return 0
     }
     
     # Lista de paquetes necesarios para Chrome Headless Shell (PuppeteerSharp)
