@@ -11,10 +11,8 @@ public static class InyeccionDependencias
     public static IServiceCollection AgregarAplicacion(this IServiceCollection services)
     {
         // Registrar casos de uso
-        services.AddScoped<ObtenerFiltrosVentasCasoDeUso>();
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ConsultarTotalesCasoDeUso>();
-        services.AddScoped<ObtenerFiltrosCancelacionesCasoDeUso>();
         services.AddScoped<ConsultarCancelacionesCasoDeUso>();
         services.AddScoped<ObtenerFiltrosVentasDesempenoCasoDeUso>();
         services.AddScoped<ConsultarVentasDesempenoCasoDeUso>();

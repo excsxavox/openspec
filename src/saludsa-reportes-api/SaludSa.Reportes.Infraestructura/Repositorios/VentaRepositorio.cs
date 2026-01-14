@@ -33,35 +33,6 @@ public class VentaRepositorio : IVentaRepositorio
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
-    public async Task<ReporteVentasFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var sponsors = new List<SponsorFiltroDto>();
-            var tiposProducto = new List<TipoProductoFiltroDto>();
-            var productos = new List<ProductoFiltroDto>();
-            var planes = new List<PlanFiltroDto>();
-            var agencias = new List<AgenciaFiltroDto>();
-            var ciudades = new List<CiudadFiltroDto>();
-            var provincias = new List<ProvinciaFiltroDto>();
-
-            return new ReporteVentasFiltrosDto(
-                Sponsors: sponsors,
-                TiposProducto: tiposProducto,
-                Productos: productos,
-                Planes: planes,
-                Agencias: agencias,
-                Ciudades: ciudades,
-                Provincias: provincias
-            );
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
-            throw;
-        }
-    }
-
     public async Task<(List<ReporteVentasItemDto> Datos, int TotalRegistros)> ConsultarVentasAsync(
         ReporteVentasConsultaRequest request,
         int pagina,
