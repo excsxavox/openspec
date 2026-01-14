@@ -86,6 +86,9 @@ public class GuardarVentaCompletaCasoDeUso
                         return Resultado<GuardarVentaCompletaResponse>.Fallo(validacionVenta);
                     }
 
+                    // Establecer estado "PENDIENTE" por defecto si no se proporciona
+                    var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
+                    
                     venta = new Venta
                     {
                         IdVentas = Guid.NewGuid(), // Generar GUID para nueva venta
@@ -101,7 +104,7 @@ public class GuardarVentaCompletaCasoDeUso
                         Monto = request.Monto,
                         IdCatFormaPago = request.IdCatFormaPago,
                         IdCatEtapa = request.IdCatEtapa,
-                        IdCatEstado = request.IdCatEstado,
+                        IdCatEstado = estadoVenta,
                         IdCatTipoVenta = request.IdCatTipoVenta,
                         IdVendedor = request.IdVendedor,
                         IdJerarquiaZona = request.IdJerarquiaZona,

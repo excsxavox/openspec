@@ -55,6 +55,9 @@ public class CreadorVentaCompletaHelper
         try
         {
             // 1. Crear venta
+            // Establecer estado "PENDIENTE" por defecto si no se proporciona
+            var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
+            
             var venta = new Venta
             {
                 IdVentas = Guid.NewGuid(),
@@ -70,7 +73,7 @@ public class CreadorVentaCompletaHelper
                 Monto = request.Monto,
                 IdCatFormaPago = request.IdCatFormaPago,
                 IdCatEtapa = request.IdCatEtapa,
-                IdCatEstado = request.IdCatEstado,
+                IdCatEstado = estadoVenta,
                 IdCatTipoVenta = request.IdCatTipoVenta,
                 IdVendedor = request.IdVendedor,
                 IdJerarquiaZona = request.IdJerarquiaZona,

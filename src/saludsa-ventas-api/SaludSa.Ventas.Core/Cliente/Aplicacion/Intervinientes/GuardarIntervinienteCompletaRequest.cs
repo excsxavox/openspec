@@ -15,8 +15,8 @@ public record GuardarIntervinienteCompletaRequest(
     string IdCatProvincia,
     string IdCatCiudad,
     string Direccion,
-    string Telefono,
-    string CorreoElectronico,
+    string? Telefono = null,  // Opcional
+    string? CorreoElectronico = null,  // Opcional
     Guid? IdIntervinientes = null,  // null o Guid.Empty = Creación, valor = Actualización
     string? NumeroIdentificacion = null,  // Nullable para permitir empresas
     string? Nombres = null,  // Nullable para permitir empresas
