@@ -12,7 +12,7 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
 
         builder.HasKey(c => c.IdClientes);
 
-        builder.Property(c => c.IdPersonas)
+        builder.Property(c => c.IdIntervinientes)
                .IsRequired();
 
         builder.Property(c => c.IdCatGenero)
@@ -83,7 +83,7 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
         builder.Property(c => c.UsuarioEliminacion)
                .HasMaxLength(100);
 
-        // Relación con Persona (ya configurada en PersonaConfiguration)
+        // Relación con Interviniente (ya configurada en IntervinienteConfiguration)
         // Relación con Contactos
         builder.HasMany(c => c.Contactos)
                .WithOne(ct => ct.Cliente)

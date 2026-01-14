@@ -60,10 +60,16 @@ public class CrearContactoCasoDeUso
                     "El correo es requerido");
             }
 
-            if (string.IsNullOrWhiteSpace(request.Telefono1))
+            if (string.IsNullOrWhiteSpace(request.Telefonos))
             {
                 return Resultado<CrearContactoResponse>.Fallo(
-                    "El teléfono 1 es requerido");
+                    "El teléfono es requerido");
+            }
+
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoContacto))
+            {
+                return Resultado<CrearContactoResponse>.Fallo(
+                    "El IdCatTipoContacto es requerido");
             }
 
             // Validar que el cliente exista
@@ -86,13 +92,12 @@ public class CrearContactoCasoDeUso
             // Crear entidad
             var contacto = new Contacto(
                 idClientes: request.IdClientes,
+                idCatTipoContacto: request.IdCatTipoContacto,
                 identificacion: request.Identificacion,
                 nombres: request.Nombres,
                 apellidos: request.Apellidos,
                 correo: request.Correo,
-                telefono1: request.Telefono1,
-                telefono2: request.Telefono2,
-                telefono3: request.Telefono3,
+                telefonos: request.Telefonos,
                 usuarioAuditoria: usuarioAuditoria);
 
             // Guardar en repositorio

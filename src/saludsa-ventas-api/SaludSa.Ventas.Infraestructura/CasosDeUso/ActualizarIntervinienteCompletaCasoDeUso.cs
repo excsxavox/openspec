@@ -3,40 +3,41 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
-using ActualizarClienteRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.ActualizarClienteRequest;
-using ActualizarContactoRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.ActualizarContactoRequest;
-using ActualizarMetodoPagoClientePersonaRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.ActualizarMetodoPagoClientePersonaRequest;
+using ActualizarClienteRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarClienteRequest;
+using ActualizarContactoRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarContactoRequest;
+using ActualizarMetodoPagoClienteIntervinienteRequest = SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.ActualizarMetodoPagoClienteIntervinienteRequest;
 
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para actualización parcial de una persona completa
+/// Caso de uso para actualización parcial de un interviniente completo
 /// Solo actualiza los campos que vengan en el request (no null)
 /// Los campos que no vengan se mantienen como están en la base de datos
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public class ActualizarPersonaCompletaCasoDeUso
+public class ActualizarIntervinienteCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<ActualizarPersonaCompletaCasoDeUso> _logger;
+    private readonly ILogger<ActualizarIntervinienteCompletaCasoDeUso> _logger;
 
-    public ActualizarPersonaCompletaCasoDeUso(
+    public ActualizarIntervinienteCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<ActualizarPersonaCompletaCasoDeUso> logger)
+        ILogger<ActualizarIntervinienteCompletaCasoDeUso> logger)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
-    /// Ejecuta la actualización parcial de una persona completa
+    /// Ejecuta la actualización parcial de un interviniente completo
     /// </summary>
-    public async Task<Resultado<GuardarPersonaCompletaResponse>> EjecutarAsync(
-        ActualizarPersonaCompletaRequest request,
+    public async Task<Resultado<GuardarIntervinienteCompletaResponse>> EjecutarAsync(
+        ActualizarIntervinienteCompletaRequest request,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
@@ -44,16 +45,8 @@ public class ActualizarPersonaCompletaCasoDeUso
         // Validar IdCompania
         if (idCompania == Guid.Empty)
         {
-            return Resultado<GuardarPersonaCompletaResponse>.Fallo("El IdCompania es requerido");
+            return Resultado<GuardarIntervinienteCompletaResponse>.Fallo("El IdCompania es requerido");
         }
-
-        // TEMPORALMENTE DESACTIVADO: Validar que IdCompania del request coincida con el del parámetro
-        // TODO: Reactivar esta validación en producción
-        // if (request.IdCompania != idCompania)
-        // {
-        //     return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-        //         "El IdCompania del request no coincide con el del token");
-        // }
         
         // Asignar IdCompania del token al request si no viene o es diferente
         if (request.IdCompania == Guid.Empty || request.IdCompania != idCompania)
@@ -70,57 +63,59 @@ public class ActualizarPersonaCompletaCasoDeUso
 
             try
             {
-                // 1. Obtener persona existente con tracking
-                var persona = await _context.Personas
-                    .FirstOrDefaultAsync(p => p.IdPersonas == request.IdPersonas && p.Activo, cancellationToken);
+                // 1. Obtener interviniente existente con tracking
+                var interviniente = await _context.Intervinientes
+                    .FirstOrDefaultAsync(p => p.IdIntervinientes == request.IdIntervinientes && p.Activo, cancellationToken);
 
-                if (persona == null)
+                if (interviniente == null)
                 {
-                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                        $"No se encontró la persona con ID {request.IdPersonas}");
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                        $"No se encontró el interviniente con ID {request.IdIntervinientes}");
                 }
 
                 // Validar que pertenece a la compañía correcta
-                if (persona.IdCompania != request.IdCompania)
+                if (interviniente.IdCompania != request.IdCompania)
                 {
-                    return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                        "La persona no pertenece a la compañía especificada");
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                        "El interviniente no pertenece a la compañía especificada");
                 }
 
-                // 2. Actualizar campos de Persona (solo los que vengan en el request)
-                // Como Persona tiene setters privados, necesitamos combinar valores actuales con los del request
-                var idCatTipoIdentificacion = request.IdCatTipoIdentificacion ?? persona.IdCatTipoIdentificacion;
-                var numeroIdentificacion = request.NumeroIdentificacion ?? persona.NumeroIdentificacion;
-                var nombres = request.Nombres ?? persona.Nombres;
-                var apellidos = request.Apellidos ?? persona.Apellidos;
-                var idCatProvincia = request.IdCatProvincia ?? persona.IdCatProvincia;
-                var idCatCiudad = request.IdCatCiudad ?? persona.IdCatCiudad;
-                var direccion = request.Direccion ?? persona.Direccion;
-                var telefono = request.Telefono ?? persona.Telefono;
-                var celular = request.Celular ?? persona.Celular;
-                var correoElectronico = request.CorreoElectronico ?? persona.CorreoElectronico;
+                // 2. Actualizar campos de Interviniente (solo los que vengan en el request)
+                var idCatTipoIdentificacion = request.IdCatTipoIdentificacion ?? interviniente.IdCatTipoIdentificacion;
+                var numeroIdentificacion = request.NumeroIdentificacion ?? interviniente.NumeroIdentificacion;
+                var nombres = request.Nombres ?? interviniente.Nombres;
+                var apellidos = request.Apellidos ?? interviniente.Apellidos;
+                var razonSocial = request.RazonSocial ?? interviniente.RazonSocial;
+                var nombreComercial = request.NombreComercial ?? interviniente.NombreComercial;
+                var giroNegocio = request.GiroNegocio ?? interviniente.GiroNegocio;
+                var idCatProvincia = request.IdCatProvincia ?? interviniente.IdCatProvincia;
+                var idCatCiudad = request.IdCatCiudad ?? interviniente.IdCatCiudad;
+                var direccion = request.Direccion ?? interviniente.Direccion;
+                var telefono = request.Telefono ?? interviniente.Telefono;
+                var celular = request.Celular ?? interviniente.Celular;
+                var correoElectronico = request.CorreoElectronico ?? interviniente.CorreoElectronico;
 
-                // Validar que no exista otra persona activa con el mismo número de identificación (si cambió)
-                if (numeroIdentificacion != persona.NumeroIdentificacion)
+                // Validar que no exista otro interviniente activo con el mismo número de identificación (si cambió)
+                if (numeroIdentificacion != interviniente.NumeroIdentificacion)
                 {
-                    var personaConMismoNumero = await _context.Personas
+                    var intervinienteConMismoNumero = await _context.Intervinientes
                         .AsNoTracking()
                         .FirstOrDefaultAsync(p => 
                             p.NumeroIdentificacion == numeroIdentificacion && 
                             p.IdCompania == idCompania && 
-                            p.IdPersonas != request.IdPersonas &&
+                            p.IdIntervinientes != request.IdIntervinientes &&
                             p.Activo, 
                             cancellationToken);
 
-                    if (personaConMismoNumero != null)
+                    if (intervinienteConMismoNumero != null)
                     {
-                        return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                            $"Ya existe otra persona activa con el número de identificación {numeroIdentificacion}");
+                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                            $"Ya existe otro interviniente activo con el número de identificación {numeroIdentificacion}");
                     }
                 }
 
-                // Actualizar usando método de dominio (requiere todos los campos, pero usamos valores combinados)
-                persona.Actualizar(
+                // Actualizar usando método de dominio
+                interviniente.Actualizar(
                     idCompania: idCompania,
                     idCatTipoIdentificacion: idCatTipoIdentificacion,
                     numeroIdentificacion: numeroIdentificacion,
@@ -130,9 +125,12 @@ public class ActualizarPersonaCompletaCasoDeUso
                     idCatCiudad: idCatCiudad,
                     direccion: direccion,
                     telefono: telefono,
-                    celular: celular,
                     correoElectronico: correoElectronico,
-                    usuarioAuditoria: usuarioAuditoria);
+                    usuarioAuditoria: usuarioAuditoria,
+                    razonSocial: razonSocial,
+                    nombreComercial: nombreComercial,
+                    giroNegocio: giroNegocio,
+                    celular: celular);
 
                 // 3. Actualizar/Crear Cliente (solo si viene)
                 ClienteDto? clienteDto = null;
@@ -143,13 +141,13 @@ public class ActualizarPersonaCompletaCasoDeUso
                 {
                     var resultadoCliente = await ProcesarClienteAsync(
                         request.Cliente,
-                        persona.IdPersonas,
+                        interviniente.IdIntervinientes,
                         usuarioAuditoria,
                         cancellationToken);
 
                     if (resultadoCliente.EsFallido)
                     {
-                        return Resultado<GuardarPersonaCompletaResponse>.Fallo(resultadoCliente.Errores);
+                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(resultadoCliente.Errores);
                     }
 
                     clienteDto = resultadoCliente.Valor;
@@ -165,13 +163,12 @@ public class ActualizarPersonaCompletaCasoDeUso
                         contactosDto = contactos.Select(c => new ContactoDto(
                             IdContactos: c.IdContactos,
                             IdClientes: c.IdClientes,
+                            IdCatTipoContacto: c.IdCatTipoContacto,
                             Identificacion: c.Identificacion,
                             Nombres: c.Nombres,
                             Apellidos: c.Apellidos,
                             Correo: c.Correo,
-                            Telefono1: c.Telefono1,
-                            Telefono2: c.Telefono2,
-                            Telefono3: c.Telefono3,
+                            Telefonos: c.Telefonos,
                             Activo: c.Activo,
                             FechaCreacion: c.FechaCreacion,
                             FechaModificacion: c.FechaModificacion,
@@ -193,13 +190,13 @@ public class ActualizarPersonaCompletaCasoDeUso
                     // Si no viene Cliente, cargar el existente para la respuesta
                     var clienteExistente = await _context.Clientes
                         .AsNoTracking()
-                        .FirstOrDefaultAsync(c => c.IdPersonas == persona.IdPersonas && c.Activo, cancellationToken);
+                        .FirstOrDefaultAsync(c => c.IdIntervinientes == interviniente.IdIntervinientes && c.Activo, cancellationToken);
 
                     if (clienteExistente != null)
                     {
                         clienteDto = new ClienteDto(
                             IdClientes: clienteExistente.IdClientes,
-                            IdPersonas: clienteExistente.IdPersonas,
+                            IdIntervinientes: clienteExistente.IdIntervinientes,
                             IdCatGenero: clienteExistente.IdCatGenero,
                             IdCatEstadoCivil: clienteExistente.IdCatEstadoCivil,
                             IdCatNacionalidad: clienteExistente.IdCatNacionalidad,
@@ -229,13 +226,12 @@ public class ActualizarPersonaCompletaCasoDeUso
                         contactosDto = contactos.Select(c => new ContactoDto(
                             IdContactos: c.IdContactos,
                             IdClientes: c.IdClientes,
+                            IdCatTipoContacto: c.IdCatTipoContacto,
                             Identificacion: c.Identificacion,
                             Nombres: c.Nombres,
                             Apellidos: c.Apellidos,
                             Correo: c.Correo,
-                            Telefono1: c.Telefono1,
-                            Telefono2: c.Telefono2,
-                            Telefono3: c.Telefono3,
+                            Telefonos: c.Telefonos,
                             Activo: c.Activo,
                             FechaCreacion: c.FechaCreacion,
                             FechaModificacion: c.FechaModificacion,
@@ -259,38 +255,41 @@ public class ActualizarPersonaCompletaCasoDeUso
                 // 6. Si llegamos aquí, TODO fue exitoso → Confirmar transacción
                 await transaction.CommitAsync(cancellationToken);
 
-                // 7. Mapear Persona a DTO para la respuesta
-                var personaDto = new PersonaDto(
-                    IdPersonas: persona.IdPersonas,
-                    IdCompania: persona.IdCompania,
-                    IdCatTipoIdentificacion: persona.IdCatTipoIdentificacion,
-                    NumeroIdentificacion: persona.NumeroIdentificacion,
-                    Nombres: persona.Nombres,
-                    Apellidos: persona.Apellidos,
-                    IdCatProvincia: persona.IdCatProvincia,
-                    IdCatCiudad: persona.IdCatCiudad,
-                    Direccion: persona.Direccion,
-                    Telefono: persona.Telefono,
-                    Celular: persona.Celular,
-                    CorreoElectronico: persona.CorreoElectronico,
-                    Activo: persona.Activo,
-                    FechaCreacion: persona.FechaCreacion,
-                    FechaModificacion: persona.FechaModificacion,
-                    UsuarioCreacion: persona.UsuarioCreacion,
-                    UsuarioModificacion: persona.UsuarioModificacion);
+                // 7. Mapear Interviniente a DTO para la respuesta
+                var intervinienteDto = new IntervinienteDto(
+                    IdIntervinientes: interviniente.IdIntervinientes,
+                    IdCompania: interviniente.IdCompania,
+                    IdCatTipoIdentificacion: interviniente.IdCatTipoIdentificacion,
+                    NumeroIdentificacion: interviniente.NumeroIdentificacion,
+                    Nombres: interviniente.Nombres,
+                    Apellidos: interviniente.Apellidos,
+                    RazonSocial: interviniente.RazonSocial,
+                    NombreComercial: interviniente.NombreComercial,
+                    GiroNegocio: interviniente.GiroNegocio,
+                    IdCatProvincia: interviniente.IdCatProvincia,
+                    IdCatCiudad: interviniente.IdCatCiudad,
+                    Direccion: interviniente.Direccion,
+                    Telefono: interviniente.Telefono,
+                    Celular: interviniente.Celular,
+                    CorreoElectronico: interviniente.CorreoElectronico,
+                    Activo: interviniente.Activo,
+                    FechaCreacion: interviniente.FechaCreacion,
+                    FechaModificacion: interviniente.FechaModificacion,
+                    UsuarioCreacion: interviniente.UsuarioCreacion,
+                    UsuarioModificacion: interviniente.UsuarioModificacion);
 
                 // 8. Retornar respuesta exitosa
-                var response = new GuardarPersonaCompletaResponse(
-                    Persona: personaDto,
+                var response = new GuardarIntervinienteCompletaResponse(
+                    Interviniente: intervinienteDto,
                     Cliente: clienteDto,
                     Contactos: contactosDto,
                     MetodosPago: metodosPagoDto);
 
                 _logger.LogInformation(
-                    "Persona actualizada parcialmente. IdPersonas: {IdPersonas}",
-                    persona.IdPersonas);
+                    "Interviniente actualizado parcialmente. IdIntervinientes: {IdIntervinientes}",
+                    interviniente.IdIntervinientes);
 
-                return Resultado<GuardarPersonaCompletaResponse>.Exito(response);
+                return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
             }
             catch (Exception ex)
             {
@@ -304,12 +303,12 @@ public class ActualizarPersonaCompletaCasoDeUso
                 }
 
                 _logger.LogError(ex,
-                    "Error en transacción de ActualizarPersonaCompleta: {Mensaje} | StackTrace: {StackTrace}",
+                    "Error en transacción de ActualizarIntervinienteCompleta: {Mensaje} | StackTrace: {StackTrace}",
                     mensajeError,
                     ex.StackTrace);
 
-                return Resultado<GuardarPersonaCompletaResponse>.Fallo(
-                    $"Error al actualizar persona: {mensajeError}");
+                return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
+                    $"Error al actualizar interviniente: {mensajeError}");
             }
         });
     }
@@ -319,7 +318,7 @@ public class ActualizarPersonaCompletaCasoDeUso
     /// </summary>
     private async Task<Resultado<ClienteDto>> ProcesarClienteAsync(
         ActualizarClienteRequest request,
-        Guid idPersonas,
+        Guid idIntervinientes,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -337,11 +336,11 @@ public class ActualizarPersonaCompletaCasoDeUso
                     $"No se encontró el cliente con ID {request.IdClientes}");
             }
 
-            // Validar que pertenece a la persona correcta
-            if (cliente.IdPersonas != idPersonas)
+            // Validar que pertenece al interviniente correcto
+            if (cliente.IdIntervinientes != idIntervinientes)
             {
                 return Resultado<ClienteDto>.Fallo(
-                    "El cliente no pertenece a esta persona");
+                    "El cliente no pertenece a este interviniente");
             }
 
             // Obtener valores actuales y combinar con los del request
@@ -438,7 +437,7 @@ public class ActualizarPersonaCompletaCasoDeUso
                 return Resultado<ClienteDto>.Fallo("El IdCatOcupacion es requerido para crear un nuevo cliente");
 
             cliente = new Cliente(
-                idPersonas: idPersonas,
+                idIntervinientes: idIntervinientes,
                 idCatGenero: request.IdCatGenero!,
                 idCatEstadoCivil: request.IdCatEstadoCivil!,
                 idCatNacionalidad: request.IdCatNacionalidad!,
@@ -492,16 +491,10 @@ public class ActualizarPersonaCompletaCasoDeUso
             }
         }
 
-        // Cargar contactos para la respuesta (después de procesar)
-        var contactos = await _context.Contactos
-            .AsNoTracking()
-            .Where(c => c.IdClientes == cliente.IdClientes && c.Activo)
-            .ToListAsync(cancellationToken);
-
         // Mapear a DTO
         return Resultado<ClienteDto>.Exito(new ClienteDto(
             IdClientes: cliente.IdClientes,
-            IdPersonas: cliente.IdPersonas,
+            IdIntervinientes: cliente.IdIntervinientes,
             IdCatGenero: cliente.IdCatGenero,
             IdCatEstadoCivil: cliente.IdCatEstadoCivil,
             IdCatNacionalidad: cliente.IdCatNacionalidad,
@@ -554,28 +547,29 @@ public class ActualizarPersonaCompletaCasoDeUso
             }
 
             // Obtener valores actuales y combinar con los del request
+            var idCatTipoContacto = !string.IsNullOrWhiteSpace(request.IdCatTipoContacto) ? request.IdCatTipoContacto! : contacto.IdCatTipoContacto;
             var identificacion = request.Identificacion ?? contacto.Identificacion;
             var nombres = request.Nombres ?? contacto.Nombres;
             var apellidos = request.Apellidos ?? contacto.Apellidos;
             var correo = request.Correo ?? contacto.Correo;
-            var telefono1 = request.Telefono1 ?? contacto.Telefono1;
-            var telefono2 = request.Telefono2 ?? contacto.Telefono2;
-            var telefono3 = request.Telefono3 ?? contacto.Telefono3;
+            var telefonos = request.Telefonos ?? contacto.Telefonos;
 
             // Actualizar usando método de dominio
             contacto.Actualizar(
+                idCatTipoContacto: idCatTipoContacto,
                 identificacion: identificacion,
                 nombres: nombres,
                 apellidos: apellidos,
                 correo: correo,
-                telefono1: telefono1,
-                telefono2: telefono2,
-                telefono3: telefono3,
+                telefonos: telefonos,
                 usuarioAuditoria: usuarioAuditoria);
         }
         else
         {
             // Crear nuevo - requiere campos obligatorios
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoContacto))
+                return Resultado<ContactoDto>.Fallo("El IdCatTipoContacto es requerido para crear un nuevo contacto");
+
             if (string.IsNullOrWhiteSpace(request.Identificacion))
                 return Resultado<ContactoDto>.Fallo("La Identificacion es requerida para crear un nuevo contacto");
 
@@ -588,18 +582,17 @@ public class ActualizarPersonaCompletaCasoDeUso
             if (string.IsNullOrWhiteSpace(request.Correo))
                 return Resultado<ContactoDto>.Fallo("El Correo es requerido para crear un nuevo contacto");
 
-            if (string.IsNullOrWhiteSpace(request.Telefono1))
-                return Resultado<ContactoDto>.Fallo("El Telefono1 es requerido para crear un nuevo contacto");
+            if (string.IsNullOrWhiteSpace(request.Telefonos))
+                return Resultado<ContactoDto>.Fallo("El Telefonos es requerido para crear un nuevo contacto");
 
             contacto = new Contacto(
                 idClientes: idClientes,
+                idCatTipoContacto: request.IdCatTipoContacto!,
                 identificacion: request.Identificacion,
                 nombres: request.Nombres,
                 apellidos: request.Apellidos,
                 correo: request.Correo,
-                telefono1: request.Telefono1,
-                telefono2: request.Telefono2,
-                telefono3: request.Telefono3,
+                telefonos: request.Telefonos,
                 usuarioAuditoria: usuarioAuditoria);
 
             await _context.Contactos.AddAsync(contacto, cancellationToken);
@@ -609,13 +602,12 @@ public class ActualizarPersonaCompletaCasoDeUso
         return Resultado<ContactoDto>.Exito(new ContactoDto(
             IdContactos: contacto.IdContactos,
             IdClientes: contacto.IdClientes,
+            IdCatTipoContacto: contacto.IdCatTipoContacto,
             Identificacion: contacto.Identificacion,
             Nombres: contacto.Nombres,
             Apellidos: contacto.Apellidos,
             Correo: contacto.Correo,
-            Telefono1: contacto.Telefono1,
-            Telefono2: contacto.Telefono2,
-            Telefono3: contacto.Telefono3,
+            Telefonos: contacto.Telefonos,
             Activo: contacto.Activo,
             FechaCreacion: contacto.FechaCreacion,
             FechaModificacion: contacto.FechaModificacion,
@@ -629,7 +621,7 @@ public class ActualizarPersonaCompletaCasoDeUso
     /// Procesa un método de pago de cliente: actualiza si tiene ID, crea si no tiene
     /// </summary>
     private async Task<Resultado<MetodoPagoClienteDto>> ProcesarMetodoPagoClienteAsync(
-        ActualizarMetodoPagoClientePersonaRequest request,
+        ActualizarMetodoPagoClienteIntervinienteRequest request,
         Guid idClientes,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
