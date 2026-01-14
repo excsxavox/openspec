@@ -15,10 +15,13 @@
           "show": true,
           "label": "Nombres",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
           "className": "bg-[var(--color-white)]",
-          "validators": {}
+          "validators": {
+            "minLength": 2,
+            "maxLength": 50
+          }
         },
         "apellidos": {
           "tipo": "input",
@@ -26,18 +29,21 @@
           "show": true,
           "label": "Apellidos",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
           "disabled": false,
           "className": "bg-[var(--color-white)]",
-          "validators": {}
+          "validators": {
+            "minLength": 2,
+            "maxLength": 50
+          }
         },
         "genero": {
           "tipo": "select",
           "show": true,
           "label": "Género",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
@@ -48,7 +54,7 @@
           "show": true,
           "label": "Estado civil",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
@@ -59,7 +65,7 @@
           "show": true,
           "label": "Nacionalidad",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "disabled": false,
           "validators": {},
           "endpoint": "NACIONALIDADES",
@@ -81,19 +87,18 @@
           "show": true,
           "label": "Lugar de nacimiento",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "disabled": false,
           "className": "bg-[var(--color-white)]",
           "validators": {},
           "endpoint": "PROVINCIAS"
         },
         "fechaNacimiento": {
-          "tipo": "input",
-          "inputType": "text",
+          "tipo": "datepicker",
           "show": true,
           "label": "Fecha de nacimiento",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
           "className": "bg-[var(--color-white)]",
           "validators": {}
@@ -113,7 +118,7 @@
           "show": true,
           "label": "Provincia",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "validators": {},
           "className": "bg-[var(--color-white)]",
           "endpoint": "PROVINCIAS"
@@ -123,10 +128,11 @@
           "show": true,
           "label": "Ciudad",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "CIUDADES"
+          "endpoint": "CIUDADES",
+          "dependsOn": "provincia"
         },
         "direccion": {
           "tipo": "input",
@@ -134,9 +140,12 @@
           "show": true,
           "label": "Dirección",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {},
+          "validators": {
+            "minLength": 5,
+            "maxLength": 200
+          },
           "className": "bg-[var(--color-white)]",
           "colSpan": 2
         }
@@ -158,7 +167,11 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {},
+          "validators": {
+            "minLength": 7,
+            "maxLength": 10
+          },
+          "allowedChars": "0-9",
           "className": "bg-[var(--color-white)]"
         },
         "celular": {
@@ -167,9 +180,13 @@
           "show": true,
           "label": "Celular",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {},
+          "validators": {
+            "minLength": 10,
+            "maxLength": 10
+          },
+          "allowedChars": "0-9",
           "className": "bg-[var(--color-white)]"
         },
         "email": {
@@ -178,9 +195,12 @@
           "show": true,
           "label": "Email",
           "labelColor": "primary",
-          "required": false,
+          "required": true,
           "readonly": false,
-          "validators": {},
+          "validators": {
+            "email": true,
+            "maxLength": 100
+          },
           "className": "bg-[var(--color-white)]"
         },
         "clienteSinEmail": {
@@ -209,7 +229,9 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {},
+          "validators": {
+            "maxLength": 100
+          },
           "className": "bg-[var(--color-white)]"
         },
         "ocupacion": {
@@ -222,7 +244,6 @@
           "validators": {},
           "className": "bg-[var(--color-white)]",
           "endpoint": "OCUPACION"
-
         },
         "provinciaTrabajo": {
           "tipo": "select",
@@ -244,7 +265,8 @@
           "disabled": false,
           "validators": {},
           "className": "bg-[var(--color-white)]",
-          "endpoint": "CIUDADES"
+          "endpoint": "CIUDADES",
+          "dependsOn": "provinciaTrabajo"
         },
         "telefonoTrabajo": {
           "tipo": "input",
@@ -254,7 +276,11 @@
           "labelColor": "primary",
           "required": false,
           "readonly": false,
-          "validators": {},
+          "validators": {
+            "minLength": 7,
+            "maxLength": 10
+          },
+          "allowedChars": "0-9",
           "className": "bg-[var(--color-white)]",
           "colSpan": 2
         }

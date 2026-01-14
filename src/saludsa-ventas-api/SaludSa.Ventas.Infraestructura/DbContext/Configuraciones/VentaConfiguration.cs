@@ -27,7 +27,7 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.Property(v => v.IdClienteTipoTitular)
                .IsRequired();
 
-        builder.Property(v => v.IdPersonaTipoFacturacion)
+        builder.Property(v => v.IdIntervinienteTipoFacturacion)
                .IsRequired();
 
         builder.Property(v => v.IdGrupoProducto)

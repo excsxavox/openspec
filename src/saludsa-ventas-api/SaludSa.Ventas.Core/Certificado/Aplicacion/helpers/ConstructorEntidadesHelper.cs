@@ -1,30 +1,31 @@
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
-using PersonaEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Persona;
+using IntervinienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
 public static class ConstructorEntidadesHelper
 {
     /// <summary>
-    /// Construye una nueva Persona (solo creación, no actualización)
+    /// Construye un nuevo Interviniente (solo creación, no actualización)
+    /// (Renombrado de Persona para mejor entendimiento de negocio)
     /// </summary>
-    public static PersonaEntity ConstruirPersona(
-        GuardarPersonaCompletaRequest request,
+    public static IntervinienteEntity ConstruirInterviniente(
+        GuardarIntervinienteCompletaRequest request,
         Guid idCompania,
-        PersonaEntity? personaExistente,
+        IntervinienteEntity? intervinienteExistente,
         string usuarioAuditoria)
     {
-        // Si persona existe, no se debe construir/actualizar, solo usar la existente
-        // Este método solo se llama cuando personaExistente es null (nueva creación)
-        if (personaExistente != null)
+        // Si interviniente existe, no se debe construir/actualizar, solo usar el existente
+        // Este método solo se llama cuando intervinienteExistente es null (nueva creación)
+        if (intervinienteExistente != null)
         {
-            // No se actualiza, solo se retorna la existente
-            return personaExistente;
+            // No se actualiza, solo se retorna el existente
+            return intervinienteExistente;
         }
 
         // Creación nueva
-        return new PersonaEntity(
+        return new IntervinienteEntity(
             idCompania: idCompania,
             idCatTipoIdentificacion: request.IdCatTipoIdentificacion,
             numeroIdentificacion: request.NumeroIdentificacion,
@@ -34,17 +35,20 @@ public static class ConstructorEntidadesHelper
             idCatCiudad: request.IdCatCiudad,
             direccion: request.Direccion,
             telefono: request.Telefono,
-            celular: request.Celular,
             correoElectronico: request.CorreoElectronico,
-            usuarioAuditoria: usuarioAuditoria);
+            usuarioAuditoria: usuarioAuditoria,
+            razonSocial: request.RazonSocial,
+            nombreComercial: request.NombreComercial,
+            giroNegocio: request.GiroNegocio,
+            celular: request.Celular);
     }
 
     /// <summary>
     /// Construye un nuevo Cliente (solo creación, no actualización)
     /// </summary>
     public static ClienteEntity ConstruirCliente(
-        GuardarPersonaCompletaRequest request,
-        Guid idPersonas,
+        GuardarIntervinienteCompletaRequest request,
+        Guid idIntervinientes,
         ClienteEntity? clienteExistente,
         string usuarioAuditoria)
     {
@@ -66,7 +70,7 @@ public static class ConstructorEntidadesHelper
 
         // Creación nueva
         return new ClienteEntity(
-            idPersonas: idPersonas,
+            idIntervinientes: idIntervinientes,
             idCatGenero: clienteRequest.IdCatGenero,
             idCatEstadoCivil: clienteRequest.IdCatEstadoCivil,
             idCatNacionalidad: clienteRequest.IdCatNacionalidad,

@@ -246,7 +246,7 @@ public class ActualizarVentaCompletaCasoDeUso
                     IdCompania: venta.IdCompania,
                     IdClienteTipoContratante: venta.IdClienteTipoContratante,
                     IdClienteTipoTitular: venta.IdClienteTipoTitular,
-                    IdPersonaTipoFacturacion: venta.IdPersonaTipoFacturacion,
+                    IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
                     IdGrupoProducto: venta.IdGrupoProducto,
                     IdProducto: venta.IdProducto,
                     IdPlan: venta.IdPlan,
@@ -322,8 +322,8 @@ public class ActualizarVentaCompletaCasoDeUso
         if (request.IdClienteTipoTitular.HasValue)
             venta.IdClienteTipoTitular = request.IdClienteTipoTitular.Value;
 
-        if (request.IdPersonaTipoFacturacion.HasValue)
-            venta.IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion.Value;
+        if (request.IdIntervinienteTipoFacturacion.HasValue)
+            venta.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion.Value;
 
         if (request.IdGrupoProducto.HasValue)
             venta.IdGrupoProducto = request.IdGrupoProducto.Value;

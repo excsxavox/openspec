@@ -13,7 +13,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public Guid IdCompania { get; set; }
         public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante
         public Guid IdClienteTipoTitular { get; set; } // Cliente Titular
-        public Guid IdPersonaTipoFacturacion { get; set; } // Persona Facturacion
+        public Guid IdIntervinienteTipoFacturacion { get; set; } // Interviniente Facturacion
         public int IdGrupoProducto { get; set; }
         public int IdProducto { get; set; }
         public int IdPlan { get; set; }

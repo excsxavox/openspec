@@ -5,5 +5,5 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 /// </summary>
 public record CrearClienteResponse(
     Guid IdClientes,
-    Guid IdPersonas,
+    Guid IdIntervinientes,
     DateTime FechaCreacion);

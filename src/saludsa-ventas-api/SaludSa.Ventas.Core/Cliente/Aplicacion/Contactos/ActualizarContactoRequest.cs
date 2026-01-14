@@ -5,10 +5,9 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 /// </summary>
 public record ActualizarContactoRequest(
     Guid IdContactos,
+    string IdCatTipoContacto,  // Catálogo: TipoContacto (Contacto, Representante Legal)
     string Identificacion,
     string Nombres,
     string Apellidos,
     string Correo,
-    string Telefono1,
-    string? Telefono2 = null,
-    string? Telefono3 = null);
+    string Telefonos);  // Renombrado de Telefono1

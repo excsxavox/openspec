@@ -558,7 +558,7 @@ public class VentasControlador : ControllerBase
                 request = new ConsultarVentasCompletasRequest(
                     IdCompania: idCompania,
                     IdVentas: request.IdVentas,
-                    IdPersona: request.IdPersona,
+                    IdInterviniente: request.IdInterviniente,
                     NumeroIdentificacion: request.NumeroIdentificacion,
                     IdClienteTipoContratante: request.IdClienteTipoContratante,
                     IdClienteTipoTitular: request.IdClienteTipoTitular,

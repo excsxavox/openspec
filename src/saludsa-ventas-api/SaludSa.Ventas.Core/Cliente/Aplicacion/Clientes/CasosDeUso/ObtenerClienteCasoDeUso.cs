@@ -48,7 +48,7 @@ public class ObtenerClienteCasoDeUso
 
             var clienteDto = new ClienteDto(
                 IdClientes: cliente.IdClientes,
-                IdPersonas: cliente.IdPersonas,
+                IdIntervinientes: cliente.IdIntervinientes,
                 IdCatGenero: cliente.IdCatGenero,
                 IdCatEstadoCivil: cliente.IdCatEstadoCivil,
                 IdCatNacionalidad: cliente.IdCatNacionalidad,

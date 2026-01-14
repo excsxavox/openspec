@@ -4,7 +4,7 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 /// Request para crear un nuevo cliente
 /// </summary>
 public record CrearClienteRequest(
-    Guid IdPersonas,
+    Guid IdIntervinientes,
     string IdCatGenero,
     string IdCatEstadoCivil,
     string IdCatNacionalidad,

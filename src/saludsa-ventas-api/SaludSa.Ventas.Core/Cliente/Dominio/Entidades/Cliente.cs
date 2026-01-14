@@ -8,7 +8,7 @@ namespace SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 public class Cliente : EntidadAuditable
 {
     public Guid IdClientes { get; private set; }
-    public Guid IdPersonas { get; private set; }
+    public Guid IdIntervinientes { get; private set; }
     public string IdCatGenero { get; private set; } = string.Empty;
     public string IdCatEstadoCivil { get; private set; } = string.Empty;
     public string IdCatNacionalidad { get; private set; } = string.Empty;
@@ -23,7 +23,7 @@ public class Cliente : EntidadAuditable
     public string? TelefonoTrabajo { get; private set; }
 
     // Navegación
-    public Persona Persona { get; private set; } = null!;
+    public Interviniente Interviniente { get; private set; } = null!;
     public ICollection<Contacto> Contactos { get; private set; } = new List<Contacto>();
 
     // Constructor privado para Entity Framework
@@ -33,7 +33,7 @@ public class Cliente : EntidadAuditable
     /// Constructor para crear un nuevo cliente
     /// </summary>
     public Cliente(
-        Guid idPersonas,
+        Guid idIntervinientes,
         string idCatGenero,
         string idCatEstadoCivil,
         string idCatNacionalidad,
@@ -48,8 +48,8 @@ public class Cliente : EntidadAuditable
         string? telefonoTrabajo,
         string usuarioAuditoria)
     {
-        if (idPersonas == Guid.Empty)
-            throw new ArgumentException("El IdPersonas no puede ser vacío", nameof(idPersonas));
+        if (idIntervinientes == Guid.Empty)
+            throw new ArgumentException("El IdIntervinientes no puede ser vacío", nameof(idIntervinientes));
         if (string.IsNullOrWhiteSpace(idCatGenero))
             throw new ArgumentException("El IdCatGenero no puede ser vacío", nameof(idCatGenero));
         if (string.IsNullOrWhiteSpace(idCatEstadoCivil))
@@ -66,7 +66,7 @@ public class Cliente : EntidadAuditable
             throw new ArgumentException("El IdCatOcupacion no puede ser vacío", nameof(idCatOcupacion));
 
         IdClientes = Guid.NewGuid();
-        IdPersonas = idPersonas;
+        IdIntervinientes = idIntervinientes;
         IdCatGenero = idCatGenero;
         IdCatEstadoCivil = idCatEstadoCivil;
         IdCatNacionalidad = idCatNacionalidad;

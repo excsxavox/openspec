@@ -56,10 +56,16 @@ public class ActualizarContactoCasoDeUso
                     "El correo es requerido");
             }
 
-            if (string.IsNullOrWhiteSpace(request.Telefono1))
+            if (string.IsNullOrWhiteSpace(request.Telefonos))
             {
                 return Resultado<ActualizarContactoResponse>.Fallo(
-                    "El teléfono 1 es requerido");
+                    "El teléfono es requerido");
+            }
+
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoContacto))
+            {
+                return Resultado<ActualizarContactoResponse>.Fallo(
+                    "El IdCatTipoContacto es requerido");
             }
 
             // Validar existencia primero (sin tracking)
@@ -92,13 +98,12 @@ public class ActualizarContactoCasoDeUso
 
             // Actualizar propiedades usando método de dominio
             contactoParaActualizar.Actualizar(
+                idCatTipoContacto: request.IdCatTipoContacto,
                 identificacion: request.Identificacion,
                 nombres: request.Nombres,
                 apellidos: request.Apellidos,
                 correo: request.Correo,
-                telefono1: request.Telefono1,
-                telefono2: request.Telefono2,
-                telefono3: request.Telefono3,
+                telefonos: request.Telefonos,
                 usuarioAuditoria: usuarioAuditoria);
 
             // Guardar cambios

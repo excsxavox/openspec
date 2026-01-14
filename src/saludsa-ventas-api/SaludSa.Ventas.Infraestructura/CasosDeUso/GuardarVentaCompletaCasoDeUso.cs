@@ -93,7 +93,7 @@ public class GuardarVentaCompletaCasoDeUso
                         IdCompania = idCompania,
                         IdClienteTipoContratante = request.IdClienteTipoContratante,
                         IdClienteTipoTitular = request.IdClienteTipoTitular,
-                        IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion,
+                        IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
                         IdGrupoProducto = request.IdGrupoProducto,
                         IdProducto = request.IdProducto,
                         IdPlan = request.IdPlan,
@@ -155,7 +155,7 @@ public class GuardarVentaCompletaCasoDeUso
                     venta.IdVentasPadre = request.IdVentasPadre;
                     venta.IdClienteTipoContratante = request.IdClienteTipoContratante;
                     venta.IdClienteTipoTitular = request.IdClienteTipoTitular;
-                    venta.IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion;
+                    venta.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
                     venta.IdGrupoProducto = request.IdGrupoProducto;
                     venta.IdProducto = request.IdProducto;
                     venta.IdPlan = request.IdPlan;
@@ -463,7 +463,7 @@ public class GuardarVentaCompletaCasoDeUso
                     IdCompania: venta.IdCompania,
                     IdClienteTipoContratante: venta.IdClienteTipoContratante,
                     IdClienteTipoTitular: venta.IdClienteTipoTitular,
-                    IdPersonaTipoFacturacion: venta.IdPersonaTipoFacturacion,
+                    IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
                     IdGrupoProducto: venta.IdGrupoProducto,
                     IdProducto: venta.IdProducto,
                     IdPlan: venta.IdPlan,
