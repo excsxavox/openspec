@@ -23,10 +23,8 @@ public class ReporteControlador : ControllerBase
     private readonly ILogger<ReporteControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
-    private readonly ObtenerFiltrosVentasCasoDeUso _obtenerFiltrosCasoDeUso;
     private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
     private readonly ConsultarTotalesCasoDeUso _consultarTotalesCasoDeUso;
-    private readonly ObtenerFiltrosCancelacionesCasoDeUso _obtenerFiltrosCancelacionesCasoDeUso;
     private readonly ConsultarCancelacionesCasoDeUso _consultarCancelacionesCasoDeUso;
     private readonly ObtenerFiltrosVentasDesempenoCasoDeUso _obtenerFiltrosDesempenoCasoDeUso;
     private readonly ConsultarVentasDesempenoCasoDeUso _consultarVentasDesempenoCasoDeUso;
@@ -38,10 +36,8 @@ public class ReporteControlador : ControllerBase
         ILogger<ReporteControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
-        ObtenerFiltrosVentasCasoDeUso obtenerFiltrosCasoDeUso,
         ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
         ConsultarTotalesCasoDeUso consultarTotalesCasoDeUso,
-        ObtenerFiltrosCancelacionesCasoDeUso obtenerFiltrosCancelacionesCasoDeUso,
         ConsultarCancelacionesCasoDeUso consultarCancelacionesCasoDeUso,
         ObtenerFiltrosVentasDesempenoCasoDeUso obtenerFiltrosDesempenoCasoDeUso,
         ConsultarVentasDesempenoCasoDeUso consultarVentasDesempenoCasoDeUso,
@@ -52,10 +48,8 @@ public class ReporteControlador : ControllerBase
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
-        _obtenerFiltrosCasoDeUso = obtenerFiltrosCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCasoDeUso));
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
         _consultarTotalesCasoDeUso = consultarTotalesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarTotalesCasoDeUso));
-        _obtenerFiltrosCancelacionesCasoDeUso = obtenerFiltrosCancelacionesCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCancelacionesCasoDeUso));
         _consultarCancelacionesCasoDeUso = consultarCancelacionesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCancelacionesCasoDeUso));
         _obtenerFiltrosDesempenoCasoDeUso = obtenerFiltrosDesempenoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosDesempenoCasoDeUso));
         _consultarVentasDesempenoCasoDeUso = consultarVentasDesempenoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasDesempenoCasoDeUso));
@@ -67,39 +61,10 @@ public class ReporteControlador : ControllerBase
     #region Endpoints - Reporte de Ventas
 
     /// <summary>
-    /// Obtiene las opciones disponibles para los filtros del Reporte de Ventas
-    /// </summary>
-    [HttpGet("ventas/filtros")]
-    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasFiltrosDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi<ReporteVentasFiltrosDto>), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerFiltrosVentas(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _loggerEventGrid.Info("Consulta de filtros de ventas", new Dictionary<string, string>
-            {
-                { "Reporte", "Ventas" },
-                { "Accion", "ObtenerFiltros" }
-            });
-
-            var filtros = await _obtenerFiltrosCasoDeUso.EjecutarAsync(cancellationToken);
-
-            return this.Ok(filtros, "Filtros obtenidos exitosamente");
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al obtener filtros de ventas", ex);
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Ventas");
-        }
-    }
-
-    /// <summary>
-    /// Consulta el Reporte de Ventas con los filtros especificados.
-    /// Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
-    /// Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// Consulta el Reporte de Ventas con los filtros especificados. Y parametros de paginación opcionales.
     /// </summary>
     [HttpPost("ventas/consultar")]
+    [Tags("Reporte Ventas")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteVentasItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi<List<ReporteVentasItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -141,6 +106,7 @@ public class ReporteControlador : ControllerBase
     /// Exporta el Reporte de Ventas a Excel
     /// </summary>
     [HttpPost("ventas/exportar")]
+    [Tags("Reporte Ventas")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
@@ -219,11 +185,10 @@ public class ReporteControlador : ControllerBase
     #region Endpoints - Reporte Total
 
     /// <summary>
-    /// Consulta el Reporte Total con los filtros especificados.
-    /// Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
-    /// Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// Consulta el Reporte Total con los filtros especificados. Y parametros de paginación opcionales.
     /// </summary>
     [HttpPost("totales/consultar")]
+    [Tags("Reporte Totales")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteTotalItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi<List<ReporteTotalItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -296,6 +261,7 @@ public class ReporteControlador : ControllerBase
     /// Exporta el Reporte Total a Excel
     /// </summary>
     [HttpPost("totales/exportar")]
+    [Tags("Reporte Totales")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
@@ -369,75 +335,15 @@ public class ReporteControlador : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Obtiene las opciones disponibles para los filtros del Reporte Total
-    /// </summary>
-    [HttpGet("total/filtros")]
-    [ProducesResponseType(typeof(ReporteTotalFiltrosDto), StatusCodes.Status200OK)]
-    public IActionResult ObtenerFiltrosReporteTotal()
-    {
-        _loggerEventGrid.Info("Consulta de filtros de reporte total", new Dictionary<string, string>
-        {
-            { "Reporte", "Total" },
-            { "Accion", "ObtenerFiltros" }
-        });
-
-        var filtros = new ReporteTotalFiltrosDto(
-            Sponsors: new List<SponsorFiltroDto>(),
-            TiposProducto: new List<TipoProductoFiltroDto>(),
-            Productos: new List<ProductoFiltroDto>(),
-            Planes: new List<PlanFiltroDto>(),
-            Agencias: new List<AgenciaFiltroDto>(),
-            Ciudades: new List<CiudadFiltroDto>(),
-            Provincias: new List<ProvinciaFiltroDto>(),
-            TiposFecha: new List<TipoFechaDto>
-            {
-                new("1", "Fecha de Venta"),  // TipoFecha.FechaVenta = 1
-                new("2", "Fecha de Cobro")   // TipoFecha.FechaCobro = 2
-            }
-        );
-
-        return Ok(filtros);
-    }
-
     #endregion
 
     #region Endpoints - Reporte de Cancelaciones
 
     /// <summary>
-    /// Obtiene las opciones disponibles para los filtros del Reporte de Cancelaciones
-    /// </summary>
-    [HttpGet("cancelaciones/filtros")]
-    [ProducesResponseType(typeof(RespuestaApi<ReporteCancelacionesFiltrosDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerFiltrosCancelaciones(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _loggerEventGrid.Info("Consulta de filtros de cancelaciones", new Dictionary<string, string>
-            {
-                { "Reporte", "Cancelaciones" },
-                { "Accion", "ObtenerFiltros" }
-            });
-
-            var filtros = await _obtenerFiltrosCancelacionesCasoDeUso.EjecutarAsync(cancellationToken);
-
-            return this.Ok(filtros, "Filtros obtenidos exitosamente");
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al obtener filtros de cancelaciones", ex);
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Cancelaciones");
-        }
-    }
-
-    /// <summary>
-    /// Consulta el Reporte de Cancelaciones con los filtros especificados.
-    /// Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
-    /// Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// Consulta el Reporte de Cancelaciones con los filtros especificados. Y parametros de paginación opcionales.
     /// </summary>
     [HttpPost("cancelaciones/consultar")]
+    [Tags("Reporte Cancelaciones")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteCancelacionesItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi<List<ReporteCancelacionesItemDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -479,6 +385,7 @@ public class ReporteControlador : ControllerBase
     /// Exporta el Reporte de Cancelaciones a Excel
     /// </summary>
     [HttpPost("cancelaciones/exportar")]
+    [Tags("Reporte Cancelaciones")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]

@@ -8,11 +8,6 @@ namespace Reportes.Dominio.Repositorios;
 public interface IVentaRepositorio
 {
     /// <summary>
-    /// Obtiene las opciones de filtros disponibles
-    /// </summary>
-    Task<ReporteVentasFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Consulta ventas con los filtros especificados (paginado)
     /// </summary>
     Task<(List<ReporteVentasItemDto> Datos, int TotalRegistros)> ConsultarVentasAsync(

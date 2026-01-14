@@ -27,8 +27,9 @@ public interface IConfiguracionNuevaVentaServicio
     /// Obtiene la configuración de un formulario dinámico
     /// </summary>
     /// <param name="tipo">Tipo de formulario: datosContratante, datosBien, datosFacturacion</param>
+    /// <param name="tipoCliente">Tipo de cliente: NATURAL o JURIDICO (default: NATURAL)</param>
     /// <exception cref="ArgumentException">Cuando el tipo de formulario no es válido</exception>
-    Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo);
+    Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL");
 
     /// <summary>
     /// Obtiene los planes disponibles según el tipo de cliente

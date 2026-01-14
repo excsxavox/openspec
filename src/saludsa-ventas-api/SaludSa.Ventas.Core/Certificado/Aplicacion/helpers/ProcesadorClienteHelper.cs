@@ -61,17 +61,14 @@ public class ProcesadorClienteHelper
         // Caso 2: Cliente nuevo (se envía IntervinienteCompleto)
         var intervinienteRequest = request.IntervinienteCompleto!;
 
-        // Validar que tenga número de identificación
-        if (string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
+        // Buscar por cédula para ver si ya existe (solo si se proporciona número de identificación)
+        Interviniente? intervinienteExistente = null;
+        if (!string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
         {
-            return Resultado<ClienteInfo>.Fallo(
-                $"El número de identificación es requerido para crear el {tipo}");
+            intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                intervinienteRequest.NumeroIdentificacion,
+                cancellationToken);
         }
-
-        // Buscar por cédula para ver si ya existe
-        var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            intervinienteRequest.NumeroIdentificacion,
-            cancellationToken);
 
         if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
@@ -168,17 +165,14 @@ public class ProcesadorClienteHelper
         // Caso 2: Interviniente nuevo (se envía IntervinienteCompleto)
         var intervinienteRequest = request.IntervinienteCompleto!;
 
-        // Validar que tenga número de identificación
-        if (string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
+        // Buscar por cédula para ver si ya existe (solo si se proporciona número de identificación)
+        Interviniente? intervinienteExistente = null;
+        if (!string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
         {
-            return Resultado<ClienteInfo>.Fallo(
-                "El número de identificación es requerido para crear el interviniente de facturación");
+            intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                intervinienteRequest.NumeroIdentificacion,
+                cancellationToken);
         }
-
-        // Buscar por cédula para ver si ya existe
-        var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-            intervinienteRequest.NumeroIdentificacion,
-            cancellationToken);
 
         if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
