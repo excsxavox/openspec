@@ -26,10 +26,18 @@ public interface IUsuarioRepositorio
     /// <summary>
     /// Obtiene usuarios con paginación y filtros
     /// </summary>
+    /// <param name="numeroPagina">Número de página</param>
+    /// <param name="tamanoPagina">Tamaño de página</param>
+    /// <param name="idsUsuariosFiltrados">IDs de usuarios pre-filtrados (ej: por perfil). Si es null, no filtra.</param>
+    /// <param name="estado">Filtro por estado</param>
+    /// <param name="identificacion">Filtro por identificación</param>
+    /// <param name="correo">Filtro por correo</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de usuarios y total de registros</returns>
     Task<(List<Entidades.Usuario> Usuarios, int Total)> ObtenerConPaginacionAsync(
         int numeroPagina,
         int tamanoPagina,
-        string? perfil = null,
+        List<Guid>? idsUsuariosFiltrados = null,
         string? estado = null,
         string? identificacion = null,
         string? correo = null,
