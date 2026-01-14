@@ -144,9 +144,12 @@ ELSE
 PRINT '';
 PRINT '============================================';
 PRINT 'Migración completada. Revisar resultados arriba.';
-PRINT 'Si todo está correcto, ejecutar COMMIT TRANSACTION;';
-PRINT 'Si hay errores, ejecutar ROLLBACK TRANSACTION;';
 PRINT '============================================';
 
--- NOTA: No se hace COMMIT automático para permitir revisión
--- Ejecutar manualmente: COMMIT TRANSACTION; o ROLLBACK TRANSACTION;
+-- COMMIT de la transacción
+COMMIT TRANSACTION;
+
+PRINT '';
+PRINT '============================================';
+PRINT '✓ Migración completada y confirmada';
+PRINT '============================================';
