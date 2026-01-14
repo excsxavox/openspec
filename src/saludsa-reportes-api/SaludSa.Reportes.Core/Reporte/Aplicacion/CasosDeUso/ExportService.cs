@@ -45,7 +45,12 @@ public class ExportService
             { TipoReporte.Totales, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>) },
             { TipoReporte.Cancelaciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>) },
             { TipoReporte.VentasDesempeno, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>) },
-            { TipoReporte.CuotasCobradas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>) }
+            { TipoReporte.CuotasCobradas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>) },
+            // Alertas
+            { TipoReporte.AlertasReventas, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasReventasExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>) },
+            { TipoReporte.AlertasCancelacionesCuota01, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>) },
+            { TipoReporte.AlertasCancelacionesVendedor, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorItemDto>) },
+            { TipoReporte.AlertasDevoluciones, typeof(IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>) }
         };
     }
 
@@ -208,6 +213,30 @@ public class ExportService
             TipoReporte.CuotasCobradas => new ReporteCuotasCobradas(
                 titulo,
                 datos.Cast<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.AlertasReventas => new ReporteAlertasReventas(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.AlertasCancelacionesCuota01 => new ReporteAlertasCancelacionesCuota01(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.AlertasCancelacionesVendedor => new ReporteAlertasCancelacionesVendedor(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorItemDto>().ToList(),
+                logo,
+                fechaDesde,
+                fechaHasta),
+            TipoReporte.AlertasDevoluciones => new ReporteAlertasDevoluciones(
+                titulo,
+                datos.Cast<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>().ToList(),
                 logo,
                 fechaDesde,
                 fechaHasta),

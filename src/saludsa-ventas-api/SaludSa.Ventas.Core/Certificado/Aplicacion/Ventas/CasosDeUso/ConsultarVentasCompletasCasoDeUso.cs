@@ -283,8 +283,48 @@ public class ConsultarVentasCompletasCasoDeUso
 
                 if (incluirVenta)
                 {
+                    // Cargar información del titular
+                    TitularDto? titularDto = null;
+                    try
+                    {
+                        var clienteTitular = await _clienteRepositorio.ObtenerPorIdAsync(
+                            ventaDto.IdClienteTipoTitular,
+                            cancellationToken);
+
+                        if (clienteTitular != null)
+                        {
+                            var intervinienteTitular = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                                clienteTitular.IdIntervinientes,
+                                cancellationToken);
+
+                            if (intervinienteTitular != null)
+                            {
+                                var nombreCompleto = !string.IsNullOrWhiteSpace(intervinienteTitular.Nombres) || !string.IsNullOrWhiteSpace(intervinienteTitular.Apellidos)
+                                    ? $"{intervinienteTitular.Nombres} {intervinienteTitular.Apellidos}".Trim()
+                                    : intervinienteTitular.RazonSocial;
+
+                                titularDto = new TitularDto(
+                                    IdClientes: clienteTitular.IdClientes,
+                                    IdIntervinientes: intervinienteTitular.IdIntervinientes,
+                                    NumeroIdentificacion: intervinienteTitular.NumeroIdentificacion,
+                                    TipoIdentificacion: intervinienteTitular.IdCatTipoIdentificacion,
+                                    Nombres: intervinienteTitular.Nombres,
+                                    Apellidos: intervinienteTitular.Apellidos,
+                                    NombreCompleto: nombreCompleto,
+                                    CorreoElectronico: intervinienteTitular.CorreoElectronico,
+                                    Telefono: intervinienteTitular.Telefono,
+                                    Celular: intervinienteTitular.Celular);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "No se pudo cargar el titular para la venta {IdVentas}", ventaDto.IdVentas);
+                    }
+
                     var ventaCompleta = new VentaCompletaDto(
                         Venta: ventaDto,
+                        Titular: titularDto,
                         MetodosPago: metodosPago,
                         Documentos: documentos,
                         Inmuebles: inmuebles);

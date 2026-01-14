@@ -58,25 +58,42 @@ public class UsuarioControlador : ControllerBase
     }
 
     /// <summary>
-    /// Lista usuarios con paginación y filtros
+    /// Lista usuarios con paginación y filtros opcionales
     /// </summary>
-    /// <param name="page">Número de página</param>
-    /// <param name="pageSize">Tamaño de página</param>
-    /// <param name="perfil">Filtro por perfil</param>
-    /// <param name="estado">Filtro por estado (ACTIVO/INACTIVO)</param>
-    /// <param name="identificacion">Filtro por identificación (opcional)</param>
-    /// <param name="correo">Filtro por correo (opcional)</param>
+    /// <param name="page">Número de página (mínimo 1)</param>
+    /// <param name="pageSize">Tamaño de página (entre 1 y 100)</param>
+    /// <param name="idCompania">ID de la compañía (requerido). Filtra usuarios en Usuario API y perfiles en Perfil API (tablas Perfil y PerfilUsuario)</param>
+    /// <param name="idPerfiles">Filtro por IDs de perfiles (opcional). Acepta múltiples valores.
+    /// Ejemplo: ?idPerfiles=guid1&idPerfiles=guid2 o ?idPerfiles=guid1,guid2</param>
+    /// <param name="estado">Filtro por estado: ACTIVO o INACTIVO (opcional)</param>
+    /// <param name="identificacion">Filtro por identificación - búsqueda parcial (opcional)</param>
+    /// <param name="correo">Filtro por correo - búsqueda parcial (opcional)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista paginada de usuarios</returns>
     /// <response code="200">Lista de usuarios obtenida exitosamente</response>
     /// <response code="400">Error de validación en los parámetros</response>
+    /// <remarks>
+    /// Ejemplos de uso:
+    /// 
+    /// - Listar todos: GET /usuarios?idCompania=guid&page=1&pageSize=10
+    /// - Filtrar por perfil: GET /usuarios?idCompania=guid&idPerfiles=guid1&page=1&pageSize=10
+    /// - Múltiples perfiles: GET /usuarios?idCompania=guid&idPerfiles=guid1&idPerfiles=guid2&page=1&pageSize=10
+    /// - Todos los filtros: GET /usuarios?idCompania=guid&idPerfiles=guid1&estado=ACTIVO&identificacion=123&page=1&pageSize=10
+    /// 
+    /// IMPORTANTE: El idCompania es obligatorio y se usa para:
+    /// 1. Filtrar usuarios en la tabla Usuarios (Usuario API)
+    /// 2. Filtrar perfiles en la tabla Perfil (Perfil API)
+    /// 3. Filtrar relaciones usuario-perfil en la tabla PerfilUsuario (Perfil API)
+    /// Si se proporciona idPerfiles, solo se retornarán usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.
+    /// </remarks>
     [HttpGet]
     [ProducesResponseType(typeof(RespuestaApi<UsuariosPaginadosRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Listar(
+        [FromQuery] Guid idCompania,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
-        [FromQuery] string? perfil = null,
+        [FromQuery] List<Guid>? idPerfiles = null,
         [FromQuery] string? estado = null,
         [FromQuery] string? identificacion = null,
         [FromQuery] string? correo = null,
@@ -94,10 +111,44 @@ public class UsuarioControlador : ControllerBase
                 return this.BadRequest("El tamaño de página debe estar entre 1 y 100", "Parámetro 'pageSize' inválido");
             }
 
+            // Validate idCompania (mandatory)
+            if (idCompania == Guid.Empty)
+            {
+                return this.BadRequest(
+                    "El IdCompania es requerido y debe ser un GUID válido", 
+                    "Parámetro 'idCompania' inválido");
+            }
+
+            // Validate idPerfiles (optional but if provided must be valid GUIDs)
+            if (idPerfiles != null && idPerfiles.Any())
+            {
+                if (idPerfiles.Any(id => id == Guid.Empty))
+                {
+                    return this.BadRequest("Los IDs de perfiles deben ser GUIDs válidos", "Parámetro 'idPerfiles' inválido");
+                }
+                
+                _loggerEventGrid.Info("Listando usuarios con filtro de perfiles", new Dictionary<string, string>
+                {
+                    { "Accion", "ListarUsuarios" },
+                    { "IdCompania", idCompania.ToString() },
+                    { "CantidadPerfiles", idPerfiles.Count.ToString() },
+                    { "Perfiles", string.Join(", ", idPerfiles) }
+                });
+            }
+            else
+            {
+                _loggerEventGrid.Info("Listando usuarios por compañía", new Dictionary<string, string>
+                {
+                    { "Accion", "ListarUsuarios" },
+                    { "IdCompania", idCompania.ToString() }
+                });
+            }
+
             var solicitud = new ListarUsuariosSolicitud(
+                IdCompania: idCompania,
                 Page: page,
                 PageSize: pageSize,
-                Perfil: perfil,
+                IdPerfiles: idPerfiles,
                 Estado: estado,
                 Identificacion: identificacion,
                 Correo: correo
@@ -120,41 +171,110 @@ public class UsuarioControlador : ControllerBase
     /// <summary>
     /// Obtiene la plantilla Excel para carga masiva de usuarios
     /// </summary>
+    /// <param name="idCompania">ID de la compañía para la cual se generará la plantilla (requerido)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Archivo Excel con la plantilla de carga masiva</returns>
     /// <response code="200">Plantilla Excel generada exitosamente</response>
-    /// <response code="400">Error si no se encuentra IdCompania en el token</response>
+    /// <response code="400">Error si el parámetro idCompania no es válido o si no se puede autenticar al usuario</response>
     /// <response code="500">Error al generar la plantilla</response>
-    [HttpGet("masivos/plantilla")]
+    /// <remarks>
+    /// Si el idCompania del parámetro difiere del idCompania del token del usuario, se registrará un log de auditoría.
+    /// Esto permite identificar cuando un usuario está accediendo a información de una compañía diferente a la de su token.
+    /// </remarks>
+    [HttpGet("masivos/plantilla/{idCompania}")]
     [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerPlantilla(CancellationToken cancellationToken)
+    public async Task<IActionResult> ObtenerPlantilla(
+        [FromRoute] Guid idCompania,
+        CancellationToken cancellationToken)
     {
         try
         {
-            // Obtener IdCompania del token
-            var idCompania = User.ObtenerIdCompania();
-            
-            if (!idCompania.HasValue)
+            // Validar parámetro idCompania
+            if (idCompania == Guid.Empty)
             {
-                _loggerEventGrid.Info("No se encontró IdCompania en el token del usuario", new Dictionary<string, string>
+                _loggerEventGrid.Info("IdCompania inválido recibido como parámetro", new Dictionary<string, string>
                 {
                     { "Accion", "ObtenerPlantilla" },
-                    { "Error", "IdCompaniaNoEncontrado" }
+                    { "Error", "IdCompaniaInvalido" },
+                    { "IdCompania", idCompania.ToString() }
                 });
-                return this.BadRequest("IdCompania requerido", "No se encontró información de compañía en el token");
+                return this.BadRequest("IdCompania inválido", "El parámetro idCompania es requerido y debe ser un GUID válido");
+            }
+
+            // Obtener IdCompania del token para comparación y auditoría
+            var idCompaniaToken = User.ObtenerIdCompania();
+            
+            // Obtener IdUsuario para auditoría - requerido para seguridad
+            Guid idUsuario;
+            try
+            {
+                idUsuario = User.ObtenerIdUsuario();
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _loggerEventGrid.Error("No se pudo obtener el ID de usuario del token", ex, new Dictionary<string, string>
+                {
+                    { "Accion", "ObtenerPlantilla" },
+                    { "Error", "UsuarioIdNoEncontrado" }
+                });
+                return this.BadRequest("Usuario no autenticado", "No se pudo obtener información del usuario desde el token de autenticación");
+            }
+
+            // Comparar y registrar auditoría si son diferentes
+            if (idCompaniaToken.HasValue)
+            {
+                if (idCompaniaToken.Value != idCompania)
+                {
+                    // Log de advertencia: el usuario está accediendo a datos de otra compañía
+                    _loggerEventGrid.Warning("IdCompania del parámetro difiere del token del usuario", new Dictionary<string, string>
+                    {
+                        { "Accion", "ObtenerPlantillaConCompaniaDiferente" },
+                        { "Advertencia", "CompaniaParametroDiferenteAToken" },
+                        { "IdCompaniaToken", idCompaniaToken.Value.ToString() },
+                        { "IdCompaniaParametro", idCompania.ToString() },
+                        { "IdCompaniaUtilizado", idCompania.ToString() },
+                        { "UsuarioId", idUsuario.ToString() },
+                        { "Endpoint", "GET /api/usuarios/v1/masivos/plantilla" },
+                        { "TipoDiscrepancia", "TokenVsParametro" }
+                    });
+                }
+                else
+                {
+                    // Log informativo: operación normal, el idCompania coincide
+                    _loggerEventGrid.Info("IdCompania del parámetro coincide con el token", new Dictionary<string, string>
+                    {
+                        { "Accion", "ObtenerPlantilla" },
+                        { "IdCompania", idCompania.ToString() },
+                        { "Coincidencia", "TokenYParametroIguales" }
+                    });
+                }
+            }
+            else
+            {
+                // Log de advertencia: no hay idCompania en el token
+                _loggerEventGrid.Warning("No se encontró IdCompania en el token del usuario, usando parámetro", new Dictionary<string, string>
+                {
+                    { "Accion", "ObtenerPlantillaSinTokenCompania" },
+                    { "Advertencia", "TokenSinIdCompania" },
+                    { "IdCompaniaParametro", idCompania.ToString() },
+                    { "IdCompaniaUtilizado", idCompania.ToString() },
+                    { "UsuarioId", idUsuario.ToString() }
+                });
             }
 
             _loggerEventGrid.Info("Solicitud de descarga de plantilla Excel", new Dictionary<string, string>
             {
                 { "Accion", "DescargarPlantillaExcel" },
                 { "Tipo", "CargaMasivaUsuarios" },
-                { "IdCompania", idCompania.Value.ToString() }
+                { "IdCompania", idCompania.ToString() },
+                { "OrigenIdCompania", "Parametro" },
+                { "DiscrepanciaConToken", (idCompaniaToken.HasValue && idCompaniaToken.Value != idCompania).ToString() }
             });
 
-            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(idCompania.Value, cancellationToken);
+            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
 
             const string nombreArchivo = "plantilla usuarios.xlsx";
             const string tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -162,7 +282,8 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Plantilla Excel generada exitosamente", new Dictionary<string, string>
             {
                 { "TamañoBytes", excelBytes.Length.ToString() },
-                { "NombreArchivo", nombreArchivo }
+                { "NombreArchivo", nombreArchivo },
+                { "IdCompania", idCompania.ToString() }
             });
 
             return File(excelBytes, tipoContenido, nombreArchivo);
@@ -171,7 +292,8 @@ public class UsuarioControlador : ControllerBase
         {
             _loggerEventGrid.Error("Error al generar la plantilla Excel", ex, new Dictionary<string, string>
             {
-                { "Accion", "DescargarPlantillaExcel" }
+                { "Accion", "DescargarPlantillaExcel" },
+                { "IdCompania", idCompania.ToString() }
             });
             return this.ErrorDesdeExcepcion(ex, "Error al generar la plantilla Excel");
         }

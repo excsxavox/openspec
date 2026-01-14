@@ -9,6 +9,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 /// </summary>
 public record VentaCompletaDto(
     VentaDto Venta,
+    TitularDto? Titular,
     List<MetodoPagoDto> MetodosPago,
     List<DocumentoDto> Documentos,
     List<InmuebleDto> Inmuebles);

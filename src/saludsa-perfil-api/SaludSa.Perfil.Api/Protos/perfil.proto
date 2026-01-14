@@ -23,6 +23,12 @@ service PerfilGrpc {
   
   // Obtiene todos los perfiles activos por compañía
   rpc ObtenerPerfilesPorCompania (ObtenerPerfilesPorCompaniaSolicitud) returns (ListaPerfilesRespuesta);
+  
+  // Obtiene los IDs de usuarios que tienen ALGUNO de los perfiles especificados (para filtrado)
+  rpc ObtenerUsuariosPorPerfiles (ObtenerUsuariosPorPerfilesSolicitud) returns (UsuariosPorPerfilesRespuesta);
+  
+  // Obtiene información de perfiles activos para múltiples usuarios (batch para display)
+  rpc ObtenerPerfilesActivosPorUsuarios (ObtenerPerfilesActivosPorUsuariosSolicitud) returns (PerfilesActivosRespuesta);
 }
 
 // Solicitud para obtener perfil por ID
@@ -93,4 +99,41 @@ message ListaPerfilesRespuesta {
   string mensaje = 2;
   repeated PerfilRespuestaGrpc perfiles = 3;
   int32 total_registros = 4;
+}
+
+// ===== NUEVOS MENSAJES PARA FILTRADO POR MÚLTIPLES PERFILES =====
+
+// Solicitud: Obtener IDs de usuarios que tienen ALGUNO de los perfiles especificados
+message ObtenerUsuariosPorPerfilesSolicitud {
+  repeated string id_perfiles = 1;        // Lista de IDs de perfiles (GUIDs)
+  optional string id_compania = 2;        // Filtro opcional por compañía
+  optional bool solo_activos = 3;         // Filtrar solo usuarios activos (default: true)
+}
+
+// Respuesta: Lista de IDs de usuarios que tienen al menos uno de los perfiles
+message UsuariosPorPerfilesRespuesta {
+  repeated string id_usuarios = 1;        // Lista de IDs de usuarios (GUIDs)
+  int32 total = 2;                        // Total de usuarios encontrados
+  map<string, string> perfiles_por_usuario = 3;  // Opcional: userId -> nombrePerfil
+}
+
+// ===== MENSAJES PARA BATCH DE PERFILES POR DISPLAY =====
+
+// Solicitud: Obtener perfiles activos para múltiples usuarios
+message ObtenerPerfilesActivosPorUsuariosSolicitud {
+  repeated string id_usuarios = 1;        // Lista de IDs de usuarios (GUIDs)
+  optional string id_compania = 2;        // Filtro opcional por compañía
+}
+
+// Respuesta: Mapa de userId -> información de perfil
+message PerfilesActivosRespuesta {
+  map<string, PerfilActivoInfo> perfiles_por_usuario = 1;
+}
+
+// Información de perfil activo para un usuario
+message PerfilActivoInfo {
+  string id_perfil = 1;
+  string codigo_perfil = 2;
+  string nombre_perfil = 3;
+  bool tiene_perfil = 4;  // false si el usuario no tiene perfil activo
 }
