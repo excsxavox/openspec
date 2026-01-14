@@ -8,23 +8,24 @@ using SaludSa.Ventas.Infraestructura.DbContext;
 namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
 /// <summary>
-/// Implementación del repositorio de Persona
+/// Implementación del repositorio de Interviniente
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public class PersonaRepositorio : IPersonaRepositorio
+public class IntervinienteRepositorio : IIntervinienteRepositorio
 {
     private readonly VentasDbContext _contexto;
-    private readonly ILogger<PersonaRepositorio> _logger;
+    private readonly ILogger<IntervinienteRepositorio> _logger;
 
-    public PersonaRepositorio(
+    public IntervinienteRepositorio(
         VentasDbContext contexto,
-        ILogger<PersonaRepositorio> logger)
+        ILogger<IntervinienteRepositorio> logger)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<(List<Persona> Datos, int TotalRegistros)> ConsultarAsync(
-        ConsultarPersonasFiltros filtros,
+    public async Task<(List<Interviniente> Datos, int TotalRegistros)> ConsultarAsync(
+        ConsultarIntervinientesFiltros filtros,
         int pagina,
         int tamanoPagina,
         CancellationToken cancellationToken = default)
@@ -32,7 +33,7 @@ public class PersonaRepositorio : IPersonaRepositorio
         try
         {
             // Construir query base
-            var query = _contexto.Personas
+            var query = _contexto.Intervinientes
                 .AsNoTracking()
                 .Where(p => p.Activo);
 
@@ -53,19 +54,19 @@ public class PersonaRepositorio : IPersonaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar personas: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al consultar intervinientes: {Mensaje}", ex.Message);
             throw;
         }
     }
 
-    public async Task<List<Persona>> ConsultarTodosAsync(
-        ConsultarPersonasFiltros filtros,
+    public async Task<List<Interviniente>> ConsultarTodosAsync(
+        ConsultarIntervinientesFiltros filtros,
         CancellationToken cancellationToken = default)
     {
         try
         {
             // Construir query base
-            var query = _contexto.Personas
+            var query = _contexto.Intervinientes
                 .AsNoTracking()
                 .Where(p => p.Activo);
 
@@ -81,26 +82,26 @@ public class PersonaRepositorio : IPersonaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todas las personas: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al consultar todos los intervinientes: {Mensaje}", ex.Message);
             throw;
         }
     }
 
     /// <summary>
-    /// Aplica los filtros de búsqueda a la consulta de personas
+    /// Aplica los filtros de búsqueda a la consulta de intervinientes
     /// </summary>
-    private static IQueryable<Persona> AplicarFiltros(
-        IQueryable<Persona> query,
-        ConsultarPersonasFiltros filtros)
+    private static IQueryable<Interviniente> AplicarFiltros(
+        IQueryable<Interviniente> query,
+        ConsultarIntervinientesFiltros filtros)
     {
         if (filtros.IdCompania.HasValue)
         {
             query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
         }
 
-        if (filtros.IdPersonas.HasValue)
+        if (filtros.IdIntervinientes.HasValue)
         {
-            query = query.Where(p => p.IdPersonas == filtros.IdPersonas.Value);
+            query = query.Where(p => p.IdIntervinientes == filtros.IdIntervinientes.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
@@ -136,51 +137,51 @@ public class PersonaRepositorio : IPersonaRepositorio
         return query;
     }
 
-    public async Task<Persona?> ObtenerPorIdAsync(
-        Guid idPersona,
+    public async Task<Interviniente?> ObtenerPorIdAsync(
+        Guid idInterviniente,
         CancellationToken cancellationToken = default)
     {
         try
         {
             // Sin tracking para consultas de solo lectura
-            return await _contexto.Personas
+            return await _contexto.Intervinientes
                 .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.IdPersonas == idPersona && p.Activo, cancellationToken);
+                .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente && p.Activo, cancellationToken);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener persona por ID: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al obtener interviniente por ID: {Mensaje}", ex.Message);
             throw;
         }
     }
 
     /// <summary>
-    /// Obtiene una persona por ID con tracking (para actualizaciones)
+    /// Obtiene un interviniente por ID con tracking (para actualizaciones)
     /// </summary>
-    public async Task<Persona?> ObtenerPorIdConTrackingAsync(
-        Guid idPersona,
+    public async Task<Interviniente?> ObtenerPorIdConTrackingAsync(
+        Guid idInterviniente,
         CancellationToken cancellationToken = default)
     {
         try
         {
             // Con tracking para poder actualizar después
-            return await _contexto.Personas
-                .FirstOrDefaultAsync(p => p.IdPersonas == idPersona && p.Activo, cancellationToken);
+            return await _contexto.Intervinientes
+                .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente && p.Activo, cancellationToken);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener persona por ID con tracking: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al obtener interviniente por ID con tracking: {Mensaje}", ex.Message);
             throw;
         }
     }
 
-    public async Task<Persona?> ObtenerPorNumeroIdentificacionAsync(
+    public async Task<Interviniente?> ObtenerPorNumeroIdentificacionAsync(
         string numeroIdentificacion,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            return await _contexto.Personas
+            return await _contexto.Intervinientes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(
                     p => p.NumeroIdentificacion == numeroIdentificacion && p.Activo,
@@ -188,30 +189,30 @@ public class PersonaRepositorio : IPersonaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener persona por número de identificación: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al obtener interviniente por número de identificación: {Mensaje}", ex.Message);
             throw;
         }
     }
 
-    public async Task<Persona> CrearAsync(
-        Persona persona,
+    public async Task<Interviniente> CrearAsync(
+        Interviniente interviniente,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            await _contexto.Personas.AddAsync(persona, cancellationToken);
+            await _contexto.Intervinientes.AddAsync(interviniente, cancellationToken);
             await _contexto.SaveChangesAsync(cancellationToken);
-            return persona;
+            return interviniente;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear persona: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al crear interviniente: {Mensaje}", ex.Message);
             throw;
         }
     }
 
-    public async Task<Persona> ActualizarAsync(
-        Persona persona,
+    public async Task<Interviniente> ActualizarAsync(
+        Interviniente interviniente,
         CancellationToken cancellationToken = default)
     {
         try
@@ -219,11 +220,11 @@ public class PersonaRepositorio : IPersonaRepositorio
             // La entidad ya debe estar siendo trackeada cuando llega aquí
             // Solo guardar cambios
             await _contexto.SaveChangesAsync(cancellationToken);
-            return persona;
+            return interviniente;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar persona: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al actualizar interviniente: {Mensaje}", ex.Message);
             throw;
         }
     }

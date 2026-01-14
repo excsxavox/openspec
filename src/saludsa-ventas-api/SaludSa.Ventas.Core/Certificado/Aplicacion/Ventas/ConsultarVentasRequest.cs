@@ -1,3 +1,5 @@
+using System;
+
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
@@ -7,7 +9,7 @@ public record ConsultarVentasRequest(
     Guid? IdCompania = null,
     Guid? IdVentas = null,
     Guid? IdCliente = null,
-    Guid? IdPersona = null,
+    Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
     string? IdCatEtapa = null,
     string? IdCatEstado = null,
     string? IdCatTipoVenta = null,

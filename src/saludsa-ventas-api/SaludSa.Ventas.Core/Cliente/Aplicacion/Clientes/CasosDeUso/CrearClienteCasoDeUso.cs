@@ -12,16 +12,16 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
 public class CrearClienteCasoDeUso
 {
     private readonly IClienteRepositorio _repositorio;
-    private readonly IPersonaRepositorio _personaRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly ILogger<CrearClienteCasoDeUso> _logger;
 
     public CrearClienteCasoDeUso(
         IClienteRepositorio repositorio,
-        IPersonaRepositorio personaRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
         ILogger<CrearClienteCasoDeUso> logger)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _personaRepositorio = personaRepositorio ?? throw new ArgumentNullException(nameof(personaRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -35,37 +35,37 @@ public class CrearClienteCasoDeUso
     {
         try
         {
-            // Validar que la persona exista
-            var persona = await _personaRepositorio.ObtenerPorIdAsync(
-                request.IdPersonas,
+            // Validar que el interviniente exista
+            var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
+                request.IdIntervinientes,
                 cancellationToken);
 
-            if (persona == null)
+            if (interviniente == null)
             {
                 return Resultado<CrearClienteResponse>.Fallo(
-                    $"No se encontró la persona con ID {request.IdPersonas}");
+                    $"No se encontró el interviniente con ID {request.IdIntervinientes}");
             }
 
-            if (!persona.Activo)
+            if (!interviniente.Activo)
             {
                 return Resultado<CrearClienteResponse>.Fallo(
-                    "La persona está inactiva");
+                    "El interviniente está inactivo");
             }
 
-            // Validar que no exista otro cliente activo para esta persona
-            var clienteExistente = await _repositorio.ObtenerPorIdPersonaAsync(
-                request.IdPersonas,
+            // Validar que no exista otro cliente activo para este interviniente
+            var clienteExistente = await _repositorio.ObtenerPorIdIntervinienteAsync(
+                request.IdIntervinientes,
                 cancellationToken);
 
             if (clienteExistente != null && clienteExistente.Activo)
             {
                 return Resultado<CrearClienteResponse>.Fallo(
-                    $"Ya existe un cliente activo para la persona con ID {request.IdPersonas}");
+                    $"Ya existe un cliente activo para el interviniente con ID {request.IdIntervinientes}");
             }
 
             // Crear entidad
             var cliente = new Entidades.Cliente(
-                idPersonas: request.IdPersonas,
+                idIntervinientes: request.IdIntervinientes,
                 idCatGenero: request.IdCatGenero,
                 idCatEstadoCivil: request.IdCatEstadoCivil,
                 idCatNacionalidad: request.IdCatNacionalidad,
@@ -86,13 +86,13 @@ public class CrearClienteCasoDeUso
             // Mapear a DTO
             var response = new CrearClienteResponse(
                 IdClientes: clienteGuardado.IdClientes,
-                IdPersonas: clienteGuardado.IdPersonas,
+                IdIntervinientes: clienteGuardado.IdIntervinientes,
                 FechaCreacion: clienteGuardado.FechaCreacion);
 
             _logger.LogInformation(
-                "Cliente creado exitosamente. IdClientes: {IdClientes}, IdPersonas: {IdPersonas}",
+                "Cliente creado exitosamente. IdClientes: {IdClientes}, IdIntervinientes: {IdIntervinientes}",
                 clienteGuardado.IdClientes,
-                clienteGuardado.IdPersonas);
+                clienteGuardado.IdIntervinientes);
 
             return Resultado<CrearClienteResponse>.Exito(response);
         }

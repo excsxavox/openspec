@@ -2,17 +2,18 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
-namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 
 /// <summary>
-/// Request para actualización parcial de una persona completa
+/// Request para actualización parcial de un interviniente completo
 /// Solo se actualizan los campos que vengan en el request (no null)
 /// Los campos que no vengan se mantienen como están en la base de datos
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public class ActualizarPersonaCompletaRequest
+public class ActualizarIntervinienteCompletaRequest
 {
-    // Campos OBLIGATORIOS (solo IDs para identificar la persona)
-    public Guid IdPersonas { get; set; }  // Se asigna automáticamente desde la ruta - no requiere venir en el body
+    // Campos OBLIGATORIOS (solo IDs para identificar el interviniente)
+    public Guid IdIntervinientes { get; set; }  // Se asigna automáticamente desde la ruta - no requiere venir en el body
     public Guid IdCompania { get; set; }  // Requerido - para validación de pertenencia
     
     // Campos OPCIONALES (solo se actualizan si vienen)
@@ -20,6 +21,9 @@ public class ActualizarPersonaCompletaRequest
     public string? NumeroIdentificacion { get; set; }
     public string? Nombres { get; set; }
     public string? Apellidos { get; set; }
+    public string? RazonSocial { get; set; }  // Para empresas
+    public string? NombreComercial { get; set; }  // Para empresas
+    public string? GiroNegocio { get; set; }  // Para empresas
     public string? IdCatProvincia { get; set; }
     public string? IdCatCiudad { get; set; }
     public string? Direccion { get; set; }
@@ -55,7 +59,7 @@ public class ActualizarClienteRequest
     public string? NombreEmpresaTrabajo { get; set; }
     public string? IdCatProvinciaTrabajo { get; set; }
     public string? IdCatCiudadTrabajo { get; set; }
-    public     string? TelefonoTrabajo { get; set; }
+    public string? TelefonoTrabajo { get; set; }
     
     // Lista de contactos OPCIONAL (solo se actualiza si viene)
     // Si viene un item con ID → actualizar ese contacto
@@ -67,7 +71,7 @@ public class ActualizarClienteRequest
     // Si viene un item con ID → actualizar ese método de pago
     // Si viene un item sin ID → crear nuevo método de pago
     // Si no viene la lista → no tocar los métodos de pago existentes
-    public List<ActualizarMetodoPagoClientePersonaRequest>? MetodosPago { get; set; }
+    public List<ActualizarMetodoPagoClienteIntervinienteRequest>? MetodosPago { get; set; }
 }
 
 /// <summary>
@@ -80,19 +84,18 @@ public class ActualizarContactoRequest
     public Guid? IdContactos { get; set; }
     
     // Campos OPCIONALES (solo se actualizan si vienen)
+    public string? IdCatTipoContacto { get; set; }  // Catálogo: TipoContacto
     public string? Identificacion { get; set; }
     public string? Nombres { get; set; }
     public string? Apellidos { get; set; }
     public string? Correo { get; set; }
-    public string? Telefono1 { get; set; }
-    public string? Telefono2 { get; set; }
-    public string? Telefono3 { get; set; }
+    public string? Telefonos { get; set; }  // Renombrado de Telefono1
 }
 
 /// <summary>
-/// Request para actualización parcial de método de pago de cliente dentro del contexto de actualización de persona
+/// Request para actualización parcial de método de pago de cliente dentro del contexto de actualización de interviniente
 /// </summary>
-public class ActualizarMetodoPagoClientePersonaRequest
+public class ActualizarMetodoPagoClienteIntervinienteRequest
 {
     // ID OBLIGATORIO si se quiere actualizar un método de pago existente
     // Si es null, se crea un nuevo método de pago

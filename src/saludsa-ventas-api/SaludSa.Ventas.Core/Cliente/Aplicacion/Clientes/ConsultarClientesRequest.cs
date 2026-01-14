@@ -4,7 +4,7 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 /// Request para consultar clientes con filtros y paginación opcional
 /// </summary>
 public record ConsultarClientesRequest(
-    Guid? IdPersona = null,
+    Guid? IdInterviniente = null,
     string? IdCatGenero = null,
     string? IdCatEstadoCivil = null,
     string? IdCatProvinciaResidencia = null,

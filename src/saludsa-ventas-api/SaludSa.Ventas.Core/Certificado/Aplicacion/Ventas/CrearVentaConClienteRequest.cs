@@ -1,37 +1,40 @@
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
 /// Request para crear venta con contratante, titular y facturación
-/// Si solo se envía idPersonas, el cliente ya existe y se usa ese ID
+/// Si solo se envía idIntervinientes, el cliente ya existe y se usa ese ID
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
 public record CrearVentaConClienteRequest(
-    // Contratante (OBLIGATORIO - puede ser nuevo o existente por idPersonas)
-    ClientePersonaRequest Contratante,
+    // Contratante (OBLIGATORIO - puede ser nuevo o existente por idIntervinientes)
+    ClienteIntervinienteRequest Contratante,
     
-    // Titular (OBLIGATORIO - puede ser nuevo o existente por idPersonas)
-    ClientePersonaRequest Titular,
+    // Titular (OBLIGATORIO - puede ser nuevo o existente por idIntervinientes)
+    ClienteIntervinienteRequest Titular,
     
-    // Facturación (OBLIGATORIO - puede ser nuevo o existente por idPersonas)
-    PersonaFacturacionRequest Facturacion,
+    // Facturación (OBLIGATORIO - puede ser nuevo o existente por idIntervinientes)
+    IntervinienteFacturacionRequest Facturacion,
     
     // Datos de la Venta (OPCIONAL - reutiliza DTO existente)
     GuardarVentaCompletaRequest? Venta = null);
 
 /// <summary>
-/// Request para cliente con persona completa (contratante o titular)
-/// Si solo tiene idPersonas, el cliente ya existe
+/// Request para cliente con interviniente completo (contratante o titular)
+/// Si solo tiene idIntervinientes, el cliente ya existe
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public record ClientePersonaRequest(
-    Guid? IdPersonas = null, // Si se envía, el cliente ya existe
-    GuardarPersonaCompletaRequest? PersonaCompleta = null); // Si se envía, crear nuevo
+public record ClienteIntervinienteRequest(
+    Guid? IdIntervinientes = null, // Si se envía, el cliente ya existe
+    GuardarIntervinienteCompletaRequest? IntervinienteCompleto = null); // Si se envía, crear nuevo
 
 /// <summary>
-/// Request para persona de facturación (solo persona, sin cliente)
-/// Si solo tiene idPersonas, la persona ya existe
+/// Request para interviniente de facturación (solo interviniente, sin cliente)
+/// Si solo tiene idIntervinientes, el interviniente ya existe
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public record PersonaFacturacionRequest(
-    Guid? IdPersonas = null, // Si se envía, la persona ya existe
-    GuardarPersonaCompletaRequest? PersonaCompleta = null); // Si se envía, crear nuevo (sin Cliente)
+public record IntervinienteFacturacionRequest(
+    Guid? IdIntervinientes = null, // Si se envía, el interviniente ya existe
+    GuardarIntervinienteCompletaRequest? IntervinienteCompleto = null); // Si se envía, crear nuevo (sin Cliente)

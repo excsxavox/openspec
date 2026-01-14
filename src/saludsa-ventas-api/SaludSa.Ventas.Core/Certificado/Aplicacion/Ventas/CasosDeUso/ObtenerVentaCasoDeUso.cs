@@ -65,7 +65,7 @@ public class ObtenerVentaCasoDeUso
             IdCompania: venta.IdCompania,
             IdClienteTipoContratante: venta.IdClienteTipoContratante,
             IdClienteTipoTitular: venta.IdClienteTipoTitular,
-            IdPersonaTipoFacturacion: venta.IdPersonaTipoFacturacion,
+            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
             IdGrupoProducto: venta.IdGrupoProducto,
             IdProducto: venta.IdProducto,
             IdPlan: venta.IdPlan,

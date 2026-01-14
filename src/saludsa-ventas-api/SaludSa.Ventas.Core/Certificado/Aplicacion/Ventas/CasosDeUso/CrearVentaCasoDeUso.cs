@@ -65,7 +65,7 @@ public class CrearVentaCasoDeUso
                 IdCompania = idCompania,
                 IdClienteTipoContratante = request.IdClienteTipoContratante,
                 IdClienteTipoTitular = request.IdClienteTipoTitular,
-                IdPersonaTipoFacturacion = request.IdPersonaTipoFacturacion,
+                IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
                 IdGrupoProducto = request.IdGrupoProducto,
                 IdProducto = request.IdProducto,
                 IdPlan = request.IdPlan,
