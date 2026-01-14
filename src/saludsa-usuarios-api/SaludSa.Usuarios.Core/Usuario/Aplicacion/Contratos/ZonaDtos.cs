@@ -42,6 +42,7 @@ public record JerarquiaLugarDto(
 /// </summary>
 public record JerarquiaLugaresRespuesta(
     Guid IdCompania,
+    int? IdAffinity,
     List<JerarquiaLugarDto> Lugares
 );
 

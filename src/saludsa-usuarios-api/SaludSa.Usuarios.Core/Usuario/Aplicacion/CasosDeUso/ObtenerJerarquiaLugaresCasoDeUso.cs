@@ -1,5 +1,6 @@
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using Microsoft.Extensions.Logging;
@@ -13,13 +14,16 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 public class ObtenerJerarquiaLugaresCasoDeUso
 {
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
+    private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
     private readonly ILogger<ObtenerJerarquiaLugaresCasoDeUso> _logger;
 
     public ObtenerJerarquiaLugaresCasoDeUso(
         IServicioJerarquiaLugar servicioJerarquiaLugar,
+        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
         ILogger<ObtenerJerarquiaLugaresCasoDeUso> logger)
     {
         _servicioJerarquiaLugar = servicioJerarquiaLugar;
+        _companiaNegocioRepositorio = companiaNegocioRepositorio;
         _logger = logger;
     }
 
@@ -44,8 +48,13 @@ public class ObtenerJerarquiaLugaresCasoDeUso
                 .Select(c => MapearComponenteADto(c))
                 .ToList();
 
+            // Obtener IdAffinity de CompaniaNegocio
+            var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
+            var idAffinity = companiaNegocio?.IdAffinity;
+
             return new JerarquiaLugaresRespuesta(
                 IdCompania: idCompania,
+                IdAffinity: idAffinity,
                 Lugares: lugaresDto
             );
         }
