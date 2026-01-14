@@ -128,4 +128,40 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
             throw;
         }
     }
+
+    /// <inheritdoc />
+    public async Task<string> ObtenerClavePublicaRSAAsync(CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Llamando a Seguridad.Service gRPC: ObtenerClavePublicaRSA");
+
+        try
+        {
+            var solicitud = new ObtenerClavePublicaRSASolicitud();
+
+            var respuesta = await _cliente.ObtenerClavePublicaRSAAsync(solicitud, cancellationToken: cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                var mensajeError = $"Error al obtener clave pública RSA: {respuesta.Mensaje}";
+                _logger.LogError(mensajeError);
+                throw new InvalidOperationException(mensajeError);
+            }
+
+            _logger.LogInformation(
+                "Clave pública RSA obtenida exitosamente. Formato: {Formato}, Algoritmo: {Algoritmo}, Tamaño: {TamanoClave}",
+                respuesta.Formato,
+                respuesta.Algoritmo,
+                respuesta.TamanoClave);
+
+            return respuesta.ClavePublica ?? throw new InvalidOperationException(
+                "El servicio de seguridad retornó éxito pero la clave pública está vacía");
+        }
+        catch (RpcException ex)
+        {
+            _logger.LogError(ex,
+                "Error gRPC al obtener clave pública RSA. Status: {Status}",
+                ex.StatusCode);
+            throw;
+        }
+    }
 }

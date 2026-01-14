@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Infraestructura.Servicios;
 using SaludSa.Seguridad.Core.ProteccionDatos.Aplicacion.Puertos;
 
 namespace SaludSa.Seguridad.Api.Grpc;
@@ -11,15 +12,18 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
 {
     private readonly IEncriptarDatoSensibleCasoDeUso _encriptarCasoDeUso;
     private readonly IDesencriptarDatoSensibleCasoDeUso _desencriptarCasoDeUso;
+    private readonly IServicioCifradoRSA _servicioCifradoRSA;
     private readonly ILogger<SeguridadServicioGrpc> _logger;
 
     public SeguridadServicioGrpc(
         IEncriptarDatoSensibleCasoDeUso encriptarCasoDeUso,
         IDesencriptarDatoSensibleCasoDeUso desencriptarCasoDeUso,
+        IServicioCifradoRSA servicioCifradoRSA,
         ILogger<SeguridadServicioGrpc> logger)
     {
         _encriptarCasoDeUso = encriptarCasoDeUso ?? throw new ArgumentNullException(nameof(encriptarCasoDeUso));
         _desencriptarCasoDeUso = desencriptarCasoDeUso ?? throw new ArgumentNullException(nameof(desencriptarCasoDeUso));
+        _servicioCifradoRSA = servicioCifradoRSA ?? throw new ArgumentNullException(nameof(servicioCifradoRSA));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -116,6 +120,42 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
         {
             var mensaje = $"Error al desencriptar dato: {ex.Message}";
             _logger.LogError(ex, "Error al desencriptar dato vía gRPC. Propósito: {Proposito}", request.Proposito);
+            
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+        }
+    }
+
+    public override async Task<ObtenerClavePublicaRSARespuesta> ObtenerClavePublicaRSA(
+        ObtenerClavePublicaRSASolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            _logger.LogInformation("Solicitud gRPC de clave pública RSA recibida");
+
+            var clavePublica = await _servicioCifradoRSA.ObtenerClavePublicaAsync();
+
+            _logger.LogInformation("Clave pública RSA obtenida exitosamente vía gRPC");
+
+            return new ObtenerClavePublicaRSARespuesta
+            {
+                ClavePublica = clavePublica,
+                Formato = "PEM",
+                Algoritmo = "RSA",
+                TamanoClave = 2048,
+                Exito = true,
+                Mensaje = "Clave pública RSA obtenida exitosamente"
+            };
+        }
+        catch (RpcException)
+        {
+            // Re-lanzar excepciones gRPC sin modificar
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var mensaje = $"Error al obtener clave pública RSA: {ex.Message}";
+            _logger.LogError(ex, "Error al obtener clave pública RSA vía gRPC");
             
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }

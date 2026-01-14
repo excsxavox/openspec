@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Seguridad.Infraestructura;
 using SaludSa.Seguridad.Infraestructura.DbContext;
@@ -72,6 +73,9 @@ builder.Services.AddGrpcReflection();
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoSeguridad();
 builder.Services.AgregarInfraestructuraSeguridad(builder.Configuration);
+
+// Servicio de cifrado RSA
+builder.Services.AgregarServicioCifradoRSA(builder.Configuration);
 
 // Configurar ASP.NET Core Data Protection
 builder.Services.AgregarDataProtection(builder.Configuration);

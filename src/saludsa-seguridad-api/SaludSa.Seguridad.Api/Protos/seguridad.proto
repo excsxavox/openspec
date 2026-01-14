@@ -11,6 +11,9 @@ service SeguridadGrpc {
   
   // Desencripta un dato sensible usando un propósito específico
   rpc Desencriptar (DesencriptarSolicitud) returns (DesencriptarRespuesta);
+  
+  // Obtiene la clave pública RSA para cifrado asimétrico
+  rpc ObtenerClavePublicaRSA (ObtenerClavePublicaRSASolicitud) returns (ObtenerClavePublicaRSARespuesta);
 }
 
 // Solicitud para encriptar un dato
@@ -37,4 +40,19 @@ message DesencriptarRespuesta {
   string dato_plano = 1;       // Dato desencriptado en texto plano
   bool exito = 2;              // Indica si la operación fue exitosa
   string mensaje = 3;          // Mensaje descriptivo (opcional)
+}
+
+// Solicitud para obtener la clave pública RSA
+message ObtenerClavePublicaRSASolicitud {
+  // Vacío - no requiere parámetros
+}
+
+// Respuesta con la clave pública RSA
+message ObtenerClavePublicaRSARespuesta {
+  string clave_publica = 1;    // Clave pública RSA en formato PEM
+  string formato = 2;          // Formato de la clave (ej: "PEM")
+  string algoritmo = 3;        // Algoritmo de cifrado (ej: "RSA")
+  int32 tamano_clave = 4;      // Tamaño de la clave en bits (ej: 2048)
+  bool exito = 5;              // Indica si la operación fue exitosa
+  string mensaje = 6;          // Mensaje descriptivo (opcional)
 }
