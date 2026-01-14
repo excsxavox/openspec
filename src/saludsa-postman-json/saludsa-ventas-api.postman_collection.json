@@ -1962,6 +1962,249 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "Zonificación de Venta",
+			"description": "Endpoints para gestionar la asignación de zonas (lugares) a usuarios para ventas",
+			"item": [
+				{
+					"name": "Consultar Zonificaciones",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": null,\n  \"idZonificacionVenta\": null,\n  \"idUsuario\": null,\n  \"idLugar\": null,\n  \"activo\": true,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (opcional)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (opcional)"
+								}
+							]
+						},
+						"description": "Consulta zonificaciones de venta con filtros y paginación opcional. Si no se proporciona paginación, retorna todos los resultados."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Zonificación por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/{{id_zonificacion_venta}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"{{id_zonificacion_venta}}"
+							]
+						},
+						"description": "Obtiene una zonificación de venta específica por su ID."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Zonificaciones por Usuario",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/usuario/{{id_usuario}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"usuario",
+								"{{id_usuario}}"
+							]
+						},
+						"description": "Obtiene todas las zonificaciones asignadas a un usuario específico."
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idLugar\": \"00000000-0000-0000-0000-000000000001\",\n  \"idUsuario\": \"00000000-0000-0000-0000-000000000001\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta"
+							]
+						},
+						"description": "Crea una nueva zonificación de venta asignando un lugar a un usuario. La compañía se obtiene del token JWT."
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Zonificación",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idLugar\": null,\n  \"idUsuario\": null,\n  \"activo\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/{{id_zonificacion_venta}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"{{id_zonificacion_venta}}"
+							]
+						},
+						"description": "Actualiza una zonificación existente. Solo se actualizan los campos que vengan en el request (actualización parcial)."
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Zonificación",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/{{id_zonificacion_venta}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"{{id_zonificacion_venta}}"
+							]
+						},
+						"description": "Elimina lógicamente una zonificación de venta (marca como inactiva)."
+					},
+					"response": []
+				}
+			]
 		}
 	],
 	"variable": [
@@ -2041,6 +2284,18 @@
 			"value": "",
 			"type": "string",
 			"description": "ID de inmueble (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_zonificacion_venta",
+			"value": "",
+			"type": "string",
+			"description": "ID de zonificación de venta (GUID) para usar en endpoints de zonificación"
+		},
+		{
+			"key": "id_usuario",
+			"value": "",
+			"type": "string",
+			"description": "ID de usuario (GUID) para usar en endpoints que requieren ID de usuario"
 		}
 	],
 	"event": [

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
 
 namespace SaludSa.Ventas.Infraestructura.DbContext
 {
@@ -30,6 +31,7 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<Documento> Documentos { get; set; }
         public DbSet<MetodoPago> MetodosPago { get; set; }
         public DbSet<Inmueble> Inmuebles { get; set; }
+        public DbSet<ZonificacionVenta> ZonificacionesVenta { get; set; }
 
         // Entidades del esquema Clientes
         public DbSet<Cliente> Clientes { get; set; }
