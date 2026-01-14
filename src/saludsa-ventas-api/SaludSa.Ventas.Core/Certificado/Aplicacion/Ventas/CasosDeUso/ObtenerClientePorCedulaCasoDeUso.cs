@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
@@ -16,11 +17,11 @@ public class ObtenerClientePorCedulaCasoDeUso
     private readonly ILogger<ObtenerClientePorCedulaCasoDeUso> _logger;
 
     public ObtenerClientePorCedulaCasoDeUso(
-        ConsultarIntervinientesCompletasCasoDeUso consultarPersonasCompletasCasoDeUso,
+        ConsultarIntervinientesCompletasCasoDeUso consultarIntervinientesCompletasCasoDeUso,
         ILogger<ObtenerClientePorCedulaCasoDeUso> logger)
     {
-        _consultarIntervinientesCompletasCasoDeUso = consultarPersonasCompletasCasoDeUso 
-            ?? throw new ArgumentNullException(nameof(consultarPersonasCompletasCasoDeUso));
+        _consultarIntervinientesCompletasCasoDeUso = consultarIntervinientesCompletasCasoDeUso 
+            ?? throw new ArgumentNullException(nameof(consultarIntervinientesCompletasCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 

@@ -28,7 +28,27 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Cuotas Cobradas
     /// </summary>
-    CuotasCobradas
+    CuotasCobradas,
+
+    /// <summary>
+    /// Reporte de Alertas - Re-ventas
+    /// </summary>
+    AlertasReventas,
+
+    /// <summary>
+    /// Reporte de Alertas - Cancelaciones Cuota 0 y 1
+    /// </summary>
+    AlertasCancelacionesCuota01,
+
+    /// <summary>
+    /// Reporte de Alertas - Cancelaciones por Vendedor
+    /// </summary>
+    AlertasCancelacionesVendedor,
+
+    /// <summary>
+    /// Reporte de Alertas - Devoluciones
+    /// </summary>
+    AlertasDevoluciones
 }
 
 

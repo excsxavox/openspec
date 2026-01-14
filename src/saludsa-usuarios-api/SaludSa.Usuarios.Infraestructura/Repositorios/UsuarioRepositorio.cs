@@ -40,42 +40,57 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     public async Task<(List<UsuarioEntidad> Usuarios, int Total)> ObtenerConPaginacionAsync(
         int numeroPagina,
         int tamanoPagina,
-        string? perfil = null,
+        Guid idCompania,  // MANDATORY parameter
+        List<Guid>? idsUsuariosFiltrados = null,
         string? estado = null,
         string? identificacion = null,
         string? correo = null,
         CancellationToken cancellationToken = default)
     {
-        var consulta = _contexto.Usuarios.AsQueryable();
+        // Construir consulta base con todos los filtros
+        IQueryable<UsuarioEntidad> consultaBase = _contexto.Usuarios;
+
+        // ✅ FILTRO OBLIGATORIO: Filtrar por compañía PRIMERO
+        // Filtra tabla Usuarios por IdCompania para asegurar aislamiento de datos
+        consultaBase = consultaBase.Where(u => u.IdCompania == idCompania);
+
+        // Filtrar por IDs de usuarios pre-filtrados desde Perfil API
+        // Estos IDs ya están filtrados por idCompania en las tablas Perfil y PerfilUsuario
+        if (idsUsuariosFiltrados != null && idsUsuariosFiltrados.Count > 0)
+        {
+            consultaBase = consultaBase.Where(u => idsUsuariosFiltrados.Contains(u.IdUsuario));
+        }
 
         // Filtrar por estado (ACTIVO/INACTIVO)
         if (!string.IsNullOrWhiteSpace(estado))
         {
             var esActivo = estado.ToUpperInvariant() == "ACTIVO";
-            consulta = consulta.Where(u => u.Activo == esActivo);
+            consultaBase = consultaBase.Where(u => u.Activo == esActivo);
         }
 
-        // Filtrar por identificación
+        // Filtrar por identificación (manejar NULL en Documento)
         if (!string.IsNullOrWhiteSpace(identificacion))
         {
-            consulta = consulta.Where(u => u.Documento.Contains(identificacion));
+            consultaBase = consultaBase.Where(u => u.Documento != null && u.Documento.Contains(identificacion));
         }
 
-        // Filtrar por correo
+        // Filtrar por correo (Correo es requerido, pero por seguridad verificamos)
         if (!string.IsNullOrWhiteSpace(correo))
         {
-            consulta = consulta.Where(u => u.Correo.Contains(correo));
+            consultaBase = consultaBase.Where(u => u.Correo != null && u.Correo.Contains(correo));
         }
 
-        // Nota: El filtro por perfil se manejará en el caso de uso ya que requiere consultar el servicio de perfiles vía gRPC
+        // IMPORTANTE: Obtener total ANTES de aplicar ordenamiento y paginación
+        // Ejecutar el count directamente sobre la consulta filtrada (sin ordenamiento ni paginación)
+        // El count debe ejecutarse ANTES de cualquier operación de ordenamiento o paginación
+        var total = await consultaBase.CountAsync(cancellationToken);
 
-        // Obtener total
-        var total = await consulta.CountAsync(cancellationToken);
-
-        // Aplicar paginación
-        var usuarios = await consulta
-            .OrderBy(u => u.Apellido)
-            .ThenBy(u => u.Nombre)
+        // Aplicar ordenamiento y paginación para obtener los datos
+        // IMPORTANTE: La consulta base ya tiene todos los filtros aplicados
+        // El ordenamiento y paginación se aplican DESPUÉS del count
+        var usuarios = await consultaBase
+            .OrderBy(u => u.Apellido ?? string.Empty)  // Manejar NULLs en Apellido
+            .ThenBy(u => u.Nombre ?? string.Empty)     // Manejar NULLs en Nombre
             .Skip((numeroPagina - 1) * tamanoPagina)
             .Take(tamanoPagina)
             .ToListAsync(cancellationToken);
