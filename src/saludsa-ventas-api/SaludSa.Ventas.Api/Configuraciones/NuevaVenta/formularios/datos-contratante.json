@@ -10,6 +10,22 @@
       "columns": 2,
       "sectionColSpan": 2,
       "campos": {
+        "cedula": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Cédula",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "disabled": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 10,
+            "maxLength": 13
+          },
+          "colSpan": 2
+        },
         "nombres": {
           "tipo": "input",
           "inputType": "text",
