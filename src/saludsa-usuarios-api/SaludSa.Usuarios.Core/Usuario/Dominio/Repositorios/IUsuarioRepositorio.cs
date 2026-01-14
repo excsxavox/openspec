@@ -28,7 +28,8 @@ public interface IUsuarioRepositorio
     /// </summary>
     /// <param name="numeroPagina">Número de página</param>
     /// <param name="tamanoPagina">Tamaño de página</param>
-    /// <param name="idsUsuariosFiltrados">IDs de usuarios pre-filtrados (ej: por perfil). Si es null, no filtra.</param>
+    /// <param name="idCompania">ID de compañía (obligatorio) - filtra tabla Usuarios por IdCompania</param>
+    /// <param name="idsUsuariosFiltrados">IDs de usuarios pre-filtrados por Perfil API. Si es null, no filtra.</param>
     /// <param name="estado">Filtro por estado</param>
     /// <param name="identificacion">Filtro por identificación</param>
     /// <param name="correo">Filtro por correo</param>
@@ -37,6 +38,7 @@ public interface IUsuarioRepositorio
     Task<(List<Entidades.Usuario> Usuarios, int Total)> ObtenerConPaginacionAsync(
         int numeroPagina,
         int tamanoPagina,
+        Guid idCompania,  // MANDATORY - filters Usuarios table
         List<Guid>? idsUsuariosFiltrados = null,
         string? estado = null,
         string? identificacion = null,

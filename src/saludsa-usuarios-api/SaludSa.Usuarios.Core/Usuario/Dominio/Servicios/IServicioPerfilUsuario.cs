@@ -41,25 +41,29 @@ public interface IServicioPerfilUsuario
     Task<List<PerfilDto>> ObtenerPerfilesPorCompaniaAsync(Guid? idCompania, CancellationToken cancellationToken = default);
     
     /// <summary>
-    /// Obtiene los IDs de usuarios que tienen ALGUNO de los perfiles especificados (para filtrado)
+    /// Obtiene los IDs de usuarios que tienen ALGUNO de los perfiles especificados
+    /// IMPORTANTE: idCompania es OBLIGATORIO para filtrar tabla Perfil y tabla PerfilUsuario
     /// </summary>
     /// <param name="idPerfiles">Lista de IDs de perfiles a buscar</param>
-    /// <param name="idCompania">ID de compañía (opcional)</param>
+    /// <param name="idCompania">ID de compañía (OBLIGATORIO) - filtra Perfil y PerfilUsuario por compañía</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista de IDs de usuarios que tienen al menos uno de los perfiles</returns>
+    /// <returns>Lista de IDs de usuarios que tienen al menos uno de los perfiles en esta compañía</returns>
     Task<List<Guid>> ObtenerUsuariosPorPerfilesAsync(
         List<Guid> idPerfiles, 
-        Guid? idCompania = null,
+        Guid idCompania,  // CHANGED: Now MANDATORY (no default value, no nullable)
         CancellationToken cancellationToken = default);
     
     /// <summary>
     /// Obtiene perfiles activos para múltiples usuarios en una sola llamada (batch)
+    /// IMPORTANTE: idCompania es OBLIGATORIO para filtrar tabla PerfilUsuario por compañía
     /// </summary>
     /// <param name="idsUsuarios">Lista de IDs de usuarios</param>
+    /// <param name="idCompania">ID de compañía (OBLIGATORIO) - filtra tabla PerfilUsuario por IdCompania</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Diccionario de IdUsuario → PerfilDto</returns>
+    /// <returns>Diccionario de IdUsuario → PerfilDto con perfiles activos de la compañía</returns>
     Task<Dictionary<Guid, PerfilDto?>> ObtenerPerfilesActivosPorUsuariosAsync(
         List<Guid> idsUsuarios,
+        Guid idCompania,  // CHANGED: Now MANDATORY (no default value, no nullable)
         CancellationToken cancellationToken = default);
 }
 

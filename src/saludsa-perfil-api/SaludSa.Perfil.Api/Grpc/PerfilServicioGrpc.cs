@@ -457,20 +457,28 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             // In proto3, optional bool fields use HasXxx to check if set
             var soloActivos = request.HasSoloActivos ? request.SoloActivos : true;
             
-            // Build query
+            // Parse and VALIDATE idCompania (MANDATORY)
+            if (string.IsNullOrWhiteSpace(request.IdCompania) || 
+                !Guid.TryParse(request.IdCompania, out var idCompania))
+            {
+                throw new RpcException(new Status(
+                    StatusCode.InvalidArgument, 
+                    "IdCompania es obligatorio y debe ser un GUID válido"));
+            }
+            
+            // Build query with MANDATORY company filters
+            // Filter by:
+            // 1. PerfilUsuario.IdCompania (relationship table)
+            // 2. Perfil.IdCompania (profile table)
             var query = _contexto.UsuarioPerfiles
                 .Include(up => up.Perfil)
-                .Where(up => idPerfiles.Contains(up.IdPerfil)  // Filter by profile IDs
-                    && up.Activo
+                .Where(up => idPerfiles.Contains(up.IdPerfil)  // Filter by requested profiles
+                    && up.Activo                               // Only active relationships
+                    && up.Perfil.Activo                        // Only active profiles
+                    && up.IdCompania == idCompania             // ✅ MANDATORY: Filter PerfilUsuario table by company
+                    && up.Perfil.IdCompania == idCompania      // ✅ MANDATORY: Filter Perfil table by company
                     && up.VigenteDesde <= ahora
                     && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora));
-            
-            // Optional: Filter by company
-            if (!string.IsNullOrWhiteSpace(request.IdCompania) && 
-                Guid.TryParse(request.IdCompania, out var idCompania))
-            {
-                query = query.Where(up => up.IdCompania == idCompania);
-            }
             
             // Execute query and get distinct user IDs
             var usuariosConPerfiles = await query
@@ -559,25 +567,31 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                     userIds.Count);
             }
             
+            // Parse and VALIDATE idCompania (MANDATORY)
+            if (string.IsNullOrWhiteSpace(request.IdCompania) || 
+                !Guid.TryParse(request.IdCompania, out var idCompania))
+            {
+                throw new RpcException(new Status(
+                    StatusCode.InvalidArgument, 
+                    "IdCompania es obligatorio para filtrar tabla PerfilUsuario"));
+            }
+            
             var ahora = DateTime.UtcNow;
             
-            // ONE query to get all active profiles for all users
+            // Query PerfilUsuario with MANDATORY company filters
+            // Filter by:
+            // 1. PerfilUsuario.IdCompania (relationship table)
+            // 2. Perfil.IdCompania (profile table)
             var perfilesUsuarios = await _contexto.UsuarioPerfiles
                 .Include(up => up.Perfil)
-                .Where(up => userIds.Contains(up.IdUsuario)
-                    && up.Activo
+                .Where(up => userIds.Contains(up.IdUsuario)        // Filter by requested users
+                    && up.Activo                                    // Only active relationships
+                    && up.Perfil.Activo                             // Only active profiles
+                    && up.IdCompania == idCompania                  // ✅ MANDATORY: Filter PerfilUsuario by company
+                    && up.Perfil.IdCompania == idCompania           // ✅ MANDATORY: Filter Perfil by company
                     && up.VigenteDesde <= ahora
                     && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora))
                 .ToListAsync(context.CancellationToken);
-            
-            // Optional: Filter by company if provided
-            if (!string.IsNullOrWhiteSpace(request.IdCompania) && 
-                Guid.TryParse(request.IdCompania, out var idCompania))
-            {
-                perfilesUsuarios = perfilesUsuarios
-                    .Where(pu => pu.IdCompania == idCompania)
-                    .ToList();
-            }
             
             var respuesta = new PerfilesActivosRespuesta();
             
