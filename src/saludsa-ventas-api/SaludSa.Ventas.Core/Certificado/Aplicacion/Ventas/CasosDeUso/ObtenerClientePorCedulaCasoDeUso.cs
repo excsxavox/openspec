@@ -19,8 +19,8 @@ public class ObtenerClientePorCedulaCasoDeUso
         ConsultarIntervinientesCompletasCasoDeUso consultarPersonasCompletasCasoDeUso,
         ILogger<ObtenerClientePorCedulaCasoDeUso> logger)
     {
-        _consultarIntervinientesCompletasCasoDeUso = _consultarIntervinientesCompletasCasoDeUso 
-            ?? throw new ArgumentNullException(nameof(_consultarIntervinientesCompletasCasoDeUso));
+        _consultarIntervinientesCompletasCasoDeUso = consultarPersonasCompletasCasoDeUso 
+            ?? throw new ArgumentNullException(nameof(consultarPersonasCompletasCasoDeUso));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
