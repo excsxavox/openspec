@@ -208,7 +208,7 @@ BEGIN
     ALTER TABLE Clientes.Clientes
     ADD CONSTRAINT FK_Clientes_Intervinientes
     FOREIGN KEY (IdIntervinientes) REFERENCES Clientes.Intervinientes(IdIntervinientes)
-    ON DELETE RESTRICT;
+    ON DELETE NO ACTION;
     PRINT '   ✓ Nuevo constraint FK creado';
 END
 ELSE
@@ -278,5 +278,10 @@ PRINT 'Si todo está correcto, ejecutar COMMIT TRANSACTION;';
 PRINT 'Si hay errores, ejecutar ROLLBACK TRANSACTION;';
 PRINT '============================================';
 
--- NOTA: No se hace COMMIT automático para permitir revisión
--- Ejecutar manualmente: COMMIT TRANSACTION; o ROLLBACK TRANSACTION;
+-- COMMIT de la transacción
+COMMIT TRANSACTION;
+
+PRINT '';
+PRINT '============================================';
+PRINT '✓ Migración completada y confirmada';
+PRINT '============================================';
