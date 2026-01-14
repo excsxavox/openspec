@@ -29,6 +29,7 @@ DECLARE @IdTipoVenta UNIQUEIDENTIFIER;
 DECLARE @IdTipoDocumento UNIQUEIDENTIFIER;
 DECLARE @IdEstadoDocumento UNIQUEIDENTIFIER;
 DECLARE @IdTipoMetodoPago UNIQUEIDENTIFIER;
+DECLARE @IdTipoContacto UNIQUEIDENTIFIER;
 
 -- ============================================
 -- 1. CATÁLOGO: Ocupacion
@@ -255,12 +256,33 @@ VALUES
     (NEWID(), @IdTipoMetodoPago, 'DEPOSITO', 'Depósito', 6, 1, @FechaActual, @FechaActual, @UsuarioMigracion, @UsuarioMigracion),
     (NEWID(), @IdTipoMetodoPago, 'OTRO', 'Otro', 7, 1, @FechaActual, @FechaActual, @UsuarioMigracion, @UsuarioMigracion);
 
+-- ============================================
+-- 10. CATÁLOGO: TipoContacto
+-- ============================================
+SET @IdTipoContacto = NEWID();
+INSERT INTO [Sistema].[Catalogo] (
+    [IdCatalogos], [IdCompanias], [Codigo], [Valor], [Activo], 
+    [FechaCreacion], [FechaModificacion], [UsuarioCreacion], [UsuarioModificacion]
+)
+VALUES (
+    @IdTipoContacto, NULL, 'TIPO_CONTACTO', 'Tipo de Contacto', 1,
+    @FechaActual, @FechaActual, @UsuarioMigracion, @UsuarioMigracion
+);
+
+INSERT INTO [Sistema].[CatalogoDetalles] (
+    [IdCatalogoDetalles], [IdCatalogos], [Codigo], [Valor], [Orden], 
+    [Activo], [FechaCreacion], [FechaModificacion], [UsuarioCreacion], [UsuarioModificacion]
+)
+VALUES
+    (NEWID(), @IdTipoContacto, 'CONTACTO', 'Contacto', 1, 1, @FechaActual, @FechaActual, @UsuarioMigracion, @UsuarioMigracion),
+    (NEWID(), @IdTipoContacto, 'REPRESENTANTE_LEGAL', 'Representante Legal', 2, 1, @FechaActual, @FechaActual, @UsuarioMigracion, @UsuarioMigracion);
+
 COMMIT TRANSACTION;
 
 -- ============================================
 -- RESUMEN DE CATÁLOGOS CREADOS
 -- ============================================
--- Catálogos NUEVOS creados (9):
+-- Catálogos NUEVOS creados (10):
 -- 1. OCUPACION (8 detalles)
 -- 2. PERIODICIDAD_PAGO (5 detalles)
 -- 3. FORMA_PAGO (4 detalles)
@@ -270,8 +292,9 @@ COMMIT TRANSACTION;
 -- 7. TIPO_DOCUMENTO (5 detalles)
 -- 8. ESTADO_DOCUMENTO (7 detalles)
 -- 9. TIPO_METODO_PAGO (7 detalles)
+-- 10. TIPO_CONTACTO (2 detalles)
 -- 
--- Total: 9 catálogos nuevos con 54 detalles
+-- Total: 10 catálogos nuevos con 56 detalles
 -- 
 -- Catálogos REUTILIZADOS (no se modifican):
 -- - TIPOS_IDENTIFICACION (CED, PAS, RUC)

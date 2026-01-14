@@ -9,6 +9,6 @@ public record CrearVentaConClienteResponse(
     bool ClienteActualizado,
     Guid IdClienteContratante,
     Guid IdClienteTitular,
-    Guid IdPersonaFacturacion,
+    Guid IdIntervinienteFacturacion,  // Renombrado de IdPersonaFacturacion
     List<string>? CamposFaltantesParaVenta,
     string Mensaje);

@@ -5,7 +5,7 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
-using SaludSa.Ventas.Nucleo;
+using SaludSa.Ventas.Core;
 
 var builder = WebApplication.CreateBuilder(args);
 

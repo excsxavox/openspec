@@ -2,13 +2,14 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 
-namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 
 /// <summary>
-/// Response de persona completa con todas sus relaciones
+/// Response de interviniente completo con todas sus relaciones
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public record GuardarPersonaCompletaResponse(
-    PersonaDto Persona,
+public record GuardarIntervinienteCompletaResponse(
+    IntervinienteDto Interviniente,
     ClienteDto? Cliente,
     List<ContactoDto> Contactos,
     List<MetodoPagoClienteDto> MetodosPago);

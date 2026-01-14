@@ -1,11 +1,12 @@
-namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 
 /// <summary>
-/// Request para consultar personas completas con filtros y paginación opcional
+/// Request para consultar intervinientes completos con filtros y paginación opcional
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public record ConsultarPersonasCompletasRequest(
+public record ConsultarIntervinientesCompletasRequest(
     Guid IdCompania,  // Requerido
-    Guid? IdPersonas = null,
+    Guid? IdIntervinientes = null,
     Guid? IdClientes = null,  // Buscar por ID de cliente
     string? NumeroIdentificacion = null,  // Buscar por número de identificación
     string? Nombres = null,

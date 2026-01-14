@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
@@ -15,7 +15,7 @@ using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 
-namespace SaludSa.Ventas.Nucleo;
+namespace SaludSa.Ventas.Core;
 
 public static class InyeccionDependencias
 {
@@ -24,15 +24,13 @@ public static class InyeccionDependencias
     /// </summary>
     public static IServiceCollection AgregarNucleoVentas(this IServiceCollection services)
     {
-        // Casos de uso de Personas
-        services.AddScoped<ConsultarPersonasCasoDeUso>();
-        services.AddScoped<ObtenerPersonaCasoDeUso>();
-        services.AddScoped<CrearPersonaCasoDeUso>();
-        services.AddScoped<ActualizarPersonaCasoDeUso>();
-        services.AddScoped<EliminarPersonaCasoDeUso>();
+        // Casos de uso de Intervinientes (Renombrado de Personas para mejor entendimiento de negocio)
+        services.AddScoped<ConsultarIntervinientesCasoDeUso>();
+        // Nota: Obtener, Crear, Actualizar, Eliminar individuales aún no están implementados
+        // Se usan los casos de uso orquestados en Infraestructura
 
-        // Casos de uso orquestados de Personas (solo consulta, guardar está en Infraestructura)
-        services.AddScoped<ConsultarPersonasCompletasCasoDeUso>();
+        // Casos de uso orquestados de Intervinientes (solo consulta, guardar está en Infraestructura)
+        services.AddScoped<ConsultarIntervinientesCompletasCasoDeUso>();
 
         // Casos de uso de Clientes
         services.AddScoped<ConsultarClientesCasoDeUso>();

@@ -3,30 +3,34 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
-namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 
 /// <summary>
-/// Request para guardar una persona completa (crear o actualizar) con todas sus relaciones
+/// Request para guardar un interviniente completo (crear o actualizar) con todas sus relaciones
+/// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
-public record GuardarPersonaCompletaRequest(
-    Guid? IdPersonas,  // null o Guid.Empty = Creación, valor = Actualización
+public record GuardarIntervinienteCompletaRequest(
     Guid IdCompania,
     string IdCatTipoIdentificacion,
-    string NumeroIdentificacion,
-    string Nombres,
-    string Apellidos,
     string IdCatProvincia,
     string IdCatCiudad,
     string Direccion,
     string Telefono,
+    string CorreoElectronico,
+    Guid? IdIntervinientes = null,  // null o Guid.Empty = Creación, valor = Actualización
+    string? NumeroIdentificacion = null,  // Nullable para permitir empresas
+    string? Nombres = null,  // Nullable para permitir empresas
+    string? Apellidos = null,  // Nullable para permitir empresas
+    string? RazonSocial = null,  // Para empresas
+    string? NombreComercial = null,  // Para empresas
+    string? GiroNegocio = null,  // Para empresas
     string? Celular = null,
-    string CorreoElectronico = "",
     
     // OPCIONAL siempre
     ClienteCompletoRequest? Cliente = null);
 
 /// <summary>
-/// Request para cliente completo (sin IdPersonas porque viene del padre)
+/// Request para cliente completo (sin IdIntervinientes porque viene del padre)
 /// </summary>
 public record ClienteCompletoRequest(
     Guid? IdClientes,  // null = nuevo, valor = actualizar existente
@@ -52,13 +56,12 @@ public record ClienteCompletoRequest(
 /// </summary>
 public record ContactoCompletoRequest(
     Guid? IdContactos,  // null = nuevo, valor = actualizar existente
+    string IdCatTipoContacto,  // Catálogo: TipoContacto (Contacto, Representante Legal)
     string Identificacion,
     string Nombres,
     string Apellidos,
     string Correo,
-    string Telefono1,
-    string? Telefono2 = null,
-    string? Telefono3 = null);
+    string Telefonos);  // Renombrado de Telefono1
 
 /// <summary>
 /// Request para método de pago completo de cliente (sin IdClientes porque viene del padre)

@@ -11,6 +11,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -25,7 +26,7 @@ public class ConsultarVentasCompletasCasoDeUso
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IPersonaRepositorio _personaRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly ILogger<ConsultarVentasCompletasCasoDeUso> _logger;
 
     public ConsultarVentasCompletasCasoDeUso(
@@ -34,7 +35,7 @@ public class ConsultarVentasCompletasCasoDeUso
         ConsultarDocumentosCasoDeUso consultarDocumentosCasoDeUso,
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
-        IPersonaRepositorio personaRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
         ILogger<ConsultarVentasCompletasCasoDeUso> logger)
     {
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
@@ -42,7 +43,7 @@ public class ConsultarVentasCompletasCasoDeUso
         _consultarDocumentosCasoDeUso = consultarDocumentosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDocumentosCasoDeUso));
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _personaRepositorio = personaRepositorio ?? throw new ArgumentNullException(nameof(personaRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -57,40 +58,40 @@ public class ConsultarVentasCompletasCasoDeUso
     {
         try
         {
-            // 1. Si se envía NumeroIdentificacion, buscar primero el IdPersona
-            Guid? idPersona = request.IdPersona;
+            // 1. Si se envía NumeroIdentificacion, buscar primero el IdInterviniente
+            Guid? idInterviniente = request.IdInterviniente; // Mantener compatibilidad hacia atrás
             
             if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
             {
-                // Buscar persona por número de identificación usando el filtro con IdCompania
+                // Buscar interviniente por número de identificación usando el filtro con IdCompania
                 // Usamos ConsultarTodosAsync con filtros para asegurar que se filtre por IdCompania
-                var filtrosPersona = new ConsultarPersonasFiltros(
+                var filtrosInterviniente = new ConsultarIntervinientesFiltros(
                     IdCompania: request.IdCompania,
                     NumeroIdentificacion: request.NumeroIdentificacion);
                 
-                var personas = await _personaRepositorio.ConsultarTodosAsync(
-                    filtrosPersona,
+                var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
+                    filtrosInterviniente,
                     cancellationToken);
 
-                // Buscar la persona que no este eliminada
-                var persona = personas.FirstOrDefault(p => p.Activo);
+                // Buscar el interviniente que no este eliminado
+                var interviniente = intervinientes.FirstOrDefault(p => p.Activo);
 
-                if (persona != null)
+                if (interviniente != null)
                 {
-                    // Si no se especificó IdPersona, usar el encontrado por número de identificación
-                    if (!idPersona.HasValue)
+                    // Si no se especificó IdInterviniente, usar el encontrado por número de identificación
+                    if (!idInterviniente.HasValue)
                     {
-                        idPersona = persona.IdPersonas;
+                        idInterviniente = interviniente.IdIntervinientes;
                     }
                 }
                 else
                 {
                     _logger.LogWarning(
-                        "No se encontró persona activa con NumeroIdentificacion: {NumeroIdentificacion} para IdCompania: {IdCompania}",
+                        "No se encontró interviniente activo con NumeroIdentificacion: {NumeroIdentificacion} para IdCompania: {IdCompania}",
                         request.NumeroIdentificacion,
                         request.IdCompania);
                     
-                    // Si no se encuentra la persona, retornar lista vacía
+                    // Si no se encuentra el interviniente, retornar lista vacía
                     if (pagina.HasValue && tamanoPagina.HasValue)
                     {
                         return RespuestaConsultaRepositorio<VentaCompletaDto>.ConPaginacion(
@@ -106,14 +107,14 @@ public class ConsultarVentasCompletasCasoDeUso
                 }
             }
 
-            // 2. Si se envía IdPersona (ya sea directamente o encontrado por NumeroIdentificacion), buscar los IdClientes correspondientes
+            // 2. Si se envía IdInterviniente (ya sea directamente o encontrado por NumeroIdentificacion), buscar los IdClientes correspondientes
             Guid? idCliente = null;
 
-            if (idPersona.HasValue)
+            if (idInterviniente.HasValue)
             {
-                // Buscar cliente por IdPersona para obtener IdCliente
-                var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
-                    idPersona.Value,
+                // Buscar cliente por IdInterviniente para obtener IdCliente
+                var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+                    idInterviniente.Value,
                     cancellationToken);
 
                 if (cliente != null)
@@ -127,7 +128,7 @@ public class ConsultarVentasCompletasCasoDeUso
                 IdCompania: request.IdCompania,
                 IdVentas: request.IdVentas,
                 IdCliente: idCliente,
-                IdPersona: idPersona,
+                IdInterviniente: idInterviniente,
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,
                 IdCatTipoVenta: request.IdCatTipoVenta,

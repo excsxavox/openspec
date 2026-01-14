@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Personas;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -17,20 +17,20 @@ public class CrearVentaConClienteCasoDeUso
     private readonly ILogger<CrearVentaConClienteCasoDeUso> _logger;
     private readonly ProcesadorClienteHelper _procesadorCliente;
     private readonly CreadorVentaCompletaHelper _creadorVentaCompleta;
-    private readonly IPersonaRepositorio _personaRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
 
     public CrearVentaConClienteCasoDeUso(
         ILogger<CrearVentaConClienteCasoDeUso> logger,
         ProcesadorClienteHelper procesadorCliente,
         CreadorVentaCompletaHelper creadorVentaCompleta,
-        IPersonaRepositorio personaRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
-        _personaRepositorio = personaRepositorio ?? throw new ArgumentNullException(nameof(personaRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
     }
 
@@ -59,7 +59,7 @@ public class CrearVentaConClienteCasoDeUso
         var titularInfo = resultadoTitular.Valor!;
 
         // 3. Procesar Facturación
-        var resultadoFacturacion = await _procesadorCliente.ProcesarPersonaFacturacionAsync(
+        var resultadoFacturacion = await _procesadorCliente.ProcesarIntervinienteFacturacionAsync(
             request.Facturacion, idCompania, cancellationToken);
 
         if (resultadoFacturacion.EsFallido)
@@ -67,12 +67,12 @@ public class CrearVentaConClienteCasoDeUso
 
         var facturacionInfo = resultadoFacturacion.Valor!;
 
-        // 4. Crear Contratante solo si es nuevo (ClienteCreado = true y PersonaExistente = null)
-        // Si PersonaExistente != null, el helper ya detectó que existe y usará la existente
-        if (request.Contratante.PersonaCompleta != null && contratanteInfo.ClienteCreado && contratanteInfo.PersonaExistente == null)
+        // 4. Crear Contratante solo si es nuevo (ClienteCreado = true y IntervinienteExistente = null)
+        // Si IntervinienteExistente != null, el helper ya detectó que existe y usará el existente
+        if (request.Contratante.IntervinienteCompleto != null && contratanteInfo.ClienteCreado && contratanteInfo.IntervinienteExistente == null)
         {
             var resultadoGuardarContratante = await GuardarClienteAsync(
-                request.Contratante.PersonaCompleta,
+                request.Contratante.IntervinienteCompleto,
                 contratanteInfo,
                 idCompania,
                 usuarioAuditoria,
@@ -84,12 +84,12 @@ public class CrearVentaConClienteCasoDeUso
             contratanteInfo = resultadoGuardarContratante.Valor!;
         }
 
-        // 5. Crear Titular solo si es nuevo (ClienteCreado = true y PersonaExistente = null)
-        // Si PersonaExistente != null, el helper ya detectó que existe y usará la existente
-        if (request.Titular.PersonaCompleta != null && titularInfo.ClienteCreado && titularInfo.PersonaExistente == null)
+        // 5. Crear Titular solo si es nuevo (ClienteCreado = true y IntervinienteExistente = null)
+        // Si IntervinienteExistente != null, el helper ya detectó que existe y usará el existente
+        if (request.Titular.IntervinienteCompleto != null && titularInfo.ClienteCreado && titularInfo.IntervinienteExistente == null)
         {
             var resultadoGuardarTitular = await GuardarClienteAsync(
-                request.Titular.PersonaCompleta,
+                request.Titular.IntervinienteCompleto,
                 titularInfo,
                 idCompania,
                 usuarioAuditoria,
@@ -101,12 +101,12 @@ public class CrearVentaConClienteCasoDeUso
             titularInfo = resultadoGuardarTitular.Valor!;
         }
 
-        // 6. Crear Facturación solo si es nueva (ClienteCreado = true y PersonaExistente = null)
-        // Si PersonaExistente != null, el helper ya detectó que existe y usará la existente
-        if (request.Facturacion.PersonaCompleta != null && facturacionInfo.ClienteCreado && facturacionInfo.PersonaExistente == null)
+        // 6. Crear Facturación solo si es nueva (ClienteCreado = true y IntervinienteExistente = null)
+        // Si IntervinienteExistente != null, el helper ya detectó que existe y usará el existente
+        if (request.Facturacion.IntervinienteCompleto != null && facturacionInfo.ClienteCreado && facturacionInfo.IntervinienteExistente == null)
         {
-            var resultadoGuardarFacturacion = await GuardarPersonaAsync(
-                request.Facturacion.PersonaCompleta,
+            var resultadoGuardarFacturacion = await GuardarIntervinienteAsync(
+                request.Facturacion.IntervinienteCompleto,
                 facturacionInfo,
                 idCompania,
                 usuarioAuditoria,
@@ -139,7 +139,7 @@ public class CrearVentaConClienteCasoDeUso
             IdVentasPadre: request.Venta.IdVentasPadre,
             IdClienteTipoContratante: contratanteInfo.IdCliente,
             IdClienteTipoTitular: titularInfo.IdCliente,
-            IdPersonaTipoFacturacion: facturacionInfo.IdPersona,
+            IdIntervinienteTipoFacturacion: facturacionInfo.IdInterviniente,
             IdGrupoProducto: request.Venta.IdGrupoProducto,
             IdProducto: request.Venta.IdProducto,
             IdPlan: request.Venta.IdPlan,
@@ -170,7 +170,7 @@ public class CrearVentaConClienteCasoDeUso
     }
 
     private async Task<Resultado<ClienteInfo>> GuardarClienteAsync(
-        GuardarPersonaCompletaRequest request,
+        GuardarIntervinienteCompletaRequest request,
         ClienteInfo clienteInfo,
         Guid idCompania,
         string usuarioAuditoria,
@@ -187,36 +187,36 @@ public class CrearVentaConClienteCasoDeUso
             }
         }
 
-        // Obtener o crear persona (solo crear, no actualizar)
-        var persona = clienteInfo.PersonaExistente;
-        if (persona == null)
+        // Obtener o crear interviniente (solo crear, no actualizar)
+        var interviniente = clienteInfo.IntervinienteExistente;
+        if (interviniente == null)
         {
             // Verificación adicional: buscar por número de identificación y compañía antes de crear
             if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
             {
-                var personaExistente = await _personaRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                     request.NumeroIdentificacion, cancellationToken);
                 
-                if (personaExistente != null && personaExistente.Activo && personaExistente.IdCompania == idCompania)
+                if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
                 {
-                    // La persona ya existe, usar la existente
-                    persona = personaExistente;
+                    // El interviniente ya existe, usar el existente
+                    interviniente = intervinienteExistente;
                 }
             }
             
             // Solo crear si realmente no existe
-            if (persona == null)
+            if (interviniente == null)
             {
-                persona = ConstructorEntidadesHelper.ConstruirPersona(
+                interviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
                     request, idCompania, null, usuarioAuditoria);
-                persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
+                interviniente = await _intervinienteRepositorio.CrearAsync(interviniente, cancellationToken);
             }
         }
-        // Si persona existe, no actualizar, solo usar la existente
+        // Si interviniente existe, no actualizar, solo usar el existente
 
         // Obtener o crear cliente (solo si hay datos de cliente en el request)
-        var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
-            persona.IdPersonas, cancellationToken);
+        var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+            interviniente.IdIntervinientes, cancellationToken);
 
         if (request.Cliente != null)
         {
@@ -224,82 +224,82 @@ public class CrearVentaConClienteCasoDeUso
             {
                 // Solo crear si no existe
                 cliente = ConstructorEntidadesHelper.ConstruirCliente(
-                    request, persona.IdPersonas, null, usuarioAuditoria);
+                    request, interviniente.IdIntervinientes, null, usuarioAuditoria);
                 cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
             }
-            // Si cliente existe, no actualizar, solo usar la existente
+            // Si cliente existe, no actualizar, solo usar el existente
         }
 
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
             IdCliente = cliente?.IdClientes ?? Guid.Empty,
-            IdPersona = persona.IdPersonas,
+            IdInterviniente = interviniente.IdIntervinientes,
             ClienteCreado = clienteInfo.ClienteCreado,
             EsActualizacion = false, // Nunca se actualiza, solo se crea o usa existente
-            PersonaExistente = persona,
+            IntervinienteExistente = interviniente,
             Tipo = clienteInfo.Tipo
         });
     }
 
-    private async Task<Resultado<ClienteInfo>> GuardarPersonaAsync(
-        GuardarPersonaCompletaRequest request,
-        ClienteInfo personaInfo,
+    private async Task<Resultado<ClienteInfo>> GuardarIntervinienteAsync(
+        GuardarIntervinienteCompletaRequest request,
+        ClienteInfo intervinienteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        // Validar que NO tenga Cliente (facturación solo es persona)
+        // Validar que NO tenga Cliente (facturación solo es interviniente)
         if (request.Cliente != null)
         {
             return Resultado<ClienteInfo>.Fallo(
-                "La persona de facturación no debe incluir datos de Cliente");
+                "El interviniente de facturación no debe incluir datos de Cliente");
         }
 
-        // Validar campos obligatorios si es creación (solo persona, sin cliente)
-        if (personaInfo.ClienteCreado)
+        // Validar campos obligatorios si es creación (solo interviniente, sin cliente)
+        if (intervinienteInfo.ClienteCreado)
         {
-            var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosPersona(request);
+            var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosInterviniente(request);
             if (camposFaltantes.Any())
             {
                 return Resultado<ClienteInfo>.Fallo(
-                    $"Para crear una nueva persona de facturación, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
+                    $"Para crear un nuevo interviniente de facturación, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
             }
         }
 
-        // Obtener o crear persona (solo crear, no actualizar)
-        var persona = personaInfo.PersonaExistente;
-        if (persona == null)
+        // Obtener o crear interviniente (solo crear, no actualizar)
+        var interviniente = intervinienteInfo.IntervinienteExistente;
+        if (interviniente == null)
         {
             // Verificación adicional: buscar por número de identificación y compañía antes de crear
             if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
             {
-                var personaExistente = await _personaRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                     request.NumeroIdentificacion, cancellationToken);
                 
-                if (personaExistente != null && personaExistente.Activo && personaExistente.IdCompania == idCompania)
+                if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
                 {
-                    // La persona ya existe, usar la existente
-                    persona = personaExistente;
+                    // El interviniente ya existe, usar el existente
+                    interviniente = intervinienteExistente;
                 }
             }
             
             // Solo crear si realmente no existe
-            if (persona == null)
+            if (interviniente == null)
             {
-                persona = ConstructorEntidadesHelper.ConstruirPersona(
+                interviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
                     request, idCompania, null, usuarioAuditoria);
-                persona = await _personaRepositorio.CrearAsync(persona, cancellationToken);
+                interviniente = await _intervinienteRepositorio.CrearAsync(interviniente, cancellationToken);
             }
         }
-        // Si persona existe, no actualizar, solo usar la existente
+        // Si interviniente existe, no actualizar, solo usar el existente
 
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
             IdCliente = Guid.Empty, // Facturación no tiene cliente
-            IdPersona = persona.IdPersonas,
-            ClienteCreado = personaInfo.ClienteCreado,
+            IdInterviniente = interviniente.IdIntervinientes,
+            ClienteCreado = intervinienteInfo.ClienteCreado,
             EsActualizacion = false, // Nunca se actualiza, solo se crea o usa existente
-            PersonaExistente = persona,
+            IntervinienteExistente = interviniente,
             Tipo = TipoCliente.Facturacion
         });
     }
@@ -316,7 +316,7 @@ public class CrearVentaConClienteCasoDeUso
                 ClienteActualizado: false, // Nunca se actualiza
                 IdClienteContratante: contratanteInfo.IdCliente,
                 IdClienteTitular: titularInfo.IdCliente,
-                IdPersonaFacturacion: facturacionInfo.IdPersona,
+                IdIntervinienteFacturacion: facturacionInfo.IdInterviniente,
                 CamposFaltantesParaVenta: null,
                 Mensaje: "Clientes procesados exitosamente. No se creó venta porque no se proporcionaron los datos necesarios."));
     }
@@ -336,7 +336,7 @@ public class CrearVentaConClienteCasoDeUso
                 ClienteActualizado: false, // Nunca se actualiza
                 IdClienteContratante: contratanteInfo.IdCliente,
                 IdClienteTitular: titularInfo.IdCliente,
-                IdPersonaFacturacion: facturacionInfo.IdPersona,
+                IdIntervinienteFacturacion: facturacionInfo.IdInterviniente,
                 CamposFaltantesParaVenta: camposFaltantes,
                 Mensaje: mensaje));
     }
@@ -354,7 +354,7 @@ public class CrearVentaConClienteCasoDeUso
                 ClienteActualizado: false, // Nunca se actualiza
                 IdClienteContratante: contratanteInfo.IdCliente,
                 IdClienteTitular: titularInfo.IdCliente,
-                IdPersonaFacturacion: facturacionInfo.IdPersona,
+                IdIntervinienteFacturacion: facturacionInfo.IdInterviniente,
                 CamposFaltantesParaVenta: null,
                 Mensaje: "Clientes y venta creados exitosamente"));
     }

@@ -13,18 +13,18 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerMetodosPagoPorCedulaCasoDeUso : IObtenerMetodosPagoPorCedulaCasoDeUso
 {
-    private readonly IPersonaRepositorio _personaRepositorio;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly ILogger<ObtenerMetodosPagoPorCedulaCasoDeUso> _logger;
 
     public ObtenerMetodosPagoPorCedulaCasoDeUso(
-        IPersonaRepositorio personaRepositorio,
+        IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         ILogger<ObtenerMetodosPagoPorCedulaCasoDeUso> logger)
     {
-        _personaRepositorio = personaRepositorio ?? throw new ArgumentNullException(nameof(personaRepositorio));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -42,19 +42,19 @@ public class ObtenerMetodosPagoPorCedulaCasoDeUso : IObtenerMetodosPagoPorCedula
 
         try
         {
-            // 1. Buscar persona por número de identificación
-            var persona = await _personaRepositorio.ObtenerPorNumeroIdentificacionAsync(
+            // 1. Buscar interviniente por número de identificación
+            var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                 numeroIdentificacion.Trim(), cancellationToken);
 
-            if (persona == null || !persona.Activo)
+            if (interviniente == null || !interviniente.Activo)
             {
                 return Resultado<ConsultarMetodosPagoClienteResponse>.Fallo(
-                    $"No se encontró una persona activa con el número de identificación {numeroIdentificacion}");
+                    $"No se encontró un interviniente activo con el número de identificación {numeroIdentificacion}");
             }
 
-            // 2. Buscar cliente por ID de persona
-            var cliente = await _clienteRepositorio.ObtenerPorIdPersonaAsync(
-                persona.IdPersonas, cancellationToken);
+            // 2. Buscar cliente por ID de interviniente
+            var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+                interviniente.IdIntervinientes, cancellationToken);
 
             if (cliente == null || !cliente.Activo)
             {

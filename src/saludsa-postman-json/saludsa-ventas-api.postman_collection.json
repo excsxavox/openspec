@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Personas Orquestadas\n- **POST /api/ventas/v1/personas** - Crea persona completa con cliente y contactos\n- **PUT /api/ventas/v1/personas/{idPersona}** - Actualiza persona completa (parcial)\n- **POST /api/ventas/v1/personas/consultar** - Consulta personas completas con filtros y paginación\n\n### 4. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 5. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 5. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -339,7 +339,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idPersona\": null,\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null\n}"
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idInterviniente\": null,\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar?pagina=1&tamanoPagina=10",
@@ -391,7 +391,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idPersona\": null,\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}"
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idInterviniente\": null,\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar",
@@ -431,7 +431,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": \"{{id_venta}}\",\n  \"idPersona\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": \"{{id_venta}}\",\n  \"idInterviniente\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -476,7 +476,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idPersona\": \"{{id_persona}}\",\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}"
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idPersona\": \"{{id_interviniente}}\",\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar",
@@ -551,10 +551,10 @@
 			"description": "Endpoints del controlador de Ventas para gestión de ventas, estados, pendientes, realizadas y ventas completas orquestadas"
 		},
 		{
-			"name": "Personas Orquestadas",
+			"name": "Intervinientes Orquestados",
 			"item": [
 				{
-					"name": "Crear Persona Completa",
+					"name": "Crear Interviniente Completo",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -574,10 +574,10 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez López\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"022345678\",\n  \"celular\": \"0998765432\",\n  \"correoElectronico\": \"juan.perez@ejemplo.com\",\n  \"cliente\": {\n    \"idCatGenero\": \"M\",\n    \"idCatEstadoCivil\": \"SOL\",\n    \"idCatNacionalidad\": \"EC\",\n    \"idCatProvinciaNacimiento\": \"PICH\",\n    \"fechaNacimiento\": \"1990-01-15T00:00:00Z\",\n    \"idCatProvinciaResidencia\": \"PICH\",\n    \"idCatCiudadResidencia\": \"UIO\",\n    \"idCatOcupacion\": \"EMPLEADO\",\n    \"nombreEmpresaTrabajo\": \"Empresa XYZ S.A.\",\n    \"idCatProvinciaTrabajo\": \"PICH\",\n    \"idCatCiudadTrabajo\": \"UIO\",\n    \"telefonoTrabajo\": \"022345679\",\n    \"contactos\": [\n      {\n        \"identificacion\": \"0912345679\",\n        \"nombres\": \"María\",\n        \"apellidos\": \"García\",\n        \"correo\": \"maria.garcia@ejemplo.com\",\n        \"telefono1\": \"022345679\",\n        \"telefono2\": \"0998765433\",\n        \"telefono3\": \"0998765434\"\n      },\n      {\n        \"identificacion\": \"0912345680\",\n        \"nombres\": \"Pedro\",\n        \"apellidos\": \"González\",\n        \"correo\": \"pedro.gonzalez@ejemplo.com\",\n        \"telefono1\": \"022345680\"\n      }\n    ],\n    \"metodosPago\": [\n      {\n        \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n        \"observaciones\": \"Tarjeta principal del cliente\",\n        \"tarjetaCredito\": {\n          \"numeroTarjeta\": \"4111111111111111\",\n          \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n          \"fechaExpiracion\": \"12/25\",\n          \"tipoTarjeta\": \"VISA\"\n        }\n      },\n      {\n        \"idCatTipoMetodoPago\": \"TRANSFERENCIA_BANCARIA\",\n        \"observaciones\": \"Cuenta bancaria para pagos recurrentes\",\n        \"transferenciaBancaria\": {\n          \"nombreBanco\": \"Banco del Pichincha\",\n          \"numeroCuenta\": \"1234567890\",\n          \"tipoCuenta\": \"AHORROS\"\n        }\n      }\n    ]\n  }\n}"
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez López\",\n  \"razonSocial\": null,\n  \"nombreComercial\": null,\n  \"giroNegocio\": null,\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"022345678\",\n  \"celular\": \"0998765432\",\n  \"correoElectronico\": \"juan.perez@ejemplo.com\",\n  \"cliente\": {\n    \"idCatGenero\": \"M\",\n    \"idCatEstadoCivil\": \"SOL\",\n    \"idCatNacionalidad\": \"EC\",\n    \"idCatProvinciaNacimiento\": \"PICH\",\n    \"fechaNacimiento\": \"1990-01-15T00:00:00Z\",\n    \"idCatProvinciaResidencia\": \"PICH\",\n    \"idCatCiudadResidencia\": \"UIO\",\n    \"idCatOcupacion\": \"EMPLEADO\",\n    \"nombreEmpresaTrabajo\": \"Empresa XYZ S.A.\",\n    \"idCatProvinciaTrabajo\": \"PICH\",\n    \"idCatCiudadTrabajo\": \"UIO\",\n    \"telefonoTrabajo\": \"022345679\",\n    \"contactos\": [\n      {\n        \"identificacion\": \"0912345679\",\n        \"nombres\": \"María\",\n        \"apellidos\": \"García\",\n        \"correo\": \"maria.garcia@ejemplo.com\",\n        \"idCatTipoContacto\": \"CONTACTO\",\n        \"telefonos\": \"022345679\"\n      },\n      {\n        \"identificacion\": \"0912345680\",\n        \"nombres\": \"Pedro\",\n        \"apellidos\": \"González\",\n        \"correo\": \"pedro.gonzalez@ejemplo.com\",\n        \"idCatTipoContacto\": \"REPRESENTANTE_LEGAL\",\n        \"telefonos\": \"022345680\"\n      }\n    ],\n    \"metodosPago\": [\n      {\n        \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n        \"observaciones\": \"Tarjeta principal del cliente\",\n        \"tarjetaCredito\": {\n          \"numeroTarjeta\": \"4111111111111111\",\n          \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n          \"fechaExpiracion\": \"12/25\",\n          \"tipoTarjeta\": \"VISA\"\n        }\n      },\n      {\n        \"idCatTipoMetodoPago\": \"TRANSFERENCIA_BANCARIA\",\n        \"observaciones\": \"Cuenta bancaria para pagos recurrentes\",\n        \"transferenciaBancaria\": {\n          \"nombreBanco\": \"Banco del Pichincha\",\n          \"numeroCuenta\": \"1234567890\",\n          \"tipoCuenta\": \"AHORROS\"\n        }\n      }\n    ]\n  }\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/api/ventas/v1/personas",
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes",
 							"host": [
 								"{{base_url}}"
 							],
@@ -585,15 +585,15 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas"
+								"intervinientes"
 							]
 						},
-						"description": "Crea una persona completa con todas sus relaciones (cliente, contactos y métodos de pago) en una transacción atómica. Si falla cualquier parte, se revierte toda la transacción. El campo cliente es OPCIONAL. Dentro del cliente, tanto contactos como metodosPago son OPCIONALES. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Estructura de métodos de pago:**\n- `metodosPago`: Lista opcional de métodos de pago del cliente\n- Cada método de pago debe tener:\n  - `idMetodosPago`: null para crear nuevo, o GUID para actualizar existente\n  - `idCatTipoMetodoPago`: Código del catálogo (ej: \"TARJETA_CREDITO\", \"TRANSFERENCIA_BANCARIA\")\n  - `observaciones`: Opcional\n  - `tarjetaCredito`: Objeto con datos de tarjeta (opcional, solo si tipo es tarjeta)\n  - `transferenciaBancaria`: Objeto con datos de transferencia (opcional, solo si tipo es transferencia)\n- Solo uno de `tarjetaCredito` o `transferenciaBancaria` debe estar presente"
+						"description": "Crea un interviniente completo con todas sus relaciones (cliente, contactos y métodos de pago) en una transacción atómica. Si falla cualquier parte, se revierte toda la transacción. El campo cliente es OPCIONAL. Dentro del cliente, tanto contactos como metodosPago son OPCIONALES. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Nuevos campos para empresas:**\n- `razonSocial`: Razón social de la empresa (opcional)\n- `nombreComercial`: Nombre comercial de la empresa (opcional)\n- `giroNegocio`: Giro de negocio de la empresa (opcional)\n\n**Cambios en Contactos:**\n- `idCatTipoContacto`: Código del catálogo TIPO_CONTACTO (requerido: \"CONTACTO\" o \"REPRESENTANTE_LEGAL\")\n- `telefonos`: Campo único para teléfonos (renombrado de telefono1, telefono2 y telefono3 eliminados)\n\n**Estructura de métodos de pago:**\n- `metodosPago`: Lista opcional de métodos de pago del cliente\n- Cada método de pago debe tener:\n  - `idMetodosPago`: null para crear nuevo, o GUID para actualizar existente\n  - `idCatTipoMetodoPago`: Código del catálogo (ej: \"TARJETA_CREDITO\", \"TRANSFERENCIA_BANCARIA\")\n  - `observaciones`: Opcional\n  - `tarjetaCredito`: Objeto con datos de tarjeta (opcional, solo si tipo es tarjeta)\n  - `transferenciaBancaria`: Objeto con datos de transferencia (opcional, solo si tipo es transferencia)\n- Solo uno de `tarjetaCredito` o `transferenciaBancaria` debe estar presente"
 					},
 					"response": []
 				},
 				{
-					"name": "Crear Persona Completa - Sin Cliente",
+					"name": "Crear Interviniente Completo - Sin Cliente",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -616,7 +616,7 @@
 							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Ana María\",\n  \"apellidos\": \"Rodríguez Sánchez\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Calle Secundaria 456\",\n  \"telefono\": \"022345680\",\n  \"celular\": \"0998765435\",\n  \"correoElectronico\": \"ana.rodriguez@ejemplo.com\",\n  \"cliente\": null\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/api/ventas/v1/personas",
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes",
 							"host": [
 								"{{base_url}}"
 							],
@@ -624,7 +624,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas"
+								"intervinientes"
 							]
 						},
 						"description": "Crea una persona sin cliente asociado. El campo cliente es OPCIONAL. Útil cuando solo se necesita registrar información básica de la persona sin datos de cliente. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
@@ -652,7 +652,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idPersonas\": \"{{id_persona}}\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos Actualizado\"\n}",
+							"raw": "{\n  \"idIntervinientes\": \"{{id_interviniente}}\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos Actualizado\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -660,7 +660,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{base_url}}/api/ventas/v1/personas/{{id_persona}}",
+							"raw": "{{base_url}}/api/ventas/v1/personas/{{id_interviniente}}",
 							"host": [
 								"{{base_url}}"
 							],
@@ -668,8 +668,8 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
-								"{{id_persona}}"
+								"intervinientes",
+								"{{id_interviniente}}"
 							]
 						},
 						"description": "Actualiza una persona completa con **actualización parcial**. Solo se actualizan los campos que vengan en el request (no null). Los campos que no vengan se mantienen como están en la base de datos.\n\n**Características:**\n- **Campos obligatorios:** Solo `idPersonas` (en ruta y body) e `idCompania` (en body)\n- **Campos opcionales:** Todos los demás campos de la persona (solo se actualizan si vienen)\n- **Cliente opcional:** Solo se actualiza si viene\n  - Si viene con ID → actualizar cliente existente (solo campos presentes)\n  - Si viene sin ID → crear nuevo cliente (requiere campos obligatorios)\n  - Si no viene → no tocar el cliente existente\n- **Contactos opcionales:** Solo se actualizan si vienen en la lista de cliente\n  - Si viene un item con ID → actualizar ese contacto (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo contacto (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los contactos existentes\n- **Métodos de pago opcionales:** Solo se actualizan si vienen en la lista de cliente\n  - Si viene un item con ID → actualizar ese método de pago (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo método de pago (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los métodos de pago existentes\n\n**Ejemplo 1: Actualizar solo los nombres**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos Actualizado\"\n}\n```\n\n**Ejemplo 2: Actualizar solo el correo electrónico**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"correoElectronico\": \"nuevo.correo@ejemplo.com\"\n}\n```\n\n**Ejemplo 3: Actualizar solo un campo del cliente**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"telefonoTrabajo\": \"022345678\"\n  }\n}\n```\n\n**Ejemplo 4: Actualizar solo un contacto**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"contactos\": [\n      {\n        \"idContactos\": \"00000000-0000-0000-0000-000000000001\",\n        \"correo\": \"contacto.actualizado@ejemplo.com\"\n      }\n    ]\n  }\n}\n```\n\n**Ejemplo 5: Actualizar solo observaciones de un método de pago**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"metodosPago\": [\n      {\n        \"idMetodosPago\": \"00000000-0000-0000-0000-000000000001\",\n        \"observaciones\": \"Solo actualizo las observaciones\"\n      }\n    ]\n  }\n}\n```\n\n**Ejemplo 6: Crear nuevo método de pago**\n```json\n{\n  \"idPersonas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"metodosPago\": [\n      {\n        \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n        \"tarjetaCredito\": {\n          \"numeroTarjeta\": \"4111111111111111\",\n          \"titularTarjeta\": \"JUAN CARLOS PEREZ\",\n          \"fechaExpiracion\": \"12/25\",\n          \"tipoTarjeta\": \"VISA\"\n        }\n      }\n    ]\n  }\n}\n```\n\n**Transacción atómica:** Si falla cualquier parte, se revierte toda la transacción.\n\n**Validación:** Los campos que vengan deben existir en la entidad de creación de persona. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
@@ -677,7 +677,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Con Paginación",
+					"name": "Consultar Intervinientes Completos - Con Paginación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -708,7 +708,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							],
 							"query": [
@@ -729,7 +729,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Sin Paginación",
+					"name": "Consultar Intervinientes Completos - Sin Paginación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -760,7 +760,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							]
 						},
@@ -769,7 +769,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Por ID de Persona",
+					"name": "Consultar Intervinientes Completos - Por ID de Persona",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -789,7 +789,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idPersonas\": \"{{id_persona}}\",\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": \"{{id_interviniente}}\",\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/personas/consultar",
@@ -800,7 +800,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							]
 						},
@@ -809,7 +809,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Por ID de Cliente",
+					"name": "Consultar Intervinientes Completos - Por ID de Cliente",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -840,7 +840,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							]
 						},
@@ -849,7 +849,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Por Número de Identificación",
+					"name": "Consultar Intervinientes Completos - Por Número de Identificación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -880,7 +880,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							]
 						},
@@ -889,7 +889,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Por Nombres y Apellidos (Búsqueda Parcial)",
+					"name": "Consultar Intervinientes Completos - Por Nombres y Apellidos (Búsqueda Parcial)",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -920,7 +920,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							],
 							"query": [
@@ -941,7 +941,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Con Filtros Múltiples",
+					"name": "Consultar Intervinientes Completos - Con Filtros Múltiples",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -972,7 +972,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							],
 							"query": [
@@ -993,7 +993,7 @@
 					"response": []
 				},
 				{
-					"name": "Consultar Personas Completas - Por Tipo de Identificación",
+					"name": "Consultar Intervinientes Completos - Por Tipo de Identificación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1029,7 +1029,7 @@
 								"api",
 								"ventas",
 								"v1",
-								"personas",
+								"intervinientes",
 								"consultar"
 							],
 							"query": [
