@@ -1,14 +1,17 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
-using SaludSa.Autenticacion.Api.Grpc;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
+// Usar tipos generados localmente para evitar conflictos con SaludSa.Compartido
+using AutenticacionGrpcLocal = SaludSa.Autenticacion.Api.Grpc.AutenticacionGrpc;
+using ValidarSesionRespuestaLocal = SaludSa.Autenticacion.Api.Grpc.ValidarSesionRespuesta;
+using ValidarSesionSolicitudLocal = SaludSa.Autenticacion.Api.Grpc.ValidarSesionSolicitud;
 
 namespace SaludSa.Autenticacion.Api.Servicios;
 
 /// <summary>
 /// Implementación del servicio gRPC de Autenticación
 /// </summary>
-public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
+public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrpcBase
 {
     private readonly ISesionRepositorio _sesionRepositorio;
     private readonly ILogger<AutenticacionGrpcServicio> _logger;
@@ -24,8 +27,8 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
     /// <summary>
     /// Valida si un usuario tiene una sesión activa en la base de datos
     /// </summary>
-    public override async Task<ValidarSesionRespuesta> ValidarSesionActiva(
-        ValidarSesionSolicitud request,
+    public override async Task<ValidarSesionRespuestaLocal> ValidarSesionActiva(
+        ValidarSesionSolicitudLocal request,
         ServerCallContext context)
     {
         try
@@ -36,7 +39,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
                 {
                     _logger.LogWarning("ID de usuario inválido recibido en ValidarSesionActiva: {IdUsuario}", request.IdUsuario);
                 }
-                return new ValidarSesionRespuesta
+                return new ValidarSesionRespuestaLocal
                 {
                     TieneSesionActiva = false,
                     Mensaje = "ID de usuario inválido"
@@ -55,7 +58,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpc.AutenticacionGrpcBase
                                        sesion.IdUsuario == idUsuario && 
                                        sesion.EstaActiva;
 
-                return new ValidarSesionRespuesta
+                return new ValidarSesionRespuestaLocal
                 {
                     TieneSesionActiva = tieneSesionActiva,
                     Mensaje = tieneSesionActiva

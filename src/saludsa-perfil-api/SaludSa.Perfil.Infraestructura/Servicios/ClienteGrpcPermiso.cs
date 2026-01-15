@@ -101,17 +101,23 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
             var permisos = response.Permisos
                 .Select(cp =>
                 {
-                    var permisoVO = cp.Permiso != null
-                        ? new PermisoExternoVO(
-                            Guid.Parse(cp.Permiso.IdPermiso),
-                            cp.Permiso.CodigoRecurso,
-                            cp.Permiso.NombreRecurso,
-                            cp.Permiso.CodigoAccion,
-                            cp.Permiso.NombreAccion,
-                            string.IsNullOrEmpty(cp.Permiso.Api) ? null : cp.Permiso.Api,
-                            string.IsNullOrEmpty(cp.Permiso.DescripcionPermiso) ? null : cp.Permiso.DescripcionPermiso,
-                            cp.Permiso.Activo)
-                        : throw new InvalidOperationException("El permiso no puede ser nulo en la respuesta gRPC");
+                    if (cp.Permiso == null)
+                    {
+                        throw new InvalidOperationException("El permiso no puede ser nulo en la respuesta gRPC");
+                    }
+
+                    var api = string.IsNullOrEmpty(cp.Permiso.Api) ? null : cp.Permiso.Api;
+                    var descripcionPermiso = string.IsNullOrEmpty(cp.Permiso.DescripcionPermiso) ? null : cp.Permiso.DescripcionPermiso;
+
+                    var permisoVO = new PermisoExternoVO(
+                        Guid.Parse(cp.Permiso.IdPermiso),
+                        cp.Permiso.CodigoRecurso,
+                        cp.Permiso.NombreRecurso,
+                        cp.Permiso.CodigoAccion,
+                        cp.Permiso.NombreAccion,
+                        api,
+                        descripcionPermiso,
+                        cp.Permiso.Activo);
 
                     return new ComponenteUiPermisoExternoVO(
                         Guid.Parse(cp.IdComponenteUiPermiso),

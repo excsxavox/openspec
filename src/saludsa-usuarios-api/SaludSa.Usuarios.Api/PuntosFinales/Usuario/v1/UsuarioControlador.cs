@@ -343,7 +343,7 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Error("Error al obtener usuario por ID", ex, new Dictionary<string, string>
             {
                 { "Accion", "ObtenerUsuarioPorId" },
-                { "IdUsuario", id.ToString() }
+                { ClaveIdUsuario, id.ToString() }
             });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el usuario");
         }
@@ -407,7 +407,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { "Accion", "CrearUsuario" },
                 { "Error", "ValidacionDominio" },
-                { "Mensaje", ex.Message }
+                { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
@@ -428,7 +428,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { "Accion", "CrearUsuario" },
                 { "Error", "EntidadNoEncontrada" },
-                { "Mensaje", ex.Message }
+                { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
         }
@@ -523,7 +523,7 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Error("Error al actualizar usuario", ex, new Dictionary<string, string>
             {
                 { "Accion", "ActualizarUsuario" },
-                { "IdUsuario", id.ToString() }
+                { ClaveIdUsuario, id.ToString() }
             });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el usuario");
         }
@@ -576,9 +576,9 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Error de validación al cambiar estado del usuario", new Dictionary<string, string>
             {
                 { "Accion", "CambiarEstadoUsuario" },
-                { "IdUsuario", id.ToString() },
+                { ClaveIdUsuario, id.ToString() },
                 { "Error", "ValidacionDominio" },
-                { "Mensaje", ex.Message }
+                { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
         }
@@ -726,7 +726,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { "Accion", "ObtenerUsuariosPorJerarquia" },
                 { "Error", "UnauthorizedAccess" },
-                { "Mensaje", ex.Message }
+                { ClaveMensaje, ex.Message }
             });
             var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 401 };
