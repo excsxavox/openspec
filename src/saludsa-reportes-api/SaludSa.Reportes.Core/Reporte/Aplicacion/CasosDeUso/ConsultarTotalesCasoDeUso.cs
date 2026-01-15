@@ -36,12 +36,12 @@ public class ConsultarTotalesCasoDeUso
             // Validar fechas obligatorias
             if (string.IsNullOrWhiteSpace(request.FechaDesde))
             {
-                throw new ArgumentException("El campo 'FechaDesde' es obligatorio y no puede estar vacío.", nameof(request));
+                throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorioYNoVacio, nameof(request));
             }
 
             if (string.IsNullOrWhiteSpace(request.FechaHasta))
             {
-                throw new ArgumentException("El campo 'FechaHasta' es obligatorio y no puede estar vacío.", nameof(request));
+                throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
             }
 
             // Validar formato y rango de fechas

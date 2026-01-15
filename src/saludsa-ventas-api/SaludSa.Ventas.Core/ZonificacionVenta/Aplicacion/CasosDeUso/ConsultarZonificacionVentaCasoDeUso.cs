@@ -74,8 +74,6 @@ public class ConsultarZonificacionVentaCasoDeUso
             var todos = await _repositorio.ConsultarTodosAsync(filtros, cancellationToken);
             var dtos = todos.Select(MapearADto).ToList();
 
-            _logger.LogInformation("Se encontraron {Total} zonificaciones", dtos.Count);
-
             return Resultado<object>.Exito(dtos);
         }
         catch (Exception ex)

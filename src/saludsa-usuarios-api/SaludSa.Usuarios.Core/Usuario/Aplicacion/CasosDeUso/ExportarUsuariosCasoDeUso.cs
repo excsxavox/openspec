@@ -70,7 +70,6 @@ public class ExportarUsuariosCasoDeUso
             ));
         }
 
-        _logger.LogInformation("Exportando {Count} usuarios", usuariosDtos.Count);
         return usuariosDtos;
     }
 }

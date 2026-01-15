@@ -67,8 +67,6 @@ public class BulkLoadWorker : BackgroundService
             return;
         }
 
-        _logger.LogInformation("BulkLoadWorker: ServiceBus:ConnectionString encontrado (longitud: {Length} caracteres)", connectionString.Length);
-
         // Validar formato básico de la cadena de conexión
         if (!connectionString.Contains("Endpoint=sb://") && !connectionString.Contains("Endpoint=https://"))
         {
@@ -378,8 +376,6 @@ public class BulkLoadWorker : BackgroundService
                     {
                         ProcesarLugar(lugar);
                     }
-
-                    _logger.LogInformation("Lugares disponibles obtenidos. Total: {Count}", lugaresPorCodigo.Count);
                 }
             }
             catch (Exception ex)
@@ -415,8 +411,6 @@ public class BulkLoadWorker : BackgroundService
                                 }
                             }
                         }
-
-                        _logger.LogInformation("Tipos de identificación válidos obtenidos. Total: {Count}", tiposIdentificacionValidos.Count);
                     }
                     else
                     {

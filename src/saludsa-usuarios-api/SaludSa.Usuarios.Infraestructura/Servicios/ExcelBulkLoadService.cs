@@ -110,7 +110,6 @@ public class ExcelBulkLoadService
                 filas.Add(filaDto);
             }
 
-            _logger.LogInformation("Leídas {Count} filas del Excel", filas.Count);
             return filas;
         }
         catch (Exception ex)
