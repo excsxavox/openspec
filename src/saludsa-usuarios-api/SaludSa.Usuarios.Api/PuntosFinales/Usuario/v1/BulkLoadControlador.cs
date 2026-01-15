@@ -92,8 +92,12 @@ public class BulkLoadControlador : ControllerBase
     /// </summary>
     /// <param name="minutosTimeout">Minutos de espera antes de considerar un job como atascado (default: 5)</param>
     /// <returns>Cantidad de jobs reintentados</returns>
+    /// <response code="200">Jobs reintentados exitosamente</response>
+    /// <response code="500">Error al reintentar jobs</response>
     [HttpPost("reintentar-atascados")]
     [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> ReintentarJobsAtascados(
         [FromQuery] int minutosTimeout = 5,
         CancellationToken cancellationToken = default)
@@ -143,8 +147,14 @@ public class BulkLoadControlador : ControllerBase
     /// </summary>
     /// <param name="jobId">ID del job a reenviar</param>
     /// <returns>Resultado de la operación</returns>
+    /// <response code="200">Job reenviado exitosamente</response>
+    /// <response code="400">No se pudo reenviar el job</response>
+    /// <response code="500">Error al reenviar el job</response>
     [HttpPost("{jobId}/reenviar")]
     [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> ReenviarJob(
         string jobId,
         CancellationToken cancellationToken)
