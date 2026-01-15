@@ -67,7 +67,10 @@ public class AffinityApiCliente : IAffinityApiCliente
             
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError("Error al autenticar en Affinity. Status: {StatusCode}", response.StatusCode);
+                _loggerEventGrid.Error("Error al autenticar en Affinity", null, new Dictionary<string, string>
+                {
+                    { "StatusCode", response.StatusCode.ToString() }
+                });
                 return null;
             }
 
@@ -77,16 +80,19 @@ public class AffinityApiCliente : IAffinityApiCliente
             if (!string.IsNullOrEmpty(tokenResponse?.Token))
             {
                 _token = tokenResponse.Token;
-                _logger.LogInformation("Autenticación exitosa en Affinity. Token expira en {Expiration} segundos", tokenResponse.Expiration);
                 return _token;
             }
 
-            _logger.LogError("No se pudo obtener el token de autenticación de Affinity");
+            _loggerEventGrid.Error("No se pudo obtener el token de autenticación de Affinity", null, new Dictionary<string, string>());
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al autenticar en Affinity");
+            _loggerEventGrid.Error("Error al autenticar en Affinity", ex, new Dictionary<string, string>
+            {
+                { "ExceptionType", ex.GetType().Name },
+                { "ExceptionMessage", ex.Message }
+            });
             return null;
         }
     }
@@ -151,7 +157,14 @@ public class AffinityApiCliente : IAffinityApiCliente
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar Affinity directamente", ex, new Dictionary<string, string>());
+            _loggerEventGrid.Error("Error al consultar Affinity directamente", ex, new Dictionary<string, string>
+            {
+                { "ExceptionType", ex.GetType().Name },
+                { "ExceptionMessage", ex.Message },
+                { "ClientTypeId", clientTypeId.ToString() },
+                { "PlanId", planId.ToString() },
+                { "PaymentTypeId", paymentTypeId.ToString() }
+            });
             return null;
         }
     }
@@ -250,6 +263,8 @@ public class AffinityApiCliente : IAffinityApiCliente
         {
             _loggerEventGrid.Error("Error al enviar POST a Affinity", ex, new Dictionary<string, string>
             {
+                { "ExceptionType", ex.GetType().Name },
+                { "ExceptionMessage", ex.Message },
                 { "Endpoint", endpoint }
             });
             return (false, null, ex.Message);
