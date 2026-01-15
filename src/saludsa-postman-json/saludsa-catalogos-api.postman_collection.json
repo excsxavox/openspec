@@ -347,6 +347,40 @@
 					"response": []
 				},
 				{
+					"name": "6a. Obtener Zonificación por Sponsor",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?idSponsor=9",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"catalogo",
+								"zonificacion"
+							],
+							"query": [
+								{
+									"key": "idSponsor",
+									"value": "9",
+									"description": "ID del sponsor (requerido). Ejemplo: 9=BMI"
+								}
+							]
+						},
+						"description": "Obtiene la zonificación de un sponsor específico desde Redis/Affinity.\n\n**Endpoint:** `GET /api/catalogos/v1/catalogo/zonificacion?idSponsor={sponsorId}`\n\n**Clave Redis:** `affinity:catalogos:zonificacion:empresa_id={sponsorId}`\n\n**Parámetros:**\n- `idSponsor` (int, requerido): ID del sponsor\n\n**Sponsors disponibles:**\n- 9 = Banco Internacional (BMI)\n- 15, 20, 30, 31, 37, 38, etc.\n\n**Respuesta exitosa (200) - Ejemplo con sponsor=9:**\n```json\n{\n  \"status\": true,\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Zona Norte\",\n      \"code\": \"ZN\",\n      \"sponsor_id\": 9\n    },\n    {\n      \"id\": 2,\n      \"name\": \"Zona Sur\",\n      \"code\": \"ZS\",\n      \"sponsor_id\": 9\n    }\n  ]\n}\n```\n\n**Uso en ventas:**\n- El zonificacionId se usa al registrar una venta (persona o propiedad)\n- Debe corresponder al sponsor seleccionado"
+					},
+					"response": []
+				},
+				{
 					"name": "7. Obtener Empresas/Sponsors",
 					"request": {
 						"method": "POST",
