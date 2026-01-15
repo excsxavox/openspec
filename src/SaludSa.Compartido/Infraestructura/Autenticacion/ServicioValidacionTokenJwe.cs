@@ -88,31 +88,27 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
         }
         catch (SecurityTokenDecryptionFailedException ex)
         {
-            _logger.LogWarning("Error al desencriptar token JWE: {Message}. Verifique que la clave secreta sea correcta.", ex.Message);
+            _logger.LogWarning(ex, "Error al desencriptar token JWE: {Message}. Verifique que la clave secreta sea correcta.", ex.Message);
             return null;
         }
         catch (SecurityTokenInvalidSignatureException ex)
         {
-            _logger.LogWarning("Firma del token inválida: {Message}. Verifique que la clave secreta coincida con la usada para firmar el token.", ex.Message);
+            _logger.LogWarning(ex, "Firma del token inválida: {Message}. Verifique que la clave secreta coincida con la usada para firmar el token.", ex.Message);
             return null;
         }
         catch (SecurityTokenInvalidAudienceException ex)
         {
-            _logger.LogWarning("Audience del token inválido. Esperado: {ExpectedAudience}, Recibido: {ActualAudience}", _audience, ex.InvalidAudience);
+            _logger.LogWarning(ex, "Audience del token inválido. Esperado: {ExpectedAudience}, Recibido: {ActualAudience}", _audience, ex.InvalidAudience);
             return null;
         }
         catch (SecurityTokenInvalidIssuerException ex)
         {
-            _logger.LogWarning("Issuer del token inválido. Esperado: {ExpectedIssuer}, Recibido: {ActualIssuer}", _issuer, ex.InvalidIssuer);
+            _logger.LogWarning(ex, "Issuer del token inválido. Esperado: {ExpectedIssuer}, Recibido: {ActualIssuer}", _issuer, ex.InvalidIssuer);
             return null;
         }
         catch (SecurityTokenException ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Token inválido: {Message}", mensaje);
-            }
+            _logger.LogWarning(ex, "Token inválido: {Message}", ex.Message);
             return null;
         }
         catch (Exception ex)
