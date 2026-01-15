@@ -116,9 +116,6 @@ public class ServicioImagenes : IServicioImagenes
         for (int i = 0; i < matches.Count; i++)
         {
             var match = matches[i];
-                "ProcesarEtiquetasImgAsync: Procesando imagen {Index}/{Total}: {Src}",
-                i + 1, matches.Count, src);
-
             var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, cancellationToken);
             if (nuevaEtiqueta != null)
             {
@@ -272,6 +269,9 @@ public class ServicioImagenes : IServicioImagenes
             var dataUri = ConvertirADataUri(imageBytes, blobName);
 
             return dataUri;
+        }
+        catch (Exception ex)
+        {
             _loggerEventGrid.Error(
                 "Error al descargar imagen desde Blob Storage",
                 ex,
@@ -279,9 +279,6 @@ public class ServicioImagenes : IServicioImagenes
                 {
                     { "Url", urlImagen }
                 });
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "DescargarDesdeBlobStorageAsync: Error al descargar imagen desde Blob Storage: {Url}", urlImagen);
             return string.Empty;
         }
     }
@@ -306,11 +303,10 @@ public class ServicioImagenes : IServicioImagenes
 
             response.EnsureSuccessStatusCode();
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+            return bytes;
+        }
         catch (HttpRequestException)
         {
-                "DescargarBytesAsync: Error en descarga HTTP pública, intentando con Managed Identity. Blob: {Blob}",
-                blobName);
-
             // Intentar con Managed Identity
             return await DescargarConManagedIdentityAsync(accountName, containerName, blobName, cancellationToken);
         }
@@ -339,18 +335,16 @@ public class ServicioImagenes : IServicioImagenes
             var bytes = memoryStream.ToArray();
 
             return bytes;
+        }
+        catch (Exception ex)
+        {
             _loggerEventGrid.Error(
                 "Error al descargar con Managed Identity",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "BlobName", blobName },
-                    { "AccountName", accountName },
-                    { "ContainerName", containerName }
+                    { "BlobName", blobName }
                 });
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "DescargarConManagedIdentityAsync: Error al descargar con Managed Identity: {BlobName}", blobName);
             return null;
         }
     }
@@ -383,6 +377,9 @@ public class ServicioImagenes : IServicioImagenes
             var dataUri = $"data:{mimeType};base64,{base64String}";
 
             return dataUri;
+        }
+        catch (Exception ex)
+        {
             _loggerEventGrid.Error(
                 "Error al descargar imagen desde URL",
                 ex,
@@ -390,9 +387,6 @@ public class ServicioImagenes : IServicioImagenes
                 {
                     { "Url", urlImagen }
                 });
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "DescargarDesdeUrlAsync: Error al descargar imagen desde URL: {Url}", urlImagen);
             return string.Empty;
         }
     }

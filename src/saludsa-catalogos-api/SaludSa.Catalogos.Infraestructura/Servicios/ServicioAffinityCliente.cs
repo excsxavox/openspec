@@ -180,9 +180,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity para {NombreCatalogo}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
-                nombreCatalogo, respuesta.StatusCode, contenidoRespuesta.Length);
-            
             // Deserializar solo para validar y extraer el Data
             var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
 
