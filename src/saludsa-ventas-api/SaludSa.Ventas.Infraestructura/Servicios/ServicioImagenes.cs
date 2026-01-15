@@ -24,15 +24,8 @@ public class ServicioImagenes : IServicioImagenes
     {
         public const string ClaveUrl = "Url";
         public const string ClaveBlob = "Blob";
-        public const string ClaveTamaño = "Tamaño";
-        public const string ClaveTamañoBytes = "TamañoBytes";
-        public const string ClaveTamañoChars = "TamañoChars";
-        public const string ClaveMimeType = "MimeType";
         public const string ClaveAccount = "Account";
         public const string ClaveContainer = "Container";
-        public const string ClaveBlobName = "BlobName";
-        public const string ClaveStatus = "Status";
-        public const string ClaveProposito = "Proposito";
     }
 
     public ServicioImagenes(
@@ -201,10 +194,9 @@ public class ServicioImagenes : IServicioImagenes
                url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
     }
 
-    private string ProcesarUrlsCss(string html, string baseUrl)
+    private static string ProcesarUrlsCss(string html, string baseUrl)
     {
         var cssUrlPattern = @"url\s*\(\s*[""']?([^""'()]+)[""']?\s*\)";
-        var matches = Regex.Matches(html, cssUrlPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
         var replacements = 0;
         var resultado = Regex.Replace(html, cssUrlPattern, match =>

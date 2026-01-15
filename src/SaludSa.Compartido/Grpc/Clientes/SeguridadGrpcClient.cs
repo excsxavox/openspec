@@ -24,10 +24,6 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
     {
         public const string ClaveProposito = "Proposito";
         public const string ClaveStatus = "Status";
-        public const string ClaveLongitud = "Longitud";
-        public const string ClaveFormato = "Formato";
-        public const string ClaveAlgoritmo = "Algoritmo";
-        public const string ClaveTamanoClave = "TamanoClave";
     }
 
     public SeguridadGrpcClient(

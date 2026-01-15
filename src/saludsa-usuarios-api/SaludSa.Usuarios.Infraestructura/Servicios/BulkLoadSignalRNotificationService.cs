@@ -23,12 +23,7 @@ public class BulkLoadSignalRNotificationService : IRealtimeNotificationService
 
     public async Task NotificarProgresoAsync(
         string jobId,
-        string estado,
-        int progreso,
-        int totalFilas,
-        int filasExitosas,
-        int filasConErrores,
-        string? mensaje = null,
+        BulkLoadProgresoDto progreso,
         CancellationToken cancellationToken = default)
     {
         try
@@ -36,15 +31,18 @@ public class BulkLoadSignalRNotificationService : IRealtimeNotificationService
             await _hubContext.Clients.Group($"bulk-load-job-{jobId}").SendAsync("JobProgresoActualizado", new
             {
                 jobId,
-                estado,
-                progreso,
-                totalFilas,
-                filasExitosas,
-                filasConErrores,
-                mensaje
+                estado = progreso.Estado,
+                progreso = progreso.Progreso,
+                totalFilas = progreso.TotalFilas,
+                filasExitosas = progreso.FilasExitosas,
+                filasConErrores = progreso.FilasConErrores,
+                mensaje = progreso.Mensaje
             }, cancellationToken);
 
-            _logger.LogDebug("Notificación de progreso enviada: JobId={JobId}, Progreso={Progreso}%", jobId, progreso);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Notificación de progreso enviada: JobId={JobId}, Progreso={Progreso}%", jobId, progreso.Progreso);
+            }
         }
         catch (Exception ex)
         {

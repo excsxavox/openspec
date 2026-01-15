@@ -3,7 +3,7 @@ namespace SaludSa.Compartido.Infraestructura.Servicios;
 /// <summary>
 /// Opciones de configuración para el servicio de cifrado RSA
 /// </summary>
-public class OpcionesCifradoRSA
+public class OpcionesCifradoRsa
 {
     /// <summary>
     /// Tamaño de la clave RSA en bits (por defecto: 2048)

@@ -95,7 +95,7 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             }
 
             // 3. Validar en Redis
-            var idUsuario = await _servicioEstadoOAuth.ObtenerYEliminarRefreshTokenAsync(solicitud.RefreshToken);
+            var idUsuario = await _servicioEstadoOAuth.ObtenerYEliminarRefreshTokenAsync(solicitud.RefreshToken, cancellationToken);
             if (!idUsuario.HasValue)
             {
                 _logger.LogWarning("Refresh token no encontrado en Redis");
@@ -265,9 +265,8 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
     /// </summary>
     private static string ComputeSha256Hash(string input)
     {
-        using var sha256 = SHA256.Create();
         var bytes = Encoding.UTF8.GetBytes(input);
-        var hash = sha256.ComputeHash(bytes);
+        var hash = SHA256.HashData(bytes);
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 }

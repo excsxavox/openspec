@@ -68,7 +68,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
         }
     }
 
-    private JerarquiaLugarDto MapearComponenteADto(ILugarComponente componente)
+    private static JerarquiaLugarDto MapearComponenteADto(ILugarComponente componente)
     {
         var hijos = new List<JerarquiaLugarDto>();
 

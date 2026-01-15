@@ -30,6 +30,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
     /// Obtiene los permisos de un componente UI
     /// </summary>
     /// <param name="idComponenteUI">ID del componente UI</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de permisos del componente</returns>
     /// <response code="200">Permisos obtenidos exitosamente</response>
     /// <response code="404">Componente UI no encontrado</response>
@@ -107,6 +108,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
     /// </summary>
     /// <param name="idComponenteUI">ID del componente UI</param>
     /// <param name="idPermiso">ID del permiso a desasignar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Confirmación de desasignación</returns>
     /// <response code="200">Permiso desasignado exitosamente</response>
     /// <response code="404">Relación no encontrada</response>
@@ -147,6 +149,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
     /// <param name="idComponenteUI">ID del componente UI</param>
     /// <param name="idPermiso">ID del permiso</param>
     /// <param name="permitido">Nuevo estado de permitido</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Relación actualizada</returns>
     /// <response code="200">Permiso actualizado exitosamente</response>
     /// <response code="404">Relación no encontrada</response>

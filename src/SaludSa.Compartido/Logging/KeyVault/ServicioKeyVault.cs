@@ -16,7 +16,7 @@ public class ServicioKeyVault : IServicioKeyVault
     private const string MensajeNombreSecretoRequerido = "El nombre del secreto es requerido";
     private const string MensajeValorSecretoRequerido = "El valor del secreto es requerido";
     private const string MensajeUrlKeyVaultRequerida = "La URL del Key Vault es requerida";
-    
+
     private readonly SecretClient _secretClient;
     private readonly IMemoryCache _cache;
     private readonly OpcionesKeyVault _opciones;
@@ -45,7 +45,7 @@ public class ServicioKeyVault : IServicioKeyVault
             throw new ArgumentException(MensajeNombreSecretoRequerido, nameof(nombreSecreto));
 
         var resultado = await ObtenerSecretoONuloAsync(nombreSecreto);
-        
+
         if (resultado is null)
             throw new KeyNotFoundException($"El secreto '{nombreSecreto}' no fue encontrado en Key Vault");
 
@@ -68,7 +68,7 @@ public class ServicioKeyVault : IServicioKeyVault
 
         try
         {
-            
+
             var respuesta = await _secretClient.GetSecretAsync(nombreSecreto);
             var valor = respuesta.Value.Value;
 
@@ -77,7 +77,7 @@ public class ServicioKeyVault : IServicioKeyVault
             {
                 var opcionesCache = new MemoryCacheEntryOptions()
                     .SetAbsoluteExpiration(TimeSpan.FromSeconds(_opciones.TiempoCacheSegundos));
-                
+
                 _cache.Set(cacheKey, valor, opcionesCache);
             }
 
@@ -114,7 +114,7 @@ public class ServicioKeyVault : IServicioKeyVault
         });
 
         var resultadosTareas = await Task.WhenAll(tareas);
-        
+
         foreach (var (nombre, valor) in resultadosTareas)
         {
             if (valor is not null)
@@ -139,12 +139,12 @@ public class ServicioKeyVault : IServicioKeyVault
         try
         {
             var secretos = new List<string>();
-            
+
             await foreach (var secretProperties in _secretClient.GetPropertiesOfSecretsAsync())
             {
                 secretos.Add(secretProperties.Name);
             }
-            
+
             return secretos;
         }
         catch (Exception ex)
@@ -162,18 +162,18 @@ public class ServicioKeyVault : IServicioKeyVault
     {
         if (string.IsNullOrWhiteSpace(nombreSecreto))
             throw new ArgumentException(MensajeNombreSecretoRequerido, nameof(nombreSecreto));
-        
+
         if (string.IsNullOrWhiteSpace(valor))
             throw new ArgumentException(MensajeValorSecretoRequerido, nameof(valor));
 
         try
         {
             await _secretClient.SetSecretAsync(nombreSecreto, valor);
-            
+
             // Limpiar caché si existe
             var cacheKey = $"kv_{nombreSecreto}";
             _cache.Remove(cacheKey);
-            
+
             return true;
         }
         catch (Exception ex)
@@ -199,11 +199,11 @@ public class ServicioKeyVault : IServicioKeyVault
         {
             var operation = await _secretClient.StartDeleteSecretAsync(nombreSecreto);
             await operation.WaitForCompletionAsync();
-            
+
             // Limpiar caché
             var cacheKey = $"kv_{nombreSecreto}";
             _cache.Remove(cacheKey);
-            
+
             return true;
         }
         catch (Exception ex)
@@ -238,8 +238,8 @@ public class ServicioKeyVault : IServicioKeyVault
         }
 
         // En desarrollo local: usar credenciales de aplicación de Entra ID si están configuradas
-        if (!string.IsNullOrWhiteSpace(_opciones.ClientId) && 
-            !string.IsNullOrWhiteSpace(_opciones.ClientSecret) && 
+        if (!string.IsNullOrWhiteSpace(_opciones.ClientId) &&
+            !string.IsNullOrWhiteSpace(_opciones.ClientSecret) &&
             !string.IsNullOrWhiteSpace(_opciones.TenantId))
         {
             return new ClientSecretCredential(

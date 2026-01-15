@@ -84,7 +84,7 @@ public static class DataProtectionService
         var estaEnAzure = EstaEnAzure();
 
         // Crear credencial apropiada según el entorno
-        TokenCredential credential = CrearCredencial(configuration, estaEnAzure, usarManagedIdentity, loggerEventGrid);
+        TokenCredential credential = CrearCredencial(configuration, estaEnAzure, usarManagedIdentity);
 
         // Activar Data Protection como mecanismo estándar de cifrado e integridad
         // Esto evita cifrados "manuales" difíciles de auditar
@@ -206,8 +206,7 @@ public static class DataProtectionService
     private static TokenCredential CrearCredencial(
         IConfiguration configuration,
         bool estaEnAzure,
-        bool usarManagedIdentity,
-        ILoggerPort? loggerEventGrid)
+        bool usarManagedIdentity)
     {
         // Si estamos en Azure y se solicita Managed Identity, usarla
         if (estaEnAzure && usarManagedIdentity)
