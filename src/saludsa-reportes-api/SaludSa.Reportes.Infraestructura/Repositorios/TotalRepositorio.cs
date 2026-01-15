@@ -98,7 +98,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdProducto != null && idsValidos.Contains(x.hechos.IdProducto.Value));
                 }
@@ -112,7 +112,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdPlanProducto != null && idsValidos.Contains(x.hechos.IdPlanProducto.Value));
                 }
@@ -126,7 +126,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(s => int.Parse(s))
                     .ToList();
 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdSponsor != null && idsValidos.Contains(x.hechos.IdSponsor.Value));
                 }
@@ -140,7 +140,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(v => short.Parse(v))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdVendedor != null && idsValidos.Contains(x.hechos.IdVendedor.Value));
                 }
@@ -226,7 +226,7 @@ public class TotalRepositorio : ITotalRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException($"Error al consultar totales. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, TipoFecha: {request?.TipoFecha}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -293,7 +293,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdProducto != null && idsValidos.Contains(x.hechos.IdProducto.Value));
                 }
@@ -307,7 +307,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdPlanProducto != null && idsValidos.Contains(x.hechos.IdPlanProducto.Value));
                 }
@@ -321,7 +321,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(s => int.Parse(s))
                     .ToList();
 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdSponsor != null && idsValidos.Contains(x.hechos.IdSponsor.Value));
                 }
@@ -335,7 +335,7 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(v => short.Parse(v))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdVendedor != null && idsValidos.Contains(x.hechos.IdVendedor.Value));
                 }
@@ -408,7 +408,7 @@ public class TotalRepositorio : ITotalRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException($"Error al consultar totales para exportar. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, TipoFecha: {request?.TipoFecha}. Ver excepción interna para más detalles.", ex);
         }
     }
 }

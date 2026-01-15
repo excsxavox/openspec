@@ -66,7 +66,10 @@ public class BulkLoadJobService
         // Encolar job para procesamiento
         await _serviceBusService.EnviarJobParaProcesarAsync(jobId, cancellationToken);
 
-        _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {RutaBlob}", jobId, rutaBlob);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {RutaBlob}", jobId, rutaBlob);
+        }
 
         return new CrearBulkLoadJobResponse(
             JobId: jobId,
@@ -104,7 +107,10 @@ public class BulkLoadJobService
         // Encolar job para procesamiento
         await _serviceBusService.EnviarJobParaProcesarAsync(jobId, cancellationToken);
 
-        _logger.LogInformation("Job de carga masiva creado: {JobId}", jobId);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Job de carga masiva creado: {JobId}", jobId);
+        }
 
         return new CrearBulkLoadJobResponse(
             JobId: jobId,
@@ -142,7 +148,10 @@ public class BulkLoadJobService
 
         await _jobRepositorio.CrearAsync(job, cancellationToken);
 
-        _logger.LogWarning("Job de carga masiva creado con error: {JobId}, Error: {Error}", jobId, mensajeError);
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("Job de carga masiva creado con error: {JobId}, Error: {Error}", jobId, mensajeError);
+        }
 
         return new CrearBulkLoadJobResponse(
             JobId: jobId,
@@ -204,7 +213,10 @@ public class BulkLoadJobService
         var job = await _jobRepositorio.ObtenerPorIdAsync(jobId, cancellationToken);
         if (job == null)
         {
-            _logger.LogWarning("No se puede reenviar job: Job no encontrado: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("No se puede reenviar job: Job no encontrado: {JobId}", jobId);
+            }
             return false;
         }
 
@@ -235,7 +247,10 @@ public class BulkLoadJobService
 
         if (!puedeReenviar)
         {
-            _logger.LogWarning("No se puede reenviar job: Estado inválido o no atascado. JobId: {JobId}, Estado: {Estado}", jobId, job.Estado);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("No se puede reenviar job: Estado inválido o no atascado. JobId: {JobId}, Estado: {Estado}", jobId, job.Estado);
+            }
             return false;
         }
 
@@ -253,7 +268,10 @@ public class BulkLoadJobService
             // Reenviar a la cola
             await _serviceBusService.EnviarJobParaProcesarAsync(jobId, cancellationToken);
             
-            _logger.LogInformation("Job reenviado a la cola: {JobId}, Razón: {Razon}", jobId, razon);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job reenviado a la cola: {JobId}, Razón: {Razon}", jobId, razon);
+            }
             return true;
         }
         catch (Exception ex)
@@ -281,8 +299,11 @@ public class BulkLoadJobService
         {
             try
             {
-                _logger.LogWarning("Detectado job atascado en cola: {JobId}, Creado: {FechaCreacion}",
-                    job.Id, job.FechaCreacion);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Detectado job atascado en cola: {JobId}, Creado: {FechaCreacion}",
+                        job.Id, job.FechaCreacion);
+                }
 
                 await _serviceBusService.EnviarJobParaProcesarAsync(job.Id, cancellationToken);
                 job.Mensaje = "Reintentado automáticamente después de estar atascado en cola";
@@ -297,7 +318,10 @@ public class BulkLoadJobService
 
         if (reintentados > 0)
         {
-            _logger.LogInformation("Reintentados {Count} jobs atascados en cola", reintentados);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Reintentados {Count} jobs atascados en cola", reintentados);
+            }
         }
 
         return reintentados;

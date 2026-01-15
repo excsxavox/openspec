@@ -43,7 +43,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         // BaseUrl es validado en Program.cs al inicio de la aplicación
         _httpClient.BaseAddress = new Uri(_credenciales.BaseUrl);
     }
-    
+
     /// <summary>
     /// Obtiene la configuración de un catálogo de forma segura
     /// </summary>
@@ -53,7 +53,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         {
             return config;
         }
-        
+
         _loggerEventGrid.Error(
             "Catálogo no encontrado en configuración",
             null,
@@ -87,16 +87,16 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             respuesta.EnsureSuccessStatusCode();
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
-            
+
             // Affinity devuelve directamente: {"token":"...", "expiration":3600}
             var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, _opcionesJson);
 
             if (!string.IsNullOrEmpty(tokenResponse?.Token))
             {
                 _token = tokenResponse.Token;
-                _httpClient.DefaultRequestHeaders.Authorization = 
+                _httpClient.DefaultRequestHeaders.Authorization =
                     new AuthenticationHeaderValue("Bearer", _token);
-                
+
                 return _token;
             }
 
@@ -121,14 +121,14 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// Retorna JSON string directamente (más eficiente, sin doble serialización)
     /// </summary>
     public async Task<string> ObtenerCatalogoAsync(
-        string nombreCatalogo, 
+        string nombreCatalogo,
         Dictionary<string, string>? parametros = null,
         CancellationToken cancellationToken = default)
     {
         // Obtener configuración del catálogo
         var config = ObtenerConfigCatalogo(nombreCatalogo);
         var endpoint = config.Ruta;
-        
+
         // Construir query string con todos los parámetros si existen
         if (parametros != null && parametros.Any())
         {
@@ -140,12 +140,12 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 parametrosParaAffinity.Remove("sponsor_id");
                 parametrosParaAffinity["id_company"] = valor;
             }
-            
-            var queryString = string.Join("&", 
+
+            var queryString = string.Join("&",
                 parametrosParaAffinity.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
             endpoint = $"{endpoint}?{queryString}";
         }
-        
+
         return await EjecutarPeticionCatalogoAsync(endpoint, nombreCatalogo, cancellationToken);
     }
 
@@ -154,7 +154,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// Retorna el JSON string directamente para máxima eficiencia
     /// </summary>
     private async Task<string> EjecutarPeticionCatalogoAsync(
-        string endpoint, 
+        string endpoint,
         string nombreCatalogo,
         CancellationToken cancellationToken)
     {
@@ -168,7 +168,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
             var respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
-            
+
             // Si falla por autenticación, reintentar
             if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
@@ -179,7 +179,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             respuesta.EnsureSuccessStatusCode();
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
-            
+
             // Deserializar solo para validar y extraer el Data
             var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
 
@@ -189,7 +189,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 // Retornar el JSON raw del Data (más eficiente, evita doble serialización)
                 return jsonData;
             }
-            
+
             // Retornar array vacío como JSON
             return "[]";
         }
@@ -225,7 +225,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
             var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
-            
+
             var respuesta = await _httpClient.PostAsync(fullUrl, content, cancellationToken);
 
             // Si falla por autenticación, reintentar
@@ -252,7 +252,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             }
 
             // Retornar el JSON del Data
-            var jsonData = resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined 
+            var jsonData = resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined
                 && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null
                 ? resultado.Data.GetRawText()
                 : contenidoRespuesta;
@@ -273,7 +273,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     }
 
     // Clases auxiliares para deserialización
-    
+
     /// <summary>
     /// Respuesta dinámica de Affinity usando JsonElement para máxima flexibilidad
     /// </summary>
