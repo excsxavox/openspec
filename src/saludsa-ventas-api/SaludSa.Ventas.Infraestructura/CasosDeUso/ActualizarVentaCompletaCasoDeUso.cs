@@ -766,7 +766,7 @@ public class ActualizarVentaCompletaCasoDeUso
     /// <summary>
     /// Serializa la información del método de pago a JSON usando helper compartido
     /// </summary>
-    private string SerializarInformacionMetodoPago(ActualizarMetodoPagoRequest request)
+    private static string SerializarInformacionMetodoPago(ActualizarMetodoPagoRequest request)
     {
         return SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,

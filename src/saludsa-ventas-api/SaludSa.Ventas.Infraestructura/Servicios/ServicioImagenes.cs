@@ -5,7 +5,6 @@ using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -18,15 +17,6 @@ public class ServicioImagenes : IServicioImagenes
     private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly string _urlBaseCdn;
-
-    // Constantes para mensajes de logging repetidos (S1192)
-    private static class MensajesLogging
-    {
-        public const string ClaveUrl = "Url";
-        public const string ClaveBlob = "Blob";
-        public const string ClaveAccount = "Account";
-        public const string ClaveContainer = "Container";
-    }
 
     public ServicioImagenes(
         IConfiguration configuration,

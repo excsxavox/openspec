@@ -48,104 +48,13 @@ public class BulkLoadMapperService
     {
         try
         {
-            // Mapear perfil por ID (GUID)
-            Guid? idPerfil = fila.IdPerfil;
-            if (idPerfil.HasValue)
-            {
-                // Validar que el perfil existe y está activo
-                var perfilExiste = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(idPerfil.Value, cancellationToken);
-                if (!perfilExiste)
-                {
-                    _logger.LogWarning("No se encontró perfil activo con ID '{IdPerfil}' para la fila {Fila}", 
-                        idPerfil.Value, fila.NumeroFila);
-                    return null; // No podemos crear el usuario sin perfil válido
-                }
-            }
-            else
-            {
-                _logger.LogWarning("El campo IdPerfil es requerido para la fila {Fila}", fila.NumeroFila);
-                return null; // No podemos crear el usuario sin perfil
-            }
+            var idPerfil = await ValidarYObtenerPerfilAsync(fila, cancellationToken);
+            if (!idPerfil.HasValue)
+                return null;
 
-            // Mapear zona jerárquica por código (usar Jerarquia o CodZonificacionNivel1)
-            Guid? idZonaJerarquia = null;
-            if (!string.IsNullOrWhiteSpace(fila.Jerarquia))
-            {
-                idZonaJerarquia = await ObtenerIdZonaPorCodigoAsync(fila.Jerarquia, idCompania, cancellationToken);
-            }
-            else if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel1))
-            {
-                idZonaJerarquia = await ObtenerIdZonaPorCodigoAsync(fila.CodZonificacionNivel1, idCompania, cancellationToken);
-            }
-
-            // Mapear lugares por códigos de zonificación (todos los niveles)
-            var lugares = new List<LugarSolicitud>();
-            
-            // Mapear COD. ZONIFICACIÓN NIVEL 1
-            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel1))
-            {
-                var idLugar = await ObtenerIdLugarPorCodigoAsync(fila.CodZonificacionNivel1, idCompania, cancellationToken);
-                if (idLugar.HasValue)
-                {
-                    lugares.Add(new LugarSolicitud(idLugar.Value));
-                }
-            }
-            
-            // Mapear COD. ZONIFICACIÓN NIVEL 2
-            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel2))
-            {
-                var idLugar = await ObtenerIdLugarPorCodigoAsync(fila.CodZonificacionNivel2, idCompania, cancellationToken);
-                if (idLugar.HasValue)
-                {
-                    lugares.Add(new LugarSolicitud(idLugar.Value));
-                }
-            }
-            
-            // Mapear COD. ZONIFICACIÓN NIVEL 3
-            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel3))
-            {
-                var idLugar = await ObtenerIdLugarPorCodigoAsync(fila.CodZonificacionNivel3, idCompania, cancellationToken);
-                if (idLugar.HasValue)
-                {
-                    lugares.Add(new LugarSolicitud(idLugar.Value));
-                }
-            }
-            
-            // Mapear COD. ZONIFICACIÓN NIVEL 4
-            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel4))
-            {
-                var idLugar = await ObtenerIdLugarPorCodigoAsync(fila.CodZonificacionNivel4, idCompania, cancellationToken);
-                if (idLugar.HasValue)
-                {
-                    lugares.Add(new LugarSolicitud(idLugar.Value));
-                }
-            }
-
-            // Mapear tipo de identificación (string a Guid desde catálogo vía gRPC)
-            Guid tipoIdentificacion = Guid.Empty;
-            string codigoIdentificacion = "CED"; // Por defecto
-
-            if (!string.IsNullOrWhiteSpace(fila.TipoIdentificacion))
-            {
-                var tipoNormalizado = fila.TipoIdentificacion.Trim().ToUpperInvariant();
-                codigoIdentificacion = tipoNormalizado switch
-                {
-                    "CEDULA" or "CÉDULA" or "CED" => "CED",
-                    "PASAPORTE" or "PAS" => "PAS",
-                    "RUC" => "RUC",
-                    _ => "CED" // Por defecto
-                };
-                
-                // Obtener Guid del tipo de identificación desde catálogo vía gRPC
-                tipoIdentificacion = await ObtenerTipoIdentificacionPorCodigoAsync(codigoIdentificacion, cancellationToken);
-                
-                if (tipoIdentificacion == Guid.Empty)
-                {
-                    _logger.LogWarning("No se encontró TipoIdentificacion con código '{Codigo}' para la fila {Fila}", 
-                        codigoIdentificacion, fila.NumeroFila);
-                    // No retornamos null aquí, pero el caso de uso validará que no sea Guid.Empty
-                }
-            }
+            var idZonaJerarquia = await ObtenerZonaJerarquicaAsync(fila, idCompania, cancellationToken);
+            var lugares = await MapearLugaresAsync(fila, idCompania, cancellationToken);
+            var (tipoIdentificacion, codigoIdentificacion) = await MapearTipoIdentificacionAsync(fila, cancellationToken);
 
             return new CrearUsuarioSolicitud(
                 Nombres: fila.Nombres ?? string.Empty,
@@ -153,10 +62,10 @@ public class BulkLoadMapperService
                 Identificacion: fila.Identificacion ?? string.Empty,
                 Correo: fila.Email ?? string.Empty,
                 Estado: true, // Por defecto activo
-                IdPerfil: idPerfil ?? Guid.Empty,
+                IdPerfil: idPerfil.Value,
                 IdCompania: idCompania,
                 IdZonaJerarquia: idZonaJerarquia,
-                Lugares: lugares.Any() ? lugares : null,
+                Lugares: lugares.Count > 0 ? lugares : null,
                 TipoIdentificacion: tipoIdentificacion,
                 CodigoIdentificacion: codigoIdentificacion
             );
@@ -166,6 +75,91 @@ public class BulkLoadMapperService
             _logger.LogError(ex, "Error al mapear fila {Fila} a CrearUsuarioSolicitud", fila.NumeroFila);
             return null;
         }
+    }
+
+    private async Task<Guid?> ValidarYObtenerPerfilAsync(FilaCargaMasivaDto fila, CancellationToken cancellationToken)
+    {
+        if (!fila.IdPerfil.HasValue)
+        {
+            _logger.LogWarning("El campo IdPerfil es requerido para la fila {Fila}", fila.NumeroFila);
+            return null;
+        }
+
+        var perfilExiste = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(fila.IdPerfil.Value, cancellationToken);
+        if (!perfilExiste)
+        {
+            _logger.LogWarning("No se encontró perfil activo con ID '{IdPerfil}' para la fila {Fila}", 
+                fila.IdPerfil.Value, fila.NumeroFila);
+            return null;
+        }
+
+        return fila.IdPerfil.Value;
+    }
+
+    private async Task<Guid?> ObtenerZonaJerarquicaAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(fila.Jerarquia))
+            return await ObtenerIdZonaPorCodigoAsync(fila.Jerarquia, idCompania, cancellationToken);
+        
+        if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel1))
+            return await ObtenerIdZonaPorCodigoAsync(fila.CodZonificacionNivel1, idCompania, cancellationToken);
+        
+        return null;
+    }
+
+    private async Task<List<LugarSolicitud>> MapearLugaresAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
+    {
+        var lugares = new List<LugarSolicitud>();
+        var codigosZonificacion = new[]
+        {
+            fila.CodZonificacionNivel1,
+            fila.CodZonificacionNivel2,
+            fila.CodZonificacionNivel3,
+            fila.CodZonificacionNivel4
+        };
+
+        foreach (var codigo in codigosZonificacion)
+        {
+            if (string.IsNullOrWhiteSpace(codigo))
+                continue;
+
+            var idLugar = await ObtenerIdLugarPorCodigoAsync(codigo, idCompania, cancellationToken);
+            if (idLugar.HasValue)
+            {
+                lugares.Add(new LugarSolicitud(idLugar.Value));
+            }
+        }
+
+        return lugares;
+    }
+
+    private async Task<(Guid tipoIdentificacion, string codigoIdentificacion)> MapearTipoIdentificacionAsync(
+        FilaCargaMasivaDto fila, 
+        CancellationToken cancellationToken)
+    {
+        const string codigoPorDefecto = "CED";
+        
+        if (string.IsNullOrWhiteSpace(fila.TipoIdentificacion))
+            return (Guid.Empty, codigoPorDefecto);
+
+        var tipoNormalizado = fila.TipoIdentificacion.Trim().ToUpperInvariant();
+        var codigoIdentificacion = tipoNormalizado switch
+        {
+            "CEDULA" or "CÉDULA" or "CED" => "CED",
+            "PASAPORTE" or "PAS" => "PAS",
+            "RUC" => "RUC",
+            _ => codigoPorDefecto
+        };
+        
+        var tipoIdentificacion = await ObtenerTipoIdentificacionPorCodigoAsync(codigoIdentificacion, cancellationToken);
+        
+        if (tipoIdentificacion == Guid.Empty)
+        {
+            _logger.LogWarning("No se encontró TipoIdentificacion con código '{Codigo}' para la fila {Fila}", 
+                codigoIdentificacion, fila.NumeroFila);
+        }
+
+        return (tipoIdentificacion, codigoIdentificacion);
     }
 
 
@@ -210,7 +204,7 @@ public class BulkLoadMapperService
             // Deserializar el catálogo completo
             var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
 
-            if (catalogoCompleto?.Detalles == null || !catalogoCompleto.Detalles.Any())
+            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
             {
                 _logger.LogWarning("El catálogo TIPOS_IDENTIFICACION no contiene detalles");
                 return Guid.Empty;

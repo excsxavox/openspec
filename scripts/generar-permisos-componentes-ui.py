@@ -103,7 +103,7 @@ BEGIN TRY
     
     inserts = []
     for i, permiso in enumerate(PERMISOS, 1):
-        id_padre, codigo, nombre, orden, ruta, icono = permiso
+        _, codigo, nombre, _, _, _ = permiso
         comment = f"    -- {i}. {nombre} ({codigo})"
         insert = generar_sql_insert(permiso)
         inserts.append(f"{comment}\n    {insert}\n")
