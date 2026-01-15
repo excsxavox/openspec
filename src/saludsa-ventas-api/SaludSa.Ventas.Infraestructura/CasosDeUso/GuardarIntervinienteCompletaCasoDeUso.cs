@@ -254,7 +254,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
                     // 3. Crear/Actualizar Contactos (hijos opcionales)
                     var contactosDto = new List<ContactoDto>();
-                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Any())
+                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Count > 0)
                     {
                         foreach (var contactoRequest in request.Cliente.Contactos)
                         {
@@ -412,27 +412,16 @@ public class GuardarIntervinienteCompletaCasoDeUso
                     {
                         var cambiosGuardados = await _context.SaveChangesAsync(cancellationToken);
                     }
-                    catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
-                    {
-                        _loggerEventGrid.Error(
-                            "Error de base de datos al guardar cambios",
-                            dbEx,
-                            new Dictionary<string, string>
-                            {
-                                { "Mensaje", dbEx.Message },
-                                { "InnerException", dbEx.InnerException?.Message ?? string.Empty }
-                            });
-                        
-                        throw;
-                    }
                     catch (Exception ex)
                     {
                         _loggerEventGrid.Error(
-                            "Error inesperado al guardar cambios",
+                            "Error al guardar cambios",
                             ex,
                             new Dictionary<string, string>
                             {
-                                { "Mensaje", ex.Message }
+                                { "Mensaje", ex.Message },
+                                { "TipoExcepcion", ex.GetType().Name },
+                                { "InnerException", ex.InnerException?.Message ?? string.Empty }
                             });
                         throw;
                     }
@@ -602,7 +591,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarContacto(ContactoCompletoRequest request)
+    private static string? ValidarContacto(ContactoCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Identificacion))
         {
