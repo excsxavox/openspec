@@ -28,12 +28,6 @@ public class CambiarEstadoVentaCasoDeUso : ICambiarEstadoVentaCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Iniciando cambio de estado de Venta {VentaId} a {NuevoEstado} por Usuario {UsuarioId}",
-                request.VentaId,
-                request.NuevoEstado,
-                request.UsuarioId);
-
             // 1️⃣ Obtener estado actual
             var estadoActual = await _servicioVenta.ObtenerEstadoActualAsync(
                 request.VentaId,
@@ -73,12 +67,6 @@ public class CambiarEstadoVentaCasoDeUso : ICambiarEstadoVentaCasoDeUso
                 EstadoActual = request.NuevoEstado,
                 FechaCambio = DateTime.UtcNow
             };
-
-            _logger.LogInformation(
-                "Estado de venta {VentaId} actualizado de {EstadoAnterior} a {EstadoActual}",
-                response.VentaId,
-                response.EstadoAnterior,
-                response.EstadoActual);
 
             return Resultado<CambiarEstadoVentaResponse>.Exito(response);
         }

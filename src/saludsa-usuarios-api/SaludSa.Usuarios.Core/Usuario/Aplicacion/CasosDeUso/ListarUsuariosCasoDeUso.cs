@@ -28,22 +28,11 @@ public class ListarUsuariosCasoDeUso
         ListarUsuariosSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Listando usuarios - IdCompania: {IdCompania}, Página: {Page}/{PageSize}", 
-            solicitud.IdCompania,
-            solicitud.Page,
-            solicitud.PageSize);
-        
         // ===== STEP 1: Pre-filter by profile IDs if requested =====
         List<Guid>? idsUsuariosFiltrados = null;
         
         if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
         {
-            _logger.LogInformation(
-                "Filtrando usuarios por {Count} perfiles en compañía {IdCompania}", 
-                solicitud.IdPerfiles.Count,
-                solicitud.IdCompania);
-            
             // CRITICAL: Call Perfil API with idCompania to filter:
             // - Table Perfil: Profiles belonging to this company
             // - Table PerfilUsuario: User-profile relationships in this company
@@ -53,18 +42,9 @@ public class ListarUsuariosCasoDeUso
                     idCompania: solicitud.IdCompania,  // MANDATORY for Perfil API filtering
                     cancellationToken);
             
-            _logger.LogInformation(
-                "Encontrados {Count} usuarios con perfiles en compañía {IdCompania}", 
-                idsUsuariosFiltrados.Count,
-                solicitud.IdCompania);
-            
             // If no users found with these profiles, return empty result early
             if (idsUsuariosFiltrados.Count == 0)
             {
-                _logger.LogInformation(
-                    "No se encontraron usuarios con los perfiles especificados en compañía {IdCompania}",
-                    solicitud.IdCompania);
-                
                 return new UsuariosPaginadosRespuesta(
                     Usuarios: new List<UsuarioListadoRespuesta>(),
                     TotalRegistros: 0,
@@ -87,13 +67,6 @@ public class ListarUsuariosCasoDeUso
             solicitud.Correo,
             cancellationToken);
         
-        _logger.LogInformation(
-            "Paginación completada: Compañía {IdCompania}, Página {Page}, Tamaño {PageSize}, Total {Total}", 
-            solicitud.IdCompania,
-            solicitud.Page, 
-            solicitud.PageSize, 
-            total);
-        
         // If no users in this page, return empty
         if (usuarios.Count == 0)
         {
@@ -114,11 +87,6 @@ public class ListarUsuariosCasoDeUso
                 userIds, 
                 solicitud.IdCompania,  // MANDATORY: Filters table PerfilUsuario by IdCompania
                 cancellationToken);
-        
-        _logger.LogInformation(
-            "Obtenidos perfiles de tabla PerfilUsuario para {Count} usuarios en compañía {IdCompania}", 
-            perfilesPorUsuario.Count,
-            solicitud.IdCompania);
         
         // ===== STEP 4: Map to DTOs =====
         var usuariosDtos = new List<UsuarioListadoRespuesta>();

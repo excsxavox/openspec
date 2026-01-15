@@ -422,7 +422,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         try
         {
             // Validate input
-            if (request.IdPerfiles == null || !request.IdPerfiles.Any())
+            if (request.IdPerfiles == null || request.IdPerfiles.Count == 0)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
@@ -437,7 +437,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 .Select(id => Guid.Parse(id))
                 .ToList();
             
-            if (!idPerfiles.Any())
+            if (idPerfiles.Count == 0)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
@@ -454,8 +454,6 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             }
             
             var ahora = DateTime.UtcNow;
-            // In proto3, optional bool fields use HasXxx to check if set
-            var soloActivos = request.HasSoloActivos ? request.SoloActivos : true;
             
             // Parse and VALIDATE idCompania (MANDATORY)
             if (string.IsNullOrWhiteSpace(request.IdCompania) || 
@@ -551,7 +549,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
                 .Select(id => Guid.Parse(id))
                 .ToList();
             
-            if (!userIds.Any())
+            if (userIds.Count == 0)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
