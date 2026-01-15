@@ -254,7 +254,7 @@ public class ServicioPdf : IServicioPdf
             });
 
             _logger.LogInformation(
-                "PDF generado exitosamente con Chromium. Tamaño: {Tamaño} bytes, Total páginas: {Paginas}",
+                "PDF generado exitosamente con Chromium. Tamaño: {Tamano} bytes, Total páginas: {Paginas}",
                 pdfBytes.Length,
                 htmlPlantillas.Count);
 

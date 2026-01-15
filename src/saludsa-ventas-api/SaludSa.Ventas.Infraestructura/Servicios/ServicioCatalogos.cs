@@ -215,7 +215,7 @@ public class ServicioCatalogos : IServicioCatalogos
                     coberturasHtml = jsonElement.GetString();
                     var preview = coberturasHtml?.Length > 100 ? coberturasHtml.Substring(0, 100) + "..." : coberturasHtml;
                     _logger.LogInformation(
-                        "Plan {PlanId} encontrado: {NombrePlan} con coberturas como HTML (tamaño: {Tamaño} chars). Primeros 100 chars: {Preview}",
+                        "Plan {PlanId} encontrado: {NombrePlan} con coberturas como HTML (tamaño: {Tamano} chars). Primeros 100 chars: {Preview}",
                         planId, plan.Name, coberturasHtml?.Length ?? 0, preview);
                 }
                 else if (jsonElement.ValueKind == JsonValueKind.Array)
@@ -267,7 +267,7 @@ public class ServicioCatalogos : IServicioCatalogos
             if (!string.IsNullOrWhiteSpace(coberturasHtml))
             {
                 _logger.LogInformation(
-                    "Coberturas HTML extraídas exitosamente para plan {PlanId}. Tamaño: {Tamaño} chars",
+                    "Coberturas HTML extraídas exitosamente para plan {PlanId}. Tamaño: {Tamano} chars",
                     planId, coberturasHtml.Length);
             }
             else if (coberturasLista != null && coberturasLista.Any())

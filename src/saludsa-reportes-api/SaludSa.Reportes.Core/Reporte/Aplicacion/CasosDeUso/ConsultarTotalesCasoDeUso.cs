@@ -87,7 +87,7 @@ public class ConsultarTotalesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Reporte Total: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al consultar Reporte Total");
             throw;
         }
     }

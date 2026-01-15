@@ -76,7 +76,7 @@ public class ConsultarEstadoCertificadoCasoDeUso : IConsultarEstadoCertificadoCa
             };
 
             _logger.LogInformation(
-                "Certificado {IdCertificado} encontrado. Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
+                "Certificado {IdCertificado} encontrado. Archivo: {NombreArchivo}, Tamaño: {Tamano} bytes",
                 idCertificado, nombreArchivoEsperado, fileInfo.Length);
 
             return Resultado<ConsultarEstadoCertificadoResponse>.Exito(response);

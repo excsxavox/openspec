@@ -78,7 +78,7 @@ public class DocumentosGrpcClient : IDocumentosGrpcClient
             }
 
             _logger.LogInformation(
-                "PDF generado exitosamente. Tamaño: {Tamaño} bytes, Páginas: {Paginas}, Nombre: {Nombre}",
+                "PDF generado exitosamente. Tamaño: {Tamano} bytes, Páginas: {Paginas}, Nombre: {Nombre}",
                 respuesta.TamanoBytes,
                 respuesta.TotalPaginas,
                 respuesta.NombreArchivo);
