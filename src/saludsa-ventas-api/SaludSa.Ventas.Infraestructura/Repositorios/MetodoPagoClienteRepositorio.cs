@@ -57,10 +57,6 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
                 .OrderByDescending(mp => mp.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Se encontraron {Cantidad} métodos de pago para cliente",
-                metodosPago.Count);
-
             return metodosPago;
         }
         catch (Exception ex)
@@ -109,16 +105,8 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Agregando nuevo método de pago para cliente {IdClientes}",
-                metodoPago.IdClientes);
-
             _context.MetodosPagoClientes.Add(metodoPago);
             await _context.SaveChangesAsync(cancellationToken);
-
-            _logger.LogInformation(
-                "Método de pago {MetodoPagoId} agregado exitosamente",
-                metodoPago.IdMetodosPago);
 
             return metodoPago;
         }

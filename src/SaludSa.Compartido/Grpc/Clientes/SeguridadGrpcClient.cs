@@ -89,12 +89,12 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
     {
         if (string.IsNullOrWhiteSpace(datoEncriptado))
         {
-            throw new ArgumentException("El dato encriptado no puede estar vacío", nameof(datoEncriptado));
+            throw new ArgumentException(MensajeDatoEncriptadoVacio, nameof(datoEncriptado));
         }
 
         if (string.IsNullOrWhiteSpace(proposito))
         {
-            throw new ArgumentException("El propósito no puede estar vacío", nameof(proposito));
+            throw new ArgumentException(MensajePropositoVacio, nameof(proposito));
         }
 
         _logger.LogInformation(

@@ -16,6 +16,11 @@ namespace Reportes.Infraestructura.Workers;
 /// </summary>
 public class ExportJobWorker : BackgroundService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<ExportJobWorker> _logger;
     private readonly TimeSpan _pollingInterval = TimeSpan.FromSeconds(5);
@@ -98,7 +103,7 @@ public class ExportJobWorker : BackgroundService
             {
                 var request = JsonSerializer.Deserialize<ReporteVentasExportarRequest>(
                     job.FiltrosJson,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    JsonOptions);
 
                 if (request == null)
                 {
@@ -112,7 +117,7 @@ public class ExportJobWorker : BackgroundService
                     Filtros: filtrosJson.RootElement,
                     SponsorId: job.SponsorId,
                     ColumnMappings: job.ColumnMappingsJson != null
-                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson)
+                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson, JsonOptions)
                         : null
                 );
 
@@ -125,7 +130,7 @@ public class ExportJobWorker : BackgroundService
             {
                 var request = JsonSerializer.Deserialize<ReporteTotalExportarRequest>(
                     job.FiltrosJson,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    JsonOptions);
 
                 if (request == null)
                 {
@@ -139,7 +144,7 @@ public class ExportJobWorker : BackgroundService
                     Filtros: filtrosJson.RootElement,
                     SponsorId: job.SponsorId,
                     ColumnMappings: job.ColumnMappingsJson != null
-                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson)
+                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson, JsonOptions)
                         : null
                 );
 
@@ -190,9 +195,6 @@ public class ExportJobWorker : BackgroundService
             job.RutaBlob = rutaBlob;
 
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
-
-            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
-                job.Id, nombreArchivoFinal, archivoBytes.Length);
         }
         catch (Exception ex)
         {

@@ -195,6 +195,7 @@ public class BulkLoadJobService
 
     /// <summary>
     /// Reenvía un job a la cola de procesamiento (útil para jobs que se quedaron atascados en "EnCola")
+    /// Permite reenviar jobs en estado "EnCola", "Fallido" o "Procesando" (si está atascado)
     /// </summary>
     public async Task<bool> ReenviarJobAsync(
         string jobId,
@@ -207,30 +208,52 @@ public class BulkLoadJobService
             return false;
         }
 
-        // Solo se pueden reenviar jobs que están en "EnCola" o "Fallido"
-        if (job.Estado != EstadoBulkLoadJob.EnCola && job.Estado != EstadoBulkLoadJob.Fallido)
+        // Permitir reenviar jobs en EnCola, Fallido, o Procesando (si está atascado por más de 10 minutos)
+        var puedeReenviar = false;
+        var razon = "";
+
+        if (job.Estado == EstadoBulkLoadJob.EnCola)
         {
-            _logger.LogWarning("No se puede reenviar job: Estado inválido. JobId: {JobId}, Estado: {Estado}", jobId, job.Estado);
+            puedeReenviar = true;
+            razon = "está en cola";
+        }
+        else if (job.Estado == EstadoBulkLoadJob.Fallido)
+        {
+            puedeReenviar = true;
+            razon = "está fallido";
+        }
+        else if (job.Estado == EstadoBulkLoadJob.Procesando && job.FechaInicio.HasValue)
+        {
+            // Si está procesando por más de 10 minutos, considerarlo atascado
+            var minutosProcesando = (DateTime.UtcNow - job.FechaInicio.Value).TotalMinutes;
+            if (minutosProcesando > 10)
+            {
+                puedeReenviar = true;
+                razon = $"está procesando desde hace {minutosProcesando:F1} minutos (atascado)";
+            }
+        }
+
+        if (!puedeReenviar)
+        {
+            _logger.LogWarning("No se puede reenviar job: Estado inválido o no atascado. JobId: {JobId}, Estado: {Estado}", jobId, job.Estado);
             return false;
         }
 
         try
         {
-            // Resetear estado a EnCola si estaba Fallido
-            if (job.Estado == EstadoBulkLoadJob.Fallido)
-            {
-                job.Estado = EstadoBulkLoadJob.EnCola;
-                job.Progreso = 0;
-                job.Mensaje = "Reenviado para procesamiento";
-                job.FechaFinalizacion = null;
-                job.ErroresJson = null;
-                await _jobRepositorio.ActualizarAsync(job, cancellationToken);
-            }
+            // Resetear estado a EnCola
+            job.Estado = EstadoBulkLoadJob.EnCola;
+            job.Progreso = 0;
+            job.Mensaje = $"Reenviado manualmente para procesamiento (razón: {razon})";
+            job.FechaInicio = null;
+            job.FechaFinalizacion = null;
+            job.ErroresJson = null;
+            await _jobRepositorio.ActualizarAsync(job, cancellationToken);
 
             // Reenviar a la cola
             await _serviceBusService.EnviarJobParaProcesarAsync(jobId, cancellationToken);
             
-            _logger.LogInformation("Job reenviado a la cola: {JobId}", jobId);
+            _logger.LogInformation("Job reenviado a la cola: {JobId}, Razón: {Razon}", jobId, razon);
             return true;
         }
         catch (Exception ex)

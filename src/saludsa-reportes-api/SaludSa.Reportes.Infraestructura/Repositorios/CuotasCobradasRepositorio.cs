@@ -216,8 +216,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 .OrderByDescending(x => x.FechaVenta)
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation("Exportación completada: {Total} registros", resultados.Count);
-
             var datos = resultados.Select(r => new ReporteCuotasCobradasItemDto(
                 FechaVenta: Formato.DateTimeToString(r.FechaVenta),
                 IdentificacionTitular: r.IdentificacionTitular,
