@@ -1,6 +1,5 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
@@ -8,6 +7,7 @@ using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -18,16 +18,16 @@ namespace Reportes.Infraestructura.Repositorios;
 public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
-    private readonly ILogger<CuotasCobradasRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     public CuotasCobradasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<CuotasCobradasRepositorio> logger,
+        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -37,8 +37,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-            _logger.LogInformation("Obteniendo filtros para Reporte de Cuotas Cobradas");
 
             // Obtener Sponsors (Empresas)
             var sponsors = await context.DimProductos
@@ -114,10 +112,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             // Zonificaciones - Por ahora vacío, se debe obtener de forma dinámica según sponsor
             var zonificaciones = new List<ZonificacionFiltroDto>();
 
-            _logger.LogInformation(
-                "Filtros obtenidos: {Sponsors} sponsors, {Grupos} grupos, {Productos} productos, {Planes} planes",
-                sponsors.Count, gruposProducto.Count, productos.Count, planes.Count);
-
             return new ReporteCuotasCobradasFiltrosDto(
                 Sponsors: sponsors,
                 GruposProducto: gruposProducto,
@@ -128,7 +122,13 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener filtros",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -157,27 +157,44 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            var datos = resultados.Select(r => new ReporteCuotasCobradasItemDto(
-                FechaVenta: Formato.DateTimeToString(r.FechaVenta),
-                IdentificacionTitular: r.IdentificacionTitular,
-                NombreTitular: r.NombreTitular,
-                Zonificacion: r.Zonificacion,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                NombreVendedor: r.NombreVendedor,
-                CuotasCobradas: r.CuotasCobradas ?? 0,
-                FechaCoberturaDesde: Formato.DateTimeToString(r.FechaCoberturaDesde),
-                FechaRealUltimoPago: Formato.DateTimeToString(r.FechaRealUltimoPago),
-                Estado: r.Estado,
-                MotivoCancelacion: r.MotivoCancelacion,
-                IdentificacionContratante: r.IdentificacionContratante,
-                NombreContratante: r.NombreContratante
-            )).ToList();
+            var datos = resultados.Select(r =>
+            {
+                var dto = new ReporteCuotasCobradasItemDto
+                {
+                    FechaVenta = Formato.DateTimeToString(r.FechaVenta),
+                    IdentificacionTitular = r.IdentificacionTitular,
+                    NombreTitular = r.NombreTitular,
+                    IdentificacionVendedor = r.IdentificacionVendedor,
+                    NombreVendedor = r.NombreVendedor,
+                    CuotasCobradas = r.CuotasCobradas ?? 0,
+                    FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+                    FechaRealUltimoPago = Formato.DateTimeToString(r.FechaRealUltimoPago),
+                    Estado = r.Estado,
+                    MotivoCancelacion = r.MotivoCancelacion,
+                    IdentificacionContratante = r.IdentificacionContratante,
+                    NombreContratante = r.NombreContratante
+                };
+
+                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+                if (!string.IsNullOrWhiteSpace(r.Zonificacion))
+                {
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, _logger);
+                }
+
+                return dto;
+            }).ToList();
 
             return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar cuotas cobradas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar cuotas cobradas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -191,10 +208,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-            _logger.LogInformation(
-                "Exportando cuotas cobradas: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}",
-                fechaDesde, fechaHasta);
 
             var consultaRequest = new ReporteCuotasCobradasConsultaRequest(
                 Formato.DateTimeToString(fechaDesde) ?? string.Empty,
@@ -216,27 +229,46 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 .OrderByDescending(x => x.FechaVenta)
                 .ToListAsync(cancellationToken);
 
-            var datos = resultados.Select(r => new ReporteCuotasCobradasItemDto(
-                FechaVenta: Formato.DateTimeToString(r.FechaVenta),
-                IdentificacionTitular: r.IdentificacionTitular,
-                NombreTitular: r.NombreTitular,
-                Zonificacion: r.Zonificacion,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                NombreVendedor: r.NombreVendedor,
-                CuotasCobradas: r.CuotasCobradas ?? 0,
-                FechaCoberturaDesde: Formato.DateTimeToString(r.FechaCoberturaDesde),
-                FechaRealUltimoPago: Formato.DateTimeToString(r.FechaRealUltimoPago),
-                Estado: r.Estado,
-                MotivoCancelacion: r.MotivoCancelacion,
-                IdentificacionContratante: r.IdentificacionContratante,
-                NombreContratante: r.NombreContratante
-            )).ToList();
+            _logger.LogInformation("Exportación completada: {Total} registros", resultados.Count);
+
+            var datos = resultados.Select(r =>
+            {
+                var dto = new ReporteCuotasCobradasItemDto
+                {
+                    FechaVenta = Formato.DateTimeToString(r.FechaVenta),
+                    IdentificacionTitular = r.IdentificacionTitular,
+                    NombreTitular = r.NombreTitular,
+                    IdentificacionVendedor = r.IdentificacionVendedor,
+                    NombreVendedor = r.NombreVendedor,
+                    CuotasCobradas = r.CuotasCobradas ?? 0,
+                    FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+                    FechaRealUltimoPago = Formato.DateTimeToString(r.FechaRealUltimoPago),
+                    Estado = r.Estado,
+                    MotivoCancelacion = r.MotivoCancelacion,
+                    IdentificacionContratante = r.IdentificacionContratante,
+                    NombreContratante = r.NombreContratante
+                };
+
+                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+                if (!string.IsNullOrWhiteSpace(r.Zonificacion))
+                {
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, _logger);
+                }
+
+                return dto;
+            }).ToList();
 
             return datos;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al exportar cuotas cobradas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al exportar cuotas cobradas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -295,15 +327,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 }
             }
 
-            if (valoresInvalidos.Any())
-            {
-                _logger.LogWarning(
-                    "Se recibieron valores inválidos para sponsors (deben ser IDs numéricos). Se omitirán del filtro.");
-            }
-
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors");
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -318,7 +343,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (grupoIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de grupos de producto");
                 queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
             }
         }
@@ -333,7 +357,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (productoIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de productos");
                 queryBase = queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
             }
         }
@@ -348,7 +371,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (planIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de planes");
                 queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
             }
         }
@@ -358,7 +380,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
@@ -374,7 +396,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                         FechaVenta = x.hecho.CmpFechaVenta,
                         IdentificacionTitular = x.tit.CedulaTitularPagador, // Contratante
                         NombreTitular = x.tit.TitularPagador, // Contratante
-                        Zonificacion = x.hecho.IdJson,
+                        Zonificacion = x.hecho.DescripcionJson, // Usar DESCRIPCION_JSON para visualización
                         IdentificacionVendedor = x.eje.CedulaEjecutivo,
                         NombreVendedor = x.eje.EjecutivoSponsor,
                         CuotasCobradas = x.pag.CuotasCobradas ?? 0,

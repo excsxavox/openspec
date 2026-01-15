@@ -373,27 +373,35 @@ public record ReporteCancelacionesConsultaRequest(
 /// Item individual de resultado de Reporte de Cancelaciones
 /// Contiene los campos necesarios para el reporte según el requerimiento
 /// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteCancelacionesItemDto(
-    string? ResponsableCancelacion,      // 1. RESPONSABLE CANCELACIÓN
-    string? Sponsor,                      // 2. SPONSOR
-    string? CmpNombreGrupoProducto,      // 3. GRUPO PRODUCTO
-    string? CmpProducto,                  // 4. PRODUCTO
-    string? CmpPlanProducto,              // 5. PLAN
-    string? NumeroCertificado,            // 6. NUM. CERTIFICADO
-    string? IdentificacionTitular,        // 7. IDENTIFICACIÓN TITULAR
-    string? NombreTitular,                // 8. NOMBRE TITULAR
-    string? FechaVenta,                   // 9. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
-    long? CuotasCobradas,                  // 10. CUOTAS COBRADAS
-    string? IdentificacionVendedor,       // 11. IDENTIFICACIÓN VENDEDOR
-    string? NombreVendedor,               // 12. NOMBRE VENDEDOR
-    string? IdJson,                        // 13. ZONIFICACIÓN (JSON completo desde ID_JSON)
-    string? Estado,                        // 14. ESTADO
-    string? FechaRegistro,                 // 15. FECHA REGISTRO (Formato: dd/MM/yyyy HH:mm:ss)
-    string? MotivoCancelacion,             // 16. MOTIVO CANCELACIÓN
-    string? Observaciones,                 // 17. OBSERVACIONES
-    string? Canal                          // 18. CANAL
-);
+public class ReporteCancelacionesItemDto
+{
+    public string? ResponsableCancelacion { get; set; }      // 1. RESPONSABLE CANCELACIÓN
+    public string? Sponsor { get; set; }                      // 2. SPONSOR
+    public string? CmpNombreGrupoProducto { get; set; }      // 3. GRUPO PRODUCTO
+    public string? CmpProducto { get; set; }                  // 4. PRODUCTO
+    public string? CmpPlanProducto { get; set; }              // 5. PLAN
+    public string? NumeroCertificado { get; set; }            // 6. NUM. CERTIFICADO
+    public string? IdentificacionTitular { get; set; }        // 7. IDENTIFICACIÓN TITULAR
+    public string? NombreTitular { get; set; }                // 8. NOMBRE TITULAR
+    public string? FechaVenta { get; set; }                   // 9. FECHA VENTA (Formato: dd/MM/yyyy HH:mm:ss)
+    public long? CuotasCobradas { get; set; }                  // 10. CUOTAS COBRADAS
+    public string? IdentificacionVendedor { get; set; }       // 11. IDENTIFICACIÓN VENDEDOR
+    public string? NombreVendedor { get; set; }               // 12. NOMBRE VENDEDOR
+    public string? Estado { get; set; }                        // 14. ESTADO
+    public string? FechaRegistro { get; set; }                 // 15. FECHA REGISTRO (Formato: dd/MM/yyyy HH:mm:ss)
+    public string? MotivoCancelacion { get; set; }             // 16. MOTIVO CANCELACIÓN
+    public string? Observaciones { get; set; }                 // 17. OBSERVACIONES
+    public string? Canal { get; set; }                          // 18. CANAL
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Request para exportar Reporte de Cancelaciones
@@ -454,18 +462,26 @@ public record ReporteVentasDesempenoConsultaRequest(
 /// <summary>
 /// Item individual de resultado de Reporte de Ventas y Desempeño
 /// Contiene métricas agregadas por vendedor
+/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteVentasDesempenoItemDto(
-    string? ZonificacionSponsor,        // ZONIFICACIÓN SEGÚN SPONSOR (ej: región, ciudad y agencia)
-    string? IdentificacionVendedor,     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
-    string? NombreVendedor,             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
-    string? CargoVendedor,               // CARGO VENDEDOR (actual: cargo Ejecutivo)
-    int Vendidos,                        // VENDIDOS (actual: total_vendidos) - en el rango de fechas seleccionado
-    int Cobrados,                        // COBRADOS (actual: productos_cobrados) - en el rango de fechas seleccionado
-    int NoCobrados,                      // NO COBRADOS (actual: productos_no_cobrados) - en el rango de fechas seleccionado
-    int Anulados,                        // ANULADOS (actual: productos_anulados) - en el rango de fechas seleccionado
-    int CobrosPeriodosAnteriores         // COBROS PERÍODOS ANTERIORES (actual: cobrados_meses_anteriores) - cobros históricos de meses anteriores
-);
+public class ReporteVentasDesempenoItemDto
+{
+    public string? IdentificacionVendedor { get; set; }     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
+    public string? NombreVendedor { get; set; }             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
+    public string? CargoVendedor { get; set; }               // CARGO VENDEDOR (actual: cargo Ejecutivo)
+    public int Vendidos { get; set; }                        // VENDIDOS (actual: total_vendidos) - en el rango de fechas seleccionado
+    public int Cobrados { get; set; }                        // COBRADOS (actual: productos_cobrados) - en el rango de fechas seleccionado
+    public int NoCobrados { get; set; }                      // NO COBRADOS (actual: productos_no_cobrados) - en el rango de fechas seleccionado
+    public int Anulados { get; set; }                        // ANULADOS (actual: productos_anulados) - en el rango de fechas seleccionado
+    public int CobrosPeriodosAnteriores { get; set; }         // COBROS PERÍODOS ANTERIORES (actual: cobrados_meses_anteriores) - cobros históricos de meses anteriores
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Respuesta paginada de Reporte de Ventas y Desempeño
@@ -551,22 +567,30 @@ public record ReporteCuotasCobradasConsultaRequest(
 
 /// <summary>
 /// Item individual de resultado de Reporte de Cuotas Cobradas
+/// Los campos de zonificación (region, zona, agencia, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteCuotasCobradasItemDto(
-    string? FechaVenta,
-    string? IdentificacionTitular,
-    string? NombreTitular,
-    string? Zonificacion,
-    string? IdentificacionVendedor,
-    string? NombreVendedor,
-    long? CuotasCobradas,
-    string? FechaCoberturaDesde,
-    string? FechaRealUltimoPago,
-    string? Estado,
-    string? MotivoCancelacion,
-    string? IdentificacionContratante,
-    string? NombreContratante
-);
+public class ReporteCuotasCobradasItemDto
+{
+    public string? FechaVenta { get; set; }
+    public string? IdentificacionTitular { get; set; }
+    public string? NombreTitular { get; set; }
+    public string? IdentificacionVendedor { get; set; }
+    public string? NombreVendedor { get; set; }
+    public long? CuotasCobradas { get; set; }
+    public string? FechaCoberturaDesde { get; set; }
+    public string? FechaRealUltimoPago { get; set; }
+    public string? Estado { get; set; }
+    public string? MotivoCancelacion { get; set; }
+    public string? IdentificacionContratante { get; set; }
+    public string? NombreContratante { get; set; }
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Respuesta paginada de Reporte de Cuotas Cobradas
@@ -643,22 +667,30 @@ public record ReporteAlertasReventasConsultaRequest(
 
 /// <summary>
 /// Item del sub-reporte de Re-ventas
+/// Los campos de zonificación (region, zona, agencia, sucursal, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteAlertasReventasItemDto(
-    string? GrupoProducto,
-    string? Producto,
-    string? Plan,
-    string? IdentificacionTitular,
-    string? NombreTitular,
-    string? DireccionInmueble,
-    string? FechaVenta,
-    string? FechaCancelacion,
-    int CuotasCobradas,
-    string? IdentificacionVendedor,
-    string? NombreVendedor,
-    string? Sucursal,
-    string? Estado
-);
+public class ReporteAlertasReventasItemDto
+{
+    public string? GrupoProducto { get; set; }
+    public string? Producto { get; set; }
+    public string? Plan { get; set; }
+    public string? IdentificacionTitular { get; set; }
+    public string? NombreTitular { get; set; }
+    public string? DireccionInmueble { get; set; }
+    public string? FechaVenta { get; set; }
+    public string? FechaCancelacion { get; set; }
+    public int CuotasCobradas { get; set; }
+    public string? IdentificacionVendedor { get; set; }
+    public string? NombreVendedor { get; set; }
+    public string? Estado { get; set; }
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Request para exportar el sub-reporte de Re-ventas
@@ -698,22 +730,30 @@ public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
 
 /// <summary>
 /// Item del sub-reporte de Cancelaciones Cuota 0 y 1
+/// Los campos de zonificación (region, zona, agencia, sucursal, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteAlertasCancelacionesCuota01ItemDto(
-    string? GrupoProducto,
-    string? Producto,
-    string? Plan,
-    string? IdentificacionTitular,
-    string? NombreTitular,
-    string? DireccionInmueble,
-    string? FechaVenta,
-    string? FechaCancelacion,
-    int CuotasCobradas,
-    string? IdentificacionVendedor,
-    string? NombreVendedor,
-    string? Sucursal,
-    string? Estado
-);
+public class ReporteAlertasCancelacionesCuota01ItemDto
+{
+    public string? GrupoProducto { get; set; }
+    public string? Producto { get; set; }
+    public string? Plan { get; set; }
+    public string? IdentificacionTitular { get; set; }
+    public string? NombreTitular { get; set; }
+    public string? DireccionInmueble { get; set; }
+    public string? FechaVenta { get; set; }
+    public string? FechaCancelacion { get; set; }
+    public int CuotasCobradas { get; set; }
+    public string? IdentificacionVendedor { get; set; }
+    public string? NombreVendedor { get; set; }
+    public string? Estado { get; set; }
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Request para exportar el sub-reporte de Cancelaciones Cuota 0 y 1
@@ -754,20 +794,28 @@ public record ReporteAlertasCancelacionesVendedorConsultaRequest(
 
 /// <summary>
 /// Item del sub-reporte de Cancelaciones por Vendedor
+/// Los campos de zonificación (region, zona, agencia, sucursal, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteAlertasCancelacionesVendedorItemDto(
-    string? GrupoProducto,
-    string? Producto,
-    string? Plan,
-    string? IdentificacionVendedor,
-    string? NombreVendedor,
-    string? Sucursal,
-    int NumVentas,
-    int CancelacionesCuota02,
-    decimal PorcentajeCancelacionesCuota02,
-    int CancelacionesCuota3Mas,
-    decimal PorcentajeCancelacionesCuota3Mas
-);
+public class ReporteAlertasCancelacionesVendedorItemDto
+{
+    public string? GrupoProducto { get; set; }
+    public string? Producto { get; set; }
+    public string? Plan { get; set; }
+    public string? IdentificacionVendedor { get; set; }
+    public string? NombreVendedor { get; set; }
+    public int NumVentas { get; set; }
+    public int CancelacionesCuota02 { get; set; }
+    public decimal PorcentajeCancelacionesCuota02 { get; set; }
+    public int CancelacionesCuota3Mas { get; set; }
+    public decimal PorcentajeCancelacionesCuota3Mas { get; set; }
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Request para exportar el sub-reporte de Cancelaciones por Vendedor
@@ -808,18 +856,26 @@ public record ReporteAlertasDevolucionesConsultaRequest(
 
 /// <summary>
 /// Item del sub-reporte de Devoluciones
+/// Los campos de zonificación (region, zona, agencia, sucursal, etc.) se agregan dinámicamente desde DESCRIPCION_JSON
 /// </summary>
-public record ReporteAlertasDevolucionesItemDto(
-    string? IdentificacionTitular,
-    string? NombreTitular,
-    decimal ValoresDevueltos,
-    string? Estado,
-    string? FechaCancelacion,
-    string? IdentificacionVendedor,
-    string? NombreVendedor,
-    string? Sucursal,
-    string? FechaUltimaDevolucion
-);
+public class ReporteAlertasDevolucionesItemDto
+{
+    public string? IdentificacionTitular { get; set; }
+    public string? NombreTitular { get; set; }
+    public decimal ValoresDevueltos { get; set; }
+    public string? Estado { get; set; }
+    public string? FechaCancelacion { get; set; }
+    public string? IdentificacionVendedor { get; set; }
+    public string? NombreVendedor { get; set; }
+    public string? FechaUltimaDevolucion { get; set; }
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
 
 /// <summary>
 /// Request para exportar el sub-reporte de Devoluciones

@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -13,16 +13,16 @@ public class CrearContactoCasoDeUso
 {
     private readonly IContactoRepositorio _repositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly ILogger<CrearContactoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CrearContactoCasoDeUso(
         IContactoRepositorio repositorio,
         IClienteRepositorio clienteRepositorio,
-        ILogger<CrearContactoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -109,16 +109,17 @@ public class CrearContactoCasoDeUso
                 IdClientes: contactoGuardado.IdClientes,
                 FechaCreacion: contactoGuardado.FechaCreacion);
 
-            _logger.LogInformation(
-                "Contacto creado exitosamente. IdContactos: {IdContactos}, IdClientes: {IdClientes}",
-                contactoGuardado.IdContactos,
-                contactoGuardado.IdClientes);
-
             return Resultado<CrearContactoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear contacto: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear contacto",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<CrearContactoResponse>.Fallo(
                 $"Error al crear contacto: {ex.Message}");
         }

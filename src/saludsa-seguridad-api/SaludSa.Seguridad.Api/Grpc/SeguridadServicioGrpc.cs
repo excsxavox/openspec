@@ -2,6 +2,8 @@ using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Infraestructura.Servicios;
 using SaludSa.Seguridad.Core.ProteccionDatos.Aplicacion.Puertos;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Seguridad.Api.Grpc;
 
@@ -13,18 +15,24 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
     private readonly IEncriptarDatoSensibleCasoDeUso _encriptarCasoDeUso;
     private readonly IDesencriptarDatoSensibleCasoDeUso _desencriptarCasoDeUso;
     private readonly IServicioCifradoRSA _servicioCifradoRSA;
-    private readonly ILogger<SeguridadServicioGrpc> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    // Constantes para claves de logging repetidas (S1192)
+    private static class ClavesLogging
+    {
+        public const string ClaveProposito = "Proposito";
+    }
 
     public SeguridadServicioGrpc(
         IEncriptarDatoSensibleCasoDeUso encriptarCasoDeUso,
         IDesencriptarDatoSensibleCasoDeUso desencriptarCasoDeUso,
         IServicioCifradoRSA servicioCifradoRSA,
-        ILogger<SeguridadServicioGrpc> logger)
+        ILoggerPort loggerEventGrid)
     {
         _encriptarCasoDeUso = encriptarCasoDeUso ?? throw new ArgumentNullException(nameof(encriptarCasoDeUso));
         _desencriptarCasoDeUso = desencriptarCasoDeUso ?? throw new ArgumentNullException(nameof(desencriptarCasoDeUso));
         _servicioCifradoRSA = servicioCifradoRSA ?? throw new ArgumentNullException(nameof(servicioCifradoRSA));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public override async Task<EncriptarRespuesta> Encriptar(
@@ -43,16 +51,8 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "El propósito es requerido"));
             }
 
-            _logger.LogInformation(
-                "Solicitud gRPC de encriptación recibida. Propósito: {Proposito}",
-                request.Proposito);
-
             var datoEncriptado = await _encriptarCasoDeUso.EjecutarAsync(
                 request.DatoPlano,
-                request.Proposito);
-
-            _logger.LogInformation(
-                "Dato encriptado exitosamente vía gRPC. Propósito: {Proposito}",
                 request.Proposito);
 
             return new EncriptarRespuesta
@@ -70,7 +70,10 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
         catch (Exception ex)
         {
             var mensaje = $"Error al encriptar dato: {ex.Message}";
-            _logger.LogError(ex, "Error al encriptar dato vía gRPC. Propósito: {Proposito}", request.Proposito);
+            _loggerEventGrid.Error("Error al encriptar dato vía gRPC", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveProposito, request.Proposito }
+            });
             
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
@@ -92,16 +95,8 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "El propósito es requerido"));
             }
 
-            _logger.LogInformation(
-                "Solicitud gRPC de desencriptación recibida. Propósito: {Proposito}",
-                request.Proposito);
-
             var datoPlano = await _desencriptarCasoDeUso.EjecutarAsync(
                 request.DatoEncriptado,
-                request.Proposito);
-
-            _logger.LogInformation(
-                "Dato desencriptado exitosamente vía gRPC. Propósito: {Proposito}",
                 request.Proposito);
 
             return new DesencriptarRespuesta
@@ -119,7 +114,10 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
         catch (Exception ex)
         {
             var mensaje = $"Error al desencriptar dato: {ex.Message}";
-            _logger.LogError(ex, "Error al desencriptar dato vía gRPC. Propósito: {Proposito}", request.Proposito);
+            _loggerEventGrid.Error("Error al desencriptar dato vía gRPC", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveProposito, request.Proposito }
+            });
             
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
@@ -131,11 +129,7 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
     {
         try
         {
-            _logger.LogInformation("Solicitud gRPC de clave pública RSA recibida");
-
             var clavePublica = await _servicioCifradoRSA.ObtenerClavePublicaAsync();
-
-            _logger.LogInformation("Clave pública RSA obtenida exitosamente vía gRPC");
 
             return new ObtenerClavePublicaRSARespuesta
             {
@@ -155,7 +149,7 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
         catch (Exception ex)
         {
             var mensaje = $"Error al obtener clave pública RSA: {ex.Message}";
-            _logger.LogError(ex, "Error al obtener clave pública RSA vía gRPC");
+            _loggerEventGrid.Error("Error al obtener clave pública RSA vía gRPC", ex, new Dictionary<string, string>());
             
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
@@ -172,11 +166,7 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "El dato cifrado RSA es requerido"));
             }
 
-            _logger.LogInformation("Solicitud gRPC de desencriptación RSA recibida");
-
             var datoPlano = await _servicioCifradoRSA.DescifrarAsync(request.DatoCifradoRsa);
-
-            _logger.LogInformation("Dato desencriptado con RSA exitosamente vía gRPC");
 
             return new DesencriptarRSARespuesta
             {
@@ -193,7 +183,7 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
         catch (Exception ex)
         {
             var mensaje = $"Error al desencriptar dato con RSA: {ex.Message}";
-            _logger.LogError(ex, "Error al desencriptar dato con RSA vía gRPC");
+            _loggerEventGrid.Error("Error al desencriptar dato con RSA vía gRPC", ex, new Dictionary<string, string>());
             
             throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }

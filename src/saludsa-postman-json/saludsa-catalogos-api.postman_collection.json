@@ -698,7 +698,7 @@
 								{
 									"key": "codigo",
 									"value": "CERTIFICADOS",
-									"description": "Código del catálogo (ej: CERTIFICADOS, TIPO_DOCUMENTO, ESTADO_CIVIL)"
+									"description": "Código del catálogo (ej: CERTIFICADOS, TIPO_DOCUMENTO, ESTADO_CIVIL, REPORTES_ALERTAS)"
 								},
 								{
 									"key": "idEmpresa",
@@ -707,7 +707,40 @@
 								}
 							]
 						},
-						"description": "Obtiene un catálogo maestro con todos sus detalles por código.\n\n**Endpoint:** `GET /api/catalogos/v1/maestro-detalles?codigo={codigo}&idEmpresa={guid}`\n\n**Parámetros:**\n- `codigo` (string, requerido): Código del catálogo\n- `idEmpresa` (GUID, opcional): ID de la empresa\n\n## Catálogo CERTIFICADOS - Variables para PDF:\n\n**Datos del Cliente:**\n- `[@prmNombres]` - Nombres completos\n- `[@prmSoloNombres]` - Solo nombres\n- `[@prmSoloApellidos]` - Solo apellidos\n- `[@prmIdentificacion]` - Número de cédula/RUC\n- `[@prmTipoIdentificacion]` - Tipo (CEDULA, RUC, PASAPORTE)\n- `[@prmFechaNacimiento]` - Fecha de nacimiento\n\n**Plan y Póliza:**\n- `[@prmPlan]` - Nombre del plan\n- `[@prmNPoliza]` - Número de póliza\n- `[@prmPrecio]` - Prima mensual\n- `[@prmCoberturas]` - Tabla HTML de coberturas\n\n**Cuenta Bancaria:**\n- `[@prmTipoCuenta]` - AHORROS, CORRIENTE\n- `[@prmNCuenta]` - Número de cuenta\n\n**Recursos:**\n- `[@directorio]` - URL base del CDN para imágenes\n- `[@prmFirma]` - URL de firma digital"
+						"description": "Obtiene un catálogo maestro con todos sus detalles por código.\n\n**Endpoint:** `GET /api/catalogos/v1/maestro-detalles?codigo={codigo}&idEmpresa={guid}`\n\n**Parámetros:**\n- `codigo` (string, requerido): Código del catálogo\n- `idEmpresa` (GUID, opcional): ID de la empresa\n\n**Ejemplos de códigos:**\n- `CERTIFICADOS` - Plantillas de certificados PDF\n- `REPORTES_ALERTAS` - Sub-reportes de alertas (REVENTAS, CANCELACIONES_CUOTA_01, CANCELACIONES_VENDEDOR, DEVOLUCIONES)\n- `TIPO_DOCUMENTO` - Tipos de documento de identidad\n- `ESTADO_CIVIL` - Estados civiles\n\n## Catálogo CERTIFICADOS - Variables para PDF:\n\n**Datos del Cliente:**\n- `[@prmNombres]` - Nombres completos\n- `[@prmSoloNombres]` - Solo nombres\n- `[@prmSoloApellidos]` - Solo apellidos\n- `[@prmIdentificacion]` - Número de cédula/RUC\n- `[@prmTipoIdentificacion]` - Tipo (CEDULA, RUC, PASAPORTE)\n- `[@prmFechaNacimiento]` - Fecha de nacimiento\n\n**Plan y Póliza:**\n- `[@prmPlan]` - Nombre del plan\n- `[@prmNPoliza]` - Número de póliza\n- `[@prmPrecio]` - Prima mensual\n- `[@prmCoberturas]` - Tabla HTML de coberturas\n\n**Cuenta Bancaria:**\n- `[@prmTipoCuenta]` - AHORROS, CORRIENTE\n- `[@prmNCuenta]` - Número de cuenta\n\n**Recursos:**\n- `[@directorio]` - URL base del CDN para imágenes\n- `[@prmFirma]` - URL de firma digital"
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Reportes de Alertas (Maestro-Detalle)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"catalogos",
+								"v1",
+								"maestro-detalles"
+							],
+							"query": [
+								{
+									"key": "codigo",
+									"value": "REPORTES_ALERTAS",
+									"description": "Código del catálogo de reportes de alertas"
+								}
+							]
+						},
+						"description": "Obtiene el catálogo maestro-detalle de REPORTES_ALERTAS con los 4 sub-reportes disponibles.\n\n**Endpoint:** `GET /api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS`\n\n**Propósito:**\nEste endpoint es usado por el frontend para obtener los nombres de los sub-reportes de alertas que se mostrarán en la interfaz.\n\n**Respuesta exitosa (200) - Ejemplo:**\n```json\n{\n  \"esExitoso\": true,\n  \"valor\": {\n    \"idCatalogos\": \"guid\",\n    \"codigo\": \"REPORTES_ALERTAS\",\n    \"valor\": \"Reportes de Alertas\",\n    \"detalles\": [\n      {\n        \"idCatalogoDetalles\": \"guid\",\n        \"codigo\": \"REVENTAS\",\n        \"valor\": \"Re-ventas\",\n        \"orden\": 1\n      },\n      {\n        \"idCatalogoDetalles\": \"guid\",\n        \"codigo\": \"CANCELACIONES_CUOTA_01\",\n        \"valor\": \"Cancelaciones Cuota 0 y 1\",\n        \"orden\": 2\n      },\n      {\n        \"idCatalogoDetalles\": \"guid\",\n        \"codigo\": \"CANCELACIONES_VENDEDOR\",\n        \"valor\": \"Cancelaciones por Vendedor\",\n        \"orden\": 3\n      },\n      {\n        \"idCatalogoDetalles\": \"guid\",\n        \"codigo\": \"DEVOLUCIONES\",\n        \"valor\": \"Devoluciones\",\n        \"orden\": 4\n      }\n    ]\n  }\n}\n```\n\n**Uso en frontend:**\n1. Consultar este endpoint al cargar el módulo de reportes\n2. Usar el campo `codigo` para identificar el sub-reporte seleccionado\n3. Usar el campo `valor` para mostrar el nombre en la interfaz\n4. Usar el campo `orden` para ordenar los reportes en la lista"
 					},
 					"response": []
 				},

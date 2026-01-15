@@ -12,7 +12,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Ventas.v1;
+namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
 /// <summary>
 /// Controlador para la gestión de ventas
@@ -23,9 +23,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Ventas.v1;
 [Produces("application/json")]
 public class VentasControlador : ControllerBase
 {
-    private readonly ILogger<VentasControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
     private readonly IConsultarVentasPendientesCasoDeUso _consultarPendientesCasoDeUso;
     private readonly IReabrirVentaPendienteCasoDeUso _reabrirVentaCasoDeUso;
@@ -39,9 +37,7 @@ public class VentasControlador : ControllerBase
     private readonly IAgregarMetodoPagoCasoDeUso _agregarMetodoPagoCasoDeUso;
 
     public VentasControlador(
-        ILogger<VentasControlador> logger,
         ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoCasoDeUso,
         IConsultarVentasPendientesCasoDeUso consultarPendientesCasoDeUso,
         IReabrirVentaPendienteCasoDeUso reabrirVentaCasoDeUso,
@@ -54,9 +50,7 @@ public class VentasControlador : ControllerBase
         ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso,
         IAgregarMetodoPagoCasoDeUso agregarMetodoPagoCasoDeUso)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _cambiarEstadoCasoDeUso = cambiarEstadoCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoCasoDeUso));
         _consultarPendientesCasoDeUso = consultarPendientesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarPendientesCasoDeUso));
         _reabrirVentaCasoDeUso = reabrirVentaCasoDeUso ?? throw new ArgumentNullException(nameof(reabrirVentaCasoDeUso));
@@ -87,11 +81,6 @@ public class VentasControlador : ControllerBase
         [FromBody] CambiarEstadoVentaRequest request,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Cambio de estado solicitado para VentaId {VentaId} a {Estado} por Usuario {UsuarioId}",
-            ventaId,
-            request.NuevoEstado,
-            request.UsuarioId);
 
         // Validar que el VentaId del request coincida con el de la ruta
         if (request.VentaId != ventaId)
@@ -108,16 +97,8 @@ public class VentasControlador : ControllerBase
 
         if (resultado.EsFallido)
         {
-            _logger.LogWarning(
-                "Error al cambiar estado de venta {VentaId}",
-                ventaId);
             return BadRequest(new { errores = resultado.Errores });
         }
-
-        _logger.LogInformation(
-            "Estado de venta {VentaId} cambiado exitosamente a {Estado}",
-            ventaId,
-            resultado.Valor?.EstadoActual);
 
         return Ok(resultado.Valor);
     }
@@ -135,8 +116,6 @@ public class VentasControlador : ControllerBase
         [FromQuery] int usuarioId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Consultando ventas pendientes para usuario {UsuarioId}", usuarioId);
-
         var request = new ConsultarVentasPendientesRequest
         {
             UsuarioId = usuarioId
@@ -146,17 +125,8 @@ public class VentasControlador : ControllerBase
 
         if (resultado.EsFallido)
         {
-            _logger.LogWarning(
-                "Error al consultar ventas pendientes para usuario {UsuarioId}: {Errores}",
-                usuarioId,
-                string.Join(", ", resultado.Errores));
             return BadRequest(new { errores = resultado.Errores });
         }
-
-        _logger.LogInformation(
-            "Se encontraron {Cantidad} ventas pendientes para usuario {UsuarioId}",
-            resultado.Valor?.Ventas?.Count ?? 0,
-            usuarioId);
 
         return Ok(resultado.Valor);
     }
@@ -177,11 +147,6 @@ public class VentasControlador : ControllerBase
         [FromQuery] int usuarioId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Reapertura de venta {VentaId} solicitada por usuario {UsuarioId}",
-            ventaId,
-            usuarioId);
-
         var request = new ReabrirVentaPendienteRequest
         {
             VentaId = ventaId,
@@ -192,14 +157,8 @@ public class VentasControlador : ControllerBase
 
         if (resultado.EsFallido)
         {
-            _logger.LogWarning(
-                "Error al reabrir venta {VentaId}: {Errores}",
-                ventaId,
-                string.Join(", ", resultado.Errores));
             return BadRequest(new { errores = resultado.Errores });
         }
-
-        _logger.LogInformation("Venta {VentaId} reabierta exitosamente", ventaId);
 
         return Ok(resultado.Valor);
     }
@@ -217,8 +176,6 @@ public class VentasControlador : ControllerBase
         [FromQuery] int usuarioId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Consultando ventas realizadas para usuario {UsuarioId}", usuarioId);
-
         var request = new ConsultarVentasRealizadasRequest
         {
             UsuarioId = usuarioId
@@ -228,17 +185,8 @@ public class VentasControlador : ControllerBase
 
         if (resultado.EsFallido)
         {
-            _logger.LogWarning(
-                "Error al consultar ventas realizadas para usuario {UsuarioId}: {Errores}",
-                usuarioId,
-                string.Join(", ", resultado.Errores));
             return BadRequest(new { errores = resultado.Errores });
         }
-
-        _logger.LogInformation(
-            "Se encontraron {Cantidad} ventas realizadas para usuario {UsuarioId}",
-            resultado.Valor?.Ventas?.Count ?? 0,
-            usuarioId);
 
         return Ok(resultado.Valor);
     }
@@ -296,8 +244,13 @@ public class VentasControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al crear cliente con venta", ex);
-            _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear cliente con venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al procesar solicitud");
         }
     }
@@ -343,8 +296,13 @@ public class VentasControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener cliente por cédula", ex);
-            _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por cédula",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener cliente");
         }
     }
@@ -388,14 +346,24 @@ public class VentasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error("Error de autorización al guardar venta completa", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error de autorización al guardar venta completa",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al guardar venta completa", ex);
-            _logger.LogError(ex, "Error al guardar venta completa: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al guardar venta completa",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al guardar venta completa");
         }
     }
@@ -446,14 +414,24 @@ public class VentasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error("Error de autorización al actualizar venta completa", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error de autorización al actualizar venta completa",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al actualizar venta completa", ex);
-            _logger.LogError(ex, "Error al actualizar venta completa: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar venta completa",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar venta completa");
         }
     }
@@ -506,14 +484,25 @@ public class VentasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error("Error de autorización al renovar venta", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error de autorización al renovar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al renovar venta", ex);
-            _logger.LogError(ex, "Error al renovar venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al renovar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al renovar venta");
         }
     }
@@ -596,14 +585,25 @@ public class VentasControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error("Error de autorización al consultar ventas completas", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error de autorización al consultar ventas completas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar ventas completas", ex);
-            _logger.LogError(ex, "Error al consultar ventas completas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas completas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
         }
     }
@@ -656,8 +656,15 @@ public class VentasControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al agregar método de pago", ex);
-            _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al agregar método de pago",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al agregar método de pago");
         }
     }
 }
+

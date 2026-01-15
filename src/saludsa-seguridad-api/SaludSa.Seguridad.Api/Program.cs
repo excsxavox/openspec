@@ -4,6 +4,7 @@ using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Seguridad.Infraestructura;
 using SaludSa.Seguridad.Infraestructura.DbContext;
 using SaludSa.Seguridad.Infraestructura.Servicios;
@@ -100,8 +101,9 @@ var app = builder.Build();
 
 // Validar configuración de Data Protection
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
+var loggerEventGrid = app.Services.GetService<ILoggerPort>();
 var environment = app.Services.GetRequiredService<IWebHostEnvironment>();
-DataProtectionService.ValidarConfiguracion(builder.Configuration, environment, logger);
+DataProtectionService.ValidarConfiguracion(builder.Configuration, environment, loggerEventGrid);
 
 logger.LogInformation("Aplicación iniciada correctamente. Todas las configuraciones validadas.");
 

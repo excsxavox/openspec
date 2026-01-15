@@ -233,6 +233,8 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
 
     private class MockServicioKeyVault : IServicioKeyVault
     {
+        private static readonly string[] SecretosMock = new[] { "JwtSecretKey" };
+
         public Task<string> ObtenerSecretoAsync(string nombreSecreto)
         {
             // Retornar la clave de prueba directamente sin usar Key Vault
@@ -261,7 +263,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
 
         public Task<IEnumerable<string>> ListarSecretosAsync()
         {
-            return Task.FromResult<IEnumerable<string>>(new[] { "JwtSecretKey" });
+            return Task.FromResult<IEnumerable<string>>(SecretosMock);
         }
 
         public Task<bool> EstablecerSecretoAsync(string nombreSecreto, string valor)

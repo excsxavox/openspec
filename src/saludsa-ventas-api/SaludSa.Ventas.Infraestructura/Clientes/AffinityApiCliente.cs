@@ -5,6 +5,8 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Utilities;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 
@@ -16,18 +18,18 @@ public class AffinityApiCliente : IAffinityApiCliente
 {
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<AffinityApiCliente> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly JsonSerializerOptions _jsonOptions;
     private string? _token;
 
     public AffinityApiCliente(
         HttpClient httpClient,
         IConfiguration configuration,
-        ILogger<AffinityApiCliente> logger)
+        ILoggerPort loggerEventGrid)
     {
         _httpClient = httpClient;
         _configuration = configuration;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
@@ -46,11 +48,8 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
-                _logger.LogError("Credenciales de Affinity no configuradas en Key Vault");
                 return null;
             }
-
-            _logger.LogInformation("Autenticando en Affinity con usuario: {Username}", username);
 
             var credenciales = new
             {
@@ -68,7 +67,10 @@ public class AffinityApiCliente : IAffinityApiCliente
             
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError("Error al autenticar en Affinity. Status: {StatusCode}", response.StatusCode);
+                _loggerEventGrid.Error("Error al autenticar en Affinity", null, new Dictionary<string, string>
+                {
+                    { "StatusCode", response.StatusCode.ToString() }
+                });
                 return null;
             }
 
@@ -78,16 +80,19 @@ public class AffinityApiCliente : IAffinityApiCliente
             if (!string.IsNullOrEmpty(tokenResponse?.Token))
             {
                 _token = tokenResponse.Token;
-                _logger.LogInformation("Autenticación exitosa en Affinity. Token expira en {Expiration} segundos", tokenResponse.Expiration);
                 return _token;
             }
 
-            _logger.LogError("No se pudo obtener el token de autenticación de Affinity");
+            _loggerEventGrid.Error("No se pudo obtener el token de autenticación de Affinity", null, new Dictionary<string, string>());
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al autenticar en Affinity");
+            _loggerEventGrid.Error("Error al autenticar en Affinity", ex, new Dictionary<string, string>
+            {
+                { "ExceptionType", ex.GetType().Name },
+                { "ExceptionMessage", ex.Message }
+            });
             return null;
         }
     }
@@ -100,10 +105,6 @@ public class AffinityApiCliente : IAffinityApiCliente
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando Affinity directamente - ClientType: {ClientTypeId}, Plan: {PlanId}, PaymentType: {PaymentTypeId}",
-                clientTypeId, planId, paymentTypeId);
-
             if (_token == null)
             {
                 var token = await AutenticarAsync(cancellationToken);
@@ -126,12 +127,10 @@ public class AffinityApiCliente : IAffinityApiCliente
                 queryParams.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
             var url = $"sales/certificate?{queryString}";
 
-            _logger.LogInformation("URL: {Url}", url);
             var response = await _httpClient.GetAsync(url, cancellationToken);
 
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                _logger.LogWarning("Token expirado, reautenticando...");
                 var token = await AutenticarAsync(cancellationToken);
                 if (token == null)
                 {
@@ -143,7 +142,6 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Affinity retornó error. Status: {StatusCode}", response.StatusCode);
                 return null;
             }
 
@@ -152,19 +150,21 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (affinityResponse?.Status != true || affinityResponse.Data?.HtmlContent == null || affinityResponse.Data.HtmlContent.Count == 0)
             {
-                _logger.LogWarning("Affinity no retornó plantillas HTML válidas");
                 return null;
             }
-
-            _logger.LogInformation(
-                "Plantillas obtenidas exitosamente desde Affinity. Total: {Count}",
-                affinityResponse.Data.HtmlContent.Count);
 
             return affinityResponse.Data.HtmlContent;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Affinity directamente");
+            _loggerEventGrid.Error("Error al consultar Affinity directamente", ex, new Dictionary<string, string>
+            {
+                { "ExceptionType", ex.GetType().Name },
+                { "ExceptionMessage", ex.Message },
+                { "ClientTypeId", clientTypeId.ToString() },
+                { "PlanId", planId.ToString() },
+                { "PaymentTypeId", paymentTypeId.ToString() }
+            });
             return null;
         }
     }
@@ -221,14 +221,11 @@ public class AffinityApiCliente : IAffinityApiCliente
             var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
             var endpointTrimmed = endpoint.TrimStart('/');
             
-            _logger.LogInformation("POST a Affinity: {Endpoint}", endpointTrimmed);
-            
             var response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
 
             // Si falla por autenticación, reintentar
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                _logger.LogWarning("Token expirado, reautenticando...");
                 var token = await AutenticarAsync(cancellationToken);
                 if (token == null)
                 {
@@ -240,13 +237,9 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamano} bytes", 
-                endpoint, response.StatusCode, responseContent.Length);
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Affinity POST retornó error. Status: {StatusCode}, Response: {Response}",
-                    response.StatusCode, responseContent);
                 return (false, responseContent, $"Error HTTP {(int)response.StatusCode}: {response.StatusCode}");
             }
 
@@ -256,7 +249,6 @@ public class AffinityApiCliente : IAffinityApiCliente
             if (resultado?.Status != true)
             {
                 var errorMessage = resultado?.Message ?? "Error desconocido de Affinity";
-                _logger.LogWarning("Affinity POST retornó status=false: {Mensaje}", errorMessage);
                 return (false, responseContent, errorMessage);
             }
 
@@ -270,7 +262,12 @@ public class AffinityApiCliente : IAffinityApiCliente
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al enviar POST a Affinity: {Endpoint}", endpoint);
+            _loggerEventGrid.Error("Error al enviar POST a Affinity", ex, new Dictionary<string, string>
+            {
+                { "ExceptionType", ex.GetType().Name },
+                { "ExceptionMessage", ex.Message },
+                { "Endpoint", endpoint }
+            });
             return (false, null, ex.Message);
         }
     }

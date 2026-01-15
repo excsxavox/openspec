@@ -1,5 +1,4 @@
 using System.Text;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Contratos;
@@ -19,7 +18,7 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
     private readonly IServicioAlmacenamientoArchivo _servicioAlmacenamientoArchivo;
     private readonly IServicioEtapaVenta _servicioEtapaVenta;
     private readonly IAuditoriaPort _auditoriaPort;
-    private readonly ILogger<CargarCertificadoFirmadoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CargarCertificadoFirmadoCasoDeUso(
         IServicioValidacionDigitalizacion servicioValidacionDigitalizacion,
@@ -27,14 +26,14 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
         IServicioAlmacenamientoArchivo servicioAlmacenamientoArchivo,
         IServicioEtapaVenta servicioEtapaVenta,
         IAuditoriaPort auditoriaPort,
-        ILogger<CargarCertificadoFirmadoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _servicioValidacionDigitalizacion = servicioValidacionDigitalizacion;
         _servicioValidacionArchivo = servicioValidacionArchivo;
         _servicioAlmacenamientoArchivo = servicioAlmacenamientoArchivo;
         _servicioEtapaVenta = servicioEtapaVenta;
         _auditoriaPort = auditoriaPort;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<CargarCertificadoFirmadoResponse>> EjecutarAsync(
@@ -44,10 +43,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
     {
         try
         {
-            _logger.LogInformation(
-                "Iniciando carga de certificado firmado. IdCertificado: {IdCertificado}, IdVenta: {IdVenta}, IdSponsor: {IdSponsor}, Usuario: {Usuario}",
-                request.IdCertificado, request.IdVenta, request.IdSponsor, idUsuario);
-
             // Decodificar archivo Base64
             byte[] archivoBytes;
             try
@@ -96,9 +91,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
 
             if (!moduloValido)
             {
-                _logger.LogWarning(
-                    "Módulo de digitalización no habilitado para sponsor {IdSponsor}: {Mensaje}",
-                    request.IdSponsor, mensajeModulo);
                 return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeModulo);
             }
 
@@ -108,9 +100,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
 
             if (!perfilValido)
             {
-                _logger.LogWarning(
-                    "Perfil de usuario no autorizado. Usuario: {Usuario}, Sponsor: {IdSponsor}, Mensaje: {Mensaje}",
-                    idUsuario, request.IdSponsor, mensajePerfil);
                 return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajePerfil);
             }
 
@@ -118,9 +107,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
             var (formatoValido, mensajeFormato) = _servicioValidacionArchivo.ValidarFormato(request.NombreArchivo, contentType);
             if (!formatoValido)
             {
-                _logger.LogWarning(
-                    "Formato de archivo inválido. IdCertificado: {IdCertificado}, NombreArchivo: {NombreArchivo}, ContentType: {ContentType}, Mensaje: {Mensaje}",
-                    request.IdCertificado, request.NombreArchivo, contentType, mensajeFormato);
                 return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeFormato);
             }
 
@@ -131,9 +117,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
 
             if (!tamañoValido)
             {
-                _logger.LogWarning(
-                    "Tamaño de archivo inválido. IdCertificado: {IdCertificado}, Tamaño: {Tamano} bytes, Sponsor: {IdSponsor}, Mensaje: {Mensaje}",
-                    request.IdCertificado, tamañoBytes, request.IdSponsor, mensajeTamaño);
                 return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeTamaño);
             }
 
@@ -145,9 +128,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
 
                 if (!integridadValida)
                 {
-                    _logger.LogWarning(
-                        "Integridad de archivo inválida. IdCertificado: {IdCertificado}, Mensaje: {Mensaje}",
-                        request.IdCertificado, mensajeIntegridad);
                     return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeIntegridad);
                 }
             }
@@ -166,9 +146,14 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
 
                 if (!almacenado)
                 {
-                    _logger.LogError(
-                        "Error al almacenar archivo. IdCertificado: {IdCertificado}, Mensaje: {Mensaje}",
-                        request.IdCertificado, mensajeAlmacenamiento);
+                    _loggerEventGrid.Error(
+                        "Error al almacenar archivo",
+                        null,
+                        new Dictionary<string, string>
+                        {
+                            { "IdCertificado", request.IdCertificado.ToString() },
+                            { "Mensaje", mensajeAlmacenamiento ?? string.Empty }
+                        });
                     return Resultado<CargarCertificadoFirmadoResponse>.Fallo(
                         mensajeAlmacenamiento ?? "Error al almacenar el archivo en el repositorio externo");
                 }
@@ -176,10 +161,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
                 nombreEnRepositorio = nombreEnRepositorioTemp;
                 rutaArchivo = rutaArchivoTemp;
             }
-
-            _logger.LogInformation(
-                "Archivo almacenado exitosamente. Nombre: {NombreArchivoRepositorio}, Ruta: {RutaArchivo}",
-                nombreEnRepositorio, rutaArchivo);
 
             // 7. Registrar auditoría
             var auditoriaEvento = new CargaCertificadoFirmadoEvento
@@ -193,7 +174,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
                 EstadoCarga = "EXITO"
             };
             await _auditoriaPort.RegistrarEventoAsync(auditoriaEvento);
-            _logger.LogInformation("Evento de auditoría registrado para certificado {IdCertificado}", request.IdCertificado);
 
             // 8. Marcar etapa de digitalización como completada
             var (etapaCompletada, mensajeEtapa) = await _servicioEtapaVenta.MarcarEtapaDigitalizacionCompletadaAsync(
@@ -201,10 +181,7 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
 
             if (!etapaCompletada)
             {
-                _logger.LogWarning(
-                    "No se pudo marcar la etapa de digitalización como completada para venta {IdVenta}, certificado {IdCertificado}: {Mensaje}",
-                    request.IdVenta, request.IdCertificado, mensajeEtapa);
-                // No se considera un fallo crítico para la carga del archivo, pero se loguea
+                // No se considera un fallo crítico para la carga del archivo
             }
 
             var response = new CargarCertificadoFirmadoResponse
@@ -218,15 +195,17 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
                 Mensaje = etapaCompletada ? "Venta Finalizada" : "Certificado cargado, pero la etapa de venta no se pudo actualizar."
             };
 
-            _logger.LogInformation(
-                "Certificado {IdCertificado} cargado exitosamente. Ruta: {RutaArchivo}",
-                request.IdCertificado, rutaArchivo);
-
             return Resultado<CargarCertificadoFirmadoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar certificado firmado para IdCertificado: {IdCertificado}", request.IdCertificado);
+            _loggerEventGrid.Error(
+                "Error al cargar certificado firmado",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCertificado", request.IdCertificado.ToString() }
+                });
             // Registrar auditoría de fallo
             var auditoriaEventoFallo = new CargaCertificadoFirmadoEvento
             {

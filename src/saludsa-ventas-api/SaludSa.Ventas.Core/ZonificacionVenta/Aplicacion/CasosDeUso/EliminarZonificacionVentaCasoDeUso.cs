@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 public class EliminarZonificacionVentaCasoDeUso
 {
     private readonly IZonificacionVentaRepositorio _repositorio;
-    private readonly ILogger<EliminarZonificacionVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public EliminarZonificacionVentaCasoDeUso(
         IZonificacionVentaRepositorio repositorio,
-        ILogger<EliminarZonificacionVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -31,10 +31,6 @@ public class EliminarZonificacionVentaCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Eliminando zonificación de venta {IdZonificacionVenta}",
-                idZonificacionVenta);
-
             var eliminado = await _repositorio.EliminarAsync(
                 idZonificacionVenta,
                 usuarioEliminacion,
@@ -42,9 +38,6 @@ public class EliminarZonificacionVentaCasoDeUso
 
             if (!eliminado)
             {
-                _logger.LogWarning(
-                    "Zonificación de venta {IdZonificacionVenta} no encontrada para eliminar",
-                    idZonificacionVenta);
                 return Resultado<EliminarZonificacionVentaResponse>.Fallo(
                     $"No se encontró la zonificación de venta con ID {idZonificacionVenta}");
             }
@@ -54,19 +47,18 @@ public class EliminarZonificacionVentaCasoDeUso
                 Eliminado: true,
                 Mensaje: "Zonificación de venta eliminada exitosamente");
 
-            _logger.LogInformation(
-                "Zonificación de venta {IdZonificacionVenta} eliminada exitosamente",
-                idZonificacionVenta);
-
             return Resultado<EliminarZonificacionVentaResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al eliminar zonificación de venta",
                 ex,
-                "Error al eliminar zonificación de venta {IdZonificacionVenta}: {Mensaje}",
-                idZonificacionVenta,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "IdZonificacionVenta", idZonificacionVenta.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<EliminarZonificacionVentaResponse>.Fallo($"Error al eliminar zonificación: {ex.Message}");
         }
     }

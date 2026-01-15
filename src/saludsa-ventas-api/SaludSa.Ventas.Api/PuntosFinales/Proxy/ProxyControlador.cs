@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Proxy;
 
@@ -11,14 +12,14 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Proxy;
 public class ProxyControlador : ControllerBase
 {
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<ProxyControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ProxyControlador(
         IHttpClientFactory httpClientFactory,
-        ILogger<ProxyControlador> logger)
+        ILoggerPort loggerEventGrid)
     {
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -62,21 +63,41 @@ public class ProxyControlador : ControllerBase
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "Error HTTP al obtener contenido desde {Url}", url);
+            _loggerEventGrid.Error(
+                "Error HTTP al obtener contenido desde URL",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Url", url },
+                    { "Mensaje", ex.Message }
+                });
             return StatusCode(
                 StatusCodes.Status500InternalServerError,
                 new { error = "Error al obtener el contenido desde la URL", detail = ex.Message });
         }
         catch (TaskCanceledException ex)
         {
-            _logger.LogError(ex, "Timeout al obtener contenido desde {Url}", url);
+            _loggerEventGrid.Error(
+                "Timeout al obtener contenido desde URL",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Url", url }
+                });
             return StatusCode(
                 StatusCodes.Status504GatewayTimeout,
                 new { error = "Timeout al obtener el contenido", detail = "La solicitud tardó demasiado tiempo" });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error inesperado al obtener contenido desde {Url}", url);
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener contenido desde URL",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Url", url },
+                    { "Mensaje", ex.Message }
+                });
             return StatusCode(
                 StatusCodes.Status500InternalServerError,
                 new { error = "Error al obtener el contenido", detail = ex.Message });
