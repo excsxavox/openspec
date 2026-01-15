@@ -164,15 +164,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryReventas(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryReventas(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
-            var datos = await query
+            var datos = resultados
                 .OrderByDescending(x => x.FechaVenta)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -204,11 +204,11 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryReventas(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryReventas(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
-            return await query
+            return resultados
                 .OrderByDescending(x => x.FechaVenta)
-                .ToListAsync(cancellationToken);
+                .ToList();
         }
         catch (Exception ex)
         {
@@ -217,11 +217,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasReventasItemDto> ConstruirQueryReventas(
+    private async Task<List<ReporteAlertasReventasItemDto>> ConstruirQueryReventas(
         ReportesDbContext context,
         ReporteAlertasReventasConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // Subconsulta: contratos que tienen una venta anterior cancelada del mismo cliente
         // RB1: Coincidencia por Identificación Cliente
@@ -287,24 +288,55 @@ public class AlertasRepositorio : IAlertasRepositorio
             }
         }
 
-        // Ahora proyectar al DTO
-        var query = queryBase.Select(x => new ReporteAlertasReventasItemDto(
-                        x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-                        x.pro != null ? x.pro.Producto : null,
-                        x.pro != null ? x.pro.PlanProducto : null,
-                        x.cli != null ? x.cli.Identificacion : null,
-                        x.cli != null ? x.cli.NombresApellidos : null,
-                        x.cli != null ? x.cli.Ciudad : null, // Usamos Ciudad en lugar de Direccion
-                        x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
-                        x.prev.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.prev.FechaCancelacion.Value) : null,
-                        (int)(x.pag != null ? x.pag.CuotasCobradas ?? 0 : 0),
-                        x.eje != null ? x.eje.CedulaEjecutivo : null,
-                        x.eje != null ? x.eje.EjecutivoSponsor : null,
-                        x.hecho.IdJson, // Sucursal desde zonificación
-                        x.hecho.Estado
-                    ));
+        // Ahora proyectar al DTO y parsear DESCRIPCION_JSON
+        var datosAnonimos = await queryBase
+            .Select(x => new
+            {
+                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                Producto = x.pro != null ? x.pro.Producto : null,
+                Plan = x.pro != null ? x.pro.PlanProducto : null,
+                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+                DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
+                FechaVenta = x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
+                FechaCancelacion = x.prev.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.prev.FechaCancelacion.Value) : null,
+                CuotasCobradas = (int)(x.pag != null ? x.pag.CuotasCobradas ?? 0 : 0),
+                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                DescripcionJson = x.hecho.DescripcionJson,
+                Estado = x.hecho.Estado
+            })
+            .Distinct()
+            .ToListAsync(cancellationToken);
 
-        return query.Distinct();
+        var resultados = datosAnonimos.Select(x =>
+        {
+            var dto = new ReporteAlertasReventasItemDto
+            {
+                GrupoProducto = x.GrupoProducto,
+                Producto = x.Producto,
+                Plan = x.Plan,
+                IdentificacionTitular = x.IdentificacionTitular,
+                NombreTitular = x.NombreTitular,
+                DireccionInmueble = x.DireccionInmueble,
+                FechaVenta = x.FechaVenta,
+                FechaCancelacion = x.FechaCancelacion,
+                CuotasCobradas = x.CuotasCobradas,
+                IdentificacionVendedor = x.IdentificacionVendedor,
+                NombreVendedor = x.NombreVendedor,
+                Estado = x.Estado
+            };
+
+            // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+            if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+            {
+                dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, _logger);
+            }
+
+            return dto;
+        }).ToList();
+
+        return resultados;
     }
 
     #endregion
@@ -323,15 +355,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryCancelacionesCuota01(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesCuota01(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
-            var datos = await query
+            var datos = resultados
                 .OrderByDescending(x => x.FechaCancelacion)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -363,11 +395,11 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryCancelacionesCuota01(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesCuota01(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
-            return await query
+            return resultados
                 .OrderByDescending(x => x.FechaCancelacion)
-                .ToListAsync(cancellationToken);
+                .ToList();
         }
         catch (Exception ex)
         {
@@ -376,11 +408,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ConstruirQueryCancelacionesCuota01(
+    private async Task<List<ReporteAlertasCancelacionesCuota01ItemDto>> ConstruirQueryCancelacionesCuota01(
         ReportesDbContext context,
         ReporteAlertasCancelacionesCuota01ConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // RB1: Incluir planes cancelados con Nº Cuotas cobradas = 0 o 1
         // Query base con objeto anónimo para aplicar filtros antes de proyectar
@@ -436,24 +469,54 @@ public class AlertasRepositorio : IAlertasRepositorio
             }
         }
 
-        // Ahora proyectar al DTO
-        var query = queryBase.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto(
-                        x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-                        x.pro != null ? x.pro.Producto : null,
-                        x.pro != null ? x.pro.PlanProducto : null,
-                        x.cli != null ? x.cli.Identificacion : null,
-                        x.cli != null ? x.cli.NombresApellidos : null,
-                        x.cli != null ? x.cli.Ciudad : null, // Usamos Ciudad en lugar de Direccion
-                        x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
-                        x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
-                        (int)(x.pag != null ? x.pag.CuotasCobradas ?? 0 : 0),
-                        x.eje != null ? x.eje.CedulaEjecutivo : null,
-                        x.eje != null ? x.eje.EjecutivoSponsor : null,
-                        x.hecho.IdJson,
-                        x.hecho.Estado
-                    ));
+        // Ahora proyectar al DTO y parsear DESCRIPCION_JSON
+        var datosAnonimos = await queryBase
+            .Select(x => new
+            {
+                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                Producto = x.pro != null ? x.pro.Producto : null,
+                Plan = x.pro != null ? x.pro.PlanProducto : null,
+                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+                DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
+                FechaVenta = x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
+                FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
+                CuotasCobradas = (int)(x.pag != null ? x.pag.CuotasCobradas ?? 0 : 0),
+                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                DescripcionJson = x.hecho.DescripcionJson,
+                Estado = x.hecho.Estado
+            })
+            .ToListAsync(cancellationToken);
 
-        return query;
+        var resultados = datosAnonimos.Select(x =>
+        {
+            var dto = new ReporteAlertasCancelacionesCuota01ItemDto
+            {
+                GrupoProducto = x.GrupoProducto,
+                Producto = x.Producto,
+                Plan = x.Plan,
+                IdentificacionTitular = x.IdentificacionTitular,
+                NombreTitular = x.NombreTitular,
+                DireccionInmueble = x.DireccionInmueble,
+                FechaVenta = x.FechaVenta,
+                FechaCancelacion = x.FechaCancelacion,
+                CuotasCobradas = x.CuotasCobradas,
+                IdentificacionVendedor = x.IdentificacionVendedor,
+                NombreVendedor = x.NombreVendedor,
+                Estado = x.Estado
+            };
+
+            // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+            if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+            {
+                dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, _logger);
+            }
+
+            return dto;
+        }).ToList();
+
+        return resultados;
     }
 
     #endregion
@@ -472,15 +535,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
-            var datos = await query
+            var datos = resultados
                 .OrderByDescending(x => x.NumVentas)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -513,11 +576,11 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
-            return await query
+            return resultados
                 .OrderByDescending(x => x.NumVentas)
-                .ToListAsync(cancellationToken);
+                .ToList();
         }
         catch (Exception ex)
         {
@@ -526,11 +589,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasCancelacionesVendedorItemDto> ConstruirQueryCancelacionesVendedor(
+    private async Task<List<ReporteAlertasCancelacionesVendedorItemDto>> ConstruirQueryCancelacionesVendedor(
         ReportesDbContext context,
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // Agrupa por vendedor y calcula las métricas
         // RB1: "Número de ventas" = total de ventas del vendedor en el período seleccionado
@@ -585,7 +649,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
 
         // Ahora agrupar y proyectar al DTO
-        var ventasPorVendedor = queryBase
+        var resultadosAgrupados = await queryBase
                                  .GroupBy(x => new 
                                  { 
                                      GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
@@ -593,29 +657,56 @@ public class AlertasRepositorio : IAlertasRepositorio
                                      Plan = x.pro != null ? x.pro.PlanProducto : null,
                                      IdentificacionVendedor = x.eje.CedulaEjecutivo,
                                      NombreVendedor = x.eje.EjecutivoSponsor,
-                                     Sucursal = x.hecho.IdJson // Usamos IdJson como sucursal/zonificación
+                                     DescripcionJson = x.hecho.DescripcionJson // Guardar para parsear después
                                  })
-                                 .Select(g => new ReporteAlertasCancelacionesVendedorItemDto(
+                                 .Select(g => new
+                                 {
                                      g.Key.GrupoProducto,
                                      g.Key.Producto,
                                      g.Key.Plan,
                                      g.Key.IdentificacionVendedor,
                                      g.Key.NombreVendedor,
-                                     g.Key.Sucursal,
-                                     g.Count(), // NumVentas
-                                     g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                  (x.pag == null || x.pag.CuotasCobradas <= 2)), // Cancelaciones 0-2
-                                     g.Count() > 0 
+                                     g.Key.DescripcionJson,
+                                     NumVentas = g.Count(),
+                                     CancelacionesCuota02 = g.Count(x => x.hecho.FechaCancelacion != null && 
+                                                  (x.pag == null || x.pag.CuotasCobradas <= 2)),
+                                     PorcentajeCancelacionesCuota02 = g.Count() > 0 
                                          ? Math.Round((decimal)g.Count(x => x.hecho.FechaCancelacion != null && 
                                                        (x.pag == null || x.pag.CuotasCobradas <= 2)) / g.Count() * 100, 2)
-                                         : 0, // % Cancelaciones 0-2
-                                     g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                  x.pag != null && x.pag.CuotasCobradas >= 3), // Cancelaciones 3+
-                                     g.Count() > 0
+                                         : 0,
+                                     CancelacionesCuota3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
+                                                  x.pag != null && x.pag.CuotasCobradas >= 3),
+                                     PorcentajeCancelacionesCuota3Mas = g.Count() > 0
                                          ? Math.Round((decimal)g.Count(x => x.hecho.FechaCancelacion != null && 
                                                        x.pag != null && x.pag.CuotasCobradas >= 3) / g.Count() * 100, 2)
-                                         : 0 // % Cancelaciones 3+
-                                ));
+                                         : 0
+                                })
+                                .ToListAsync(cancellationToken);
+
+        var ventasPorVendedor = resultadosAgrupados.Select(x =>
+        {
+            var dto = new ReporteAlertasCancelacionesVendedorItemDto
+            {
+                GrupoProducto = x.GrupoProducto,
+                Producto = x.Producto,
+                Plan = x.Plan,
+                IdentificacionVendedor = x.IdentificacionVendedor,
+                NombreVendedor = x.NombreVendedor,
+                NumVentas = x.NumVentas,
+                CancelacionesCuota02 = x.CancelacionesCuota02,
+                PorcentajeCancelacionesCuota02 = x.PorcentajeCancelacionesCuota02,
+                CancelacionesCuota3Mas = x.CancelacionesCuota3Mas,
+                PorcentajeCancelacionesCuota3Mas = x.PorcentajeCancelacionesCuota3Mas
+            };
+
+            // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+            if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+            {
+                dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, _logger);
+            }
+
+            return dto;
+        }).ToList();
 
         return ventasPorVendedor;
     }
@@ -636,15 +727,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryDevoluciones(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryDevoluciones(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
-            var datos = await query
+            var datos = resultados
                 .OrderByDescending(x => x.FechaUltimaDevolucion)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -676,11 +767,11 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryDevoluciones(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryDevoluciones(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
-            return await query
+            return resultados
                 .OrderByDescending(x => x.FechaUltimaDevolucion)
-                .ToListAsync(cancellationToken);
+                .ToList();
         }
         catch (Exception ex)
         {
@@ -689,11 +780,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasDevolucionesItemDto> ConstruirQueryDevoluciones(
+    private async Task<List<ReporteAlertasDevolucionesItemDto>> ConstruirQueryDevoluciones(
         ReportesDbContext context,
         ReporteAlertasDevolucionesConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // RB1: Incluir solo registros con devolución registrada
         // RB2: "Valor devolución" corresponde al monto aplicado
@@ -746,20 +838,46 @@ public class AlertasRepositorio : IAlertasRepositorio
             }
         }
 
-        // Ahora proyectar al DTO
-        var query = queryBase.Select(x => new ReporteAlertasDevolucionesItemDto(
-                        x.cli != null ? x.cli.Identificacion : null,
-                        x.cli != null ? x.cli.NombresApellidos : null,
-                        x.dev.ValoresDevueltos ?? 0m,
-                        x.hecho.Estado,
-                        x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
-                        x.eje != null ? x.eje.CedulaEjecutivo : null,
-                        x.eje != null ? x.eje.EjecutivoSponsor : null,
-                        x.hecho.IdJson, // Sucursal desde zonificación
-                        x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
-                    ));
+        // Ahora proyectar al DTO y parsear DESCRIPCION_JSON
+        var datosAnonimos = await queryBase
+            .Select(x => new
+            {
+                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+                ValoresDevueltos = x.dev.ValoresDevueltos ?? 0m,
+                Estado = x.hecho.Estado,
+                FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
+                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                DescripcionJson = x.hecho.DescripcionJson,
+                FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
+            })
+            .ToListAsync(cancellationToken);
 
-        return query;
+        var resultados = datosAnonimos.Select(x =>
+        {
+            var dto = new ReporteAlertasDevolucionesItemDto
+            {
+                IdentificacionTitular = x.IdentificacionTitular,
+                NombreTitular = x.NombreTitular,
+                ValoresDevueltos = x.ValoresDevueltos,
+                Estado = x.Estado,
+                FechaCancelacion = x.FechaCancelacion,
+                IdentificacionVendedor = x.IdentificacionVendedor,
+                NombreVendedor = x.NombreVendedor,
+                FechaUltimaDevolucion = x.FechaUltimaDevolucion
+            };
+
+            // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+            if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+            {
+                dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, _logger);
+            }
+
+            return dto;
+        }).ToList();
+
+        return resultados;
     }
 
     #endregion

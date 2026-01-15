@@ -172,21 +172,32 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            var datos = resultados.Select(r => new ReporteCuotasCobradasItemDto(
-                FechaVenta: Formato.DateTimeToString(r.FechaVenta),
-                IdentificacionTitular: r.IdentificacionTitular,
-                NombreTitular: r.NombreTitular,
-                Zonificacion: r.Zonificacion,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                NombreVendedor: r.NombreVendedor,
-                CuotasCobradas: r.CuotasCobradas ?? 0,
-                FechaCoberturaDesde: Formato.DateTimeToString(r.FechaCoberturaDesde),
-                FechaRealUltimoPago: Formato.DateTimeToString(r.FechaRealUltimoPago),
-                Estado: r.Estado,
-                MotivoCancelacion: r.MotivoCancelacion,
-                IdentificacionContratante: r.IdentificacionContratante,
-                NombreContratante: r.NombreContratante
-            )).ToList();
+            var datos = resultados.Select(r =>
+            {
+                var dto = new ReporteCuotasCobradasItemDto
+                {
+                    FechaVenta = Formato.DateTimeToString(r.FechaVenta),
+                    IdentificacionTitular = r.IdentificacionTitular,
+                    NombreTitular = r.NombreTitular,
+                    IdentificacionVendedor = r.IdentificacionVendedor,
+                    NombreVendedor = r.NombreVendedor,
+                    CuotasCobradas = r.CuotasCobradas ?? 0,
+                    FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+                    FechaRealUltimoPago = Formato.DateTimeToString(r.FechaRealUltimoPago),
+                    Estado = r.Estado,
+                    MotivoCancelacion = r.MotivoCancelacion,
+                    IdentificacionContratante = r.IdentificacionContratante,
+                    NombreContratante = r.NombreContratante
+                };
+
+                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+                if (!string.IsNullOrWhiteSpace(r.Zonificacion))
+                {
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, _logger);
+                }
+
+                return dto;
+            }).ToList();
 
             return (datos, totalRegistros);
         }
@@ -233,21 +244,32 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             _logger.LogInformation("Exportación completada: {Total} registros", resultados.Count);
 
-            var datos = resultados.Select(r => new ReporteCuotasCobradasItemDto(
-                FechaVenta: Formato.DateTimeToString(r.FechaVenta),
-                IdentificacionTitular: r.IdentificacionTitular,
-                NombreTitular: r.NombreTitular,
-                Zonificacion: r.Zonificacion,
-                IdentificacionVendedor: r.IdentificacionVendedor,
-                NombreVendedor: r.NombreVendedor,
-                CuotasCobradas: r.CuotasCobradas ?? 0,
-                FechaCoberturaDesde: Formato.DateTimeToString(r.FechaCoberturaDesde),
-                FechaRealUltimoPago: Formato.DateTimeToString(r.FechaRealUltimoPago),
-                Estado: r.Estado,
-                MotivoCancelacion: r.MotivoCancelacion,
-                IdentificacionContratante: r.IdentificacionContratante,
-                NombreContratante: r.NombreContratante
-            )).ToList();
+            var datos = resultados.Select(r =>
+            {
+                var dto = new ReporteCuotasCobradasItemDto
+                {
+                    FechaVenta = Formato.DateTimeToString(r.FechaVenta),
+                    IdentificacionTitular = r.IdentificacionTitular,
+                    NombreTitular = r.NombreTitular,
+                    IdentificacionVendedor = r.IdentificacionVendedor,
+                    NombreVendedor = r.NombreVendedor,
+                    CuotasCobradas = r.CuotasCobradas ?? 0,
+                    FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+                    FechaRealUltimoPago = Formato.DateTimeToString(r.FechaRealUltimoPago),
+                    Estado = r.Estado,
+                    MotivoCancelacion = r.MotivoCancelacion,
+                    IdentificacionContratante = r.IdentificacionContratante,
+                    NombreContratante = r.NombreContratante
+                };
+
+                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+                if (!string.IsNullOrWhiteSpace(r.Zonificacion))
+                {
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, _logger);
+                }
+
+                return dto;
+            }).ToList();
 
             return datos;
         }
@@ -394,7 +416,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                         FechaVenta = x.hecho.CmpFechaVenta,
                         IdentificacionTitular = x.tit.CedulaTitularPagador, // Contratante
                         NombreTitular = x.tit.TitularPagador, // Contratante
-                        Zonificacion = x.hecho.IdJson,
+                        Zonificacion = x.hecho.DescripcionJson, // Usar DESCRIPCION_JSON para visualización
                         IdentificacionVendedor = x.eje.CedulaEjecutivo,
                         NombreVendedor = x.eje.EjecutivoSponsor,
                         CuotasCobradas = x.pag.CuotasCobradas ?? 0,

@@ -42,9 +42,14 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_detalle_ventas");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
-            // Configuración del campo JSON dinámico
+            // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName("ID_JSON")
+                .HasColumnType("nvarchar(max)");
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName("DESCRIPCION_JSON")
                 .HasColumnType("nvarchar(max)");
         });
 
@@ -54,9 +59,14 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_hechos_cancelaciones");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
-            // Configuración del campo JSON dinámico
+            // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName("ID_JSON")
+                .HasColumnType("nvarchar(max)");
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName("DESCRIPCION_JSON")
                 .HasColumnType("nvarchar(max)");
         });
 
@@ -65,6 +75,16 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_hechos_contratos");
             entity.HasNoKey();
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName("ID_JSON")
+                .HasColumnType("nvarchar(max)");
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName("DESCRIPCION_JSON")
+                .HasColumnType("nvarchar(max)");
         });
 
         modelBuilder.Entity<DimCliente>(entity =>
@@ -121,9 +141,14 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_metricas_ventas_ejecutivo");
             entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
 
-            // Configuración del campo JSON dinámico
+            // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
                 .HasColumnName("ID_JSON")
+                .HasColumnType("nvarchar(max)");
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName("DESCRIPCION_JSON")
                 .HasColumnType("nvarchar(max)");
         });
     }
