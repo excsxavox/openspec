@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Seguridad.Infraestructura.Servicios;
 
@@ -41,8 +43,8 @@ public static class DataProtectionService
         IConfiguration configuration)
     {
         // Obtener logger de forma segura sin construir el ServiceProvider completo
-        var loggerFactory = services.BuildServiceProvider().GetService<ILoggerFactory>();
-        var logger = loggerFactory?.CreateLogger("SaludSa.Seguridad.Infraestructura.Servicios.DataProtectionService");
+        var serviceProvider = services.BuildServiceProvider();
+        var loggerEventGrid = serviceProvider.GetService<ILoggerPort>();
         
         var keyVaultUri = configuration["KeyVault:VaultUri"];
         var usarManagedIdentity = configuration.GetValue<bool>("KeyVault:UsarManagedIdentity", false);
@@ -57,33 +59,21 @@ public static class DataProtectionService
         {
             try
             {
-                var serviceProvider = services.BuildServiceProvider();
                 var keyVaultService = serviceProvider.GetService<IServicioKeyVault>();
                 
                 if (keyVaultService != null)
                 {
-                    logger?.LogInformation(
-                        "Obteniendo Blob Storage connection string desde Key Vault. Secret: {SecretName}",
-                        blobStorageConnectionStringSecretName);
-                    
                     blobStorageConnectionString = keyVaultService.ObtenerSecretoAsync(blobStorageConnectionStringSecretName)
                         .GetAwaiter()
                         .GetResult();
-                    
-                    logger?.LogInformation("Connection string obtenida exitosamente desde Key Vault");
-                }
-                else
-                {
-                    logger?.LogWarning(
-                        "IServicioKeyVault no está disponible. No se puede obtener connection string desde Key Vault. " +
-                        "Asegúrate de que el servicio esté registrado antes de llamar a AgregarDataProtection.");
                 }
             }
             catch (Exception ex)
             {
-                logger?.LogError(ex,
-                    "Error al obtener Blob Storage connection string desde Key Vault. Secret: {SecretName}",
-                    blobStorageConnectionStringSecretName);
+                loggerEventGrid?.Error("Error al obtener Blob Storage connection string desde Key Vault", ex, new Dictionary<string, string>
+                {
+                    { "SecretName", blobStorageConnectionStringSecretName ?? "N/A" }
+                });
                 throw new InvalidOperationException(
                     $"No se pudo obtener la connection string del Blob Storage desde Key Vault. " +
                     $"Secret: {blobStorageConnectionStringSecretName}. Error: {ex.Message}", ex);
@@ -94,7 +84,7 @@ public static class DataProtectionService
         var estaEnAzure = EstaEnAzure();
 
         // Crear credencial apropiada según el entorno
-        TokenCredential credential = CrearCredencial(configuration, estaEnAzure, usarManagedIdentity, logger);
+        TokenCredential credential = CrearCredencial(configuration, estaEnAzure, usarManagedIdentity, loggerEventGrid);
 
         // Activar Data Protection como mecanismo estándar de cifrado e integridad
         // Esto evita cifrados "manuales" difíciles de auditar
@@ -107,7 +97,6 @@ public static class DataProtectionService
         if (!string.IsNullOrEmpty(blobStorageConnectionString))
         {
             // Usar connection string (desarrollo o cuando se especifica explícitamente)
-            logger?.LogInformation("Configurando Data Protection con Blob Storage usando Connection String");
             dataProtectionBuilder.PersistKeysToAzureBlobStorage(
                 blobStorageConnectionString,
                 blobContainerName,
@@ -116,22 +105,10 @@ public static class DataProtectionService
         else if (!string.IsNullOrEmpty(blobStorageAccountName))
         {
             // Usar Managed Identity o credenciales de Azure AD
-            logger?.LogInformation(
-                "Configurando Data Protection con Blob Storage usando credenciales de Azure AD. Account: {AccountName}",
-                blobStorageAccountName);
-            
             // Usar la sobrecarga que acepta Uri y TokenCredential
             var blobUri = new Uri($"https://{blobStorageAccountName}.blob.core.windows.net/{blobContainerName}/keys.xml");
             
             dataProtectionBuilder.PersistKeysToAzureBlobStorage(blobUri, credential);
-        }
-        else
-        {
-            // Si no está configurado, el Key Ring se persistirá localmente
-            // (no compartido entre instancias - solo para desarrollo)
-            logger?.LogWarning(
-                "Blob Storage no configurado. El Key Ring se persistirá localmente. " +
-                "Esto NO es adecuado para producción con múltiples instancias.");
         }
 
         // 2. PROTEGER (ENCRYPT) EL KEY RING USANDO KEY VAULT (Master Key)
@@ -143,24 +120,9 @@ public static class DataProtectionService
             var vaultUri = new Uri(keyVaultUri);
             var keyUri = new Uri(vaultUri, $"keys/{keyName}");
             
-            logger?.LogInformation(
-                "Configurando protección del Key Ring con Azure Key Vault. " +
-                "Key Vault: {KeyVaultUri}, Clave: {KeyName}, URI completo: {KeyUri}. " +
-                "Credencial: {CredencialTipo}",
-                keyVaultUri,
-                keyName,
-                keyUri,
-                estaEnAzure && usarManagedIdentity ? "Managed Identity" : "Service Principal/DefaultAzureCredential");
-            
             dataProtectionBuilder.ProtectKeysWithAzureKeyVault(
                 keyUri,
                 credential);
-        }
-        else
-        {
-            logger?.LogWarning(
-                "Azure Key Vault no configurado. El Key Ring NO estará protegido con una clave maestra. " +
-                "Esto NO es adecuado para producción.");
         }
 
         // 3. PURPOSE STRINGS están definidos en PropositosCifrado.cs
@@ -177,7 +139,7 @@ public static class DataProtectionService
     public static void ValidarConfiguracion(
         IConfiguration configuration,
         IWebHostEnvironment environment,
-        ILogger logger)
+        ILoggerPort loggerEventGrid)
     {
         var keyVaultUri = configuration["KeyVault:VaultUri"];
         var blobStorageConnectionString = configuration["DataProtection:BlobStorageConnectionString"];
@@ -215,20 +177,12 @@ public static class DataProtectionService
             if (errores.Any())
             {
                 var mensaje = $"Configuración de Data Protection incompleta para producción:\n{string.Join("\n", errores)}";
-                logger.LogError(mensaje);
+                loggerEventGrid?.Error("Configuración de Data Protection incompleta para producción", new InvalidOperationException(mensaje), new Dictionary<string, string>
+                {
+                    { "Errores", string.Join("; ", errores) }
+                });
                 throw new InvalidOperationException(mensaje);
             }
-
-            logger.LogInformation(
-                "Configuración de Data Protection validada correctamente. " +
-                "Key Vault: {KeyVaultUri}, Blob Storage: {BlobStorageConfigurado}",
-                keyVaultUri,
-                !string.IsNullOrEmpty(blobStorageConnectionString) ? "Connection String" : $"Account Name: {blobStorageAccountName}");
-        }
-        else
-        {
-            logger.LogInformation(
-                "Entorno de desarrollo detectado. La validación de configuración de producción se omite.");
         }
     }
 
@@ -253,12 +207,11 @@ public static class DataProtectionService
         IConfiguration configuration,
         bool estaEnAzure,
         bool usarManagedIdentity,
-        ILogger? logger)
+        ILoggerPort? loggerEventGrid)
     {
         // Si estamos en Azure y se solicita Managed Identity, usarla
         if (estaEnAzure && usarManagedIdentity)
         {
-            logger?.LogInformation("Usando Managed Identity para autenticación con servicios de Azure");
             return new ManagedIdentityCredential();
         }
 
@@ -272,13 +225,10 @@ public static class DataProtectionService
             !string.IsNullOrWhiteSpace(clientId) &&
             !string.IsNullOrWhiteSpace(clientSecret))
         {
-            logger?.LogInformation("Usando Service Principal (ClientSecretCredential) para autenticación");
             return new ClientSecretCredential(tenantId, clientId, clientSecret);
         }
 
         // Fallback a DefaultAzureCredential (intenta Azure CLI, Visual Studio, etc.)
-        logger?.LogInformation(
-            "Usando DefaultAzureCredential para autenticación (intentará Azure CLI, Visual Studio, etc.)");
         return new DefaultAzureCredential(new DefaultAzureCredentialOptions
         {
             ExcludeInteractiveBrowserCredential = true

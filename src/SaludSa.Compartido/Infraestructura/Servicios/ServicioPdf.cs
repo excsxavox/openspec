@@ -116,7 +116,6 @@ public class ServicioPdf : IServicioPdf
                 {
                     _chromiumPath = installedBrowser.GetExecutablePath();
                     _browserListo = true;
-                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado en /tmp): {Path}", _chromiumPath);
                     return _chromiumPath;
                 }
             }

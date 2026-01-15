@@ -10,6 +10,13 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 /// </summary>
 public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExcel
 {
+    // Constantes para literales repetidos (S1192)
+    private const string TipoParagraph = "paragraph";
+    private const string TipoTable = "table";
+    private const string TipoSubtitle = "subtitle";
+    private const string OrigenTextoLibre = "Texto libre";
+    private const string OrigenBaseCatalogo = "Base - Catálogo";
+
     /// <summary>
     /// Construye la configuración JSON para la plantilla Excel de usuarios
     /// </summary>
@@ -39,17 +46,17 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         },
                         new SectionConfig
                         {
-                            Type = "paragraph",
+                            Type = TipoParagraph,
                             Text = "Pasos recomendado para la carga: \n1. Revisar la pestaña Base - Catálogo con la información oficial de la empresa.\n2. Completar la información de los usuarios en la pestaña Plantilla para Carga Masiva.\n3. Validar que todos los códigos utilizados existan en el catálogo.\n4. Guardar el archivo y proceder con la carga en el sistema."
                         },
                         new SectionConfig
                         {
-                            Type = "paragraph",
+                            Type = TipoParagraph,
                             Text = "Consideraciones sobre la Jerarquía: \nLa jerarquía define el nivel hasta elcual el usuario podrá visualizar información en el sistema.\nDependiendo del nivel jerárquico seleccionado, se deben completar los campos correspondientes.\nEjemplos:\nSi la jerarquía es Agencia (A), el usuario podrá visualizar información de su agencia.\nSi la jerarquía es Zona (Z), podrá visualizar todas las agencias asociadas a esa zona.\nSi la jerarquía es Región (R), podrá visualizar todas las zonas y agencias de la región."
                         },
                         new SectionConfig
                         {
-                            Type = "paragraph",
+                            Type = TipoParagraph,
                             Text = "Reglas importantes para la carga: \nNo dejar filas vacías entre registros.\nNo usar fórmulas en las celdas.\nNo usar códigos que no existan en la pestaña Base - Catálogo.\nEl correo electrónico debe ser único por usuario.\nVerificar que no existan espacios adicionales antes o después de los valores."
                         },
                         new SectionConfig
@@ -80,44 +87,44 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         new SectionConfig { Type = "title", Text = "BASE - CATÁLOGO" },
                         new SectionConfig
                         {
-                            Type = "paragraph",
+                            Type = TipoParagraph,
                             Text = "Esta pestaña contiene los catálogos oficiales que deben utilizarse para completar los campos codificados de la plantilla para carga masiva."
                         },
-                        new SectionConfig { Type = "subtitle", Text = "Tipos de Identificación" },
+                        new SectionConfig { Type = TipoSubtitle, Text = "Tipos de Identificación" },
                         new SectionConfig
                         {
-                            Type = "table",
+                            Type = TipoTable,
                             Headers = new List<string> { "COD", "Tipo de Identificación" },
                             Rows = datosPlantilla.TiposIdentificacion
                                 .Select(t => new List<string> { t.Codigo, t.Descripcion })
                                 .ToList()
                         },
-                        new SectionConfig { Type = "subtitle", Text = "Perfiles" },
+                        new SectionConfig { Type = TipoSubtitle, Text = "Perfiles" },
                         new SectionConfig
                         {
-                            Type = "table",
+                            Type = TipoTable,
                             Headers = new List<string> { "ID", "Perfiles" },
                             Rows = datosPlantilla.Perfiles
                                 .Select(p => new List<string> { p.Codigo, p.Descripcion })
                                 .ToList()
                         },
-                        new SectionConfig { Type = "subtitle", Text = "Jerarquía" },
+                        new SectionConfig { Type = TipoSubtitle, Text = "Jerarquía" },
                         new SectionConfig
                         {
-                            Type = "table",
+                            Type = TipoTable,
                             Headers = new List<string> { "TipoZona", "NombreZona" },
                             Rows = datosPlantilla.Jerarquias
                                 .Select(j => new List<string> { j.TipoZona, j.NombreZona })
                                 .ToList()
                         },
-                        new SectionConfig { Type = "subtitle", Text = "Zonificación / Jerarquía" },
+                        new SectionConfig { Type = TipoSubtitle, Text = "Zonificación / Jerarquía" },
                         new SectionConfig
                         {
-                            Type = "table",
+                            Type = TipoTable,
                             Headers = ConstruirCabecerasZonificacion(datosPlantilla.TiposZonaPorNivel),
                             Rows = datosPlantilla.ZonificacionFilas
                         },
-                        new SectionConfig { Type = "subtitle", Text = "Ejemplo de uso en la plantilla" },
+                        new SectionConfig { Type = TipoSubtitle, Text = "Ejemplo de uso en la plantilla" },
                         new SectionConfig
                         {
                             Type = "example",
@@ -145,7 +152,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         },
                         new SectionConfig
                         {
-                            Type = "table",
+                            Type = TipoTable,
                             Headers = ConstruirCabecerasPlantillaCargaMasiva(datosPlantilla.TiposZonaPorNivel),
                             EmptyRows = 500
                         }

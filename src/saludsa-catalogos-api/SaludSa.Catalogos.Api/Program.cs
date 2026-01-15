@@ -7,7 +7,6 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Servicios;
-using SaludSa.Compartido.Logging.KeyVault;
 
 var builder = WebApplication.CreateBuilder(args);
 

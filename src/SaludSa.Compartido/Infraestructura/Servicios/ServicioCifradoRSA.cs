@@ -5,6 +5,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Compartido.Infraestructura.Servicios;
 
@@ -16,24 +18,33 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
     private readonly IServicioKeyVault _keyVault;
     private readonly IConfiguration _configuration;
     private readonly IMemoryCache _cache;
-    private readonly ILogger<ServicioCifradoRSA> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly OpcionesCifradoRSA _opciones;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
     private const string CACHE_KEY_RSA = "RSA_Instance";
     private const string CACHE_KEY_PUBLIC = "RSA_PublicKey";
 
+    // Constantes para claves de logging repetidas (S1192)
+    private static class ClavesLogging
+    {
+        public const string ClaveNombreSecreto = "NombreSecreto";
+        public const string ClaveIntento = "Intento";
+        public const string ClaveReintentos = "Reintentos";
+        public const string ClaveDelay = "Delay";
+    }
+
     public ServicioCifradoRSA(
         IServicioKeyVault keyVault,
         IConfiguration configuration,
         IMemoryCache cache,
-        ILogger<ServicioCifradoRSA> logger,
+        ILoggerPort loggerEventGrid,
         IOptions<OpcionesCifradoRSA> opciones)
     {
         _keyVault = keyVault ?? throw new ArgumentNullException(nameof(keyVault));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _opciones = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
     }
 
@@ -54,12 +65,11 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
             var bytesPlano = Encoding.UTF8.GetBytes(textoPlano);
             var bytesCifrados = rsa.Encrypt(bytesPlano, RSAEncryptionPadding.OaepSHA256);
 
-            _logger.LogDebug("Texto cifrado exitosamente con RSA");
             return Convert.ToBase64String(bytesCifrados);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cifrar texto con RSA");
+            _loggerEventGrid.Error("Error al cifrar texto con RSA", ex, new Dictionary<string, string>());
             throw new InvalidOperationException("Error al cifrar texto con RSA", ex);
         }
     }
@@ -79,17 +89,16 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
             var bytesCifrados = Convert.FromBase64String(textoCifrado);
             var bytesDescifrados = rsa.Decrypt(bytesCifrados, RSAEncryptionPadding.OaepSHA256);
 
-            _logger.LogDebug("Texto descifrado exitosamente con RSA");
             return Encoding.UTF8.GetString(bytesDescifrados);
         }
         catch (FormatException ex)
         {
-            _logger.LogError(ex, "Error al descifrar: formato Base64 inválido");
+            _loggerEventGrid.Error("Error al descifrar: formato Base64 inválido", ex, new Dictionary<string, string>());
             throw new ArgumentException("El texto cifrado no tiene un formato Base64 válido", nameof(textoCifrado), ex);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al descifrar texto con RSA");
+            _loggerEventGrid.Error("Error al descifrar texto con RSA", ex, new Dictionary<string, string>());
             throw new InvalidOperationException("Error al descifrar texto con RSA", ex);
         }
     }
@@ -100,7 +109,6 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
         // Verificar caché
         if (_cache.TryGetValue(CACHE_KEY_PUBLIC, out string? cachedPublic) && !string.IsNullOrEmpty(cachedPublic))
         {
-            _logger.LogDebug("Clave pública obtenida desde caché");
             return cachedPublic;
         }
 
@@ -110,8 +118,6 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
 
         try
         {
-            _logger.LogInformation("Cargando clave pública RSA desde Key Vault: {NombreSecreto}", nombreSecreto);
-
             var clavePublica = await _keyVault.ObtenerSecretoAsync(nombreSecreto);
 
             if (string.IsNullOrWhiteSpace(clavePublica))
@@ -124,12 +130,14 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
                 .SetAbsoluteExpiration(TimeSpan.FromSeconds(_opciones.TiempoCacheClavesSegundos));
             _cache.Set(CACHE_KEY_PUBLIC, clavePublica, cacheOptions);
 
-            _logger.LogInformation("Clave pública RSA cargada exitosamente desde Key Vault");
             return clavePublica;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener clave pública desde Key Vault");
+            _loggerEventGrid.Error("Error al obtener clave pública desde Key Vault", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveNombreSecreto, nombreSecreto }
+            });
             throw;
         }
     }
@@ -163,7 +171,6 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
         // Verificar caché
         if (_cache.TryGetValue(CACHE_KEY_RSA, out RSA? cachedRsa) && cachedRsa != null)
         {
-            _logger.LogDebug("Instancia RSA obtenida desde caché");
             return cachedRsa;
         }
 
@@ -181,8 +188,6 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
                 ?? throw new InvalidOperationException(
                     "KeyVault:RSA:PrivateKeySecret no está configurado en appsettings.json");
 
-            _logger.LogInformation("Cargando clave privada RSA desde Key Vault: {NombreSecreto}", nombreSecreto);
-
             var clavePrivadaPem = await ObtenerClavePrivadaConReintentosAsync(nombreSecreto);
 
             if (string.IsNullOrWhiteSpace(clavePrivadaPem))
@@ -199,7 +204,6 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
                 .SetAbsoluteExpiration(TimeSpan.FromSeconds(_opciones.TiempoCacheClavesSegundos));
             _cache.Set(CACHE_KEY_RSA, rsa, cacheOptions);
 
-            _logger.LogInformation("Clave privada RSA cargada exitosamente desde Key Vault");
             return rsa;
         }
         finally
@@ -230,17 +234,21 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
                 if (intentos < _opciones.ReintentosObtenerClave)
                 {
                     var delay = TimeSpan.FromSeconds(Math.Pow(2, intentos)); // Backoff exponencial
-                    _logger.LogWarning(ex,
-                        "Error al obtener clave privada (intento {Intento}/{Reintentos}). Reintentando en {Delay}ms...",
-                        intentos, _opciones.ReintentosObtenerClave, delay.TotalMilliseconds);
+                    _loggerEventGrid.Warning("Error al obtener clave privada, reintentando", new Dictionary<string, string>
+                    {
+                        { ClavesLogging.ClaveIntento, intentos.ToString() },
+                        { ClavesLogging.ClaveReintentos, _opciones.ReintentosObtenerClave.ToString() },
+                        { ClavesLogging.ClaveDelay, delay.TotalMilliseconds.ToString() }
+                    });
                     await Task.Delay(delay);
                 }
             }
         }
 
-        _logger.LogError(ultimaExcepcion,
-            "Error al obtener clave privada después de {Reintentos} intentos",
-            _opciones.ReintentosObtenerClave);
+        _loggerEventGrid.Error("Error al obtener clave privada después de múltiples intentos", ultimaExcepcion, new Dictionary<string, string>
+        {
+            { ClavesLogging.ClaveReintentos, _opciones.ReintentosObtenerClave.ToString() }
+        });
         throw new InvalidOperationException(
             $"No se pudo obtener la clave privada después de {_opciones.ReintentosObtenerClave} intentos",
             ultimaExcepcion);
