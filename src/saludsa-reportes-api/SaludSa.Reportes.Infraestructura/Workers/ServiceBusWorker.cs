@@ -234,8 +234,8 @@ public class ServiceBusWorker : BackgroundService
                 archivoBytes.Length,
                 cancellationToken);
 
-            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
-                job.Id, nombreArchivoFinal, archivoBytes.Length);
+            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}",
+                job.Id, nombreArchivoFinal);
         }
         catch (Exception ex)
         {

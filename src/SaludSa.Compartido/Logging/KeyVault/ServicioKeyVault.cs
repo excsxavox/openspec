@@ -144,7 +144,7 @@ public class ServicioKeyVault : IServicioKeyVault
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al listar secretos de Key Vault");
+            _logger.LogError(ex, "Error al listar secretos de Key Vault. URL: {UrlKeyVault}", _opciones.UrlKeyVault);
             throw;
         }
     }
@@ -160,14 +160,12 @@ public class ServicioKeyVault : IServicioKeyVault
 
         try
         {
-            _logger.LogInformation("Estableciendo secreto '{Nombre}' en Key Vault", nombreSecreto);
             await _secretClient.SetSecretAsync(nombreSecreto, valor);
             
             // Limpiar caché si existe
             var cacheKey = $"kv_{nombreSecreto}";
             _cache.Remove(cacheKey);
             
-            _logger.LogInformation("Secreto '{Nombre}' establecido exitosamente", nombreSecreto);
             return true;
         }
         catch (Exception ex)
@@ -216,7 +214,6 @@ public class ServicioKeyVault : IServicioKeyVault
         // Si estamos en Azure y UsarManagedIdentity es true, usar Managed Identity
         if (estaEnAzure && _opciones.UsarManagedIdentity)
         {
-            _logger.LogInformation("Entorno Azure detectado. Usando Managed Identity para autenticación con Key Vault");
             return new ManagedIdentityCredential();
         }
 
@@ -225,7 +222,6 @@ public class ServicioKeyVault : IServicioKeyVault
             !string.IsNullOrWhiteSpace(_opciones.ClientSecret) && 
             !string.IsNullOrWhiteSpace(_opciones.TenantId))
         {
-            _logger.LogInformation("Usando autenticación con credenciales de aplicación de Entra ID (Client Secret)");
             return new ClientSecretCredential(
                 _opciones.TenantId,
                 _opciones.ClientId,
@@ -234,7 +230,6 @@ public class ServicioKeyVault : IServicioKeyVault
 
         // Si NO estamos en Azure, usar DefaultAzureCredential (intenta Azure CLI, Visual Studio, etc.)
         // DefaultAzureCredential intenta múltiples métodos de autenticación
-        _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault (intentará Azure CLI, Visual Studio, etc.)");
         return new DefaultAzureCredential(new DefaultAzureCredentialOptions
         {
             ExcludeInteractiveBrowserCredential = true

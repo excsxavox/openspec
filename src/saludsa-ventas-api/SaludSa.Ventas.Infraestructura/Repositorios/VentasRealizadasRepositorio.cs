@@ -54,8 +54,7 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 .ToListAsync(cancellationToken);
 
             _logger.LogInformation(
-                "Se encontraron {Cantidad} ventas realizadas para usuario {UsuarioId}",
-                ventas.Count,
+                "Ventas realizadas consultadas para usuario {UsuarioId}",
                 usuarioId);
 
             return ventas.Select(v => new

@@ -138,8 +138,7 @@ public class BulkLoadServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogInformation("Evento de completado publicado: JobId={JobId}, Exitosas={Exitosas}, Errores={Errores}", 
-                jobId, filasExitosas, filasConErrores);
+            _logger.LogInformation("Evento de completado publicado: JobId={JobId}", jobId);
         }
         catch (Exception ex)
         {

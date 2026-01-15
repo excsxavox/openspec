@@ -109,9 +109,8 @@ public class VentasControlador : ControllerBase
         if (resultado.EsFallido)
         {
             _logger.LogWarning(
-                "Error al cambiar estado de venta {VentaId}: {Errores}",
-                ventaId,
-                string.Join(", ", resultado.Errores));
+                "Error al cambiar estado de venta {VentaId}",
+                ventaId);
             return BadRequest(new { errores = resultado.Errores });
         }
 

@@ -70,8 +70,7 @@ public class BulkLoadSignalRNotificationService : IRealtimeNotificationService
                 filasConErrores
             }, cancellationToken);
 
-            _logger.LogInformation("Notificación de completado enviada: JobId={JobId}, Exitosas={Exitosas}, Errores={Errores}", 
-                jobId, filasExitosas, filasConErrores);
+            _logger.LogInformation("Notificación de completado enviada: JobId={JobId}", jobId);
         }
         catch (Exception ex)
         {

@@ -139,19 +139,17 @@ public class CreadorVentaCompletaHelper
                                 numeroTarjetaCifradoRSA,
                                 cancellationToken);
 
-                            // Log del número desencriptado (solo longitud y últimos 4 dígitos por seguridad)
+                            // Log del número desencriptado (solo últimos 4 dígitos por seguridad)
                             var numeroParaLog = numeroTarjetaPlano?.Length > 4
                                 ? $"****{numeroTarjetaPlano.Substring(numeroTarjetaPlano.Length - 4)}"
                                 : "****";
-                            _logger.LogInformation("Número de tarjeta desencriptado. Longitud: {Longitud}, Últimos 4: {Ultimos4}",
-                                numeroTarjetaPlano?.Length ?? 0, numeroParaLog);
+                            _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
 
                             // Validar formato de tarjeta
                             var validacion = ValidarFormatoTarjeta(numeroTarjetaPlano);
                             if (!string.IsNullOrEmpty(validacion))
                             {
-                                _logger.LogWarning("Validación de tarjeta falló: {Validacion}. Longitud del número: {Longitud}",
-                                    validacion, numeroTarjetaPlano?.Length ?? 0);
+                                _logger.LogWarning("Validación de tarjeta falló: {Validacion}", validacion);
                                 return Resultado<VentaDto>.Fallo($"Formato de tarjeta inválido: {validacion}");
                             }
 
