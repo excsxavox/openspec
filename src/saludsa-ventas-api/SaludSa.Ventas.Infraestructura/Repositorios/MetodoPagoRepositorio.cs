@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -14,15 +14,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class MetodoPagoRepositorio : IMetodoPagoRepositorio
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<MetodoPagoRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public MetodoPagoRepositorio(
         VentasDbContext context,
-        ILogger<MetodoPagoRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context;
-        _logger = logger;
-        _logger.LogInformation("MetodoPagoRepositorio inicializado - Usando base de datos REAL");
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<IEnumerable<MetodoPago>> ObtenerPorVentaAsync(
@@ -31,13 +30,8 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando métodos de pago para venta {IdVentas} desde base de datos",
-                idVentas);
-
             if (_context == null)
             {
-                _logger.LogError("VentasDbContext es null");
                 return Enumerable.Empty<MetodoPago>();
             }
 
@@ -47,20 +41,18 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 .OrderByDescending(mp => mp.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Se encontraron {Cantidad} métodos de pago para venta {IdVentas}",
-                metodosPago.Count,
-                idVentas);
-
             return metodosPago;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al consultar métodos de pago para venta",
                 ex,
-                "Error al consultar métodos de pago para venta {IdVentas}: {Mensaje}",
-                idVentas,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", idVentas.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -77,7 +69,13 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener método de pago por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -93,7 +91,13 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener método de pago por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -104,13 +108,8 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Agregando nuevo método de pago para venta {IdVentas} en base de datos",
-                metodoPago.IdVentas);
-
             if (_context == null)
             {
-                _logger.LogError("VentasDbContext es null");
                 throw new InvalidOperationException("DbContext no está disponible");
             }
 
@@ -118,18 +117,17 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
             _context.MetodosPago.Add(metodoPago);
             await _context.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Método de pago {MetodoPagoId} agregado exitosamente",
-                metodoPago.IdMetodosPago);
-
             return metodoPago;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al agregar método de pago",
                 ex,
-                "Error al agregar método de pago: {Mensaje}",
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -147,7 +145,13 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar método de pago",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

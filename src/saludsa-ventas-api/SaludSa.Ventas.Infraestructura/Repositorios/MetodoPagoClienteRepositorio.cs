@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -14,14 +14,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<MetodoPagoClienteRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public MetodoPagoClienteRepositorio(
         VentasDbContext context,
-        ILogger<MetodoPagoClienteRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<IEnumerable<MetodoPagoCliente>> ConsultarTodosAsync(
@@ -61,7 +61,13 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar métodos de pago de cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -78,7 +84,13 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener método de pago por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -94,7 +106,13 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener método de pago por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -112,7 +130,13 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al agregar método de pago",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -128,7 +152,13 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar método de pago",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Core.ZonificacionVenta.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -13,15 +13,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<ZonificacionVentaRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ZonificacionVentaRepositorio(
         VentasDbContext context,
-        ILogger<ZonificacionVentaRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context;
-        _logger = logger;
-        _logger.LogInformation("ZonificacionVentaRepositorio inicializado");
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<(List<ZonificacionVenta> Datos, int TotalRegistros)> ConsultarAsync(
@@ -50,7 +49,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar zonificaciones de venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar zonificaciones de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -73,7 +78,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todas las zonificaciones: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar todas las zonificaciones",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -90,7 +101,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificación por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener zonificación por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -106,7 +123,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificación con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener zonificación con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -117,28 +140,24 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Intentando crear zonificación: IdZonificacionVenta={Id}, IdLugar={IdLugar}, IdUsuario={IdUsuario}, IdCompania={IdCompania}",
-                zonificacionVenta.IdZonificacionVenta,
-                zonificacionVenta.IdLugar,
-                zonificacionVenta.IdUsuario,
-                zonificacionVenta.IdCompania);
-                
             await _context.ZonificacionesVenta.AddAsync(zonificacionVenta, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             return zonificacionVenta;
         }
         catch (Exception ex)
         {
-            // Capturar la excepción interna para diagnóstico
             var innerMessage = ex.InnerException?.Message ?? "Sin excepción interna";
             var innerInnerMessage = ex.InnerException?.InnerException?.Message ?? "Sin excepción interna anidada";
             
-            _logger.LogError(ex, 
-                "Error al crear zonificación de venta: {Mensaje}. Inner: {Inner}. InnerInner: {InnerInner}", 
-                ex.Message, 
-                innerMessage,
-                innerInnerMessage);
+            _loggerEventGrid.Error(
+                "Error al crear zonificación de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message },
+                    { "Inner", innerMessage },
+                    { "InnerInner", innerInnerMessage }
+                });
             throw;
         }
     }
@@ -154,7 +173,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar zonificación de venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar zonificación de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -183,7 +208,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar zonificación de venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al eliminar zonificación de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -203,7 +234,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificaciones por usuario: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener zonificaciones por usuario",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -223,7 +260,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificaciones por lugar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener zonificaciones por lugar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -247,7 +290,13 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al verificar existencia de zonificación: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al verificar existencia de zonificación",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

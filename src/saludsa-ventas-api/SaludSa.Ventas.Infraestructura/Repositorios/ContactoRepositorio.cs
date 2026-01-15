@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -13,14 +13,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class ContactoRepositorio : IContactoRepositorio
 {
     private readonly VentasDbContext _contexto;
-    private readonly ILogger<ContactoRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ContactoRepositorio(
         VentasDbContext contexto,
-        ILogger<ContactoRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<(List<Contacto> Datos, int TotalRegistros)> ConsultarAsync(
@@ -67,7 +67,13 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar contactos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar contactos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -109,7 +115,13 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todos los contactos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar todos los contactos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -126,7 +138,13 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener contacto por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener contacto por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -142,7 +160,13 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener contacto por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener contacto por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -159,7 +183,13 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear contacto: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear contacto",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -177,7 +207,13 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar contacto: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar contacto",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

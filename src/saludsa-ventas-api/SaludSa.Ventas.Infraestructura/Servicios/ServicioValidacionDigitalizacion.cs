@@ -10,17 +10,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioValidacionDigitalizacion : IServicioValidacionDigitalizacion
 {
-    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
-    private readonly IConfiguration _configuration;
     private readonly ILogger<ServicioValidacionDigitalizacion> _logger;
 
     public ServicioValidacionDigitalizacion(
-        ICatalogosGrpcClient catalogosGrpcClient,
-        IConfiguration configuration,
         ILogger<ServicioValidacionDigitalizacion> logger)
     {
-        _catalogosGrpcClient = catalogosGrpcClient;
-        _configuration = configuration;
         _logger = logger;
     }
 

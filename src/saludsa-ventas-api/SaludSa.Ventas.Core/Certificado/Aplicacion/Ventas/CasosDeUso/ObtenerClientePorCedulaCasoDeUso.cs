@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
@@ -14,15 +14,15 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ObtenerClientePorCedulaCasoDeUso
 {
     private readonly ConsultarIntervinientesCompletasCasoDeUso _consultarIntervinientesCompletasCasoDeUso;
-    private readonly ILogger<ObtenerClientePorCedulaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerClientePorCedulaCasoDeUso(
         ConsultarIntervinientesCompletasCasoDeUso consultarIntervinientesCompletasCasoDeUso,
-        ILogger<ObtenerClientePorCedulaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _consultarIntervinientesCompletasCasoDeUso = consultarIntervinientesCompletasCasoDeUso 
             ?? throw new ArgumentNullException(nameof(consultarIntervinientesCompletasCasoDeUso));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<ObtenerClientePorCedulaResponse>> EjecutarAsync(
@@ -63,8 +63,14 @@ public class ObtenerClientePorCedulaCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener cliente por cédula {Cedula}: {Mensaje}", 
-                numeroIdentificacion, ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por cédula",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Cedula", numeroIdentificacion },
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<ObtenerClientePorCedulaResponse>.Fallo(
                 $"Error al obtener cliente: {ex.Message}");
         }

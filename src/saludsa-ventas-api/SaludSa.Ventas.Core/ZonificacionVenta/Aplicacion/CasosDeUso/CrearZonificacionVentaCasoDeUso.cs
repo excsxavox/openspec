@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 public class CrearZonificacionVentaCasoDeUso
 {
     private readonly IZonificacionVentaRepositorio _repositorio;
-    private readonly ILogger<CrearZonificacionVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CrearZonificacionVentaCasoDeUso(
         IZonificacionVentaRepositorio repositorio,
-        ILogger<CrearZonificacionVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -32,11 +32,6 @@ public class CrearZonificacionVentaCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Creando zonificación de venta para Usuario {IdUsuario} en Lugar {IdLugar}",
-                request.IdUsuario,
-                request.IdLugar);
-
             // Nota: Se permite crear múltiples zonificaciones para el mismo usuario y lugar
             // La lógica de negocio siempre usa la más reciente (por FechaCreacion)
 
@@ -65,10 +60,6 @@ public class CrearZonificacionVentaCasoDeUso
                 IdCompania: resultado.IdCompania,
                 Mensaje: "Zonificación de venta creada exitosamente");
 
-            _logger.LogInformation(
-                "Zonificación de venta {IdZonificacionVenta} creada exitosamente",
-                resultado.IdZonificacionVenta);
-
             return Resultado<CrearZonificacionVentaResponse>.Exito(response);
         }
         catch (Exception ex)
@@ -77,7 +68,13 @@ public class CrearZonificacionVentaCasoDeUso
             var innerInnerMessage = ex.InnerException?.InnerException?.Message ?? "";
             var errorCompleto = $"{ex.Message} | Inner: {innerMessage} | InnerInner: {innerInnerMessage}";
             
-            _logger.LogError(ex, "Error al crear zonificación de venta: {ErrorCompleto}", errorCompleto);
+            _loggerEventGrid.Error(
+                "Error al crear zonificación de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ErrorCompleto", errorCompleto }
+                });
             return Resultado<CrearZonificacionVentaResponse>.Fallo($"Error al crear zonificación: {errorCompleto}");
         }
     }

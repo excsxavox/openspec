@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 public class ObtenerZonificacionesPorUsuarioCasoDeUso
 {
     private readonly IZonificacionVentaRepositorio _repositorio;
-    private readonly ILogger<ObtenerZonificacionesPorUsuarioCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerZonificacionesPorUsuarioCasoDeUso(
         IZonificacionVentaRepositorio repositorio,
-        ILogger<ObtenerZonificacionesPorUsuarioCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -31,10 +31,6 @@ public class ObtenerZonificacionesPorUsuarioCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo zonificaciones para usuario {IdUsuario}",
-                idUsuario);
-
             var zonificaciones = await _repositorio.ObtenerPorUsuarioAsync(
                 idUsuario,
                 idCompania,
@@ -49,20 +45,18 @@ public class ObtenerZonificacionesPorUsuarioCasoDeUso
                 FechaModificacion: z.FechaModificacion,
                 IdCompania: z.IdCompania)).ToList();
 
-            _logger.LogInformation(
-                "Se encontraron {Cantidad} zonificaciones para usuario {IdUsuario}",
-                dtos.Count,
-                idUsuario);
-
             return Resultado<List<ZonificacionVentaDto>>.Exito(dtos);
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al obtener zonificaciones para usuario",
                 ex,
-                "Error al obtener zonificaciones para usuario {IdUsuario}: {Mensaje}",
-                idUsuario,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "IdUsuario", idUsuario.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<List<ZonificacionVentaDto>>.Fallo($"Error al obtener zonificaciones: {ex.Message}");
         }
     }

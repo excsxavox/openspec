@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
@@ -12,14 +11,11 @@ namespace SaludSa.Catalogos.Infraestructura.Repositorios;
 public class CatalogoDetalleRepositorio : ICatalogoDetalleRepositorio
 {
     private readonly CatalogosDbContext _context;
-    private readonly ILogger<CatalogoDetalleRepositorio> _logger;
 
     public CatalogoDetalleRepositorio(
-        CatalogosDbContext context,
-        ILogger<CatalogoDetalleRepositorio> logger)
+        CatalogosDbContext context)
     {
         _context = context;
-        _logger = logger;
     }
 
     public async Task<CatalogoDetalle?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -79,8 +75,6 @@ public class CatalogoDetalleRepositorio : ICatalogoDetalleRepositorio
         _context.CatalogoDetalles.Add(detalle);
         await _context.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Catálogo detalle creado: {Id} - {Codigo}", detalle.IdCatalogoDetalles, detalle.Codigo);
-
         return detalle;
     }
 
@@ -88,8 +82,6 @@ public class CatalogoDetalleRepositorio : ICatalogoDetalleRepositorio
     {
         _context.CatalogoDetalles.Update(detalle);
         await _context.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Catálogo detalle actualizado: {Id} - {Codigo}", detalle.IdCatalogoDetalles, detalle.Codigo);
 
         return detalle;
     }
@@ -107,8 +99,6 @@ public class CatalogoDetalleRepositorio : ICatalogoDetalleRepositorio
         detalle.Desactivar("Sistema");
 
         await _context.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Catálogo detalle eliminado (lógico): {Id}", id);
 
         return true;
     }

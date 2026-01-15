@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -10,14 +10,14 @@ namespace Reportes.Aplicacion.CasosUso;
 public class ObtenerFiltrosVentasDesempenoCasoDeUso
 {
     private readonly IVentasDesempenoRepositorio _repositorio;
-    private readonly ILogger<ObtenerFiltrosVentasDesempenoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerFiltrosVentasDesempenoCasoDeUso(
         IVentasDesempenoRepositorio repositorio,
-        ILogger<ObtenerFiltrosVentasDesempenoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ReporteVentasDesempenoFiltrosDto> EjecutarAsync(CancellationToken cancellationToken = default)
@@ -30,7 +30,13 @@ public class ObtenerFiltrosVentasDesempenoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener filtros",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

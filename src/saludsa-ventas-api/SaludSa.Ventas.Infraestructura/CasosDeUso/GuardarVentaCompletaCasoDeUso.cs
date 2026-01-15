@@ -1,8 +1,8 @@
 using System.Linq;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -19,14 +19,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class GuardarVentaCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public GuardarVentaCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<GuardarVentaCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -119,8 +119,6 @@ public class GuardarVentaCompletaCasoDeUso
                     // IMPORTANTE: Guardar la venta primero para que los registros hijos puedan usar la FK
                     // El IdVentas ya está generado como GUID, no necesita Identity
                     await _context.SaveChangesAsync(cancellationToken);
-                    
-                    _logger.LogInformation("Venta creada con IdVentas: {IdVentas}", venta.IdVentas);
                 }
                 else
                 {
@@ -494,11 +492,6 @@ public class GuardarVentaCompletaCasoDeUso
                     Documentos: documentosDto,
                     Inmuebles: inmueblesDto);
 
-                _logger.LogInformation(
-                    "Venta completa guardada exitosamente. IdVentas: {IdVentas}, EsCreacion: {EsCreacion}",
-                    venta.IdVentas,
-                    esCreacion);
-
                 return Resultado<GuardarVentaCompletaResponse>.Exito(response);
             }
             catch (Exception ex)
@@ -513,10 +506,14 @@ public class GuardarVentaCompletaCasoDeUso
                     mensajeError += $" | Inner: {ex.InnerException.Message}";
                 }
 
-                _logger.LogError(ex,
-                    "Error en transacción de GuardarVentaCompleta: {Mensaje} | StackTrace: {StackTrace}",
-                    mensajeError,
-                    ex.StackTrace);
+                _loggerEventGrid.Error(
+                    "Error en transacción de GuardarVentaCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", mensajeError },
+                        { "StackTrace", ex.StackTrace ?? string.Empty }
+                    });
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"Error al guardar venta completa: {mensajeError}");

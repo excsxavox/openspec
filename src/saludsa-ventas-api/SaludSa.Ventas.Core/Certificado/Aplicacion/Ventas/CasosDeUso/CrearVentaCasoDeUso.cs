@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -12,14 +12,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class CrearVentaCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILogger<CrearVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CrearVentaCasoDeUso(
         IVentaRepositorio repositorio,
-        ILogger<CrearVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -95,16 +95,17 @@ public class CrearVentaCasoDeUso
                 IdCompania: ventaGuardada.IdCompania,
                 FechaCreacion: ventaGuardada.FechaCreacion);
 
-            _logger.LogInformation(
-                "Venta creada exitosamente. IdVentas: {IdVentas}, IdCompania: {IdCompania}",
-                ventaGuardada.IdVentas,
-                ventaGuardada.IdCompania);
-
             return Resultado<CrearVentaResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<CrearVentaResponse>.Fallo(
                 $"Error al crear venta: {ex.Message}");
         }

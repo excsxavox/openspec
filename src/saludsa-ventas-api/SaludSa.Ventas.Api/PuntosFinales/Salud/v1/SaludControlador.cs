@@ -24,7 +24,6 @@ public class SaludControlador : ControllerBase
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult VerificarSalud()
     {
-        _logger.LogInformation("Health check ejecutado en Ventas API");
         
         return Ok(new
         {

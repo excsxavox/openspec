@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
@@ -23,14 +23,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class ActualizarIntervinienteCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<ActualizarIntervinienteCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ActualizarIntervinienteCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<ActualizarIntervinienteCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -289,10 +289,6 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                     Contactos: contactosDto,
                     MetodosPago: metodosPagoDto);
 
-                _logger.LogInformation(
-                    "Interviniente actualizado parcialmente. IdIntervinientes: {IdIntervinientes}",
-                    interviniente.IdIntervinientes);
-
                 return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
             }
             catch (Exception ex)
@@ -306,10 +302,14 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                     mensajeError += $" | Inner: {ex.InnerException.Message}";
                 }
 
-                _logger.LogError(ex,
-                    "Error en transacción de ActualizarIntervinienteCompleta: {Mensaje} | StackTrace: {StackTrace}",
-                    mensajeError,
-                    ex.StackTrace);
+                _loggerEventGrid.Error(
+                    "Error en transacción de ActualizarIntervinienteCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", mensajeError },
+                        { "StackTrace", ex.StackTrace ?? string.Empty }
+                    });
 
                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                     $"Error al actualizar interviniente: {mensajeError}");

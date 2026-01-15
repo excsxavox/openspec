@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -13,14 +13,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class InmuebleRepositorio : IInmuebleRepositorio
 {
     private readonly VentasDbContext _contexto;
-    private readonly ILogger<InmuebleRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public InmuebleRepositorio(
         VentasDbContext contexto,
-        ILogger<InmuebleRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<(List<Inmueble> Datos, int TotalRegistros)> ConsultarAsync(
@@ -52,7 +52,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar inmuebles: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar inmuebles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -79,7 +85,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todos los inmuebles: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar todos los inmuebles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -96,7 +108,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener inmueble por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener inmueble por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -112,7 +130,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener inmueble por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener inmueble por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -129,7 +153,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener inmueble por IdVentas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener inmueble por IdVentas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -148,7 +178,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener todos los inmuebles por IdVentas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener todos los inmuebles por IdVentas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -165,7 +201,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear inmueble: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear inmueble",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -183,7 +225,13 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar inmueble: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar inmueble",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

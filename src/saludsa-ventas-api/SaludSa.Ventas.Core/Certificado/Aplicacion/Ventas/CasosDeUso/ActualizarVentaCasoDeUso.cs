@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ActualizarVentaCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILogger<ActualizarVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ActualizarVentaCasoDeUso(
         IVentaRepositorio repositorio,
-        ILogger<ActualizarVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -88,15 +88,17 @@ public class ActualizarVentaCasoDeUso
                 IdVentas: ventaActualizada.IdVentas,
                 FechaModificacion: ventaActualizada.FechaModificacion!.Value);
 
-            _logger.LogInformation(
-                "Venta actualizada exitosamente. IdVentas: {IdVentas}",
-                ventaActualizada.IdVentas);
-
             return Resultado<ActualizarVentaResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<ActualizarVentaResponse>.Fallo(
                 $"Error al actualizar venta: {ex.Message}");
         }

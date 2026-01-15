@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 
@@ -18,7 +19,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.ZonificacionVenta.v1;
 [Tags("Zonificación de Venta")]
 public class ZonificacionVentaControlador : ControllerBase
 {
-    private readonly ILogger<ZonificacionVentaControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarZonificacionVentaCasoDeUso _consultarCasoDeUso;
     private readonly ObtenerZonificacionVentaCasoDeUso _obtenerCasoDeUso;
     private readonly CrearZonificacionVentaCasoDeUso _crearCasoDeUso;
@@ -27,7 +28,7 @@ public class ZonificacionVentaControlador : ControllerBase
     private readonly ObtenerZonificacionesPorUsuarioCasoDeUso _obtenerPorUsuarioCasoDeUso;
 
     public ZonificacionVentaControlador(
-        ILogger<ZonificacionVentaControlador> logger,
+        ILoggerPort loggerEventGrid,
         ConsultarZonificacionVentaCasoDeUso consultarCasoDeUso,
         ObtenerZonificacionVentaCasoDeUso obtenerCasoDeUso,
         CrearZonificacionVentaCasoDeUso crearCasoDeUso,
@@ -35,7 +36,7 @@ public class ZonificacionVentaControlador : ControllerBase
         EliminarZonificacionVentaCasoDeUso eliminarCasoDeUso,
         ObtenerZonificacionesPorUsuarioCasoDeUso obtenerPorUsuarioCasoDeUso)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarCasoDeUso = consultarCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCasoDeUso));
         _obtenerCasoDeUso = obtenerCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerCasoDeUso));
         _crearCasoDeUso = crearCasoDeUso ?? throw new ArgumentNullException(nameof(crearCasoDeUso));
@@ -64,8 +65,6 @@ public class ZonificacionVentaControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Consultando zonificaciones de venta");
-
             var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
 
@@ -91,7 +90,13 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar zonificaciones de venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar zonificaciones de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar zonificaciones");
         }
     }
@@ -112,7 +117,6 @@ public class ZonificacionVentaControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo zonificación de venta {Id}", id);
 
             var resultado = await _obtenerCasoDeUso.EjecutarAsync(id, cancellationToken);
 
@@ -129,7 +133,14 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificación {Id}: {Mensaje}", id, ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener zonificación",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Id", id.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener zonificación");
         }
     }
@@ -151,7 +162,6 @@ public class ZonificacionVentaControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo zonificaciones para usuario {IdUsuario}, soloUltima: {SoloUltima}", idUsuario, soloUltima);
 
             var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
@@ -187,7 +197,14 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificaciones para usuario {IdUsuario}: {Mensaje}", idUsuario, ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener zonificaciones para usuario",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdUsuario", idUsuario.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener zonificaciones del usuario");
         }
     }
@@ -208,11 +225,6 @@ public class ZonificacionVentaControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation(
-                "Creando zonificación de venta para Usuario {IdUsuario} en Lugar {IdLugar}",
-                request.IdUsuario,
-                request.IdLugar);
-
             var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
             var usuarioCreacion = User.Identity?.Name ?? "sistema";
@@ -232,7 +244,13 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear zonificación de venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear zonificación de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al crear zonificación");
         }
     }
@@ -256,8 +274,6 @@ public class ZonificacionVentaControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Actualizando zonificación de venta {Id}", id);
-
             var usuarioModificacion = User.Identity?.Name ?? "sistema";
 
             var resultado = await _actualizarCasoDeUso.EjecutarAsync(
@@ -279,7 +295,14 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar zonificación {Id}: {Mensaje}", id, ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar zonificación",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Id", id.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar zonificación");
         }
     }
@@ -300,8 +323,6 @@ public class ZonificacionVentaControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Eliminando zonificación de venta {Id}", id);
-
             var usuarioEliminacion = User.Identity?.Name ?? "sistema";
 
             var resultado = await _eliminarCasoDeUso.EjecutarAsync(
@@ -322,8 +343,16 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar zonificación {Id}: {Mensaje}", id, ex.Message);
+            _loggerEventGrid.Error(
+                "Error al eliminar zonificación",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Id", id.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al eliminar zonificación");
         }
     }
 }
+

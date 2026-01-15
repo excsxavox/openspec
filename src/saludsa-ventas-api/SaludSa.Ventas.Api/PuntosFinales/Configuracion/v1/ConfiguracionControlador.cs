@@ -34,7 +34,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerGruposProductos([FromQuery] string tipoCliente = "individual")
     {
-        _logger.LogInformation("Obteniendo grupos de productos para tipo cliente: {TipoCliente}", tipoCliente);
 
         try
         {
@@ -50,7 +49,6 @@ public class ConfiguracionControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener grupos de productos para tipo cliente: {TipoCliente}", tipoCliente);
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener grupos de productos"));
         }
     }
@@ -65,7 +63,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerConfigFormularioDatosContratante([FromQuery] string tipoCliente = "NATURAL")
     {
-        _logger.LogInformation("Obteniendo configuración del formulario de datos del contratante para tipo cliente: {TipoCliente}", tipoCliente);
 
         try
         {
@@ -78,7 +75,6 @@ public class ConfiguracionControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener configuración del formulario de datos del contratante");
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
     }
@@ -92,7 +88,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerConfigFormularioDatosBien()
     {
-        _logger.LogInformation("Obteniendo configuración del formulario de datos del bien");
 
         try
         {
@@ -105,7 +100,6 @@ public class ConfiguracionControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener configuración del formulario de datos del bien");
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
     }
@@ -119,7 +113,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerConfigFormularioDatosFacturacion()
     {
-        _logger.LogInformation("Obteniendo configuración del formulario de datos de facturación");
 
         try
         {
@@ -132,7 +125,6 @@ public class ConfiguracionControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener configuración del formulario de datos de facturación");
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
     }
@@ -147,7 +139,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerPlanesDisponibles([FromQuery] string tipoCliente = "individual")
     {
-        _logger.LogInformation("Obteniendo planes disponibles para tipo cliente: {TipoCliente}", tipoCliente);
 
         try
         {
@@ -163,7 +154,6 @@ public class ConfiguracionControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener planes disponibles para tipo cliente: {TipoCliente}", tipoCliente);
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener planes disponibles"));
         }
     }
@@ -178,7 +168,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerPlanesHogar([FromQuery] string tipoCliente = "individual")
     {
-        _logger.LogInformation("Obteniendo planes de hogar para tipo cliente: {TipoCliente}", tipoCliente);
 
         try
         {
@@ -194,7 +183,6 @@ public class ConfiguracionControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener planes de hogar para tipo cliente: {TipoCliente}", tipoCliente);
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener planes de hogar"));
         }
     }

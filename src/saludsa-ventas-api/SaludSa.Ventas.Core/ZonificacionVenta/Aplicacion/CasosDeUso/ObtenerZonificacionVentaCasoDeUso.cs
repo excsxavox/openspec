@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 public class ObtenerZonificacionVentaCasoDeUso
 {
     private readonly IZonificacionVentaRepositorio _repositorio;
-    private readonly ILogger<ObtenerZonificacionVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerZonificacionVentaCasoDeUso(
         IZonificacionVentaRepositorio repositorio,
-        ILogger<ObtenerZonificacionVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -30,19 +30,12 @@ public class ObtenerZonificacionVentaCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo zonificación de venta {IdZonificacionVenta}",
-                idZonificacionVenta);
-
             var zonificacion = await _repositorio.ObtenerPorIdAsync(
                 idZonificacionVenta,
                 cancellationToken);
 
             if (zonificacion == null)
             {
-                _logger.LogWarning(
-                    "Zonificación de venta {IdZonificacionVenta} no encontrada",
-                    idZonificacionVenta);
                 return Resultado<ZonificacionVentaDto>.Fallo(
                     $"No se encontró la zonificación de venta con ID {idZonificacionVenta}");
             }
@@ -56,19 +49,18 @@ public class ObtenerZonificacionVentaCasoDeUso
                 FechaModificacion: zonificacion.FechaModificacion,
                 IdCompania: zonificacion.IdCompania);
 
-            _logger.LogInformation(
-                "Zonificación de venta {IdZonificacionVenta} obtenida exitosamente",
-                idZonificacionVenta);
-
             return Resultado<ZonificacionVentaDto>.Exito(dto);
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al obtener zonificación de venta",
                 ex,
-                "Error al obtener zonificación de venta {IdZonificacionVenta}: {Mensaje}",
-                idZonificacionVenta,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "IdZonificacionVenta", idZonificacionVenta.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<ZonificacionVentaDto>.Fallo($"Error al obtener zonificación: {ex.Message}");
         }
     }
