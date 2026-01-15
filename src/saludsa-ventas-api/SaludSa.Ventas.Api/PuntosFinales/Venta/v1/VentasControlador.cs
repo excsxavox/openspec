@@ -12,7 +12,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Ventas.v1;
+namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
 /// <summary>
 /// Controlador para la gestión de ventas
@@ -662,3 +662,4 @@ public class VentasControlador : ControllerBase
         }
     }
 }
+
