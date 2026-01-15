@@ -23,6 +23,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [Produces("application/json")]
 public class VentasControlador : ControllerBase
 {
+    private const string MensajeErrorGuardarVentaCompleta = "Error al guardar venta completa";
+    private const string MensajeErrorActualizarVentaCompleta = "Error al actualizar venta completa";
+    private const string MensajeErrorConsultarVentasCompletas = "Error al consultar ventas completas";
+
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
     private readonly IConsultarVentasPendientesCasoDeUso _consultarPendientesCasoDeUso;
@@ -338,7 +342,7 @@ public class VentasControlador : ControllerBase
 
             if (resultado.EsFallido)
             {
-                return this.BadRequest("Error al guardar venta completa", resultado.Errores);
+                return this.BadRequest(MensajeErrorGuardarVentaCompleta, resultado.Errores);
             }
 
             // Para POST, siempre retornar 201 Created
@@ -358,7 +362,7 @@ public class VentasControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al guardar venta completa",
+                MensajeErrorGuardarVentaCompleta,
                 ex,
                 new Dictionary<string, string>
                 {
@@ -406,7 +410,7 @@ public class VentasControlador : ControllerBase
 
             if (resultado.EsFallido)
             {
-                return this.BadRequest("Error al actualizar venta completa", resultado.Errores);
+                return this.BadRequest(MensajeErrorActualizarVentaCompleta, resultado.Errores);
             }
 
             // Para PUT, siempre retornar 200 OK
@@ -432,7 +436,7 @@ public class VentasControlador : ControllerBase
                 {
                     { "Mensaje", ex.Message }
                 });
-            return this.ErrorDesdeExcepcion(ex, "Error al actualizar venta completa");
+            return this.ErrorDesdeExcepcion(ex, MensajeErrorActualizarVentaCompleta);
         }
     }
 
@@ -602,7 +606,7 @@ public class VentasControlador : ControllerBase
                 {
                     { "Mensaje", ex.Message }
                 });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
+            return this.ErrorDesdeExcepcion(ex, MensajeErrorConsultarVentasCompletas);
         }
     }
 

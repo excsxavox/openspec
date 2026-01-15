@@ -254,7 +254,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
                     // 3. Crear/Actualizar Contactos (hijos opcionales)
                     var contactosDto = new List<ContactoDto>();
-                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Any())
+                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Count > 0)
                     {
                         foreach (var contactoRequest in request.Cliente.Contactos)
                         {

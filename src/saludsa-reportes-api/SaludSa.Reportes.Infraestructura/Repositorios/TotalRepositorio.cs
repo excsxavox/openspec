@@ -87,7 +87,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Productos (si se proporciona)
-            if (request.Productos != null && request.Productos.Any())
+            if (request.Productos != null && request.Productos.Count > 0)
             {
                 var idsValidos = request.Productos
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
@@ -101,7 +101,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Planes (si se proporciona)
-            if (request.Planes != null && request.Planes.Any())
+            if (request.Planes != null && request.Planes.Count > 0)
             {
                 var idsValidos = request.Planes
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
@@ -115,7 +115,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Sponsors por ID (si se proporciona)
-            if (request.Sponsors != null && request.Sponsors.Any())
+            if (request.Sponsors != null && request.Sponsors.Count > 0)
             {
                 var idsValidos = request.Sponsors
                     .Where(s => !string.IsNullOrWhiteSpace(s) && int.TryParse(s, out _))
@@ -143,7 +143,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtros dinámicos para zonificación (ID_JSON)
-            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
             {
                 foreach (var filtro in request.FiltrosDinamicos)
                 {
@@ -284,7 +284,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Productos (si se proporciona)
-            if (request.Productos != null && request.Productos.Any())
+            if (request.Productos != null && request.Productos.Count > 0)
             {
                 var idsValidos = request.Productos
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
@@ -298,7 +298,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Planes (si se proporciona)
-            if (request.Planes != null && request.Planes.Any())
+            if (request.Planes != null && request.Planes.Count > 0)
             {
                 var idsValidos = request.Planes
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
@@ -312,7 +312,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Sponsors por ID (si se proporciona)
-            if (request.Sponsors != null && request.Sponsors.Any())
+            if (request.Sponsors != null && request.Sponsors.Count > 0)
             {
                 var idsValidos = request.Sponsors
                     .Where(s => !string.IsNullOrWhiteSpace(s) && int.TryParse(s, out _))
@@ -340,7 +340,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtros dinámicos para zonificación (ID_JSON)
-            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
             {
                 foreach (var filtro in request.FiltrosDinamicos)
                 {
