@@ -169,6 +169,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                             Apellidos: c.Apellidos,
                             Correo: c.Correo,
                             Telefonos: c.Telefonos,
+                            Telefono2: c.Telefono2,
+                            Telefono3: c.Telefono3,
                             Activo: c.Activo,
                             FechaCreacion: c.FechaCreacion,
                             FechaModificacion: c.FechaModificacion,
@@ -232,6 +234,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                             Apellidos: c.Apellidos,
                             Correo: c.Correo,
                             Telefonos: c.Telefonos,
+                            Telefono2: c.Telefono2,
+                            Telefono3: c.Telefono3,
                             Activo: c.Activo,
                             FechaCreacion: c.FechaCreacion,
                             FechaModificacion: c.FechaModificacion,
@@ -553,6 +557,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             var apellidos = request.Apellidos ?? contacto.Apellidos;
             var correo = request.Correo ?? contacto.Correo;
             var telefonos = request.Telefonos ?? contacto.Telefonos;
+            var telefono2 = request.Telefono2 ?? contacto.Telefono2;
+            var telefono3 = request.Telefono3 ?? contacto.Telefono3;
 
             // Actualizar usando método de dominio
             contacto.Actualizar(
@@ -562,7 +568,9 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 apellidos: apellidos,
                 correo: correo,
                 telefonos: telefonos,
-                usuarioAuditoria: usuarioAuditoria);
+                usuarioAuditoria: usuarioAuditoria,
+                telefono2: telefono2,
+                telefono3: telefono3);
         }
         else
         {
@@ -593,7 +601,9 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 apellidos: request.Apellidos,
                 correo: request.Correo,
                 telefonos: request.Telefonos,
-                usuarioAuditoria: usuarioAuditoria);
+                usuarioAuditoria: usuarioAuditoria,
+                telefono2: request.Telefono2,
+                telefono3: request.Telefono3);
 
             await _context.Contactos.AddAsync(contacto, cancellationToken);
         }
@@ -606,9 +616,11 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Identificacion: contacto.Identificacion,
             Nombres: contacto.Nombres,
             Apellidos: contacto.Apellidos,
-            Correo: contacto.Correo,
-            Telefonos: contacto.Telefonos,
-            Activo: contacto.Activo,
+                Correo: contacto.Correo,
+                Telefonos: contacto.Telefonos,
+                Telefono2: contacto.Telefono2,
+                Telefono3: contacto.Telefono3,
+                Activo: contacto.Activo,
             FechaCreacion: contacto.FechaCreacion,
             FechaModificacion: contacto.FechaModificacion,
             FechaEliminacion: contacto.FechaEliminacion,

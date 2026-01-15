@@ -94,6 +94,8 @@ public class ConsultarContactosCasoDeUso
             Apellidos: contacto.Apellidos,
             Correo: contacto.Correo,
             Telefonos: contacto.Telefonos,
+            Telefono2: contacto.Telefono2,
+            Telefono3: contacto.Telefono3,
             Activo: contacto.Activo,
             FechaCreacion: contacto.FechaCreacion,
             FechaModificacion: contacto.FechaModificacion,

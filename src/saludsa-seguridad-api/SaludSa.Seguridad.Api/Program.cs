@@ -27,7 +27,7 @@ builder.Configuration.AddKeyVaultIfConfigured();
 builder.Services.AddMemoryCache();
 builder.Services.Configure<OpcionesKeyVault>(
     builder.Configuration.GetSection("KeyVault"));
-    
+
 // PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
 builder.Services.PostConfigure<OpcionesKeyVault>(options =>
 {
@@ -58,7 +58,7 @@ builder.Services.AddDbContext<SeguridadDbContext>(options =>
                 maxRetryDelay: TimeSpan.FromSeconds(30),
                 errorNumbersToAdd: null);
         }));
-        
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -121,11 +121,13 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseRouting();
 app.UseAuthorization();
-app.MapControllers();
 
-// Mapear servicios gRPC
+// Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SeguridadServicioGrpc>();
+
+app.MapControllers();
 
 // Endpoint de salud para gRPC
 app.MapGet("/", () => "Seguridad API con gRPC en puerto 5009. Use un cliente gRPC para conectarse.");
