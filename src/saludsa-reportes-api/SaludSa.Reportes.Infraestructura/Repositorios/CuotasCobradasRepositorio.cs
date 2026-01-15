@@ -145,25 +145,10 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Consultando cuotas cobradas: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}, Pagina={Pagina}",
-                fechaDesde, fechaHasta, pagina);
-
-            // Log de filtros dinámicos para debugging
-            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
-            {
-                _logger.LogInformation(
-                    "Filtros dinámicos recibidos: {Filtros}",
-                    string.Join(", ", request.FiltrosDinamicos.Select(f => $"{f.Key}={f.Value}")));
-            }
-
             var query = ConstruirQueryCuotasCobradas(context, request, fechaDesde, fechaHasta);
 
             // Optimización: Usar helper centralizado para COUNT optimizado
-            _logger.LogInformation("Ejecutando COUNT optimizado...");
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
-
-            _logger.LogInformation("Total de registros encontrados: {Total}", totalRegistros);
 
             // Paginación
             var resultados = await query
@@ -374,8 +359,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         // Aplicar filtros dinámicos para zonificación (ID_JSON) ANTES de proyectar
         if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
         {
-            _logger.LogInformation("Aplicando {Count} filtros dinámicos de zonificación", request.FiltrosDinamicos.Count);
-            
             foreach (var filtro in request.FiltrosDinamicos)
             {
                 var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
