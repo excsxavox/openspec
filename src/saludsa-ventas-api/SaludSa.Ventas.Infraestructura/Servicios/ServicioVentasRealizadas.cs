@@ -24,10 +24,6 @@ public class ServicioVentasRealizadas : IServicioVentasRealizadas
         int usuarioId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Consultando ventas realizadas para usuario {UsuarioId}",
-            usuarioId);
-
         var dtos = await _cliente.ObtenerAsync(usuarioId, cancellationToken);
 
         return dtos.Select(d => new VentaRealizada

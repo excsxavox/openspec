@@ -175,7 +175,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                 // 2. Crear/Actualizar MétodosPago (hijos)
                 var metodosPagoDto = new List<MetodoPagoDto>();
-                if (request.MetodosPago != null && request.MetodosPago.Any())
+                if (request.MetodosPago != null && request.MetodosPago.Count > 0)
                 {
                     foreach (var metodoPagoRequest in request.MetodosPago)
                     {
@@ -247,7 +247,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                 // 3. Crear/Actualizar Documentos (hijos)
                 var documentosDto = new List<DocumentoDto>();
-                if (request.Documentos != null && request.Documentos.Any())
+                if (request.Documentos != null && request.Documentos.Count > 0)
                 {
                     foreach (var documentoRequest in request.Documentos)
                     {
