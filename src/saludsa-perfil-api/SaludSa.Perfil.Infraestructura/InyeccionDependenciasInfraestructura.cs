@@ -42,7 +42,7 @@ public static class InyeccionDependenciasInfraestructura
 
         // Cliente gRPC para Menu API
         var menuGrpcUrl = configuration["gRPC:ServicioMenuUrl"]
-            ?? "http://localhost:5003";
+            ?? throw new InvalidOperationException("La configuración 'gRPC:ServicioMenuUrl' es requerida y no está definida.");
 
         services.AddGrpcClient<MenuGrpc.MenuGrpcClient>(options =>
         {

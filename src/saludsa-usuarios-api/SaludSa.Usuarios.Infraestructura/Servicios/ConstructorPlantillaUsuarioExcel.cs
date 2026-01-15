@@ -14,6 +14,8 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     private const string TipoParagraph = "paragraph";
     private const string TipoTable = "table";
     private const string TipoSubtitle = "subtitle";
+    private const string OrigenTextoLibre = "Texto libre";
+    private const string OrigenBaseCatalogo = "Base - Catálogo";
 
     private static readonly JsonSerializerOptions JsonOptionsCamelCase = new JsonSerializerOptions
     {
@@ -69,15 +71,15 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                             Headers = new List<string> { "NOMBRE DEL CAMPO", "DESCRIPCIÓN", "OBLIGATORIO", "ORIGEN DEL VALOR" },
                             Rows = new List<List<string>>
                             {
-                                new List<string> { "Nombres", "Nombres completos del usuario", "Sí", "Texto libre" },
-                                new List<string> { "Apellidos", "Apellidos completos del usuario", "Sí", "Texto libre" },
-                                new List<string> { "Tipo de Identificación", "Tipo de identificación (cédula, pasaporte, RUC)", "Sí", "Base - Catálogo" },
-                                new List<string> { "Identificación", "Documento de identificación del usuario", "Sí", "Texto libre" },
-                                new List<string> { "Email", "Correo electrónico del usuario", "Sí", "Texto libre" },
-                                new List<string> { "Cod Usuario", "Código interno del usuario", "No", "Texto libre" },
-                                new List<string> { "IdPerfil", "ID del perfil asignado (GUID)", "Sí", "Base - Catálogo" },
-                                new List<string> { "Cod Jerarquía", "Código del nivel jerárquico del usuario", "Sí", "Base - Catálogo" },
-                                new List<string> { "Cod Zonificación", "Código de los niveles de zonificación", "Sí", "Base - Catálogo" }
+                                new List<string> { "Nombres", "Nombres completos del usuario", "Sí", OrigenTextoLibre },
+                                new List<string> { "Apellidos", "Apellidos completos del usuario", "Sí", OrigenTextoLibre },
+                                new List<string> { "Tipo de Identificación", "Tipo de identificación (cédula, pasaporte, RUC)", "Sí", OrigenBaseCatalogo },
+                                new List<string> { "Identificación", "Documento de identificación del usuario", "Sí", OrigenTextoLibre },
+                                new List<string> { "Email", "Correo electrónico del usuario", "Sí", OrigenTextoLibre },
+                                new List<string> { "Cod Usuario", "Código interno del usuario", "No", OrigenTextoLibre },
+                                new List<string> { "IdPerfil", "ID del perfil asignado (GUID)", "Sí", OrigenBaseCatalogo },
+                                new List<string> { "Cod Jerarquía", "Código del nivel jerárquico del usuario", "Sí", OrigenBaseCatalogo },
+                                new List<string> { "Cod Zonificación", "Código de los niveles de zonificación", "Sí", OrigenBaseCatalogo }
                             }
                         }
                     }

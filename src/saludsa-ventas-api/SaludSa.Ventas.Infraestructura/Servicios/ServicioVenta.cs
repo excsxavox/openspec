@@ -21,10 +21,6 @@ public class ServicioVenta : IServicioVenta
         Guid ventaId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Consultando estado actual de la venta {VentaId}",
-            ventaId);
-
         // Convertir Guid a int para la API externa (si es necesario)
         // TODO: Actualizar la API externa para usar Guid
         return await _ventasApiCliente.ObtenerEstadoVentaAsync(
@@ -41,10 +37,6 @@ public class ServicioVenta : IServicioVenta
     {
         try
         {
-            _logger.LogInformation(
-                "Actualizando estado de venta {VentaId} a {Estado} por usuario {UsuarioId}",
-                ventaId, nuevoEstado, usuarioId);
-
             return await _ventasApiCliente.ActualizarEstadoVentaAsync(
                 ventaId,
                 nuevoEstado,

@@ -77,7 +77,7 @@ steps:
 #     extraProperties: |
 #       sonar.sources=src/saludsa-usuarios-api
 #       sonar.inclusions=src/saludsa-usuarios-api/**
-#       sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**
+#       sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**,**/Migrations/**
 #       sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
 #       sonar.qualitygate.wait=true
 

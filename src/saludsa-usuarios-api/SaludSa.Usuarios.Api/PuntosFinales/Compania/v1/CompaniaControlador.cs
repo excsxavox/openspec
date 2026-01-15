@@ -151,8 +151,6 @@ public class CompaniaControlador : ControllerBase
                 return this.BadRequest("ID de código de rol inválido", "El ID de código de rol no puede estar vacío");
             }
 
-            _logger.LogInformation("Obteniendo relaciones de negocio para el rol: {IdCodigoRol}", idCodigoRol);
-
             _loggerEventGrid.Info("Solicitud de relaciones de negocio por rol", new Dictionary<string, string>
             {
                 { "Accion", "ObtenerNegociosPorRol" },
