@@ -64,7 +64,7 @@ public class SeguridadTokenEncriptadoMiddleware
         });
 
         // Validar que las peticiones con tokens vengan por HTTPS en producción
-        var authorization = context.Request.Headers["Authorization"].FirstOrDefault();
+        var authorization = context.Request.Headers.Authorization.FirstOrDefault();
         if (!string.IsNullOrEmpty(authorization))
         {
             var isLocal = context.Request.Host.Host.Contains("localhost") || 

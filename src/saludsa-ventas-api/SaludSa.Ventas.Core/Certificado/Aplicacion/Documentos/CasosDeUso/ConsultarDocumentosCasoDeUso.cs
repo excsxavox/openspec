@@ -84,7 +84,7 @@ public class ConsultarDocumentosCasoDeUso
         }
     }
 
-    private DocumentoDto MapearADto(Documento documento)
+    private static DocumentoDto MapearADto(Documento documento)
     {
         return new DocumentoDto(
             IdDocumentos: documento.IdDocumentos,

@@ -378,7 +378,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 usuarioAuditoria: usuarioAuditoria);
 
             // Procesar contactos si vienen
-            if (request.Contactos != null && request.Contactos.Any())
+            if (request.Contactos != null && request.Contactos.Count > 0)
             {
                 foreach (var contactoRequest in request.Contactos)
                 {
@@ -396,7 +396,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             }
 
             // Procesar métodos de pago si vienen
-            if (request.MetodosPago != null && request.MetodosPago.Any())
+            if (request.MetodosPago != null && request.MetodosPago.Count > 0)
             {
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
@@ -459,7 +459,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             await _context.Clientes.AddAsync(cliente, cancellationToken);
 
             // Procesar contactos si vienen
-            if (request.Contactos != null && request.Contactos.Any())
+            if (request.Contactos != null && request.Contactos.Count > 0)
             {
                 foreach (var contactoRequest in request.Contactos)
                 {
@@ -477,7 +477,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             }
 
             // Procesar métodos de pago si vienen
-            if (request.MetodosPago != null && request.MetodosPago.Any())
+            if (request.MetodosPago != null && request.MetodosPago.Count > 0)
             {
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
@@ -721,7 +721,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         return Resultado<MetodoPagoClienteDto>.Exito(MapearMetodoPagoClienteADto(metodoPago));
     }
 
-    private MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
+    private static MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
     {
         TarjetaCreditoClienteDto? tarjetaCredito = null;
         TransferenciaBancariaClienteDto? transferenciaBancaria = null;

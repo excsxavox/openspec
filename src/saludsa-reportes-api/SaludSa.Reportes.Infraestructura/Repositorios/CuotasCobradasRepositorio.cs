@@ -178,7 +178,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 // Parsear DESCRIPCION_JSON y agregar campos dinámicos
                 if (!string.IsNullOrWhiteSpace(r.Zonificacion))
                 {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, _logger);
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, null);
                 }
 
                 return dto;
@@ -229,7 +229,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 .OrderByDescending(x => x.FechaVenta)
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation("Exportación completada: {Total} registros", resultados.Count);
 
             var datos = resultados.Select(r =>
             {
@@ -252,7 +251,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 // Parsear DESCRIPCION_JSON y agregar campos dinámicos
                 if (!string.IsNullOrWhiteSpace(r.Zonificacion))
                 {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, _logger);
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, null);
                 }
 
                 return dto;

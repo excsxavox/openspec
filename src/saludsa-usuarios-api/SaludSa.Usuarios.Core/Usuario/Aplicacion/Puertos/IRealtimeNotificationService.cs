@@ -12,12 +12,7 @@ public interface IRealtimeNotificationService
     /// </summary>
     Task NotificarProgresoAsync(
         string jobId,
-        string estado,
-        int progreso,
-        int totalFilas,
-        int filasExitosas,
-        int filasConErrores,
-        string? mensaje = null,
+        BulkLoadProgresoDto progreso,
         CancellationToken cancellationToken = default);
 
     /// <summary>

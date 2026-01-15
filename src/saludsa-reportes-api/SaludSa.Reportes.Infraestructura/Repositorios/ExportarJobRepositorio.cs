@@ -25,7 +25,10 @@ public class ExportJobRepositorio : IExportJobRepositorio
         lock (_lock)
         {
             _jobs[job.Id] = job;
-            _logger.LogInformation("Job de exportación creado: {JobId}, Estado: {Estado}", job.Id, job.Estado);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job de exportación creado: {JobId}, Estado: {Estado}", job.Id, job.Estado);
+            }
         }
         return Task.FromResult(job);
     }
@@ -46,8 +49,11 @@ public class ExportJobRepositorio : IExportJobRepositorio
             if (_jobs.ContainsKey(job.Id))
             {
                 _jobs[job.Id] = job;
-                _logger.LogInformation("Job de exportación actualizado: {JobId}, Estado: {Estado}, Progreso: {Progreso}%", 
-                    job.Id, job.Estado, job.Progreso);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Job de exportación actualizado: {JobId}, Estado: {Estado}, Progreso: {Progreso}%", 
+                        job.Id, job.Estado, job.Progreso);
+                }
             }
         }
         return Task.CompletedTask;
@@ -75,15 +81,20 @@ public class ExportJobRepositorio : IExportJobRepositorio
                 .Select(j => j.Id)
                 .ToList();
 
+            var cantidadEliminados = jobsAEliminar.Count;
+            
             foreach (var jobId in jobsAEliminar)
             {
                 _jobs.Remove(jobId);
             }
 
-            if (jobsAEliminar.Any())
+            if (cantidadEliminados > 0)
             {
-                _logger.LogInformation("Eliminados {Cantidad} jobs antiguos (más de {Dias} días)", 
-                    jobsAEliminar.Count, diasRetencion);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Eliminados {Cantidad} jobs antiguos (más de {Dias} días)", 
+                        cantidadEliminados, diasRetencion);
+                }
             }
         }
         return Task.CompletedTask;

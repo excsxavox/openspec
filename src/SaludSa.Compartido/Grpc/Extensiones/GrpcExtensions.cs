@@ -1,4 +1,3 @@
-using System.Net.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -64,16 +63,6 @@ public static class GrpcExtensions
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
-
-            // Configurar SSL para HTTPS (Azure App Service)
-            if (isHttps)
-            {
-                handler.SslOptions = new SslClientAuthenticationOptions
-                {
-                    // En Azure App Service, confiar en los certificados del sistema
-                    RemoteCertificateValidationCallback = (sender, cert, chain, errors) => true
-                };
-            }
 
             options.HttpHandler = handler;
 
@@ -194,16 +183,6 @@ public static class GrpcExtensions
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
 
-            // Configurar SSL para HTTPS (Azure App Service)
-            if (isHttps)
-            {
-                handler.SslOptions = new SslClientAuthenticationOptions
-                {
-                    // En Azure App Service, confiar en los certificados del sistema
-                    RemoteCertificateValidationCallback = (sender, cert, chain, errors) => true
-                };
-            }
-
             options.HttpHandler = handler;
         });
 
@@ -262,16 +241,6 @@ public static class GrpcExtensions
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
             };
-
-            // Configurar SSL para HTTPS (Azure App Service)
-            if (isHttps)
-            {
-                handler.SslOptions = new SslClientAuthenticationOptions
-                {
-                    // En Azure App Service, confiar en los certificados del sistema
-                    RemoteCertificateValidationCallback = (sender, cert, chain, errors) => true
-                };
-            }
 
             options.HttpHandler = handler;
 

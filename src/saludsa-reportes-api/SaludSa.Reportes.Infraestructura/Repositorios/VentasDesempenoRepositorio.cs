@@ -233,7 +233,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 // Parsear DESCRIPCION_JSON y agregar campos dinámicos
                 if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
                 {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, _logger);
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
                 }
 
                 return dto;
@@ -413,7 +413,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 // Parsear DESCRIPCION_JSON y agregar campos dinámicos
                 if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
                 {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, _logger);
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
                 }
 
                 return dto;

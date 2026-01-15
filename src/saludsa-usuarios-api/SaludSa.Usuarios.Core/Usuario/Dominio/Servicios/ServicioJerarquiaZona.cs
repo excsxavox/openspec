@@ -61,7 +61,7 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
         return await ConstruirComponenteDesdeZonaAsync(zonaRaiz, todasLasZonas, cancellationToken);
     }
 
-    private async Task<IZonaComponente> ConstruirComponenteDesdeZonaAsync(
+    private static async Task<IZonaComponente> ConstruirComponenteDesdeZonaAsync(
         JerarquiaZona zona,
         List<JerarquiaZona> todasLasZonas,
         CancellationToken cancellationToken)

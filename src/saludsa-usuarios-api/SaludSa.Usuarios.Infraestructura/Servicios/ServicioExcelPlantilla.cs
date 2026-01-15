@@ -12,6 +12,13 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 public class ServicioExcelPlantilla : IServicioExcelPlantilla
 {
     private readonly JsonSerializerOptions _jsonOptions;
+    private static readonly string[] PrefijosParaFormato = new[]
+    {
+        "Introducción:",
+        "Pasos recomendado para la carga:",
+        "Consideraciones sobre la Jerarquía:",
+        "Reglas importantes para la carga:"
+    };
 
     public ServicioExcelPlantilla()
     {
@@ -124,7 +131,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Crea el contexto de la hoja con información sobre qué tipo de hoja es
     /// </summary>
-    private (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) CrearContextoHoja(string sheetName)
+    private static (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) CrearContextoHoja(string sheetName)
     {
         return (
             IsSecondSheet: sheetName == "2.Base - Catálogo",
@@ -136,7 +143,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección individual y retorna la siguiente fila disponible
     /// </summary>
-    private int ProcesarSeccion(IXLWorksheet ws, SectionConfig section, int row, 
+    private static int ProcesarSeccion(IXLWorksheet ws, SectionConfig section, int row, 
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isLastSection, int? filaAnterior = null)
     {
         var columnaInicio = contextoHoja.IsThirdSheet ? 2 : 1; // Columna B para tercera hoja
@@ -174,7 +181,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo subtítulo
     /// </summary>
-    private int ProcesarSubtitulo(IXLWorksheet ws, SectionConfig section, int row, bool isSecondSheet, int columnaInicio = 1)
+    private static int ProcesarSubtitulo(IXLWorksheet ws, SectionConfig section, int row, bool isSecondSheet, int columnaInicio = 1)
     {
         var subtitleCell = ws.Cell(row, columnaInicio);
         subtitleCell.Value = section.Text;
@@ -191,7 +198,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo párrafo o nota
     /// </summary>
-    private int ProcesarParrafo(IXLWorksheet ws, SectionConfig section, int row, bool isFirstSheet, int columnaInicio = 1, bool isThirdSheet = false)
+    private static int ProcesarParrafo(IXLWorksheet ws, SectionConfig section, int row, bool isFirstSheet, int columnaInicio = 1, bool isThirdSheet = false)
     {
         var text = section.Text ?? string.Empty;
         
@@ -287,15 +294,9 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica formato de texto con prefijos especiales
     /// </summary>
-    private void AplicarFormatoTextoConPrefijos(IXLCell cell, string text)
+    private static void AplicarFormatoTextoConPrefijos(IXLCell cell, string text)
     {
-        var prefixesToFormat = new[]
-        {
-            "Introducción:",
-            "Pasos recomendado para la carga:",
-            "Consideraciones sobre la Jerarquía:",
-            "Reglas importantes para la carga:"
-        };
+        var prefixesToFormat = PrefijosParaFormato;
         
         var hasPrefix = prefixesToFormat.Any(prefix => 
             text.Contains(prefix, StringComparison.OrdinalIgnoreCase));
@@ -336,7 +337,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo tabla
     /// </summary>
-    private int ProcesarTabla(IXLWorksheet ws, SectionConfig section, int row, 
+    private static int ProcesarTabla(IXLWorksheet ws, SectionConfig section, int row, 
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja)
     {
         // Para la tercera hoja, la tabla debe comenzar en la fila 6 y desde la columna B
@@ -414,7 +415,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa las filas de datos de una tabla
     /// </summary>
-    private int ProcesarFilasTabla(IXLWorksheet ws, SectionConfig section, int row, 
+    private static int ProcesarFilasTabla(IXLWorksheet ws, SectionConfig section, int row, 
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isFirstSheetTable, int columnaInicio = 1)
     {
         var isZonificacionTable = EsTablaZonificacion(section, contextoHoja.IsSecondSheet);
@@ -431,7 +432,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Verifica si es la tabla de zonificación
     /// </summary>
-    private bool EsTablaZonificacion(SectionConfig section, bool isSecondSheet)
+    private static bool EsTablaZonificacion(SectionConfig section, bool isSecondSheet)
     {
         return isSecondSheet &&
             section.Headers != null &&
@@ -443,7 +444,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa las filas de una tabla normal (sin agrupación)
     /// </summary>
-    private int ProcesarFilasTablaNormal(IXLWorksheet ws, List<List<string>> rows, int row, 
+    private static int ProcesarFilasTablaNormal(IXLWorksheet ws, List<List<string>> rows, int row, 
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isFirstSheetTable, int columnaInicio = 1)
     {
         foreach (var r in rows)
@@ -495,7 +496,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica bordes a los headers de una tabla
     /// </summary>
-    private void AplicarBordesHeaders(IXLWorksheet ws, List<string>? headers, int headerRowStart, 
+    private static void AplicarBordesHeaders(IXLWorksheet ws, List<string>? headers, int headerRowStart, 
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, int columnaInicio = 1)
     {
         if ((!contextoHoja.IsSecondSheet && !contextoHoja.IsThirdSheet) || headers == null || headers.Count == 0)
@@ -512,7 +513,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa las filas vacías de una tabla
     /// </summary>
-    private int ProcesarFilasVacias(IXLWorksheet ws, SectionConfig section, int row, 
+    private static int ProcesarFilasVacias(IXLWorksheet ws, SectionConfig section, int row, 
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, int columnaInicio = 1)
     {
         if (!section.EmptyRows.HasValue || section.EmptyRows.Value <= 0)
@@ -545,7 +546,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo ejemplo
     /// </summary>
-    private int ProcesarEjemplo(IXLWorksheet ws, SectionConfig section, int row, bool isSecondSheet)
+    private static int ProcesarEjemplo(IXLWorksheet ws, SectionConfig section, int row, bool isSecondSheet)
     {
         if (section.Headers != null && section.Headers.Count > 0)
         {
@@ -565,7 +566,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa los headers de un ejemplo
     /// </summary>
-    private void ProcesarHeadersEjemplo(IXLWorksheet ws, List<string> headers, int row, bool isSecondSheet)
+    private static void ProcesarHeadersEjemplo(IXLWorksheet ws, List<string> headers, int row, bool isSecondSheet)
     {
         for (int i = 0; i < headers.Count; i++)
         {
@@ -585,7 +586,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa la fila de datos de un ejemplo
     /// </summary>
-    private void ProcesarFilaEjemplo(IXLWorksheet ws, List<string> rowData, int row, bool isSecondSheet)
+    private static void ProcesarFilaEjemplo(IXLWorksheet ws, List<string> rowData, int row, bool isSecondSheet)
     {
         for (int i = 0; i < rowData.Count; i++)
         {
@@ -603,7 +604,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa la tabla de zonificación con agrupación de celdas para valores repetidos
     /// Agrupa jerárquicamente: las regiones agrupan sus zonas y agencias, las zonas agrupan sus agencias
     /// </summary>
-    private void ProcesarTablaZonificacionConAgrupacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
+    private static void ProcesarTablaZonificacionConAgrupacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
     {
         if (rows == null || rows.Count == 0 || columnCount == 0)
         {
@@ -617,7 +618,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Escribe todas las filas de zonificación con formato
     /// </summary>
-    private void EscribirFilasZonificacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
+    private static void EscribirFilasZonificacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
     {
         int currentRow = startRow;
         foreach (var row in rows)
@@ -637,7 +638,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica la agrupación de celdas para valores repetidos jerárquicamente
     /// </summary>
-    private void AplicarAgrupacionCeldas(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
+    private static void AplicarAgrupacionCeldas(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
     {
         for (int nivel = 0; nivel < columnCount; nivel += 2)
         {
@@ -650,7 +651,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Agrupa las celdas de un nivel específico
     /// </summary>
-    private void AgruparNivel(IXLWorksheet ws, List<List<string>> rows, int startRow, int nivel, int columnaInicio = 1)
+    private static void AgruparNivel(IXLWorksheet ws, List<List<string>> rows, int startRow, int nivel, int columnaInicio = 1)
     {
         int inicioGrupo = startRow;
         
@@ -678,7 +679,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Detecta si hay un cambio de grupo comparando con la fila anterior
     /// </summary>
-    private bool DetectarCambioGrupo(List<List<string>> rows, int fila, int nivel)
+    private static bool DetectarCambioGrupo(List<List<string>> rows, int fila, int nivel)
     {
         if (fila == 0 || fila - 1 >= rows.Count)
         {
@@ -696,7 +697,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica merge al último grupo de un nivel
     /// </summary>
-    private void AplicarMergeUltimoGrupo(IXLWorksheet ws, List<List<string>> rows, int startRow, int inicioGrupo, int nivel, int columnaInicio = 1)
+    private static void AplicarMergeUltimoGrupo(IXLWorksheet ws, List<List<string>> rows, int startRow, int inicioGrupo, int nivel, int columnaInicio = 1)
     {
         if (rows.Count == 0) return;
         
@@ -710,13 +711,13 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Construye una clave jerárquica concatenando todos los valores de niveles superiores al nivel actual
     /// </summary>
-    private string ConstruirClaveJerarquica(List<string> fila, int nivelMaximo)
+    private static string ConstruirClaveJerarquica(List<string> fila, int nivelMaximo)
     {
         var clave = new System.Text.StringBuilder();
         for (int i = 0; i < nivelMaximo && i < fila.Count; i++)
         {
             clave.Append(fila[i] ?? string.Empty);
-            clave.Append("|");
+            clave.Append('|');
         }
         return clave.ToString();
     }

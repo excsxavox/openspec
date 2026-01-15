@@ -13,6 +13,11 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 /// </summary>
 public class BulkLoadMapperService
 {
+    private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
@@ -203,10 +208,7 @@ public class BulkLoadMapperService
             }
 
             // Deserializar el catálogo completo
-            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
 
             if (catalogoCompleto?.Detalles == null || !catalogoCompleto.Detalles.Any())
             {

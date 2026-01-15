@@ -20,6 +20,11 @@ namespace SaludSa.Usuarios.Infraestructura.Workers;
 /// </summary>
 public class BulkLoadWorker : BackgroundService
 {
+    private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<BulkLoadWorker> _logger;
     private readonly IConfiguration _configuration;
@@ -390,10 +395,7 @@ public class BulkLoadWorker : BackgroundService
 
                     if (respuesta.Exito && !string.IsNullOrEmpty(respuesta.DatosJson))
                     {
-                        var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, new JsonSerializerOptions
-                        {
-                            PropertyNameCaseInsensitive = true
-                        });
+                        var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
 
                         if (catalogoCompleto?.Detalles != null)
                         {

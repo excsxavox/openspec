@@ -83,7 +83,7 @@ public class ConsultarInmueblesCasoDeUso
         }
     }
 
-    private InmuebleDto MapearADto(Inmueble inmueble)
+    private static InmuebleDto MapearADto(Inmueble inmueble)
     {
         return new InmuebleDto(
             IdInmuebles: inmueble.IdInmuebles,

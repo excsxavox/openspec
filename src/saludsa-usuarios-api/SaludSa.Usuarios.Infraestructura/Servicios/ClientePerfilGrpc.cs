@@ -93,7 +93,7 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
+                _logger.LogWarning(ex, "Perfil no encontrado: {IdPerfil}", idPerfil);
             }
             return null;
         }
@@ -151,7 +151,7 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
         {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
+                _logger.LogWarning(ex, "No se encontró perfil activo para usuario: {IdUsuario}", idUsuario);
             }
             return null;
         }

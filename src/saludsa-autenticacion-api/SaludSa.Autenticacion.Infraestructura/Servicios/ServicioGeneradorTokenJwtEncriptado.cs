@@ -283,8 +283,7 @@ public class ServicioGeneradorTokenJwtEncriptado : IServicioGeneradorToken
     /// </summary>
     private static byte[] DerivarClave256Bits(string clave)
     {
-        using var sha256 = SHA256.Create();
-        return sha256.ComputeHash(Encoding.UTF8.GetBytes(clave));
+        return SHA256.HashData(Encoding.UTF8.GetBytes(clave));
     }
 }
 

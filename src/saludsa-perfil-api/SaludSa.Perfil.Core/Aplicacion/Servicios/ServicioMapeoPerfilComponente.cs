@@ -28,10 +28,8 @@ public class ServicioMapeoPerfilComponente
         ComponenteMenuVO componente,
         PerfilComponenteUI relacion)
     {
-        if (componente == null)
-            throw new ArgumentNullException(nameof(componente));
-        if (relacion == null)
-            throw new ArgumentNullException(nameof(relacion));
+        ArgumentNullException.ThrowIfNull(componente);
+        ArgumentNullException.ThrowIfNull(relacion);
 
         return new PerfilComponenteUIDto(
             IdPerfilComponente: relacion.IdPerfilComponente,
@@ -59,10 +57,8 @@ public class ServicioMapeoPerfilComponente
         List<ComponenteMenuVO> componentes,
         List<PerfilComponenteUI> relaciones)
     {
-        if (componentes == null)
-            throw new ArgumentNullException(nameof(componentes));
-        if (relaciones == null)
-            throw new ArgumentNullException(nameof(relaciones));
+        ArgumentNullException.ThrowIfNull(componentes);
+        ArgumentNullException.ThrowIfNull(relaciones);
 
         // Crear diccionarios para lookup rápido
         var componentesDict = componentes.ToDictionary(c => c.Id);

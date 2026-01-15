@@ -35,7 +35,10 @@ public class ExportJobWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("ExportJobWorker iniciado");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("ExportJobWorker iniciado");
+        }
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -51,7 +54,10 @@ public class ExportJobWorker : BackgroundService
             await Task.Delay(_pollingInterval, stoppingToken);
         }
 
-        _logger.LogInformation("ExportJobWorker detenido");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("ExportJobWorker detenido");
+        }
     }
 
     private async Task ProcesarJobsPendientesAsync(CancellationToken cancellationToken)
@@ -88,7 +94,10 @@ public class ExportJobWorker : BackgroundService
             job.Mensaje = "Iniciando generación del archivo...";
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
 
-            _logger.LogInformation("Procesando job: {JobId}, Tipo: {TipoReporte}", job.Id, job.TipoReporte);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Procesando job: {JobId}, Tipo: {TipoReporte}", job.Id, job.TipoReporte);
+            }
 
             // Deserializar filtros según el tipo de reporte
             var filtrosJson = JsonDocument.Parse(job.FiltrosJson);

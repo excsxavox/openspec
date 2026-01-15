@@ -339,7 +339,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
                     // 4. Crear/Actualizar MétodosPago (hijos opcionales)
                     var metodosPagoDto = new List<MetodoPagoClienteDto>();
-                    if (request.Cliente.MetodosPago != null && request.Cliente.MetodosPago.Any())
+                    if (request.Cliente.MetodosPago != null && request.Cliente.MetodosPago.Count > 0)
                     {
                         foreach (var metodoPagoRequest in request.Cliente.MetodosPago)
                         {
@@ -410,7 +410,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                     // 5. Guardar TODOS los cambios en una sola operación
                     try
                     {
-                        await _context.SaveChangesAsync(cancellationToken);
+                        var cambiosGuardados = await _context.SaveChangesAsync(cancellationToken);
                     }
                     catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
                     {
@@ -420,9 +420,9 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             new Dictionary<string, string>
                             {
                                 { "Mensaje", dbEx.Message },
-                                { "InnerException", dbEx.InnerException?.Message ?? string.Empty },
-                                { "StackTrace", dbEx.StackTrace ?? string.Empty }
+                                { "InnerException", dbEx.InnerException?.Message ?? string.Empty }
                             });
+                        
                         throw;
                     }
                     catch (Exception ex)
@@ -432,8 +432,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             ex,
                             new Dictionary<string, string>
                             {
-                                { "Mensaje", ex.Message },
-                                { "StackTrace", ex.StackTrace ?? string.Empty }
+                                { "Mensaje", ex.Message }
                             });
                         throw;
                     }
@@ -520,7 +519,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
                     ex,
                     new Dictionary<string, string>
                     {
-                        { "Mensaje", ex.Message }
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty }
                     });
 
                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
@@ -532,7 +532,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
     #region Métodos Privados de Validación
 
-    private string? ValidarInterviniente(GuardarIntervinienteCompletaRequest request)
+    private static string? ValidarInterviniente(GuardarIntervinienteCompletaRequest request)
     {
         // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
         if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
@@ -592,7 +592,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarCliente(ClienteCompletoRequest request)
+    private static string? ValidarCliente(ClienteCompletoRequest request)
     {
         if (request.FechaNacimiento > DateTime.UtcNow)
         {
@@ -637,7 +637,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarMetodoPagoCliente(MetodoPagoClienteCompletoRequest request)
+    private static string? ValidarMetodoPagoCliente(MetodoPagoClienteCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
         {
@@ -659,7 +659,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
+    private static MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
     {
         TarjetaCreditoClienteDto? tarjetaCredito = null;
         TransferenciaBancariaClienteDto? transferenciaBancaria = null;

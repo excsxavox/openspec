@@ -55,9 +55,6 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
             var decryptionKey = new SymmetricSecurityKey(decryptionKeyBytes);
 
 
-            // Primero, leer el token sin validar para verificar si es JWE
-            var jwtToken = _tokenHandler.ReadToken(token);
-
             var validationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
@@ -72,17 +69,15 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
             };
 
             // Validar y desencriptar
-            var principal = _tokenHandler.ValidateToken(token, validationParameters, out var validatedToken);
+            var principal = _tokenHandler.ValidateToken(token, validationParameters, out _);
 
-            
             return principal;
         }
         catch (SecurityTokenExpiredException ex)
         {
-            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Warning))
             {
-                _logger.LogWarning("Token expirado: {Message}", mensaje);
+                _logger.LogWarning(ex, "Token expirado: {Message}", ex.Message);
             }
             return null;
         }
@@ -108,7 +103,10 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
         }
         catch (SecurityTokenException ex)
         {
-            _logger.LogWarning(ex, "Token inválido: {Message}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Token inválido: {Message}", ex.Message);
+            }
             return null;
         }
         catch (Exception ex)
@@ -144,7 +142,6 @@ public class ServicioValidacionTokenJwe : IServicioValidacionToken
 
     private static byte[] DerivarClave256Bits(string clave)
     {
-        using var sha256 = SHA256.Create();
-        return sha256.ComputeHash(Encoding.UTF8.GetBytes(clave));
+        return SHA256.HashData(Encoding.UTF8.GetBytes(clave));
     }
 }

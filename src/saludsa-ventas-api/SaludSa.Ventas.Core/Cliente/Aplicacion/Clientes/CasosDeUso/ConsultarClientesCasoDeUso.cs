@@ -82,7 +82,7 @@ public class ConsultarClientesCasoDeUso
         }
     }
 
-    private ClienteDto MapearADto(Entidades.Cliente cliente)
+    private static ClienteDto MapearADto(Entidades.Cliente cliente)
     {
         return new ClienteDto(
             IdClientes: cliente.IdClientes,

@@ -24,7 +24,10 @@ public class BulkLoadJobRepositorio : IBulkLoadJobRepositorio
         lock (_lock)
         {
             _jobs[job.Id] = job;
-            _logger.LogInformation("Job de carga masiva creado: {JobId}, Estado: {Estado}", job.Id, job.Estado);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job de carga masiva creado: {JobId}, Estado: {Estado}", job.Id, job.Estado);
+            }
         }
         return Task.FromResult(job);
     }
@@ -45,8 +48,11 @@ public class BulkLoadJobRepositorio : IBulkLoadJobRepositorio
             if (_jobs.ContainsKey(job.Id))
             {
                 _jobs[job.Id] = job;
-                _logger.LogInformation("Job de carga masiva actualizado: {JobId}, Estado: {Estado}, Progreso: {Progreso}%", 
-                    job.Id, job.Estado, job.Progreso);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Job de carga masiva actualizado: {JobId}, Estado: {Estado}, Progreso: {Progreso}%", 
+                        job.Id, job.Estado, job.Progreso);
+                }
             }
         }
         return Task.CompletedTask;
