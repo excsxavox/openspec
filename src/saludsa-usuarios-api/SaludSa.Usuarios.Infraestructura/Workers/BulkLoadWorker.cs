@@ -494,13 +494,13 @@ public class BulkLoadWorker : BackgroundService
             using (var scopePerfil = _serviceProvider.CreateScope())
             {
                 var perfilApiService = scopePerfil.ServiceProvider.GetRequiredService<PerfilApiService>();
-                var erroresPerfil = await perfilApiService.ValidarCodigosPerfilAsync(filas, job.IdCompania, cancellationToken);
+                var erroresPerfil = await perfilApiService.ValidarIdsPerfilAsync(filas, job.IdCompania, cancellationToken);
 
                 // Si hay errores de perfil, detener el proceso y reportar
                 if (erroresPerfil.Any())
                 {
                     var erroresDto = erroresPerfil
-                        .Select(e => new ErrorValidacionDto(e.Fila, "Perfil", e.Mensaje))
+                        .Select(e => new ErrorValidacionDto(e.Fila, "IdPerfil", e.Mensaje))
                         .ToList();
 
                     job.ErroresJson = JsonSerializer.Serialize(erroresDto);
@@ -510,7 +510,7 @@ public class BulkLoadWorker : BackgroundService
                     job.Progreso = 35;
                     job.Estado = EstadoBulkLoadJob.Fallido;
                     job.FechaFinalizacion = DateTime.UtcNow;
-                    job.Mensaje = $"Validación de perfiles fallida. Se encontraron {erroresPerfil.Count} código(s) de perfil inválido(s). El proceso se ha detenido.";
+                    job.Mensaje = $"Validación de perfiles fallida. Se encontraron {erroresPerfil.Count} ID(s) de perfil inválido(s). El proceso se ha detenido.";
 
                     await jobRepositorio.ActualizarAsync(job, cancellationToken);
                     await serviceBusService.PublicarEventoFallidoAsync(

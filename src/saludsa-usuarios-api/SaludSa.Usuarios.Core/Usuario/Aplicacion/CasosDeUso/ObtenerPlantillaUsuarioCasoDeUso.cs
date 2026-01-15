@@ -192,7 +192,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
             return perfiles
                 .Where(p => p.Activo)
-                .Select(p => (p.CodigoPerfil, p.NombrePerfil))
+                .Select(p => (p.IdPerfil.ToString(), p.NombrePerfil))
                 .ToList();
         }
         catch (Exception ex)

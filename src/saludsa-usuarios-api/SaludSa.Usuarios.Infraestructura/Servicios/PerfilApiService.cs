@@ -112,38 +112,36 @@ public class PerfilApiService
     }
 
     /// <summary>
-    /// Valida que los códigos de perfil del Excel existan en la compañía
+    /// Valida que los IDs de perfil del Excel existan y estén activos en la compañía
     /// </summary>
-    public async Task<List<(int Fila, string CodigoPerfil, string Mensaje)>> ValidarCodigosPerfilAsync(
+    public async Task<List<(int Fila, Guid IdPerfil, string Mensaje)>> ValidarIdsPerfilAsync(
         List<FilaCargaMasivaDto> filas,
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        var errores = new List<(int Fila, string CodigoPerfil, string Mensaje)>();
+        var errores = new List<(int Fila, Guid IdPerfil, string Mensaje)>();
 
         // Obtener todos los perfiles de la compañía
         var perfiles = await ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
-        var codigosPerfilValidos = perfiles
+        var idsPerfilValidos = perfiles
             .Where(p => p.Activo) // Solo perfiles activos
-            .Select(p => p.CodigoPerfil.ToUpperInvariant())
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .Select(p => p.IdPerfil)
+            .ToHashSet();
 
         // Validar cada fila
         foreach (var fila in filas)
         {
-            if (string.IsNullOrWhiteSpace(fila.CodPerfil))
+            if (!fila.IdPerfil.HasValue || fila.IdPerfil.Value == Guid.Empty)
             {
-                continue; // Si no tiene código de perfil, se valida en otro lugar
+                continue; // Si no tiene ID de perfil, se valida en otro lugar
             }
 
-            var codigoPerfilNormalizado = fila.CodPerfil.Trim().ToUpperInvariant();
-            
-            if (!codigosPerfilValidos.Contains(codigoPerfilNormalizado))
+            if (!idsPerfilValidos.Contains(fila.IdPerfil.Value))
             {
                 errores.Add((
                     fila.NumeroFila,
-                    fila.CodPerfil,
-                    $"El código de perfil '{fila.CodPerfil}' no existe o no está activo en la compañía"
+                    fila.IdPerfil.Value,
+                    $"El ID de perfil '{fila.IdPerfil.Value}' no existe o no está activo en la compañía"
                 ));
             }
         }
