@@ -21,7 +21,7 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
 
     public async Task<Resultado<AgregarMetodoPagoClienteResponse>> EjecutarAsync(
         AgregarMetodoPagoClienteRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         // Validaciones
         if (request.IdClientes == Guid.Empty)

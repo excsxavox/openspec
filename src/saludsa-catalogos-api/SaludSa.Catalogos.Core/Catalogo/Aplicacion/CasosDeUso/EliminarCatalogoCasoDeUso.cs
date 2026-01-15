@@ -1,7 +1,7 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -11,39 +11,40 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class EliminarCatalogoCasoDeUso : IEliminarCatalogoCasoDeUso
 {
     private readonly ICatalogoRepositorio _repository;
-    private readonly ILogger<EliminarCatalogoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public EliminarCatalogoCasoDeUso(
         ICatalogoRepositorio repository,
-        ILogger<EliminarCatalogoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repository = repository;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<bool>> EjecutarAsync(Guid id, string usuarioAuditoria, CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Eliminando catálogo con ID: {Id}", id);
-
             var catalogo = await _repository.ObtenerPorIdAsync(id, cancellationToken);
             if (catalogo == null)
             {
-                _logger.LogWarning("Catálogo con ID {Id} no encontrado", id);
                 return Resultado<bool>.Fallo($"Catálogo con ID {id} no encontrado");
             }
 
             catalogo.Desactivar(usuarioAuditoria);
             await _repository.ActualizarAsync(catalogo, cancellationToken);
 
-            _logger.LogInformation("Catálogo eliminado exitosamente: {Id}", id);
-
             return Resultado<bool>.Exito(true);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar catálogo con ID: {Id}", id);
+            _loggerEventGrid.Error(
+                "Error al eliminar catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Id", id.ToString() }
+                });
             return Resultado<bool>.Fallo($"Error al eliminar el catálogo: {ex.Message}");
         }
     }

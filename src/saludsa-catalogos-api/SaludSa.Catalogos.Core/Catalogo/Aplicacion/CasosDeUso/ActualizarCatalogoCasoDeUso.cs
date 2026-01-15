@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -12,14 +12,14 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class ActualizarCatalogoCasoDeUso : IActualizarCatalogoCasoDeUso
 {
     private readonly ICatalogoRepositorio _repository;
-    private readonly ILogger<ActualizarCatalogoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ActualizarCatalogoCasoDeUso(
         ICatalogoRepositorio repository,
-        ILogger<ActualizarCatalogoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repository = repository;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<CatalogoDto>> EjecutarAsync(
@@ -29,14 +29,11 @@ public class ActualizarCatalogoCasoDeUso : IActualizarCatalogoCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Actualizando catálogo con ID: {Id}", dto.IdCatalogos);
-
             // Obtener catálogo existente
             var catalogo = await _repository.ObtenerPorIdAsync(dto.IdCatalogos, cancellationToken);
 
             if (catalogo == null)
             {
-                _logger.LogWarning("Catálogo con ID {Id} no encontrado", dto.IdCatalogos);
                 return Resultado<CatalogoDto>.Fallo($"Catálogo con ID {dto.IdCatalogos} no encontrado");
             }
 
@@ -66,8 +63,6 @@ public class ActualizarCatalogoCasoDeUso : IActualizarCatalogoCasoDeUso
             // Guardar cambios
             catalogo = await _repository.ActualizarAsync(catalogo, cancellationToken);
 
-            _logger.LogInformation("Catálogo actualizado exitosamente: {Id}", catalogo.IdCatalogos);
-
             var resultado = new CatalogoDto
             {
                 IdCatalogos = catalogo.IdCatalogos,
@@ -87,7 +82,13 @@ public class ActualizarCatalogoCasoDeUso : IActualizarCatalogoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar catálogo con ID: {Id}", dto.IdCatalogos);
+            _loggerEventGrid.Error(
+                "Error al actualizar catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Id", dto.IdCatalogos.ToString() }
+                });
             return Resultado<CatalogoDto>.Fallo($"Error al actualizar el catálogo: {ex.Message}");
         }
     }

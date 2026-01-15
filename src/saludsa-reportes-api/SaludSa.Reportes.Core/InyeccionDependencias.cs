@@ -18,6 +18,11 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarVentasDesempenoCasoDeUso>();
         services.AddScoped<ObtenerFiltrosCuotasCobradasCasoDeUso>();
         services.AddScoped<ConsultarCuotasCobradasCasoDeUso>();
+        services.AddScoped<ObtenerFiltrosAlertasCasoDeUso>();
+        services.AddScoped<ConsultarAlertasReventasCasoDeUso>();
+        services.AddScoped<ConsultarAlertasCancelacionesCuota01CasoDeUso>();
+        services.AddScoped<ConsultarAlertasCancelacionesVendedorCasoDeUso>();
+        services.AddScoped<ConsultarAlertasDevolucionesCasoDeUso>();
         
         // Registrar servicios de exportación
         services.AddScoped<ExportService>();
@@ -30,6 +35,10 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>, ReporteCancelacionesDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>, VentasDesempenoDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>, CuotasCobradasDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasReventasExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>, AlertasReventasDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>, AlertasCancelacionesCuota01DataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorItemDto>, AlertasCancelacionesVendedorDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>, AlertasDevolucionesDataProvider>();
         
         return services;
     }

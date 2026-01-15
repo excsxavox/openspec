@@ -15,7 +15,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Cliente.v1;
 [Produces("application/json")]
 public class MetodosPagoControlador : ControllerBase
 {
-    private readonly ILogger<MetodosPagoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
     private readonly IActualizarMetodoPagoClienteCasoDeUso _actualizarMetodoPagoClienteCasoDeUso;
@@ -23,14 +22,12 @@ public class MetodosPagoControlador : ControllerBase
     private readonly IObtenerMetodosPagoPorCedulaCasoDeUso _obtenerMetodosPagoPorCedulaCasoDeUso;
 
     public MetodosPagoControlador(
-        ILogger<MetodosPagoControlador> logger,
         ILoggerPort loggerEventGrid,
         IAgregarMetodoPagoClienteCasoDeUso agregarMetodoPagoClienteCasoDeUso,
         IActualizarMetodoPagoClienteCasoDeUso actualizarMetodoPagoClienteCasoDeUso,
         IConsultarMetodosPagoClienteCasoDeUso consultarMetodosPagoClienteCasoDeUso,
         IObtenerMetodosPagoPorCedulaCasoDeUso obtenerMetodosPagoPorCedulaCasoDeUso)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _agregarMetodoPagoClienteCasoDeUso = agregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoClienteCasoDeUso));
         _actualizarMetodoPagoClienteCasoDeUso = actualizarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarMetodoPagoClienteCasoDeUso));
@@ -75,8 +72,13 @@ public class MetodosPagoControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al crear método de pago para cliente", ex);
-            _logger.LogError(ex, "Error al crear método de pago para cliente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear método de pago para cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al crear método de pago para cliente");
         }
     }
@@ -127,7 +129,13 @@ public class MetodosPagoControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al actualizar método de pago para cliente", ex);
-            _logger.LogError(ex, "Error al actualizar método de pago para cliente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar método de pago para cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar método de pago para cliente");
         }
     }
@@ -168,7 +176,13 @@ public class MetodosPagoControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar métodos de pago de cliente", ex);
-            _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar métodos de pago de cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar métodos de pago de cliente");
         }
     }
@@ -211,7 +225,13 @@ public class MetodosPagoControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener métodos de pago por cédula", ex);
-            _logger.LogError(ex, "Error al obtener métodos de pago por cédula: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener métodos de pago por cédula",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener métodos de pago por cédula");
         }
     }

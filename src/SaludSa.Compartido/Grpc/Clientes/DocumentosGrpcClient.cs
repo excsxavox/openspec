@@ -33,9 +33,6 @@ public class DocumentosGrpcClient : IDocumentosGrpcClient
         OpcionesPdfContrato? opcionesPersonalizadas = null,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Llamando a Documentos.Service gRPC: ConvertirHtmlAPdf. Total plantillas: {Total}",
-            htmlPlantillas.Count);
 
         try
         {
@@ -76,11 +73,6 @@ public class DocumentosGrpcClient : IDocumentosGrpcClient
                 throw new InvalidOperationException($"Error al convertir HTML a PDF: {respuesta.Mensaje}");
             }
 
-            _logger.LogInformation(
-                "PDF generado exitosamente. Tamaño: {Tamano} bytes, Páginas: {Paginas}, Nombre: {Nombre}",
-                respuesta.TamanoBytes,
-                respuesta.TotalPaginas,
-                respuesta.NombreArchivo);
 
             return respuesta.PdfBytes.ToByteArray();
         }

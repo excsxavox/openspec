@@ -2,8 +2,8 @@ using Grpc.Core;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Grpc.Contratos;
-using System.Text.Json;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Text.Json;
 using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Api.Grpc;
@@ -33,7 +33,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         _precargarCatalogos = precargarCatalogos;
         _obtenerCatalogoGrpc = obtenerCatalogoGrpc;
         _obtenerCatalogoDetalles = obtenerCatalogoDetalles;
-        _loggerEventGrid = loggerEventGrid;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -58,7 +58,10 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error en precarga gRPC", ex, new Dictionary<string, string>());
+            _loggerEventGrid.Error(
+                "Error en precarga gRPC",
+                ex,
+                new Dictionary<string, string>());
             throw new RpcException(new Status(StatusCode.Internal, $"Error al precargar catálogos: {ex.Message}"));
         }
     }
@@ -95,7 +98,14 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener catálogo gRPC", ex, new Dictionary<string, string>());
+            _loggerEventGrid.Error(
+                "Error al obtener catálogo gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "TipoCatalogo", request.TipoCatalogo },
+                    { "Id", request.Id.ToString() }
+                });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }
@@ -152,7 +162,14 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener catálogo por código gRPC", ex, new Dictionary<string, string>());
+            _loggerEventGrid.Error(
+                "Error al obtener catálogo por código gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Codigo", request.CodigoCatalogo },
+                    { "IdCompania", request.IdEmpresa ?? string.Empty }
+                });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
     }

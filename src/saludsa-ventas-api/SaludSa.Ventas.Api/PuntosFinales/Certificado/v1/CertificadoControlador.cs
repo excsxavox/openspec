@@ -44,18 +44,12 @@ public class CertificadoControlador : ControllerBase
         // Obtener formato siempre desde la configuración (sin valores hardcodeados)
         var formatoSalida = _configuration["Certificado:FormatoSalidaPorDefecto"];
 
-        _logger.LogInformation(
-            "Solicitud de generación de certificado para {Identificacion}, Formato: {Formato} (desde config: {DesdeConfig})",
-            request.NumeroIdentificacion, 
-            formatoSalida ?? "null",
-            _configuration["Certificado:FormatoSalidaPorDefecto"] ?? "null");
 
         // 1. Generar certificado HTML usando el caso de uso existente
         var resultado = await _generarCertificadoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.EsExitoso)
         {
-            _logger.LogWarning("Error al generar certificado: {Error}", resultado.Error);
             return BadRequest(new
             {
                 esExitoso = false,
@@ -67,7 +61,6 @@ public class CertificadoControlador : ControllerBase
 
         if (certificadoGenerado == null)
         {
-            _logger.LogWarning("El certificado generado es null");
             return BadRequest(new
             {
                 esExitoso = false,
@@ -82,7 +75,6 @@ public class CertificadoControlador : ControllerBase
             
             if (plantillasHtml.Count == 0)
             {
-                _logger.LogWarning("No hay plantillas HTML para convertir a PDF");
                 return BadRequest(new
                 {
                     esExitoso = false,
@@ -90,9 +82,6 @@ public class CertificadoControlador : ControllerBase
                 });
             }
 
-            _logger.LogInformation(
-                "Formato PDF solicitado. Convirtiendo {Total} plantilla(s) a PDF (cada una será una página separada)...",
-                plantillasHtml.Count);
 
             try
             {
@@ -105,10 +94,6 @@ public class CertificadoControlador : ControllerBase
 
                 var nombreArchivo = $"certificado_{request.NumeroIdentificacion ?? "sin_identificacion"}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
 
-                _logger.LogInformation(
-                    "PDF generado exitosamente. Tamaño: {Tamano} bytes, Total páginas: {Paginas}",
-                    pdfBytes.Length,
-                    plantillasHtml.Count);
 
                 // Retornar PDF como FileResult
                 return File(
@@ -118,7 +103,6 @@ public class CertificadoControlador : ControllerBase
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al convertir HTML a PDF");
                 return StatusCode(
                     StatusCodes.Status500InternalServerError,
                     new

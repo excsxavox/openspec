@@ -236,6 +236,7 @@ public class AffinityApiCliente : IAffinityApiCliente
             }
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            
 
             if (!response.IsSuccessStatusCode)
             {

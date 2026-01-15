@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -16,7 +16,6 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioImagenes : IServicioImagenes
 {
     private readonly IConfiguration _configuration;
-    private readonly ILogger<ServicioImagenes> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly string _urlBaseCdn;
 
@@ -31,12 +30,10 @@ public class ServicioImagenes : IServicioImagenes
 
     public ServicioImagenes(
         IConfiguration configuration,
-        ILogger<ServicioImagenes> logger,
         ILoggerPort loggerEventGrid)
     {
         _configuration = configuration;
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
     }
 
@@ -112,7 +109,6 @@ public class ServicioImagenes : IServicioImagenes
         for (int i = 0; i < matches.Count; i++)
         {
             var match = matches[i];
-
             var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, cancellationToken);
             if (nuevaEtiqueta != null)
             {
@@ -268,10 +264,13 @@ public class ServicioImagenes : IServicioImagenes
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al descargar imagen desde Blob Storage", ex, new Dictionary<string, string>
-            {
-                { MensajesLogging.ClaveUrl, urlImagen }
-            });
+            _loggerEventGrid.Error(
+                "Error al descargar imagen desde Blob Storage",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen }
+                });
             return string.Empty;
         }
     }
@@ -296,16 +295,10 @@ public class ServicioImagenes : IServicioImagenes
 
             response.EnsureSuccessStatusCode();
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-
             return bytes;
         }
         catch (HttpRequestException)
         {
-            _loggerEventGrid.Warning("Error en descarga HTTP pública, intentando con Managed Identity", new Dictionary<string, string>
-            {
-                { MensajesLogging.ClaveBlob, blobName }
-            });
-
             // Intentar con Managed Identity
             return await DescargarConManagedIdentityAsync(accountName, containerName, blobName, cancellationToken);
         }
@@ -337,12 +330,13 @@ public class ServicioImagenes : IServicioImagenes
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al descargar con Managed Identity", ex, new Dictionary<string, string>
-            {
-                { MensajesLogging.ClaveAccount, accountName },
-                { MensajesLogging.ClaveContainer, containerName },
-                { MensajesLogging.ClaveBlob, blobName }
-            });
+            _loggerEventGrid.Error(
+                "Error al descargar con Managed Identity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "BlobName", blobName }
+                });
             return null;
         }
     }
@@ -378,10 +372,13 @@ public class ServicioImagenes : IServicioImagenes
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al descargar imagen desde URL", ex, new Dictionary<string, string>
-            {
-                { MensajesLogging.ClaveUrl, urlImagen }
-            });
+            _loggerEventGrid.Error(
+                "Error al descargar imagen desde URL",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Url", urlImagen }
+                });
             return string.Empty;
         }
     }

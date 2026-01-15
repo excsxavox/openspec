@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class EliminarVentaCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILogger<EliminarVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public EliminarVentaCasoDeUso(
         IVentaRepositorio repositorio,
-        ILogger<EliminarVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -74,15 +74,17 @@ public class EliminarVentaCasoDeUso
                 IdVentas: venta.IdVentas,
                 FechaEliminacion: venta.FechaEliminacion!.Value);
 
-            _logger.LogInformation(
-                "Venta eliminada exitosamente. IdVentas: {IdVentas}",
-                venta.IdVentas);
-
             return Resultado<EliminarVentaResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al eliminar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<EliminarVentaResponse>.Fallo(
                 $"Error al eliminar venta: {ex.Message}");
         }

@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -10,14 +10,14 @@ namespace Reportes.Aplicacion.CasosDeUso;
 public class ObtenerFiltrosCuotasCobradasCasoDeUso
 {
     private readonly ICuotasCobradasRepositorio _repositorio;
-    private readonly ILogger<ObtenerFiltrosCuotasCobradasCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerFiltrosCuotasCobradasCasoDeUso(
         ICuotasCobradasRepositorio repositorio,
-        ILogger<ObtenerFiltrosCuotasCobradasCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -28,19 +28,19 @@ public class ObtenerFiltrosCuotasCobradasCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Obteniendo filtros para Reporte de Cuotas Cobradas");
-
             var filtros = await _repositorio.ObtenerFiltrosAsync(cancellationToken);
-
-            _logger.LogInformation(
-                "Filtros obtenidos correctamente: {TotalSponsors} sponsors, {TotalGrupos} grupos, {TotalProductos} productos",
-                filtros.Sponsors.Count, filtros.GruposProducto.Count, filtros.Productos.Count);
 
             return filtros;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener filtros",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

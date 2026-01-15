@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -14,14 +14,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class IntervinienteRepositorio : IIntervinienteRepositorio
 {
     private readonly VentasDbContext _contexto;
-    private readonly ILogger<IntervinienteRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public IntervinienteRepositorio(
         VentasDbContext contexto,
-        ILogger<IntervinienteRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<(List<Interviniente> Datos, int TotalRegistros)> ConsultarAsync(
@@ -54,7 +54,13 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar intervinientes: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar intervinientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -82,7 +88,13 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todos los intervinientes: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar todos los intervinientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -150,7 +162,13 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener interviniente por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener interviniente por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -170,7 +188,13 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener interviniente por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener interviniente por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -189,7 +213,13 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener interviniente por número de identificación: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener interviniente por número de identificación",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -206,7 +236,13 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear interviniente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -224,7 +260,13 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar interviniente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
