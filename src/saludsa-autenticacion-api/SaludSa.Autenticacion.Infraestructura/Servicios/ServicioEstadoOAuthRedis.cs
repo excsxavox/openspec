@@ -175,13 +175,10 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
 
     private static string GenerarCodeChallenge(string codeVerifier)
     {
-        using (var sha256 = System.Security.Cryptography.SHA256.Create())
-        {
-            var hash = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(codeVerifier));
-            // Convertir a base64url (reemplazar caracteres especiales)
-            var base64 = Convert.ToBase64String(hash);
-            return base64.Replace('+', '-').Replace('/', '_').Replace("=", "");
-        }
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(codeVerifier));
+        // Convertir a base64url (reemplazar caracteres especiales)
+        var base64 = Convert.ToBase64String(hash);
+        return base64.Replace('+', '-').Replace('/', '_').Replace("=", "");
     }
 
     public async Task<SesionOAuth?> ObtenerYEliminarEstadoAsync(string state, CancellationToken cancellationToken = default)

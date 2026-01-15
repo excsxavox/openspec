@@ -15,9 +15,12 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para actualizar un usuario existente según el prompt
 /// </summary>
-public class ActualizarUsuarioCasoDeUso
+public partial class ActualizarUsuarioCasoDeUso
 {
     private const string UsuarioSistema = "sistema";
+    
+    [GeneratedRegex(@"^\d+$")]
+    private static partial Regex SoloDigitosRegex();
     
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
@@ -451,7 +454,7 @@ public class ActualizarUsuarioCasoDeUso
         {
             case "CED":
                 // Validar que sean solo números y longitud 10
-                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                if (!SoloDigitosRegex().IsMatch(identificacion))
                 {
                     throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
                 }
@@ -471,7 +474,7 @@ public class ActualizarUsuarioCasoDeUso
 
             case "RUC":
                 // Validar que sean solo números y longitud 13
-                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                if (!SoloDigitosRegex().IsMatch(identificacion))
                 {
                     throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
                 }

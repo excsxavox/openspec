@@ -6,7 +6,7 @@ namespace SaludSa.Compartido.Infraestructura.Servicios;
 /// <summary>
 /// Extensiones para registrar el servicio de cifrado RSA en el contenedor de DI
 /// </summary>
-public static class ServicioCifradoRSAExtensions
+public static class ServicioCifradoRsaExtensions
 {
     /// <summary>
     /// Registra el servicio de cifrado RSA en el contenedor de DI
@@ -40,21 +40,14 @@ public static class ServicioCifradoRSAExtensions
         IConfiguration configuration,
         string opcionesSection = "CifradoRSA")
     {
-        if (services == null)
-        {
-            throw new ArgumentNullException(nameof(services));
-        }
-
-        if (configuration == null)
-        {
-            throw new ArgumentNullException(nameof(configuration));
-        }
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
 
         // Registrar opciones de configuración
-        services.Configure<OpcionesCifradoRSA>(configuration.GetSection(opcionesSection));
+        services.Configure<OpcionesCifradoRsa>(configuration.GetSection(opcionesSection));
 
         // Registrar el servicio (Scoped para que pueda usar IMemoryCache)
-        services.AddScoped<IServicioCifradoRSA, ServicioCifradoRSA>();
+        services.AddScoped<IServicioCifradoRsa, ServicioCifradoRsa>();
 
         return services;
     }

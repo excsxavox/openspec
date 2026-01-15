@@ -48,12 +48,9 @@ public class ExportarUsuariosCasoDeUso
                 cancellationToken);
 
             // Filtrar por perfil si se especificó
-            if (!string.IsNullOrWhiteSpace(perfil))
+            if (!string.IsNullOrWhiteSpace(perfil) && (nombrePerfil == null || !nombrePerfil.Contains(perfil, StringComparison.OrdinalIgnoreCase)))
             {
-                if (nombrePerfil == null || !nombrePerfil.Contains(perfil, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue; // Saltar este usuario si no coincide con el filtro de perfil
-                }
+                continue; // Saltar este usuario si no coincide con el filtro de perfil
             }
 
             usuariosDtos.Add(new UsuarioListadoRespuesta(

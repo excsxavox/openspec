@@ -28,6 +28,11 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     private const string ClaveAccion = "Accion";
     private const string ClaveIdCompania = "IdCompania";
 
+    private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     public ObtenerPlantillaUsuarioCasoDeUso(
         IServicioExcelPlantilla servicioExcelPlantilla,
         ICatalogosGrpcClient catalogosGrpcClient,
@@ -136,10 +141,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     {
         try
         {
-            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, JsonOptionsCaseInsensitive);
 
             return catalogoCompleto;
         }
@@ -165,7 +167,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Extrae los detalles activos del catálogo
     /// </summary>
-    private List<(string Codigo, string Descripcion)> ExtraerDetallesActivos(CatalogoCompletoDto catalogoCompleto)
+    private static List<(string Codigo, string Descripcion)> ExtraerDetallesActivos(CatalogoCompletoDto catalogoCompleto)
     {
         if (catalogoCompleto.Detalles == null || !catalogoCompleto.Detalles.Any())
         {
@@ -217,7 +219,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
 
-            if (!zonas.Any())
+            if (zonas.Count == 0)
             {
                 return new List<(string, string)>();
             }
@@ -291,7 +293,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Obtiene los tipos de zona únicos ordenados por nivel
     /// </summary>
-    private List<string> ObtenerTiposZonaPorNivel(List<JerarquiaZona> zonas)
+    private static List<string> ObtenerTiposZonaPorNivel(List<JerarquiaZona> zonas)
     {
         return zonas
             .GroupBy(z => z.Nivel)
@@ -347,7 +349,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
 
         if (hijos.Count == 0)
         {
-            var fila = ConstruirFilaDesdeLugaresHoja(lugaresActuales, zona, diccionarioZonas, tiposZonaPorNivel);
+            var fila = ConstruirFilaDesdeLugaresHoja(lugaresActuales, diccionarioZonas, tiposZonaPorNivel);
             resultado.Add(fila);
             return;
         }
@@ -358,7 +360,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Agrega el lugar actual a la lista de lugares por nivel
     /// </summary>
-    private List<(string Codigo, string Nombre, Guid IdZona)> AgregarLugarActual(
+    private static List<(string Codigo, string Nombre, Guid IdZona)> AgregarLugarActual(
         List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
         ILugarComponente componenteLugar)
     {
@@ -400,7 +402,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// </summary>
     private List<string> ConstruirFilaDesdeLugaresHoja(
         List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
-        JerarquiaZona zonaHoja,
         Dictionary<Guid, JerarquiaZona> diccionarioZonas,
         List<string> tiposZonaPorNivel)
     {
@@ -411,7 +412,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Mapea los lugares por tipo de zona usando el diccionario de zonas
     /// </summary>
-    private Dictionary<string, (string Codigo, string Nombre)> MapearLugaresPorTipoZona(
+    private static Dictionary<string, (string Codigo, string Nombre)> MapearLugaresPorTipoZona(
         List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
         Dictionary<Guid, JerarquiaZona> diccionarioZonas)
     {

@@ -3,7 +3,7 @@ namespace SaludSa.Compartido.Infraestructura.Servicios;
 /// <summary>
 /// Servicio para cifrado y descifrado RSA usando claves almacenadas en Azure Key Vault
 /// </summary>
-public interface IServicioCifradoRSA
+public interface IServicioCifradoRsa
 {
     /// <summary>
     /// Cifra un texto plano usando la clave pública RSA

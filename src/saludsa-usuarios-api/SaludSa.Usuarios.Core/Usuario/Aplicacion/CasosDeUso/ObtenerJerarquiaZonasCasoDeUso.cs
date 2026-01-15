@@ -59,7 +59,7 @@ public class ObtenerJerarquiaZonasCasoDeUso
         }
     }
 
-    private JerarquiaZonaDto MapearComponenteADto(IZonaComponente componente)
+    private static JerarquiaZonaDto MapearComponenteADto(IZonaComponente componente)
     {
         var hijos = new List<JerarquiaZonaDto>();
 
