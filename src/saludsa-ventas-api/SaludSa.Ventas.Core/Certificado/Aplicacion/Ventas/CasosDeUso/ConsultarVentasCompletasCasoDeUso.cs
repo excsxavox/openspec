@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
@@ -27,7 +27,7 @@ public class ConsultarVentasCompletasCasoDeUso
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly ILogger<ConsultarVentasCompletasCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarVentasCompletasCasoDeUso(
         ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
@@ -36,7 +36,7 @@ public class ConsultarVentasCompletasCasoDeUso
         IInmuebleRepositorio inmuebleRepositorio,
         IClienteRepositorio clienteRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
-        ILogger<ConsultarVentasCompletasCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
         _consultarMetodosPagoCasoDeUso = consultarMetodosPagoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarMetodosPagoCasoDeUso));
@@ -44,7 +44,7 @@ public class ConsultarVentasCompletasCasoDeUso
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -86,11 +86,6 @@ public class ConsultarVentasCompletasCasoDeUso
                 }
                 else
                 {
-                    _logger.LogWarning(
-                        "No se encontró interviniente activo con NumeroIdentificacion: {NumeroIdentificacion} para IdCompania: {IdCompania}",
-                        request.NumeroIdentificacion,
-                        request.IdCompania);
-                    
                     // Si no se encuentra el interviniente, retornar lista vacía
                     if (pagina.HasValue && tamanoPagina.HasValue)
                     {
@@ -251,7 +246,7 @@ public class ConsultarVentasCompletasCasoDeUso
                 // Si se especifican filtros de relaciones y no hay coincidencias, excluir la venta
                 bool incluirVenta = true;
                 
-                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && !metodosPago.Any())
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && metodosPago.Count == 0)
                 {
                     incluirVenta = false;
                 }
@@ -263,7 +258,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     request.FechaGeneracionDesde.HasValue ||
                     request.FechaGeneracionHasta.HasValue)
                 {
-                    if (!documentos.Any())
+                    if (documentos.Count == 0)
                     {
                         incluirVenta = false;
                     }
@@ -275,7 +270,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     !string.IsNullOrWhiteSpace(request.Sector) ||
                     request.CumpleValidaciones.HasValue)
                 {
-                    if (!inmuebles.Any())
+                    if (inmuebles.Count == 0)
                     {
                         incluirVenta = false;
                     }
@@ -317,9 +312,9 @@ public class ConsultarVentasCompletasCasoDeUso
                             }
                         }
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
-                        _logger.LogWarning(ex, "No se pudo cargar el titular para la venta {IdVentas}", ventaDto.IdVentas);
+                        // No se pudo cargar el titular, continuar sin él
                     }
 
                     var ventaCompleta = new VentaCompletaDto(
@@ -349,7 +344,13 @@ public class ConsultarVentasCompletasCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas completas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas completas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

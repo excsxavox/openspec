@@ -13,7 +13,6 @@ public static class ComponenteUIFactory
     public static List<IComponenteUI> ConstruirArbolCompleto(IEnumerable<ComponenteUI> componentes)
     {
         var componentesLista = componentes.ToList();
-        var componentesDict = componentesLista.ToDictionary(c => c.IdComponenteUI);
 
         // Determinar qué componentes tienen hijos (son compuestos)
         var componentesConHijos = componentesLista

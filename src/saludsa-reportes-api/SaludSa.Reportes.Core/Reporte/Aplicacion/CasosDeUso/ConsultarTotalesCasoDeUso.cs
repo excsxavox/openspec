@@ -88,7 +88,7 @@ public class ConsultarTotalesCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar Reporte Total");
-            throw;
+            throw new InvalidOperationException($"Error al consultar Reporte Total. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);
         }
     }
 }

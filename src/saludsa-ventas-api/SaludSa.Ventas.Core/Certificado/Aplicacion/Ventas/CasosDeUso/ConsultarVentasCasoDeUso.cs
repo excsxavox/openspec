@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -12,14 +12,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ConsultarVentasCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILogger<ConsultarVentasCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarVentasCasoDeUso(
         IVentaRepositorio repositorio,
-        ILogger<ConsultarVentasCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -88,12 +88,18 @@ public class ConsultarVentasCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
 
-    private VentaDto MapearADto(Venta venta)
+    private static VentaDto MapearADto(Venta venta)
     {
         return new VentaDto(
             IdVentas: venta.IdVentas,

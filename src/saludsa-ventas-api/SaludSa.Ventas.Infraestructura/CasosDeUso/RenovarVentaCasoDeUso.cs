@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -17,18 +17,18 @@ public class RenovarVentaCasoDeUso
 {
     private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
     private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
-    private readonly ILogger<RenovarVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public RenovarVentaCasoDeUso(
         ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
         GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
-        ILogger<RenovarVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso 
             ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
         _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso 
             ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ public class RenovarVentaCasoDeUso
                 cancellationToken);
 
             // Verificar que se encontró la venta
-            if (respuestaConsulta.Datos == null || !respuestaConsulta.Datos.Any())
+            if (respuestaConsulta.Datos == null || respuestaConsulta.Datos.Count == 0)
             {
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"No se encontró la venta con ID {request.IdVentasPadre} para renovar");
@@ -78,19 +78,18 @@ public class RenovarVentaCasoDeUso
                     $"Error al crear la renovación: {string.Join(", ", resultadoCreacion.Errores)}");
             }
 
-            _logger.LogInformation(
-                "Renovación de venta creada exitosamente. IdVentasPadre: {IdVentasPadre}, IdVentasNueva: {IdVentasNueva}",
-                request.IdVentasPadre,
-                resultadoCreacion.Valor!.Venta.IdVentas);
-
             return resultadoCreacion;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al renovar venta. IdVentasPadre: {IdVentasPadre}, Mensaje: {Mensaje}",
-                request.IdVentasPadre,
-                ex.Message);
+            _loggerEventGrid.Error(
+                "Error al renovar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdVentasPadre", request.IdVentasPadre.ToString() },
+                    { "Mensaje", ex.Message }
+                });
 
             return Resultado<GuardarVentaCompletaResponse>.Fallo(
                 $"Error al renovar venta: {ex.Message}");
@@ -218,11 +217,9 @@ public class RenovarVentaCasoDeUso
                     };
                 }
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _logger.LogWarning(ex,
-                    "Error al deserializar InformacionMetodoPago para IdMetodosPago: {IdMetodosPago}",
-                    metodoPagoDto.IdMetodosPago);
+                // Error al deserializar, continuar sin la información adicional
             }
         }
 

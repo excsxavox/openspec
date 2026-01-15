@@ -49,8 +49,11 @@ public class ExportJobService
 
         await _jobRepositorio.CrearAsync(job, cancellationToken);
 
-        _logger.LogInformation("Job de exportación creado: {JobId}, Tipo: {TipoReporte}", 
-            job.Id, job.TipoReporte);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Job de exportación creado: {JobId}, Tipo: {TipoReporte}", 
+                job.Id, job.TipoReporte);
+        }
 
         return new CrearExportJobResponse(
             JobId: job.Id,

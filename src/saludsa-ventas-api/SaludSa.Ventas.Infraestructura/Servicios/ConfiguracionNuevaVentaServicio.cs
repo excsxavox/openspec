@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Contratos.NuevaVenta;
 using SaludSa.Ventas.Core.Servicios;
 
@@ -11,15 +11,15 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 {
-    private readonly ILogger<ConfiguracionNuevaVentaServicio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly JsonSerializerOptions _jsonOptions;
 
     public ConfiguracionNuevaVentaServicio(
-        ILogger<ConfiguracionNuevaVentaServicio> logger,
+        ILoggerPort loggerEventGrid,
         IHostEnvironment hostEnvironment)
     {
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _hostEnvironment = hostEnvironment;
         _jsonOptions = new JsonSerializerOptions
         {
@@ -66,8 +66,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     public Task<ConsultarClienteConfigRespuesta> ObtenerConfigConsultarClienteAsync()
     {
-        _logger.LogInformation("Obteniendo configuración de consultar cliente");
-
         try
         {
             var rutaArchivo = ObtenerRutaConfiguracion("consultar-cliente-config.json");
@@ -173,7 +171,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar configuración de consultar cliente");
+            _loggerEventGrid.Error(
+                "Error al cargar configuración de consultar cliente",
+                ex,
+                new Dictionary<string, string>());
             throw;
         }
     }
@@ -200,8 +201,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     public Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync()
     {
-        _logger.LogInformation("Obteniendo configuración del card de agencia");
-
         try
         {
             var rutaArchivo = ObtenerRutaConfiguracion("agencia-card-config.json");
@@ -215,15 +214,16 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar configuración del card de agencia");
+            _loggerEventGrid.Error(
+                "Error al cargar configuración del card de agencia",
+                ex,
+                new Dictionary<string, string>());
             throw;
         }
     }
 
     public Task<GruposProductosConfigRespuesta> ObtenerGruposProductosAsync(string tipoCliente)
     {
-        _logger.LogInformation("Obteniendo grupos de productos para tipo cliente: {TipoCliente}", tipoCliente);
-
         try
         {
             var rutaArchivo = ObtenerRutaConfiguracion("grupos-productos.json");
@@ -244,7 +244,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             var tipoClienteParaBuscar = tipoClienteNormalizado;
             if (tipoClienteNormalizado == "vip" && !datos.ContainsKey("vip"))
             {
-                _logger.LogWarning("No se encontró configuración para tipo cliente 'vip', usando 'individual' como fallback");
                 tipoClienteParaBuscar = "individual";
             }
 
@@ -296,7 +295,13 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar grupos de productos para tipo cliente: {TipoCliente}", tipoCliente);
+            _loggerEventGrid.Error(
+                "Error al cargar grupos de productos para tipo cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "TipoCliente", tipoCliente }
+                });
             throw;
         }
     }
@@ -326,8 +331,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL")
     {
-        _logger.LogInformation("Obteniendo configuración de formulario: {Tipo} para tipo cliente: {TipoCliente}", tipo, tipoCliente);
-
         try
         {
             var esJuridico = tipoCliente.ToUpperInvariant() == "JURIDICO";
@@ -369,15 +372,19 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar configuración de formulario: {Tipo}", tipo);
+            _loggerEventGrid.Error(
+                "Error al cargar configuración de formulario",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Tipo", tipo }
+                });
             throw;
         }
     }
 
     public Task<List<PlanDisponibleRespuesta>> ObtenerPlanesDisponiblesAsync(string tipoCliente)
     {
-        _logger.LogInformation("Obteniendo planes disponibles para tipo cliente: {TipoCliente}", tipoCliente);
-
         try
         {
             var rutaArchivo = ObtenerRutaConfiguracion("planes-disponibles.json");
@@ -420,7 +427,13 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar planes disponibles para tipo cliente: {TipoCliente}", tipoCliente);
+            _loggerEventGrid.Error(
+                "Error al cargar planes disponibles para tipo cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "TipoCliente", tipoCliente }
+                });
             throw;
         }
     }
@@ -435,8 +448,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     public Task<List<PlanHogarRespuesta>> ObtenerPlanesHogarAsync(string tipoCliente)
     {
-        _logger.LogInformation("Obteniendo planes de hogar para tipo cliente: {TipoCliente}", tipoCliente);
-
         try
         {
             var rutaArchivo = ObtenerRutaConfiguracion("planes-hogar.json");
@@ -478,7 +489,13 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al cargar planes de hogar para tipo cliente: {TipoCliente}", tipoCliente);
+            _loggerEventGrid.Error(
+                "Error al cargar planes de hogar para tipo cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "TipoCliente", tipoCliente }
+                });
             throw;
         }
     }

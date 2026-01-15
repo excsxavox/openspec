@@ -3,9 +3,11 @@ using Azure.Messaging.EventGrid;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
+using System.Linq;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -32,6 +34,15 @@ public static class ServiceCollectionExtensions
         if (string.IsNullOrEmpty(endpoint))
             throw new InvalidOperationException("EventGrid TopicEndpoint no configurado. Configure 'Logging:EventGrid:TopicEndpoint' o 'EventGrid:TopicEndpoint'");
 
+        // Registrar un logger temporal para el bootstrap (antes de obtener KeyVault)
+        // Este logger será reemplazado por el EventGridLoggerAdapter una vez configurado
+        // Debe ser Singleton porque IServicioKeyVault (Singleton) lo consume
+        services.AddSingleton<ILoggerPort>(sp =>
+        {
+            var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<BootstrapLoggerAdapter>>();
+            return new BootstrapLoggerAdapter(logger);
+        });
+
         // Obtener TopicKey desde KeyVault
         var serviceProvider = services.BuildServiceProvider();
         var keyVault = serviceProvider.GetRequiredService<IServicioKeyVault>();
@@ -48,7 +59,14 @@ public static class ServiceCollectionExtensions
         var client = new EventGridPublisherClient(new Uri(endpoint), new AzureKeyCredential(key));
         services.AddSingleton(client);
 
-        services.AddScoped<ILoggerPort>(sp =>
+        // Reemplazar el logger temporal con el EventGridLoggerAdapter
+        // Debe ser Singleton porque IServicioKeyVault (Singleton) lo consume
+        var existingLoggerService = services.FirstOrDefault(s => s.ServiceType == typeof(ILoggerPort) && s.Lifetime == ServiceLifetime.Singleton);
+        if (existingLoggerService != null)
+        {
+            services.Remove(existingLoggerService);
+        }
+        services.AddSingleton<ILoggerPort>(sp =>
         {
             var httpContextAccessor = sp.GetService<IHttpContextAccessor>();
             var logger = sp.GetService<Microsoft.Extensions.Logging.ILogger<EventGridLoggerAdapter>>();

@@ -32,7 +32,6 @@ public class CatalogosVentasControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<ConsultarClienteConfigRespuesta>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerConfigConsultarCliente()
     {
-        _logger.LogInformation("Obteniendo configuración de consultar cliente");
         
         var config = await _configuracionServicio.ObtenerConfigConsultarClienteAsync();
         return Ok(Resultado<ConsultarClienteConfigRespuesta>.Exito(config));
@@ -45,7 +44,6 @@ public class CatalogosVentasControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<AgenciaCardConfigRespuesta>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerConfigAgenciaCard()
     {
-        _logger.LogInformation("Obteniendo configuración del card de agencia");
         
         var config = await _configuracionServicio.ObtenerConfigAgenciaCardAsync();
         return Ok(Resultado<AgenciaCardConfigRespuesta>.Exito(config));
@@ -59,7 +57,6 @@ public class CatalogosVentasControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<GruposProductosConfigRespuesta>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerGruposProductos([FromQuery] string tipoCliente = "individual")
     {
-        _logger.LogInformation("Obteniendo grupos de productos para tipo cliente: {TipoCliente}", tipoCliente);
         
         var config = await _configuracionServicio.ObtenerGruposProductosAsync(tipoCliente);
         return Ok(Resultado<GruposProductosConfigRespuesta>.Exito(config));
@@ -75,7 +72,6 @@ public class CatalogosVentasControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerConfigFormulario(string tipo, [FromQuery] string tipoCliente = "NATURAL")
     {
-        _logger.LogInformation("Obteniendo configuración de formulario: {Tipo} para tipo cliente: {TipoCliente}", tipo, tipoCliente);
         
         try
         {
@@ -96,7 +92,6 @@ public class CatalogosVentasControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<List<PlanDisponibleRespuesta>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerPlanesDisponibles([FromQuery] string tipoCliente = "individual")
     {
-        _logger.LogInformation("Obteniendo planes disponibles para tipo cliente: {TipoCliente}", tipoCliente);
         
         var planes = await _configuracionServicio.ObtenerPlanesDisponiblesAsync(tipoCliente);
         return Ok(Resultado<List<PlanDisponibleRespuesta>>.Exito(planes));
@@ -110,7 +105,6 @@ public class CatalogosVentasControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<List<PlanHogarRespuesta>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ObtenerPlanesHogar([FromQuery] string tipoCliente = "individual")
     {
-        _logger.LogInformation("Obteniendo planes de hogar para tipo cliente: {TipoCliente}", tipoCliente);
         
         var planes = await _configuracionServicio.ObtenerPlanesHogarAsync(tipoCliente);
         return Ok(Resultado<List<PlanHogarRespuesta>>.Exito(planes));

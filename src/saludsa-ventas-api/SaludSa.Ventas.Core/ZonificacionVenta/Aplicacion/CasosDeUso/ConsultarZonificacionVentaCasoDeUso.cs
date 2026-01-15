@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 public class ConsultarZonificacionVentaCasoDeUso
 {
     private readonly IZonificacionVentaRepositorio _repositorio;
-    private readonly ILogger<ConsultarZonificacionVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarZonificacionVentaCasoDeUso(
         IZonificacionVentaRepositorio repositorio,
-        ILogger<ConsultarZonificacionVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -32,8 +32,6 @@ public class ConsultarZonificacionVentaCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Consultando zonificaciones de venta con filtros");
-
             var filtros = new ConsultarZonificacionVentaFiltros(
                 IdCompania: request.IdCompania,
                 IdZonificacionVenta: request.IdZonificacionVenta,
@@ -54,12 +52,6 @@ public class ConsultarZonificacionVentaCasoDeUso
 
                 var dtosPaginados = datos.Select(MapearADto).ToList();
 
-                _logger.LogInformation(
-                    "Se encontraron {Total} zonificaciones (página {Pagina} de {TotalPaginas})",
-                    totalRegistros,
-                    pagina.Value,
-                    (int)Math.Ceiling((double)totalRegistros / tamanoPagina.Value));
-
                 return Resultado<object>.Exito(new
                 {
                     Datos = dtosPaginados,
@@ -78,7 +70,13 @@ public class ConsultarZonificacionVentaCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar zonificaciones de venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar zonificaciones de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<object>.Fallo($"Error al consultar zonificaciones: {ex.Message}");
         }
     }

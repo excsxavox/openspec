@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -16,15 +16,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class VentaRepositorio : IVentaRepositorio
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<VentaRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public VentaRepositorio(
         VentasDbContext context,
-        ILogger<VentaRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context;
-        _logger = logger;
-        _logger.LogInformation("VentaRepositorio inicializado - Usando base de datos REAL");
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
@@ -33,13 +32,8 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando estado actual de la venta {VentaId} desde base de datos",
-                ventaId);
-
             if (_context == null)
             {
-                _logger.LogError("VentasDbContext es null");
                 return null;
             }
 
@@ -49,7 +43,6 @@ public class VentaRepositorio : IVentaRepositorio
 
             if (venta == null)
             {
-                _logger.LogWarning("Venta {VentaId} no encontrada en la base de datos", ventaId);
                 return null;
             }
 
@@ -63,11 +56,14 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al consultar estado de venta",
                 ex,
-                "Error al consultar estado de venta {VentaId}: {Mensaje}",
-                ventaId,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "VentaId", ventaId.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -81,13 +77,8 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Actualizando estado de venta {VentaId} a {NuevoEstado} por usuario {UsuarioId} en base de datos",
-                ventaId, nuevoEstado, usuarioId);
-
             if (_context == null)
             {
-                _logger.LogError("VentasDbContext es null");
                 return false;
             }
 
@@ -96,7 +87,6 @@ public class VentaRepositorio : IVentaRepositorio
 
             if (venta == null)
             {
-                _logger.LogWarning("No se encontró la venta {VentaId} para actualizar el estado", ventaId);
                 return false;
             }
 
@@ -111,19 +101,18 @@ public class VentaRepositorio : IVentaRepositorio
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Estado de venta {VentaId} actualizado exitosamente a {NuevoEstado}",
-                ventaId, nuevoEstado);
-
             return true;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al actualizar estado de venta",
                 ex,
-                "Error al actualizar estado de venta {VentaId}: {Mensaje}",
-                ventaId,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "VentaId", ventaId.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -157,7 +146,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -184,7 +179,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todas las ventas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar todas las ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -287,7 +288,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener venta por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener venta por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -303,7 +310,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener venta por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener venta por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -320,7 +333,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -336,7 +355,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

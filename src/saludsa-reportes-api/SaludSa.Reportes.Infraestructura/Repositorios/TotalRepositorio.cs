@@ -40,10 +40,6 @@ public class TotalRepositorio : ITotalRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando totales - Página: {Pagina}, Tamaño: {TamanoPagina}, FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}, TipoFecha: {TipoFecha}",
-                pagina, tamanoPagina, request.FechaDesde, request.FechaHasta, request.TipoFecha);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             // Convertir fechas string a DateTime
@@ -91,42 +87,42 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Productos (si se proporciona)
-            if (request.Productos != null && request.Productos.Any())
+            if (request.Productos != null && request.Productos.Count > 0)
             {
                 var idsValidos = request.Productos
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdProducto != null && idsValidos.Contains(x.hechos.IdProducto.Value));
                 }
             }
 
             // Aplicar filtro de Planes (si se proporciona)
-            if (request.Planes != null && request.Planes.Any())
+            if (request.Planes != null && request.Planes.Count > 0)
             {
                 var idsValidos = request.Planes
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdPlanProducto != null && idsValidos.Contains(x.hechos.IdPlanProducto.Value));
                 }
             }
 
             // Aplicar filtro de Sponsors por ID (si se proporciona)
-            if (request.Sponsors != null && request.Sponsors.Any())
+            if (request.Sponsors != null && request.Sponsors.Count > 0)
             {
                 var idsValidos = request.Sponsors
                     .Where(s => !string.IsNullOrWhiteSpace(s) && int.TryParse(s, out _))
                     .Select(s => int.Parse(s))
                     .ToList();
 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdSponsor != null && idsValidos.Contains(x.hechos.IdSponsor.Value));
                 }
@@ -140,14 +136,14 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(v => short.Parse(v))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdVendedor != null && idsValidos.Contains(x.hechos.IdVendedor.Value));
                 }
             }
 
             // Aplicar filtros dinámicos para zonificación (ID_JSON)
-            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
             {
                 foreach (var filtro in request.FiltrosDinamicos)
                 {
@@ -219,13 +215,15 @@ public class TotalRepositorio : ITotalRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
-
             return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -286,42 +284,42 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Productos (si se proporciona)
-            if (request.Productos != null && request.Productos.Any())
+            if (request.Productos != null && request.Productos.Count > 0)
             {
                 var idsValidos = request.Productos
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdProducto != null && idsValidos.Contains(x.hechos.IdProducto.Value));
                 }
             }
 
             // Aplicar filtro de Planes (si se proporciona)
-            if (request.Planes != null && request.Planes.Any())
+            if (request.Planes != null && request.Planes.Count > 0)
             {
                 var idsValidos = request.Planes
                     .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                     .Select(p => int.Parse(p))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdPlanProducto != null && idsValidos.Contains(x.hechos.IdPlanProducto.Value));
                 }
             }
 
             // Aplicar filtro de Sponsors por ID (si se proporciona)
-            if (request.Sponsors != null && request.Sponsors.Any())
+            if (request.Sponsors != null && request.Sponsors.Count > 0)
             {
                 var idsValidos = request.Sponsors
                     .Where(s => !string.IsNullOrWhiteSpace(s) && int.TryParse(s, out _))
                     .Select(s => int.Parse(s))
                     .ToList();
 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdSponsor != null && idsValidos.Contains(x.hechos.IdSponsor.Value));
                 }
@@ -335,14 +333,14 @@ public class TotalRepositorio : ITotalRepositorio
                     .Select(v => short.Parse(v))
                     .ToList();
                 
-                if (idsValidos.Any())
+                if (idsValidos.Count > 0)
                 {
                     queryBase = queryBase.Where(x => x.hechos.IdVendedor != null && idsValidos.Contains(x.hechos.IdVendedor.Value));
                 }
             }
 
             // Aplicar filtros dinámicos para zonificación (ID_JSON)
-            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
             {
                 foreach (var filtro in request.FiltrosDinamicos)
                 {
@@ -407,7 +405,11 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", mensaje);
+            }
             throw;
         }
     }

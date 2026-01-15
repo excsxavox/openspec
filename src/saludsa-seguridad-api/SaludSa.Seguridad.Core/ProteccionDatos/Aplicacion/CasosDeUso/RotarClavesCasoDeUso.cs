@@ -26,7 +26,6 @@ public class RotarClavesCasoDeUso : IRotarClavesCasoDeUso
         
         // Data Protection rota claves automáticamente cada 90 días
         // Este método puede usarse para forzar la creación de una nueva clave si es necesario
-        _logger.LogInformation("Data Protection maneja la rotación automática de claves. Nueva clave será creada automáticamente cuando sea necesario.");
         
         _logger.LogInformation("Rotación de claves completada");
         return Task.CompletedTask;

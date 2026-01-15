@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Dominio.Entidades;
 using SaludSa.Perfil.Core.Puertos;
@@ -15,14 +15,14 @@ namespace SaludSa.Perfil.Infraestructura.Repositorios;
 public class RepositorioPerfil : IRepositorioPerfil
 {
     private readonly PerfilContextoDb _contexto;
-    private readonly ILogger<RepositorioPerfil> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public RepositorioPerfil(
         PerfilContextoDb contexto,
-        ILogger<RepositorioPerfil> logger)
+        ILoggerPort loggerEventGrid)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<(List<PerfilItemDto> datos, int totalRegistros)> ConsultarPerfilesAsync(
@@ -76,12 +76,15 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar perfiles: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al consultar perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al consultar perfiles", ex);
         }
     }
 
@@ -116,12 +119,16 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar todos los perfiles: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al consultar todos los perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania?.ToString() ?? "null" },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al consultar todos los perfiles", ex);
         }
     }
 
@@ -190,12 +197,15 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al buscar perfiles: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al buscar perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al buscar perfiles", ex);
         }
     }
 
@@ -244,12 +254,18 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al buscar todos los perfiles: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al buscar todos los perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania?.ToString() ?? "null" },
+                    { "Nombre", nombre ?? "null" },
+                    { "EsActivo", esActivo?.ToString() ?? "null" },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al buscar todos los perfiles", ex);
         }
     }
 
@@ -263,24 +279,20 @@ public class RepositorioPerfil : IRepositorioPerfil
                 .Include(p => p.PerfilComponentesUI.Where(pc => pc.Activo))
                 .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
 
-            if (perfil == null)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
-                }
-            }
-
             return perfil;
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al obtener perfil por ID con componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", idPerfil.ToString() },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al obtener perfil por ID con componentes", ex);
         }
     }
 
@@ -297,12 +309,16 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al verificar código de perfil: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al verificar codigo de perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "CodigoPerfil", codigoPerfil },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al verificar codigo de perfil", ex);
         }
     }
 
@@ -325,12 +341,17 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al verificar nombre de perfil: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al verificar nombre de perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombrePerfil", nombrePerfil },
+                    { "IdCompania", idCompania.ToString() },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al verificar nombre de perfil", ex);
         }
     }
 
@@ -355,12 +376,18 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al verificar nombre de perfil para otro perfil: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al verificar nombre de perfil para otro perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombrePerfil", nombrePerfil },
+                    { "IdCompania", idCompania.ToString() },
+                    { "IdPerfilExcluir", idPerfilExcluir.ToString() },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al verificar nombre de perfil para otro perfil", ex);
         }
     }
 
@@ -377,12 +404,17 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear perfil: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al crear perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", perfil.IdPerfil.ToString() },
+                    { "CodigoPerfil", perfil.CodigoPerfil },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al crear perfil", ex);
         }
     }
 
@@ -396,24 +428,20 @@ public class RepositorioPerfil : IRepositorioPerfil
                 .Include(p => p.PerfilComponentesUI)  // Sin filtro Where, trae todos (activos e inactivos)
                 .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
 
-            if (perfil == null)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
-                }
-            }
-
             return perfil;
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener perfil por ID con todos los componentes: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al obtener perfil por ID con todos los componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", idPerfil.ToString() },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al obtener perfil por ID con todos los componentes", ex);
         }
     }
 
@@ -493,12 +521,17 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar solo el perfil: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al actualizar solo el perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", perfil.IdPerfil.ToString() },
+                    { "CodigoPerfil", perfil.CodigoPerfil },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar solo el perfil", ex);
         }
     }
 
@@ -627,12 +660,17 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al guardar relaciones de componentes: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al guardar relaciones de componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", perfil.IdPerfil.ToString() },
+                    { "CodigoPerfil", perfil.CodigoPerfil },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al guardar relaciones de componentes", ex);
         }
     }
 
@@ -663,17 +701,19 @@ public class RepositorioPerfil : IRepositorioPerfil
             }
             catch (Exception ex)
             {
-                var codigoPerfilError = perfil.CodigoPerfil;
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError(ex, 
-                        "Error durante la transacción de actualización del perfil: {CodigoPerfil}. " +
-                        "La transacción será revertida automáticamente.",
-                        codigoPerfilError);
-                }
+                _loggerEventGrid.Error(
+                    "Error durante la transaccion de actualizacion del perfil. La transaccion sera revertida automaticamente",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "CodigoPerfil", perfil.CodigoPerfil },
+                        { "IdPerfil", perfil.IdPerfil.ToString() },
+                        { "ExceptionType", ex.GetType().Name },
+                        { "ExceptionMessage", ex.Message }
+                    });
                 
                 await transaction.RollbackAsync(cancellationToken);
-                throw;
+                throw new InvalidOperationException("Error durante la transaccion de actualizacion del perfil", ex);
             }
         });
     }
@@ -687,24 +727,20 @@ public class RepositorioPerfil : IRepositorioPerfil
             var perfil = await _contexto.Perfiles
                 .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
 
-            if (perfil == null)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Perfil no encontrado: {IdPerfil}", idPerfil);
-                }
-            }
-
             return perfil;
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener perfil por ID: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al obtener perfil por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", idPerfil.ToString() },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al obtener perfil por ID", ex);
         }
     }
 
@@ -765,12 +801,17 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al guardar perfil: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al guardar perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", perfil.IdPerfil.ToString() },
+                    { "CodigoPerfil", perfil.CodigoPerfil },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al guardar perfil", ex);
         }
     }
 
@@ -837,12 +878,17 @@ public class RepositorioPerfil : IRepositorioPerfil
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al sincronizar componentes: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error(
+                "Error al sincronizar componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdPerfil", perfil.IdPerfil.ToString() },
+                    { "CodigoPerfil", perfil.CodigoPerfil },
+                    { "ExceptionType", ex.GetType().Name },
+                    { "ExceptionMessage", ex.Message }
+                });
+            throw new InvalidOperationException("Error al sincronizar componentes", ex);
         }
     }
 }

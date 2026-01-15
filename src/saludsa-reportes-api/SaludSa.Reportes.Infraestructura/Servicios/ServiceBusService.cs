@@ -40,12 +40,15 @@ public class ServiceBusService
             };
 
             await _exportJobsSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogInformation("Job enviado a cola de procesamiento: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job enviado a cola de procesamiento: {JobId}", jobId);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al enviar job a cola: {JobId}", jobId);
-            throw;
+            throw new InvalidOperationException($"Error al enviar job '{jobId}' a la cola de procesamiento. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -84,7 +87,10 @@ public class ServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogDebug("Evento de progreso publicado: JobId={JobId}, Progreso={Progreso}%", jobId, progreso);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Evento de progreso publicado: JobId={JobId}, Progreso={Progreso}%", jobId, progreso);
+            }
         }
         catch (Exception ex)
         {
@@ -128,7 +134,10 @@ public class ServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogInformation("Evento de completado publicado: JobId={JobId}, Archivo={NombreArchivo}", jobId, nombreArchivo);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Evento de completado publicado: JobId={JobId}, Archivo={NombreArchivo}", jobId, nombreArchivo);
+            }
         }
         catch (Exception ex)
         {
@@ -167,7 +176,10 @@ public class ServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
+            }
         }
         catch (Exception ex)
         {

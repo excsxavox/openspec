@@ -1,7 +1,26 @@
 # Script para limpiar y regenerar esquemas Clientes y Ventas
 param(
-    [string]$ConnectionString = "Server=tcp:srdbnexsadev.database.windows.net,1433;Initial Catalog=DB-ventas-nexsa;Persist Security Info=False;User ID=sqladminnexsadev;Password=N3xs@Dev!2025_sql;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;"
+    [string]$ConnectionString
 )
+
+# Si no se proporciona connection string, construir desde variables de entorno
+if ([string]::IsNullOrWhiteSpace($ConnectionString)) {
+    $dbServer = $env:DB_SERVER ?? "srdbnexsadev.database.windows.net"
+    $dbDatabase = $env:DB_DATABASE ?? "DB-ventas-nexsa"
+    $dbUser = $env:DB_USER ?? "sqladminnexsadev"
+    $dbPassword = $env:DB_PASSWORD
+
+    if ([string]::IsNullOrWhiteSpace($dbPassword)) {
+        Write-Host "ERROR: La variable de entorno DB_PASSWORD no está configurada" -ForegroundColor Red
+        Write-Host "Configura la variable de entorno antes de ejecutar este script:" -ForegroundColor Yellow
+        Write-Host '  $env:DB_PASSWORD = "tu_password_aqui"' -ForegroundColor Gray
+        Write-Host "O proporciona el connection string como parámetro:" -ForegroundColor Yellow
+        Write-Host '  .\scripts\limpiar-y-regenerar-esquemas.ps1 -ConnectionString "Server=...;Database=...;User ID=...;Password=...;"' -ForegroundColor Gray
+        exit 1
+    }
+
+    $ConnectionString = "Server=tcp:$dbServer,1433;Initial Catalog=$dbDatabase;Persist Security Info=False;User ID=$dbUser;Password=$dbPassword;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;"
+}
 
 $ErrorActionPreference = "Stop"
 

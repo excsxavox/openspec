@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ObtenerVentaCasoDeUso
 {
     private readonly IVentaRepositorio _repositorio;
-    private readonly ILogger<ObtenerVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerVentaCasoDeUso(
         IVentaRepositorio repositorio,
-        ILogger<ObtenerVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -43,21 +43,23 @@ public class ObtenerVentaCasoDeUso
             var ventaDto = MapearADto(venta);
             var response = new ObtenerVentaResponse(Venta: ventaDto);
 
-            _logger.LogInformation(
-                "Venta obtenida exitosamente. IdVentas: {IdVentas}",
-                request.IdVentas);
-
             return Resultado<ObtenerVentaResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener venta: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<ObtenerVentaResponse>.Fallo(
                 $"Error al obtener venta: {ex.Message}");
         }
     }
 
-    private VentaDto MapearADto(Certificado.Entidades.Venta venta)
+    private static VentaDto MapearADto(Certificado.Entidades.Venta venta)
     {
         return new VentaDto(
             IdVentas: venta.IdVentas,

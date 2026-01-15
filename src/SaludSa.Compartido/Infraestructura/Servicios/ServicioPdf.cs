@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PuppeteerSharp;
 using PuppeteerSharp.Media;
 using SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Infraestructura.Servicios;
 
@@ -12,7 +12,7 @@ namespace SaludSa.Compartido.Infraestructura.Servicios;
 /// </summary>
 public class ServicioPdf : IServicioPdf
 {
-    private readonly ILogger<ServicioPdf> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly OpcionesPdf _opcionesPorDefecto;
     private static bool _browserListo = false;
     private static string? _chromiumPath = null;
@@ -37,10 +37,10 @@ public class ServicioPdf : IServicioPdf
     };
 
     public ServicioPdf(
-        ILogger<ServicioPdf> logger,
+        ILoggerPort loggerEventGrid,
         IOptions<OpcionesPdf>? opcionesPdf = null)
     {
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _opcionesPorDefecto = opcionesPdf?.Value ?? new OpcionesPdf();
     }
 
@@ -59,29 +59,22 @@ public class ServicioPdf : IServicioPdf
             if (_browserListo && _chromiumPath != null)
                 return _chromiumPath;
 
-            _logger.LogInformation("Buscando ejecutable de Chrome/Chromium...");
-
             // 1. Verificar configuración en appsettings.json
             if (!string.IsNullOrWhiteSpace(_opcionesPorDefecto.ChromiumPath))
             {
                 if (File.Exists(_opcionesPorDefecto.ChromiumPath))
                 {
-                    _chromiumPath = _opcionesPorDefecto.ChromiumPath;
-                    _browserListo = true;
-                    _logger.LogInformation("Usando Chromium desde configuración: {Path}", _chromiumPath);
-                    return _chromiumPath;
+                    SetBrowserPath(_opcionesPorDefecto.ChromiumPath);
+                    return _chromiumPath!;
                 }
-                _logger.LogWarning("Ruta configurada de Chromium no existe: {Path}", _opcionesPorDefecto.ChromiumPath);
             }
 
             // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
             var envPath = Environment.GetEnvironmentVariable("PUPPETEER_EXECUTABLE_PATH");
             if (!string.IsNullOrWhiteSpace(envPath) && File.Exists(envPath))
             {
-                _chromiumPath = envPath;
-                _browserListo = true;
-                _logger.LogInformation("Usando Chromium desde variable de entorno: {Path}", _chromiumPath);
-                return _chromiumPath;
+                SetBrowserPath(envPath);
+                return _chromiumPath!;
             }
 
             // 3. En Linux (Azure App Service/Functions), usar BrowserFetcher con ruta específica
@@ -90,8 +83,6 @@ public class ServicioPdf : IServicioPdf
             
             if (isLinux)
             {
-                _logger.LogInformation("Sistema Linux detectado. Usando BrowserFetcher con ruta /tmp (enfoque Azure Functions)...");
-                
                 // Usar el mismo enfoque que funcionó en Azure Functions
                 // Especificar ruta /tmp explícitamente (compatible con Azure Functions/App Service)
                 var browserFetcher = new BrowserFetcher(new BrowserFetcherOptions
@@ -106,10 +97,8 @@ public class ServicioPdf : IServicioPdf
                 {
                     // Descargar Chromium si no existe (solo una vez)
                     // DownloadAsync() sin parámetros descarga la versión estable por defecto
-                    _logger.LogInformation("No se encontró Chromium. Descargando versión estable (~300MB, solo una vez)...");
                     await browserFetcher.DownloadAsync();
                     installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
-                    _logger.LogInformation("Chromium descargado exitosamente");
                 }
 
                 if (installedBrowser != null)
@@ -125,16 +114,13 @@ public class ServicioPdf : IServicioPdf
             {
                 if (File.Exists(ruta))
                 {
-                    _chromiumPath = ruta;
-                    _browserListo = true;
-                    _logger.LogInformation("Chromium detectado en el sistema: {Path}", _chromiumPath);
-                    return _chromiumPath;
+                    SetBrowserPath(ruta);
+                    return _chromiumPath!;
                 }
             }
 
             // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
             // Usar el mismo enfoque que funcionó en Azure Functions
-            _logger.LogInformation("Usando BrowserFetcher como último recurso (Windows/macOS)...");
             var browserFetcherFallback = new BrowserFetcher(new BrowserFetcherOptions
             {
                 Path = Path.GetTempPath() // Usar directorio temporal del sistema
@@ -145,19 +131,15 @@ public class ServicioPdf : IServicioPdf
             
             if (installedBrowserFallback == null)
             {
-                _logger.LogInformation("No se encontró Chrome/Chromium. Descargando versión estable (~300MB, solo una vez)...");
                 // DownloadAsync() sin parámetros descarga la versión estable por defecto
                 await browserFetcherFallback.DownloadAsync();
                 installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
-                _logger.LogInformation("Chromium descargado exitosamente");
             }
 
             if (installedBrowserFallback != null)
             {
-                _chromiumPath = installedBrowserFallback.GetExecutablePath();
-                _browserListo = true;
-                _logger.LogInformation("Usando Chromium de Puppeteer: {Path}", _chromiumPath);
-                return _chromiumPath;
+                SetBrowserPath(installedBrowserFallback.GetExecutablePath());
+                return _chromiumPath!;
             }
 
             throw new InvalidOperationException("No se pudo encontrar ni descargar Chrome/Chromium");
@@ -168,6 +150,15 @@ public class ServicioPdf : IServicioPdf
         }
     }
 
+    /// <summary>
+    /// Establece la ruta del navegador de forma estática (para evitar issue S2696)
+    /// </summary>
+    private static void SetBrowserPath(string path)
+    {
+        _chromiumPath = path;
+        _browserListo = true;
+    }
+
     public async Task<byte[]> ConvertirHtmlAPdfAsync(
         List<string> htmlPlantillas,
         OpcionesPdf? opciones = null,
@@ -175,10 +166,6 @@ public class ServicioPdf : IServicioPdf
     {
         try
         {
-            _logger.LogInformation(
-                "Convirtiendo {Total} plantilla(s) HTML a PDF con Chromium",
-                htmlPlantillas.Count);
-
             // Obtener ruta de Chromium (detecta automáticamente o descarga si es necesario)
             var chromiumPath = await ObtenerRutaChromiumAsync();
 
@@ -252,16 +239,17 @@ public class ServicioPdf : IServicioPdf
                 PreferCSSPageSize = false // Usar márgenes del appsettings, NO del CSS
             });
 
-            _logger.LogInformation(
-                "PDF generado exitosamente con Chromium. Tamaño: {Tamano} bytes, Total páginas: {Paginas}",
-                pdfBytes.Length,
-                htmlPlantillas.Count);
-
             return pdfBytes;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al convertir HTML a PDF con Chromium");
+            _loggerEventGrid.Error(
+                "Error al convertir HTML a PDF con Chromium",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "TotalPlantillas", htmlPlantillas.Count.ToString() }
+                });
             throw;
         }
     }

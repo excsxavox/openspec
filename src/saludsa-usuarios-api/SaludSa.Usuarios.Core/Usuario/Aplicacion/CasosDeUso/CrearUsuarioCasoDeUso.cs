@@ -16,9 +16,15 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para crear un nuevo usuario según el prompt
 /// </summary>
-public class CrearUsuarioCasoDeUso
+public partial class CrearUsuarioCasoDeUso
 {
     private const string UsuarioSistema = "sistema";
+    
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.IgnoreCase)]
+    private static partial Regex EmailRegex();
+    
+    [GeneratedRegex(@"^\d+$")]
+    private static partial Regex SoloDigitosRegex();
     
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly ICompaniaRepositorio _companiaRepositorio;
@@ -168,13 +174,10 @@ public class CrearUsuarioCasoDeUso
 
         // Validar que el perfil pertenece al mismo tenant (opcional pero recomendado)
         var perfilDto = await _servicioPerfilUsuario.ObtenerPerfilPorIdAsync(solicitud.IdPerfil, cancellationToken);
-        if (perfilDto != null)
+        if (perfilDto != null && perfilDto.IdCompania != idTenant)
         {
             // El perfil también debe usar IdTenant ahora, pero por compatibilidad temporal comparamos con IdTenant
-            if (perfilDto.IdCompania != idTenant)
-            {
-                throw new ValidacionDominioExcepcion("El perfil no pertenece al tenant especificado");
-            }
+            throw new ValidacionDominioExcepcion("El perfil no pertenece al tenant especificado");
         }
 
         // Crear entidad de usuario
@@ -392,8 +395,7 @@ public class CrearUsuarioCasoDeUso
 
         try
         {
-            var regex = new Regex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.IgnoreCase);
-            return regex.IsMatch(correo);
+            return EmailRegex().IsMatch(correo);
         }
         catch
         {
@@ -417,7 +419,7 @@ public class CrearUsuarioCasoDeUso
         {
             case "CED":
                 // Validar que sean solo números y longitud 10
-                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                if (!SoloDigitosRegex().IsMatch(identificacion))
                 {
                     throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
                 }
@@ -437,7 +439,7 @@ public class CrearUsuarioCasoDeUso
 
             case "RUC":
                 // Validar que sean solo números y longitud 13
-                if (!Regex.IsMatch(identificacion, @"^\d+$"))
+                if (!SoloDigitosRegex().IsMatch(identificacion))
                 {
                     throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
                 }

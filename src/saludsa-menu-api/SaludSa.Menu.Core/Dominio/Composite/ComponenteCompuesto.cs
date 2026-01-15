@@ -41,9 +41,7 @@ public class ComponenteCompuesto : IComponenteUI
     /// </summary>
     public void AgregarHijo(IComponenteUI hijo)
     {
-        if (hijo == null)
-            throw new ArgumentNullException(nameof(hijo));
-
+        ArgumentNullException.ThrowIfNull(hijo);
         _hijos.Add(hijo);
     }
 
@@ -52,8 +50,7 @@ public class ComponenteCompuesto : IComponenteUI
     /// </summary>
     public void AgregarHijos(IEnumerable<IComponenteUI> hijos)
     {
-        if (hijos == null)
-            throw new ArgumentNullException(nameof(hijos));
+        ArgumentNullException.ThrowIfNull(hijos);
 
         foreach (var hijo in hijos)
         {

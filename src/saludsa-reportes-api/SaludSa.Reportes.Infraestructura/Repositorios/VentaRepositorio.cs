@@ -1,6 +1,5 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using System.Linq.Dynamic.Core;
 using System.Linq.Dynamic.Core.CustomTypeProviders;
 using System.Text.Json;
@@ -11,6 +10,7 @@ using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -21,16 +21,16 @@ namespace Reportes.Infraestructura.Repositorios;
 public class VentaRepositorio : IVentaRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
-    private readonly ILogger<VentaRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     public VentaRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<VentaRepositorio> logger,
+        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -62,7 +62,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -88,7 +94,13 @@ public class VentaRepositorio : IVentaRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -172,7 +184,7 @@ public class VentaRepositorio : IVentaRepositorio
         {
             foreach (var filtro in filtrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));

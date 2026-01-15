@@ -54,10 +54,16 @@ public class HechoCancelacion
     public DateTime? FechaCarga { get; set; }
 
     /// <summary>
-    /// Columna JSON que contiene atributos dinámicos (región, zona, agencia, etc.)
+    /// Columna JSON que contiene atributos dinámicos (región, zona, agencia, etc.) - Códigos para filtrado
     /// </summary>
     [Column("ID_JSON")]
     public string? IdJson { get; set; }
+
+    /// <summary>
+    /// Columna JSON que contiene descripciones de atributos dinámicos (región, zona, agencia, etc.) - Descripciones para visualización
+    /// </summary>
+    [Column("DESCRIPCION_JSON")]
+    public string? DescripcionJson { get; set; }
 
     [Column("RESPONSABLE_CANCELACION")]
     public string? ResponsableCancelacion { get; set; }

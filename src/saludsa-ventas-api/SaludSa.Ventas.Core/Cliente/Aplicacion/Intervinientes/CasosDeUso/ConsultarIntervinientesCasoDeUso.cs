@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -13,14 +13,14 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 public class ConsultarIntervinientesCasoDeUso
 {
     private readonly IIntervinienteRepositorio _repositorio;
-    private readonly ILogger<ConsultarIntervinientesCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarIntervinientesCasoDeUso(
         IIntervinienteRepositorio repositorio,
-        ILogger<ConsultarIntervinientesCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -81,12 +81,18 @@ public class ConsultarIntervinientesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar intervinientes: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar intervinientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
 
-    private IntervinienteDto MapearADto(Interviniente interviniente)
+    private static IntervinienteDto MapearADto(Interviniente interviniente)
     {
         return new IntervinienteDto(
             IdIntervinientes: interviniente.IdIntervinientes,

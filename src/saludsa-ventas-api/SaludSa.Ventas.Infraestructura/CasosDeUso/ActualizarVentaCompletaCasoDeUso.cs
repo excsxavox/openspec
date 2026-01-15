@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -22,14 +22,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class ActualizarVentaCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<ActualizarVentaCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ActualizarVentaCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<ActualizarVentaCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public class ActualizarVentaCompletaCasoDeUso
 
                 // 3. Actualizar/Crear MétodosPago (solo si viene la lista)
                 var metodosPagoDto = new List<MetodoPagoDto>();
-                if (request.MetodosPago != null && request.MetodosPago.Any())
+                if (request.MetodosPago != null && request.MetodosPago.Count > 0)
                 {
                     foreach (var metodoPagoRequest in request.MetodosPago)
                     {
@@ -131,7 +131,7 @@ public class ActualizarVentaCompletaCasoDeUso
 
                 // 4. Actualizar/Crear Documentos (solo si viene la lista)
                 var documentosDto = new List<DocumentoDto>();
-                if (request.Documentos != null && request.Documentos.Any())
+                if (request.Documentos != null && request.Documentos.Count > 0)
                 {
                     foreach (var documentoRequest in request.Documentos)
                     {
@@ -180,7 +180,7 @@ public class ActualizarVentaCompletaCasoDeUso
 
                 // 5. Actualizar/Crear Inmuebles (solo si viene la lista)
                 var inmueblesDto = new List<InmuebleDto>();
-                if (request.Inmuebles != null && request.Inmuebles.Any())
+                if (request.Inmuebles != null && request.Inmuebles.Count > 0)
                 {
                     foreach (var inmuebleRequest in request.Inmuebles)
                     {
@@ -274,10 +274,6 @@ public class ActualizarVentaCompletaCasoDeUso
                     Documentos: documentosDto,
                     Inmuebles: inmueblesDto);
 
-                _logger.LogInformation(
-                    "Venta actualizada parcialmente. IdVentas: {IdVentas}",
-                    venta.IdVentas);
-
                 return Resultado<GuardarVentaCompletaResponse>.Exito(response);
             }
             catch (Exception ex)
@@ -291,10 +287,14 @@ public class ActualizarVentaCompletaCasoDeUso
                     mensajeError += $" | Inner: {ex.InnerException.Message}";
                 }
 
-                _logger.LogError(ex,
-                    "Error en transacción de ActualizarVentaCompleta: {Mensaje} | StackTrace: {StackTrace}",
-                    mensajeError,
-                    ex.StackTrace);
+                _loggerEventGrid.Error(
+                    "Error en transacción de ActualizarVentaCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", mensajeError },
+                        { "StackTrace", ex.StackTrace ?? string.Empty }
+                    });
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"Error al actualizar venta: {mensajeError}");
@@ -766,7 +766,7 @@ public class ActualizarVentaCompletaCasoDeUso
     /// <summary>
     /// Serializa la información del método de pago a JSON usando helper compartido
     /// </summary>
-    private string SerializarInformacionMetodoPago(ActualizarMetodoPagoRequest request)
+    private static string SerializarInformacionMetodoPago(ActualizarMetodoPagoRequest request)
     {
         return SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,

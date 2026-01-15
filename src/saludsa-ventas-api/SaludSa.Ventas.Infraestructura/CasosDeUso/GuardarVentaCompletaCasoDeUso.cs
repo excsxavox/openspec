@@ -1,8 +1,8 @@
 using System.Linq;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -19,14 +19,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class GuardarVentaCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public GuardarVentaCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<GuardarVentaCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -59,7 +59,7 @@ public class GuardarVentaCompletaCasoDeUso
                 // Validaciones específicas para creación
                 if (esCreacion)
                 {
-                    if (request.MetodosPago == null || !request.MetodosPago.Any())
+                    if (request.MetodosPago == null || request.MetodosPago.Count == 0)
                     {
                         return Resultado<GuardarVentaCompletaResponse>.Fallo(
                             "Los métodos de pago son obligatorios en la creación");
@@ -68,7 +68,7 @@ public class GuardarVentaCompletaCasoDeUso
                     // Documentos son opcionales en creación y renovación
                     // No se valida que vengan documentos
 
-                    if (request.Inmuebles == null || !request.Inmuebles.Any())
+                    if (request.Inmuebles == null || request.Inmuebles.Count == 0)
                     {
                         return Resultado<GuardarVentaCompletaResponse>.Fallo(
                             "Los inmuebles son obligatorios en la creación");
@@ -119,8 +119,6 @@ public class GuardarVentaCompletaCasoDeUso
                     // IMPORTANTE: Guardar la venta primero para que los registros hijos puedan usar la FK
                     // El IdVentas ya está generado como GUID, no necesita Identity
                     await _context.SaveChangesAsync(cancellationToken);
-                    
-                    _logger.LogInformation("Venta creada con IdVentas: {IdVentas}", venta.IdVentas);
                 }
                 else
                 {
@@ -177,7 +175,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                 // 2. Crear/Actualizar MétodosPago (hijos)
                 var metodosPagoDto = new List<MetodoPagoDto>();
-                if (request.MetodosPago != null && request.MetodosPago.Any())
+                if (request.MetodosPago != null && request.MetodosPago.Count > 0)
                 {
                     foreach (var metodoPagoRequest in request.MetodosPago)
                     {
@@ -249,7 +247,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                 // 3. Crear/Actualizar Documentos (hijos)
                 var documentosDto = new List<DocumentoDto>();
-                if (request.Documentos != null && request.Documentos.Any())
+                if (request.Documentos != null && request.Documentos.Count > 0)
                 {
                     foreach (var documentoRequest in request.Documentos)
                     {
@@ -343,7 +341,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                 // 4. Crear/Actualizar Inmuebles (hijos - puede haber múltiples)
                 var inmueblesDto = new List<InmuebleDto>();
-                if (request.Inmuebles != null && request.Inmuebles.Any())
+                if (request.Inmuebles != null && request.Inmuebles.Count > 0)
                 {
                     foreach (var inmuebleRequest in request.Inmuebles)
                     {
@@ -494,11 +492,6 @@ public class GuardarVentaCompletaCasoDeUso
                     Documentos: documentosDto,
                     Inmuebles: inmueblesDto);
 
-                _logger.LogInformation(
-                    "Venta completa guardada exitosamente. IdVentas: {IdVentas}, EsCreacion: {EsCreacion}",
-                    venta.IdVentas,
-                    esCreacion);
-
                 return Resultado<GuardarVentaCompletaResponse>.Exito(response);
             }
             catch (Exception ex)
@@ -506,20 +499,17 @@ public class GuardarVentaCompletaCasoDeUso
                 // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
 
-                // Obtener el mensaje completo incluyendo inner exceptions
-                var mensajeError = ex.Message;
-                if (ex.InnerException != null)
-                {
-                    mensajeError += $" | Inner: {ex.InnerException.Message}";
-                }
-
-                _logger.LogError(ex,
-                    "Error en transacción de GuardarVentaCompleta: {Mensaje} | StackTrace: {StackTrace}",
-                    mensajeError,
-                    ex.StackTrace);
+                _loggerEventGrid.Error(
+                    "Error en transacción de GuardarVentaCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty }
+                    });
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                    $"Error al guardar venta completa: {mensajeError}");
+                    $"Error al guardar venta completa: {ex.Message}");
             }
             // El 'await using' garantiza que si no se hace commit, se hace rollback automáticamente
         });
@@ -527,7 +517,7 @@ public class GuardarVentaCompletaCasoDeUso
 
     #region Métodos Privados de Validación
 
-    private string? ValidarVenta(GuardarVentaCompletaRequest request)
+    private static string? ValidarVenta(GuardarVentaCompletaRequest request)
     {
         if (request.Monto <= 0)
         {
@@ -552,7 +542,7 @@ public class GuardarVentaCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarMetodoPago(MetodoPagoCompletoRequest request)
+    private static string? ValidarMetodoPago(MetodoPagoCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
         {
@@ -575,7 +565,7 @@ public class GuardarVentaCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarDocumento(DocumentoCompletoRequest request)
+    private static string? ValidarDocumento(DocumentoCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
         {
@@ -600,7 +590,7 @@ public class GuardarVentaCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarInmueble(InmuebleCompletoRequest request)
+    private static string? ValidarInmueble(InmuebleCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.CallePrincipal))
         {
@@ -615,7 +605,7 @@ public class GuardarVentaCompletaCasoDeUso
         return null;
     }
 
-    private string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
+    private static string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
     {
         return SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,

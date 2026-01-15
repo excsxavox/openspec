@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
@@ -19,14 +19,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class GuardarIntervinienteCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<GuardarIntervinienteCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public GuardarIntervinienteCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<GuardarIntervinienteCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -254,7 +254,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
                     // 3. Crear/Actualizar Contactos (hijos opcionales)
                     var contactosDto = new List<ContactoDto>();
-                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Any())
+                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Count > 0)
                     {
                         foreach (var contactoRequest in request.Cliente.Contactos)
                         {
@@ -339,22 +339,14 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
                     // 4. Crear/Actualizar MétodosPago (hijos opcionales)
                     var metodosPagoDto = new List<MetodoPagoClienteDto>();
-                    if (request.Cliente.MetodosPago != null && request.Cliente.MetodosPago.Any())
+                    if (request.Cliente.MetodosPago != null && request.Cliente.MetodosPago.Count > 0)
                     {
-                        _logger.LogInformation(
-                            "Procesando {Cantidad} métodos de pago para cliente {IdClientes}",
-                            request.Cliente.MetodosPago.Count,
-                            cliente.IdClientes);
-
                         foreach (var metodoPagoRequest in request.Cliente.MetodosPago)
                         {
                             // Validar método de pago
                             var validacionMetodoPago = ValidarMetodoPagoCliente(metodoPagoRequest);
                             if (validacionMetodoPago != null)
                             {
-                                _logger.LogWarning(
-                                    "Validación fallida para método de pago: {Error}",
-                                    validacionMetodoPago);
                                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(validacionMetodoPago);
                             }
 
@@ -362,11 +354,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
                                 metodoPagoRequest.TarjetaCredito,
                                 metodoPagoRequest.TransferenciaBancaria);
-
-                            _logger.LogInformation(
-                                "Serializando método de pago. Tipo: {Tipo}, JSON: {Json}",
-                                metodoPagoRequest.IdCatTipoMetodoPago,
-                                informacionMetodoPagoJson);
 
                             MetodoPagoCliente metodoPago;
                             if (metodoPagoRequest.IdMetodosPago == null || metodoPagoRequest.IdMetodosPago == Guid.Empty)
@@ -385,20 +372,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                                     UsuarioCreacion = usuarioAuditoria
                                 };
 
-                                _logger.LogInformation(
-                                    "Agregando método de pago al contexto. IdMetodosPago: {IdMetodosPago}, IdClientes: {IdClientes}",
-                                    idMetodoPago,
-                                    cliente.IdClientes);
-
                                 await _context.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
-                                
-                                // Verificar que la entidad fue agregada al contexto
-                                var entry = _context.Entry(metodoPago);
-                                _logger.LogInformation(
-                                    "Método de pago agregado al contexto. IdMetodosPago: {IdMetodosPago}, Estado: {Estado}, IdClientes: {IdClientes}",
-                                    idMetodoPago,
-                                    entry.State,
-                                    metodoPago.IdClientes);
                             }
                             else
                             {
@@ -434,84 +408,26 @@ public class GuardarIntervinienteCompletaCasoDeUso
                     }
 
                     // 5. Guardar TODOS los cambios en una sola operación
-                    _logger.LogInformation(
-                        "Guardando cambios en la base de datos. Cliente: {IdClientes}, MétodosPago: {CantidadMetodosPago}",
-                        cliente.IdClientes,
-                        metodosPagoDto.Count);
-                    
                     try
                     {
-                        // Verificar entidades en el contexto antes de guardar
-                        var entidadesMetodosPagoEnContexto = _context.ChangeTracker.Entries<MetodoPagoCliente>()
-                            .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
-                            .Count();
-                        
-                        _logger.LogInformation(
-                            "Entidades MetodoPagoCliente en contexto antes de SaveChanges: {Cantidad}",
-                            entidadesMetodosPagoEnContexto);
-                        
                         var cambiosGuardados = await _context.SaveChangesAsync(cancellationToken);
-                        
-                        _logger.LogInformation(
-                            "Cambios guardados exitosamente. Entidades afectadas: {CambiosGuardados}",
-                            cambiosGuardados);
-                        
-                        // Verificar que los métodos de pago se guardaron inmediatamente después
-                        if (metodosPagoDto.Count > 0)
-                        {
-                            // Usar una nueva consulta para verificar que se guardaron
-                            var metodosPagoGuardados = await _context.MetodosPagoClientes
-                                .AsNoTracking()
-                                .Where(mp => mp.IdClientes == cliente.IdClientes && mp.Activo)
-                                .ToListAsync(cancellationToken);
-                            
-                            _logger.LogInformation(
-                                "Verificación POST-SaveChanges: Se encontraron {Cantidad} métodos de pago guardados para cliente {IdClientes}. IDs: {Ids}",
-                                metodosPagoGuardados.Count,
-                                cliente.IdClientes,
-                                string.Join(", ", metodosPagoGuardados.Select(mp => mp.IdMetodosPago)));
-                            
-                            if (metodosPagoGuardados.Count != metodosPagoDto.Count)
-                            {
-                                _logger.LogWarning(
-                                    "DISCREPANCIA: Se esperaban métodos de pago pero se encontraron diferentes cantidades");
-                            }
-                        }
-                    }
-                    catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
-                    {
-                        _logger.LogError(dbEx,
-                            "Error de base de datos al guardar cambios. Mensaje: {Mensaje}, InnerException: {InnerException}, StackTrace: {StackTrace}",
-                            dbEx.Message,
-                            dbEx.InnerException?.Message,
-                            dbEx.StackTrace);
-                        
-                        // Log de entidades que causaron el error
-                        var entidadesConError = _context.ChangeTracker.Entries()
-                            .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
-                            .Count();
-                        
-                        _logger.LogError(dbEx,
-                            "Entidades en contexto al momento del error: {Cantidad}",
-                            entidadesConError);
-                        
-                        throw;
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex,
-                            "Error inesperado al guardar cambios. Mensaje: {Mensaje}, StackTrace: {StackTrace}",
-                            ex.Message,
-                            ex.StackTrace);
+                        _loggerEventGrid.Error(
+                            "Error al guardar cambios",
+                            ex,
+                            new Dictionary<string, string>
+                            {
+                                { "Mensaje", ex.Message },
+                                { "TipoExcepcion", ex.GetType().Name },
+                                { "InnerException", ex.InnerException?.Message ?? string.Empty }
+                            });
                         throw;
                     }
 
                     // 6. Si llegamos aquí, TODO fue exitoso → Confirmar transacción
                     await transaction.CommitAsync(cancellationToken);
-                    
-                    _logger.LogInformation(
-                        "Transacción confirmada exitosamente. Cliente: {IdClientes}",
-                        cliente.IdClientes);
 
                     // 6. Mapear Interviniente a DTO para la respuesta
                     var intervinienteDto = new IntervinienteDto(
@@ -542,11 +458,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
                         Cliente: clienteDto,
                         Contactos: contactosDto,
                         MetodosPago: metodosPagoDto);
-
-                    _logger.LogInformation(
-                        "Interviniente completo guardado exitosamente. IdIntervinientes: {IdIntervinientes}, EsCreacion: {EsCreacion}",
-                        interviniente.IdIntervinientes,
-                        esCreacion);
 
                     return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
                 }
@@ -584,11 +495,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
                         Contactos: new List<ContactoDto>(),
                         MetodosPago: new List<MetodoPagoClienteDto>());
 
-                    _logger.LogInformation(
-                        "Interviniente guardado exitosamente (sin cliente). IdIntervinientes: {IdIntervinientes}, EsCreacion: {EsCreacion}",
-                        interviniente.IdIntervinientes,
-                        esCreacion);
-
                     return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
                 }
             }
@@ -597,9 +503,14 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
 
-                _logger.LogError(ex,
-                    "Error en transacción de GuardarIntervinienteCompleta: {Mensaje}",
-                    ex.Message);
+                _loggerEventGrid.Error(
+                    "Error en transacción de GuardarIntervinienteCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty }
+                    });
 
                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                     $"Error al guardar interviniente completo: {ex.Message}");
@@ -610,7 +521,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
     #region Métodos Privados de Validación
 
-    private string? ValidarInterviniente(GuardarIntervinienteCompletaRequest request)
+    private static string? ValidarInterviniente(GuardarIntervinienteCompletaRequest request)
     {
         // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
         if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
@@ -670,7 +581,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarCliente(ClienteCompletoRequest request)
+    private static string? ValidarCliente(ClienteCompletoRequest request)
     {
         if (request.FechaNacimiento > DateTime.UtcNow)
         {
@@ -680,7 +591,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarContacto(ContactoCompletoRequest request)
+    private static string? ValidarContacto(ContactoCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Identificacion))
         {
@@ -715,7 +626,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarMetodoPagoCliente(MetodoPagoClienteCompletoRequest request)
+    private static string? ValidarMetodoPagoCliente(MetodoPagoClienteCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
         {
@@ -737,7 +648,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
+    private static MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
     {
         TarjetaCreditoClienteDto? tarjetaCredito = null;
         TransferenciaBancariaClienteDto? transferenciaBancaria = null;

@@ -170,13 +170,10 @@ public class ValidacionDuplicadosHandler : ValidacionHandlerBase
         if (!string.IsNullOrWhiteSpace(fila.Email))
         {
             var emailNormalizado = fila.Email.Trim().ToLowerInvariant();
-            if (_emailsPorFila.TryGetValue(emailNormalizado, out var filasConEmail))
+            if (_emailsPorFila.TryGetValue(emailNormalizado, out var filasConEmail) && filasConEmail.Count > 1)
             {
-                if (filasConEmail.Count > 1)
-                {
-                    var otrasFilas = filasConEmail.Where(f => f != fila.NumeroFila).ToList();
-                    errores.Add($"Fila {fila.NumeroFila}: El EMAIL '{fila.Email}' está duplicado en las filas: {string.Join(", ", otrasFilas)}");
-                }
+                var otrasFilas = filasConEmail.Where(f => f != fila.NumeroFila).ToList();
+                errores.Add($"Fila {fila.NumeroFila}: El EMAIL '{fila.Email}' está duplicado en las filas: {string.Join(", ", otrasFilas)}");
             }
         }
 
@@ -184,13 +181,10 @@ public class ValidacionDuplicadosHandler : ValidacionHandlerBase
         if (!string.IsNullOrWhiteSpace(fila.Identificacion))
         {
             var identificacionNormalizada = fila.Identificacion.Trim();
-            if (_cedulasPorFila.TryGetValue(identificacionNormalizada, out var filasConCedula))
+            if (_cedulasPorFila.TryGetValue(identificacionNormalizada, out var filasConCedula) && filasConCedula.Count > 1)
             {
-                if (filasConCedula.Count > 1)
-                {
-                    var otrasFilas = filasConCedula.Where(f => f != fila.NumeroFila).ToList();
-                    errores.Add($"Fila {fila.NumeroFila}: La IDENTIFICACIÓN '{fila.Identificacion}' está duplicada en las filas: {string.Join(", ", otrasFilas)}");
-                }
+                var otrasFilas = filasConCedula.Where(f => f != fila.NumeroFila).ToList();
+                errores.Add($"Fila {fila.NumeroFila}: La IDENTIFICACIÓN '{fila.Identificacion}' está duplicada en las filas: {string.Join(", ", otrasFilas)}");
             }
         }
     }
@@ -201,22 +195,9 @@ public class ValidacionDuplicadosHandler : ValidacionHandlerBase
 /// </summary>
 public class ValidacionCatalogosHandler : ValidacionHandlerBase
 {
-    // TODO: Inyectar servicios de catálogos para validar
-    // private readonly ICatalogoService _catalogoService;
-
     protected override void ValidarEspecifico(FilaCargaMasivaDto fila, List<string> errores)
     {
-        // Validar IDPERFIL contra catálogo
-        // if (!await _catalogoService.ExistePerfil(fila.IdPerfil))
-        //     errores.Add($"Fila {fila.NumeroFila}: El IDPERFIL '{fila.IdPerfil}' no existe en el catálogo");
-
-        // Validar JERARQUÍA contra catálogo
-        // if (!await _catalogoService.ExisteJerarquia(fila.Jerarquia))
-        //     errores.Add($"Fila {fila.NumeroFila}: La JERARQUÍA '{fila.Jerarquia}' no existe en el catálogo");
-
-        // Validar ZONIFICACIÓN contra catálogo
-        // if (!await _catalogoService.ExisteZonificacion(fila.CodZonificacionNivel1))
-        //     errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 1 '{fila.CodZonificacionNivel1}' no existe en el catálogo");
+        // Pendiente de implementación según necesidad
     }
 }
 

@@ -61,7 +61,7 @@ public class ServicioJerarquiaLugar : IServicioJerarquiaLugar
         return await ConstruirComponenteDesdeLugarAsync(lugarRaiz, todosLosLugares, cancellationToken);
     }
 
-    private async Task<ILugarComponente> ConstruirComponenteDesdeLugarAsync(
+    private static async Task<ILugarComponente> ConstruirComponenteDesdeLugarAsync(
         Lugar lugar,
         List<Lugar> todosLosLugares,
         CancellationToken cancellationToken)

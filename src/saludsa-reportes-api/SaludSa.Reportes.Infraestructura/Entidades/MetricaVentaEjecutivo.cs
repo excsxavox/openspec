@@ -70,9 +70,15 @@ public class MetricaVentaEjecutivo
     public string? GrupoProducto { get; set; }
 
     /// <summary>
-    /// Columna JSON que contiene atributos dinámicos (zona, sucursal, agencia, etc.)
+    /// Columna JSON que contiene atributos dinámicos (zona, sucursal, agencia, etc.) - Códigos para filtrado
     /// </summary>
     [Column("ID_JSON")]
     public string? IdJson { get; set; }
+
+    /// <summary>
+    /// Columna JSON que contiene descripciones de atributos dinámicos (zona, sucursal, agencia, etc.) - Descripciones para visualización
+    /// </summary>
+    [Column("DESCRIPCION_JSON")]
+    public string? DescripcionJson { get; set; }
 }
 

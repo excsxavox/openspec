@@ -1,9 +1,9 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -13,14 +13,14 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class CrearCatalogoCasoDeUso : ICrearCatalogoCasoDeUso
 {
     private readonly ICatalogoRepositorio _repository;
-    private readonly ILogger<CrearCatalogoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CrearCatalogoCasoDeUso(
         ICatalogoRepositorio repository,
-        ILogger<CrearCatalogoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repository = repository;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<CatalogoDto>> EjecutarAsync(
@@ -30,8 +30,6 @@ public class CrearCatalogoCasoDeUso : ICrearCatalogoCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Creando catálogo con código: {Codigo}", dto.Codigo);
-
             // Validaciones
             if (string.IsNullOrWhiteSpace(dto.Codigo))
             {
@@ -63,8 +61,6 @@ public class CrearCatalogoCasoDeUso : ICrearCatalogoCasoDeUso
             // Guardar
             catalogo = await _repository.CrearAsync(catalogo, cancellationToken);
 
-            _logger.LogInformation("Catálogo creado exitosamente: {Id} - {Codigo}", catalogo.IdCatalogos, catalogo.Codigo);
-
             var resultado = new CatalogoDto
             {
                 IdCatalogos = catalogo.IdCatalogos,
@@ -84,7 +80,13 @@ public class CrearCatalogoCasoDeUso : ICrearCatalogoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear catálogo: {Codigo}", dto.Codigo);
+            _loggerEventGrid.Error(
+                "Error al crear catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Codigo", dto.Codigo ?? string.Empty }
+                });
             return Resultado<CatalogoDto>.Fallo($"Error al crear el catálogo: {ex.Message}");
         }
     }

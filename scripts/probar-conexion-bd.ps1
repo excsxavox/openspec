@@ -4,30 +4,28 @@ Write-Host "CREDENCIALES DE BASE DE DATOS" -ForegroundColor Yellow
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Credenciales desde appsettings.json (Producción)
-Write-Host "CONFIGURACIÓN PRODUCCIÓN (appsettings.json):" -ForegroundColor Green
-Write-Host "  Servidor: srdbnexsadev.database.windows.net" -ForegroundColor White
+# Credenciales desde variables de entorno
+$dbServer = $env:DB_SERVER ?? "srdbnexsadev.database.windows.net"
+$dbDatabase = $env:DB_DATABASE ?? "DB-ventas-nexsa"
+$dbUser = $env:DB_USER ?? "sqladminnexsadev"
+$dbPassword = $env:DB_PASSWORD
+
+Write-Host "CONFIGURACIÓN (Variables de Entorno):" -ForegroundColor Green
+Write-Host "  Servidor: $dbServer" -ForegroundColor White
 Write-Host "  Puerto: 1433" -ForegroundColor White
-Write-Host "  Base de Datos: DB-ventas-nexsa" -ForegroundColor White
-Write-Host "  Usuario: sqladminnexsadev" -ForegroundColor White
-Write-Host "  Contraseña: N3xs@Dev!2025_sql" -ForegroundColor White
+Write-Host "  Base de Datos: $dbDatabase" -ForegroundColor White
+Write-Host "  Usuario: $dbUser" -ForegroundColor White
+if ([string]::IsNullOrWhiteSpace($dbPassword)) {
+    Write-Host "  Contraseña: [NO CONFIGURADA - Usar variable DB_PASSWORD]" -ForegroundColor Yellow
+} else {
+    Write-Host "  Contraseña: [CONFIGURADA]" -ForegroundColor Green
+}
 Write-Host ""
-
-# Credenciales desde appsettings.Development.json (Desarrollo)
-Write-Host "CONFIGURACIÓN DESARROLLO (appsettings.Development.json):" -ForegroundColor Green
-Write-Host "  Servidor: srdbnexsadev.database.windows.net" -ForegroundColor White
-Write-Host "  Base de Datos: DB-ventas-nexsa" -ForegroundColor White
-Write-Host "  Usuario: sqladminnexsadev" -ForegroundColor White
-Write-Host "  Contraseña: N3xs@Dev!2025_sql" -ForegroundColor White
-Write-Host ""
-
-# Cadena de conexión completa
-Write-Host "CADENA DE CONEXIÓN (Producción):" -ForegroundColor Yellow
-Write-Host "Server=tcp:srdbnexsadev.database.windows.net,1433;Initial Catalog=DB-ventas-nexsa;Persist Security Info=False;User ID=sqladminnexsadev;Password=N3xs@Dev!2025_sql;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;" -ForegroundColor Gray
-Write-Host ""
-
-Write-Host "CADENA DE CONEXIÓN (Desarrollo):" -ForegroundColor Yellow
-Write-Host "Server=srdbnexsadev.database.windows.net;Database=DB-ventas-nexsa;User ID=sqladminnexsadev;Password=N3xs@Dev!2025_sql;Encrypt=True;TrustServerCertificate=False;MultipleActiveResultSets=False;" -ForegroundColor Gray
+Write-Host "NOTA: Las credenciales deben configurarse mediante variables de entorno:" -ForegroundColor Yellow
+Write-Host '  $env:DB_SERVER = "srdbnexsadev.database.windows.net"' -ForegroundColor Gray
+Write-Host '  $env:DB_DATABASE = "DB-ventas-nexsa"' -ForegroundColor Gray
+Write-Host '  $env:DB_USER = "sqladminnexsadev"' -ForegroundColor Gray
+Write-Host '  $env:DB_PASSWORD = "tu_password"' -ForegroundColor Gray
 Write-Host ""
 
 # Intentar probar la conexión
@@ -36,7 +34,13 @@ Write-Host "PROBANDO CONEXIÓN..." -ForegroundColor Yellow
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
-$connectionString = "Server=srdbnexsadev.database.windows.net;Database=DB-ventas-nexsa;User ID=sqladminnexsadev;Password=N3xs@Dev!2025_sql;Encrypt=True;TrustServerCertificate=False;Connection Timeout=10;"
+if ([string]::IsNullOrWhiteSpace($dbPassword)) {
+    Write-Host "ERROR: La variable de entorno DB_PASSWORD no está configurada" -ForegroundColor Red
+    Write-Host "Configura la variable antes de probar la conexión" -ForegroundColor Yellow
+    exit 1
+}
+
+$connectionString = "Server=$dbServer;Database=$dbDatabase;User ID=$dbUser;Password=$dbPassword;Encrypt=True;TrustServerCertificate=False;Connection Timeout=10;"
 
 try {
     # Verificar si SqlClient está disponible
@@ -72,15 +76,15 @@ Write-Host "INSTRUCCIONES PARA CONECTAR:" -ForegroundColor Yellow
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "SQL Server Management Studio (SSMS):" -ForegroundColor Green
-Write-Host "  Servidor: srdbnexsadev.database.windows.net,1433" -ForegroundColor White
+Write-Host "  Servidor: $dbServer,1433" -ForegroundColor White
 Write-Host "  Autenticación: SQL Server Authentication" -ForegroundColor White
-Write-Host "  Login: sqladminnexsadev" -ForegroundColor White
-Write-Host "  Password: N3xs@Dev!2025_sql" -ForegroundColor White
+Write-Host "  Login: $dbUser" -ForegroundColor White
+Write-Host "  Password: [Usar variable DB_PASSWORD]" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "Azure Data Studio:" -ForegroundColor Green
 Write-Host "  Connection Type: Microsoft SQL Server" -ForegroundColor White
-Write-Host "  Server: srdbnexsadev.database.windows.net" -ForegroundColor White
+Write-Host "  Server: $dbServer" -ForegroundColor White
 Write-Host "  Authentication type: SQL Login" -ForegroundColor White
-Write-Host "  User name: sqladminnexsadev" -ForegroundColor White
-Write-Host "  Password: N3xs@Dev!2025_sql" -ForegroundColor White
+Write-Host "  User name: $dbUser" -ForegroundColor White
+Write-Host "  Password: [Usar variable DB_PASSWORD]" -ForegroundColor Yellow
 Write-Host ""
