@@ -218,7 +218,7 @@ public class BulkLoadWorker : BackgroundService
             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
-                job.Id, job.Estado.ToString(), job.Progreso, 0, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, 0, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
             _logger.LogInformation("Procesando job: {JobId}, Archivo: {Archivo}", job.Id, job.NombreArchivo);
 
@@ -228,7 +228,7 @@ public class BulkLoadWorker : BackgroundService
             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
-                job.Id, job.Estado.ToString(), job.Progreso, 0, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, 0, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
             Stream excelStream;
             try
@@ -246,7 +246,7 @@ public class BulkLoadWorker : BackgroundService
             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
-                job.Id, job.Estado.ToString(), job.Progreso, 0, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, 0, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
             List<FilaCargaMasivaDto> filas;
             try
@@ -270,7 +270,7 @@ public class BulkLoadWorker : BackgroundService
             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
-                job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
             HashSet<string> tiposZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             HashSet<string> nombresZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -338,7 +338,7 @@ public class BulkLoadWorker : BackgroundService
             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
-                job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
             Dictionary<string, JerarquiaLugarDto> lugaresPorCodigo = new Dictionary<string, JerarquiaLugarDto>(StringComparer.OrdinalIgnoreCase);
 
@@ -427,7 +427,7 @@ public class BulkLoadWorker : BackgroundService
             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
-                job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
             var resultadosValidacion = ExcelBulkLoadService.ValidarFilas(
                 filas,
@@ -478,7 +478,7 @@ public class BulkLoadWorker : BackgroundService
             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(
-                job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
             using (var scopePerfil = _serviceProvider.CreateScope())
             {
@@ -524,7 +524,7 @@ public class BulkLoadWorker : BackgroundService
                 pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
                 await jobRepositorio.ActualizarAsync(job, cancellationToken);
                 await serviceBusService.PublicarEventoProgresoAsync(
-                    job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso, cancellationToken);
+                    new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
                 _logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
                     job.Id, filas.Count);
@@ -636,7 +636,7 @@ public class BulkLoadWorker : BackgroundService
                 pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
                 await jobRepositorio.ActualizarAsync(job, cancellationToken);
                 await serviceBusService.PublicarEventoProgresoAsync(
-                    job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, job.Mensaje, pasosProgreso, cancellationToken);
+                    new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, job.Mensaje, pasosProgreso), cancellationToken);
 
                 // Procesar filas válidas creando usuarios
                 int usuariosCreados = 0;
@@ -682,8 +682,7 @@ public class BulkLoadWorker : BackgroundService
                             pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, mensajeProgreso, DateTime.UtcNow));
                             await jobRepositorio.ActualizarAsync(job, cancellationToken);
                             await serviceBusService.PublicarEventoProgresoAsync(
-                                job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores,
-                                mensajeProgreso, pasosProgreso, cancellationToken);
+                                new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, mensajeProgreso, pasosProgreso), cancellationToken);
                         }
                     }
                     catch (Exception ex)
@@ -713,7 +712,7 @@ public class BulkLoadWorker : BackgroundService
                 pasosProgreso.Add(new ProgresoPasoDto(job.Progreso, job.Mensaje, DateTime.UtcNow));
                 await jobRepositorio.ActualizarAsync(job, cancellationToken);
                 await serviceBusService.PublicarEventoProgresoAsync(
-                    job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, job.Mensaje, pasosProgreso, cancellationToken);
+                    new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, job.Mensaje, pasosProgreso), cancellationToken);
             }
 
             // Paso 6: Completar job

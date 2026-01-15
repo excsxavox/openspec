@@ -205,7 +205,7 @@ public class ExcelBulkLoadService
 
         handlerDuplicados.SetNext(handler1).SetNext(handler2).SetNext(handler3).SetNext(handler4);
 
-        var ultimoHandler = handler4;
+        IValidacionHandler ultimoHandler = handler4;
 
         ultimoHandler = AgregarHandlerTipoIdentificacionSiExiste(ultimoHandler, tiposIdentificacionValidos);
         ultimoHandler = AgregarHandlerJerarquiaSiExiste(ultimoHandler, tiposZonaDisponibles, nombresZonaDisponibles);
