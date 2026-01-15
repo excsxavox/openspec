@@ -11,7 +11,7 @@ public record FilaCargaMasivaDto(
     string? Identificacion,
     string? Email,
     string? CodUsuario,
-    string? CodPerfil,
+    Guid? IdPerfil,
     string? Jerarquia,
     string? CodZonificacionNivel1,
     string? CodZonificacionNivel2,
