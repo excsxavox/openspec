@@ -86,7 +86,7 @@ steps:
 #     projectName: '$(sonarQubeProjectName)'
 #     projectVersion: '$(Build.BuildNumber)'
 #     extraProperties: |
-#       sonar.exclusions=**/bin/**,**/obj/**,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**
+#       sonar.exclusions=**/bin/**,**/obj/**,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**,**/Migrations/**
 #       sonar.verbose=true
 
 # -------------------------------------------------

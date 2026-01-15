@@ -53,7 +53,7 @@ public class RegistrarAuditoriaHandler : CallbackHandler
                 TipoEvento = "LOGIN_SUCCESS",
                 Descripcion = "Autenticación OAuth exitosa con Microsoft Entra ID",
                 IpOrigen = contexto.IpOrigen ?? "unknown",
-                Pais = null, // TODO: Agregar geolocalización si es necesario
+                Pais = null,
                 Ciudad = null,
                 UserAgent = contexto.UserAgent ?? "unknown",
                 UserAgentHash = userAgentHash,

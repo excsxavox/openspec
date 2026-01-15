@@ -65,6 +65,7 @@ public class ComponenteUiPermisoControlador : ControllerBase
     /// </summary>
     /// <param name="idComponenteUI">ID del componente UI</param>
     /// <param name="dto">Datos del permiso a asignar</param>
+    /// <param name="cancellationToken">Token de cancelación de la operación</param>
     /// <returns>Relación creada</returns>
     /// <response code="201">Permiso asignado exitosamente</response>
     /// <response code="400">Datos inválidos</response>
