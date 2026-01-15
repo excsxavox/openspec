@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 
@@ -26,20 +27,24 @@ public class BulkLoadRealtimeController : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Notificación recibida: JobId={JobId}, Tipo={TipoEvento}", 
-                notification.JobId, notification.TipoEvento);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Notificación recibida: JobId={JobId}, Tipo={TipoEvento}", 
+                    notification.JobId, notification.TipoEvento);
+            }
 
             switch (notification.TipoEvento.ToLower())
             {
                 case "progreso":
                     await _notificationService.NotificarProgresoAsync(
                         notification.JobId,
-                        notification.Estado ?? "Procesando",
-                        notification.Progreso ?? 0,
-                        notification.TotalFilas ?? 0,
-                        notification.FilasExitosas ?? 0,
-                        notification.FilasConErrores ?? 0,
-                        notification.Mensaje);
+                        new BulkLoadProgresoDto(
+                            Estado: notification.Estado ?? "Procesando",
+                            Progreso: notification.Progreso ?? 0,
+                            TotalFilas: notification.TotalFilas ?? 0,
+                            FilasExitosas: notification.FilasExitosas ?? 0,
+                            FilasConErrores: notification.FilasConErrores ?? 0,
+                            Mensaje: notification.Mensaje));
                     break;
 
                 case "completado":

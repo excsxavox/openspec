@@ -174,3 +174,44 @@ public record ProgresoPasoDto(
     [property: JsonPropertyName("timestamp")]
     DateTime Timestamp
 );
+
+/// <summary>
+/// DTO para notificar el progreso de un job de carga masiva
+/// </summary>
+public record BulkLoadProgresoDto(
+    /// <summary>
+    /// Estado actual del job
+    /// </summary>
+    [property: JsonPropertyName("estado")]
+    string Estado,
+
+    /// <summary>
+    /// Progreso del procesamiento (0-100)
+    /// </summary>
+    [property: JsonPropertyName("progreso")]
+    int Progreso,
+
+    /// <summary>
+    /// Total de filas procesadas
+    /// </summary>
+    [property: JsonPropertyName("totalFilas")]
+    int TotalFilas,
+
+    /// <summary>
+    /// Filas procesadas exitosamente
+    /// </summary>
+    [property: JsonPropertyName("filasExitosas")]
+    int FilasExitosas,
+
+    /// <summary>
+    /// Filas con errores
+    /// </summary>
+    [property: JsonPropertyName("filasConErrores")]
+    int FilasConErrores,
+
+    /// <summary>
+    /// Mensaje de estado o información adicional
+    /// </summary>
+    [property: JsonPropertyName("mensaje")]
+    string? Mensaje = null
+);

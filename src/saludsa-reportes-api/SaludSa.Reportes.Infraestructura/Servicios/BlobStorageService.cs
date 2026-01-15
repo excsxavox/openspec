@@ -39,12 +39,15 @@ public class BlobStorageService : IBlobStorageService
         {
             var containerClient = _blobServiceClient.GetBlobContainerClient(_containerName);
             await containerClient.CreateIfNotExistsAsync(PublicAccessType.None);
-            _logger.LogInformation("Contenedor de Blob Storage verificado/creado: {ContainerName}", _containerName);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Contenedor de Blob Storage verificado/creado: {ContainerName}", _containerName);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al inicializar contenedor de Blob Storage: {ContainerName}", _containerName);
-            throw;
+            throw new InvalidOperationException($"Error al inicializar contenedor de Blob Storage '{_containerName}'. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -77,14 +80,17 @@ public class BlobStorageService : IBlobStorageService
             };
             await blobClient.SetHttpHeadersAsync(headers, cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Archivo subido a Blob Storage: {RutaBlob}", rutaBlob);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Archivo subido a Blob Storage: {RutaBlob}", rutaBlob);
+            }
 
             return rutaBlob;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al subir archivo a Blob Storage: {NombreArchivo}", nombreArchivo);
-            throw;
+            throw new InvalidOperationException($"Error al subir archivo '{nombreArchivo}' a Blob Storage en contenedor '{_containerName}'. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -124,15 +130,18 @@ public class BlobStorageService : IBlobStorageService
 
             var urlSas = $"{blobClient.Uri}?{sasToken}";
 
-            _logger.LogInformation("URL SAS generada para: {RutaBlob}, Expira en {Minutos} minutos", 
-                rutaBlob, minutosExpiracion);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("URL SAS generada para: {RutaBlob}, Expira en {Minutos} minutos", 
+                    rutaBlob, minutosExpiracion);
+            }
 
             return urlSas;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al generar URL SAS para: {RutaBlob}", rutaBlob);
-            throw;
+            throw new InvalidOperationException($"Error al generar URL SAS para '{rutaBlob}' en contenedor '{_containerName}'. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -170,7 +179,7 @@ public class BlobStorageService : IBlobStorageService
         return (accountName, accountKey);
     }
 
-    private string ObtenerContentType(string nombreArchivo)
+    private static string ObtenerContentType(string nombreArchivo)
     {
         var extension = Path.GetExtension(nombreArchivo).ToLowerInvariant();
         return extension switch
@@ -194,12 +203,15 @@ public class BlobStorageService : IBlobStorageService
 
             await blobClient.DeleteIfExistsAsync(cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Archivo eliminado de Blob Storage: {RutaBlob}", rutaBlob);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Archivo eliminado de Blob Storage: {RutaBlob}", rutaBlob);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al eliminar archivo de Blob Storage: {RutaBlob}", rutaBlob);
-            throw;
+            throw new InvalidOperationException($"Error al eliminar archivo '{rutaBlob}' de Blob Storage en contenedor '{_containerName}'. Ver excepción interna para más detalles.", ex);
         }
     }
 

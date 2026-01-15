@@ -67,8 +67,11 @@ public class BulkLoadControlador : ControllerBase
                 usuarioCreacion,
                 cancellationToken);
 
-            _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {Archivo}",
-                response.JobId, archivo.FileName);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {Archivo}",
+                    response.JobId, archivo.FileName);
+            }
 
             return Ok(response);
         }
@@ -191,7 +194,10 @@ public class BulkLoadControlador : ControllerBase
                 return BadRequest(new { error = mensajeError, estadoActual = estado.Estado.ToString() });
             }
 
-            _logger.LogInformation("Job ejecutado manualmente: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job ejecutado manualmente: {JobId}", jobId);
+            }
             return Ok(new { 
                 mensaje = "Job reenviado exitosamente a la cola de procesamiento", 
                 jobId,

@@ -33,13 +33,16 @@ public class ServicioProteccionDatos : IServicioProteccionDatos
             var protector = _dataProtectionProvider.CreateProtector(proposito);
             var datoEncriptado = protector.Protect(datoPlano);
             
-            _logger.LogDebug("Dato encriptado exitosamente con propósito: {Proposito}", proposito);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Dato encriptado exitosamente con propósito: {Proposito}", proposito);
+            }
             return datoEncriptado;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al encriptar dato con propósito: {Proposito}", proposito);
-            throw;
+            throw new InvalidOperationException($"Error al encriptar dato con propósito '{proposito}'. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -56,13 +59,16 @@ public class ServicioProteccionDatos : IServicioProteccionDatos
             var protector = _dataProtectionProvider.CreateProtector(proposito);
             var datoPlano = protector.Unprotect(datoEncriptado);
             
-            _logger.LogDebug("Dato desencriptado exitosamente con propósito: {Proposito}", proposito);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Dato desencriptado exitosamente con propósito: {Proposito}", proposito);
+            }
             return datoPlano;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al desencriptar dato con propósito: {Proposito}", proposito);
-            throw;
+            throw new InvalidOperationException($"Error al desencriptar dato con propósito '{proposito}'. Ver excepción interna para más detalles.", ex);
         }
     }
 
