@@ -37,7 +37,7 @@ public class ListarUsuariosCasoDeUso
         // ===== STEP 1: Pre-filter by profile IDs if requested =====
         List<Guid>? idsUsuariosFiltrados = null;
         
-        if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Any())
+        if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
         {
             _logger.LogInformation(
                 "Filtrando usuarios por {Count} perfiles en compañía {IdCompania}", 
@@ -59,7 +59,7 @@ public class ListarUsuariosCasoDeUso
                 solicitud.IdCompania);
             
             // If no users found with these profiles, return empty result early
-            if (!idsUsuariosFiltrados.Any())
+            if (idsUsuariosFiltrados.Count == 0)
             {
                 _logger.LogInformation(
                     "No se encontraron usuarios con los perfiles especificados en compañía {IdCompania}",
@@ -95,7 +95,7 @@ public class ListarUsuariosCasoDeUso
             total);
         
         // If no users in this page, return empty
-        if (!usuarios.Any())
+        if (usuarios.Count == 0)
         {
             return new UsuariosPaginadosRespuesta(
                 Usuarios: new List<UsuarioListadoRespuesta>(),

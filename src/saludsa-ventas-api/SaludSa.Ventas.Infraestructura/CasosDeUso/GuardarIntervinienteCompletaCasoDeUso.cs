@@ -277,7 +277,9 @@ public class GuardarIntervinienteCompletaCasoDeUso
                                     apellidos: contactoRequest.Apellidos,
                                     correo: contactoRequest.Correo,
                                     telefonos: contactoRequest.Telefonos,
-                                    usuarioAuditoria: usuarioAuditoria);
+                                    usuarioAuditoria: usuarioAuditoria,
+                                    telefono2: contactoRequest.Telefono2,
+                                    telefono3: contactoRequest.Telefono3);
 
                                 await _context.Contactos.AddAsync(contacto, cancellationToken);
                             }
@@ -308,7 +310,9 @@ public class GuardarIntervinienteCompletaCasoDeUso
                                     apellidos: contactoRequest.Apellidos,
                                     correo: contactoRequest.Correo,
                                     telefonos: contactoRequest.Telefonos,
-                                    usuarioAuditoria: usuarioAuditoria);
+                                    usuarioAuditoria: usuarioAuditoria,
+                                    telefono2: contactoRequest.Telefono2,
+                                    telefono3: contactoRequest.Telefono3);
                             }
 
                             // Mapear a DTO para la respuesta
@@ -321,6 +325,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
                                 Apellidos: contacto.Apellidos,
                                 Correo: contacto.Correo,
                                 Telefonos: contacto.Telefonos,
+                                Telefono2: contacto.Telefono2,
+                                Telefono3: contacto.Telefono3,
                                 Activo: contacto.Activo,
                                 FechaCreacion: contacto.FechaCreacion,
                                 FechaModificacion: contacto.FechaModificacion,
@@ -468,9 +474,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             if (metodosPagoGuardados.Count != metodosPagoDto.Count)
                             {
                                 _logger.LogWarning(
-                                    "DISCREPANCIA: Se esperaban {Esperados} métodos de pago pero se encontraron {Encontrados}",
-                                    metodosPagoDto.Count,
-                                    metodosPagoGuardados.Count);
+                                    "DISCREPANCIA: Se esperaban métodos de pago pero se encontraron diferentes cantidades");
                             }
                         }
                     }
@@ -485,12 +489,11 @@ public class GuardarIntervinienteCompletaCasoDeUso
                         // Log de entidades que causaron el error
                         var entidadesConError = _context.ChangeTracker.Entries()
                             .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
-                            .Select(e => new { Entity = e.Entity.GetType().Name, State = e.State })
-                            .ToList();
+                            .Count();
                         
-                        _logger.LogError(
-                            "Entidades en contexto al momento del error: {Entidades}",
-                            string.Join(", ", entidadesConError.Select(e => $"{e.Entity} ({e.State})")));
+                        _logger.LogError(dbEx,
+                            "Entidades en contexto al momento del error: {Cantidad}",
+                            entidadesConError);
                         
                         throw;
                     }

@@ -55,8 +55,7 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
                 .ToListAsync(cancellationToken);
 
             _logger.LogInformation(
-                "Se encontraron {Cantidad} ventas pendientes para usuario {UsuarioId}",
-                ventas.Count,
+                "Ventas pendientes consultadas para usuario {UsuarioId}",
                 usuarioId);
 
             return ventas.Select(v => new VentaPendiente

@@ -65,6 +65,11 @@ public static class AutenticacionJwtExtensions
             throw new ArgumentNullException(nameof(autenticacionGrpcUrlKey), "La clave de configuración para la URL del servicio gRPC de autenticación es requerida");
         }
         var autenticacionGrpcUrl = configuration[autenticacionGrpcUrlKey]; // Puerto por defecto de autenticacion-api
+        
+        if (string.IsNullOrWhiteSpace(autenticacionGrpcUrl))
+        {
+            throw new InvalidOperationException($"La configuración '{autenticacionGrpcUrlKey}' no está definida o está vacía");
+        }
 
         // Registrar cliente gRPC de autenticación
         services.AddGrpcClient<AutenticacionGrpc.AutenticacionGrpcClient>(options =>

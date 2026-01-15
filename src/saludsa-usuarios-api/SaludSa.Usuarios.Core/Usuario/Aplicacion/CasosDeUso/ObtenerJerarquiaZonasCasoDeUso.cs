@@ -80,7 +80,7 @@ public class ObtenerJerarquiaZonasCasoDeUso
             RutaZona: componente.RutaZona,
             Nivel: componente.Nivel,
             Activo: componente.Activo,
-            Hijos: hijos.Any() ? hijos : null // null si no tiene hijos para mantener el JSON limpio
+            Hijos: hijos.Count > 0 ? hijos : null // null si no tiene hijos para mantener el JSON limpio
         );
     }
 }

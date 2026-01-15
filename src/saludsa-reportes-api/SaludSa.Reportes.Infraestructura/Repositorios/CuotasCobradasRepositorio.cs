@@ -145,25 +145,10 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Consultando cuotas cobradas: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}, Pagina={Pagina}",
-                fechaDesde, fechaHasta, pagina);
-
-            // Log de filtros dinámicos para debugging
-            if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
-            {
-                _logger.LogInformation(
-                    "Filtros dinámicos recibidos: {Filtros}",
-                    string.Join(", ", request.FiltrosDinamicos.Select(f => $"{f.Key}={f.Value}")));
-            }
-
             var query = ConstruirQueryCuotasCobradas(context, request, fechaDesde, fechaHasta);
 
             // Optimización: Usar helper centralizado para COUNT optimizado
-            _logger.LogInformation("Ejecutando COUNT optimizado...");
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
-
-            _logger.LogInformation("Total de registros encontrados: {Total}", totalRegistros);
 
             // Paginación
             var resultados = await query
@@ -230,8 +215,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             var resultados = await query
                 .OrderByDescending(x => x.FechaVenta)
                 .ToListAsync(cancellationToken);
-
-            _logger.LogInformation("Exportación completada: {Total} registros", resultados.Count);
 
             var datos = resultados.Select(r => new ReporteCuotasCobradasItemDto(
                 FechaVenta: Formato.DateTimeToString(r.FechaVenta),
@@ -315,13 +298,12 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             if (valoresInvalidos.Any())
             {
                 _logger.LogWarning(
-                    "Se recibieron valores inválidos para sponsors (deben ser IDs numéricos): {Valores}. Se omitirán del filtro.",
-                    string.Join(", ", valoresInvalidos));
+                    "Se recibieron valores inválidos para sponsors (deben ser IDs numéricos). Se omitirán del filtro.");
             }
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors");
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -336,7 +318,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (grupoIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de grupos de producto: {Grupos}", string.Join(", ", grupoIds));
+                _logger.LogInformation("Aplicando filtro de grupos de producto");
                 queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
             }
         }
@@ -351,7 +333,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (productoIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de productos: {Productos}", string.Join(", ", productoIds));
+                _logger.LogInformation("Aplicando filtro de productos");
                 queryBase = queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
             }
         }
@@ -366,7 +348,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (planIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de planes: {Planes}", string.Join(", ", planIds));
+                _logger.LogInformation("Aplicando filtro de planes");
                 queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
             }
         }
@@ -374,8 +356,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         // Aplicar filtros dinámicos para zonificación (ID_JSON) ANTES de proyectar
         if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
         {
-            _logger.LogInformation("Aplicando {Count} filtros dinámicos de zonificación", request.FiltrosDinamicos.Count);
-            
             foreach (var filtro in request.FiltrosDinamicos)
             {
                 var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);

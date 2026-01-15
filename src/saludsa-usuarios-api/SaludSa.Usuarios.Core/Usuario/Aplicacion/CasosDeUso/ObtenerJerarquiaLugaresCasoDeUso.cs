@@ -88,7 +88,7 @@ public class ObtenerJerarquiaLugaresCasoDeUso
             CodigoLugar: componente.CodigoLugar,
             NombreLugar: componente.NombreLugar,
             Activo: componente.Activo,
-            Hijos: hijos.Any() ? hijos : null // null si no tiene hijos para mantener el JSON limpio
+            Hijos: hijos.Count > 0 ? hijos : null // null si no tiene hijos para mantener el JSON limpio
         );
     }
 }

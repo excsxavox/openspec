@@ -195,7 +195,7 @@ public class ActualizarUsuarioCasoDeUso
         }
 
         // Manejar actualización de lugares
-        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
         {
             foreach (var lugarSolicitud in solicitud.Lugares)
             {
@@ -438,7 +438,7 @@ public class ActualizarUsuarioCasoDeUso
     /// <summary>
     /// Valida la identificación según el código de identificación
     /// </summary>
-    private void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
+    private static void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
     {
         if (string.IsNullOrWhiteSpace(identificacion))
         {

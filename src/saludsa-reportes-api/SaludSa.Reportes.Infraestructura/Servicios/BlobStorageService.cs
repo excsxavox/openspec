@@ -77,8 +77,7 @@ public class BlobStorageService : IBlobStorageService
             };
             await blobClient.SetHttpHeadersAsync(headers, cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Archivo subido a Blob Storage: {RutaBlob}, Tamaño: {Tamaño} bytes", 
-                rutaBlob, contenido.Length);
+            _logger.LogInformation("Archivo subido a Blob Storage: {RutaBlob}", rutaBlob);
 
             return rutaBlob;
         }

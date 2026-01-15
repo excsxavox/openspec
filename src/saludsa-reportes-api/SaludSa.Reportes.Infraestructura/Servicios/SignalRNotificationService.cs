@@ -36,12 +36,10 @@ public class SignalRNotificationService : IRealtimeNotificationService
                 progreso,
                 mensaje
             }, cancellationToken);
-
-            _logger.LogDebug("Notificación de progreso enviada: JobId={JobId}, Progreso={Progreso}%", jobId, progreso);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al enviar notificación de progreso: {JobId}", jobId);
+            _logger.LogError(ex, "Error al enviar notificación de progreso: JobId={JobId}, Estado={Estado}, Progreso={Progreso}", jobId, estado, progreso);
             throw;
         }
     }
@@ -62,8 +60,6 @@ public class SignalRNotificationService : IRealtimeNotificationService
                 nombreArchivo,
                 tamañoBytes
             }, cancellationToken);
-
-            _logger.LogInformation("Notificación de completado enviada: JobId={JobId}, Archivo={NombreArchivo}", jobId, nombreArchivo);
         }
         catch (Exception ex)
         {
@@ -89,7 +85,7 @@ public class SignalRNotificationService : IRealtimeNotificationService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al enviar notificación de fallo: {JobId}", jobId);
+            _logger.LogError(ex, "Error al enviar notificación de fallo: JobId={JobId}, MensajeError={MensajeError}", jobId, mensajeError);
             throw;
         }
     }

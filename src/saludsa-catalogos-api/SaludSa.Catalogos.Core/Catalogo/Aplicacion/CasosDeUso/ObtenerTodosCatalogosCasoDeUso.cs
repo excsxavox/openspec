@@ -29,13 +29,9 @@ public class ObtenerTodosCatalogosCasoDeUso : IObtenerTodosCatalogosCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Obteniendo todos los catálogos activos para compañía: {IdCompania}", idCompania?.ToString() ?? "null");
-
             var entidades = await _repositorio.ObtenerActivosAsync(idCompania, cancellationToken);
 
             var catalogosDto = _mapper.Map<List<CatalogoDto>>(entidades);
-
-            _logger.LogInformation("Se obtuvieron {Cantidad} catálogos activos", catalogosDto.Count);
 
             return new ObtenerTodosCatalogosResultado
             {

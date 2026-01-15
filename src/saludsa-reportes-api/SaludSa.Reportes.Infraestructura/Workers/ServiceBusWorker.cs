@@ -226,7 +226,7 @@ public class ServiceBusWorker : BackgroundService
             job.RutaBlob = rutaBlob;
 
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
-            
+
             await serviceBusService.PublicarEventoCompletadoAsync(
                 job.Id,
                 urlSas,
@@ -234,8 +234,8 @@ public class ServiceBusWorker : BackgroundService
                 archivoBytes.Length,
                 cancellationToken);
 
-            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
-                job.Id, nombreArchivoFinal, archivoBytes.Length);
+            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}",
+                job.Id, nombreArchivoFinal);
         }
         catch (Exception ex)
         {
@@ -245,7 +245,7 @@ public class ServiceBusWorker : BackgroundService
             job.FechaFinalizacion = DateTime.UtcNow;
             job.Mensaje = $"Error: {ex.Message}";
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
-            
+
             await serviceBusService.PublicarEventoFallidoAsync(job.Id, ex.Message, cancellationToken);
             throw;
         }

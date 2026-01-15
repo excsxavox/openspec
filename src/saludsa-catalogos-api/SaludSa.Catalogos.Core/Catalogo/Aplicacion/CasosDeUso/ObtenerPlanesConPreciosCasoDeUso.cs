@@ -39,10 +39,11 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         try
         {
             _logger.LogInformation(
-                "Iniciando obtención de planes con precios. Sponsor: {IdSponsor}, Grupos: {Grupos}, Periodicidad: {Periodicidad}",
+                "Iniciando obtención de planes con precios. Sponsor: {IdSponsor}, Grupos: {Grupos}, Periodicidad: {Periodicidad}, TipoIdentificacion: {TipoIdentificacion}",
                 request.IdSponsor, 
-                string.Join(",", request.IdGruposProducto),
-                request.Periodicidad ?? "TODAS");
+                request.IdGruposProducto != null ? string.Join(",", request.IdGruposProducto) : "AUTO",
+                request.Periodicidad ?? "TODAS",
+                request.TipoIdentificacion?.ToString() ?? "SIN_FILTRO");
 
             // 1. Validar sponsor
             var validacionSponsor = await ValidarSponsorAsync(request.IdSponsor, cancellationToken);
@@ -67,12 +68,45 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 );
             }
 
-            // 3. Procesar y agrupar planes
+            // 3. Filtrar planes por tipo de identificación si se especificó y obtener grupos
+            var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
+            var idGruposProducto = request.IdGruposProducto ?? new List<long>();
+            
+            // Si se especificó TipoIdentificacion, filtrar y extraer grupos automáticamente
+            if (request.TipoIdentificacion.HasValue)
+            {
+                var gruposExtraidos = ExtraerGruposDePlanesFiltrados(planesArray, request.TipoIdentificacion.Value);
+                if (gruposExtraidos.Count == 0)
+                {
+                    return new ObtenerPlanesConPreciosResultado(
+                        Exitoso: false,
+                        MensajeError: $"No se encontraron planes disponibles para el tipo de identificación {request.TipoIdentificacion}"
+                    );
+                }
+                
+                // Si no se proporcionaron grupos, usar los extraídos
+                if (idGruposProducto.Count == 0)
+                {
+                    idGruposProducto = gruposExtraidos;
+                }
+            }
+            
+            // Validar que tengamos grupos para procesar
+            if (idGruposProducto.Count == 0)
+            {
+                return new ObtenerPlanesConPreciosResultado(
+                    Exitoso: false,
+                    MensajeError: "Debe proporcionar al menos un grupo de productos o un tipo de identificación para filtrar"
+                );
+            }
+
+            // 4. Procesar y agrupar planes
             var planesAgrupados = ProcesarYAgruparPlanes(
                 jsonPlanes,
                 request.IdSponsor,
-                request.IdGruposProducto,
-                request.Periodicidad);
+                idGruposProducto,
+                request.Periodicidad,
+                request.TipoIdentificacion);
 
             if (planesAgrupados.Count == 0)
             {
@@ -82,20 +116,29 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 );
             }
 
-            // 4. Determinar periodicidades disponibles
+            // 5. Obtener información completa de los grupos de productos
+            var gruposProducto = await ObtenerGruposProductoAsync(
+                request.IdSponsor,
+                idGruposProducto,
+                cancellationToken);
+
+            // 6. Determinar periodicidades disponibles
             var periodicidadesDisponibles = ObtenerPeriodicidadesDisponibles(planesAgrupados);
 
             var respuesta = new ObtenerPlanesConPreciosResponse(
                 IdSponsor: request.IdSponsor,
                 NombreSponsor: validacionSponsor.nombreSponsor,
+                GruposProducto: gruposProducto,
                 PlanesAgrupados: planesAgrupados,
                 TotalPlanesUnicos: planesAgrupados.Count,
                 PeriodicidadesDisponibles: periodicidadesDisponibles,
-                IdGruposConsultados: request.IdGruposProducto
+                IdGruposConsultados: idGruposProducto,
+                TipoIdentificacionFiltrado: request.TipoIdentificacion
             );
 
             _logger.LogInformation(
-                "Planes con precios obtenidos exitosamente. Total grupos: {Total}",
+                "Planes con precios obtenidos exitosamente. Total grupos: {TotalGrupos}, Total planes: {TotalPlanes}",
+                gruposProducto.Count,
                 planesAgrupados.Count);
 
             return new ObtenerPlanesConPreciosResultado(
@@ -117,13 +160,236 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
     }
 
+    /// <summary>
+    /// Extrae los IDs de grupos de productos de los planes que coinciden con el tipo de identificación
+    /// </summary>
+    private List<long> ExtraerGruposDePlanesFiltrados(JsonElement planesArray, int tipoIdentificacion)
+    {
+        var grupos = new HashSet<long>();
+        var tipoIdentificacionStr = tipoIdentificacion.ToString();
+
+        foreach (var plan in planesArray.EnumerateArray())
+        {
+            try
+            {
+                if (!EsPlanActivo(plan))
+                    continue;
+
+                // Verificar allowed_identification_types
+                if (!plan.TryGetProperty("allowed_identification_types", out var allowedTypesProp))
+                    continue;
+
+                var allowedTypes = allowedTypesProp.GetString();
+                if (string.IsNullOrEmpty(allowedTypes))
+                    continue;
+
+                // Parsear el string "1,3" para verificar si contiene el tipo
+                var tiposPermitidos = allowedTypes.Split(',').Select(t => t.Trim()).ToList();
+                if (!tiposPermitidos.Contains(tipoIdentificacionStr))
+                    continue;
+
+                // Extraer el grupo de producto
+                if (plan.TryGetProperty("product_group_id", out var groupIdProp))
+                {
+                    var grupoId = ObtenerValorLong(groupIdProp);
+                    if (grupoId.HasValue)
+                    {
+                        grupos.Add(grupoId.Value);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error al procesar plan para extracción de grupos");
+            }
+        }
+
+        return grupos.ToList();
+    }
+
+    /// <summary>
+    /// Obtiene la información completa de los grupos de productos desde el caché de grupos-producto
+    /// </summary>
+    private async Task<List<GrupoProductoConPlanesDto>> ObtenerGruposProductoAsync(
+        long sponsorId,
+        List<long> idGrupos,
+        CancellationToken cancellationToken)
+    {
+        var grupos = new List<GrupoProductoConPlanesDto>();
+
+        try
+        {
+            // Intentar obtener grupos desde el caché específico de grupos-producto
+            var claveGrupos = $"affinity:catalogos:grupos-producto:sponsor_id={sponsorId}";
+            var jsonGrupos = await _cache.ObtenerRawAsync(claveGrupos, cancellationToken);
+
+            if (!string.IsNullOrEmpty(jsonGrupos))
+            {
+                var gruposData = JsonSerializer.Deserialize<JsonElement>(jsonGrupos);
+                
+                // El response tiene estructura { data: { grupos: [...] } }
+                if (gruposData.TryGetProperty("grupos", out var gruposArray))
+                {
+                    grupos = ExtraerGruposDesdeJson(gruposArray, idGrupos);
+                }
+                else if (gruposData.ValueKind == JsonValueKind.Array)
+                {
+                    grupos = ExtraerGruposDesdeJson(gruposData, idGrupos);
+                }
+            }
+
+            // Si no se encontraron grupos en el caché específico, extraerlos de los planes
+            if (grupos.Count == 0)
+            {
+                var clavePlanes = $"affinity:catalogos:planes:sponsor_id={sponsorId}";
+                var jsonPlanes = await _cache.ObtenerRawAsync(clavePlanes, cancellationToken);
+
+                if (!string.IsNullOrEmpty(jsonPlanes))
+                {
+                    var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
+                    grupos = ExtraerGruposDesdePlanes(planesArray, idGrupos);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error al obtener grupos de productos, se continuará sin información completa de grupos");
+        }
+
+        return grupos.OrderBy(g => g.Orden).ThenBy(g => g.Nombre).ToList();
+    }
+
+    /// <summary>
+    /// Extrae grupos de productos desde el JSON de grupos
+    /// </summary>
+    private List<GrupoProductoConPlanesDto> ExtraerGruposDesdeJson(JsonElement gruposArray, List<long> idGrupos)
+    {
+        var grupos = new List<GrupoProductoConPlanesDto>();
+
+        foreach (var grupo in gruposArray.EnumerateArray())
+        {
+            try
+            {
+                if (!grupo.TryGetProperty("id", out var idProp))
+                    continue;
+
+                var id = ObtenerValorLong(idProp);
+                if (!id.HasValue || !idGrupos.Contains(id.Value))
+                    continue;
+
+                // Extraer metadata
+                GrupoProductoMetadataDto? metadata = null;
+                if (grupo.TryGetProperty("metadata", out var metadataProp) && metadataProp.ValueKind == JsonValueKind.Object)
+                {
+                    string? tipoProducto = null;
+                    bool? requiereDigitalizacion = null;
+
+                    if (metadataProp.TryGetProperty("tipoProducto", out var tipoProp))
+                        tipoProducto = tipoProp.GetString();
+
+                    if (metadataProp.TryGetProperty("requiereDigitalizacion", out var digitProp))
+                        requiereDigitalizacion = digitProp.ValueKind == JsonValueKind.True;
+
+                    metadata = new GrupoProductoMetadataDto(tipoProducto, requiereDigitalizacion);
+                }
+
+                var grupoDto = new GrupoProductoConPlanesDto(
+                    Id: id.Value,
+                    Codigo: ObtenerPropiedad(grupo, "codigo"),
+                    Nombre: ObtenerPropiedad(grupo, "nombre") ?? "",
+                    Descripcion: ObtenerPropiedad(grupo, "descripcion"),
+                    Orden: (int)(ObtenerValorLong(grupo, "orden") ?? 0),
+                    Activo: grupo.TryGetProperty("activo", out var activoProp) && activoProp.ValueKind == JsonValueKind.True,
+                    TipoCliente: ObtenerPropiedad(grupo, "tipoCliente"),
+                    CantidadProductos: (int)(ObtenerValorLong(grupo, "cantidadProductos") ?? 0),
+                    Metadata: metadata
+                );
+
+                grupos.Add(grupoDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error al procesar grupo de productos");
+            }
+        }
+
+        return grupos;
+    }
+
+    /// <summary>
+    /// Extrae información de grupos desde los planes (fallback si no hay caché de grupos)
+    /// </summary>
+    private List<GrupoProductoConPlanesDto> ExtraerGruposDesdePlanes(JsonElement planesArray, List<long> idGrupos)
+    {
+        var gruposDict = new Dictionary<long, GrupoProductoConPlanesDto>();
+
+        foreach (var plan in planesArray.EnumerateArray())
+        {
+            try
+            {
+                if (!EsPlanActivo(plan))
+                    continue;
+
+                if (!plan.TryGetProperty("product_group_id", out var groupIdProp))
+                    continue;
+
+                var grupoId = ObtenerValorLong(groupIdProp);
+                if (!grupoId.HasValue || !idGrupos.Contains(grupoId.Value))
+                    continue;
+
+                if (gruposDict.ContainsKey(grupoId.Value))
+                {
+                    // Incrementar contador de productos
+                    var existing = gruposDict[grupoId.Value];
+                    gruposDict[grupoId.Value] = existing with { CantidadProductos = existing.CantidadProductos + 1 };
+                    continue;
+                }
+
+                // Extraer metadata desde el plan
+                string? tipoProducto = ObtenerPropiedad(plan, "plan_product_type_name");
+                bool? requiereDigitalizacion = null;
+                if (plan.TryGetProperty("is_digitalization_required", out var digitProp))
+                    requiereDigitalizacion = digitProp.ValueKind == JsonValueKind.True;
+
+                var metadata = new GrupoProductoMetadataDto(tipoProducto, requiereDigitalizacion);
+
+                // Determinar tipo de cliente basado en tipo de producto
+                var tipoCliente = tipoProducto?.Equals("PERSONA", StringComparison.OrdinalIgnoreCase) == true
+                    ? "NATURAL"
+                    : "JURIDICO";
+
+                var grupoDto = new GrupoProductoConPlanesDto(
+                    Id: grupoId.Value,
+                    Codigo: ObtenerPropiedad(plan, "product_code"),
+                    Nombre: ObtenerPropiedad(plan, "product_group_name") ?? "",
+                    Descripcion: null,
+                    Orden: (int)grupoId.Value,
+                    Activo: true,
+                    TipoCliente: tipoCliente,
+                    CantidadProductos: 1,
+                    Metadata: metadata
+                );
+
+                gruposDict[grupoId.Value] = grupoDto;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error al extraer grupo desde plan");
+            }
+        }
+
+        return gruposDict.Values.ToList();
+    }
+
     private List<PlanAgrupadoDto> ProcesarYAgruparPlanes(
         string jsonPlanes,
         long sponsorId,
         List<long> idGruposProducto,
-        string? periodicidadFiltro)
+        string? periodicidadFiltro,
+        int? tipoIdentificacion = null)
     {
         var planesAgrupados = new Dictionary<string, PlanAgrupadoBuilder>();
+        var tipoIdentificacionStr = tipoIdentificacion?.ToString();
 
         try
         {
@@ -133,16 +399,31 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             {
                 try
                 {
+                    // Verificar que esté activo
+                    if (!EsPlanActivo(plan))
+                        continue;
+
+                    // Filtrar por tipo de identificación si se especificó
+                    if (!string.IsNullOrEmpty(tipoIdentificacionStr))
+                    {
+                        if (!plan.TryGetProperty("allowed_identification_types", out var allowedTypesProp))
+                            continue;
+
+                        var allowedTypes = allowedTypesProp.GetString();
+                        if (string.IsNullOrEmpty(allowedTypes))
+                            continue;
+
+                        var tiposPermitidos = allowedTypes.Split(',').Select(t => t.Trim()).ToList();
+                        if (!tiposPermitidos.Contains(tipoIdentificacionStr))
+                            continue;
+                    }
+
                     // Filtrar por grupo de producto
                     if (!plan.TryGetProperty("product_group_id", out var groupIdProp))
                         continue;
 
                     var grupoId = ObtenerValorLong(groupIdProp);
                     if (!grupoId.HasValue || !idGruposProducto.Contains(grupoId.Value))
-                        continue;
-
-                    // Verificar que esté activo
-                    if (!EsPlanActivo(plan))
                         continue;
 
                     // Obtener periodicidad

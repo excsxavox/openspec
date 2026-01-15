@@ -61,7 +61,7 @@ public class IntervinientesControlador : ControllerBase
             });
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
-            var idCompania = User.ObtenerIdCompania() 
+            var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
@@ -119,7 +119,7 @@ public class IntervinientesControlador : ControllerBase
             request.IdIntervinientes = idInterviniente;
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
-            var idCompania = User.ObtenerIdCompania() 
+            var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
@@ -176,7 +176,7 @@ public class IntervinientesControlador : ControllerBase
             });
 
             // Obtener IdCompania del token JWT (temporalmente permite valor por defecto en desarrollo)
-            var idCompania = User.ObtenerIdCompania() 
+            var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
 
             // Si el request es null o no tiene IdCompania válido, crear/actualizar uno con el IdCompania del token

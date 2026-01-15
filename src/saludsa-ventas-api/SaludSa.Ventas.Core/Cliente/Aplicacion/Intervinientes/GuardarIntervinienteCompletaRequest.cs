@@ -61,7 +61,9 @@ public record ContactoCompletoRequest(
     string Nombres,
     string Apellidos,
     string Correo,
-    string Telefonos);  // Renombrado de Telefono1
+    string Telefonos,  // Mantener por compatibilidad
+    string? Telefono2 = null,
+    string? Telefono3 = null);
 
 /// <summary>
 /// Request para método de pago completo de cliente (sin IdClientes porque viene del padre)

@@ -10,14 +10,23 @@ public record ObtenerPlanesConPreciosRequest(
     [Range(1L, long.MaxValue, ErrorMessage = "El identificador del sponsor debe ser mayor a 0")]
     long IdSponsor,
     
-    [Required(ErrorMessage = "Debe proporcionar al menos un grupo de productos")]
-    [MinLength(1, ErrorMessage = "Debe proporcionar al menos un grupo de productos")]
-    List<long> IdGruposProducto,
+    /// <summary>
+    /// Lista de IDs de grupos de productos. Opcional si se proporciona TipoIdentificacion.
+    /// Si no se proporciona, se obtienen automáticamente de los planes filtrados por TipoIdentificacion.
+    /// </summary>
+    List<long>? IdGruposProducto = null,
     
     /// <summary>
     /// Periodicidad opcional: "MENSUAL", "ANUAL" o null para obtener ambas
     /// </summary>
-    string? Periodicidad = null
+    string? Periodicidad = null,
+    
+    /// <summary>
+    /// Tipo de identificación para filtrar planes por allowed_identification_types:
+    /// 1 = Cédula, 2 = RUC, 3 = Pasaporte
+    /// Si se proporciona, se filtran los planes que incluyan este tipo en su allowed_identification_types
+    /// </summary>
+    int? TipoIdentificacion = null
 );
 
 /// <summary>
@@ -26,10 +35,44 @@ public record ObtenerPlanesConPreciosRequest(
 public record ObtenerPlanesConPreciosResponse(
     long IdSponsor,
     string? NombreSponsor,
+    /// <summary>
+    /// Información completa de los grupos de productos disponibles
+    /// </summary>
+    List<GrupoProductoConPlanesDto> GruposProducto,
     List<PlanAgrupadoDto> PlanesAgrupados,
     int TotalPlanesUnicos,
     List<string> PeriodicidadesDisponibles,
-    List<long> IdGruposConsultados
+    List<long> IdGruposConsultados,
+    /// <summary>
+    /// Tipo de identificación utilizado para filtrar (si se proporcionó)
+    /// </summary>
+    int? TipoIdentificacionFiltrado = null
+);
+
+/// <summary>
+/// Información completa de un grupo de producto con sus planes
+/// </summary>
+public record GrupoProductoConPlanesDto(
+    long Id,
+    string? Codigo,
+    string Nombre,
+    string? Descripcion,
+    int Orden,
+    bool Activo,
+    string? TipoCliente,
+    int CantidadProductos,
+    /// <summary>
+    /// Metadata adicional del grupo (tipoProducto, requiereDigitalizacion, etc.)
+    /// </summary>
+    GrupoProductoMetadataDto? Metadata
+);
+
+/// <summary>
+/// Metadata del grupo de producto
+/// </summary>
+public record GrupoProductoMetadataDto(
+    string? TipoProducto,
+    bool? RequiereDigitalizacion
 );
 
 /// <summary>

@@ -28,6 +28,9 @@ public class PerfilControlador : ControllerBase
     private readonly CambiarEstadoPerfilCasoDeUso _cambiarEstadoPerfilCasoDeUso;
     private readonly ILogger<PerfilControlador> _logger;
 
+    // Constantes para literales repetidos (S1192)
+    private const string MensajeErrorValidacion = "Error de validación";
+
     public PerfilControlador(
         ObtenerMenuUsuarioCasoDeUso obtenerMenuCasoDeUso,
         ListarPerfilesCasoDeUso listarPerfilesCasoDeUso,
@@ -135,7 +138,7 @@ public class PerfilControlador : ControllerBase
             {
                 _logger.LogWarning(ex, "Error de validación en listado de perfiles: {Mensaje}", mensaje);
             }
-            return this.BadRequest("Error de validación", mensaje);
+            return this.BadRequest(MensajeErrorValidacion, mensaje);
         }
         catch (Exception ex)
         {
@@ -197,7 +200,7 @@ public class PerfilControlador : ControllerBase
             {
                 _logger.LogWarning(ex, "Error de validación en búsqueda de perfiles: {Mensaje}", mensaje);
             }
-            return this.BadRequest("Error de validación", mensaje);
+            return this.BadRequest(MensajeErrorValidacion, mensaje);
         }
         catch (Exception ex)
         {
@@ -397,7 +400,7 @@ public class PerfilControlador : ControllerBase
             {
                 _logger.LogWarning(ex, "Error de validación al actualizar perfil: {Mensaje}", mensaje);
             }
-            return this.BadRequest("Error de validación", mensaje);
+            return this.BadRequest(MensajeErrorValidacion, mensaje);
         }
         catch (Exception ex)
         {

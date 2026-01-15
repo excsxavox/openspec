@@ -63,20 +63,16 @@ public class ServicioCatalogos : IServicioCatalogos
                             PropertyNameCaseInsensitive = true,
                             PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
                         });
-                    
-                    _logger.LogInformation(
-                        "Datos deserializados correctamente - Catalogo es null: {CatalogoNull}, TotalDetalles: {Total}, Detalles count: {DetallesCount}",
-                        datos?.Catalogo == null, datos?.TotalDetalles ?? 0, datos?.Detalles?.Count ?? 0);
                 }
                 catch (System.Text.Json.JsonException ex)
                 {
+                    var jsonPreview = respuestaRaw.DatosJson.Length > 1000 
+                        ? respuestaRaw.DatosJson.Substring(0, 1000) + "..." 
+                        : respuestaRaw.DatosJson;
                     _logger.LogError(
                         ex,
                         "Error al deserializar catálogo completo {Codigo}. JSON recibido (primeros 1000 chars): {JsonPreview}",
-                        codigo,
-                        respuestaRaw.DatosJson.Length > 1000 
-                            ? respuestaRaw.DatosJson.Substring(0, 1000) + "..." 
-                            : respuestaRaw.DatosJson);
+                        codigo, jsonPreview);
                     return null;
                 }
             }
@@ -197,23 +193,6 @@ public class ServicioCatalogos : IServicioCatalogos
                 return null;
             }
 
-            _logger.LogInformation(
-                "Plan encontrado: Id={Id}, Name={Name}, Cost={Cost}, ImageCode={ImageCode}, Coverages presente={TieneCoverages}",
-                plan.Id, plan.Name, plan.Cost, plan.ImageCode, plan.Coverages.HasValue);
-
-            // Log del JSON completo del plan para debug
-            try
-            {
-                var planJson = JsonSerializer.Serialize(plan, new JsonSerializerOptions { WriteIndented = false });
-                _logger.LogInformation(
-                    "JSON completo del plan {PlanId} (primeros 500 chars): {JsonPreview}",
-                    planId, planJson.Length > 500 ? planJson.Substring(0, 500) + "..." : planJson);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "No se pudo serializar el plan {PlanId} para log", planId);
-            }
-
             // Procesar coberturas: pueden venir como string HTML o como lista de objetos
             List<Cobertura>? coberturasLista = null;
             string? coberturasHtml = null;
@@ -221,23 +200,23 @@ public class ServicioCatalogos : IServicioCatalogos
             if (plan.Coverages.HasValue)
             {
                 var jsonElement = plan.Coverages.Value;
+                var rawPreview = jsonElement.ValueKind != JsonValueKind.Null && jsonElement.ValueKind != JsonValueKind.Undefined
+                    ? (jsonElement.GetRawText().Length > 200 
+                        ? jsonElement.GetRawText().Substring(0, 200) + "..." 
+                        : jsonElement.GetRawText())
+                    : "null/undefined";
                 _logger.LogInformation(
                     "Procesando campo coverages para plan {PlanId}. ValueKind: {ValueKind}, RawText (primeros 200 chars): {RawPreview}",
-                    planId, jsonElement.ValueKind,
-                    jsonElement.ValueKind != JsonValueKind.Null && jsonElement.ValueKind != JsonValueKind.Undefined
-                        ? (jsonElement.GetRawText().Length > 200 
-                            ? jsonElement.GetRawText().Substring(0, 200) + "..." 
-                            : jsonElement.GetRawText())
-                        : "null/undefined");
+                    planId, jsonElement.ValueKind, rawPreview);
                 
                 if (jsonElement.ValueKind == JsonValueKind.String)
                 {
                     // Es un string HTML
                     coberturasHtml = jsonElement.GetString();
+                    var preview = coberturasHtml?.Length > 100 ? coberturasHtml.Substring(0, 100) + "..." : coberturasHtml;
                     _logger.LogInformation(
-                        "Plan {PlanId} encontrado: {NombrePlan} con coberturas como HTML (tamaño: {Tamaño} chars). Primeros 100 chars: {Preview}",
-                        planId, plan.Name, coberturasHtml?.Length ?? 0, 
-                        coberturasHtml?.Length > 100 ? coberturasHtml.Substring(0, 100) + "..." : coberturasHtml);
+                        "Plan {PlanId} encontrado: {NombrePlan} con coberturas como HTML (tamaño: {Tamano} chars). Primeros 100 chars: {Preview}",
+                        planId, plan.Name, coberturasHtml?.Length ?? 0, preview);
                 }
                 else if (jsonElement.ValueKind == JsonValueKind.Array)
                 {
@@ -288,7 +267,7 @@ public class ServicioCatalogos : IServicioCatalogos
             if (!string.IsNullOrWhiteSpace(coberturasHtml))
             {
                 _logger.LogInformation(
-                    "Coberturas HTML extraídas exitosamente para plan {PlanId}. Tamaño: {Tamaño} chars",
+                    "Coberturas HTML extraídas exitosamente para plan {PlanId}. Tamaño: {Tamano} chars",
                     planId, coberturasHtml.Length);
             }
             else if (coberturasLista != null && coberturasLista.Any())

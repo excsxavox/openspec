@@ -75,7 +75,7 @@ public class ObtenerPerfilPorIdCasoDeUso
         List<PerfilComponenteUIDto> componentesUI = new();
 
         // 3. Si hay componentes, obtener datos completos vía gRPC
-        if (idsComponentes.Any())
+        if (idsComponentes.Count > 0)
         {
             if (_logger.IsEnabled(LogLevel.Information))
             {

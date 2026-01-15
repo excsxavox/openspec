@@ -192,5 +192,115 @@ public class BulkLoadJobService
             Errores: errores
         );
     }
+
+    /// <summary>
+    /// Reenvía un job a la cola de procesamiento (útil para jobs que se quedaron atascados en "EnCola")
+    /// Permite reenviar jobs en estado "EnCola", "Fallido" o "Procesando" (si está atascado)
+    /// </summary>
+    public async Task<bool> ReenviarJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var job = await _jobRepositorio.ObtenerPorIdAsync(jobId, cancellationToken);
+        if (job == null)
+        {
+            _logger.LogWarning("No se puede reenviar job: Job no encontrado: {JobId}", jobId);
+            return false;
+        }
+
+        // Permitir reenviar jobs en EnCola, Fallido, o Procesando (si está atascado por más de 10 minutos)
+        var puedeReenviar = false;
+        var razon = "";
+
+        if (job.Estado == EstadoBulkLoadJob.EnCola)
+        {
+            puedeReenviar = true;
+            razon = "está en cola";
+        }
+        else if (job.Estado == EstadoBulkLoadJob.Fallido)
+        {
+            puedeReenviar = true;
+            razon = "está fallido";
+        }
+        else if (job.Estado == EstadoBulkLoadJob.Procesando && job.FechaInicio.HasValue)
+        {
+            // Si está procesando por más de 10 minutos, considerarlo atascado
+            var minutosProcesando = (DateTime.UtcNow - job.FechaInicio.Value).TotalMinutes;
+            if (minutosProcesando > 10)
+            {
+                puedeReenviar = true;
+                razon = "está procesando desde hace más de 10 minutos (atascado)";
+            }
+        }
+
+        if (!puedeReenviar)
+        {
+            _logger.LogWarning("No se puede reenviar job: Estado inválido o no atascado. JobId: {JobId}, Estado: {Estado}", jobId, job.Estado);
+            return false;
+        }
+
+        try
+        {
+            // Resetear estado a EnCola
+            job.Estado = EstadoBulkLoadJob.EnCola;
+            job.Progreso = 0;
+            job.Mensaje = $"Reenviado manualmente para procesamiento (razón: {razon})";
+            job.FechaInicio = null;
+            job.FechaFinalizacion = null;
+            job.ErroresJson = null;
+            await _jobRepositorio.ActualizarAsync(job, cancellationToken);
+
+            // Reenviar a la cola
+            await _serviceBusService.EnviarJobParaProcesarAsync(jobId, cancellationToken);
+            
+            _logger.LogInformation("Job reenviado a la cola: {JobId}, Razón: {Razon}", jobId, razon);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al reenviar job: {JobId}", jobId);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Detecta y reintenta jobs que están en "EnCola" por más de X minutos (útil para jobs atascados)
+    /// </summary>
+    public async Task<int> ReintentarJobsAtascadosAsync(
+        int minutosTimeout = 5,
+        CancellationToken cancellationToken = default)
+    {
+        var jobsPendientes = await _jobRepositorio.ObtenerJobsPendientesAsync(cancellationToken);
+        var fechaLimite = DateTime.UtcNow.AddMinutes(-minutosTimeout);
+        var jobsAtascados = jobsPendientes
+            .Where(j => j.Estado == EstadoBulkLoadJob.EnCola && j.FechaCreacion < fechaLimite)
+            .ToList();
+
+        int reintentados = 0;
+        foreach (var job in jobsAtascados)
+        {
+            try
+            {
+                _logger.LogWarning("Detectado job atascado en cola: {JobId}, Creado: {FechaCreacion}",
+                    job.Id, job.FechaCreacion);
+
+                await _serviceBusService.EnviarJobParaProcesarAsync(job.Id, cancellationToken);
+                job.Mensaje = "Reintentado automáticamente después de estar atascado en cola";
+                await _jobRepositorio.ActualizarAsync(job, cancellationToken);
+                reintentados++;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al reintentar job atascado: {JobId}", job.Id);
+            }
+        }
+
+        if (reintentados > 0)
+        {
+            _logger.LogInformation("Reintentados {Count} jobs atascados en cola", reintentados);
+        }
+
+        return reintentados;
+    }
 }
 

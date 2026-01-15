@@ -95,7 +95,7 @@ public class CrearPerfilCasoDeUso
         }
 
         // 4. Validar componentes vía gRPC si hay componentes
-        if (solicitud.ComponentesUI.Any())
+        if (solicitud.ComponentesUI.Count > 0)
         {
             var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();
             
@@ -117,7 +117,7 @@ public class CrearPerfilCasoDeUso
                 .Where(id => !componentesDict.ContainsKey(id))
                 .ToList();
 
-            if (componentesNoEncontrados.Any())
+            if (componentesNoEncontrados.Count > 0)
             {
                 var componentesStr = string.Join(", ", componentesNoEncontrados);
                 if (_logger.IsEnabled(LogLevel.Warning))
@@ -176,7 +176,7 @@ public class CrearPerfilCasoDeUso
         }
 
         // 7. Asignar componentes si hay
-        if (solicitud.ComponentesUI.Any())
+        if (solicitud.ComponentesUI.Count > 0)
         {
             var componentesParaAsignar = solicitud.ComponentesUI
                 .Select(c => (c.IdComponenteUI, c.EsVisible))
