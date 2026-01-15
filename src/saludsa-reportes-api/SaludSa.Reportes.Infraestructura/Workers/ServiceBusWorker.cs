@@ -19,6 +19,11 @@ namespace Reportes.Infraestructura.Workers;
 /// </summary>
 public class ServiceBusWorker : BackgroundService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<ServiceBusWorker> _logger;
     private readonly IConfiguration _configuration;
@@ -151,7 +156,7 @@ public class ServiceBusWorker : BackgroundService
             {
                 var request = JsonSerializer.Deserialize<ReporteVentasExportarRequest>(
                     job.FiltrosJson,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    JsonOptions);
 
                 if (request == null)
                 {
@@ -165,7 +170,7 @@ public class ServiceBusWorker : BackgroundService
                     Filtros: filtrosJson.RootElement,
                     SponsorId: job.SponsorId,
                     ColumnMappings: job.ColumnMappingsJson != null
-                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson)
+                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson!, JsonOptions)
                         : null
                 );
 
@@ -178,7 +183,7 @@ public class ServiceBusWorker : BackgroundService
             {
                 var request = JsonSerializer.Deserialize<ReporteTotalExportarRequest>(
                     job.FiltrosJson,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    JsonOptions);
 
                 if (request == null)
                 {
@@ -192,7 +197,7 @@ public class ServiceBusWorker : BackgroundService
                     Filtros: filtrosJson.RootElement,
                     SponsorId: job.SponsorId,
                     ColumnMappings: job.ColumnMappingsJson != null
-                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson)
+                        ? JsonSerializer.Deserialize<Dictionary<string, string>>(job.ColumnMappingsJson!, JsonOptions)
                         : null
                 );
 

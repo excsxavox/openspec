@@ -115,7 +115,7 @@ public class ExcelBulkLoadService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al leer el archivo Excel");
-            throw;
+            throw new InvalidOperationException("Error al leer y procesar el archivo Excel. Verifique que el archivo tenga el formato correcto con al menos 3 hojas y que la hoja 3 contenga la estructura esperada. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -123,7 +123,7 @@ public class ExcelBulkLoadService
     /// Valida todas las filas usando Chain of Responsibility
     /// Primero detecta duplicados de email y cédula, luego aplica validaciones individuales
     /// </summary>
-    public List<ResultadoValidacionFila> ValidarFilas(
+    public static List<ResultadoValidacionFila> ValidarFilas(
         List<FilaCargaMasivaDto> filas,
         HashSet<string>? tiposZonaDisponibles = null,
         HashSet<string>? nombresZonaDisponibles = null,
@@ -132,85 +132,145 @@ public class ExcelBulkLoadService
         Dictionary<string, int>? nivelesPorNombreZona = null,
         HashSet<string>? tiposIdentificacionValidos = null)
     {
-        var resultados = new List<ResultadoValidacionFila>();
+        var (emailsPorFila, cedulasPorFila) = DetectarDuplicados(filas);
+        var handlerDuplicados = new ValidacionDuplicadosHandler(emailsPorFila, cedulasPorFila);
+        var handlerPrincipal = ConstruirCadenaValidacion(
+            handlerDuplicados,
+            tiposIdentificacionValidos,
+            tiposZonaDisponibles,
+            nombresZonaDisponibles,
+            lugaresPorCodigo,
+            nivelesPorTipoZona,
+            nivelesPorNombreZona);
 
-        // Paso 1: Detectar duplicados de email y cédula
+        return ValidarTodasLasFilas(filas, handlerPrincipal);
+    }
+
+    private static (Dictionary<string, List<int>> emailsPorFila, Dictionary<string, List<int>> cedulasPorFila) DetectarDuplicados(
+        List<FilaCargaMasivaDto> filas)
+    {
         var emailsPorFila = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
         var cedulasPorFila = new Dictionary<string, List<int>>();
 
         foreach (var fila in filas)
         {
-            // Agrupar emails (case-insensitive)
-            if (!string.IsNullOrWhiteSpace(fila.Email))
-            {
-                var emailNormalizado = fila.Email.Trim().ToLowerInvariant();
-                if (!emailsPorFila.ContainsKey(emailNormalizado))
-                {
-                    emailsPorFila[emailNormalizado] = new List<int>();
-                }
-                emailsPorFila[emailNormalizado].Add(fila.NumeroFila);
-            }
-
-            // Agrupar cédulas
-            if (!string.IsNullOrWhiteSpace(fila.Identificacion))
-            {
-                var identificacionNormalizada = fila.Identificacion.Trim();
-                if (!cedulasPorFila.ContainsKey(identificacionNormalizada))
-                {
-                    cedulasPorFila[identificacionNormalizada] = new List<int>();
-                }
-                cedulasPorFila[identificacionNormalizada].Add(fila.NumeroFila);
-            }
+            AgregarEmailSiExiste(fila, emailsPorFila);
+            AgregarCedulaSiExiste(fila, cedulasPorFila);
         }
 
-        // Paso 2: Crear handler de duplicados y agregarlo a la cadena
-        var handlerDuplicados = new ValidacionDuplicadosHandler(emailsPorFila, cedulasPorFila);
-        
-        // Construir cadena de validación con duplicados primero
+        return (emailsPorFila, cedulasPorFila);
+    }
+
+    private static void AgregarEmailSiExiste(FilaCargaMasivaDto fila, Dictionary<string, List<int>> emailsPorFila)
+    {
+        if (string.IsNullOrWhiteSpace(fila.Email))
+            return;
+
+        var emailNormalizado = fila.Email.Trim().ToLowerInvariant();
+        if (!emailsPorFila.TryGetValue(emailNormalizado, out var listaFilas))
+        {
+            listaFilas = new List<int>();
+            emailsPorFila[emailNormalizado] = listaFilas;
+        }
+        listaFilas.Add(fila.NumeroFila);
+    }
+
+    private static void AgregarCedulaSiExiste(FilaCargaMasivaDto fila, Dictionary<string, List<int>> cedulasPorFila)
+    {
+        if (string.IsNullOrWhiteSpace(fila.Identificacion))
+            return;
+
+        var identificacionNormalizada = fila.Identificacion.Trim();
+        if (!cedulasPorFila.TryGetValue(identificacionNormalizada, out var listaFilas))
+        {
+            listaFilas = new List<int>();
+            cedulasPorFila[identificacionNormalizada] = listaFilas;
+        }
+        listaFilas.Add(fila.NumeroFila);
+    }
+
+    private static IValidacionHandler ConstruirCadenaValidacion(
+        ValidacionDuplicadosHandler handlerDuplicados,
+        HashSet<string>? tiposIdentificacionValidos,
+        HashSet<string>? tiposZonaDisponibles,
+        HashSet<string>? nombresZonaDisponibles,
+        Dictionary<string, JerarquiaLugarDto>? lugaresPorCodigo,
+        Dictionary<string, int>? nivelesPorTipoZona,
+        Dictionary<string, int>? nivelesPorNombreZona)
+    {
         var handler1 = new ValidacionCamposRequeridosHandler();
         var handler2 = new ValidacionDigitosCedulaHandler();
         var handler3 = new ValidacionEmailHandler();
         var handler4 = new ValidacionCatalogosHandler();
 
-        // Duplicados se valida primero, luego los demás
         handlerDuplicados.SetNext(handler1).SetNext(handler2).SetNext(handler3).SetNext(handler4);
 
-        // Si hay tipos de identificación válidos, agregar el handler de validación de tipo de identificación
-        IValidacionHandler ultimoHandler = handler4;
-        if (tiposIdentificacionValidos != null && tiposIdentificacionValidos.Any())
-        {
-            var handlerTipoIdentificacion = new ValidacionTipoIdentificacionHandler(tiposIdentificacionValidos);
-            ultimoHandler.SetNext(handlerTipoIdentificacion);
-            ultimoHandler = handlerTipoIdentificacion;
-        }
+        var ultimoHandler = handler4;
 
-        // Si hay zonas disponibles, agregar el handler de validación de jerarquía
-        if (tiposZonaDisponibles != null && nombresZonaDisponibles != null && 
-            (tiposZonaDisponibles.Any() || nombresZonaDisponibles.Any()))
-        {
-            var handlerJerarquia = new ValidacionJerarquiaZonaHandler(tiposZonaDisponibles, nombresZonaDisponibles);
-            ultimoHandler.SetNext(handlerJerarquia);
-            ultimoHandler = handlerJerarquia;
-        }
+        ultimoHandler = AgregarHandlerTipoIdentificacionSiExiste(ultimoHandler, tiposIdentificacionValidos);
+        ultimoHandler = AgregarHandlerJerarquiaSiExiste(ultimoHandler, tiposZonaDisponibles, nombresZonaDisponibles);
+        AgregarHandlerZonificacionSiExiste(ultimoHandler, lugaresPorCodigo, nivelesPorTipoZona, nivelesPorNombreZona);
 
-        // Si hay lugares disponibles, agregar el handler de validación de zonificación
-        if (lugaresPorCodigo != null && lugaresPorCodigo.Any())
-        {
-            var handlerZonificacion = new ValidacionZonificacionLugaresHandler(
-                lugaresPorCodigo,
-                nivelesPorTipoZona ?? new Dictionary<string, int>(),
-                nivelesPorNombreZona ?? new Dictionary<string, int>());
-            ultimoHandler.SetNext(handlerZonificacion);
-        }
+        return handlerDuplicados;
+    }
 
-        // Paso 3: Validar cada fila
+    private static IValidacionHandler AgregarHandlerTipoIdentificacionSiExiste(
+        IValidacionHandler ultimoHandler,
+        HashSet<string>? tiposIdentificacionValidos)
+    {
+        if (tiposIdentificacionValidos == null || tiposIdentificacionValidos.Count == 0)
+            return ultimoHandler;
+
+        var handlerTipoIdentificacion = new ValidacionTipoIdentificacionHandler(tiposIdentificacionValidos);
+        ultimoHandler.SetNext(handlerTipoIdentificacion);
+        return handlerTipoIdentificacion;
+    }
+
+    private static IValidacionHandler AgregarHandlerJerarquiaSiExiste(
+        IValidacionHandler ultimoHandler,
+        HashSet<string>? tiposZonaDisponibles,
+        HashSet<string>? nombresZonaDisponibles)
+    {
+        if (tiposZonaDisponibles == null || nombresZonaDisponibles == null)
+            return ultimoHandler;
+
+        if (tiposZonaDisponibles.Count == 0 && nombresZonaDisponibles.Count == 0)
+            return ultimoHandler;
+
+        var handlerJerarquia = new ValidacionJerarquiaZonaHandler(tiposZonaDisponibles, nombresZonaDisponibles);
+        ultimoHandler.SetNext(handlerJerarquia);
+        return handlerJerarquia;
+    }
+
+    private static void AgregarHandlerZonificacionSiExiste(
+        IValidacionHandler ultimoHandler,
+        Dictionary<string, JerarquiaLugarDto>? lugaresPorCodigo,
+        Dictionary<string, int>? nivelesPorTipoZona,
+        Dictionary<string, int>? nivelesPorNombreZona)
+    {
+        if (lugaresPorCodigo == null || lugaresPorCodigo.Count == 0)
+            return;
+
+        var handlerZonificacion = new ValidacionZonificacionLugaresHandler(
+            lugaresPorCodigo,
+            nivelesPorTipoZona ?? new Dictionary<string, int>(),
+            nivelesPorNombreZona ?? new Dictionary<string, int>());
+        ultimoHandler.SetNext(handlerZonificacion);
+    }
+
+    private static List<ResultadoValidacionFila> ValidarTodasLasFilas(
+        List<FilaCargaMasivaDto> filas,
+        IValidacionHandler handlerPrincipal)
+    {
+        var resultados = new List<ResultadoValidacionFila>();
+
         foreach (var fila in filas)
         {
             var erroresIniciales = new List<string>();
-            var resultado = handlerDuplicados.Validar(fila, erroresIniciales);
+            var resultado = handlerPrincipal.Validar(fila, erroresIniciales);
             resultados.Add(resultado);
         }
 
         return resultados;
-}
+    }
 }
