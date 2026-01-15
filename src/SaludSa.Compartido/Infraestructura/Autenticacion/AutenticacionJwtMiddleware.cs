@@ -72,10 +72,6 @@ public class AutenticacionJwtMiddleware
             return;
         }
 
-        // Log de claims extraídos
-        var claimsList = principal.Claims.ToList();
-        
-
         // NUEVA VALIDACIÓN: Verificar si el usuario tiene sesión activa
         var servicioValidacionSesion = context.RequestServices.GetService<IServicioValidacionSesion>();
         if (servicioValidacionSesion != null)
@@ -137,7 +133,7 @@ public class AutenticacionJwtMiddleware
 
     private static string? ExtraerToken(HttpContext context)
     {
-        var authorization = context.Request.Headers["Authorization"].FirstOrDefault();
+        var authorization = context.Request.Headers.Authorization.FirstOrDefault();
 
         if (string.IsNullOrEmpty(authorization))
         {

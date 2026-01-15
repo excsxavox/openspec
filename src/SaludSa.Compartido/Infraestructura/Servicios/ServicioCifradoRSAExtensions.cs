@@ -40,15 +40,8 @@ public static class ServicioCifradoRSAExtensions
         IConfiguration configuration,
         string opcionesSection = "CifradoRSA")
     {
-        if (services == null)
-        {
-            throw new ArgumentNullException(nameof(services));
-        }
-
-        if (configuration == null)
-        {
-            throw new ArgumentNullException(nameof(configuration));
-        }
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
 
         // Registrar opciones de configuración
         services.Configure<OpcionesCifradoRSA>(configuration.GetSection(opcionesSection));

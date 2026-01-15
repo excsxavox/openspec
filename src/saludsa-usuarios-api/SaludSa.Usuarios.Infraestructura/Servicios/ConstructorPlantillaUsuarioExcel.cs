@@ -14,8 +14,12 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     private const string TipoParagraph = "paragraph";
     private const string TipoTable = "table";
     private const string TipoSubtitle = "subtitle";
-    private const string OrigenTextoLibre = "Texto libre";
-    private const string OrigenBaseCatalogo = "Base - Catálogo";
+
+    private static readonly JsonSerializerOptions JsonOptionsCamelCase = new JsonSerializerOptions
+    {
+        WriteIndented = false,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
 
     /// <summary>
     /// Construye la configuración JSON para la plantilla Excel de usuarios
@@ -162,13 +166,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         };
 
         // Serializar el documento completo a JSON
-        var jsonOptions = new JsonSerializerOptions
-        {
-            WriteIndented = false,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        };
-
-        return JsonSerializer.Serialize(documento, jsonOptions);
+        return JsonSerializer.Serialize(documento, JsonOptionsCamelCase);
     }
 
     /// <summary>
@@ -193,7 +191,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     /// Incluye las columnas de zonificación dinámicas después de JERARQUÍA
     /// Formato: COD. ZONIFICACIÓN NIVEL {NÚMERO}* (ver catálogo) - solo el primer nivel tiene asterisco
     /// </summary>
-    private List<string> ConstruirCabecerasPlantillaCargaMasiva(List<string> tiposZonaPorNivel)
+    private static List<string> ConstruirCabecerasPlantillaCargaMasiva(List<string> tiposZonaPorNivel)
     {
         var cabeceras = new List<string>
         {

@@ -131,7 +131,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Crea el contexto de la hoja con información sobre qué tipo de hoja es
     /// </summary>
-    private (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) CrearContextoHoja(string sheetName)
+    private static (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) CrearContextoHoja(string sheetName)
     {
         return (
             IsSecondSheet: sheetName == "2.Base - Catálogo",
@@ -717,7 +717,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
         for (int i = 0; i < nivelMaximo && i < fila.Count; i++)
         {
             clave.Append(fila[i] ?? string.Empty);
-            clave.Append("|");
+            clave.Append('|');
         }
         return clave.ToString();
     }

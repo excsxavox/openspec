@@ -11,14 +11,11 @@ namespace SaludSa.Menu.Core.Aplicacion.Servicios;
 public class ObtenerComponentesServicio : IObtenerComponentesServicio
 {
     private readonly IComponenteUIRepositorio _repositorio;
-    private readonly ILogger<ObtenerComponentesServicio> _logger;
 
     public ObtenerComponentesServicio(
-        IComponenteUIRepositorio repositorio,
-        ILogger<ObtenerComponentesServicio> logger)
+        IComponenteUIRepositorio repositorio)
     {
         _repositorio = repositorio;
-        _logger = logger;
     }
 
     public async Task<IEnumerable<ComponenteUIDto>> ObtenerComponentesAsync(

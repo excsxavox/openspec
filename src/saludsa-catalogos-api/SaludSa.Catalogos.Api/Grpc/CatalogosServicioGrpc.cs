@@ -13,6 +13,12 @@ namespace SaludSa.Catalogos.Api.Grpc;
 /// </summary>
 public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
 {
+    private static readonly JsonSerializerOptions JsonOptionsCamelCase = new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false
+    };
+
     private readonly IPrecargarCatalogosCasoDeUso _precargarCatalogos;
     private readonly IObtenerCatalogoPorClaveGrpcCasoDeUso _obtenerCatalogoGrpc;
     private readonly IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetalles;
@@ -130,11 +136,7 @@ public class CatalogosServicioGrpc : CatalogosGrpc.CatalogosGrpcBase
 
             // Serializar el catálogo completo a JSON
             var catalogoCompleto = resultado.Valor!;
-            var datosJson = JsonSerializer.Serialize(catalogoCompleto, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = false
-            });
+            var datosJson = JsonSerializer.Serialize(catalogoCompleto, JsonOptionsCamelCase);
 
             return new CatalogoRespuesta
             {
