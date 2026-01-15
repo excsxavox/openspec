@@ -23,6 +23,10 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Ventas.v1;
 [Produces("application/json")]
 public class VentasControlador : ControllerBase
 {
+    private const string DefaultIdCompaniaGuid = "00000000-0000-0000-0000-000000000001";
+    private const string MensajeErrorAutorizacion = "Error de autorización: {Mensaje}";
+    private const string ErrorAutorizacion = "Error de autorización";
+
     private readonly ILogger<VentasControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
@@ -386,8 +390,8 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al guardar venta completa", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de autorización", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorAutorizacion, ex.Message);
+            return this.BadRequest(ErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -444,8 +448,8 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al actualizar venta completa", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de autorización", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorAutorizacion, ex.Message);
+            return this.BadRequest(ErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -504,8 +508,8 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al renovar venta", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de autorización", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorAutorizacion, ex.Message);
+            return this.BadRequest(ErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -594,8 +598,8 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al consultar ventas completas", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de autorización", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorAutorizacion, ex.Message);
+            return this.BadRequest(ErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {

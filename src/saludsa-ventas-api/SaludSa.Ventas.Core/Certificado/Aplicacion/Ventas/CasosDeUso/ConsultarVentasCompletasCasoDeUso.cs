@@ -251,7 +251,7 @@ public class ConsultarVentasCompletasCasoDeUso
                 // Si se especifican filtros de relaciones y no hay coincidencias, excluir la venta
                 bool incluirVenta = true;
                 
-                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && !metodosPago.Any())
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && metodosPago.Count == 0)
                 {
                     incluirVenta = false;
                 }

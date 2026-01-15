@@ -86,7 +86,7 @@ public class ConsultarIntervinientesCasoDeUso
         }
     }
 
-    private IntervinienteDto MapearADto(Interviniente interviniente)
+    private static IntervinienteDto MapearADto(Interviniente interviniente)
     {
         return new IntervinienteDto(
             IdIntervinientes: interviniente.IdIntervinientes,

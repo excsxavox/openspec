@@ -61,7 +61,11 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -78,7 +82,11 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -94,7 +102,11 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID con tracking: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener método de pago por ID con tracking: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -112,7 +124,11 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -128,7 +144,11 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", mensaje);
+            }
             throw;
         }
     }

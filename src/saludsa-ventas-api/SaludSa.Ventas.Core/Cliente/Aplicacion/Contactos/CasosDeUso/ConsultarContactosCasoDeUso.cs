@@ -83,7 +83,7 @@ public class ConsultarContactosCasoDeUso
         }
     }
 
-    private ContactoDto MapearADto(Contacto contacto)
+    private static ContactoDto MapearADto(Contacto contacto)
     {
         return new ContactoDto(
             IdContactos: contacto.IdContactos,

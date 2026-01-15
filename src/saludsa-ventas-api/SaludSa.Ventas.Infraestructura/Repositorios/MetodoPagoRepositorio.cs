@@ -22,7 +22,6 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
     {
         _context = context;
         _logger = logger;
-        _logger.LogInformation("MetodoPagoRepositorio inicializado - Usando base de datos REAL");
     }
 
     public async Task<IEnumerable<MetodoPago>> ObtenerPorVentaAsync(
@@ -31,13 +30,12 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando métodos de pago para venta {IdVentas} desde base de datos",
-                idVentas);
-
             if (_context == null)
             {
-                _logger.LogError("VentasDbContext es null");
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("VentasDbContext es null");
+                }
                 return Enumerable.Empty<MetodoPago>();
             }
 
@@ -47,20 +45,19 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 .OrderByDescending(mp => mp.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Se encontraron {Cantidad} métodos de pago para venta {IdVentas}",
-                metodosPago.Count,
-                idVentas);
-
             return metodosPago;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Error al consultar métodos de pago para venta {IdVentas}: {Mensaje}",
-                idVentas,
-                ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(
+                    ex,
+                    "Error al consultar métodos de pago para venta {IdVentas}: {Mensaje}",
+                    idVentas,
+                    mensaje);
+            }
             throw;
         }
     }
@@ -77,7 +74,11 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -93,7 +94,11 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID con tracking: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener método de pago por ID con tracking: {Mensaje}", mensaje);
+            }
             throw;
         }
     }
@@ -147,7 +152,11 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", ex.Message);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", mensaje);
+            }
             throw;
         }
     }

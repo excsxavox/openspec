@@ -57,7 +57,7 @@ public class ObtenerVentaCasoDeUso
         }
     }
 
-    private VentaDto MapearADto(Certificado.Entidades.Venta venta)
+    private static VentaDto MapearADto(Certificado.Entidades.Venta venta)
     {
         return new VentaDto(
             IdVentas: venta.IdVentas,

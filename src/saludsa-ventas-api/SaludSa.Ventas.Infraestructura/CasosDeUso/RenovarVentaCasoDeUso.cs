@@ -54,7 +54,7 @@ public class RenovarVentaCasoDeUso
                 cancellationToken);
 
             // Verificar que se encontró la venta
-            if (respuestaConsulta.Datos == null || !respuestaConsulta.Datos.Any())
+            if (respuestaConsulta.Datos == null || respuestaConsulta.Datos.Count == 0)
             {
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"No se encontró la venta con ID {request.IdVentasPadre} para renovar");
