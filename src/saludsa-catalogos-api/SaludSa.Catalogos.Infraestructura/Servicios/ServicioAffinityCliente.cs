@@ -177,8 +177,12 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity para {NombreCatalogo}: Status={StatusCode}, Tamaño={Tamano} bytes", 
-                nombreCatalogo, respuesta.StatusCode, contenidoRespuesta.Length);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var tamanoRespuesta = contenidoRespuesta.Length;
+                _logger.LogInformation("Respuesta de Affinity para {NombreCatalogo}: Status={StatusCode}, Tamaño={Tamano} bytes", 
+                    nombreCatalogo, respuesta.StatusCode, tamanoRespuesta);
+            }
             
             // Deserializar solo para validar y extraer el Data
             var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
@@ -239,13 +243,20 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamano} bytes", 
-                endpoint, respuesta.StatusCode, contenidoRespuesta.Length);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var tamanoRespuesta = contenidoRespuesta.Length;
+                _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamano} bytes", 
+                    endpoint, respuesta.StatusCode, tamanoRespuesta);
+            }
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Affinity POST retornó error. Status: {StatusCode}, Response: {Response}",
-                    respuesta.StatusCode, contenidoRespuesta);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Affinity POST retornó error. Status: {StatusCode}, Response: {Response}",
+                        respuesta.StatusCode, contenidoRespuesta);
+                }
                 return (false, contenidoRespuesta, $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}");
             }
 

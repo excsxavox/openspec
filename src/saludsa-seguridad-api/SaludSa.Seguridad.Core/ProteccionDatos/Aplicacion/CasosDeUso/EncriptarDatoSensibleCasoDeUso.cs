@@ -28,11 +28,17 @@ public class EncriptarDatoSensibleCasoDeUso : IEncriptarDatoSensibleCasoDeUso
         if (string.IsNullOrWhiteSpace(proposito))
             throw new ArgumentException("El propósito es requerido", nameof(proposito));
 
-        _logger.LogInformation("Encriptando dato con propósito: {Proposito}", proposito);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Encriptando dato con propósito: {Proposito}", proposito);
+        }
         
         var datoEncriptado = _servicioProteccionDatos.Encriptar(datoPlano, proposito);
         
-        _logger.LogInformation("Dato encriptado exitosamente con propósito: {Proposito}", proposito);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Dato encriptado exitosamente con propósito: {Proposito}", proposito);
+        }
         
         return Task.FromResult(datoEncriptado);
     }

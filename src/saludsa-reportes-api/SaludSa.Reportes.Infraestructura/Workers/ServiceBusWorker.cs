@@ -51,7 +51,10 @@ public class ServiceBusWorker : BackgroundService
         _processor.ProcessMessageAsync += ProcesarMensajeAsync;
         _processor.ProcessErrorAsync += ProcesarErrorAsync;
 
-        _logger.LogInformation("ServiceBusWorker iniciado, escuchando cola: {QueueName}", queueName);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("ServiceBusWorker iniciado, escuchando cola: {QueueName}", queueName);
+        }
 
         await _processor.StartProcessingAsync(stoppingToken);
 
@@ -64,13 +67,19 @@ public class ServiceBusWorker : BackgroundService
             // Esperado cuando se cancela
         }
 
-        _logger.LogInformation("ServiceBusWorker detenido");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("ServiceBusWorker detenido");
+        }
     }
 
     private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
     {
         var jobId = args.Message.Body.ToString();
-        _logger.LogInformation("Procesando job desde Service Bus: {JobId}", jobId);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Procesando job desde Service Bus: {JobId}", jobId);
+        }
 
         try
         {
@@ -83,7 +92,10 @@ public class ServiceBusWorker : BackgroundService
             var job = await jobRepositorio.ObtenerPorIdAsync(jobId, args.CancellationToken);
             if (job == null)
             {
-                _logger.LogWarning("Job no encontrado: {JobId}", jobId);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Job no encontrado: {JobId}", jobId);
+                }
                 await args.CompleteMessageAsync(args.Message, args.CancellationToken);
                 return;
             }
@@ -122,7 +134,10 @@ public class ServiceBusWorker : BackgroundService
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
             await serviceBusService.PublicarEventoProgresoAsync(job.Id, job.Estado.ToString(), job.Progreso, job.Mensaje, cancellationToken);
 
-            _logger.LogInformation("Procesando job: {JobId}, Tipo: {TipoReporte}", job.Id, job.TipoReporte);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Procesando job: {JobId}, Tipo: {TipoReporte}", job.Id, job.TipoReporte);
+            }
 
             var filtrosJson = JsonDocument.Parse(job.FiltrosJson);
             byte[] archivoBytes;
@@ -234,8 +249,11 @@ public class ServiceBusWorker : BackgroundService
                 archivoBytes.Length,
                 cancellationToken);
 
-            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}",
-                job.Id, nombreArchivoFinal);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}",
+                    job.Id, nombreArchivoFinal);
+            }
         }
         catch (Exception ex)
         {
@@ -247,7 +265,7 @@ public class ServiceBusWorker : BackgroundService
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
 
             await serviceBusService.PublicarEventoFallidoAsync(job.Id, ex.Message, cancellationToken);
-            throw;
+            throw new InvalidOperationException($"Error al procesar job '{job.Id}' de tipo '{job.TipoReporte}'. Ver excepción interna para más detalles.", ex);
         }
     }
 

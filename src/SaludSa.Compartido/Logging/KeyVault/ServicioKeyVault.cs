@@ -91,7 +91,7 @@ public class ServicioKeyVault : IServicioKeyVault
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener secreto '{Nombre}' de Key Vault", nombreSecreto);
-            throw;
+            throw new InvalidOperationException($"Error al obtener secreto '{nombreSecreto}' de Key Vault en '{_opciones.UrlKeyVault}'. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -145,7 +145,7 @@ public class ServicioKeyVault : IServicioKeyVault
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al listar secretos de Key Vault. URL: {UrlKeyVault}", _opciones.UrlKeyVault);
-            throw;
+            throw new InvalidOperationException($"Error al listar secretos de Key Vault en '{_opciones.UrlKeyVault}'. Ver excepción interna para más detalles.", ex);
         }
     }
 

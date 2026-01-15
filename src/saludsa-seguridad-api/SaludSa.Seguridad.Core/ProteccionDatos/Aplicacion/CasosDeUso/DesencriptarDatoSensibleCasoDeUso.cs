@@ -28,11 +28,17 @@ public class DesencriptarDatoSensibleCasoDeUso : IDesencriptarDatoSensibleCasoDe
         if (string.IsNullOrWhiteSpace(proposito))
             throw new ArgumentException("El propósito es requerido", nameof(proposito));
 
-        _logger.LogInformation("Desencriptando dato con propósito: {Proposito}", proposito);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Desencriptando dato con propósito: {Proposito}", proposito);
+        }
         
         var datoPlano = _servicioProteccionDatos.Desencriptar(datoEncriptado, proposito);
         
-        _logger.LogInformation("Dato desencriptado exitosamente con propósito: {Proposito}", proposito);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Dato desencriptado exitosamente con propósito: {Proposito}", proposito);
+        }
         
         return Task.FromResult(datoPlano);
     }
