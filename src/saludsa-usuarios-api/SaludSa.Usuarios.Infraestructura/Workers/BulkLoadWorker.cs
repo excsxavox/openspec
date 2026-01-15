@@ -600,7 +600,6 @@ public class BulkLoadWorker : BackgroundService
                 }
 
                 resultadosValidacion = resultadosActualizados;
-                _logger.LogInformation("Validación contra Entra ID completada. JobId: {JobId}", job.Id);
             }
 
             var filasValidadas = resultadosValidacion

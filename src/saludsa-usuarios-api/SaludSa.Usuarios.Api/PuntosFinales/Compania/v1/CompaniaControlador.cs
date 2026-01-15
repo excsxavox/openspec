@@ -86,8 +86,6 @@ public class CompaniaControlador : ControllerBase
             // Obtener el IdCompania real desde CompaniaNegocio
             var idCompaniaReal = companiaNegocio.IdCompania;
 
-            _logger.LogInformation("Obteniendo compañías de la jerarquía para IdCompania: {IdCompania} (desde IdTenant: {IdTenant})", idCompaniaReal, idTenant.Value);
-
             _loggerEventGrid.Info("Solicitud de compañías de la jerarquía", new Dictionary<string, string>
             {
                 { "Accion", "ObtenerCompaniasJerarquia" },

@@ -4,6 +4,8 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoMaestro.v1;
 
@@ -20,7 +22,15 @@ public class CatalogoMaestroControlador : ControllerBase
     private readonly IActualizarCatalogoCasoDeUso _actualizarCasoDeUso;
     private readonly IEliminarCatalogoCasoDeUso _eliminarCasoDeUso;
     private readonly IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
-    private readonly ILogger<CatalogoMaestroControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    // Constantes para claves de logging repetidas (S1192)
+    private static class ClavesLogging
+    {
+        public const string ClaveIdEmpresa = "IdEmpresa";
+        public const string ClaveIdMaestro = "IdMaestro";
+        public const string ClaveCodigo = "Codigo";
+    }
 
     public CatalogoMaestroControlador(
         IObtenerCatalogoCasoDeUso obtenerCasoDeUso,
@@ -29,7 +39,7 @@ public class CatalogoMaestroControlador : ControllerBase
         IActualizarCatalogoCasoDeUso actualizarCasoDeUso,
         IEliminarCatalogoCasoDeUso eliminarCasoDeUso,
         IObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
-        ILogger<CatalogoMaestroControlador> logger)
+        ILoggerPort loggerEventGrid)
     {
         _obtenerCasoDeUso = obtenerCasoDeUso;
         _obtenerTodosCasoDeUso = obtenerTodosCasoDeUso;
@@ -37,7 +47,7 @@ public class CatalogoMaestroControlador : ControllerBase
         _actualizarCasoDeUso = actualizarCasoDeUso;
         _eliminarCasoDeUso = eliminarCasoDeUso;
         _obtenerCatalogoDetallesCasoDeUso = obtenerCatalogoDetallesCasoDeUso;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
@@ -53,8 +63,6 @@ public class CatalogoMaestroControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo todos los catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
-
             var resultado = await _obtenerTodosCasoDeUso.EjecutarAsync((Guid?)idEmpresa, cancellationToken);
 
             if (!resultado.Exitoso)
@@ -74,7 +82,10 @@ public class CatalogoMaestroControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogos maestros para empresa: {IdEmpresa}", idEmpresa);
+            _loggerEventGrid.Error("Error al obtener catálogos maestros para empresa", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveIdEmpresa, idEmpresa.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los catálogos maestros");
         }
     }
@@ -92,8 +103,6 @@ public class CatalogoMaestroControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo catálogo maestro con ID: {IdMaestro}", idMaestro);
-
             var resultado = await _obtenerCasoDeUso.EjecutarAsync(idMaestro, cancellationToken);
 
             if (!resultado.EsExitoso)
@@ -105,7 +114,10 @@ public class CatalogoMaestroControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo maestro con ID: {IdMaestro}", idMaestro);
+            _loggerEventGrid.Error("Error al obtener catálogo maestro con ID", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveIdMaestro, idMaestro.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el catálogo maestro");
         }
     }
@@ -129,8 +141,6 @@ public class CatalogoMaestroControlador : ControllerBase
             {
                 return this.BadRequest("El código del catálogo es requerido", "Parámetro 'codigo' inválido");
             }
-
-            _logger.LogInformation("Obteniendo catálogo con detalles: {Codigo}, IdEmpresa: {IdEmpresa}", codigo, idEmpresa);
             
             var resultado = await _obtenerCatalogoDetallesCasoDeUso.EjecutarAsync(codigo, idEmpresa, cancellationToken);
 
@@ -143,7 +153,10 @@ public class CatalogoMaestroControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo con detalles: {Codigo}", codigo);
+            _loggerEventGrid.Error("Error al obtener catálogo con detalles", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveCodigo, codigo }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener el catálogo con detalles");
         }
     }
@@ -161,8 +174,6 @@ public class CatalogoMaestroControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Creando nuevo catálogo maestro con código: {Codigo}", dto.Codigo);
-
             var usuarioAuditoria = User.Identity?.Name ?? "Sistema";
             var resultado = await _crearCasoDeUso.EjecutarAsync(dto, usuarioAuditoria, cancellationToken);
 
@@ -175,7 +186,10 @@ public class CatalogoMaestroControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear catálogo maestro con código: {Codigo}", dto.Codigo);
+            _loggerEventGrid.Error("Error al crear catálogo maestro con código", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveCodigo, dto.Codigo }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al crear el catálogo maestro");
         }
     }
@@ -200,8 +214,6 @@ public class CatalogoMaestroControlador : ControllerBase
                 return this.BadRequest("El ID del query parameter no coincide con el ID del cuerpo", "Parámetros inconsistentes");
             }
 
-            _logger.LogInformation("Actualizando catálogo maestro con ID: {IdMaestro}", idMaestro);
-
             var usuarioAuditoria = User.Identity?.Name ?? "Sistema";
             var resultado = await _actualizarCasoDeUso.EjecutarAsync(dto, usuarioAuditoria, cancellationToken);
 
@@ -214,7 +226,10 @@ public class CatalogoMaestroControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar catálogo maestro con ID: {IdMaestro}", idMaestro);
+            _loggerEventGrid.Error("Error al actualizar catálogo maestro con ID", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveIdMaestro, idMaestro.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar el catálogo maestro");
         }
     }
@@ -232,8 +247,6 @@ public class CatalogoMaestroControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Eliminando catálogo maestro con ID: {IdMaestro}", idMaestro);
-
             var usuarioAuditoria = User.Identity?.Name ?? "Sistema";
             var resultado = await _eliminarCasoDeUso.EjecutarAsync(idMaestro, usuarioAuditoria, cancellationToken);
 
@@ -246,7 +259,10 @@ public class CatalogoMaestroControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar catálogo maestro con ID: {IdMaestro}", idMaestro);
+            _loggerEventGrid.Error("Error al eliminar catálogo maestro con ID", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveIdMaestro, idMaestro.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al eliminar el catálogo maestro");
         }
     }

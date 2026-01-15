@@ -4,6 +4,8 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Catalogos.Api.PuntosFinales.CatalogoDetalle.v1;
 
@@ -14,18 +16,25 @@ public class CatalogoDetalleControlador : ControllerBase
     private readonly ICrearCatalogoDetalleCasoDeUso _crearCasoDeUso;
     private readonly IObtenerDetallesPorMaestroCasoDeUso _obtenerPorMaestroCasoDeUso;
     private readonly IObtenerDetallesPorNivelCasoDeUso _obtenerPorNivelCasoDeUso;
-    private readonly ILogger<CatalogoDetalleControlador> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    // Constantes para claves de logging repetidas (S1192)
+    private static class ClavesLogging
+    {
+        public const string ClaveIdMaestro = "IdMaestro";
+        public const string ClaveCodigo = "Codigo";
+    }
 
     public CatalogoDetalleControlador(
         ICrearCatalogoDetalleCasoDeUso crearCasoDeUso,
         IObtenerDetallesPorMaestroCasoDeUso obtenerPorMaestroCasoDeUso,
         IObtenerDetallesPorNivelCasoDeUso obtenerPorNivelCasoDeUso,
-        ILogger<CatalogoDetalleControlador> logger)
+        ILoggerPort loggerEventGrid)
     {
         _crearCasoDeUso = crearCasoDeUso;
         _obtenerPorMaestroCasoDeUso = obtenerPorMaestroCasoDeUso;
         _obtenerPorNivelCasoDeUso = obtenerPorNivelCasoDeUso;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
@@ -41,8 +50,6 @@ public class CatalogoDetalleControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo detalles para catálogo maestro: {IdMaestro}", idCatalogoMaestro);
-
             var resultado = await _obtenerPorMaestroCasoDeUso.EjecutarAsync(idCatalogoMaestro, cancellationToken);
 
             if (!resultado.EsExitoso)
@@ -54,7 +61,10 @@ public class CatalogoDetalleControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener detalles del catálogo maestro: {IdMaestro}", idCatalogoMaestro);
+            _loggerEventGrid.Error("Error al obtener detalles del catálogo maestro", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveIdMaestro, idCatalogoMaestro.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los detalles del catálogo");
         }
     }
@@ -73,9 +83,6 @@ public class CatalogoDetalleControlador : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Obteniendo detalles para catálogo maestro: {IdMaestro}, padre: {IdPadre}", 
-                idCatalogoMaestro, idCatalogoDetallePadre?.ToString() ?? "raíz");
-
             var resultado = await _obtenerPorNivelCasoDeUso.EjecutarAsync(idCatalogoMaestro, idCatalogoDetallePadre, cancellationToken);
 
             if (!resultado.EsExitoso)
@@ -87,7 +94,10 @@ public class CatalogoDetalleControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener detalles por nivel del catálogo maestro: {IdMaestro}", idCatalogoMaestro);
+            _loggerEventGrid.Error("Error al obtener detalles por nivel del catálogo maestro", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveIdMaestro, idCatalogoMaestro.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener los detalles del catálogo");
         }
     }
@@ -108,9 +118,6 @@ public class CatalogoDetalleControlador : ControllerBase
             // Obtener usuario de auditoría del token o usar "Sistema" por defecto
             var usuarioAuditoria = User.Identity?.Name ?? "Sistema";
 
-            _logger.LogInformation("Creando catálogo detalle con código: {Codigo} para catálogo: {IdCatalogos}", 
-                dto.Codigo, dto.IdCatalogos);
-
             var resultado = await _crearCasoDeUso.EjecutarAsync(dto, usuarioAuditoria, cancellationToken);
 
             if (!resultado.EsExitoso)
@@ -122,7 +129,10 @@ public class CatalogoDetalleControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear catálogo detalle: {Codigo}", dto.Codigo);
+            _loggerEventGrid.Error("Error al crear catálogo detalle", ex, new Dictionary<string, string>
+            {
+                { ClavesLogging.ClaveCodigo, dto.Codigo }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al crear el catálogo detalle");
         }
     }

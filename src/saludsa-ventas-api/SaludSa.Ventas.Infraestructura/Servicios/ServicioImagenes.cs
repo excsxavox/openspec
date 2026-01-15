@@ -5,6 +5,7 @@ using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -16,14 +17,33 @@ public class ServicioImagenes : IServicioImagenes
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<ServicioImagenes> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly string _urlBaseCdn;
+
+    // Constantes para mensajes de logging repetidos (S1192)
+    private static class MensajesLogging
+    {
+        public const string ClaveUrl = "Url";
+        public const string ClaveBlob = "Blob";
+        public const string ClaveTamaño = "Tamaño";
+        public const string ClaveTamañoBytes = "TamañoBytes";
+        public const string ClaveTamañoChars = "TamañoChars";
+        public const string ClaveMimeType = "MimeType";
+        public const string ClaveAccount = "Account";
+        public const string ClaveContainer = "Container";
+        public const string ClaveBlobName = "BlobName";
+        public const string ClaveStatus = "Status";
+        public const string ClaveProposito = "Proposito";
+    }
 
     public ServicioImagenes(
         IConfiguration configuration,
-        ILogger<ServicioImagenes> logger)
+        ILogger<ServicioImagenes> logger,
+        ILoggerPort loggerEventGrid)
     {
         _configuration = configuration;
         _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
     }
 
@@ -35,26 +55,22 @@ public class ServicioImagenes : IServicioImagenes
     {
         if (string.IsNullOrWhiteSpace(urlImagen))
         {
-            _logger.LogDebug("DescargarImagenComoBase64Async: URL de imagen vacía o nula");
             return string.Empty;
         }
 
         // Si ya es Base64, retornar tal cual
         if (urlImagen.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
         {
-            _logger.LogDebug("DescargarImagenComoBase64Async: La imagen ya está en formato Base64, omitiendo descarga");
             return urlImagen;
         }
 
         // Si es URL de Blob Storage, usar método específico
         if (urlImagen.Contains("blob.core.windows.net", StringComparison.OrdinalIgnoreCase))
         {
-            _logger.LogInformation("DescargarImagenComoBase64Async: Detectada URL de Blob Storage: {Url}", urlImagen);
             return await DescargarDesdeBlobStorageAsync(urlImagen, cancellationToken);
         }
 
         // Para otras URLs, usar método genérico
-        _logger.LogInformation("DescargarImagenComoBase64Async: Descargando imagen desde URL genérica: {Url}", urlImagen);
         return await DescargarDesdeUrlAsync(urlImagen, cancellationToken);
     }
 
@@ -64,23 +80,10 @@ public class ServicioImagenes : IServicioImagenes
     {
         if (string.IsNullOrEmpty(html))
         {
-            _logger.LogDebug("ProcesarImagenesEnHtmlAsync: HTML vacío o nulo, omitiendo procesamiento");
             return html;
         }
 
         var baseUrl = ObtenerUrlBaseConSlash();
-        if (string.IsNullOrWhiteSpace(baseUrl))
-        {
-            _logger.LogWarning(
-                "ProcesarImagenesEnHtmlAsync: CDN:BaseUrl no está configurado. Solo se procesarán URLs completas (HTTP/HTTPS/Blob Storage). " +
-                "Las rutas relativas no se procesarán. HTML length: {Length}", html.Length);
-        }
-        else
-        {
-            _logger.LogInformation(
-                "ProcesarImagenesEnHtmlAsync: Iniciando procesamiento de imágenes. BaseUrl: {BaseUrl}, HTML length: {Length}",
-                baseUrl, html.Length);
-        }
 
         var htmlProcesado = html;
 
@@ -90,10 +93,6 @@ public class ServicioImagenes : IServicioImagenes
         // Procesar referencias CSS (background-image, url())
         // Solo procesa rutas relativas si hay baseUrl, pero URLs completas siempre
         htmlProcesado = ProcesarUrlsCss(htmlProcesado, baseUrl);
-
-        _logger.LogInformation(
-            "ProcesarImagenesEnHtmlAsync: Procesamiento completado. HTML procesado length: {Length}",
-            htmlProcesado.Length);
 
         return htmlProcesado;
     }
@@ -114,10 +113,6 @@ public class ServicioImagenes : IServicioImagenes
     {
         var imgPattern = @"<img\s+([^>]*?)src\s*=\s*[""']([^""']+)[""']([^>]*?)>";
         var matches = Regex.Matches(html, imgPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline);
-        
-        _logger.LogInformation(
-            "ProcesarEtiquetasImgAsync: Encontradas {Count} etiquetas <img> en el HTML",
-            matches.Count);
 
         var replacements = new List<(string Original, string Replacement)>();
 
@@ -125,23 +120,11 @@ public class ServicioImagenes : IServicioImagenes
         {
             var match = matches[i];
             var src = match.Groups[2].Value;
-            _logger.LogInformation(
-                "ProcesarEtiquetasImgAsync: Procesando imagen {Index}/{Total}: {Src}",
-                i + 1, matches.Count, src);
 
             var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, cancellationToken);
             if (nuevaEtiqueta != null)
             {
                 replacements.Add((match.Value, nuevaEtiqueta));
-                _logger.LogInformation(
-                    "ProcesarEtiquetasImgAsync: Imagen {Index} procesada exitosamente. Nueva src: {NuevaSrc} (primeros 50 chars)",
-                    i + 1, nuevaEtiqueta.Length > 50 ? nuevaEtiqueta.Substring(0, 50) + "..." : nuevaEtiqueta);
-            }
-            else
-            {
-                _logger.LogWarning(
-                    "ProcesarEtiquetasImgAsync: No se pudo procesar la imagen {Index}. Src original: {Src}",
-                    i + 1, src);
             }
         }
 
@@ -150,10 +133,6 @@ public class ServicioImagenes : IServicioImagenes
         {
             resultado = resultado.Replace(original, replacement);
         }
-
-        _logger.LogInformation(
-            "ProcesarEtiquetasImgAsync: Total de imágenes procesadas: {Procesadas}/{Total}",
-            replacements.Count, matches.Count);
 
         return resultado;
     }
@@ -168,17 +147,12 @@ public class ServicioImagenes : IServicioImagenes
         // Si ya es Base64, no procesar
         if (src.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
         {
-            _logger.LogDebug("ProcesarEtiquetaImgAsync: Imagen ya está en Base64, omitiendo: {Src} (primeros 50 chars)", 
-                src.Length > 50 ? src.Substring(0, 50) + "..." : src);
             return null;
         }
 
         var nuevaSrc = await ObtenerNuevaSrcAsync(src, baseUrl, cancellationToken);
         if (string.IsNullOrWhiteSpace(nuevaSrc))
         {
-            _logger.LogWarning(
-                "ProcesarEtiquetaImgAsync: No se pudo obtener nueva src para: {Src}",
-                src);
             return null;
         }
 
@@ -200,7 +174,6 @@ public class ServicioImagenes : IServicioImagenes
         // Si es URL HTTP completa, descargar y convertir a Base64
         if (EsUrlHttp(src))
         {
-            _logger.LogInformation("ObtenerNuevaSrcAsync: URL HTTP completa detectada: {Src}", src);
             return await DescargarImagenComoBase64Async(src, cancellationToken);
         }
 
@@ -209,33 +182,21 @@ public class ServicioImagenes : IServicioImagenes
         {
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
-                _logger.LogWarning(
-                    "ObtenerNuevaSrcAsync: Imagen contiene [@directorio] pero CDN:BaseUrl no está configurado. Src: {Src}",
-                    src);
                 return null;
             }
 
             var urlCompleta = src.Replace("[@directorio]", baseUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
-            _logger.LogInformation(
-                "ObtenerNuevaSrcAsync: Reemplazando [@directorio] con baseUrl. Original: {Src}, Nueva: {UrlCompleta}",
-                src, urlCompleta);
             return await DescargarImagenComoBase64Async(urlCompleta, cancellationToken);
         }
 
         // Si es ruta relativa, construir URL completa y descargar
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            _logger.LogWarning(
-                "ObtenerNuevaSrcAsync: Ruta relativa detectada pero CDN:BaseUrl no está configurado. No se puede procesar: {Src}",
-                src);
             return null;
         }
 
         var rutaLimpia = src.TrimStart('.', '/');
         var urlFinal = baseUrl + rutaLimpia;
-        _logger.LogInformation(
-            "ObtenerNuevaSrcAsync: Construyendo URL completa para ruta relativa. Original: {Src}, Nueva: {UrlFinal}",
-            src, urlFinal);
         return await DescargarImagenComoBase64Async(urlFinal, cancellationToken);
     }
 
@@ -250,10 +211,6 @@ public class ServicioImagenes : IServicioImagenes
         var cssUrlPattern = @"url\s*\(\s*[""']?([^""'()]+)[""']?\s*\)";
         var matches = Regex.Matches(html, cssUrlPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
-        _logger.LogInformation(
-            "ProcesarUrlsCss: Encontradas {Count} referencias CSS url() en el HTML",
-            matches.Count);
-
         var replacements = 0;
         var resultado = Regex.Replace(html, cssUrlPattern, match =>
         {
@@ -262,39 +219,27 @@ public class ServicioImagenes : IServicioImagenes
             // Si ya es URL completa o Base64, no cambiar
             if (EsUrlHttp(url) || url.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
-                _logger.LogDebug("ProcesarUrlsCss: URL CSS ya es completa o Base64, omitiendo: {Url}", url);
                 return match.Value;
             }
 
             // Si contiene [@directorio], no cambiar (será procesado después)
             if (url.Contains("[@directorio]", StringComparison.OrdinalIgnoreCase))
             {
-                _logger.LogDebug("ProcesarUrlsCss: URL CSS contiene [@directorio], omitiendo: {Url}", url);
                 return match.Value;
             }
 
             // Convertir ruta relativa a URL completa
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
-                _logger.LogWarning(
-                    "ProcesarUrlsCss: Ruta relativa detectada pero CDN:BaseUrl no está configurado. No se puede procesar: {Url}",
-                    url);
                 return match.Value;
             }
 
             var rutaLimpia = url.TrimStart('.', '/');
             var urlFinal = $"{baseUrl}{rutaLimpia}";
             replacements++;
-            _logger.LogInformation(
-                "ProcesarUrlsCss: Reemplazando ruta relativa. Original: {Url}, Nueva: {UrlFinal}",
-                url, urlFinal);
 
             return $"url('{urlFinal}')";
         }, RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
-        _logger.LogInformation(
-            "ProcesarUrlsCss: Procesamiento completado. Referencias procesadas: {Procesadas}/{Total}",
-            replacements, matches.Count);
 
         return resultado;
     }
@@ -305,20 +250,14 @@ public class ServicioImagenes : IServicioImagenes
     {
         try
         {
-            _logger.LogInformation("DescargarDesdeBlobStorageAsync: Iniciando descarga desde Blob Storage: {Url}", urlImagen);
-
             if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
             {
-                _logger.LogWarning("DescargarDesdeBlobStorageAsync: URL inválida: {Url}", urlImagen);
                 return string.Empty;
             }
 
             var segments = uri.Segments;
             if (segments.Length < 3)
             {
-                _logger.LogWarning(
-                    "DescargarDesdeBlobStorageAsync: URL de Blob Storage no tiene suficientes segmentos. Segmentos: {Count}, URL: {Url}",
-                    segments.Length, urlImagen);
                 return string.Empty;
             }
 
@@ -326,33 +265,22 @@ public class ServicioImagenes : IServicioImagenes
             var containerName = segments[1].TrimEnd('/');
             var blobName = string.Join("", segments.Skip(2)).TrimStart('/');
 
-            _logger.LogInformation(
-                "DescargarDesdeBlobStorageAsync: Parseado exitoso - Account: {Account}, Container: {Container}, Blob: {Blob}",
-                accountName, containerName, blobName);
-
             var imageBytes = await DescargarBytesAsync(urlImagen, accountName, containerName, blobName, cancellationToken);
             if (imageBytes == null || imageBytes.Length == 0)
             {
-                _logger.LogWarning(
-                    "DescargarDesdeBlobStorageAsync: No se pudieron descargar bytes o el archivo está vacío. Blob: {Blob}",
-                    blobName);
                 return string.Empty;
             }
 
-            _logger.LogInformation(
-                "DescargarDesdeBlobStorageAsync: Imagen descargada exitosamente. Tamaño: {Tamaño} bytes, Blob: {Blob}",
-                imageBytes.Length, blobName);
-
             var dataUri = ConvertirADataUri(imageBytes, blobName);
-            _logger.LogInformation(
-                "DescargarDesdeBlobStorageAsync: Conversión a Data URI completada. Tamaño Data URI: {Tamaño} chars",
-                dataUri.Length);
 
             return dataUri;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "DescargarDesdeBlobStorageAsync: Error al descargar imagen desde Blob Storage: {Url}", urlImagen);
+            _loggerEventGrid.Error("Error al descargar imagen desde Blob Storage", ex, new Dictionary<string, string>
+            {
+                { MensajesLogging.ClaveUrl, urlImagen }
+            });
             return string.Empty;
         }
     }
@@ -367,36 +295,25 @@ public class ServicioImagenes : IServicioImagenes
         // Primero intentar con HTTP público
         try
         {
-            _logger.LogInformation(
-                "DescargarBytesAsync: Intentando descarga HTTP pública para: {Blob}",
-                blobName);
-
             using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
             var response = await httpClient.GetAsync(urlImagen, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                _logger.LogWarning(
-                    "DescargarBytesAsync: Blob no encontrado (404) con HTTP público: {Blob}",
-                    blobName);
                 return null;
             }
 
             response.EnsureSuccessStatusCode();
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-            
-            _logger.LogInformation(
-                "DescargarBytesAsync: Descarga HTTP pública exitosa. Tamaño: {Tamaño} bytes, Blob: {Blob}",
-                bytes.Length, blobName);
 
             return bytes;
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogWarning(
-                ex,
-                "DescargarBytesAsync: Error en descarga HTTP pública, intentando con Managed Identity. Blob: {Blob}",
-                blobName);
+            _loggerEventGrid.Warning("Error en descarga HTTP pública, intentando con Managed Identity", new Dictionary<string, string>
+            {
+                { MensajesLogging.ClaveBlob, blobName }
+            });
 
             // Intentar con Managed Identity
             return await DescargarConManagedIdentityAsync(accountName, containerName, blobName, cancellationToken);
@@ -411,10 +328,6 @@ public class ServicioImagenes : IServicioImagenes
     {
         try
         {
-            _logger.LogInformation(
-                "DescargarConManagedIdentityAsync: Iniciando descarga con Managed Identity. Account: {Account}, Container: {Container}, Blob: {Blob}",
-                accountName, containerName, blobName);
-
             var blobServiceClient = new BlobServiceClient(
                 new Uri($"https://{accountName}.blob.core.windows.net"),
                 new DefaultAzureCredential());
@@ -429,15 +342,16 @@ public class ServicioImagenes : IServicioImagenes
             await blobClient.DownloadToAsync(memoryStream, cts.Token);
             var bytes = memoryStream.ToArray();
 
-            _logger.LogInformation(
-                "DescargarConManagedIdentityAsync: Descarga exitosa con Managed Identity. Tamaño: {Tamaño} bytes, Blob: {Blob}",
-                bytes.Length, blobName);
-
             return bytes;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "DescargarConManagedIdentityAsync: Error al descargar con Managed Identity: {BlobName}", blobName);
+            _loggerEventGrid.Error("Error al descargar con Managed Identity", ex, new Dictionary<string, string>
+            {
+                { MensajesLogging.ClaveAccount, accountName },
+                { MensajesLogging.ClaveContainer, containerName },
+                { MensajesLogging.ClaveBlob, blobName }
+            });
             return null;
         }
     }
@@ -448,11 +362,8 @@ public class ServicioImagenes : IServicioImagenes
     {
         try
         {
-            _logger.LogInformation("DescargarDesdeUrlAsync: Iniciando descarga desde URL: {Url}", urlImagen);
-
             if (!Uri.TryCreate(urlImagen, UriKind.Absolute, out var uri))
             {
-                _logger.LogWarning("DescargarDesdeUrlAsync: URL inválida: {Url}", urlImagen);
                 return string.Empty;
             }
 
@@ -461,7 +372,6 @@ public class ServicioImagenes : IServicioImagenes
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                _logger.LogWarning("DescargarDesdeUrlAsync: Imagen no encontrada (404): {Url}", urlImagen);
                 return string.Empty;
             }
 
@@ -470,22 +380,17 @@ public class ServicioImagenes : IServicioImagenes
             var imageBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
             var mimeType = ObtenerMimeType(response.Content.Headers.ContentType?.MediaType, uri.AbsolutePath);
 
-            _logger.LogInformation(
-                "DescargarDesdeUrlAsync: Imagen descargada exitosamente. Tamaño: {Tamaño} bytes, MimeType: {MimeType}, URL: {Url}",
-                imageBytes.Length, mimeType, urlImagen);
-
             var base64String = Convert.ToBase64String(imageBytes);
             var dataUri = $"data:{mimeType};base64,{base64String}";
-
-            _logger.LogInformation(
-                "DescargarDesdeUrlAsync: Conversión a Data URI completada. Tamaño Data URI: {Tamaño} chars",
-                dataUri.Length);
 
             return dataUri;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "DescargarDesdeUrlAsync: Error al descargar imagen desde URL: {Url}", urlImagen);
+            _loggerEventGrid.Error("Error al descargar imagen desde URL", ex, new Dictionary<string, string>
+            {
+                { MensajesLogging.ClaveUrl, urlImagen }
+            });
             return string.Empty;
         }
     }
