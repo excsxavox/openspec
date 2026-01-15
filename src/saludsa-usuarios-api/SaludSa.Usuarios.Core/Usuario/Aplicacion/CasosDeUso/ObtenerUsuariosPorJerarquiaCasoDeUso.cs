@@ -46,7 +46,6 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
 
         // Obtener la zona del usuario autenticado para determinar su nivel jerárquico
         var usuarioZona = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(idUsuarioAutenticado, cancellationToken);
-        
         int? nivelUsuarioAutenticado = null;
         if (usuarioZona != null && usuarioZona.Activo)
         {
