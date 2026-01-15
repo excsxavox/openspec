@@ -302,7 +302,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             "CmpNombreGrupoProducto" => "GRUPO PRODUCTO",
             "CmpProducto" => "PRODUCTO",
             "CmpPlanProducto" => "PLAN",
-            "IdJson" => "ZONIFICACIÓN",
+            "DescripcionJson" => "ZONIFICACIÓN",
+            "IdJson" => "ZONIFICACIÓN", // Mantener compatibilidad por si acaso
             "FechaRegistro" => "FECHA REGISTRO",
             "MotivoCancelacion" => "MOTIVO CANCELACIÓN",
             "ResponsableCancelacion" => "RESPONSABLE CANCELACIÓN",

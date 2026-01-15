@@ -106,10 +106,16 @@ public class DetalleVenta
     public string? FechaPrimerPago { get; set; }
 
     /// <summary>
-    /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.)
+    /// Columna JSON que contiene atributos dinámicos (región, área, sucursal, etc.) - Códigos para filtrado
     /// </summary>
     [Column("ID_JSON")]
     public string? IdJson { get; set; }
+
+    /// <summary>
+    /// Columna JSON que contiene descripciones de atributos dinámicos (región, área, sucursal, etc.) - Descripciones para visualización
+    /// </summary>
+    [Column("DESCRIPCION_JSON")]
+    public string? DescripcionJson { get; set; }
 
     /// <summary>
     /// Propiedad mapeada del JSON para uso en lógica de negocio (no mapeada directamente por EF como columna)

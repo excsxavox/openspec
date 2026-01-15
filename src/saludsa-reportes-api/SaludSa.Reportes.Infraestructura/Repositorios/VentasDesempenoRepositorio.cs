@@ -182,14 +182,15 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 mv.IdentificacionVendedor,
                 mv.NombreVendedor,
                 mv.CargoVendedor,
-                IdJson = mv.IdJson ?? string.Empty
+                IdJson = mv.IdJson ?? string.Empty,
+                DescripcionJson = mv.DescripcionJson ?? string.Empty
             })
             .Select(g => new
             {
                 g.Key.IdentificacionVendedor,
                 g.Key.NombreVendedor,
                 g.Key.CargoVendedor,
-                g.Key.IdJson,
+                g.Key.DescripcionJson,
                 Vendidos = g.Sum(mv => mv.Vendidos ?? 0L),
                 Cobrados = g.Sum(mv => mv.Cobrados ?? 0L),
                 NoCobrados = g.Sum(mv => mv.NoCobrados ?? 0L),
@@ -201,35 +202,32 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .Take(tamanoPagina) // Paginar en SQL
             .ToListAsync(cancellationToken);
 
-        // OPTIMIZACIÓN: Extraer zonificación solo de los resultados paginados (pocos registros)
-        // Ordenar por zonificación en memoria (solo de los registros paginados)
+        // OPTIMIZACIÓN: Parsear DESCRIPCION_JSON y agregar campos dinámicos
+        // Ordenar por nombre de vendedor (ya no podemos ordenar por zonificación porque son campos dinámicos)
         var resultados = resultadosAgregados
-            .Select(r => new
+            .Select(r =>
             {
-                r.IdentificacionVendedor,
-                r.NombreVendedor,
-                r.CargoVendedor,
-                r.IdJson,
-                r.Vendidos,
-                r.Cobrados,
-                r.NoCobrados,
-                r.Anulados,
-                r.CobrosPeriodosAnteriores,
-                ZonificacionSponsor = ExtraerZonificacion(r.IdJson) // Extraer solo de los paginados
+                var dto = new ReporteVentasDesempenoItemDto
+                {
+                    IdentificacionVendedor = r.IdentificacionVendedor ?? string.Empty,
+                    NombreVendedor = r.NombreVendedor ?? string.Empty,
+                    CargoVendedor = r.CargoVendedor ?? string.Empty,
+                    Vendidos = (int)r.Vendidos,
+                    Cobrados = (int)r.Cobrados,
+                    NoCobrados = (int)r.NoCobrados,
+                    Anulados = (int)r.Anulados,
+                    CobrosPeriodosAnteriores = (int)r.CobrosPeriodosAnteriores
+                };
+
+                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+                if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
+                {
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, _logger);
+                }
+
+                return dto;
             })
-            .OrderBy(r => r.ZonificacionSponsor)
-            .ThenBy(r => r.NombreVendedor)
-            .Select(r => new ReporteVentasDesempenoItemDto(
-                ZonificacionSponsor: r.ZonificacionSponsor,
-                IdentificacionVendedor: r.IdentificacionVendedor ?? string.Empty,
-                NombreVendedor: r.NombreVendedor ?? string.Empty,
-                CargoVendedor: r.CargoVendedor ?? string.Empty,
-                Vendidos: (int)r.Vendidos,
-                Cobrados: (int)r.Cobrados,
-                NoCobrados: (int)r.NoCobrados,
-                Anulados: (int)r.Anulados,
-                CobrosPeriodosAnteriores: (int)r.CobrosPeriodosAnteriores
-            ))
+            .OrderBy(r => r.NombreVendedor)
             .ToList();
 
         return (resultados, totalRegistros);
@@ -361,14 +359,15 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 mv.IdentificacionVendedor,
                 mv.NombreVendedor,
                 mv.CargoVendedor,
-                IdJson = mv.IdJson ?? string.Empty
+                IdJson = mv.IdJson ?? string.Empty,
+                DescripcionJson = mv.DescripcionJson ?? string.Empty
             })
             .Select(g => new
             {
                 g.Key.IdentificacionVendedor,
                 g.Key.NombreVendedor,
                 g.Key.CargoVendedor,
-                g.Key.IdJson,
+                g.Key.DescripcionJson,
                 Vendidos = g.Sum(mv => mv.Vendidos ?? 0L),
                 Cobrados = g.Sum(mv => mv.Cobrados ?? 0L),
                 NoCobrados = g.Sum(mv => mv.NoCobrados ?? 0L),
@@ -378,34 +377,32 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .OrderBy(r => r.NombreVendedor ?? string.Empty) // Ordenar en SQL
             .ToListAsync(cancellationToken);
 
-        // OPTIMIZACIÓN: Extraer zonificación y ordenar por ella en memoria (solo una vez)
+        // OPTIMIZACIÓN: Parsear DESCRIPCION_JSON y agregar campos dinámicos
+        // Ordenar por nombre de vendedor (ya no podemos ordenar por zonificación porque son campos dinámicos)
         var resultados = resultadosAgregados
-            .Select(r => new
+            .Select(r =>
             {
-                r.IdentificacionVendedor,
-                r.NombreVendedor,
-                r.CargoVendedor,
-                r.IdJson,
-                r.Vendidos,
-                r.Cobrados,
-                r.NoCobrados,
-                r.Anulados,
-                r.CobrosPeriodosAnteriores,
-                ZonificacionSponsor = ExtraerZonificacion(r.IdJson)
+                var dto = new ReporteVentasDesempenoItemDto
+                {
+                    IdentificacionVendedor = r.IdentificacionVendedor ?? string.Empty,
+                    NombreVendedor = r.NombreVendedor ?? string.Empty,
+                    CargoVendedor = r.CargoVendedor ?? string.Empty,
+                    Vendidos = (int)r.Vendidos,
+                    Cobrados = (int)r.Cobrados,
+                    NoCobrados = (int)r.NoCobrados,
+                    Anulados = (int)r.Anulados,
+                    CobrosPeriodosAnteriores = (int)r.CobrosPeriodosAnteriores
+                };
+
+                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+                if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
+                {
+                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, _logger);
+                }
+
+                return dto;
             })
-            .OrderBy(r => r.ZonificacionSponsor)
-            .ThenBy(r => r.NombreVendedor)
-            .Select(r => new ReporteVentasDesempenoItemDto(
-                ZonificacionSponsor: r.ZonificacionSponsor,
-                IdentificacionVendedor: r.IdentificacionVendedor ?? string.Empty,
-                NombreVendedor: r.NombreVendedor ?? string.Empty,
-                CargoVendedor: r.CargoVendedor ?? string.Empty,
-                Vendidos: (int)r.Vendidos,
-                Cobrados: (int)r.Cobrados,
-                NoCobrados: (int)r.NoCobrados,
-                Anulados: (int)r.Anulados,
-                CobrosPeriodosAnteriores: (int)r.CobrosPeriodosAnteriores
-            ))
+            .OrderBy(r => r.NombreVendedor)
             .ToList();
 
         return resultados;
@@ -413,22 +410,22 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
 
     /// <summary>
-    /// Extrae la zonificación del campo ID_JSON.
+    /// Extrae la zonificación del campo DESCRIPCION_JSON.
     /// 
-    /// Estructura del JSON en sl_rp_metricas_ventas_ejecutivo.ID_JSON: {"zona": "14", "sucursal": "38", "agencia": "108"}
-    /// Retorna: "14 - 38 - 108" (códigos de zona, sucursal y agencia)
+    /// Estructura del JSON en sl_rp_metricas_ventas_ejecutivo.DESCRIPCION_JSON: {"zona": "ZONA 4", "sucursal": "MACHACHI", "agencia": "AG. MACHACHI - QUITO"}
+    /// Retorna: "ZONA 4 - MACHACHI - AG. MACHACHI - QUITO" (descripciones de zona, sucursal y agencia)
     /// 
     /// Maneja diferentes variaciones de nombres de campos y JSON inválido
     /// </summary>
-    private string ExtraerZonificacion(string? idJson)
+    private string ExtraerZonificacion(string? descripcionJson)
     {
-        if (string.IsNullOrWhiteSpace(idJson))
+        if (string.IsNullOrWhiteSpace(descripcionJson))
         {
             return string.Empty;
         }
 
         // Verificar que sea JSON válido (debe empezar con {)
-        var trimmed = idJson.Trim();
+        var trimmed = descripcionJson.Trim();
         if (!trimmed.StartsWith("{", StringComparison.Ordinal))
         {
             return "JSON_INVALIDO";
@@ -436,7 +433,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         try
         {
-            using var doc = JsonDocument.Parse(idJson);
+            using var doc = JsonDocument.Parse(descripcionJson);
             var root = doc.RootElement;
 
             var partes = new List<string>();
