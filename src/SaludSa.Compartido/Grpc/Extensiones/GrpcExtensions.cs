@@ -31,17 +31,24 @@ public static class GrpcExtensions
     /// </code>
     /// </example>
     public static IServiceCollection AgregarClienteGrpcCatalogos(
-        this IServiceCollection services, 
+        this IServiceCollection services,
         string grpcUrl)
     {
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
-            throw new ArgumentNullException(nameof(grpcUrl), 
+            throw new ArgumentNullException(nameof(grpcUrl),
                 "La URL del servicio gRPC de Catalogos es requerida");
         }
 
         // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
         var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
+        // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
+        if (!isHttps)
+        {
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        }
 
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<CatalogosGrpc.CatalogosGrpcClient>(options =>
@@ -69,6 +76,12 @@ public static class GrpcExtensions
             }
 
             options.HttpHandler = handler;
+
+            // Para HTTP sin TLS, forzar HTTP/2
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
         });
 
         // Registrar el wrapper/cliente amigable
@@ -103,7 +116,7 @@ public static class GrpcExtensions
         string configKey = "gRPC:CatalogosUrl")
     {
         var grpcUrl = configuration[configKey];
-        
+
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
             throw new InvalidOperationException(
@@ -152,7 +165,7 @@ public static class GrpcExtensions
         string opcionesSection = "Pdf")
     {
         var grpcUrl = configuration[configKey];
-        
+
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
             throw new InvalidOperationException(
@@ -216,17 +229,24 @@ public static class GrpcExtensions
     /// </code>
     /// </example>
     public static IServiceCollection AgregarClienteGrpcSeguridad(
-        this IServiceCollection services, 
+        this IServiceCollection services,
         string grpcUrl)
     {
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
-            throw new ArgumentNullException(nameof(grpcUrl), 
+            throw new ArgumentNullException(nameof(grpcUrl),
                 "La URL del servicio gRPC de Seguridad es requerida");
         }
 
         // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
         var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
+        // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
+        if (!isHttps)
+        {
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        }
 
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<SeguridadGrpc.SeguridadGrpcClient>(options =>
@@ -254,6 +274,12 @@ public static class GrpcExtensions
             }
 
             options.HttpHandler = handler;
+
+            // Para HTTP sin TLS, forzar HTTP/2
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
         });
 
         // Registrar el wrapper/cliente amigable
@@ -288,7 +314,7 @@ public static class GrpcExtensions
         string configKey = "gRPC:SeguridadUrl")
     {
         var grpcUrl = configuration[configKey];
-        
+
         if (string.IsNullOrWhiteSpace(grpcUrl))
         {
             throw new InvalidOperationException(

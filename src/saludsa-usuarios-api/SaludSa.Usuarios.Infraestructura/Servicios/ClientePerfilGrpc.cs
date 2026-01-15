@@ -293,10 +293,10 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             };
             request.IdPerfiles.AddRange(idPerfiles.Select(id => id.ToString()));
             
+            var perfilesStr = string.Join(", ", idPerfiles);
             _logger.LogInformation(
                 "Llamando Perfil API: Filtrando usuarios por perfiles en compañía {IdCompania}. Perfiles: {Perfiles}", 
-                idCompania,
-                string.Join(", ", idPerfiles));
+                idCompania, perfilesStr);
             
             var respuesta = await _client.ObtenerUsuariosPorPerfilesAsync(
                 request, 
@@ -309,8 +309,7 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             
             _logger.LogInformation(
                 "Perfil API retornó {Count} usuarios con perfiles en compañía {IdCompania}", 
-                userIds.Count,
-                idCompania);
+                userIds.Count, idCompania);
             
             return userIds;
         }
@@ -362,8 +361,7 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             
             _logger.LogInformation(
                 "Llamando Perfil API: Obteniendo perfiles para {Count} usuarios en compañía {IdCompania}",
-                idsUsuarios.Count,
-                idCompania);
+                idsUsuarios.Count, idCompania);
             
             var respuesta = await _client.ObtenerPerfilesActivosPorUsuariosAsync(
                 request, 
@@ -397,8 +395,7 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             
             _logger.LogInformation(
                 "Perfil API retornó perfiles para {Count} usuarios en compañía {IdCompania}", 
-                resultado.Count,
-                idCompania);
+                resultado.Count, idCompania);
             
             return resultado;
         }

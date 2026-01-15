@@ -28,4 +28,21 @@ public interface ISeguridadGrpcClient
         string datoEncriptado, 
         string proposito, 
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene la clave pública RSA para cifrado asimétrico
+    /// </summary>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Clave pública RSA en formato PEM</returns>
+    Task<string> ObtenerClavePublicaRSAAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Desencripta un dato cifrado con RSA usando la clave privada
+    /// </summary>
+    /// <param name="datoCifradoRSA">Dato cifrado con RSA (Base64)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Dato desencriptado en texto plano</returns>
+    Task<string> DesencriptarRSAAsync(
+        string datoCifradoRSA,
+        CancellationToken cancellationToken = default);
 }
