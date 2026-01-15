@@ -350,7 +350,7 @@ public class CreadorVentaCompletaHelper
     /// <summary>
     /// Valida el formato de un número de tarjeta usando algoritmo Luhn
     /// </summary>
-    private string? ValidarFormatoTarjeta(string numeroTarjeta)
+    private static string? ValidarFormatoTarjeta(string numeroTarjeta)
     {
         if (string.IsNullOrWhiteSpace(numeroTarjeta))
         {

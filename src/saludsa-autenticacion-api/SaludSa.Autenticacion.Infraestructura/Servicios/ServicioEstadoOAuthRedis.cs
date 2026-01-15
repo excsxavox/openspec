@@ -173,7 +173,7 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         return (state, nonce, codeVerifier, codeChallenge);
     }
 
-    private string GenerarCodeChallenge(string codeVerifier)
+    private static string GenerarCodeChallenge(string codeVerifier)
     {
         using (var sha256 = System.Security.Cryptography.SHA256.Create())
         {

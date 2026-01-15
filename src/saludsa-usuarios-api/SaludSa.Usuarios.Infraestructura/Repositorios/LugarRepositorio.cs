@@ -31,7 +31,7 @@ public class LugarRepositorio : ILugarRepositorio
 
     public async Task<bool> ExistenYEstanActivosAsync(List<Guid> idLugares, CancellationToken cancellationToken = default)
     {
-        if (idLugares == null || !idLugares.Any())
+        if (idLugares == null || idLugares.Count == 0)
             return true;
 
         var lugaresActivos = await _contexto.Lugares

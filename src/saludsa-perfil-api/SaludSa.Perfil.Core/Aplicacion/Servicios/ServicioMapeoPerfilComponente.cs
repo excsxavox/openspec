@@ -24,7 +24,7 @@ public class ServicioMapeoPerfilComponente
     /// <param name="componente">Datos del componente obtenidos vía gRPC</param>
     /// <param name="relacion">Relación entre perfil y componente</param>
     /// <returns>DTO combinado con todos los datos</returns>
-    public PerfilComponenteUIDto Mapear(
+    public static PerfilComponenteUIDto Mapear(
         ComponenteMenuVO componente,
         PerfilComponenteUI relacion)
     {
@@ -79,7 +79,7 @@ public class ServicioMapeoPerfilComponente
         var componentesSinRelacion = componentes
             .Where(c => !relacionesDict.ContainsKey(c.Id))
             .ToList();
-        if (componentesSinRelacion.Any())
+        if (componentesSinRelacion.Count > 0)
         {
             var count = componentesSinRelacion.Count;
             if (_logger.IsEnabled(LogLevel.Warning))

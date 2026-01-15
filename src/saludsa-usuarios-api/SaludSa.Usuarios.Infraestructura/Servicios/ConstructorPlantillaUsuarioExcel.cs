@@ -175,7 +175,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     /// Construye las cabeceras dinámicas para la tabla de zonificación
     /// Formato: COD | Provincia | COD | CIUDAD | COD | ZONA | COD | AGENCIA
     /// </summary>
-    private List<string> ConstruirCabecerasZonificacion(List<string> tiposZonaPorNivel)
+    private static List<string> ConstruirCabecerasZonificacion(List<string> tiposZonaPorNivel)
     {
         var cabeceras = new List<string>();
 
@@ -222,7 +222,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     /// <summary>
     /// Construye las cabeceras para el ejemplo de uso en la plantilla
     /// </summary>
-    private List<string> ConstruirCabecerasEjemplo(List<string> tiposZonaPorNivel)
+    private static List<string> ConstruirCabecerasEjemplo(List<string> tiposZonaPorNivel)
     {
         var cabeceras = new List<string>
         {
@@ -247,7 +247,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
     /// <summary>
     /// Construye la fila de ejemplo usando datos reales de los catálogos
     /// </summary>
-    private List<string> ConstruirFilaEjemplo(DatosPlantillaUsuarioExcel datosPlantilla)
+    private static List<string> ConstruirFilaEjemplo(DatosPlantillaUsuarioExcel datosPlantilla)
     {
         var fila = new List<string>();
 
@@ -280,7 +280,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         fila.Add(!string.IsNullOrEmpty(jerarquia.TipoZona) ? jerarquia.TipoZona : "");
 
         // Valores de zonificación (usar la primera fila de zonificación si existe)
-        if (datosPlantilla.ZonificacionFilas.Any() && datosPlantilla.TiposZonaPorNivel.Any())
+        if (datosPlantilla.ZonificacionFilas.Count > 0 && datosPlantilla.TiposZonaPorNivel.Count > 0)
         {
             var primeraFilaZonificacion = datosPlantilla.ZonificacionFilas.First();
             // La fila de zonificación tiene pares COD/NOMBRE, necesitamos solo los códigos

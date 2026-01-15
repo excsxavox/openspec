@@ -91,7 +91,7 @@ public class ActualizarPerfilCasoDeUso
         }
 
         // 3. Validar componentes vía gRPC si hay componentes
-        if (solicitud.ComponentesUI.Any())
+        if (solicitud.ComponentesUI.Count > 0)
         {
             var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();
 
@@ -105,7 +105,7 @@ public class ActualizarPerfilCasoDeUso
                 .Where(id => !componentesDict.ContainsKey(id))
                 .ToList();
 
-            if (componentesNoEncontrados.Any())
+            if (componentesNoEncontrados.Count > 0)
             {
                 var componentes = string.Join(", ", componentesNoEncontrados);
                 if (_logger.IsEnabled(LogLevel.Warning))

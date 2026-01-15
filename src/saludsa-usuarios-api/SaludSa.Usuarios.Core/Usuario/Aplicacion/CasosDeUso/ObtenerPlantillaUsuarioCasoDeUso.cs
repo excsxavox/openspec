@@ -187,7 +187,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             var perfiles = await _servicioPerfilUsuario.ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
 
-            if (perfiles == null || !perfiles.Any())
+            if (perfiles == null || perfiles.Count == 0)
             {
                 return new List<(string, string)>();
             }
@@ -238,7 +238,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Convierte las zonas en jerarquías con TipoZona y NombreZona
     /// </summary>
-    private List<(string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
+    private static List<(string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
     {
         return zonas
             .GroupBy(z => z.TipoZona)
@@ -259,7 +259,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             var todasLasZonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
 
-            if (!todasLasZonas.Any())
+            if (todasLasZonas.Count == 0)
             {
                 return (new List<List<string>>(), new List<string>());
             }
@@ -267,7 +267,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
             var tiposZonaPorNivel = ObtenerTiposZonaPorNivel(todasLasZonas);
             var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(idCompania, cancellationToken);
 
-            if (!componentesLugar.Any())
+            if (componentesLugar.Count == 0)
             {
                 return (new List<List<string>>(), tiposZonaPorNivel);
             }
@@ -303,7 +303,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Crea un diccionario de IdZona -> Zona para búsquedas rápidas
     /// </summary>
-    private Dictionary<Guid, JerarquiaZona> CrearDiccionarioZonas(List<JerarquiaZona> zonas)
+    private static Dictionary<Guid, JerarquiaZona> CrearDiccionarioZonas(List<JerarquiaZona> zonas)
     {
         return zonas.ToDictionary(z => z.IdZona);
     }
@@ -345,7 +345,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         var lugaresActuales = AgregarLugarActual(lugaresPorNivel, componenteLugar);
         var hijos = ObtenerHijosComponente(componenteLugar);
 
-        if (!hijos.Any())
+        if (hijos.Count == 0)
         {
             var fila = ConstruirFilaDesdeLugaresHoja(lugaresActuales, zona, diccionarioZonas, tiposZonaPorNivel);
             resultado.Add(fila);
@@ -372,7 +372,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Obtiene los hijos del componente si es Composite
     /// </summary>
-    private List<ILugarComponente> ObtenerHijosComponente(ILugarComponente componenteLugar)
+    private static List<ILugarComponente> ObtenerHijosComponente(ILugarComponente componenteLugar)
     {
         return componenteLugar is LugarComposite composite 
             ? composite.ObtenerHijos().ToList() 
@@ -436,7 +436,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Construye la fila final desde el mapeo de lugares por tipo de zona
     /// </summary>
-    private List<string> ConstruirFilaDesdeMapeo(
+    private static List<string> ConstruirFilaDesdeMapeo(
         Dictionary<string, (string Codigo, string Nombre)> lugaresPorTipoZona,
         List<string> tiposZonaPorNivel)
     {
