@@ -21,7 +21,6 @@ public class IntervinientesControlador : ControllerBase
 {
     private readonly ILogger<IntervinientesControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
     private readonly GuardarIntervinienteCompletaCasoDeUso _guardarIntervinienteCompletaCasoDeUso;
     private readonly ActualizarIntervinienteCompletaCasoDeUso _actualizarIntervinienteCompletaCasoDeUso;
     private readonly ConsultarIntervinientesCompletasCasoDeUso _consultarIntervinientesCompletasCasoDeUso;
@@ -29,14 +28,12 @@ public class IntervinientesControlador : ControllerBase
     public IntervinientesControlador(
         ILogger<IntervinientesControlador> logger,
         ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria,
         GuardarIntervinienteCompletaCasoDeUso guardarIntervinienteCompletaCasoDeUso,
         ActualizarIntervinienteCompletaCasoDeUso actualizarIntervinienteCompletaCasoDeUso,
         ConsultarIntervinientesCompletasCasoDeUso consultarIntervinientesCompletasCasoDeUso)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _guardarIntervinienteCompletaCasoDeUso = guardarIntervinienteCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarIntervinienteCompletaCasoDeUso));
         _actualizarIntervinienteCompletaCasoDeUso = actualizarIntervinienteCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarIntervinienteCompletaCasoDeUso));
         _consultarIntervinientesCompletasCasoDeUso = consultarIntervinientesCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarIntervinientesCompletasCasoDeUso));

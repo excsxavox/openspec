@@ -25,7 +25,6 @@ public class VentasControlador : ControllerBase
 {
     private readonly ILogger<VentasControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
     private readonly IConsultarVentasPendientesCasoDeUso _consultarPendientesCasoDeUso;
     private readonly IReabrirVentaPendienteCasoDeUso _reabrirVentaCasoDeUso;
@@ -41,7 +40,6 @@ public class VentasControlador : ControllerBase
     public VentasControlador(
         ILogger<VentasControlador> logger,
         ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoCasoDeUso,
         IConsultarVentasPendientesCasoDeUso consultarPendientesCasoDeUso,
         IReabrirVentaPendienteCasoDeUso reabrirVentaCasoDeUso,
@@ -56,7 +54,6 @@ public class VentasControlador : ControllerBase
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _cambiarEstadoCasoDeUso = cambiarEstadoCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoCasoDeUso));
         _consultarPendientesCasoDeUso = consultarPendientesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarPendientesCasoDeUso));
         _reabrirVentaCasoDeUso = reabrirVentaCasoDeUso ?? throw new ArgumentNullException(nameof(reabrirVentaCasoDeUso));
