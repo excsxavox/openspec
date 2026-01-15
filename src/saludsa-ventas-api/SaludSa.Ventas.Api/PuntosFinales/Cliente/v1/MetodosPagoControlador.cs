@@ -55,7 +55,7 @@ public class MetodosPagoControlador : ControllerBase
             });
 
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
-            
+
             // Asignar usuario de creación
             var requestConUsuario = request with { UsuarioCreacion = usuarioAuditoria };
 
@@ -106,7 +106,7 @@ public class MetodosPagoControlador : ControllerBase
             });
 
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
-            
+
             // Asegurar que el ID de la ruta coincida con el del body
             var requestConId = request with { IdMetodosPago = idMetodosPago };
 

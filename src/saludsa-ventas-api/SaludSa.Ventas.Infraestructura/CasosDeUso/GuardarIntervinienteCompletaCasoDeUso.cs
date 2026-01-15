@@ -277,7 +277,9 @@ public class GuardarIntervinienteCompletaCasoDeUso
                                     apellidos: contactoRequest.Apellidos,
                                     correo: contactoRequest.Correo,
                                     telefonos: contactoRequest.Telefonos,
-                                    usuarioAuditoria: usuarioAuditoria);
+                                    usuarioAuditoria: usuarioAuditoria,
+                                    telefono2: contactoRequest.Telefono2,
+                                    telefono3: contactoRequest.Telefono3);
 
                                 await _context.Contactos.AddAsync(contacto, cancellationToken);
                             }
@@ -308,7 +310,9 @@ public class GuardarIntervinienteCompletaCasoDeUso
                                     apellidos: contactoRequest.Apellidos,
                                     correo: contactoRequest.Correo,
                                     telefonos: contactoRequest.Telefonos,
-                                    usuarioAuditoria: usuarioAuditoria);
+                                    usuarioAuditoria: usuarioAuditoria,
+                                    telefono2: contactoRequest.Telefono2,
+                                    telefono3: contactoRequest.Telefono3);
                             }
 
                             // Mapear a DTO para la respuesta
@@ -321,6 +325,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
                                 Apellidos: contacto.Apellidos,
                                 Correo: contacto.Correo,
                                 Telefonos: contacto.Telefonos,
+                                Telefono2: contacto.Telefono2,
+                                Telefono3: contacto.Telefono3,
                                 Activo: contacto.Activo,
                                 FechaCreacion: contacto.FechaCreacion,
                                 FechaModificacion: contacto.FechaModificacion,

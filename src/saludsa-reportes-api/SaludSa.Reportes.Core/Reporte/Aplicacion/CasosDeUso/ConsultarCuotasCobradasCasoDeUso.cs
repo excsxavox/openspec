@@ -64,10 +64,10 @@ public class ConsultarCuotasCobradasCasoDeUso
     private void ValidarRequest(ReporteCuotasCobradasConsultaRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            throw new ArgumentException("El campo 'FechaDesde' es obligatorio", nameof(request));
+            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
 
         if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            throw new ArgumentException("El campo 'FechaHasta' es obligatorio", nameof(request));
+            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
     }
 
     private (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
@@ -92,7 +92,7 @@ public class ConsultarCuotasCobradasCasoDeUso
             var fechaConvertida = Formato.StringToDateTime(fecha);
 
             if (!fechaConvertida.HasValue)
-                throw new ArgumentException($"El campo '{nombreCampo}' tiene formato inválido");
+                throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, nombreCampo));
 
             return fechaConvertida.Value;
         }

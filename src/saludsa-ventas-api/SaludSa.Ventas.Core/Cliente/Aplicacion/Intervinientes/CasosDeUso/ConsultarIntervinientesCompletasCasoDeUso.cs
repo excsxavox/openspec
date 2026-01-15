@@ -285,6 +285,8 @@ public class ConsultarIntervinientesCompletasCasoDeUso
                 Apellidos: c.Apellidos,
                 Correo: c.Correo,
                 Telefonos: c.Telefonos,
+                Telefono2: c.Telefono2,
+                Telefono3: c.Telefono3,
                 Activo: c.Activo,
                 FechaCreacion: c.FechaCreacion,
                 FechaModificacion: c.FechaModificacion,

@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Perfil.Api.Grpc;
+using SaludSa.Compartido.Logging.Abstractions;
+using System.Collections.Generic;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
@@ -34,14 +36,14 @@ public record PerfilItemDtoLocal(
 public class PerfilApiService
 {
     private readonly IClientePerfilGrpc _clientePerfilGrpc;
-    private readonly ILogger<PerfilApiService> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public PerfilApiService(
         IClientePerfilGrpc clientePerfilGrpc,
-        ILogger<PerfilApiService> logger)
+        ILoggerPort loggerEventGrid)
     {
         _clientePerfilGrpc = clientePerfilGrpc ?? throw new ArgumentNullException(nameof(clientePerfilGrpc));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -53,16 +55,12 @@ public class PerfilApiService
     {
         try
         {
-            _logger.LogInformation("Consultando perfiles por compañía vía gRPC: {IdCompania}", idCompania);
-
             var respuesta = await _clientePerfilGrpc.ObtenerPerfilesPorCompaniaAsync(
                 idCompania, 
                 cancellationToken);
 
             if (respuesta == null || !respuesta.Exito)
             {
-                var mensaje = respuesta?.Mensaje ?? "No se recibió respuesta del servicio gRPC";
-                _logger.LogWarning("Error al obtener perfiles por compañía. Mensaje: {Mensaje}", mensaje);
                 return new List<PerfilItemDtoLocal>();
             }
 
@@ -70,15 +68,15 @@ public class PerfilApiService
                 .Select(p => MapearAGrpc(p))
                 .Where(p => p != null)
                 .ToList()!;
-
-            _logger.LogInformation("Se obtuvieron {Count} perfiles para la compañía {IdCompania}", 
-                perfiles.Count, idCompania);
             
             return perfiles;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener perfiles para la compañía {IdCompania} vía gRPC", idCompania);
+            _loggerEventGrid.Error("Error al obtener perfiles para la compañía vía gRPC", ex, new Dictionary<string, string>
+            {
+                { "IdCompania", idCompania.ToString() }
+            });
             throw;
         }
     }
@@ -112,38 +110,36 @@ public class PerfilApiService
     }
 
     /// <summary>
-    /// Valida que los códigos de perfil del Excel existan en la compañía
+    /// Valida que los IDs de perfil del Excel existan y estén activos en la compañía
     /// </summary>
-    public async Task<List<(int Fila, string CodigoPerfil, string Mensaje)>> ValidarCodigosPerfilAsync(
+    public async Task<List<(int Fila, Guid IdPerfil, string Mensaje)>> ValidarIdsPerfilAsync(
         List<FilaCargaMasivaDto> filas,
         Guid idCompania,
         CancellationToken cancellationToken = default)
     {
-        var errores = new List<(int Fila, string CodigoPerfil, string Mensaje)>();
+        var errores = new List<(int Fila, Guid IdPerfil, string Mensaje)>();
 
         // Obtener todos los perfiles de la compañía
         var perfiles = await ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
-        var codigosPerfilValidos = perfiles
+        var idsPerfilValidos = perfiles
             .Where(p => p.Activo) // Solo perfiles activos
-            .Select(p => p.CodigoPerfil.ToUpperInvariant())
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .Select(p => p.IdPerfil)
+            .ToHashSet();
 
         // Validar cada fila
         foreach (var fila in filas)
         {
-            if (string.IsNullOrWhiteSpace(fila.CodPerfil))
+            if (!fila.IdPerfil.HasValue || fila.IdPerfil.Value == Guid.Empty)
             {
-                continue; // Si no tiene código de perfil, se valida en otro lugar
+                continue; // Si no tiene ID de perfil, se valida en otro lugar
             }
 
-            var codigoPerfilNormalizado = fila.CodPerfil.Trim().ToUpperInvariant();
-            
-            if (!codigosPerfilValidos.Contains(codigoPerfilNormalizado))
+            if (!idsPerfilValidos.Contains(fila.IdPerfil.Value))
             {
                 errores.Add((
                     fila.NumeroFila,
-                    fila.CodPerfil,
-                    $"El código de perfil '{fila.CodPerfil}' no existe o no está activo en la compañía"
+                    fila.IdPerfil.Value,
+                    $"El ID de perfil '{fila.IdPerfil.Value}' no existe o no está activo en la compañía"
                 ));
             }
         }

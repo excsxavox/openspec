@@ -99,7 +99,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Ajusta las columnas de la tercera hoja: columna A reducida y vacía, columnas de tabla ampliadas
     /// </summary>
-    private void AjustarColumnasTerceraHoja(IXLWorksheet ws)
+    private static void AjustarColumnasTerceraHoja(IXLWorksheet ws)
     {
         // Reducir columna A (dejar vacía y con ancho mínimo)
         ws.Column(1).Width = 3;
@@ -161,7 +161,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una sección de tipo título
     /// </summary>
-    private int ProcesarTitulo(IXLWorksheet ws, SectionConfig section, int row, int columnaInicio = 1)
+    private static int ProcesarTitulo(IXLWorksheet ws, SectionConfig section, int row, int columnaInicio = 1)
     {
         ws.Cell(row, columnaInicio).Value = section.Text;
         ws.Range(row, columnaInicio, row, columnaInicio + 5).Merge();
@@ -244,7 +244,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// Procesa una nota especial en la primera hoja con formato morado claro y posición en columna F
     /// La nota se posiciona en la misma fila que el párrafo anterior (introducción)
     /// </summary>
-    private int ProcesarNotaPrimeraHoja(IXLWorksheet ws, SectionConfig section, int filaNota)
+    private static int ProcesarNotaPrimeraHoja(IXLWorksheet ws, SectionConfig section, int filaNota)
     {
         var text = section.Text ?? string.Empty;
         
@@ -369,7 +369,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Verifica si es la tabla de la primera hoja
     /// </summary>
-    private bool EsTablaPrimeraHoja(SectionConfig section, bool isFirstSheet)
+    private static bool EsTablaPrimeraHoja(SectionConfig section, bool isFirstSheet)
     {
         return isFirstSheet &&
             section.Headers != null &&
@@ -383,7 +383,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa los headers de una tabla
     /// </summary>
-    private void ProcesarHeadersTabla(IXLWorksheet ws, List<string> headers, int row, 
+    private static void ProcesarHeadersTabla(IXLWorksheet ws, List<string> headers, int row, 
         bool isFirstSheetTable, (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, int columnaInicio = 1)
     {
         for (int i = 0; i < headers.Count; i++)
@@ -484,7 +484,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica bordes a una celda
     /// </summary>
-    private void AplicarBordesCelda(IXLCell cell)
+    private static void AplicarBordesCelda(IXLCell cell)
     {
         cell.Style.Border.SetTopBorder(XLBorderStyleValues.Thin);
         cell.Style.Border.SetBottomBorder(XLBorderStyleValues.Thin);
@@ -605,7 +605,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// </summary>
     private void ProcesarTablaZonificacionConAgrupacion(IXLWorksheet ws, List<List<string>> rows, int startRow, int columnCount, int columnaInicio = 1)
     {
-        if (rows == null || !rows.Any() || columnCount == 0)
+        if (rows == null || rows.Count == 0 || columnCount == 0)
         {
             return;
         }
@@ -724,7 +724,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Aplica merge a las celdas COD y NOMBRE de un nivel específico
     /// </summary>
-    private void AplicarMergeCelda(IXLWorksheet ws, int inicioFila, int finFila, int nivel, int columnaInicio = 1)
+    private static void AplicarMergeCelda(IXLWorksheet ws, int inicioFila, int finFila, int nivel, int columnaInicio = 1)
     {
         // Merge de COD (columna nivel + columnaInicio porque Excel es 1-based)
         var columnaCod = columnaInicio + nivel;

@@ -16,7 +16,6 @@ public class BulkLoadMapperService
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
-    private readonly PerfilApiService _perfilApiService;
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILogger<BulkLoadMapperService> _logger;
 
@@ -24,14 +23,12 @@ public class BulkLoadMapperService
         IServicioPerfilUsuario servicioPerfilUsuario,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         ILugarRepositorio lugarRepositorio,
-        PerfilApiService perfilApiService,
         ICatalogosGrpcClient catalogosGrpcClient,
         ILogger<BulkLoadMapperService> logger)
     {
         _servicioPerfilUsuario = servicioPerfilUsuario ?? throw new ArgumentNullException(nameof(servicioPerfilUsuario));
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
         _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
-        _perfilApiService = perfilApiService ?? throw new ArgumentNullException(nameof(perfilApiService));
         _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -46,17 +43,23 @@ public class BulkLoadMapperService
     {
         try
         {
-            // Mapear perfil por código
-            Guid? idPerfil = null;
-            if (!string.IsNullOrWhiteSpace(fila.CodPerfil))
+            // Mapear perfil por ID (GUID)
+            Guid? idPerfil = fila.IdPerfil;
+            if (idPerfil.HasValue)
             {
-                idPerfil = await ObtenerIdPerfilPorCodigoAsync(fila.CodPerfil, idCompania, cancellationToken);
-                if (!idPerfil.HasValue)
+                // Validar que el perfil existe y está activo
+                var perfilExiste = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(idPerfil.Value, cancellationToken);
+                if (!perfilExiste)
                 {
-                    _logger.LogWarning("No se encontró perfil con código '{CodPerfil}' para la fila {Fila}", 
-                        fila.CodPerfil, fila.NumeroFila);
-                    return null; // No podemos crear el usuario sin perfil
+                    _logger.LogWarning("No se encontró perfil activo con ID '{IdPerfil}' para la fila {Fila}", 
+                        idPerfil.Value, fila.NumeroFila);
+                    return null; // No podemos crear el usuario sin perfil válido
                 }
+            }
+            else
+            {
+                _logger.LogWarning("El campo IdPerfil es requerido para la fila {Fila}", fila.NumeroFila);
+                return null; // No podemos crear el usuario sin perfil
             }
 
             // Mapear zona jerárquica por código (usar Jerarquia o CodZonificacionNivel1)
@@ -160,35 +163,6 @@ public class BulkLoadMapperService
         }
     }
 
-    private async Task<Guid?> ObtenerIdPerfilPorCodigoAsync(string codigoPerfil, Guid idCompania, CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Obtener todos los perfiles de la compañía
-            var perfiles = await _perfilApiService.ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
-            
-            // Buscar perfil por código (case-insensitive)
-            var codigoNormalizado = codigoPerfil.Trim();
-            var perfil = perfiles.FirstOrDefault(p => 
-                p.CodigoPerfil?.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true &&
-                p.Activo); // Solo perfiles activos
-            
-            if (perfil != null)
-            {
-                return perfil.IdPerfil;
-            }
-            
-            _logger.LogWarning("No se encontró perfil activo con código '{Codigo}' para la compañía {IdCompania}", 
-                codigoPerfil, idCompania);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al buscar perfil por código '{Codigo}' para la compañía {IdCompania}", 
-                codigoPerfil, idCompania);
-            return null;
-        }
-    }
 
     private async Task<Guid?> ObtenerIdZonaPorCodigoAsync(string codigoZona, Guid idCompania, CancellationToken cancellationToken)
     {

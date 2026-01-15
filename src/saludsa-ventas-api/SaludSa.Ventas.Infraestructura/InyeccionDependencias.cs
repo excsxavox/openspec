@@ -25,6 +25,10 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:CatalogosUrl (Key Vault: gRPC--CatalogosUrl)
         services.AgregarClienteGrpcCatalogos(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Seguridad (encriptación/desencriptación)
+        // Usa la configuración compartida: gRPC:SeguridadUrl
+        services.AgregarClienteGrpcSeguridad(configuration);
+
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];

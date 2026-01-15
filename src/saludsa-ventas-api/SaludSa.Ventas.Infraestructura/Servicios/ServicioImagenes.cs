@@ -5,6 +5,7 @@ using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -17,6 +18,22 @@ public class ServicioImagenes : IServicioImagenes
     private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly string _urlBaseCdn;
+
+    // Constantes para mensajes de logging repetidos (S1192)
+    private static class MensajesLogging
+    {
+        public const string ClaveUrl = "Url";
+        public const string ClaveBlob = "Blob";
+        public const string ClaveTamaño = "Tamaño";
+        public const string ClaveTamañoBytes = "TamañoBytes";
+        public const string ClaveTamañoChars = "TamañoChars";
+        public const string ClaveMimeType = "MimeType";
+        public const string ClaveAccount = "Account";
+        public const string ClaveContainer = "Container";
+        public const string ClaveBlobName = "BlobName";
+        public const string ClaveStatus = "Status";
+        public const string ClaveProposito = "Proposito";
+    }
 
     public ServicioImagenes(
         IConfiguration configuration,
@@ -99,6 +116,9 @@ public class ServicioImagenes : IServicioImagenes
         for (int i = 0; i < matches.Count; i++)
         {
             var match = matches[i];
+                "ProcesarEtiquetasImgAsync: Procesando imagen {Index}/{Total}: {Src}",
+                i + 1, matches.Count, src);
+
             var nuevaEtiqueta = await ProcesarEtiquetaImgAsync(match, baseUrl, cancellationToken);
             if (nuevaEtiqueta != null)
             {
@@ -252,9 +272,6 @@ public class ServicioImagenes : IServicioImagenes
             var dataUri = ConvertirADataUri(imageBytes, blobName);
 
             return dataUri;
-        }
-        catch (Exception ex)
-        {
             _loggerEventGrid.Error(
                 "Error al descargar imagen desde Blob Storage",
                 ex,
@@ -262,6 +279,9 @@ public class ServicioImagenes : IServicioImagenes
                 {
                     { "Url", urlImagen }
                 });
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "DescargarDesdeBlobStorageAsync: Error al descargar imagen desde Blob Storage: {Url}", urlImagen);
             return string.Empty;
         }
     }
@@ -286,11 +306,11 @@ public class ServicioImagenes : IServicioImagenes
 
             response.EnsureSuccessStatusCode();
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-
-            return bytes;
-        }
         catch (HttpRequestException)
         {
+                "DescargarBytesAsync: Error en descarga HTTP pública, intentando con Managed Identity. Blob: {Blob}",
+                blobName);
+
             // Intentar con Managed Identity
             return await DescargarConManagedIdentityAsync(accountName, containerName, blobName, cancellationToken);
         }
@@ -319,9 +339,6 @@ public class ServicioImagenes : IServicioImagenes
             var bytes = memoryStream.ToArray();
 
             return bytes;
-        }
-        catch (Exception ex)
-        {
             _loggerEventGrid.Error(
                 "Error al descargar con Managed Identity",
                 ex,
@@ -331,6 +348,9 @@ public class ServicioImagenes : IServicioImagenes
                     { "AccountName", accountName },
                     { "ContainerName", containerName }
                 });
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "DescargarConManagedIdentityAsync: Error al descargar con Managed Identity: {BlobName}", blobName);
             return null;
         }
     }
@@ -363,9 +383,6 @@ public class ServicioImagenes : IServicioImagenes
             var dataUri = $"data:{mimeType};base64,{base64String}";
 
             return dataUri;
-        }
-        catch (Exception ex)
-        {
             _loggerEventGrid.Error(
                 "Error al descargar imagen desde URL",
                 ex,
@@ -373,6 +390,9 @@ public class ServicioImagenes : IServicioImagenes
                 {
                     { "Url", urlImagen }
                 });
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "DescargarDesdeUrlAsync: Error al descargar imagen desde URL: {Url}", urlImagen);
             return string.Empty;
         }
     }

@@ -12,7 +12,6 @@ public class ExportarUsuariosCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly ILogger<ExportarUsuariosCasoDeUso> _logger;
 
     public ExportarUsuariosCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
@@ -21,7 +20,6 @@ public class ExportarUsuariosCasoDeUso
     {
         _usuarioRepositorio = usuarioRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
-        _logger = logger;
     }
 
     public async Task<List<UsuarioListadoRespuesta>> EjecutarAsync(
@@ -70,7 +68,6 @@ public class ExportarUsuariosCasoDeUso
             ));
         }
 
-        _logger.LogInformation("Exportando {Count} usuarios", usuariosDtos.Count);
         return usuariosDtos;
     }
 }

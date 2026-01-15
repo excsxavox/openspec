@@ -71,7 +71,12 @@ public class ExcelBulkLoadService
                 var identificacion = worksheet.Cell(fila, 5).GetString().Trim(); // Columna E
                 var email = worksheet.Cell(fila, 6).GetString().Trim(); // Columna F
                 var codUsuario = worksheet.Cell(fila, 7).GetString().Trim(); // Columna G
-                var codPerfil = worksheet.Cell(fila, 8).GetString().Trim(); // Columna H
+                var idPerfilStr = worksheet.Cell(fila, 8).GetString().Trim(); // Columna H
+                Guid? idPerfil = null;
+                if (!string.IsNullOrWhiteSpace(idPerfilStr) && Guid.TryParse(idPerfilStr, out var guidParsed))
+                {
+                    idPerfil = guidParsed;
+                }
                 var jerarquia = worksheet.Cell(fila, 9).GetString().Trim(); // Columna I
                 var codZon1 = worksheet.Cell(fila, 10).GetString().Trim(); // Columna J
                 var codZon2 = worksheet.Cell(fila, 11).GetString().Trim(); // Columna K
@@ -94,7 +99,7 @@ public class ExcelBulkLoadService
                     Identificacion: identificacion,
                     Email: email,
                     CodUsuario: codUsuario,
-                    CodPerfil: codPerfil,
+                    IdPerfil: idPerfil,
                     Jerarquia: jerarquia,
                     CodZonificacionNivel1: codZon1,
                     CodZonificacionNivel2: codZon2,
@@ -105,7 +110,6 @@ public class ExcelBulkLoadService
                 filas.Add(filaDto);
             }
 
-            _logger.LogInformation("Leídas {Count} filas del Excel", filas.Count);
             return filas;
         }
         catch (Exception ex)

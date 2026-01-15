@@ -13,6 +13,10 @@ namespace SaludSa.Compartido.Logging.KeyVault;
 /// </summary>
 public class ServicioKeyVault : IServicioKeyVault
 {
+    private const string MensajeNombreSecretoRequerido = "El nombre del secreto es requerido";
+    private const string MensajeValorSecretoRequerido = "El valor del secreto es requerido";
+    private const string MensajeUrlKeyVaultRequerida = "La URL del Key Vault es requerida";
+    
     private readonly SecretClient _secretClient;
     private readonly IMemoryCache _cache;
     private readonly OpcionesKeyVault _opciones;
@@ -28,7 +32,7 @@ public class ServicioKeyVault : IServicioKeyVault
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
 
         if (string.IsNullOrWhiteSpace(_opciones.UrlKeyVault))
-            throw new ArgumentException("La URL del Key Vault es requerida", nameof(opciones));
+            throw new ArgumentException(MensajeUrlKeyVaultRequerida, nameof(opciones));
 
         var credencial = CrearCredencial();
         _secretClient = new SecretClient(new Uri(_opciones.UrlKeyVault), credencial);
@@ -38,7 +42,7 @@ public class ServicioKeyVault : IServicioKeyVault
     public async Task<string> ObtenerSecretoAsync(string nombreSecreto)
     {
         if (string.IsNullOrWhiteSpace(nombreSecreto))
-            throw new ArgumentException("El nombre del secreto es requerido", nameof(nombreSecreto));
+            throw new ArgumentException(MensajeNombreSecretoRequerido, nameof(nombreSecreto));
 
         var resultado = await ObtenerSecretoONuloAsync(nombreSecreto);
         
@@ -52,7 +56,7 @@ public class ServicioKeyVault : IServicioKeyVault
     public async Task<string?> ObtenerSecretoONuloAsync(string nombreSecreto)
     {
         if (string.IsNullOrWhiteSpace(nombreSecreto))
-            throw new ArgumentException("El nombre del secreto es requerido", nameof(nombreSecreto));
+            throw new ArgumentException(MensajeNombreSecretoRequerido, nameof(nombreSecreto));
 
         var cacheKey = $"kv_{nombreSecreto}";
 
@@ -157,10 +161,10 @@ public class ServicioKeyVault : IServicioKeyVault
     public async Task<bool> EstablecerSecretoAsync(string nombreSecreto, string valor)
     {
         if (string.IsNullOrWhiteSpace(nombreSecreto))
-            throw new ArgumentException("El nombre del secreto es requerido", nameof(nombreSecreto));
+            throw new ArgumentException(MensajeNombreSecretoRequerido, nameof(nombreSecreto));
         
         if (string.IsNullOrWhiteSpace(valor))
-            throw new ArgumentException("El valor del secreto es requerido", nameof(valor));
+            throw new ArgumentException(MensajeValorSecretoRequerido, nameof(valor));
 
         try
         {
@@ -189,7 +193,7 @@ public class ServicioKeyVault : IServicioKeyVault
     public async Task<bool> EliminarSecretoAsync(string nombreSecreto)
     {
         if (string.IsNullOrWhiteSpace(nombreSecreto))
-            throw new ArgumentException("El nombre del secreto es requerido", nameof(nombreSecreto));
+            throw new ArgumentException(MensajeNombreSecretoRequerido, nameof(nombreSecreto));
 
         try
         {

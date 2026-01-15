@@ -103,8 +103,10 @@ public class ServicioPdf : IServicioPdf
 
                 if (installedBrowser != null)
                 {
-                    SetBrowserPath(installedBrowser.GetExecutablePath());
-                    return _chromiumPath!;
+                    _chromiumPath = installedBrowser.GetExecutablePath();
+                    _browserListo = true;
+                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado en /tmp): {Path}", _chromiumPath);
+                    return _chromiumPath;
                 }
             }
 
@@ -237,6 +239,11 @@ public class ServicioPdf : IServicioPdf
                 DisplayHeaderFooter = opcionesFinales.IncluirHeader || opcionesFinales.IncluirFooter,
                 PreferCSSPageSize = false // Usar márgenes del appsettings, NO del CSS
             });
+
+            _logger.LogInformation(
+                "PDF generado exitosamente con Chromium. Tamaño: {Tamaño} bytes, Total páginas: {Paginas}",
+                pdfBytes.Length,
+                htmlPlantillas.Count);
 
             return pdfBytes;
         }

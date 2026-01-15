@@ -21,7 +21,7 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
         // Obtener todas las zonas raíz de la compañía
         var zonasRaiz = await _jerarquiaZonaRepositorio.ObtenerRaicesPorCompaniaAsync(idCompania, cancellationToken);
 
-        if (!zonasRaiz.Any())
+        if (zonasRaiz.Count == 0)
         {
             return new List<IZonaComponente>();
         }
@@ -74,7 +74,7 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
             .ToList();
 
         // Si no tiene hijos, es una hoja
-        if (!hijosDirectos.Any())
+        if (hijosDirectos.Count == 0)
         {
             return new ZonaHoja(
                 zona.IdZona,
