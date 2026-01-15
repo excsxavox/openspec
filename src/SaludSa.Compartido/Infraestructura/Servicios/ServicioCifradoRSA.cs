@@ -13,13 +13,13 @@ namespace SaludSa.Compartido.Infraestructura.Servicios;
 /// <summary>
 /// Implementación del servicio de cifrado RSA usando claves almacenadas en Azure Key Vault
 /// </summary>
-public class ServicioCifradoRSA : IServicioCifradoRSA
+public class ServicioCifradoRsa : IServicioCifradoRsa
 {
     private readonly IServicioKeyVault _keyVault;
     private readonly IConfiguration _configuration;
     private readonly IMemoryCache _cache;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly OpcionesCifradoRSA _opciones;
+    private readonly OpcionesCifradoRsa _opciones;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
     private const string CACHE_KEY_RSA = "RSA_Instance";
@@ -34,12 +34,12 @@ public class ServicioCifradoRSA : IServicioCifradoRSA
         public const string ClaveDelay = "Delay";
     }
 
-    public ServicioCifradoRSA(
+    public ServicioCifradoRsa(
         IServicioKeyVault keyVault,
         IConfiguration configuration,
         IMemoryCache cache,
         ILoggerPort loggerEventGrid,
-        IOptions<OpcionesCifradoRSA> opciones)
+        IOptions<OpcionesCifradoRsa> opciones)
     {
         _keyVault = keyVault ?? throw new ArgumentNullException(nameof(keyVault));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));

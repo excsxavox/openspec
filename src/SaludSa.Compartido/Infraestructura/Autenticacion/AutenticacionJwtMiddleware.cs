@@ -190,15 +190,7 @@ public class AutenticacionJwtMiddleware
             "/api/autenticacion/v1/salud"
         };
 
-        foreach (var ruta in rutasPublicas)
-        {
-            if (path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-        
-        return false;
+        return rutasPublicas.Any(ruta => path.StartsWith(ruta, StringComparison.OrdinalIgnoreCase));
     }
 }
 

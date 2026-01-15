@@ -13,11 +13,11 @@ namespace SaludSa.Seguridad.Api.PuntosFinales.RSA.v1;
 [Produces("application/json")]
 public class ClavePublicaControlador : ControllerBase
 {
-    private readonly IServicioCifradoRSA _servicioCifradoRSA;
+    private readonly IServicioCifradoRsa _servicioCifradoRSA;
     private readonly ILogger<ClavePublicaControlador> _logger;
 
     public ClavePublicaControlador(
-        IServicioCifradoRSA servicioCifradoRSA,
+        IServicioCifradoRsa servicioCifradoRSA,
         ILogger<ClavePublicaControlador> logger)
     {
         _servicioCifradoRSA = servicioCifradoRSA ?? throw new ArgumentNullException(nameof(servicioCifradoRSA));

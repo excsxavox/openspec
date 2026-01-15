@@ -27,7 +27,7 @@ public class SaludControlador : ControllerBase
     /// Endpoint de salud para verificar que el servicio está funcionando
     /// </summary>
     [HttpGet("salud")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Verificando salud del servicio de seguridad");

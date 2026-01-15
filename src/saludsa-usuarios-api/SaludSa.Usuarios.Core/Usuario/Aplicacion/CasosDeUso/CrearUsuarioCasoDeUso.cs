@@ -174,13 +174,10 @@ public partial class CrearUsuarioCasoDeUso
 
         // Validar que el perfil pertenece al mismo tenant (opcional pero recomendado)
         var perfilDto = await _servicioPerfilUsuario.ObtenerPerfilPorIdAsync(solicitud.IdPerfil, cancellationToken);
-        if (perfilDto != null)
+        if (perfilDto != null && perfilDto.IdCompania != idTenant)
         {
             // El perfil también debe usar IdTenant ahora, pero por compatibilidad temporal comparamos con IdTenant
-            if (perfilDto.IdCompania != idTenant)
-            {
-                throw new ValidacionDominioExcepcion("El perfil no pertenece al tenant especificado");
-            }
+            throw new ValidacionDominioExcepcion("El perfil no pertenece al tenant especificado");
         }
 
         // Crear entidad de usuario

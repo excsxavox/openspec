@@ -280,7 +280,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         // Valores de zonificación (usar la primera fila de zonificación si existe)
         if (datosPlantilla.ZonificacionFilas.Count > 0 && datosPlantilla.TiposZonaPorNivel.Count > 0)
         {
-            var primeraFilaZonificacion = datosPlantilla.ZonificacionFilas.First();
+            var primeraFilaZonificacion = datosPlantilla.ZonificacionFilas[0];
             // La fila de zonificación tiene pares COD/NOMBRE, necesitamos solo los códigos
             // Cada tipo de zona tiene COD y NOMBRE, así que tomamos los códigos (índices pares: 0, 2, 4, ...)
             for (int i = 0; i < datosPlantilla.TiposZonaPorNivel.Count && i * 2 < primeraFilaZonificacion.Count; i++)
