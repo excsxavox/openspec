@@ -14,7 +14,9 @@ public class Contacto : EntidadAuditable
     public string Nombres { get; private set; } = string.Empty;
     public string Apellidos { get; private set; } = string.Empty;
     public string Correo { get; private set; } = string.Empty;
-    public string Telefonos { get; private set; } = string.Empty; // Renombrado de Telefono1
+    public string Telefonos { get; private set; } = string.Empty; // Mantener por compatibilidad
+    public string? Telefono2 { get; private set; }
+    public string? Telefono3 { get; private set; }
 
     // Navegación
     public Cliente Cliente { get; private set; } = null!;
@@ -33,7 +35,9 @@ public class Contacto : EntidadAuditable
         string apellidos,
         string correo,
         string telefonos,
-        string usuarioAuditoria)
+        string usuarioAuditoria,
+        string? telefono2 = null,
+        string? telefono3 = null)
     {
         if (idClientes == Guid.Empty)
             throw new ArgumentException("El IdClientes no puede ser vacío", nameof(idClientes));
@@ -58,6 +62,8 @@ public class Contacto : EntidadAuditable
         Apellidos = apellidos.Trim();
         Correo = correo.Trim();
         Telefonos = telefonos.Trim();
+        Telefono2 = telefono2?.Trim();
+        Telefono3 = telefono3?.Trim();
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -72,7 +78,9 @@ public class Contacto : EntidadAuditable
         string apellidos,
         string correo,
         string telefonos,
-        string usuarioAuditoria)
+        string usuarioAuditoria,
+        string? telefono2 = null,
+        string? telefono3 = null)
     {
         if (string.IsNullOrWhiteSpace(idCatTipoContacto))
             throw new ArgumentException("El IdCatTipoContacto es requerido", nameof(idCatTipoContacto));
@@ -93,6 +101,8 @@ public class Contacto : EntidadAuditable
         Apellidos = apellidos.Trim();
         Correo = correo.Trim();
         Telefonos = telefonos.Trim();
+        Telefono2 = telefono2?.Trim();
+        Telefono3 = telefono3?.Trim();
 
         MarcarModificacion(usuarioAuditoria);
     }

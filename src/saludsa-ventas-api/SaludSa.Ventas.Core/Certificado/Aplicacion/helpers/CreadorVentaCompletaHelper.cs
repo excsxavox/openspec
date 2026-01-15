@@ -2,6 +2,7 @@ using System.Linq;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
@@ -10,6 +11,7 @@ using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
@@ -25,7 +27,10 @@ public class CreadorVentaCompletaHelper
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
+    private readonly ISeguridadGrpcClient _seguridadGrpcClient;
     private readonly ILogger<CreadorVentaCompletaHelper> _logger;
+
+    private const string PROPOSITO_DATOS_FINANCIEROS = "SaludSa.DatosFinancieros";
 
     public CreadorVentaCompletaHelper(
         IVentaRepositorio ventaRepositorio,
@@ -34,6 +39,7 @@ public class CreadorVentaCompletaHelper
         IInmuebleRepositorio inmuebleRepositorio,
         IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         IAgregarMetodoPagoClienteCasoDeUso agregarMetodoPagoClienteCasoDeUso,
+        ISeguridadGrpcClient seguridadGrpcClient,
         ILogger<CreadorVentaCompletaHelper> logger)
     {
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
@@ -42,6 +48,7 @@ public class CreadorVentaCompletaHelper
         _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _agregarMetodoPagoClienteCasoDeUso = agregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoClienteCasoDeUso));
+        _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -57,7 +64,7 @@ public class CreadorVentaCompletaHelper
             // 1. Crear venta
             // Establecer estado "PENDIENTE" por defecto si no se proporciona
             var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
-            
+
             var venta = new Venta
             {
                 IdVentas = Guid.NewGuid(),
@@ -93,7 +100,7 @@ public class CreadorVentaCompletaHelper
                     string informacionJson;
 
                     // Si viene IdMetodosPagoCliente, obtener el método de pago del cliente
-                    if (metodoPagoRequest.IdMetodosPagoCliente.HasValue && 
+                    if (metodoPagoRequest.IdMetodosPagoCliente.HasValue &&
                         metodoPagoRequest.IdMetodosPagoCliente.Value != Guid.Empty)
                     {
                         var metodoPagoCliente = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
@@ -107,7 +114,7 @@ public class CreadorVentaCompletaHelper
 
                         // Validar que el método de pago pertenezca al cliente contratante o titular
                         // (ambos están en la venta, así que cualquiera puede tener métodos de pago)
-                        if (metodoPagoCliente.IdClientes != request.IdClienteTipoContratante && 
+                        if (metodoPagoCliente.IdClientes != request.IdClienteTipoContratante &&
                             metodoPagoCliente.IdClientes != request.IdClienteTipoTitular)
                         {
                             return Resultado<VentaDto>.Fallo(
@@ -120,6 +127,47 @@ public class CreadorVentaCompletaHelper
                     // Si no viene IdMetodosPagoCliente pero vienen datos completos, crear en cliente primero
                     else if (metodoPagoRequest.TarjetaCredito != null || metodoPagoRequest.TransferenciaBancaria != null)
                     {
+                        // Procesar número de tarjeta si viene cifrado con RSA
+                        TarjetaCreditoRequest? tarjetaCreditoProcesada = null;
+                        if (metodoPagoRequest.TarjetaCredito != null &&
+                            !string.IsNullOrWhiteSpace(metodoPagoRequest.TarjetaCredito.NumeroTarjeta))
+                        {
+                            var numeroTarjetaCifradoRSA = metodoPagoRequest.TarjetaCredito.NumeroTarjeta;
+
+                            // Desencriptar RSA vía gRPC al microservicio de Seguridad
+                            var numeroTarjetaPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
+                                numeroTarjetaCifradoRSA,
+                                cancellationToken);
+
+                            // Log del número desencriptado (solo longitud y últimos 4 dígitos por seguridad)
+                            var numeroParaLog = numeroTarjetaPlano?.Length > 4
+                                ? $"****{numeroTarjetaPlano.Substring(numeroTarjetaPlano.Length - 4)}"
+                                : "****";
+                            _logger.LogInformation("Número de tarjeta desencriptado. Longitud: {Longitud}, Últimos 4: {Ultimos4}",
+                                numeroTarjetaPlano?.Length ?? 0, numeroParaLog);
+
+                            // Validar formato de tarjeta
+                            var validacion = ValidarFormatoTarjeta(numeroTarjetaPlano);
+                            if (!string.IsNullOrEmpty(validacion))
+                            {
+                                _logger.LogWarning("Validación de tarjeta falló: {Validacion}. Longitud del número: {Longitud}",
+                                    validacion, numeroTarjetaPlano?.Length ?? 0);
+                                return Resultado<VentaDto>.Fallo($"Formato de tarjeta inválido: {validacion}");
+                            }
+
+                            // Cifrar con Data Protection vía gRPC
+                            var numeroTarjetaCifradoDP = await _seguridadGrpcClient.EncriptarAsync(
+                                numeroTarjetaPlano,
+                                PROPOSITO_DATOS_FINANCIEROS,
+                                cancellationToken);
+
+                            // Crear tarjeta con número procesado
+                            tarjetaCreditoProcesada = metodoPagoRequest.TarjetaCredito with
+                            {
+                                NumeroTarjeta = numeroTarjetaCifradoDP
+                            };
+                        }
+
                         // Crear método de pago en el cliente contratante (por defecto)
                         // Nota: Si se necesita asociar al titular, se debería agregar un campo adicional en el request
                         var agregarMetodoPagoClienteRequest = new AgregarMetodoPagoClienteRequest
@@ -128,7 +176,7 @@ public class CreadorVentaCompletaHelper
                             IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago,
                             UsuarioCreacion = usuarioAuditoria,
                             Observaciones = metodoPagoRequest.Observaciones,
-                            TarjetaCredito = metodoPagoRequest.TarjetaCredito,
+                            TarjetaCredito = tarjetaCreditoProcesada != null ? tarjetaCreditoProcesada : metodoPagoRequest.TarjetaCredito,
                             TransferenciaBancaria = metodoPagoRequest.TransferenciaBancaria
                         };
 
@@ -299,5 +347,59 @@ public class CreadorVentaCompletaHelper
         }
 
         return JsonSerializer.Serialize(informacion);
+    }
+
+    /// <summary>
+    /// Valida el formato de un número de tarjeta usando algoritmo Luhn
+    /// </summary>
+    private string? ValidarFormatoTarjeta(string numeroTarjeta)
+    {
+        if (string.IsNullOrWhiteSpace(numeroTarjeta))
+        {
+            return "El número de tarjeta no puede estar vacío";
+        }
+
+        // Remover todos los caracteres no numéricos (espacios, guiones, puntos, etc.)
+        var numeroLimpio = new string(numeroTarjeta.Where(char.IsDigit).ToArray());
+
+        if (string.IsNullOrEmpty(numeroLimpio))
+        {
+            return "El número de tarjeta debe contener al menos un dígito";
+        }
+
+        // Validar longitud (típicamente 13-19 dígitos)
+        if (numeroLimpio.Length < 13 || numeroLimpio.Length > 19)
+        {
+            return $"El número de tarjeta debe tener entre 13 y 19 dígitos (actual: {numeroLimpio.Length})";
+        }
+
+        // Validar algoritmo Luhn
+        var suma = 0;
+        var alternar = false;
+
+        // Recorrer de derecha a izquierda
+        for (int i = numeroLimpio.Length - 1; i >= 0; i--)
+        {
+            var digito = int.Parse(numeroLimpio[i].ToString());
+
+            if (alternar)
+            {
+                digito *= 2;
+                if (digito > 9)
+                {
+                    digito -= 9;
+                }
+            }
+
+            suma += digito;
+            alternar = !alternar;
+        }
+
+        if (suma % 10 != 0)
+        {
+            return $"El número de tarjeta no pasa la validación del algoritmo Luhn (suma: {suma}, módulo 10: {suma % 10})";
+        }
+
+        return null; // Válido
     }
 }

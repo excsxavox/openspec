@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -19,19 +21,22 @@ public class CrearVentaConClienteCasoDeUso
     private readonly CreadorVentaCompletaHelper _creadorVentaCompleta;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IContactoRepositorio _contactoRepositorio;
 
     public CrearVentaConClienteCasoDeUso(
         ILogger<CrearVentaConClienteCasoDeUso> logger,
         ProcesadorClienteHelper procesadorCliente,
         CreadorVentaCompletaHelper creadorVentaCompleta,
         IIntervinienteRepositorio intervinienteRepositorio,
-        IClienteRepositorio clienteRepositorio)
+        IClienteRepositorio clienteRepositorio,
+        IContactoRepositorio contactoRepositorio)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
     }
 
     public async Task<Resultado<CrearVentaConClienteResponse>> EjecutarAsync(
@@ -228,6 +233,72 @@ public class CrearVentaConClienteCasoDeUso
                 cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
             }
             // Si cliente existe, no actualizar, solo usar el existente
+
+            // Procesar contactos si vienen en el request
+            if (request.Cliente.Contactos != null && request.Cliente.Contactos.Any() && cliente != null)
+            {
+                foreach (var contactoRequest in request.Cliente.Contactos)
+                {
+                    // Validar contacto
+                    var validacionContacto = ValidarContacto(contactoRequest);
+                    if (validacionContacto != null)
+                    {
+                        return Resultado<ClienteInfo>.Fallo(validacionContacto);
+                    }
+
+                    Contacto contacto;
+                    if (contactoRequest.IdContactos == null || contactoRequest.IdContactos == Guid.Empty)
+                    {
+                        // Crear nuevo contacto
+                        contacto = new Contacto(
+                            idClientes: cliente.IdClientes,
+                            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
+                            identificacion: contactoRequest.Identificacion,
+                            nombres: contactoRequest.Nombres,
+                            apellidos: contactoRequest.Apellidos,
+                            correo: contactoRequest.Correo,
+                            telefonos: contactoRequest.Telefonos,
+                            usuarioAuditoria: usuarioAuditoria,
+                            telefono2: contactoRequest.Telefono2,
+                            telefono3: contactoRequest.Telefono3);
+
+                        await _contactoRepositorio.CrearAsync(contacto, cancellationToken);
+                    }
+                    else
+                    {
+                        // Actualizar existente
+                        contacto = await _contactoRepositorio.ObtenerPorIdConTrackingAsync(
+                            contactoRequest.IdContactos.Value, cancellationToken);
+
+                        if (contacto == null)
+                        {
+                            return Resultado<ClienteInfo>.Fallo(
+                                $"No se encontró el contacto con ID {contactoRequest.IdContactos}");
+                        }
+
+                        // Validar que pertenece al cliente correcto
+                        if (contacto.IdClientes != cliente.IdClientes)
+                        {
+                            return Resultado<ClienteInfo>.Fallo(
+                                "El contacto no pertenece a este cliente");
+                        }
+
+                        // Actualizar usando método de dominio
+                        contacto.Actualizar(
+                            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
+                            identificacion: contactoRequest.Identificacion,
+                            nombres: contactoRequest.Nombres,
+                            apellidos: contactoRequest.Apellidos,
+                            correo: contactoRequest.Correo,
+                            telefonos: contactoRequest.Telefonos,
+                            usuarioAuditoria: usuarioAuditoria,
+                            telefono2: contactoRequest.Telefono2,
+                            telefono3: contactoRequest.Telefono3);
+
+                        await _contactoRepositorio.ActualizarAsync(contacto, cancellationToken);
+                    }
+                }
+            }
         }
 
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
@@ -239,6 +310,41 @@ public class CrearVentaConClienteCasoDeUso
             IntervinienteExistente = interviniente,
             Tipo = clienteInfo.Tipo
         });
+    }
+
+    private string? ValidarContacto(ContactoCompletoRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Identificacion))
+        {
+            return "La identificación del contacto es requerida";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Nombres))
+        {
+            return "Los nombres del contacto son requeridos";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Apellidos))
+        {
+            return "Los apellidos del contacto son requeridos";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Correo))
+        {
+            return "El correo del contacto es requerido";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Telefonos))
+        {
+            return "El teléfono del contacto es requerido";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoContacto))
+        {
+            return "El IdCatTipoContacto del contacto es requerido";
+        }
+
+        return null;
     }
 
     private async Task<Resultado<ClienteInfo>> GuardarIntervinienteAsync(

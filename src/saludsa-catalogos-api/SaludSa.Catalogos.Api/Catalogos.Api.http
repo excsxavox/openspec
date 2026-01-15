@@ -127,6 +127,87 @@ GET {{baseUrl}}/api/catalogos/v1/catalogo/zonificacion?idSponsor=9
 ###
 
 #######################################
+# ENDPOINT PLANES CON PRECIOS
+# Incluye filtro por tipo de identificación y grupos de productos
+# TipoIdentificacion: 1=Cédula, 2=RUC, 3=Pasaporte
+#######################################
+
+### 14.1. Obtener planes con precios por grupos específicos
+# Sin filtro de tipo de identificación
+POST {{baseUrl}}/api/catalogos/v1/catalogo/planes-con-precios
+Content-Type: application/json
+
+{
+  "idSponsor": 9,
+  "idGruposProducto": [3]
+}
+
+###
+
+### 14.2. Obtener planes con precios - Filtrar por CÉDULA (tipo 1)
+# Filtra planes donde allowed_identification_types contenga "1"
+POST {{baseUrl}}/api/catalogos/v1/catalogo/planes-con-precios
+Content-Type: application/json
+
+{
+  "idSponsor": 9,
+  "tipoIdentificacion": 1
+}
+
+###
+
+### 14.3. Obtener planes con precios - Filtrar por RUC (tipo 2)
+# Filtra planes donde allowed_identification_types contenga "2"
+POST {{baseUrl}}/api/catalogos/v1/catalogo/planes-con-precios
+Content-Type: application/json
+
+{
+  "idSponsor": 9,
+  "tipoIdentificacion": 2
+}
+
+###
+
+### 14.4. Obtener planes con precios - Filtrar por PASAPORTE (tipo 3)
+# Filtra planes donde allowed_identification_types contenga "3"
+POST {{baseUrl}}/api/catalogos/v1/catalogo/planes-con-precios
+Content-Type: application/json
+
+{
+  "idSponsor": 9,
+  "tipoIdentificacion": 3
+}
+
+###
+
+### 14.5. Obtener planes con precios - Filtrar por tipo + periodicidad
+# Combina filtro de tipo de identificación con periodicidad
+POST {{baseUrl}}/api/catalogos/v1/catalogo/planes-con-precios
+Content-Type: application/json
+
+{
+  "idSponsor": 9,
+  "tipoIdentificacion": 1,
+  "periodicidad": "MENSUAL"
+}
+
+###
+
+### 14.6. Obtener planes con precios - Todos los filtros
+# Combina todos los filtros: grupos, tipo identificación y periodicidad
+POST {{baseUrl}}/api/catalogos/v1/catalogo/planes-con-precios
+Content-Type: application/json
+
+{
+  "idSponsor": 9,
+  "idGruposProducto": [3],
+  "tipoIdentificacion": 1,
+  "periodicidad": "MENSUAL"
+}
+
+###
+
+#######################################
 # CASOS DE ERROR - VALIDACIONES
 #######################################
 
