@@ -82,8 +82,8 @@ public class ValidacionCamposRequeridosHandler : ValidacionHandlerBase
         if (string.IsNullOrWhiteSpace(fila.Email))
             errores.Add($"Fila {fila.NumeroFila}: El campo EMAIL* es requerido");
 
-        if (string.IsNullOrWhiteSpace(fila.CodPerfil))
-            errores.Add($"Fila {fila.NumeroFila}: El campo COD PERFIL* es requerido");
+        if (!fila.IdPerfil.HasValue || fila.IdPerfil.Value == Guid.Empty)
+            errores.Add($"Fila {fila.NumeroFila}: El campo IDPERFIL* es requerido");
 
         if (string.IsNullOrWhiteSpace(fila.Jerarquia))
             errores.Add($"Fila {fila.NumeroFila}: El campo JERARQUÍA* es requerido");
@@ -206,9 +206,9 @@ public class ValidacionCatalogosHandler : ValidacionHandlerBase
 
     protected override void ValidarEspecifico(FilaCargaMasivaDto fila, List<string> errores)
     {
-        // Validar COD PERFIL contra catálogo
-        // if (!await _catalogoService.ExistePerfil(fila.CodPerfil))
-        //     errores.Add($"Fila {fila.NumeroFila}: El COD PERFIL '{fila.CodPerfil}' no existe en el catálogo");
+        // Validar IDPERFIL contra catálogo
+        // if (!await _catalogoService.ExistePerfil(fila.IdPerfil))
+        //     errores.Add($"Fila {fila.NumeroFila}: El IDPERFIL '{fila.IdPerfil}' no existe en el catálogo");
 
         // Validar JERARQUÍA contra catálogo
         // if (!await _catalogoService.ExisteJerarquia(fila.Jerarquia))

@@ -64,7 +64,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                                 new List<string> { "Identificación", "Documento de identificación del usuario", "Sí", "Texto libre" },
                                 new List<string> { "Email", "Correo electrónico del usuario", "Sí", "Texto libre" },
                                 new List<string> { "Cod Usuario", "Código interno del usuario", "No", "Texto libre" },
-                                new List<string> { "Cod Perfil", "Código del perfil asignado", "Sí", "Base - Catálogo" },
+                                new List<string> { "IdPerfil", "ID del perfil asignado (GUID)", "Sí", "Base - Catálogo" },
                                 new List<string> { "Cod Jerarquía", "Código del nivel jerárquico del usuario", "Sí", "Base - Catálogo" },
                                 new List<string> { "Cod Zonificación", "Código de los niveles de zonificación", "Sí", "Base - Catálogo" }
                             }
@@ -96,7 +96,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
                         new SectionConfig
                         {
                             Type = "table",
-                            Headers = new List<string> { "COD", "Perfiles" },
+                            Headers = new List<string> { "ID", "Perfiles" },
                             Rows = datosPlantilla.Perfiles
                                 .Select(p => new List<string> { p.Codigo, p.Descripcion })
                                 .ToList()
@@ -196,7 +196,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
             "IDENTIFICACIÓN*",
             "EMAIL*",
             "CÓD USUARIO",
-            "COD PERFIL* (ver catálogo)",
+            "IDPERFIL* (ver catálogo)",
             "JERARQUÍA* (ver catálogo)"
         };
 
@@ -224,7 +224,7 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
             "IDENTIFICACIÓN",
             "EMAIL",
             "COD USUARIO",
-            "COD. PERFIL",
+            "IDPERFIL",
             "JERARQUÍA"
         };
 
@@ -260,9 +260,9 @@ public class ConstructorPlantillaUsuarioExcel : IConstructorPlantillaUsuarioExce
         // Cod Usuario (ejemplo)
         fila.Add("ABC001");
 
-        // Cod Perfil (usar código del primer perfil)
+        // IdPerfil (usar ID del primer perfil)
         var perfil = datosPlantilla.Perfiles.FirstOrDefault();
-        fila.Add(perfil.Codigo ?? "");
+        fila.Add(perfil.Codigo ?? ""); // Codigo ahora contiene el IdPerfil como string
 
         // Jerarquía (usar TipoZona de Agencia si existe, sino el primero)
         var jerarquia = datosPlantilla.Jerarquias.FirstOrDefault(j => j.TipoZona.Equals("AGENCIA", StringComparison.OrdinalIgnoreCase));
