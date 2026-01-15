@@ -79,7 +79,6 @@ public class CatalogoControlador : ControllerBase
         var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
-        _logger.LogInformation("GET /catalogo/{TipoCatalogo} recibido. ClassificationId: {ClassificationId}", tipoCatalogo, classificationId?.ToString() ?? "null");
 
         var resultado = await _obtenerCatalogoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
@@ -252,12 +251,19 @@ public class CatalogoControlador : ControllerBase
     /// Obtener planes con precios organizados jerárquicamente por tipo de cobertura y periodicidad.
     /// Útil para llenar tablas comparativas de precios con columnas: Contenido, Estructura, Contenido+Estructura
     /// y filas filtradas por periodicidad (Mensual/Anual).
+    /// Incluye información completa de los grupos de productos.
     /// </summary>
     /// <param name="request">
     /// - IdSponsor: Identificador del sponsor (requerido)
-    /// - IdGruposProducto: Lista de IDs de grupos de productos (requerido)
+    /// - IdGruposProducto: Lista de IDs de grupos de productos (opcional si se proporciona TipoIdentificacion)
     /// - Periodicidad: "MENSUAL", "ANUAL" o null para obtener ambas (opcional)
+    /// - TipoIdentificacion: 1=Cédula, 2=RUC, 3=Pasaporte. Filtra planes por allowed_identification_types (opcional)
     /// </param>
+    /// <remarks>
+    /// Si se proporciona TipoIdentificacion, el sistema filtra automáticamente los planes que permiten
+    /// ese tipo de identificación y extrae los grupos de productos correspondientes.
+    /// La respuesta incluye información completa de los grupos de productos (metadata, tipoCliente, etc.)
+    /// </remarks>
     [HttpPost("catalogo/planes-con-precios")]
     [ProducesResponseType(typeof(RespuestaApi<ObtenerPlanesConPreciosResponse>), 200)]
     [ProducesResponseType(typeof(RespuestaApi), 400)]
@@ -267,7 +273,7 @@ public class CatalogoControlador : ControllerBase
         [FromBody] ObtenerPlanesConPreciosRequest request,
         CancellationToken cancellationToken = default)
     {
-        _loggerEventGrid.Info($"Solicitud planes con precios. IdSponsor: {request.IdSponsor}, IdGruposProducto: {string.Join(",", request.IdGruposProducto)}, Periodicidad: {request.Periodicidad ?? "TODAS"}");
+        _loggerEventGrid.Info($"Solicitud planes con precios. IdSponsor: {request.IdSponsor}, IdGruposProducto: {(request.IdGruposProducto != null ? string.Join(",", request.IdGruposProducto) : "AUTO")}, Periodicidad: {request.Periodicidad ?? "TODAS"}, TipoIdentificacion: {request.TipoIdentificacion?.ToString() ?? "SIN_FILTRO"}");
 
         var resultado = await _obtenerPlanesConPreciosCasoDeUso.EjecutarAsync(request, cancellationToken);
 

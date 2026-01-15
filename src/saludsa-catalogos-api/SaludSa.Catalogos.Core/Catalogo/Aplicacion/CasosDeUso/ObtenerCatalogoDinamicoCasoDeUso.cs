@@ -217,7 +217,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                         {
                             var jsonFiltrado = JsonSerializer.Serialize(elementosFiltrados);
                             datos = JsonSerializer.Deserialize<object>(jsonFiltrado)!;
-                            _logger.LogInformation("Filtrado aplicado exitosamente. Resultados: {Total}", elementosFiltrados.Count);
                         }
                         else
                         {

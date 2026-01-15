@@ -43,7 +43,6 @@ public class ServicioAffinityApi : IServicioAffinityApi
             return null;
         }
 
-        _logger.LogInformation("Servicio Affinity: {Count} plantillas obtenidas correctamente", plantillas.Count);
         return plantillas;
     }
 }

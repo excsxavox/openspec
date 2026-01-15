@@ -10,6 +10,11 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class SeguridadGrpcClient : ISeguridadGrpcClient
 {
+    private const string MensajePropositoVacio = "El propósito no puede estar vacío";
+    private const string MensajeDatoPlanoVacio = "El dato plano no puede estar vacío";
+    private const string MensajeDatoEncriptadoVacio = "El dato encriptado no puede estar vacío";
+    private const string MensajeDatoCifradoRSAVacio = "El dato cifrado RSA no puede estar vacío";
+    
     private readonly SeguridadGrpc.SeguridadGrpcClient _cliente;
     private readonly ILogger<SeguridadGrpcClient> _logger;
 
@@ -29,12 +34,12 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
     {
         if (string.IsNullOrWhiteSpace(datoPlano))
         {
-            throw new ArgumentException("El dato plano no puede estar vacío", nameof(datoPlano));
+            throw new ArgumentException(MensajeDatoPlanoVacio, nameof(datoPlano));
         }
 
         if (string.IsNullOrWhiteSpace(proposito))
         {
-            throw new ArgumentException("El propósito no puede estar vacío", nameof(proposito));
+            throw new ArgumentException(MensajePropositoVacio, nameof(proposito));
         }
 
         _logger.LogInformation(
@@ -124,6 +129,84 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
             _logger.LogError(ex, 
                 "Error gRPC al desencriptar dato. Propósito: {Proposito}, Status: {Status}", 
                 proposito, 
+                ex.StatusCode);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<string> ObtenerClavePublicaRSAAsync(CancellationToken cancellationToken = default)
+    {
+        _logger.LogInformation("Llamando a Seguridad.Service gRPC: ObtenerClavePublicaRSA");
+
+        try
+        {
+            var solicitud = new ObtenerClavePublicaRSASolicitud();
+
+            var respuesta = await _cliente.ObtenerClavePublicaRSAAsync(solicitud, cancellationToken: cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                var mensajeError = $"Error al obtener clave pública RSA: {respuesta.Mensaje}";
+                _logger.LogError(mensajeError);
+                throw new InvalidOperationException(mensajeError);
+            }
+
+            _logger.LogInformation(
+                "Clave pública RSA obtenida exitosamente. Formato: {Formato}, Algoritmo: {Algoritmo}, Tamaño: {TamanoClave}",
+                respuesta.Formato,
+                respuesta.Algoritmo,
+                respuesta.TamanoClave);
+
+            return respuesta.ClavePublica ?? throw new InvalidOperationException(
+                "El servicio de seguridad retornó éxito pero la clave pública está vacía");
+        }
+        catch (RpcException ex)
+        {
+            _logger.LogError(ex,
+                "Error gRPC al obtener clave pública RSA. Status: {Status}",
+                ex.StatusCode);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<string> DesencriptarRSAAsync(
+        string datoCifradoRSA,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(datoCifradoRSA))
+        {
+            throw new ArgumentException(MensajeDatoCifradoRSAVacio, nameof(datoCifradoRSA));
+        }
+
+        _logger.LogInformation("Llamando a Seguridad.Service gRPC: DesencriptarRSA");
+
+        try
+        {
+            var solicitud = new DesencriptarRSASolicitud
+            {
+                DatoCifradoRsa = datoCifradoRSA
+            };
+
+            var respuesta = await _cliente.DesencriptarRSAAsync(solicitud, cancellationToken: cancellationToken);
+
+            if (!respuesta.Exito)
+            {
+                var mensajeError = $"Error al desencriptar dato con RSA: {respuesta.Mensaje}";
+                _logger.LogError(mensajeError);
+                throw new InvalidOperationException(mensajeError);
+            }
+
+            _logger.LogInformation("Dato desencriptado con RSA exitosamente");
+
+            return respuesta.DatoPlano ?? throw new InvalidOperationException(
+                "El servicio de seguridad retornó éxito pero el dato desencriptado está vacío");
+        }
+        catch (RpcException ex)
+        {
+            _logger.LogError(ex,
+                "Error gRPC al desencriptar dato con RSA. Status: {Status}",
                 ex.StatusCode);
             throw;
         }

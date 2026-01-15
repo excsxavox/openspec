@@ -59,18 +59,18 @@ public class ConsultarAlertasDevolucionesCasoDeUso
     private void ValidarRequest(ReporteAlertasDevolucionesConsultaRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            throw new ArgumentException("El campo 'FechaDesde' es obligatorio", nameof(request));
+            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
 
         if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            throw new ArgumentException("El campo 'FechaHasta' es obligatorio", nameof(request));
+            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
     }
 
     private (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
     {
         var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
-            ?? throw new ArgumentException($"El campo 'FechaDesde' tiene formato inválido");
+            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
-            ?? throw new ArgumentException($"El campo 'FechaHasta' tiene formato inválido");
+            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaHasta"));
 
         if (fechaDesde > fechaHasta)
         {

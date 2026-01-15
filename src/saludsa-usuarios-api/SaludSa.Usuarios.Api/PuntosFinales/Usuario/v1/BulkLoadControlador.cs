@@ -88,6 +88,34 @@ public class BulkLoadControlador : ControllerBase
     }
 
     /// <summary>
+    /// Reintenta automáticamente jobs que están atascados en "EnCola" por más de X minutos
+    /// </summary>
+    /// <param name="minutosTimeout">Minutos de espera antes de considerar un job como atascado (default: 5)</param>
+    /// <returns>Cantidad de jobs reintentados</returns>
+    /// <response code="200">Jobs reintentados exitosamente</response>
+    /// <response code="500">Error al reintentar jobs</response>
+    [HttpPost("reintentar-atascados")]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult> ReintentarJobsAtascados(
+        [FromQuery] int minutosTimeout = 5,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var cantidad = await _bulkLoadJobService.ReintentarJobsAtascadosAsync(minutosTimeout, cancellationToken);
+            _logger.LogInformation("Reintentados {Count} jobs atascados", cantidad);
+            return Ok(new { mensaje = $"Se reintentaron {cantidad} job(s) atascados", cantidadReintentados = cantidad });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al reintentar jobs atascados");
+            return StatusCode(500, new { error = "Error al reintentar jobs atascados" });
+        }
+    }
+
+    /// <summary>
     /// Obtiene el estado de un job de carga masiva
     /// </summary>
     /// <param name="jobId">ID del job</param>
@@ -111,6 +139,41 @@ public class BulkLoadControlador : ControllerBase
         {
             _logger.LogError(ex, "Error al obtener estado del job: {JobId}", jobId);
             return StatusCode(500, new { error = "Error al obtener estado del job" });
+        }
+    }
+
+    /// <summary>
+    /// Reenvía un job a la cola de procesamiento (útil para jobs que se quedaron atascados en "EnCola")
+    /// </summary>
+    /// <param name="jobId">ID del job a reenviar</param>
+    /// <returns>Resultado de la operación</returns>
+    /// <response code="200">Job reenviado exitosamente</response>
+    /// <response code="400">No se pudo reenviar el job</response>
+    /// <response code="500">Error al reenviar el job</response>
+    [HttpPost("{jobId}/reenviar")]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult> ReenviarJob(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var resultado = await _bulkLoadJobService.ReenviarJobAsync(jobId, cancellationToken);
+            if (!resultado)
+            {
+                return BadRequest(new { error = $"No se pudo reenviar el job. Verifica que el job existe y está en estado 'EnCola' o 'Fallido'" });
+            }
+
+            _logger.LogInformation("Job reenviado manualmente: {JobId}", jobId);
+            return Ok(new { mensaje = "Job reenviado exitosamente a la cola de procesamiento", jobId });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al reenviar job: {JobId}", jobId);
+            return StatusCode(500, new { error = "Error al reenviar el job" });
         }
     }
 }

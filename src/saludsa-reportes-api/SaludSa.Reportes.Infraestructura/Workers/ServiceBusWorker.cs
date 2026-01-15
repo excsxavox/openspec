@@ -226,7 +226,7 @@ public class ServiceBusWorker : BackgroundService
             job.RutaBlob = rutaBlob;
 
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
-            
+
             await serviceBusService.PublicarEventoCompletadoAsync(
                 job.Id,
                 urlSas,
@@ -245,7 +245,7 @@ public class ServiceBusWorker : BackgroundService
             job.FechaFinalizacion = DateTime.UtcNow;
             job.Mensaje = $"Error: {ex.Message}";
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
-            
+
             await serviceBusService.PublicarEventoFallidoAsync(job.Id, ex.Message, cancellationToken);
             throw;
         }

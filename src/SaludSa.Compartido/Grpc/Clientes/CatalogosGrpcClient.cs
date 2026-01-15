@@ -42,8 +42,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 new PrecargarSolicitud(), 
                 cancellationToken: cancellationToken);
 
-            _logger.LogInformation("Precarga completada: {Cantidad} catalogos", respuesta.CatalogosActualizados);
-
             return new PrecargaCatalogosRespuesta(
                 Exito: respuesta.Exito,
                 Mensaje: respuesta.Mensaje,
@@ -67,9 +65,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         long? id = null, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Llamando a Catalogos.Service gRPC: ObtenerCatalogo tipo={Tipo}, id={Id}", 
-            tipoCatalogo, id);
-
         var solicitud = new ObtenerCatalogoSolicitud
         {
             TipoCatalogo = tipoCatalogo,
@@ -77,9 +72,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         };
 
         var respuesta = await _cliente.ObtenerCatalogoAsync(solicitud, cancellationToken: cancellationToken);
-
-        _logger.LogInformation("Catalogo obtenido: {Tipo}, registros: {Total}", 
-            tipoCatalogo, respuesta.TotalRegistros);
 
         return new CatalogoRespuestaDto(
             Exito: respuesta.Exito,
@@ -165,9 +157,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         Guid? idEmpresa = null, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Llamando a Catalogos.Service gRPC: ObtenerCatalogoPorCodigo codigo={Codigo}, idEmpresa={IdEmpresa}", 
-            codigoCatalogo, idEmpresa);
-
         var solicitud = new ObtenerCatalogoPorCodigoSolicitud
         {
             CodigoCatalogo = codigoCatalogo,
@@ -175,9 +164,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         };
 
         var respuesta = await _cliente.ObtenerCatalogoPorCodigoAsync(solicitud, cancellationToken: cancellationToken);
-
-        _logger.LogInformation("Catálogo por código obtenido: {Codigo}, registros: {Total}", 
-            codigoCatalogo, respuesta.TotalRegistros);
 
         return new CatalogoRespuestaDto(
             Exito: respuesta.Exito,

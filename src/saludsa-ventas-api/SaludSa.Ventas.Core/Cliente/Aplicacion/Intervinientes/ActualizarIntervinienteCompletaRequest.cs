@@ -89,7 +89,9 @@ public class ActualizarContactoRequest
     public string? Nombres { get; set; }
     public string? Apellidos { get; set; }
     public string? Correo { get; set; }
-    public string? Telefonos { get; set; }  // Renombrado de Telefono1
+    public string? Telefonos { get; set; }  // Mantener por compatibilidad
+    public string? Telefono2 { get; set; }
+    public string? Telefono3 { get; set; }
 }
 
 /// <summary>
