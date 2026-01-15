@@ -123,10 +123,7 @@ public class ExportService
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
-            }
+            _logger.LogError(ex, "Error al exportar reporte {TipoReporte}: {Mensaje}", tipoReporte, ex.Message);
             throw;
         }
     }

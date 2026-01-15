@@ -74,19 +74,13 @@ public class ConsultarZonificacionVentaCasoDeUso
             var todos = await _repositorio.ConsultarTodosAsync(filtros, cancellationToken);
             var dtos = todos.Select(MapearADto).ToList();
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Se encontraron {Total} zonificaciones", dtos.Count);
-            }
+            _logger.LogInformation("Se encontraron {Total} zonificaciones", dtos.Count);
 
             return Resultado<object>.Exito(dtos);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar zonificaciones de venta: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar zonificaciones de venta: {Mensaje}", ex.Message);
             return Resultado<object>.Fallo($"Error al consultar zonificaciones: {ex.Message}");
         }
     }

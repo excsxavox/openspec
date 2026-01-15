@@ -231,10 +231,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 .OrderByDescending(x => x.FechaVenta)
                 .ToListAsync(cancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Exportación completada: {Total} registros", resultados.Count);
-            }
+            _logger.LogInformation("Exportación completada: {Total} registros", resultados.Count);
 
             var datos = resultados.Select(r => new ReporteCuotasCobradasItemDto(
                 FechaVenta: Formato.DateTimeToString(r.FechaVenta),
@@ -377,10 +374,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         // Aplicar filtros dinámicos para zonificación (ID_JSON) ANTES de proyectar
         if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Aplicando {Count} filtros dinámicos de zonificación", request.FiltrosDinamicos.Count);
-            }
+            _logger.LogInformation("Aplicando {Count} filtros dinámicos de zonificación", request.FiltrosDinamicos.Count);
             
             foreach (var filtro in request.FiltrosDinamicos)
             {

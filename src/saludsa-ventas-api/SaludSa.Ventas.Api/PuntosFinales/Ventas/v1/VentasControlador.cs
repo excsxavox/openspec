@@ -298,10 +298,7 @@ public class VentasControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al crear cliente con venta", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al procesar solicitud");
         }
     }
@@ -348,10 +345,7 @@ public class VentasControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener cliente por cédula", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener cliente");
         }
     }
@@ -396,19 +390,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al guardar venta completa", ex);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al guardar venta completa", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al guardar venta completa: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al guardar venta completa: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al guardar venta completa");
         }
     }
@@ -460,19 +448,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al actualizar venta completa", ex);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al actualizar venta completa", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar venta completa: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al actualizar venta completa: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar venta completa");
         }
     }
@@ -526,19 +508,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al renovar venta", ex);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al renovar venta", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al renovar venta: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al renovar venta: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al renovar venta");
         }
     }
@@ -622,19 +598,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al consultar ventas completas", ex);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar ventas completas", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar ventas completas: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar ventas completas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
         }
     }
@@ -687,10 +657,7 @@ public class VentasControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al agregar método de pago", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al agregar método de pago: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al agregar método de pago");
         }
     }

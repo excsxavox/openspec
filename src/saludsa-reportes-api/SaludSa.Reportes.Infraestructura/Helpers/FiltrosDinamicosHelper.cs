@@ -77,10 +77,7 @@ public static class FiltrosDinamicosHelper
         }
         catch (Exception ex)
         {
-            if (logger?.IsEnabled(LogLevel.Error) == true)
-            {
-                logger.LogError(ex, "Error al procesar filtro dinámico {Key}: {Error}", key, ex.Message);
-            }
+            logger?.LogError(ex, "Error al procesar filtro dinámico {Key}: {Error}", key, ex.Message);
             return null;
         }
 
@@ -106,11 +103,8 @@ public static class FiltrosDinamicosHelper
         // El patrón correcto es: %"key":"value"%
         var pattern = $"%\"{keyMapeado}\":\"{valorEscapado}\"%";
 
-        if (logger?.IsEnabled(LogLevel.Information) == true)
-        {
-            logger.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
-                key, keyMapeado, valorLimpio, pattern);
-        }
+        logger?.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
+            key, keyMapeado, valorLimpio, pattern);
 
         return pattern;
     }

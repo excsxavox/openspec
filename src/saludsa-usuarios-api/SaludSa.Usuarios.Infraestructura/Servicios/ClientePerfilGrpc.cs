@@ -293,13 +293,10 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             };
             request.IdPerfiles.AddRange(idPerfiles.Select(id => id.ToString()));
             
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var perfilesStr = string.Join(", ", idPerfiles);
-                _logger.LogInformation(
-                    "Llamando Perfil API: Filtrando usuarios por perfiles en compañía {IdCompania}. Perfiles: {Perfiles}", 
-                    idCompania, perfilesStr);
-            }
+            var perfilesStr = string.Join(", ", idPerfiles);
+            _logger.LogInformation(
+                "Llamando Perfil API: Filtrando usuarios por perfiles en compañía {IdCompania}. Perfiles: {Perfiles}", 
+                idCompania, perfilesStr);
             
             var respuesta = await _client.ObtenerUsuariosPorPerfilesAsync(
                 request, 
@@ -310,12 +307,9 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
                 .Select(id => Guid.Parse(id))
                 .ToList();
             
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Perfil API retornó {Count} usuarios con perfiles en compañía {IdCompania}", 
-                    userIds.Count, idCompania);
-            }
+            _logger.LogInformation(
+                "Perfil API retornó {Count} usuarios con perfiles en compañía {IdCompania}", 
+                userIds.Count, idCompania);
             
             return userIds;
         }
@@ -365,12 +359,9 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
             };
             request.IdUsuarios.AddRange(idsUsuarios.Select(id => id.ToString()));
             
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Llamando Perfil API: Obteniendo perfiles para {Count} usuarios en compañía {IdCompania}",
-                    idsUsuarios.Count, idCompania);
-            }
+            _logger.LogInformation(
+                "Llamando Perfil API: Obteniendo perfiles para {Count} usuarios en compañía {IdCompania}",
+                idsUsuarios.Count, idCompania);
             
             var respuesta = await _client.ObtenerPerfilesActivosPorUsuariosAsync(
                 request, 
@@ -402,12 +393,9 @@ public class ClientePerfilGrpc : IClientePerfilGrpc
                 }
             }
             
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Perfil API retornó perfiles para {Count} usuarios en compañía {IdCompania}", 
-                    resultado.Count, idCompania);
-            }
+            _logger.LogInformation(
+                "Perfil API retornó perfiles para {Count} usuarios en compañía {IdCompania}", 
+                resultado.Count, idCompania);
             
             return resultado;
         }

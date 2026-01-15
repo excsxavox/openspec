@@ -29,10 +29,7 @@ public class ObtenerTodosCatalogosCasoDeUso : IObtenerTodosCatalogosCasoDeUso
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Obteniendo todos los catálogos activos para compañía: {IdCompania}", idCompania?.ToString() ?? "null");
-            }
+            _logger.LogInformation("Obteniendo todos los catálogos activos para compañía: {IdCompania}", idCompania?.ToString() ?? "null");
 
             var entidades = await _repositorio.ObtenerActivosAsync(idCompania, cancellationToken);
 

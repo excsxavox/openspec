@@ -36,13 +36,10 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
         ObtenerUsuariosPorJerarquiaSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("=== INICIO ObtenerUsuariosPorJerarquia ===");
-            _logger.LogInformation("IdUsuarioAutenticado: {IdUsuarioAutenticado}", idUsuarioAutenticado);
-            _logger.LogInformation("IdCompania solicitado: {IdCompania}", solicitud.IdCompania?.ToString() ?? "NULL (se usará del usuario)");
-            _logger.LogInformation("IdAffinity solicitado: {IdAffinity}", solicitud.IdAffinity?.ToString() ?? "NULL");
-        }
+        _logger.LogInformation("=== INICIO ObtenerUsuariosPorJerarquia ===");
+        _logger.LogInformation("IdUsuarioAutenticado: {IdUsuarioAutenticado}", idUsuarioAutenticado);
+        _logger.LogInformation("IdCompania solicitado: {IdCompania}", solicitud.IdCompania?.ToString() ?? "NULL (se usará del usuario)");
+        _logger.LogInformation("IdAffinity solicitado: {IdAffinity}", solicitud.IdAffinity?.ToString() ?? "NULL");
 
         // Obtener el usuario autenticado
         var usuarioAutenticado = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuarioAutenticado, cancellationToken);
@@ -83,10 +80,7 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
                 usuarioZona == null, usuarioZona?.Activo ?? false);
         }
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Nivel del usuario autenticado: {NivelUsuarioAutenticado}", nivelUsuarioAutenticado?.ToString() ?? "NULL");
-        }
+        _logger.LogInformation("Nivel del usuario autenticado: {NivelUsuarioAutenticado}", nivelUsuarioAutenticado?.ToString() ?? "NULL");
 
         // Determinar idCompania (parámetro o del usuario autenticado)
         var idCompania = solicitud.IdCompania ?? usuarioAutenticado.IdCompania;
@@ -125,10 +119,7 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
             _logger.LogInformation("No se proporcionó IdAffinity, se retornará solo el usuario autenticado");
         }
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Nivel objetivo obtenido desde IdAffinity: {NivelObjetivo}", nivelObjetivo?.ToString() ?? "NULL");
-        }
+        _logger.LogInformation("Nivel objetivo obtenido desde IdAffinity: {NivelObjetivo}", nivelObjetivo?.ToString() ?? "NULL");
 
         // Si no se proporcionó IdAffinity, retornar solo el usuario autenticado
         if (!nivelObjetivo.HasValue)
@@ -149,10 +140,7 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
         // Jerarquía superior = nivel menor o igual (ej: nivel 0 > nivel 3, nivel 3 = nivel 3)
         // Un usuario puede ver usuarios de su mismo nivel o niveles inferiores
         _logger.LogInformation("=== COMPARACIÓN DE JERARQUÍA ===");
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Nivel usuario autenticado: {NivelUsuarioAutenticado}", nivelUsuarioAutenticado?.ToString() ?? "NULL");
-        }
+        _logger.LogInformation("Nivel usuario autenticado: {NivelUsuarioAutenticado}", nivelUsuarioAutenticado?.ToString() ?? "NULL");
         _logger.LogInformation("Nivel objetivo: {NivelObjetivo}", nivelObjetivo.Value);
         _logger.LogInformation("Comparación: nivelUsuarioAutenticado > nivelObjetivo ? {Comparacion}",
             nivelUsuarioAutenticado.HasValue ? (nivelUsuarioAutenticado.Value > nivelObjetivo.Value).ToString() : "NULL (no se puede comparar)");

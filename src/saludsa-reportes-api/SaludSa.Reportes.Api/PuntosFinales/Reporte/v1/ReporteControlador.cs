@@ -91,19 +91,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar ventas", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas");
         }
     }
@@ -175,19 +169,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al exportar reporte de ventas", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al exportar reporte de ventas: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al exportar reporte de ventas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Ventas");
         }
     }
@@ -258,19 +246,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar totales", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte Total");
         }
     }
@@ -342,19 +324,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al exportar reporte total", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al exportar reporte total: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al exportar reporte total: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte Total");
         }
     }
@@ -394,19 +370,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar cancelaciones", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar cancelaciones: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar cancelaciones: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cancelaciones");
         }
     }
@@ -478,19 +448,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al exportar reporte de cancelaciones", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al exportar reporte de cancelaciones: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al exportar reporte de cancelaciones: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Cancelaciones");
         }
     }
@@ -522,10 +486,7 @@ public class ReporteControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener filtros de ventas y desempeño", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Ventas y Desempeño");
         }
     }
@@ -562,19 +523,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar ventas y desempeño", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar ventas y desempeño: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar ventas y desempeño: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas y Desempeño");
         }
     }
@@ -645,19 +600,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al exportar reporte de ventas y desempeño", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al exportar reporte de ventas y desempeño: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al exportar reporte de ventas y desempeño: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Ventas y Desempeño");
         }
     }
@@ -690,10 +639,7 @@ public class ReporteControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener filtros de cuotas cobradas", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Cuotas Cobradas");
         }
     }
@@ -730,19 +676,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar cuotas cobradas", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar cuotas cobradas: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar cuotas cobradas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cuotas Cobradas");
         }
     }
@@ -813,19 +753,13 @@ public class ReporteControlador : ControllerBase
             {
                 { "Error", ex.Message }
             });
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
             return this.BadRequest("Error de validación", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al exportar reporte de cuotas cobradas", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al exportar reporte de cuotas cobradas: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al exportar reporte de cuotas cobradas: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Cuotas Cobradas");
         }
     }

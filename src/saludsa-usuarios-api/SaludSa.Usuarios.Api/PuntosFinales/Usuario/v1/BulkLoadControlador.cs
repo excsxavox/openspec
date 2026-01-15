@@ -66,20 +66,14 @@ public class BulkLoadControlador : ControllerBase
                 usuarioCreacion,
                 cancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {Archivo}",
-                    response.JobId, archivo.FileName);
-            }
+            _logger.LogInformation("Job de carga masiva creado y encolado: {JobId}, Archivo: {Archivo}",
+                response.JobId, archivo.FileName);
 
             return Ok(response);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear job de carga masiva");
-            }
+            _logger.LogError(ex, "Error al crear job de carga masiva");
             
             // Crear job con error pero devolver el ID
             var responseError = await _bulkLoadJobService.CrearJobConErrorAsync(
@@ -90,6 +84,30 @@ public class BulkLoadControlador : ControllerBase
                 cancellationToken);
             
             return Ok(responseError);
+        }
+    }
+
+    /// <summary>
+    /// Reintenta automáticamente jobs que están atascados en "EnCola" por más de X minutos
+    /// </summary>
+    /// <param name="minutosTimeout">Minutos de espera antes de considerar un job como atascado (default: 5)</param>
+    /// <returns>Cantidad de jobs reintentados</returns>
+    [HttpPost("reintentar-atascados")]
+    [Authorize]
+    public async Task<ActionResult> ReintentarJobsAtascados(
+        [FromQuery] int minutosTimeout = 5,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var cantidad = await _bulkLoadJobService.ReintentarJobsAtascadosAsync(minutosTimeout, cancellationToken);
+            _logger.LogInformation("Reintentados {Count} jobs atascados", cantidad);
+            return Ok(new { mensaje = $"Se reintentaron {cantidad} job(s) atascados", cantidadReintentados = cantidad });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al reintentar jobs atascados");
+            return StatusCode(500, new { error = "Error al reintentar jobs atascados" });
         }
     }
 
@@ -115,10 +133,7 @@ public class BulkLoadControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener estado del job: {JobId}", jobId);
-            }
+            _logger.LogError(ex, "Error al obtener estado del job: {JobId}", jobId);
             return StatusCode(500, new { error = "Error al obtener estado del job" });
         }
     }
@@ -142,49 +157,13 @@ public class BulkLoadControlador : ControllerBase
                 return BadRequest(new { error = $"No se pudo reenviar el job. Verifica que el job existe y está en estado 'EnCola' o 'Fallido'" });
             }
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Job reenviado manualmente: {JobId}", jobId);
-            }
+            _logger.LogInformation("Job reenviado manualmente: {JobId}", jobId);
             return Ok(new { mensaje = "Job reenviado exitosamente a la cola de procesamiento", jobId });
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al reenviar job: {JobId}", jobId);
-            }
+            _logger.LogError(ex, "Error al reenviar job: {JobId}", jobId);
             return StatusCode(500, new { error = "Error al reenviar el job" });
-        }
-    }
-
-    /// <summary>
-    /// Reintenta automáticamente jobs que están atascados en "EnCola" por más de X minutos
-    /// </summary>
-    /// <param name="minutosTimeout">Minutos de espera antes de considerar un job como atascado (default: 5)</param>
-    /// <returns>Cantidad de jobs reintentados</returns>
-    [HttpPost("reintentar-atascados")]
-    [Authorize]
-    public async Task<ActionResult> ReintentarJobsAtascados(
-        [FromQuery] int minutosTimeout = 5,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var cantidad = await _bulkLoadJobService.ReintentarJobsAtascadosAsync(minutosTimeout, cancellationToken);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Reintentados {Count} jobs atascados", cantidad);
-            }
-            return Ok(new { mensaje = $"Se reintentaron {cantidad} job(s) atascados", cantidadReintentados = cantidad });
-        }
-        catch (Exception ex)
-        {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al reintentar jobs atascados");
-            }
-            return StatusCode(500, new { error = "Error al reintentar jobs atascados" });
         }
     }
 }

@@ -53,10 +53,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar clientes: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar clientes: {Mensaje}", ex.Message);
             throw;
         }
     }
@@ -84,10 +81,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar todos los clientes: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar todos los clientes: {Mensaje}", ex.Message);
             throw;
         }
     }
@@ -104,10 +98,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener cliente por ID: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al obtener cliente por ID: {Mensaje}", ex.Message);
             throw;
         }
     }
@@ -123,10 +114,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener cliente por ID con tracking: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al obtener cliente por ID con tracking: {Mensaje}", ex.Message);
             throw;
         }
     }
@@ -143,10 +131,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener cliente por ID de interviniente: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al obtener cliente por ID de interviniente: {Mensaje}", ex.Message);
             throw;
         }
     }
@@ -172,10 +157,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear cliente: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al crear cliente: {Mensaje}", ex.Message);
             throw;
         }
     }
@@ -193,10 +175,7 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar cliente: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al actualizar cliente: {Mensaje}", ex.Message);
             throw;
         }
     }

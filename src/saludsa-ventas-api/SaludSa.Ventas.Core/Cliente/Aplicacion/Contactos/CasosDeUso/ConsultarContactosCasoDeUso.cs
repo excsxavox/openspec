@@ -78,10 +78,7 @@ public class ConsultarContactosCasoDeUso
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar contactos: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar contactos: {Mensaje}", ex.Message);
             throw;
         }
     }

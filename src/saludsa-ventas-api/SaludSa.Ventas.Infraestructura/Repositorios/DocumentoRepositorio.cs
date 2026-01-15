@@ -52,10 +52,7 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar documentos: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar documentos: {Mensaje}", ex.Message);
             throw;
         }
     }

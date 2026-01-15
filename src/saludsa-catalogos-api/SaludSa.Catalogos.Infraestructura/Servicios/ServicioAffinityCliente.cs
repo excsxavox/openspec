@@ -186,10 +186,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)
             {
                 var jsonData = resultado.Data.GetRawText();
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Datos obtenidos de Affinity para {NombreCatalogo}: {Tamaño} bytes", nombreCatalogo, jsonData.Length);
-                }
+                _logger.LogInformation("Datos obtenidos de Affinity para {NombreCatalogo}: {Tamaño} bytes", nombreCatalogo, jsonData.Length);
                 // Retornar el JSON raw del Data (más eficiente, evita doble serialización)
                 return jsonData;
             }

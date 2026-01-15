@@ -70,10 +70,7 @@ public class ServiceBusWorker : BackgroundService
     private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
     {
         var jobId = args.Message.Body.ToString();
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Procesando job desde Service Bus: {JobId}", jobId);
-        }
+        _logger.LogInformation("Procesando job desde Service Bus: {JobId}", jobId);
 
         try
         {
@@ -86,10 +83,7 @@ public class ServiceBusWorker : BackgroundService
             var job = await jobRepositorio.ObtenerPorIdAsync(jobId, args.CancellationToken);
             if (job == null)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Job no encontrado: {JobId}", jobId);
-                }
+                _logger.LogWarning("Job no encontrado: {JobId}", jobId);
                 await args.CompleteMessageAsync(args.Message, args.CancellationToken);
                 return;
             }
@@ -100,10 +94,7 @@ public class ServiceBusWorker : BackgroundService
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al procesar job desde Service Bus: {JobId}", jobId);
-            }
+            _logger.LogError(ex, "Error al procesar job desde Service Bus: {JobId}", jobId);
             await args.AbandonMessageAsync(args.Message, cancellationToken: args.CancellationToken);
         }
     }
@@ -243,11 +234,8 @@ public class ServiceBusWorker : BackgroundService
                 archivoBytes.Length,
                 cancellationToken);
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
-                    job.Id, nombreArchivoFinal, archivoBytes.Length);
-            }
+            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
+                job.Id, nombreArchivoFinal, archivoBytes.Length);
         }
         catch (Exception ex)
         {

@@ -58,7 +58,7 @@ public class MetodosPagoControlador : ControllerBase
             });
 
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
-            
+
             // Asignar usuario de creación
             var requestConUsuario = request with { UsuarioCreacion = usuarioAuditoria };
 
@@ -76,10 +76,7 @@ public class MetodosPagoControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al crear método de pago para cliente", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear método de pago para cliente: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al crear método de pago para cliente: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al crear método de pago para cliente");
         }
     }
@@ -107,7 +104,7 @@ public class MetodosPagoControlador : ControllerBase
             });
 
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
-            
+
             // Asegurar que el ID de la ruta coincida con el del body
             var requestConId = request with { IdMetodosPago = idMetodosPago };
 
@@ -130,10 +127,7 @@ public class MetodosPagoControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al actualizar método de pago para cliente", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar método de pago para cliente: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al actualizar método de pago para cliente: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar método de pago para cliente");
         }
     }
@@ -174,10 +168,7 @@ public class MetodosPagoControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar métodos de pago de cliente", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar métodos de pago de cliente");
         }
     }
@@ -220,10 +211,7 @@ public class MetodosPagoControlador : ControllerBase
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al obtener métodos de pago por cédula", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener métodos de pago por cédula: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al obtener métodos de pago por cédula: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al obtener métodos de pago por cédula");
         }
     }

@@ -61,7 +61,7 @@ public class IntervinientesControlador : ControllerBase
             });
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
-            var idCompania = User.ObtenerIdCompania() 
+            var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
@@ -82,19 +82,13 @@ public class IntervinientesControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al guardar interviniente completo", ex);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al guardar interviniente completo", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al guardar interviniente completo: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al guardar interviniente completo: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al guardar interviniente completo");
         }
     }
@@ -125,7 +119,7 @@ public class IntervinientesControlador : ControllerBase
             request.IdIntervinientes = idInterviniente;
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
-            var idCompania = User.ObtenerIdCompania() 
+            var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
@@ -146,19 +140,13 @@ public class IntervinientesControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al actualizar interviniente completo", ex);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al actualizar interviniente completo", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al actualizar interviniente completo: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al actualizar interviniente completo: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar interviniente completo");
         }
     }
@@ -188,7 +176,7 @@ public class IntervinientesControlador : ControllerBase
             });
 
             // Obtener IdCompania del token JWT (temporalmente permite valor por defecto en desarrollo)
-            var idCompania = User.ObtenerIdCompania() 
+            var idCompania = User.ObtenerIdCompania()
                 ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
 
             // Si el request es null o no tiene IdCompania válido, crear/actualizar uno con el IdCompania del token
@@ -223,19 +211,13 @@ public class IntervinientesControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al consultar intervinientes completos", ex);
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
-            }
+            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar intervinientes completos", ex);
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar intervinientes completos: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar intervinientes completos: {Mensaje}", ex.Message);
             return this.ErrorDesdeExcepcion(ex, "Error al consultar intervinientes completos");
         }
     }

@@ -67,10 +67,7 @@ public class BulkLoadWorker : BackgroundService
             return;
         }
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("BulkLoadWorker: ServiceBus:ConnectionString encontrado (longitud: {Length} caracteres)", connectionString.Length);
-        }
+        _logger.LogInformation("BulkLoadWorker: ServiceBus:ConnectionString encontrado (longitud: {Length} caracteres)", connectionString.Length);
 
         // Validar formato básico de la cadena de conexión
         if (!connectionString.Contains("Endpoint=sb://") && !connectionString.Contains("Endpoint=https://"))
@@ -148,10 +145,7 @@ public class BulkLoadWorker : BackgroundService
     private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
     {
         var jobId = args.Message.Body.ToString();
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Procesando job de carga masiva desde Service Bus: {JobId}", jobId);
-        }
+        _logger.LogInformation("Procesando job de carga masiva desde Service Bus: {JobId}", jobId);
 
         try
         {

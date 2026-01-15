@@ -65,10 +65,7 @@ public class MetodoPagoClienteRepositorio : IMetodoPagoClienteRepositorio
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
-            }
+            _logger.LogError(ex, "Error al consultar métodos de pago de cliente: {Mensaje}", ex.Message);
             throw;
         }
     }
