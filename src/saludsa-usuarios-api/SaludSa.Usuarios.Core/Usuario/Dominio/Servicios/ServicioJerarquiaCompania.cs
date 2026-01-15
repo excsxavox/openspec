@@ -33,7 +33,7 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
         // Obtener los negocios de la compañía raíz
         var negociosRaiz = await _companiaNegocioRepositorio.ObtenerPorCompaniaAsync(idCompaniaRaiz, cancellationToken);
         
-        if (!negociosRaiz.Any())
+        if (negociosRaiz.Count == 0)
         {
             // Si no tiene negocios, es una hoja
             return new CompaniaHoja(companiaRaiz.IdCompania, companiaRaiz.CodigoCompania, companiaRaiz.RazonSocial);

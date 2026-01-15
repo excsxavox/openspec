@@ -174,7 +174,7 @@ public static class DataProtectionService
                     "o DataProtection:BlobStorageAccountName debe estar configurado en producción");
             }
 
-            if (errores.Any())
+            if (errores.Count > 0)
             {
                 var mensaje = $"Configuración de Data Protection incompleta para producción:\n{string.Join("\n", errores)}";
                 loggerEventGrid?.Error("Configuración de Data Protection incompleta para producción", new InvalidOperationException(mensaje), new Dictionary<string, string>

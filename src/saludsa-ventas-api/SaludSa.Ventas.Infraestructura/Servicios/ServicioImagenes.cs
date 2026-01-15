@@ -308,7 +308,7 @@ public class ServicioImagenes : IServicioImagenes
 
             return bytes;
         }
-        catch (HttpRequestException ex)
+        catch (HttpRequestException)
         {
             _loggerEventGrid.Warning("Error en descarga HTTP pública, intentando con Managed Identity", new Dictionary<string, string>
             {
