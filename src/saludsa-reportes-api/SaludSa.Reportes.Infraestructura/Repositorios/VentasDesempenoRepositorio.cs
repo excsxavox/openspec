@@ -135,7 +135,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors");
                 query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
             }
         }
@@ -326,7 +326,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors");
                 query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
             }
         }

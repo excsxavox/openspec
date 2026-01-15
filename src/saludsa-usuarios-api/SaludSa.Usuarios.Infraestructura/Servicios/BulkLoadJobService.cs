@@ -229,7 +229,7 @@ public class BulkLoadJobService
             if (minutosProcesando > 10)
             {
                 puedeReenviar = true;
-                razon = $"está procesando desde hace {minutosProcesando:F1} minutos (atascado)";
+                razon = "está procesando desde hace más de 10 minutos (atascado)";
             }
         }
 
@@ -281,11 +281,11 @@ public class BulkLoadJobService
         {
             try
             {
-                _logger.LogWarning("Detectado job atascado en cola: {JobId}, Creado: {FechaCreacion}, Minutos en cola: {Minutos}",
-                    job.Id, job.FechaCreacion, (DateTime.UtcNow - job.FechaCreacion).TotalMinutes);
+                _logger.LogWarning("Detectado job atascado en cola: {JobId}, Creado: {FechaCreacion}",
+                    job.Id, job.FechaCreacion);
 
                 await _serviceBusService.EnviarJobParaProcesarAsync(job.Id, cancellationToken);
-                job.Mensaje = $"Reintentado automáticamente después de {(DateTime.UtcNow - job.FechaCreacion).TotalMinutes:F1} minutos en cola";
+                job.Mensaje = "Reintentado automáticamente después de estar atascado en cola";
                 await _jobRepositorio.ActualizarAsync(job, cancellationToken);
                 reintentados++;
             }

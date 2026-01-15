@@ -298,13 +298,12 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             if (valoresInvalidos.Any())
             {
                 _logger.LogWarning(
-                    "Se recibieron valores inválidos para sponsors (deben ser IDs numéricos): {Valores}. Se omitirán del filtro.",
-                    string.Join(", ", valoresInvalidos));
+                    "Se recibieron valores inválidos para sponsors (deben ser IDs numéricos). Se omitirán del filtro.");
             }
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors");
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -319,7 +318,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (grupoIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de grupos de producto: {Grupos}", string.Join(", ", grupoIds));
+                _logger.LogInformation("Aplicando filtro de grupos de producto");
                 queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
             }
         }
@@ -334,7 +333,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (productoIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de productos: {Productos}", string.Join(", ", productoIds));
+                _logger.LogInformation("Aplicando filtro de productos");
                 queryBase = queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
             }
         }
@@ -349,7 +348,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             if (planIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de planes: {Planes}", string.Join(", ", planIds));
+                _logger.LogInformation("Aplicando filtro de planes");
                 queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
             }
         }

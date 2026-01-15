@@ -105,8 +105,8 @@ public class BulkLoadControlador : ControllerBase
         try
         {
             var cantidad = await _bulkLoadJobService.ReintentarJobsAtascadosAsync(minutosTimeout, cancellationToken);
-            _logger.LogInformation("Reintentados {Count} jobs atascados", cantidad);
-            return Ok(new { mensaje = $"Se reintentaron {cantidad} job(s) atascados", cantidadReintentados = cantidad });
+            _logger.LogInformation("Reintentados jobs atascados");
+            return Ok(new { mensaje = "Se reintentaron job(s) atascados", cantidadReintentados = cantidad });
         }
         catch (Exception ex)
         {
