@@ -99,7 +99,7 @@ public class ConsultarVentasCasoDeUso
         }
     }
 
-    private VentaDto MapearADto(Venta venta)
+    private static VentaDto MapearADto(Venta venta)
     {
         return new VentaDto(
             IdVentas: venta.IdVentas,

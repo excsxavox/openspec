@@ -246,7 +246,7 @@ public class ConsultarVentasCompletasCasoDeUso
                 // Si se especifican filtros de relaciones y no hay coincidencias, excluir la venta
                 bool incluirVenta = true;
                 
-                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && !metodosPago.Any())
+                if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) && metodosPago.Count == 0)
                 {
                     incluirVenta = false;
                 }
@@ -258,7 +258,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     request.FechaGeneracionDesde.HasValue ||
                     request.FechaGeneracionHasta.HasValue)
                 {
-                    if (!documentos.Any())
+                    if (documentos.Count == 0)
                     {
                         incluirVenta = false;
                     }
@@ -270,7 +270,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     !string.IsNullOrWhiteSpace(request.Sector) ||
                     request.CumpleValidaciones.HasValue)
                 {
-                    if (!inmuebles.Any())
+                    if (inmuebles.Count == 0)
                     {
                         incluirVenta = false;
                     }

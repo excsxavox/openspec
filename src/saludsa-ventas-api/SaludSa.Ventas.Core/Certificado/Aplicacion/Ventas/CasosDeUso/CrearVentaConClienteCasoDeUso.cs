@@ -312,7 +312,7 @@ public class CrearVentaConClienteCasoDeUso
         });
     }
 
-    private string? ValidarContacto(ContactoCompletoRequest request)
+    private static string? ValidarContacto(ContactoCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Identificacion))
         {

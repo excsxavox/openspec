@@ -296,20 +296,21 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
 
-                var mensajeError = ex.Message;
-                if (ex.InnerException != null)
-                {
-                    mensajeError += $" | Inner: {ex.InnerException.Message}";
-                }
-
                 _loggerEventGrid.Error(
                     "Error en transacción de ActualizarIntervinienteCompleta",
                     ex,
                     new Dictionary<string, string>
                     {
-                        { "Mensaje", mensajeError },
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty },
                         { "StackTrace", ex.StackTrace ?? string.Empty }
                     });
+
+                var mensajeError = ex.Message;
+                if (ex.InnerException != null)
+                {
+                    mensajeError += $" | Inner: {ex.InnerException.Message}";
+                }
 
                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                     $"Error al actualizar interviniente: {mensajeError}");
@@ -378,7 +379,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 usuarioAuditoria: usuarioAuditoria);
 
             // Procesar contactos si vienen
-            if (request.Contactos != null && request.Contactos.Any())
+            if (request.Contactos != null && request.Contactos.Count > 0)
             {
                 foreach (var contactoRequest in request.Contactos)
                 {
@@ -396,7 +397,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             }
 
             // Procesar métodos de pago si vienen
-            if (request.MetodosPago != null && request.MetodosPago.Any())
+            if (request.MetodosPago != null && request.MetodosPago.Count > 0)
             {
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
@@ -459,7 +460,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             await _context.Clientes.AddAsync(cliente, cancellationToken);
 
             // Procesar contactos si vienen
-            if (request.Contactos != null && request.Contactos.Any())
+            if (request.Contactos != null && request.Contactos.Count > 0)
             {
                 foreach (var contactoRequest in request.Contactos)
                 {
@@ -477,7 +478,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             }
 
             // Procesar métodos de pago si vienen
-            if (request.MetodosPago != null && request.MetodosPago.Any())
+            if (request.MetodosPago != null && request.MetodosPago.Count > 0)
             {
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
@@ -721,7 +722,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         return Resultado<MetodoPagoClienteDto>.Exito(MapearMetodoPagoClienteADto(metodoPago));
     }
 
-    private MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
+    private static MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)
     {
         TarjetaCreditoClienteDto? tarjetaCredito = null;
         TransferenciaBancariaClienteDto? transferenciaBancaria = null;

@@ -21,7 +21,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         ILoggerPort loggerEventGrid)
     {
         _context = context;
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _loggerEventGrid = loggerEventGrid;
     }
 
     public async Task<IEnumerable<MetodoPago>> ObtenerPorVentaAsync(
@@ -32,7 +32,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         {
             if (_context == null)
             {
-                return Enumerable.Empty<MetodoPago>();
+                throw new InvalidOperationException("DbContext no está disponible");
             }
 
             var metodosPago = await _context.MetodosPago

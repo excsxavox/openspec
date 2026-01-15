@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
@@ -718,7 +719,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             
             var totalRegistros = resultados.Count;
             
-            // El ordenamiento ya está aplicado en ConstruirQueryDevoluciones, solo aplicar paginación
+            // Aplicar paginación
             var datos = resultados
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
@@ -762,7 +763,6 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             var resultados = await ConstruirQueryDevoluciones(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
-            // El ordenamiento ya está aplicado en ConstruirQueryDevoluciones
             return resultados;
         }
         catch (Exception ex)
@@ -873,7 +873,9 @@ public class AlertasRepositorio : IAlertasRepositorio
             }
 
             return dto;
-        }).OrderByDescending(x => x.FechaUltimaDevolucion).ToList();
+        })
+        .OrderByDescending(x => x.FechaUltimaDevolucion)
+        .ToList();
 
         return resultados;
     }

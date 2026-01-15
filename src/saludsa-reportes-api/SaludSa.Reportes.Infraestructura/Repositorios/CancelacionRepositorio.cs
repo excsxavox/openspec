@@ -141,28 +141,28 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por grupos de producto
-        if (gruposProducto != null && gruposProducto.Any())
+        if (gruposProducto != null && gruposProducto.Count > 0)
         {
             var idsValidos = gruposProducto
                 .Where(g => !string.IsNullOrWhiteSpace(g) && short.TryParse(g, out _))
                 .Select(g => short.Parse(g))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdGrupoProducto != null && idsValidos.Contains(c.IdGrupoProducto.Value));
             }
         }
 
         // Filtro por productos
-        if (productos != null && productos.Any())
+        if (productos != null && productos.Count > 0)
         {
             var idsValidos = productos
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdProducto != null && idsValidos.Contains(c.IdProducto.Value));
             }
@@ -176,42 +176,42 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 .Select(p => int.Parse(p))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdPlanProducto != null && idsValidos.Contains(c.IdPlanProducto.Value));
             }
         }
 
         // Filtro por sponsors (ID_SPONSOR)
-        if (sponsors != null && sponsors.Any())
+        if (sponsors != null && sponsors.Count > 0)
         {
             var idsValidos = sponsors
                 .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
                 .Select(s => short.Parse(s))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdSponsor != null && idsValidos.Contains(c.IdSponsor.Value));
             }
         }
 
         // Filtro por vendedores
-        if (vendedores != null && vendedores.Any())
+        if (vendedores != null && vendedores.Count > 0)
         {
             var idsValidos = vendedores
                 .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
                 .Select(v => short.Parse(v))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdVendedor != null && idsValidos.Contains(c.IdVendedor.Value));
             }
         }
 
         // Filtro por zonificación dinámica (ID_JSON)
-        if (filtrosDinamicos != null && filtrosDinamicos.Any())
+        if (filtrosDinamicos != null && filtrosDinamicos.Count > 0)
         {
             foreach (var filtro in filtrosDinamicos)
             {

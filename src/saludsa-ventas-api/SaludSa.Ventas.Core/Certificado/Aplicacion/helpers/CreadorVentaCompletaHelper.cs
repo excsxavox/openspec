@@ -201,7 +201,7 @@ public class CreadorVentaCompletaHelper
                     else
                     {
                         // Si no viene ni ID ni datos, serializar lo que venga (comportamiento anterior)
-                        informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
+                        informacionJson = CreadorVentaCompletaHelper.SerializarInformacionMetodoPago(metodoPagoRequest);
                     }
 
                     // Crear método de pago en la venta
@@ -320,7 +320,7 @@ public class CreadorVentaCompletaHelper
         }
     }
 
-    private string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
+    private static string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
     {
         var informacion = new Dictionary<string, object>();
 
