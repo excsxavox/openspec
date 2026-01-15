@@ -1,12 +1,12 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -17,16 +17,16 @@ namespace Reportes.Infraestructura.Repositorios;
 public class AlertasRepositorio : IAlertasRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
-    private readonly ILogger<AlertasRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     public AlertasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<AlertasRepositorio> logger,
+        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -38,8 +38,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-            _logger.LogInformation("Obteniendo filtros para Reporte de Alertas");
 
             // Obtener Sponsors (Empresas)
             var sponsors = await context.DimProductos
@@ -129,9 +127,6 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Filtros obtenidos: {Sponsors} sponsors, {Grupos} grupos, {Productos} productos, {Planes} planes, {Vendedores} vendedores",
-                sponsors.Count, gruposProducto.Count, productos.Count, planes.Count, vendedores.Count);
 
             return new ReporteAlertasFiltrosDto(
                 Sponsors: sponsors,
@@ -143,7 +138,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener filtros de Alertas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener filtros de Alertas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -178,7 +179,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Re-ventas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Re-ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -211,7 +218,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Re-ventas para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Re-ventas para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -268,7 +281,6 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en Reventas: {Sponsors}", string.Join(", ", sponsorIds));
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -278,7 +290,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
@@ -362,7 +374,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Cancelaciones Cuota 0-1: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Cancelaciones Cuota 0-1",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -395,7 +413,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Cancelaciones Cuota 0-1 para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Cancelaciones Cuota 0-1 para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -442,7 +466,6 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesCuota01: {Sponsors}", string.Join(", ", sponsorIds));
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -452,7 +475,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
@@ -514,7 +537,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Cancelaciones por Vendedor: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Cancelaciones por Vendedor",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -548,7 +577,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Cancelaciones por Vendedor para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Cancelaciones por Vendedor para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -593,7 +628,6 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesVendedor: {Sponsors}", string.Join(", ", sponsorIds));
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -603,7 +637,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
@@ -691,7 +725,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Devoluciones: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Devoluciones",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -724,7 +764,13 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Devoluciones para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Devoluciones para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -769,7 +815,6 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en Devoluciones: {Sponsors}", string.Join(", ", sponsorIds));
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -779,7 +824,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));

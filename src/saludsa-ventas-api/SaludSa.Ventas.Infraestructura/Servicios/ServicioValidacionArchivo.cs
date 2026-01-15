@@ -89,9 +89,6 @@ public class ServicioValidacionArchivo : IServicioValidacionArchivo
                     $"El tamaño del archivo ({tamañoBytes / 1024.0 / 1024.0:F2} MB) excede el máximo permitido ({tamañoMaximoMB} MB)");
             }
 
-            _logger.LogDebug(
-                "Tamaño de archivo válido: {TamañoBytes} bytes ({TamañoMB:F2} MB) para sponsor {IdSponsor}",
-                tamañoBytes, tamañoBytes / 1024.0 / 1024.0, idSponsor);
 
             return (true, "Tamaño válido");
         }

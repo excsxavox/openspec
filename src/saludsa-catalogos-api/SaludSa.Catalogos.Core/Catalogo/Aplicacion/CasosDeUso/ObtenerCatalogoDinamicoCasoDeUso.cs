@@ -18,7 +18,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
     private readonly IServicioAffinityCliente _affinityCliente;
     private readonly ITransformadorParametrosServicio _transformadorParametros;
     private readonly IConstruccionClaveCacheServicio _construccionClaveCache;
-    private readonly IDeterminadorErrorServicio _determinadorError;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
     private readonly ILogger<ObtenerCatalogoDinamicoCasoDeUso> _logger;
 
@@ -27,7 +26,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         IServicioAffinityCliente affinityCliente,
         ITransformadorParametrosServicio transformadorParametros,
         IConstruccionClaveCacheServicio construccionClaveCache,
-        IDeterminadorErrorServicio determinadorError,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
         ILogger<ObtenerCatalogoDinamicoCasoDeUso> logger)
     {
@@ -35,7 +33,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         _affinityCliente = affinityCliente;
         _transformadorParametros = transformadorParametros;
         _construccionClaveCache = construccionClaveCache;
-        _determinadorError = determinadorError;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
         _logger = logger;
     }

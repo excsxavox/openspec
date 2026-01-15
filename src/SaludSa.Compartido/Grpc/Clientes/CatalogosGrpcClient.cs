@@ -1,8 +1,8 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.Json;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
@@ -14,16 +14,16 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 public class CatalogosGrpcClient : ICatalogosGrpcClient
 {
     private readonly CatalogosGrpc.CatalogosGrpcClient _cliente;
-    private readonly ILogger<CatalogosGrpcClient> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly JsonSerializerOptions _opcionesJson;
 
     public CatalogosGrpcClient(
         CatalogosGrpc.CatalogosGrpcClient cliente,
-        ILogger<CatalogosGrpcClient> logger,
+        ILoggerPort loggerEventGrid,
         IOptions<JsonSerializerOptions>? opcionesJson = null)
     {
         _cliente = cliente;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _opcionesJson = opcionesJson?.Value ?? new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
@@ -34,15 +34,11 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
     /// <inheritdoc />
     public async Task<PrecargaCatalogosRespuesta> PrecargarCatalogosAsync(CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Llamando a Catalogos.Service gRPC: PrecargarCatalogos");
-
         try
         {
             var respuesta = await _cliente.PrecargarCatalogosAsync(
                 new PrecargarSolicitud(), 
                 cancellationToken: cancellationToken);
-
-            _logger.LogInformation("Precarga completada: {Cantidad} catalogos", respuesta.CatalogosActualizados);
 
             return new PrecargaCatalogosRespuesta(
                 Exito: respuesta.Exito,
@@ -56,7 +52,13 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al precargar catalogos: {Status}", ex.StatusCode);
+            _loggerEventGrid.Error(
+                "Error gRPC al precargar catalogos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Status", ex.StatusCode.ToString() }
+                });
             throw;
         }
     }
@@ -67,9 +69,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         long? id = null, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Llamando a Catalogos.Service gRPC: ObtenerCatalogo tipo={Tipo}, id={Id}", 
-            tipoCatalogo, id);
-
         var solicitud = new ObtenerCatalogoSolicitud
         {
             TipoCatalogo = tipoCatalogo,
@@ -77,9 +76,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         };
 
         var respuesta = await _cliente.ObtenerCatalogoAsync(solicitud, cancellationToken: cancellationToken);
-
-        _logger.LogInformation("Catalogo obtenido: {Tipo}, registros: {Total}", 
-            tipoCatalogo, respuesta.TotalRegistros);
 
         return new CatalogoRespuestaDto(
             Exito: respuesta.Exito,
@@ -106,8 +102,14 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
             }
             catch (JsonException ex)
             {
-                _logger.LogError(ex, "Error al deserializar catalogo {Tipo} a tipo {TipoDestino}", 
-                    tipoCatalogo, typeof(T).Name);
+                _loggerEventGrid.Error(
+                    "Error al deserializar catalogo",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Tipo", tipoCatalogo },
+                        { "TipoDestino", typeof(T).Name }
+                    });
                 
                 throw new InvalidOperationException(
                     $"Error al deserializar el catálogo '{tipoCatalogo}' al tipo '{typeof(T).Name}'. " +
@@ -165,9 +167,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         Guid? idEmpresa = null, 
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Llamando a Catalogos.Service gRPC: ObtenerCatalogoPorCodigo codigo={Codigo}, idEmpresa={IdEmpresa}", 
-            codigoCatalogo, idEmpresa);
-
         var solicitud = new ObtenerCatalogoPorCodigoSolicitud
         {
             CodigoCatalogo = codigoCatalogo,
@@ -175,9 +174,6 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
         };
 
         var respuesta = await _cliente.ObtenerCatalogoPorCodigoAsync(solicitud, cancellationToken: cancellationToken);
-
-        _logger.LogInformation("Catálogo por código obtenido: {Codigo}, registros: {Total}", 
-            codigoCatalogo, respuesta.TotalRegistros);
 
         return new CatalogoRespuestaDto(
             Exito: respuesta.Exito,

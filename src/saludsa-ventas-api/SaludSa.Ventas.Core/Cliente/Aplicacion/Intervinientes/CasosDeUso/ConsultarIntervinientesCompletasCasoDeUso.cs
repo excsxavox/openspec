@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
@@ -18,20 +18,20 @@ public class ConsultarIntervinientesCompletasCasoDeUso
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IContactoRepositorio _contactoRepositorio;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly ILogger<ConsultarIntervinientesCompletasCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarIntervinientesCompletasCasoDeUso(
         ConsultarIntervinientesCasoDeUso consultarIntervinientesCasoDeUso,
         IClienteRepositorio clienteRepositorio,
         IContactoRepositorio contactoRepositorio,
         IIntervinienteRepositorio intervinienteRepositorio,
-        ILogger<ConsultarIntervinientesCompletasCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _consultarIntervinientesCasoDeUso = consultarIntervinientesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarIntervinientesCasoDeUso));
         _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
         _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -202,7 +202,13 @@ public class ConsultarIntervinientesCompletasCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar intervinientes completos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar intervinientes completos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

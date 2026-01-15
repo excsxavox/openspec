@@ -2,11 +2,11 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 
 namespace SaludSa.Catalogos.Infraestructura.Servicios;
@@ -17,7 +17,7 @@ namespace SaludSa.Catalogos.Infraestructura.Servicios;
 public class ServicioAffinityCliente : IServicioAffinityCliente
 {
     private readonly HttpClient _httpClient;
-    private readonly ILogger<ServicioAffinityCliente> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
     private readonly AffinityCredencialesOptions _credenciales;
     private readonly JsonSerializerOptions _opcionesJson;
@@ -25,13 +25,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
     public ServicioAffinityCliente(
         HttpClient httpClient,
-        ILogger<ServicioAffinityCliente> logger,
+        ILoggerPort loggerEventGrid,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
         IOptions<AffinityCredencialesOptions> credencialesOptions,
         IOptions<JsonSerializerOptions>? opcionesJson = null)
     {
         _httpClient = httpClient;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _catalogosConfig = catalogosOptions.Value.Catalogos;
         _credenciales = credencialesOptions.Value;
         _opcionesJson = opcionesJson?.Value ?? new JsonSerializerOptions
@@ -42,9 +42,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
         // BaseUrl es validado en Program.cs al inicio de la aplicación
         _httpClient.BaseAddress = new Uri(_credenciales.BaseUrl);
-        
-        _logger.LogInformation("ServicioAffinityCliente inicializado con {Cantidad} catálogos configurados. BaseUrl: {BaseUrl}", 
-            _catalogosConfig.Count, _credenciales.BaseUrl);
     }
     
     /// <summary>
@@ -57,7 +54,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             return config;
         }
         
-        _logger.LogError("Catálogo '{NombreCatalogo}' no encontrado en configuración", nombreCatalogo);
+        _loggerEventGrid.Error(
+            "Catálogo no encontrado en configuración",
+            null,
+            new Dictionary<string, string>
+            {
+                { "NombreCatalogo", nombreCatalogo }
+            });
         throw new InvalidOperationException(
             $"Catálogo '{nombreCatalogo}' no está configurado en Affinity:Catalogos. " +
             $"Catálogos disponibles: {string.Join(", ", _catalogosConfig.Keys)}");
@@ -67,8 +70,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     {
         try
         {
-            _logger.LogInformation("Autenticando en Affinity API con usuario: {Username}", _credenciales.Username);
-
             var credenciales = new
             {
                 username = _credenciales.Username,  // Lowercase como requiere Affinity
@@ -96,7 +97,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 _httpClient.DefaultRequestHeaders.Authorization = 
                     new AuthenticationHeaderValue("Bearer", _token);
                 
-                _logger.LogInformation("Autenticación exitosa. Token expira en {Expiration} segundos", tokenResponse.Expiration);
                 return _token;
             }
 
@@ -104,7 +104,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al autenticar en Affinity");
+            _loggerEventGrid.Error(
+                "Error al autenticar en Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Username", _credenciales.Username ?? string.Empty }
+                });
             throw;
         }
     }
@@ -133,13 +139,11 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 var valor = parametrosParaAffinity["sponsor_id"];
                 parametrosParaAffinity.Remove("sponsor_id");
                 parametrosParaAffinity["id_company"] = valor;
-                _logger.LogInformation("Mapeando sponsor_id={Valor} a id_company={Valor} para zonificación", valor, valor);
             }
             
             var queryString = string.Join("&", 
                 parametrosParaAffinity.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
             endpoint = $"{endpoint}?{queryString}";
-            _logger.LogInformation("Llamando a Affinity: {Endpoint}", endpoint);
         }
         
         return await EjecutarPeticionCatalogoAsync(endpoint, nombreCatalogo, cancellationToken);
@@ -168,7 +172,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             // Si falla por autenticación, reintentar
             if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                _logger.LogWarning("Token expirado, reautenticando...");
                 await AutenticarAsync(cancellationToken);
                 respuesta = await _httpClient.GetAsync(fullUrl, cancellationToken);
             }
@@ -177,32 +180,29 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity para {NombreCatalogo}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
-                nombreCatalogo, respuesta.StatusCode, contenidoRespuesta.Length);
-            
             // Deserializar solo para validar y extraer el Data
             var resultado = JsonSerializer.Deserialize<AffinityRespuestaDinamica>(contenidoRespuesta, _opcionesJson);
 
             if (resultado?.Status == true && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined && resultado.Data.ValueKind != System.Text.Json.JsonValueKind.Null)
             {
                 var jsonData = resultado.Data.GetRawText();
-                _logger.LogInformation("Datos obtenidos de Affinity para {NombreCatalogo}: {Tamaño} bytes", nombreCatalogo, jsonData.Length);
                 // Retornar el JSON raw del Data (más eficiente, evita doble serialización)
                 return jsonData;
             }
-
-            _logger.LogWarning(
-                "Respuesta vacía o error para catálogo '{NombreCatalogo}' desde: {Endpoint}. Status={Status}, Data={Data}", 
-                nombreCatalogo, endpoint, resultado?.Status, resultado?.Data.ValueKind);
             
             // Retornar array vacío como JSON
             return "[]";
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al obtener catálogo '{NombreCatalogo}' desde: {Endpoint}", 
-                nombreCatalogo, endpoint);
+            _loggerEventGrid.Error(
+                "Error al obtener catálogo desde Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombreCatalogo", nombreCatalogo },
+                    { "Endpoint", endpoint }
+                });
             throw;
         }
     }
@@ -226,27 +226,19 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
             var fullUrl = $"{_httpClient.BaseAddress}{endpoint}";
             
-            _logger.LogInformation("POST a Affinity: {FullUrl}", fullUrl);
-            
             var respuesta = await _httpClient.PostAsync(fullUrl, content, cancellationToken);
 
             // Si falla por autenticación, reintentar
             if (respuesta.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                _logger.LogWarning("Token expirado, reautenticando...");
                 await AutenticarAsync(cancellationToken);
                 respuesta = await _httpClient.PostAsync(fullUrl, content, cancellationToken);
             }
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
-            
-            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
-                endpoint, respuesta.StatusCode, contenidoRespuesta.Length);
 
             if (!respuesta.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Affinity POST retornó error. Status: {StatusCode}, Response: {Response}",
-                    respuesta.StatusCode, contenidoRespuesta);
                 return (false, contenidoRespuesta, $"Error HTTP {(int)respuesta.StatusCode}: {respuesta.StatusCode}");
             }
 
@@ -256,7 +248,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             if (resultado?.Status != true)
             {
                 var errorMessage = resultado?.Message ?? "Error desconocido de Affinity";
-                _logger.LogWarning("Affinity POST retornó status=false: {Mensaje}", errorMessage);
                 return (false, contenidoRespuesta, errorMessage);
             }
 
@@ -270,7 +261,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al enviar POST a Affinity: {Endpoint}", endpoint);
+            _loggerEventGrid.Error(
+                "Error al enviar POST a Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Endpoint", endpoint }
+                });
             return (false, null, ex.Message);
         }
     }

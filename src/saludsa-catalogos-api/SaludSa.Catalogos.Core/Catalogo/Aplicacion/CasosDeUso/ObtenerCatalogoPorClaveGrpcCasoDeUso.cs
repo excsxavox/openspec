@@ -17,20 +17,17 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
     private readonly IServicioCache _cache;
     private readonly IConstruccionClaveCacheServicio _construccionClaveCache;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
-    private readonly IObtenerCatalogoDetallesCasoDeUso _obtenerCatalogoDetallesCasoDeUso;
     private readonly ILogger<ObtenerCatalogoPorClaveGrpcCasoDeUso> _logger;
 
     public ObtenerCatalogoPorClaveGrpcCasoDeUso(
         IServicioCache cache,
         IConstruccionClaveCacheServicio construccionClaveCache,
         IOptions<AffinityEndpointsOptions> catalogosOptions,
-        IObtenerCatalogoDetallesCasoDeUso obtenerCatalogoDetallesCasoDeUso,
         ILogger<ObtenerCatalogoPorClaveGrpcCasoDeUso> logger)
     {
         _cache = cache;
         _construccionClaveCache = construccionClaveCache;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
-        _obtenerCatalogoDetallesCasoDeUso = obtenerCatalogoDetallesCasoDeUso;
         _logger = logger;
     }
 

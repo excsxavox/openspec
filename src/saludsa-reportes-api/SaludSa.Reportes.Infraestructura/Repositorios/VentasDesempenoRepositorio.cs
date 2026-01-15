@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
@@ -8,6 +7,7 @@ using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -19,14 +19,14 @@ namespace Reportes.Infraestructura.Repositorios;
 public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
-    private readonly ILogger<VentasDesempenoRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public VentasDesempenoRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<VentasDesempenoRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<ReporteVentasDesempenoFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default)
@@ -47,7 +47,13 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener filtros",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -71,7 +77,13 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas y desempeño: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas y desempeño",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -135,7 +147,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors: {Sponsors}", string.Join(", ", sponsorIds));
                 query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
             }
         }
@@ -154,7 +165,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     query = query.Where(mv => mv.IdJson != null && EF.Functions.Like(mv.IdJson, pattern));
@@ -264,7 +275,13 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas y desempeño para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas y desempeño para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -326,7 +343,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors: {Sponsors}", string.Join(", ", sponsorIds));
                 query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
             }
         }
@@ -345,7 +361,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     query = query.Where(mv => mv.IdJson != null && EF.Functions.Like(mv.IdJson, pattern));

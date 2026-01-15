@@ -1,8 +1,8 @@
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Logging.Abstractions;
 using System;
 
 
@@ -16,24 +16,22 @@ public class ServicioKeyVault : IServicioKeyVault
     private readonly SecretClient _secretClient;
     private readonly IMemoryCache _cache;
     private readonly OpcionesKeyVault _opciones;
-    private readonly ILogger<ServicioKeyVault> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioKeyVault(
         IOptions<OpcionesKeyVault> opciones,
         IMemoryCache cache,
-        ILogger<ServicioKeyVault> logger)
+        ILoggerPort loggerEventGrid)
     {
         _opciones = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
 
         if (string.IsNullOrWhiteSpace(_opciones.UrlKeyVault))
             throw new ArgumentException("La URL del Key Vault es requerida", nameof(opciones));
 
         var credencial = CrearCredencial();
         _secretClient = new SecretClient(new Uri(_opciones.UrlKeyVault), credencial);
-        
-        _logger.LogInformation("Servicio de Key Vault inicializado para: {Url}", _opciones.UrlKeyVault);
     }
 
     /// <inheritdoc />
@@ -83,12 +81,17 @@ public class ServicioKeyVault : IServicioKeyVault
         }
         catch (Azure.RequestFailedException ex) when (ex.Status == 404)
         {
-            _logger.LogWarning("Secreto '{Nombre}' no encontrado en Key Vault", nombreSecreto);
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener secreto '{Nombre}' de Key Vault", nombreSecreto);
+            _loggerEventGrid.Error(
+                "Error al obtener secreto de Key Vault",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Nombre", nombreSecreto }
+                });
             throw;
         }
     }
@@ -131,7 +134,6 @@ public class ServicioKeyVault : IServicioKeyVault
     {
         try
         {
-            _logger.LogInformation("Listando secretos de Key Vault");
             var secretos = new List<string>();
             
             await foreach (var secretProperties in _secretClient.GetPropertiesOfSecretsAsync())
@@ -139,12 +141,14 @@ public class ServicioKeyVault : IServicioKeyVault
                 secretos.Add(secretProperties.Name);
             }
             
-            _logger.LogInformation("Se encontraron {Cantidad} secretos", secretos.Count);
             return secretos;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al listar secretos de Key Vault");
+            _loggerEventGrid.Error(
+                "Error al listar secretos de Key Vault",
+                ex,
+                new Dictionary<string, string>());
             throw;
         }
     }
@@ -160,19 +164,23 @@ public class ServicioKeyVault : IServicioKeyVault
 
         try
         {
-            _logger.LogInformation("Estableciendo secreto '{Nombre}' en Key Vault", nombreSecreto);
             await _secretClient.SetSecretAsync(nombreSecreto, valor);
             
             // Limpiar caché si existe
             var cacheKey = $"kv_{nombreSecreto}";
             _cache.Remove(cacheKey);
             
-            _logger.LogInformation("Secreto '{Nombre}' establecido exitosamente", nombreSecreto);
             return true;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al establecer secreto '{Nombre}' en Key Vault", nombreSecreto);
+            _loggerEventGrid.Error(
+                "Error al establecer secreto en Key Vault",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Nombre", nombreSecreto }
+                });
             return false;
         }
     }
@@ -185,7 +193,6 @@ public class ServicioKeyVault : IServicioKeyVault
 
         try
         {
-            _logger.LogInformation("Eliminando secreto '{Nombre}' de Key Vault", nombreSecreto);
             var operation = await _secretClient.StartDeleteSecretAsync(nombreSecreto);
             await operation.WaitForCompletionAsync();
             
@@ -193,12 +200,17 @@ public class ServicioKeyVault : IServicioKeyVault
             var cacheKey = $"kv_{nombreSecreto}";
             _cache.Remove(cacheKey);
             
-            _logger.LogInformation("Secreto '{Nombre}' eliminado exitosamente", nombreSecreto);
             return true;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar secreto '{Nombre}' de Key Vault", nombreSecreto);
+            _loggerEventGrid.Error(
+                "Error al eliminar secreto de Key Vault",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Nombre", nombreSecreto }
+                });
             return false;
         }
     }
@@ -218,7 +230,6 @@ public class ServicioKeyVault : IServicioKeyVault
         // Si estamos en Azure y UsarManagedIdentity es true, usar Managed Identity
         if (estaEnAzure && _opciones.UsarManagedIdentity)
         {
-            _logger.LogInformation("Entorno Azure detectado. Usando Managed Identity para autenticación con Key Vault");
             return new ManagedIdentityCredential();
         }
 
@@ -227,7 +238,6 @@ public class ServicioKeyVault : IServicioKeyVault
             !string.IsNullOrWhiteSpace(_opciones.ClientSecret) && 
             !string.IsNullOrWhiteSpace(_opciones.TenantId))
         {
-            _logger.LogInformation("Usando autenticación con credenciales de aplicación de Entra ID (Client Secret)");
             return new ClientSecretCredential(
                 _opciones.TenantId,
                 _opciones.ClientId,
@@ -236,7 +246,6 @@ public class ServicioKeyVault : IServicioKeyVault
 
         // Si NO estamos en Azure, usar DefaultAzureCredential (intenta Azure CLI, Visual Studio, etc.)
         // DefaultAzureCredential intenta múltiples métodos de autenticación
-        _logger.LogInformation("Usando DefaultAzureCredential para autenticación con Key Vault (intentará Azure CLI, Visual Studio, etc.)");
         return new DefaultAzureCredential(new DefaultAzureCredentialOptions
         {
             ExcludeInteractiveBrowserCredential = true

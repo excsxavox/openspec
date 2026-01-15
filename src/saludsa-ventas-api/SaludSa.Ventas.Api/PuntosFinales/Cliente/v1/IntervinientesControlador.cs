@@ -19,7 +19,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Cliente.v1;
 [Produces("application/json")]
 public class IntervinientesControlador : ControllerBase
 {
-    private readonly ILogger<IntervinientesControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly GuardarIntervinienteCompletaCasoDeUso _guardarIntervinienteCompletaCasoDeUso;
@@ -27,14 +26,12 @@ public class IntervinientesControlador : ControllerBase
     private readonly ConsultarIntervinientesCompletasCasoDeUso _consultarIntervinientesCompletasCasoDeUso;
 
     public IntervinientesControlador(
-        ILogger<IntervinientesControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         GuardarIntervinienteCompletaCasoDeUso guardarIntervinienteCompletaCasoDeUso,
         ActualizarIntervinienteCompletaCasoDeUso actualizarIntervinienteCompletaCasoDeUso,
         ConsultarIntervinientesCompletasCasoDeUso consultarIntervinientesCompletasCasoDeUso)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _guardarIntervinienteCompletaCasoDeUso = guardarIntervinienteCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarIntervinienteCompletaCasoDeUso));
@@ -81,14 +78,24 @@ public class IntervinientesControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error("Error de autorización al guardar interviniente completo", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error de autorización al guardar interviniente completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al guardar interviniente completo", ex);
-            _logger.LogError(ex, "Error al guardar interviniente completo: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al guardar interviniente completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al guardar interviniente completo");
         }
     }
@@ -139,14 +146,24 @@ public class IntervinientesControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error("Error de autorización al actualizar interviniente completo", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error de autorización al actualizar interviniente completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al actualizar interviniente completo", ex);
-            _logger.LogError(ex, "Error al actualizar interviniente completo: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar interviniente completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar interviniente completo");
         }
     }
@@ -210,14 +227,24 @@ public class IntervinientesControlador : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            _loggerEventGrid.Error("Error de autorización al consultar intervinientes completos", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error de autorización al consultar intervinientes completos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar intervinientes completos", ex);
-            _logger.LogError(ex, "Error al consultar intervinientes completos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar intervinientes completos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar intervinientes completos");
         }
     }

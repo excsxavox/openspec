@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using Grpc.Core;
 using System.Text.Json;
@@ -14,14 +15,14 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioCatalogos : IServicioCatalogos
 {
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
-    private readonly ILogger<ServicioCatalogos> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioCatalogos(
         ICatalogosGrpcClient catalogosGrpcClient,
-        ILogger<ServicioCatalogos> logger)
+        ILoggerPort loggerEventGrid)
     {
         _catalogosGrpcClient = catalogosGrpcClient;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<CatalogoCompleto?> ObtenerCatalogoCompletoAsync(
@@ -30,23 +31,20 @@ public class ServicioCatalogos : IServicioCatalogos
     {
         try
         {
-            _logger.LogInformation(
-                "Servicio Catalogos (gRPC): Consultando catálogo completo {Codigo}",
-                codigo);
-
             // Obtener respuesta raw primero para poder ver el JSON si falla la deserialización
             var respuestaRaw = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(codigo, idEmpresa: null, cancellationToken);
 
-            // Log temporal para debug
-            _logger.LogInformation(
-                "Respuesta gRPC raw recibida - Exito: {Exito}, Mensaje: {Mensaje}, TotalRegistros: {Total}, JSON length: {JsonLength}",
-                respuestaRaw.Exito, respuestaRaw.Mensaje, respuestaRaw.TotalRegistros, respuestaRaw.DatosJson?.Length ?? 0);
-
             if (!respuestaRaw.Exito)
             {
-                _logger.LogError(
-                    "Error al obtener catálogo completo {Codigo} vía gRPC. Exito: {Exito}, Mensaje: {Mensaje}",
-                    codigo, respuestaRaw.Exito, respuestaRaw.Mensaje);
+                _loggerEventGrid.Error(
+                    "Error al obtener catálogo completo vía gRPC",
+                    null,
+                    new Dictionary<string, string>
+                    {
+                        { "Codigo", codigo },
+                        { "Exito", respuestaRaw.Exito.ToString() },
+                        { "Mensaje", respuestaRaw.Mensaje ?? string.Empty }
+                    });
                 return null;
             }
 
@@ -63,40 +61,43 @@ public class ServicioCatalogos : IServicioCatalogos
                             PropertyNameCaseInsensitive = true,
                             PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
                         });
-                    
-                    _logger.LogInformation(
-                        "Datos deserializados correctamente - Catalogo es null: {CatalogoNull}, TotalDetalles: {Total}, Detalles count: {DetallesCount}",
-                        datos?.Catalogo == null, datos?.TotalDetalles ?? 0, datos?.Detalles?.Count ?? 0);
                 }
                 catch (System.Text.Json.JsonException ex)
                 {
-                    _logger.LogError(
+                    var jsonPreview = respuestaRaw.DatosJson.Length > 1000 
+                        ? respuestaRaw.DatosJson.Substring(0, 1000) + "..." 
+                        : respuestaRaw.DatosJson;
+                    _loggerEventGrid.Error(
+                        "Error al deserializar catálogo completo",
                         ex,
-                        "Error al deserializar catálogo completo {Codigo}. JSON recibido (primeros 1000 chars): {JsonPreview}",
-                        codigo,
-                        respuestaRaw.DatosJson.Length > 1000 
-                            ? respuestaRaw.DatosJson.Substring(0, 1000) + "..." 
-                            : respuestaRaw.DatosJson);
+                        new Dictionary<string, string>
+                        {
+                            { "Codigo", codigo },
+                            { "JsonPreview", jsonPreview }
+                        });
                     return null;
                 }
             }
 
             if (datos == null)
             {
-                _logger.LogError(
-                    "El catálogo completo {Codigo} se obtuvo pero Datos es null después de deserializar. Mensaje: {Mensaje}, JSON recibido (primeros 500 chars): {JsonPreview}",
-                    codigo, respuestaRaw.Mensaje, 
-                    respuestaRaw.DatosJson?.Length > 500 
-                        ? respuestaRaw.DatosJson.Substring(0, 500) + "..." 
-                        : respuestaRaw.DatosJson ?? "null");
+                var jsonPreview = respuestaRaw.DatosJson?.Length > 500 
+                    ? respuestaRaw.DatosJson.Substring(0, 500) + "..." 
+                    : respuestaRaw.DatosJson ?? "null";
+                _loggerEventGrid.Error(
+                    "El catálogo completo se obtuvo pero Datos es null después de deserializar",
+                    null,
+                    new Dictionary<string, string>
+                    {
+                        { "Codigo", codigo },
+                        { "Mensaje", respuestaRaw.Mensaje ?? string.Empty },
+                        { "JsonPreview", jsonPreview }
+                    });
                 return null;
             }
 
             if (datos.Catalogo == null)
             {
-                _logger.LogWarning(
-                    "El catálogo completo {Codigo} no tiene catálogo definido. TotalDetalles: {TotalDetalles}, Detalles count: {DetallesCount}",
-                    codigo, datos.TotalDetalles, datos.Detalles?.Count ?? 0);
                 return null;
             }
 
@@ -116,42 +117,55 @@ public class ServicioCatalogos : IServicioCatalogos
                     .ToList() ?? new List<CatalogoVariable>()
             };
 
-            _logger.LogInformation(
-                "Servicio Catalogos (gRPC): Catálogo {Codigo} obtenido correctamente con {Total} variables",
-                codigo, catalogo.Variables.Count);
-
             return catalogo;
         }
         catch (JsonException ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al parsear JSON de catálogo completo. JSON recibido puede estar mal formado",
                 ex,
-                "Error al parsear JSON de catálogo completo {Codigo}. JSON recibido puede estar mal formado.",
-                codigo);
+                new Dictionary<string, string>
+                {
+                    { "Codigo", codigo }
+                });
             return null;
         }
         catch (InvalidOperationException ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error de operación al obtener catálogo completo",
                 ex,
-                "Error de operación al obtener catálogo completo {Codigo}: {Mensaje}",
-                codigo, ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "Codigo", codigo },
+                    { "Mensaje", ex.Message }
+                });
             return null;
         }
         catch (RpcException ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener catálogo completo",
                 ex,
-                "Error gRPC al obtener catálogo completo {Codigo}. Status: {Status}, Mensaje: {Mensaje}",
-                codigo, ex.StatusCode, ex.Status.Detail);
+                new Dictionary<string, string>
+                {
+                    { "Codigo", codigo },
+                    { "Status", ex.StatusCode.ToString() },
+                    { "Mensaje", ex.Status.Detail ?? string.Empty }
+                });
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener catálogo completo vía gRPC",
                 ex,
-                "Error inesperado al obtener catálogo completo {Codigo} vía gRPC. Tipo: {Tipo}, Mensaje: {Mensaje}",
-                codigo, ex.GetType().Name, ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "Codigo", codigo },
+                    { "Tipo", ex.GetType().Name },
+                    { "Mensaje", ex.Message }
+                });
             return null;
         }
     }
@@ -163,26 +177,14 @@ public class ServicioCatalogos : IServicioCatalogos
     {
         try
         {
-            _logger.LogInformation(
-                "Servicio Catalogos (gRPC): Consultando plan {PlanId} para sponsor {SponsorId} (usando empresaId como sponsorId)",
-                planId, empresaId);
-
             // Obtener el catálogo de planes desde Redis vía gRPC
             // Nota: empresaId se usa como sponsorId para obtener los planes
             var respuesta = await _catalogosGrpcClient.ObtenerPlanesAsync<PlanAffinityDto>(
                 empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
                 cancellationToken);
-            
-            _logger.LogInformation(
-                "Respuesta gRPC planes: Exito={Exito}, Total={Total}, Mensaje={Mensaje}",
-                respuesta.Exito, respuesta.Datos?.Count ?? 0, respuesta.Mensaje);
 
             if (!respuesta.Exito || respuesta.Datos == null || !respuesta.Datos.Any())
             {
-                _logger.LogWarning(
-                    "No se pudo obtener el catálogo de planes para sponsor {SponsorId}. Mensaje: {Mensaje}. " +
-                    "Asegúrate de que el catálogo de planes esté precargado ejecutando PrecargarCatalogos.",
-                    empresaId, respuesta.Mensaje);
                 return null;
             }
 
@@ -191,27 +193,7 @@ public class ServicioCatalogos : IServicioCatalogos
             
             if (plan == null)
             {
-                _logger.LogWarning(
-                    "Plan {PlanId} no encontrado en el catálogo de planes para sponsor {SponsorId}. Total planes recibidos: {Total}",
-                    planId, empresaId, respuesta.Datos?.Count ?? 0);
                 return null;
-            }
-
-            _logger.LogInformation(
-                "Plan encontrado: Id={Id}, Name={Name}, Cost={Cost}, ImageCode={ImageCode}, Coverages presente={TieneCoverages}",
-                plan.Id, plan.Name, plan.Cost, plan.ImageCode, plan.Coverages.HasValue);
-
-            // Log del JSON completo del plan para debug
-            try
-            {
-                var planJson = JsonSerializer.Serialize(plan, new JsonSerializerOptions { WriteIndented = false });
-                _logger.LogInformation(
-                    "JSON completo del plan {PlanId} (primeros 500 chars): {JsonPreview}",
-                    planId, planJson.Length > 500 ? planJson.Substring(0, 500) + "..." : planJson);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "No se pudo serializar el plan {PlanId} para log", planId);
             }
 
             // Procesar coberturas: pueden venir como string HTML o como lista de objetos
@@ -221,23 +203,11 @@ public class ServicioCatalogos : IServicioCatalogos
             if (plan.Coverages.HasValue)
             {
                 var jsonElement = plan.Coverages.Value;
-                _logger.LogInformation(
-                    "Procesando campo coverages para plan {PlanId}. ValueKind: {ValueKind}, RawText (primeros 200 chars): {RawPreview}",
-                    planId, jsonElement.ValueKind,
-                    jsonElement.ValueKind != JsonValueKind.Null && jsonElement.ValueKind != JsonValueKind.Undefined
-                        ? (jsonElement.GetRawText().Length > 200 
-                            ? jsonElement.GetRawText().Substring(0, 200) + "..." 
-                            : jsonElement.GetRawText())
-                        : "null/undefined");
                 
                 if (jsonElement.ValueKind == JsonValueKind.String)
                 {
                     // Es un string HTML
                     coberturasHtml = jsonElement.GetString();
-                    _logger.LogInformation(
-                        "Plan {PlanId} encontrado: {NombrePlan} con coberturas como HTML (tamaño: {Tamaño} chars). Primeros 100 chars: {Preview}",
-                        planId, plan.Name, coberturasHtml?.Length ?? 0, 
-                        coberturasHtml?.Length > 100 ? coberturasHtml.Substring(0, 100) + "..." : coberturasHtml);
                 }
                 else if (jsonElement.ValueKind == JsonValueKind.Array)
                 {
@@ -253,55 +223,18 @@ public class ServicioCatalogos : IServicioCatalogos
                                 AseguradoCubierto = c.InsuredCovered
                             })
                             .ToList() ?? new List<Cobertura>();
-                        
-                        _logger.LogInformation(
-                            "Plan {PlanId} encontrado: {NombrePlan} con {TotalCoberturas} coberturas como lista",
-                            planId, plan.Name, coberturasLista.Count);
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, "Error al deserializar coberturas como lista para plan {PlanId}", planId);
+                        _loggerEventGrid.Warning(
+                            "Error al deserializar coberturas como lista para plan",
+                            new Dictionary<string, string>
+                            {
+                                { "PlanId", planId.ToString() },
+                                { "Mensaje", ex.Message }
+                            });
                     }
                 }
-                else if (jsonElement.ValueKind == JsonValueKind.Null)
-                {
-                    _logger.LogInformation(
-                        "Plan {PlanId} encontrado: {NombrePlan} sin coberturas (coverages es null)",
-                        planId, plan.Name);
-                }
-                else
-                {
-                    _logger.LogWarning(
-                        "Plan {PlanId} encontrado: {NombrePlan} con coverages en formato inesperado: {ValueKind}",
-                        planId, plan.Name, jsonElement.ValueKind);
-                }
-            }
-            else
-            {
-                _logger.LogWarning(
-                    "Plan {PlanId} encontrado: {NombrePlan} sin campo coverages. " +
-                    "Esto puede indicar que el campo no está presente en el JSON o no se deserializó correctamente.",
-                    planId, plan.Name);
-            }
-
-            // Log final del resultado
-            if (!string.IsNullOrWhiteSpace(coberturasHtml))
-            {
-                _logger.LogInformation(
-                    "Coberturas HTML extraídas exitosamente para plan {PlanId}. Tamaño: {Tamaño} chars",
-                    planId, coberturasHtml.Length);
-            }
-            else if (coberturasLista != null && coberturasLista.Any())
-            {
-                _logger.LogInformation(
-                    "Coberturas como lista extraídas exitosamente para plan {PlanId}. Total: {Total}",
-                    planId, coberturasLista.Count);
-            }
-            else
-            {
-                _logger.LogWarning(
-                    "No se pudieron extraer coberturas para plan {PlanId}. HtmlCoberturas será null o vacío.",
-                    planId);
             }
 
             // Mapear al modelo del dominio
@@ -315,33 +248,29 @@ public class ServicioCatalogos : IServicioCatalogos
                 HtmlCoberturas = coberturasHtml // Agregar HTML de coberturas si existe
             };
 
-            // Log final del resultado completo
-            _logger.LogInformation(
-                "PlanDetalle retornado para plan {PlanId}: Id={Id}, Nombre={Nombre}, Precio={Precio}, " +
-                "TieneHtmlCoberturas={TieneHtml}, HtmlCoberturasLength={HtmlLength}, " +
-                "TieneCoberturasLista={TieneLista}, CoberturasCount={Count}",
-                planId, planDetalle.Id, planDetalle.Nombre, planDetalle.Precio,
-                !string.IsNullOrWhiteSpace(planDetalle.HtmlCoberturas),
-                planDetalle.HtmlCoberturas?.Length ?? 0,
-                planDetalle.Coberturas != null && planDetalle.Coberturas.Any(),
-                planDetalle.Coberturas?.Count ?? 0);
-
             return planDetalle;
         }
         catch (JsonException ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al parsear JSON de planes para empresa",
                 ex,
-                "Error al parsear JSON de planes para empresa {EmpresaId}",
-                empresaId);
+                new Dictionary<string, string>
+                {
+                    { "EmpresaId", empresaId.ToString() }
+                });
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al obtener plan para empresa vía gRPC",
                 ex,
-                "Error al obtener plan {PlanId} para empresa {EmpresaId} vía gRPC",
-                planId, empresaId);
+                new Dictionary<string, string>
+                {
+                    { "PlanId", planId.ToString() },
+                    { "EmpresaId", empresaId.ToString() }
+                });
             return null;
         }
     }

@@ -71,13 +71,11 @@ public class AffinityVentasControlador : ControllerBase
         [FromBody] RegistrarPersonaAffinityRequest request,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("POST /api/ventas/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
 
         var resultado = await _registrarPersonaCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
-            _logger.LogWarning("Error al registrar persona en Affinity: {Error}", resultado.MensajeError);
 
             var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
             {
@@ -95,7 +93,6 @@ public class AffinityVentasControlador : ControllerBase
             return BadRequest(respuestaError);
         }
 
-        _logger.LogInformation("Persona registrada exitosamente - VentaId: {VentaId}", resultado.Data?.VentaId);
         return Ok(RespuestaApi<RegistrarPersonaAffinityResponse>.Exito(resultado.Data!, "Persona registrada exitosamente"));
     }
 
@@ -153,7 +150,6 @@ public class AffinityVentasControlador : ControllerBase
 
         if (!resultado.Exitoso)
         {
-            _logger.LogWarning("Error al registrar propiedad en Affinity: {Error}", resultado.MensajeError);
 
             var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
             {
@@ -171,7 +167,6 @@ public class AffinityVentasControlador : ControllerBase
             return BadRequest(respuestaError);
         }
 
-        _logger.LogInformation("Propiedad registrada exitosamente - ContratoId: {ContratoId}", resultado.Data?.ContratoId);
         return Ok(RespuestaApi<RegistrarPropiedadAffinityResponse>.Exito(resultado.Data!, "Propiedad registrada exitosamente"));
     }
 }

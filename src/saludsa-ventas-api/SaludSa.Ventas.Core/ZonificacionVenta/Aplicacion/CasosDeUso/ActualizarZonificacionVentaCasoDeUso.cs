@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 public class ActualizarZonificacionVentaCasoDeUso
 {
     private readonly IZonificacionVentaRepositorio _repositorio;
-    private readonly ILogger<ActualizarZonificacionVentaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ActualizarZonificacionVentaCasoDeUso(
         IZonificacionVentaRepositorio repositorio,
-        ILogger<ActualizarZonificacionVentaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -32,19 +32,12 @@ public class ActualizarZonificacionVentaCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Actualizando zonificación de venta {IdZonificacionVenta}",
-                idZonificacionVenta);
-
             var zonificacion = await _repositorio.ObtenerPorIdConTrackingAsync(
                 idZonificacionVenta,
                 cancellationToken);
 
             if (zonificacion == null)
             {
-                _logger.LogWarning(
-                    "Zonificación de venta {IdZonificacionVenta} no encontrada",
-                    idZonificacionVenta);
                 return Resultado<ActualizarZonificacionVentaResponse>.Fallo(
                     $"No se encontró la zonificación de venta con ID {idZonificacionVenta}");
             }
@@ -72,19 +65,18 @@ public class ActualizarZonificacionVentaCasoDeUso
                 FechaModificacion: resultado.FechaModificacion,
                 Mensaje: "Zonificación de venta actualizada exitosamente");
 
-            _logger.LogInformation(
-                "Zonificación de venta {IdZonificacionVenta} actualizada exitosamente",
-                idZonificacionVenta);
-
             return Resultado<ActualizarZonificacionVentaResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al actualizar zonificación de venta",
                 ex,
-                "Error al actualizar zonificación de venta {IdZonificacionVenta}: {Mensaje}",
-                idZonificacionVenta,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "IdZonificacionVenta", idZonificacionVenta.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             return Resultado<ActualizarZonificacionVentaResponse>.Fallo($"Error al actualizar zonificación: {ex.Message}");
         }
     }

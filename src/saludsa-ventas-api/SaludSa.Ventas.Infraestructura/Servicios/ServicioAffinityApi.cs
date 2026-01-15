@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 
@@ -11,14 +11,14 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioAffinityApi : IServicioAffinityApi
 {
     private readonly IAffinityApiCliente _affinityApiClient;
-    private readonly ILogger<ServicioAffinityApi> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioAffinityApi(
         IAffinityApiCliente affinityApiClient,
-        ILogger<ServicioAffinityApi> logger)
+        ILoggerPort loggerEventGrid)
     {
         _affinityApiClient = affinityApiClient;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<List<string>?> ObtenerPlantillasCertificadoAsync(
@@ -27,23 +27,12 @@ public class ServicioAffinityApi : IServicioAffinityApi
         long paymentTypeId,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation(
-            "Servicio Affinity: Solicitando plantillas - ClientType: {ClientTypeId}, Plan: {PlanId}, PaymentType: {PaymentTypeId}",
-            clientTypeId, planId, paymentTypeId);
-
         var plantillas = await _affinityApiClient.ObtenerPlantillasCertificadoAsync(
             clientTypeId,
             planId,
             paymentTypeId,
             cancellationToken);
 
-        if (plantillas == null || plantillas.Count == 0)
-        {
-            _logger.LogWarning("Servicio Affinity: No se pudieron obtener las plantillas");
-            return null;
-        }
-
-        _logger.LogInformation("Servicio Affinity: {Count} plantillas obtenidas correctamente", plantillas.Count);
         return plantillas;
     }
 }

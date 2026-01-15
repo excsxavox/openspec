@@ -1,9 +1,9 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Configuracion;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities;
 using System.Text.Json;
 
@@ -18,43 +18,32 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 {
     private readonly IServicioAffinityCliente _affinityCliente;
     private readonly IServicioCache _cache;
-    private readonly ILogger<PrecargarCatalogosCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly CacheOptions _cacheOptions;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
 
     public PrecargarCatalogosCasoDeUso(
         IServicioAffinityCliente affinityCliente,
         IServicioCache cache,
-        ILogger<PrecargarCatalogosCasoDeUso> logger,
+        ILoggerPort loggerEventGrid,
         IOptions<CacheOptions> cacheOptions,
         IOptions<AffinityEndpointsOptions> catalogosOptions)
     {
         _affinityCliente = affinityCliente;
         _cache = cache;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cacheOptions = cacheOptions.Value;
         _catalogosConfig = catalogosOptions.Value.Catalogos;
-        
-        _logger.LogInformation(
-            "PrecargarCatalogosCasoDeUso inicializado con {Cantidad} catálogos configurados (100% dinámico)",
-            _catalogosConfig.Count);
     }
 
     public async Task<PrecargarCatalogosDto> EjecutarAsync(
         object solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Iniciando precarga DINÁMICA de catálogos de Affinity");
-        _logger.LogInformation("Configuración de caché - Catálogos: {CatalogosHoras}h, Planes: {PlanesHoras}h", 
-            _cacheOptions.ExpiracionCatalogosHoras, 
-            _cacheOptions.ExpiracionPlanesHoras);
-
         var catalogosActualizados = new List<string>();
 
         // 1. Autenticar
-        _logger.LogInformation("Autenticando en Affinity...");
         await _affinityCliente.AutenticarAsync(cancellationToken);
-        _logger.LogInformation("Autenticación exitosa");
 
         var expiracionCatalogos = _cacheOptions.ExpiracionCatalogos;
         var expiracionPlanes = _cacheOptions.ExpiracionPlanes;
@@ -65,8 +54,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 && string.IsNullOrEmpty(c.Value.UsarDataDe) 
                 && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
             .ToList();
-
-        _logger.LogInformation("Precargando {Cantidad} catálogos base", catalogosBase.Count);
 
         foreach (var (nombreCatalogo, config) in catalogosBase)
         {
@@ -84,8 +71,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 && !string.IsNullOrEmpty(c.Value.UsarDataDe)
                 && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
             .ToList();
-
-        _logger.LogInformation("Precargando {Cantidad} catálogos con 1 dependencia", catalogosDependientes.Count);
 
         foreach (var (nombreCatalogo, config) in catalogosDependientes)
         {
@@ -109,8 +94,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
         if (catalogosMultiParametro.Any())
         {
-            _logger.LogInformation("Precargando {Cantidad} catálogos con múltiples parámetros", catalogosMultiParametro.Count);
-
             foreach (var (nombreCatalogo, config) in catalogosMultiParametro)
             {
                 await PrecargarCatalogoMultiParametroAsync(
@@ -121,9 +104,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                     cancellationToken);
             }
         }
-
-        _logger.LogInformation("Precarga finalizada. Catálogos actualizados: {Cantidad}",
-            catalogosActualizados.Count);
 
         return new PrecargarCatalogosDto(
             CatalogosActualizados: catalogosActualizados.Count,
@@ -155,7 +135,13 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al precargar catálogo: {Catalogo}", nombreCatalogo);
+            _loggerEventGrid.Error(
+                "Error al precargar catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Catalogo", nombreCatalogo }
+                });
         }
     }
 
@@ -175,7 +161,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         {
             if (string.IsNullOrEmpty(config.UsarDataDe))
             {
-                _logger.LogWarning("Catálogo {Catalogo} requiere origen pero no está configurado", nombreCatalogo);
                 return;
             }
 
@@ -185,7 +170,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
             if (string.IsNullOrEmpty(jsonOrigen))
             {
-                _logger.LogWarning("No hay datos en catálogo origen: {CatalogoOrigen}", config.UsarDataDe);
                 return;
             }
 
@@ -197,14 +181,18 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al parsear JSON de catálogo origen: {CatalogoOrigen}", config.UsarDataDe);
+                _loggerEventGrid.Error(
+                    "Error al parsear JSON de catálogo origen",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "CatalogoOrigen", config.UsarDataDe ?? string.Empty }
+                    });
                 return;
             }
 
             if (datosOrigen.ValueKind != JsonValueKind.Array)
             {
-                _logger.LogWarning("Catálogo origen {CatalogoOrigen} no es un array, tipo: {TipoValor}", 
-                    config.UsarDataDe, datosOrigen.ValueKind);
                 return;
             }
 
@@ -228,7 +216,13 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error al precargar {Catalogo} con IDs", nombreCatalogo);
+            _loggerEventGrid.Warning(
+                "Error al precargar catálogo con IDs",
+                new Dictionary<string, string>
+                {
+                    { "Catalogo", nombreCatalogo },
+                    { "Mensaje", ex.Message }
+                });
         }
     }
 
@@ -272,8 +266,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                     }
                     else
                     {
-                        _logger.LogWarning("Propiedad '{Propiedad}' encontrada pero no es un número válido: {Valor} (tipo: {Tipo})", 
-                            propiedadId, idProperty.ToString(), idProperty.ValueKind);
                     }
                 }
                 else
@@ -284,7 +276,13 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al extraer IDs de {Catalogo}", nombreCatalogo);
+            _loggerEventGrid.Error(
+                "Error al extraer IDs de catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Catalogo", nombreCatalogo }
+                });
         }
 
         return ids;
@@ -365,8 +363,15 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al precargar {Catalogo} con parámetro {Parametro}={Valor}", 
-                nombreCatalogo, config.EnviarComo, valor);
+            _loggerEventGrid.Error(
+                "Error al precargar catálogo con parámetro",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Catalogo", nombreCatalogo },
+                    { "Parametro", config.EnviarComo ?? string.Empty },
+                    { "Valor", valor.ToString() }
+                });
         }
     }
 
@@ -383,9 +388,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Precargando catálogo multi-parámetro: {Catalogo} con {Cantidad} parámetros", 
-                nombreCatalogo, config.Parametros!.Count);
-
             // 1. Obtener valores de cada parámetro desde sus catálogos origen
             var listaDeValores = new List<List<(string parametro, string valor)>>();
 
@@ -395,24 +397,16 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 
                 if (!valores.Any())
                 {
-                    _logger.LogWarning("Catálogo origen {Origen} no tiene datos para parámetro {Parametro}", 
-                        parametro.UsarDataDe, parametro.EnviarComo);
                     return; // No hay datos, no precargar
                 }
 
                 listaDeValores.Add(valores);
-                _logger.LogDebug("Parámetro {Parametro}: {Cantidad} valores desde {Origen}", 
-                    parametro.EnviarComo, valores.Count, parametro.UsarDataDe);
             }
 
             // 2. Generar producto cartesiano (todas las combinaciones)
             var combinaciones = GenerarCombinaciones(listaDeValores);
-            
-            _logger.LogInformation("Generadas {Cantidad} combinaciones para {Catalogo}. Iniciando precarga...", 
-                combinaciones.Count, nombreCatalogo);
 
             // 3. Precargar cada combinación
-            var contador = 0;
             foreach (var combo in combinaciones)
             {
                 await PrecargarConCombinacionAsync(
@@ -421,21 +415,17 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                     expiracion,
                     catalogosActualizados,
                     cancellationToken);
-                
-                contador++;
-                if (contador % 50 == 0)
-                {
-                    _logger.LogInformation("Progreso {Catalogo}: {Actual}/{Total} combinaciones precargadas", 
-                        nombreCatalogo, contador, combinaciones.Count);
-                }
             }
-
-            _logger.LogInformation("Catálogo {Catalogo} precargado: {Total} combinaciones", 
-                nombreCatalogo, combinaciones.Count);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al precargar catálogo multi-parámetro: {Catalogo}", nombreCatalogo);
+            _loggerEventGrid.Error(
+                "Error al precargar catálogo multi-parámetro",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Catalogo", nombreCatalogo }
+                });
         }
     }
 
@@ -456,7 +446,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
             if (string.IsNullOrEmpty(jsonOrigen))
             {
-                _logger.LogWarning("No hay datos en catálogo origen: {Origen}", parametro.UsarDataDe);
                 return valores;
             }
 
@@ -465,7 +454,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
             if (datosOrigen.ValueKind != JsonValueKind.Array)
             {
-                _logger.LogWarning("Catálogo origen {Origen} no es un array", parametro.UsarDataDe);
                 return valores;
             }
 
@@ -511,7 +499,13 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener valores de parámetro desde {Origen}", parametro.UsarDataDe);
+            _loggerEventGrid.Error(
+                "Error al obtener valores de parámetro desde origen",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Origen", parametro.UsarDataDe ?? string.Empty }
+                });
             return valores;
         }
     }
@@ -586,8 +580,14 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         catch (Exception ex)
         {
             var paramsInfo = string.Join(", ", parametros.Select(p => $"{p.Key}={p.Value}"));
-            _logger.LogError(ex, "Error al precargar {Catalogo} con parámetros: {Parametros}", 
-                nombreCatalogo, paramsInfo);
+            _loggerEventGrid.Error(
+                "Error al precargar catálogo con parámetros",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Catalogo", nombreCatalogo },
+                    { "Parametros", paramsInfo }
+                });
         }
     }
 }

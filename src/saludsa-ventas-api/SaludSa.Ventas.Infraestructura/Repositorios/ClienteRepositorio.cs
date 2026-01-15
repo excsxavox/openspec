@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using Entidades = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -13,14 +13,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class ClienteRepositorio : IClienteRepositorio
 {
     private readonly VentasDbContext _contexto;
-    private readonly ILogger<ClienteRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ClienteRepositorio(
         VentasDbContext contexto,
-        ILogger<ClienteRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<(List<Entidades.Cliente> Datos, int TotalRegistros)> ConsultarAsync(
@@ -53,7 +53,13 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar clientes: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar clientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -81,7 +87,13 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todos los clientes: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar todos los clientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -98,7 +110,13 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener cliente por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -114,7 +132,13 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener cliente por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -131,7 +155,13 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener cliente por ID de interviniente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por ID de interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -157,7 +187,13 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear cliente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -175,7 +211,13 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar cliente: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
