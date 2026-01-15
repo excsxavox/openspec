@@ -296,20 +296,21 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
 
-                var mensajeError = ex.Message;
-                if (ex.InnerException != null)
-                {
-                    mensajeError += $" | Inner: {ex.InnerException.Message}";
-                }
-
                 _loggerEventGrid.Error(
                     "Error en transacción de ActualizarIntervinienteCompleta",
                     ex,
                     new Dictionary<string, string>
                     {
-                        { "Mensaje", mensajeError },
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty },
                         { "StackTrace", ex.StackTrace ?? string.Empty }
                     });
+
+                var mensajeError = ex.Message;
+                if (ex.InnerException != null)
+                {
+                    mensajeError += $" | Inner: {ex.InnerException.Message}";
+                }
 
                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                     $"Error al actualizar interviniente: {mensajeError}");
