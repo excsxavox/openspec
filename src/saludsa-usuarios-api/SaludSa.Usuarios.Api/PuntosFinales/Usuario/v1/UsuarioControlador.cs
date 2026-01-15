@@ -75,6 +75,30 @@ public class UsuarioControlador : ControllerBase
     private const string AccionExportarUsuarios = "ExportarUsuarios";
     private const string AccionObtenerUsuariosPorJerarquia = "ObtenerUsuariosPorJerarquia";
     private const string MensajeUsuarioNoEncontrado = "Usuario no encontrado";
+    
+    // Constantes para códigos de error repetidos
+    private const string ErrorValidacionDominio = "ValidacionDominio";
+    private const string ErrorUsuarioNoEncontrado = "UsuarioNoEncontrado";
+    private const string ErrorUsuarioYaExiste = "UsuarioYaExiste";
+    private const string ErrorEntidadNoEncontrada = "EntidadNoEncontrada";
+    private const string ErrorConflicto = "Conflicto";
+    private const string ErrorUnauthorizedAccess = "UnauthorizedAccess";
+    private const string ErrorInvalidOperation = "InvalidOperation";
+    private const string ErrorIdCompaniaInvalido = "IdCompaniaInvalido";
+    private const string ErrorUsuarioIdNoEncontrado = "UsuarioIdNoEncontrado";
+    private const string ErrorIdCompaniaNoEncontrado = "IdCompaniaNoEncontrado";
+    private const string ErrorNoHayDatos = "NoHayDatos";
+    
+    // Constantes para claves de logging repetidas
+    private const string ClaveIdUsuarioAutenticado = "IdUsuarioAutenticado";
+    private const string ClaveIdAffinity = "IdAffinity";
+    private const string ClaveIdAffinityHasValue = "IdAffinity_HasValue";
+    private const string ClaveCantidadUsuarios = "CantidadUsuarios";
+    private const string ClaveIdCompaniaQueryParam = "IdCompania_QueryParam";
+    private const string ClaveIdAffinityQueryParam = "IdAffinity_QueryParam";
+    private const string ValorNull = "NULL";
+    private const string ValorDelToken = "DelToken";
+    private const string ValorNoProporcionado = "No proporcionado";
 
     /// <summary>
     /// Lista usuarios con paginación y filtros opcionales
@@ -217,7 +241,7 @@ public class UsuarioControlador : ControllerBase
                 _loggerEventGrid.Info("IdCompania inválido recibido como parámetro", new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionObtenerPlantilla },
-                    { ClaveError, "IdCompaniaInvalido" },
+                    { ClaveError, ErrorIdCompaniaInvalido },
                     { ClaveIdCompania, idCompania.ToString() }
                 });
                 return this.BadRequest("IdCompania inválido", "El parámetro idCompania es requerido y debe ser un GUID válido");
@@ -237,7 +261,7 @@ public class UsuarioControlador : ControllerBase
                 _loggerEventGrid.Error("No se pudo obtener el ID de usuario del token", ex, new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionObtenerPlantilla },
-                    { ClaveError, "UsuarioIdNoEncontrado" }
+                    { ClaveError, ErrorUsuarioIdNoEncontrado }
                 });
                 return this.BadRequest("Usuario no autenticado", "No se pudo obtener información del usuario desde el token de autenticación");
             }
@@ -345,7 +369,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionObtenerUsuarioPorId },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "UsuarioNoEncontrado" }
+                { ClaveError, ErrorUsuarioNoEncontrado }
             });
             return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
         }
@@ -388,7 +412,7 @@ public class UsuarioControlador : ControllerBase
                 _loggerEventGrid.Info("No se encontró IdCompania ni en el request ni en el token", new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionCrearUsuario },
-                    { ClaveError, "IdCompaniaNoEncontrado" }
+                    { ClaveError, ErrorIdCompaniaNoEncontrado }
                 });
                 return this.BadRequest("IdCompania requerido", "No se encontró información de compañía en el token y no se proporcionó en el request");
             }
@@ -416,8 +440,8 @@ public class UsuarioControlador : ControllerBase
         {
             _loggerEventGrid.Info("Error de validación al crear usuario", new Dictionary<string, string>
             {
-                    { ClaveAccion, AccionCrearUsuario },
-                { ClaveError, "ValidacionDominio" },
+                { ClaveAccion, AccionCrearUsuario },
+                { ClaveError, ErrorValidacionDominio },
                 { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
@@ -427,7 +451,7 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Usuario ya existe", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionCrearUsuario },
-                { ClaveError, "UsuarioYaExiste" },
+                { ClaveError, ErrorUsuarioYaExiste },
                 { ClaveMensaje, ex.Message }
             });
             var respuesta = RespuestaApi.Error(409, "El usuario ya existe", new List<string> { ex.Message });
@@ -437,8 +461,8 @@ public class UsuarioControlador : ControllerBase
         {
             _loggerEventGrid.Info("Entidad no encontrada al crear usuario", new Dictionary<string, string>
             {
-                    { ClaveAccion, AccionCrearUsuario },
-                { ClaveError, "EntidadNoEncontrada" },
+                { ClaveAccion, AccionCrearUsuario },
+                { ClaveError, ErrorEntidadNoEncontrada },
                 { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
@@ -491,7 +515,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionActualizarUsuario },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "UsuarioNoEncontrado" }
+                { ClaveError, ErrorUsuarioNoEncontrado }
             });
             return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
         }
@@ -501,7 +525,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionActualizarUsuario },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "ValidacionDominio" },
+                { ClaveError, ErrorValidacionDominio },
                 { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
@@ -512,7 +536,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionActualizarUsuario },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "Conflicto" },
+                { ClaveError, ErrorConflicto },
                 { ClaveMensaje, ex.Message }
             });
             var respuesta = RespuestaApi.Error(409, "Conflicto de datos", new List<string> { ex.Message });
@@ -524,7 +548,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionActualizarUsuario },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "EntidadNoEncontrada" },
+                { ClaveError, ErrorEntidadNoEncontrada },
                 { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
@@ -578,7 +602,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionCambiarEstadoUsuario },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "UsuarioNoEncontrado" }
+                { ClaveError, ErrorUsuarioNoEncontrado }
             });
             return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
         }
@@ -588,7 +612,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionCambiarEstadoUsuario },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "ValidacionDominio" },
+                { ClaveError, ErrorValidacionDominio },
                 { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Error de validación", new List<string> { ex.Message });
@@ -641,7 +665,7 @@ public class UsuarioControlador : ControllerBase
                 _loggerEventGrid.Info("No se encontraron usuarios para exportar", new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionExportarUsuarios },
-                    { ClaveError, "NoHayDatos" }
+                    { ClaveError, ErrorNoHayDatos }
                 });
                 return this.BadRequest("No se encontraron usuarios para exportar", "No hay datos");
             }
@@ -655,7 +679,7 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Exportación completada", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionExportarUsuarios },
-                { "CantidadUsuarios", usuarios.Count.ToString() }
+                { ClaveCantidadUsuarios, usuarios.Count.ToString() }
             });
 
             return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
@@ -696,9 +720,9 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("=== CONTROLADOR: Parámetros recibidos ===", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { "IdCompania_QueryParam", idCompania?.ToString() ?? "NULL" },
-                { "IdAffinity_QueryParam", idAffinity?.ToString() ?? "NULL" },
-                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
+                { ClaveIdCompaniaQueryParam, idCompania?.ToString() ?? ValorNull },
+                { ClaveIdAffinityQueryParam, idAffinity?.ToString() ?? ValorNull },
+                { ClaveIdAffinityHasValue, idAffinity.HasValue.ToString() }
             });
 
             // Obtener usuario autenticado del token
@@ -713,10 +737,10 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Solicitud de usuarios por jerarquía", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { "IdUsuarioAutenticado", idUsuarioAutenticado.ToString() },
-                { ClaveIdCompania, idCompania?.ToString() ?? "DelToken" },
-                { "IdAffinity", idAffinity?.ToString() ?? "No proporcionado" },
-                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
+                { ClaveIdUsuarioAutenticado, idUsuarioAutenticado.ToString() },
+                { ClaveIdCompania, idCompania?.ToString() ?? ValorDelToken },
+                { ClaveIdAffinity, idAffinity?.ToString() ?? ValorNoProporcionado },
+                { ClaveIdAffinityHasValue, idAffinity.HasValue.ToString() }
             });
 
             var resultado = await _obtenerUsuariosPorJerarquiaCasoDeUso.EjecutarAsync(
@@ -726,7 +750,7 @@ public class UsuarioControlador : ControllerBase
 
             _loggerEventGrid.Info("Usuarios obtenidos por jerarquía exitosamente", new Dictionary<string, string>
             {
-                { "CantidadUsuarios", resultado.Count.ToString() }
+                { ClaveCantidadUsuarios, resultado.Count.ToString() }
             });
 
             return this.Ok(resultado, "Usuarios obtenidos exitosamente");
@@ -736,7 +760,7 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Error de autenticación al obtener usuarios por jerarquía", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveError, "UnauthorizedAccess" },
+                { ClaveError, ErrorUnauthorizedAccess },
                 { ClaveMensaje, ex.Message }
             });
             var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { ex.Message });
@@ -747,7 +771,7 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Error de operación al obtener usuarios por jerarquía", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveError, "InvalidOperation" },
+                { ClaveError, ErrorInvalidOperation },
                 { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Error de operación", new List<string> { ex.Message });

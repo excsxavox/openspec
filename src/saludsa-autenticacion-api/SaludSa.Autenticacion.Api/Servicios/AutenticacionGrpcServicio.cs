@@ -74,8 +74,7 @@ public class AutenticacionGrpcServicio : AutenticacionGrpcLocal.AutenticacionGrp
 
             var tieneSesion = sesionActiva != null;
 
-
-            return new ValidarSesionRespuesta
+            return new ValidarSesionRespuestaLocal
             {
                 TieneSesionActiva = tieneSesion,
                 Mensaje = tieneSesion
