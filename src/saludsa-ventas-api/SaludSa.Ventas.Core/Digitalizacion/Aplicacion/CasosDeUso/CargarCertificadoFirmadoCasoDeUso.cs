@@ -132,7 +132,7 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
             if (!tamañoValido)
             {
                 _logger.LogWarning(
-                    "Tamaño de archivo inválido. IdCertificado: {IdCertificado}, Tamaño: {Tamaño} bytes, Sponsor: {IdSponsor}, Mensaje: {Mensaje}",
+                    "Tamaño de archivo inválido. IdCertificado: {IdCertificado}, Tamaño: {Tamano} bytes, Sponsor: {IdSponsor}, Mensaje: {Mensaje}",
                     request.IdCertificado, tamañoBytes, request.IdSponsor, mensajeTamaño);
                 return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeTamaño);
             }

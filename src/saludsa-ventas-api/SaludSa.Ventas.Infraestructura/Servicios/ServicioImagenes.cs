@@ -340,12 +340,12 @@ public class ServicioImagenes : IServicioImagenes
             }
 
             _logger.LogInformation(
-                "DescargarDesdeBlobStorageAsync: Imagen descargada exitosamente. Tamaño: {Tamaño} bytes, Blob: {Blob}",
+                "DescargarDesdeBlobStorageAsync: Imagen descargada exitosamente. Tamaño: {Tamano} bytes, Blob: {Blob}",
                 imageBytes.Length, blobName);
 
             var dataUri = ConvertirADataUri(imageBytes, blobName);
             _logger.LogInformation(
-                "DescargarDesdeBlobStorageAsync: Conversión a Data URI completada. Tamaño Data URI: {Tamaño} chars",
+                "DescargarDesdeBlobStorageAsync: Conversión a Data URI completada. Tamaño Data URI: {Tamano} chars",
                 dataUri.Length);
 
             return dataUri;
@@ -386,7 +386,7 @@ public class ServicioImagenes : IServicioImagenes
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
             
             _logger.LogInformation(
-                "DescargarBytesAsync: Descarga HTTP pública exitosa. Tamaño: {Tamaño} bytes, Blob: {Blob}",
+                "DescargarBytesAsync: Descarga HTTP pública exitosa. Tamaño: {Tamano} bytes, Blob: {Blob}",
                 bytes.Length, blobName);
 
             return bytes;
@@ -430,7 +430,7 @@ public class ServicioImagenes : IServicioImagenes
             var bytes = memoryStream.ToArray();
 
             _logger.LogInformation(
-                "DescargarConManagedIdentityAsync: Descarga exitosa con Managed Identity. Tamaño: {Tamaño} bytes, Blob: {Blob}",
+                "DescargarConManagedIdentityAsync: Descarga exitosa con Managed Identity. Tamaño: {Tamano} bytes, Blob: {Blob}",
                 bytes.Length, blobName);
 
             return bytes;
@@ -471,14 +471,14 @@ public class ServicioImagenes : IServicioImagenes
             var mimeType = ObtenerMimeType(response.Content.Headers.ContentType?.MediaType, uri.AbsolutePath);
 
             _logger.LogInformation(
-                "DescargarDesdeUrlAsync: Imagen descargada exitosamente. Tamaño: {Tamaño} bytes, MimeType: {MimeType}, URL: {Url}",
+                "DescargarDesdeUrlAsync: Imagen descargada exitosamente. Tamaño: {Tamano} bytes, MimeType: {MimeType}, URL: {Url}",
                 imageBytes.Length, mimeType, urlImagen);
 
             var base64String = Convert.ToBase64String(imageBytes);
             var dataUri = $"data:{mimeType};base64,{base64String}";
 
             _logger.LogInformation(
-                "DescargarDesdeUrlAsync: Conversión a Data URI completada. Tamaño Data URI: {Tamaño} chars",
+                "DescargarDesdeUrlAsync: Conversión a Data URI completada. Tamaño Data URI: {Tamano} chars",
                 dataUri.Length);
 
             return dataUri;

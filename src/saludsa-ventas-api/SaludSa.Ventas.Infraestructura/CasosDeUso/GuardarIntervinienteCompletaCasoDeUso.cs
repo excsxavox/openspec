@@ -474,9 +474,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             if (metodosPagoGuardados.Count != metodosPagoDto.Count)
                             {
                                 _logger.LogWarning(
-                                    "DISCREPANCIA: Se esperaban {Esperados} métodos de pago pero se encontraron {Encontrados}",
-                                    metodosPagoDto.Count,
-                                    metodosPagoGuardados.Count);
+                                    "DISCREPANCIA: Se esperaban métodos de pago pero se encontraron diferentes cantidades");
                             }
                         }
                     }
@@ -493,7 +491,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
                             .Count();
                         
-                        _logger.LogError(
+                        _logger.LogError(dbEx,
                             "Entidades en contexto al momento del error: {Cantidad}",
                             entidadesConError);
                         

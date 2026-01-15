@@ -240,7 +240,7 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
+            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamano} bytes", 
                 endpoint, response.StatusCode, responseContent.Length);
 
             if (!response.IsSuccessStatusCode)

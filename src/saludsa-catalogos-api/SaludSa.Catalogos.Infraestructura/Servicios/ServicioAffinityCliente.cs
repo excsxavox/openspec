@@ -177,7 +177,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity para {NombreCatalogo}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
+            _logger.LogInformation("Respuesta de Affinity para {NombreCatalogo}: Status={StatusCode}, Tamaño={Tamano} bytes", 
                 nombreCatalogo, respuesta.StatusCode, contenidoRespuesta.Length);
             
             // Deserializar solo para validar y extraer el Data
@@ -239,7 +239,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
             
-            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamaño} bytes", 
+            _logger.LogInformation("Respuesta de Affinity POST {Endpoint}: Status={StatusCode}, Tamaño={Tamano} bytes", 
                 endpoint, respuesta.StatusCode, contenidoRespuesta.Length);
 
             if (!respuesta.IsSuccessStatusCode)
