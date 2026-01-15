@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -12,14 +12,14 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
 public class ConsultarContactosCasoDeUso
 {
     private readonly IContactoRepositorio _repositorio;
-    private readonly ILogger<ConsultarContactosCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarContactosCasoDeUso(
         IContactoRepositorio repositorio,
-        ILogger<ConsultarContactosCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -78,7 +78,13 @@ public class ConsultarContactosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar contactos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar contactos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

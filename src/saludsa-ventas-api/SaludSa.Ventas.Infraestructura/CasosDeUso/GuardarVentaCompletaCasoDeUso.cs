@@ -1,8 +1,8 @@
 using System.Linq;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -19,14 +19,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class GuardarVentaCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<GuardarVentaCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public GuardarVentaCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<GuardarVentaCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -499,24 +499,17 @@ public class GuardarVentaCompletaCasoDeUso
                 // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
 
-                // Obtener el mensaje completo incluyendo inner exceptions
-                var mensajeError = ex.Message;
-                if (ex.InnerException != null)
-                {
-                    mensajeError += $" | Inner: {ex.InnerException.Message}";
-                }
-
-                var stackTrace = ex.StackTrace;
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError(ex,
-                        "Error en transacción de GuardarVentaCompleta: {Mensaje} | StackTrace: {StackTrace}",
-                        mensajeError,
-                        stackTrace);
-                }
+                _loggerEventGrid.Error(
+                    "Error en transacción de GuardarVentaCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty }
+                    });
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                    $"Error al guardar venta completa: {mensajeError}");
+                    $"Error al guardar venta completa: {ex.Message}");
             }
             // El 'await using' garantiza que si no se hace commit, se hace rollback automáticamente
         });

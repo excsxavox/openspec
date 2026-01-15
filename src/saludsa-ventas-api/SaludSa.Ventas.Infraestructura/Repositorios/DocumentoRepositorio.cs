@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -13,14 +13,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class DocumentoRepositorio : IDocumentoRepositorio
 {
     private readonly VentasDbContext _contexto;
-    private readonly ILogger<DocumentoRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public DocumentoRepositorio(
         VentasDbContext contexto,
-        ILogger<DocumentoRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<(List<Documento> Datos, int TotalRegistros)> ConsultarAsync(
@@ -52,7 +52,13 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar documentos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar documentos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -79,7 +85,13 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todos los documentos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar todos los documentos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -96,7 +108,13 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener documento por ID: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener documento por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -112,7 +130,13 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener documento por ID con tracking: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener documento por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -131,7 +155,13 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener documentos por IdVentas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al obtener documentos por IdVentas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -148,7 +178,13 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear documento: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al crear documento",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -166,7 +202,13 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar documento: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al actualizar documento",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

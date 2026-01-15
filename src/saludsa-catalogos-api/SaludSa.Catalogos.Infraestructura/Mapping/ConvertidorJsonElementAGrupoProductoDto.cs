@@ -9,7 +9,7 @@ namespace SaludSa.Catalogos.Infraestructura.Mapping;
 /// </summary>
 public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElement, GrupoProductoDto>
 {
-    public GrupoProductoDto Convert(JsonElement origen, GrupoProductoDto destino, ResolutionContext contexto)
+    public GrupoProductoDto Convert(JsonElement origen, GrupoProductoDto destino, ResolutionContext context)
     {
         try
         {

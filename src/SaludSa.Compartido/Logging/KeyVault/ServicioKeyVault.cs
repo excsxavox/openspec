@@ -1,8 +1,8 @@
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Logging.Abstractions;
 using System;
 
 
@@ -20,16 +20,16 @@ public class ServicioKeyVault : IServicioKeyVault
     private readonly SecretClient _secretClient;
     private readonly IMemoryCache _cache;
     private readonly OpcionesKeyVault _opciones;
-    private readonly ILogger<ServicioKeyVault> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioKeyVault(
         IOptions<OpcionesKeyVault> opciones,
         IMemoryCache cache,
-        ILogger<ServicioKeyVault> logger)
+        ILoggerPort loggerEventGrid)
     {
         _opciones = opciones?.Value ?? throw new ArgumentNullException(nameof(opciones));
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
 
         if (string.IsNullOrWhiteSpace(_opciones.UrlKeyVault))
             throw new ArgumentException(MensajeUrlKeyVaultRequerida, nameof(opciones));
@@ -85,12 +85,17 @@ public class ServicioKeyVault : IServicioKeyVault
         }
         catch (Azure.RequestFailedException ex) when (ex.Status == 404)
         {
-            _logger.LogWarning("Secreto '{Nombre}' no encontrado en Key Vault", nombreSecreto);
             return null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener secreto '{Nombre}' de Key Vault", nombreSecreto);
+            _loggerEventGrid.Error(
+                "Error al obtener secreto de Key Vault",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Nombre", nombreSecreto }
+                });
             throw;
         }
     }
@@ -144,7 +149,10 @@ public class ServicioKeyVault : IServicioKeyVault
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al listar secretos de Key Vault. URL: {UrlKeyVault}", _opciones.UrlKeyVault);
+            _loggerEventGrid.Error(
+                "Error al listar secretos de Key Vault",
+                ex,
+                new Dictionary<string, string>());
             throw;
         }
     }
@@ -170,7 +178,13 @@ public class ServicioKeyVault : IServicioKeyVault
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al establecer secreto '{Nombre}' en Key Vault", nombreSecreto);
+            _loggerEventGrid.Error(
+                "Error al establecer secreto en Key Vault",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Nombre", nombreSecreto }
+                });
             return false;
         }
     }
@@ -194,7 +208,13 @@ public class ServicioKeyVault : IServicioKeyVault
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar secreto '{Nombre}' de Key Vault", nombreSecreto);
+            _loggerEventGrid.Error(
+                "Error al eliminar secreto de Key Vault",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Nombre", nombreSecreto }
+                });
             return false;
         }
     }

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using System;
@@ -13,15 +13,14 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<VentasRealizadasRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public VentasRealizadasRepositorio(
         VentasDbContext context,
-        ILogger<VentasRealizadasRepositorio> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context;
-        _logger = logger;
-        _logger.LogInformation("VentasRealizadasRepositorio inicializado - Usando base de datos REAL");
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<IEnumerable<object>> ObtenerRealizadasAsync(
@@ -30,13 +29,8 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando ventas realizadas para usuario {UsuarioId} desde base de datos",
-                usuarioId);
-
             if (_context == null)
             {
-                _logger.LogError("VentasDbContext es null");
                 return Enumerable.Empty<object>();
             }
 
@@ -53,10 +47,6 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Ventas realizadas consultadas para usuario {UsuarioId}",
-                usuarioId);
-
             return ventas.Select(v => new
             {
                 VentaId = v.IdVentas, // Ya es Guid ahora
@@ -72,11 +62,14 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(
+            _loggerEventGrid.Error(
+                "Error al consultar ventas realizadas para usuario",
                 ex,
-                "Error al consultar ventas realizadas para usuario {UsuarioId}: {Mensaje}",
-                usuarioId,
-                ex.Message);
+                new Dictionary<string, string>
+                {
+                    { "UsuarioId", usuarioId.ToString() },
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

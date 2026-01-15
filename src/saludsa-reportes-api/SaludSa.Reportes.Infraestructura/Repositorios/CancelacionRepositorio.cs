@@ -1,6 +1,5 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
@@ -9,6 +8,7 @@ using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -19,16 +19,16 @@ namespace Reportes.Infraestructura.Repositorios;
 public class CancelacionRepositorio : ICancelacionRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
-    private readonly ILogger<CancelacionRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     public CancelacionRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<CancelacionRepositorio> logger,
+        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -61,7 +61,13 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar cancelaciones: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar cancelaciones",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -88,7 +94,13 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar cancelaciones para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar cancelaciones para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -203,7 +215,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         {
             foreach (var filtro in filtrosDinamicos)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
                 if (pattern != null)
                 {
                     query = query.Where(c => c.IdJson != null && EF.Functions.Like(c.IdJson, pattern));

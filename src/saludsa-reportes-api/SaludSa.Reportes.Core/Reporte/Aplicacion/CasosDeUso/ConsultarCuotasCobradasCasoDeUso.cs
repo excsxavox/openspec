@@ -1,7 +1,7 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosDeUso;
@@ -13,14 +13,14 @@ namespace Reportes.Aplicacion.CasosDeUso;
 public class ConsultarCuotasCobradasCasoDeUso
 {
     private readonly ICuotasCobradasRepositorio _repositorio;
-    private readonly ILogger<ConsultarCuotasCobradasCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarCuotasCobradasCasoDeUso(
         ICuotasCobradasRepositorio repositorio,
-        ILogger<ConsultarCuotasCobradasCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -39,22 +39,22 @@ public class ConsultarCuotasCobradasCasoDeUso
 
         try
         {
-            _logger.LogInformation(
-                "Consultando Cuotas Cobradas: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}, Paginado={Paginado}",
-                request.FechaDesde, request.FechaHasta, pagina.HasValue);
-
             var respuesta = await EjecutarConsultaSegunPaginacion(
                 request, fechaDesde, fechaHasta, pagina, tamanoPagina, cancellationToken);
-
-            _logger.LogInformation(
-                "Consulta completada: {TotalRegistros} registros encontrados",
-                respuesta.TotalRegistros);
 
             return respuesta;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Cuotas Cobradas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar Cuotas Cobradas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "FechaDesde", request.FechaDesde ?? string.Empty },
+                    { "FechaHasta", request.FechaHasta ?? string.Empty },
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

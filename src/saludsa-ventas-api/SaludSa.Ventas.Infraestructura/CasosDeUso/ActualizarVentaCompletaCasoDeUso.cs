@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
@@ -22,14 +22,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class ActualizarVentaCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<ActualizarVentaCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ActualizarVentaCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<ActualizarVentaCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -274,10 +274,6 @@ public class ActualizarVentaCompletaCasoDeUso
                     Documentos: documentosDto,
                     Inmuebles: inmueblesDto);
 
-                _logger.LogInformation(
-                    "Venta actualizada parcialmente. IdVentas: {IdVentas}",
-                    venta.IdVentas);
-
                 return Resultado<GuardarVentaCompletaResponse>.Exito(response);
             }
             catch (Exception ex)
@@ -291,10 +287,14 @@ public class ActualizarVentaCompletaCasoDeUso
                     mensajeError += $" | Inner: {ex.InnerException.Message}";
                 }
 
-                _logger.LogError(ex,
-                    "Error en transacción de ActualizarVentaCompleta: {Mensaje} | StackTrace: {StackTrace}",
-                    mensajeError,
-                    ex.StackTrace);
+                _loggerEventGrid.Error(
+                    "Error en transacción de ActualizarVentaCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", mensajeError },
+                        { "StackTrace", ex.StackTrace ?? string.Empty }
+                    });
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"Error al actualizar venta: {mensajeError}");

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
@@ -19,14 +19,14 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class GuardarIntervinienteCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private readonly ILogger<GuardarIntervinienteCompletaCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public GuardarIntervinienteCompletaCasoDeUso(
         VentasDbContext context,
-        ILogger<GuardarIntervinienteCompletaCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -347,13 +347,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             var validacionMetodoPago = ValidarMetodoPagoCliente(metodoPagoRequest);
                             if (validacionMetodoPago != null)
                             {
-                                var error = validacionMetodoPago;
-                                if (_logger.IsEnabled(LogLevel.Warning))
-                                {
-                                    _logger.LogWarning(
-                                        "Validación fallida para método de pago: {Error}",
-                                        error);
-                                }
                                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(validacionMetodoPago);
                             }
 
@@ -421,34 +414,26 @@ public class GuardarIntervinienteCompletaCasoDeUso
                     }
                     catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
                     {
-                        var mensaje = dbEx.Message;
-                        var innerException = dbEx.InnerException?.Message;
-                        var entidadesConError = _context.ChangeTracker.Entries()
-                            .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
-                            .Count();
-                        
-                        if (_logger.IsEnabled(LogLevel.Error))
-                        {
-                            _logger.LogError(dbEx,
-                                "Error de base de datos al guardar cambios. Mensaje: {Mensaje}, InnerException: {InnerException}, Entidades en contexto: {CantidadEntidades}",
-                                mensaje,
-                                innerException,
-                                entidadesConError);
-                        }
+                        _loggerEventGrid.Error(
+                            "Error de base de datos al guardar cambios",
+                            dbEx,
+                            new Dictionary<string, string>
+                            {
+                                { "Mensaje", dbEx.Message },
+                                { "InnerException", dbEx.InnerException?.Message ?? string.Empty }
+                            });
                         
                         throw;
                     }
                     catch (Exception ex)
                     {
-                        var mensaje = ex.Message;
-                        var stackTrace = ex.StackTrace;
-                        if (_logger.IsEnabled(LogLevel.Error))
-                        {
-                            _logger.LogError(ex,
-                                "Error inesperado al guardar cambios. Mensaje: {Mensaje}, StackTrace: {StackTrace}",
-                                mensaje,
-                                stackTrace);
-                        }
+                        _loggerEventGrid.Error(
+                            "Error inesperado al guardar cambios",
+                            ex,
+                            new Dictionary<string, string>
+                            {
+                                { "Mensaje", ex.Message }
+                            });
                         throw;
                     }
 
@@ -521,11 +506,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
                         Contactos: new List<ContactoDto>(),
                         MetodosPago: new List<MetodoPagoClienteDto>());
 
-                    _logger.LogInformation(
-                        "Interviniente guardado exitosamente (sin cliente). IdIntervinientes: {IdIntervinientes}, EsCreacion: {EsCreacion}",
-                        interviniente.IdIntervinientes,
-                        esCreacion);
-
                     return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
                 }
             }
@@ -534,13 +514,14 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
 
-                var mensaje = ex.Message;
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError(ex,
-                        "Error en transacción de GuardarIntervinienteCompleta: {Mensaje}",
-                        mensaje);
-                }
+                _loggerEventGrid.Error(
+                    "Error en transacción de GuardarIntervinienteCompleta",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty }
+                    });
 
                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                     $"Error al guardar interviniente completo: {ex.Message}");
