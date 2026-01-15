@@ -57,6 +57,7 @@ public class PermisoControlador : ControllerBase
     /// Obtiene un permiso por su ID
     /// </summary>
     /// <param name="idPermiso">ID del permiso</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Permiso encontrado</returns>
     /// <response code="200">Permiso obtenido exitosamente</response>
     /// <response code="404">Permiso no encontrado</response>
@@ -90,6 +91,7 @@ public class PermisoControlador : ControllerBase
     /// Obtiene permisos por código de recurso
     /// </summary>
     /// <param name="codigoRecurso">Código del recurso</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista de permisos del recurso</returns>
     /// <response code="200">Permisos obtenidos exitosamente</response>
     /// <response code="500">Error interno del servidor</response>
@@ -117,6 +119,7 @@ public class PermisoControlador : ControllerBase
     /// Crea un nuevo permiso
     /// </summary>
     /// <param name="dto">Datos del permiso a crear</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Permiso creado</returns>
     /// <response code="201">Permiso creado exitosamente</response>
     /// <response code="400">Datos inválidos</response>
@@ -181,6 +184,7 @@ public class PermisoControlador : ControllerBase
     /// Elimina un permiso (soft delete)
     /// </summary>
     /// <param name="idPermiso">ID del permiso a eliminar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Confirmación de eliminación</returns>
     /// <response code="200">Permiso eliminado exitosamente</response>
     /// <response code="404">Permiso no encontrado</response>
