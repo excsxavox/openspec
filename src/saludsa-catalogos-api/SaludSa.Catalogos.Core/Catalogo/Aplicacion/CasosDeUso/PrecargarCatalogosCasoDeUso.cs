@@ -66,8 +66,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
             .ToList();
 
-        _logger.LogInformation("Precargando {Cantidad} catálogos base", catalogosBase.Count);
-
         foreach (var (nombreCatalogo, config) in catalogosBase)
         {
             await PrecargarCatalogoSimpleAsync(
@@ -84,8 +82,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 && !string.IsNullOrEmpty(c.Value.UsarDataDe)
                 && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
             .ToList();
-
-        _logger.LogInformation("Precargando {Cantidad} catálogos con 1 dependencia", catalogosDependientes.Count);
 
         foreach (var (nombreCatalogo, config) in catalogosDependientes)
         {
@@ -109,8 +105,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
         if (catalogosMultiParametro.Any())
         {
-            _logger.LogInformation("Precargando {Cantidad} catálogos con múltiples parámetros", catalogosMultiParametro.Count);
-
             foreach (var (nombreCatalogo, config) in catalogosMultiParametro)
             {
                 await PrecargarCatalogoMultiParametroAsync(

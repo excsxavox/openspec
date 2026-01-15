@@ -10,6 +10,11 @@ namespace SaludSa.Compartido.Grpc.Clientes;
 /// </summary>
 public class SeguridadGrpcClient : ISeguridadGrpcClient
 {
+    private const string MensajePropositoVacio = "El propósito no puede estar vacío";
+    private const string MensajeDatoPlanoVacio = "El dato plano no puede estar vacío";
+    private const string MensajeDatoEncriptadoVacio = "El dato encriptado no puede estar vacío";
+    private const string MensajeDatoCifradoRSAVacio = "El dato cifrado RSA no puede estar vacío";
+    
     private readonly SeguridadGrpc.SeguridadGrpcClient _cliente;
     private readonly ILogger<SeguridadGrpcClient> _logger;
 
@@ -29,12 +34,12 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
     {
         if (string.IsNullOrWhiteSpace(datoPlano))
         {
-            throw new ArgumentException("El dato plano no puede estar vacío", nameof(datoPlano));
+            throw new ArgumentException(MensajeDatoPlanoVacio, nameof(datoPlano));
         }
 
         if (string.IsNullOrWhiteSpace(proposito))
         {
-            throw new ArgumentException("El propósito no puede estar vacío", nameof(proposito));
+            throw new ArgumentException(MensajePropositoVacio, nameof(proposito));
         }
 
         _logger.LogInformation(
@@ -172,7 +177,7 @@ public class SeguridadGrpcClient : ISeguridadGrpcClient
     {
         if (string.IsNullOrWhiteSpace(datoCifradoRSA))
         {
-            throw new ArgumentException("El dato cifrado RSA no puede estar vacío", nameof(datoCifradoRSA));
+            throw new ArgumentException(MensajeDatoCifradoRSAVacio, nameof(datoCifradoRSA));
         }
 
         _logger.LogInformation("Llamando a Seguridad.Service gRPC: DesencriptarRSA");

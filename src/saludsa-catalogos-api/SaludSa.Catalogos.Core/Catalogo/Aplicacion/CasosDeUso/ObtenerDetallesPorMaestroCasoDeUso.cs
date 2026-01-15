@@ -37,8 +37,6 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
             var detalles = await _repositorio.ObtenerActivosPorCatalogoAsync(idCatalogos, cancellationToken);
             var detallesDto = _mapper.Map<List<CatalogoDetalleDto>>(detalles);
 
-            _logger.LogInformation("Se encontraron {Cantidad} detalles activos", detallesDto.Count);
-
             return Resultado<List<CatalogoDetalleDto>>.Exito(detallesDto);
         }
         catch (Exception ex)

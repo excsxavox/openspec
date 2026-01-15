@@ -32,14 +32,11 @@ public class ObtenerCatalogoDetallesCasoDeUso : IObtenerCatalogoDetallesCasoDeUs
     {
         try
         {
-            _logger.LogInformation("Obteniendo catálogo completo con código: {Codigo} para compañía: {IdCompania}", codigo, idCompania?.ToString() ?? "null");
-
             // Obtener el catálogo
             var catalogo = await _catalogoRepository.ObtenerPorCodigoAsync(codigo, idCompania, cancellationToken);
 
             if (catalogo == null)
             {
-                _logger.LogWarning("Catálogo con código {Codigo} no encontrado para compañía {IdCompania}", codigo, idCompania?.ToString() ?? "null");
                 return Resultado<CatalogoCompletoDto>.Fallo($"Catálogo con código '{codigo}' no encontrado");
             }
 

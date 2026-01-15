@@ -403,8 +403,6 @@ public class TotalRepositorio : ITotalRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
-
             return datos;
         }
         catch (Exception ex)
