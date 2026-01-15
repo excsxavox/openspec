@@ -123,8 +123,15 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (!string.IsNullOrWhiteSpace(request.HtmlCoberturas))
             return request;
 
+        // Si idEmpresa es null, no se pueden obtener coberturas automáticamente
+        if (!request.idEmpresa.HasValue)
+        {
+            _logger.LogWarning("idEmpresa es null, no se pueden obtener coberturas automáticamente para el plan {PlanId}", request.idPlan);
+            return request with { HtmlCoberturas = string.Empty };
+        }
+
         var coberturasHtml = await ObtenerCoberturasAutomaticamenteAsync(
-            request.idPlan, request.idEmpresa, cancellationToken);
+            request.idPlan, request.idEmpresa.Value, cancellationToken);
 
         return request with { HtmlCoberturas = coberturasHtml ?? string.Empty };
     }

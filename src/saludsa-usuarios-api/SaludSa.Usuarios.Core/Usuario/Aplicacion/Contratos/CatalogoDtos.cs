@@ -16,7 +16,7 @@ public class CatalogoCompletoDto
 public class CatalogoDto
 {
     public Guid IdCatalogos { get; set; }
-    public Guid IdCompania { get; set; }
+    public Guid? IdCompania { get; set; }  // Nullable to match Catalogos API (global catalogs have null IdCompania)
     public string Codigo { get; set; } = string.Empty;
     public string Valor { get; set; } = string.Empty;
     public bool Activo { get; set; }

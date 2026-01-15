@@ -8,10 +8,10 @@ namespace Reportes.Dominio.Entidades;
 public class ReporteAlertasReventas : IReporte
 {
     public string Titulo { get; }
-    public List<ReporteAlertasReventasItemDto> Datos { get; }
     public byte[]? Logo { get; }
     public DateTime? FechaDesde { get; }
     public DateTime? FechaHasta { get; }
+    private readonly List<ReporteAlertasReventasItemDto> _datos;
 
     public ReporteAlertasReventas(
         string titulo,
@@ -21,11 +21,13 @@ public class ReporteAlertasReventas : IReporte
         DateTime? fechaHasta = null)
     {
         Titulo = titulo ?? "REPORTE DE ALERTAS - RE-VENTAS";
-        Datos = datos ?? new List<ReporteAlertasReventasItemDto>();
+        _datos = datos ?? new List<ReporteAlertasReventasItemDto>();
         Logo = logo;
         FechaDesde = fechaDesde;
         FechaHasta = fechaHasta;
     }
+
+    public object GetData() => _datos;
 }
 
 /// <summary>
@@ -34,10 +36,10 @@ public class ReporteAlertasReventas : IReporte
 public class ReporteAlertasCancelacionesCuota01 : IReporte
 {
     public string Titulo { get; }
-    public List<ReporteAlertasCancelacionesCuota01ItemDto> Datos { get; }
     public byte[]? Logo { get; }
     public DateTime? FechaDesde { get; }
     public DateTime? FechaHasta { get; }
+    private readonly List<ReporteAlertasCancelacionesCuota01ItemDto> _datos;
 
     public ReporteAlertasCancelacionesCuota01(
         string titulo,
@@ -47,11 +49,13 @@ public class ReporteAlertasCancelacionesCuota01 : IReporte
         DateTime? fechaHasta = null)
     {
         Titulo = titulo ?? "REPORTE DE ALERTAS - CANCELACIONES CUOTA 0 Y 1";
-        Datos = datos ?? new List<ReporteAlertasCancelacionesCuota01ItemDto>();
+        _datos = datos ?? new List<ReporteAlertasCancelacionesCuota01ItemDto>();
         Logo = logo;
         FechaDesde = fechaDesde;
         FechaHasta = fechaHasta;
     }
+
+    public object GetData() => _datos;
 }
 
 /// <summary>
@@ -60,10 +64,10 @@ public class ReporteAlertasCancelacionesCuota01 : IReporte
 public class ReporteAlertasCancelacionesVendedor : IReporte
 {
     public string Titulo { get; }
-    public List<ReporteAlertasCancelacionesVendedorItemDto> Datos { get; }
     public byte[]? Logo { get; }
     public DateTime? FechaDesde { get; }
     public DateTime? FechaHasta { get; }
+    private readonly List<ReporteAlertasCancelacionesVendedorItemDto> _datos;
 
     public ReporteAlertasCancelacionesVendedor(
         string titulo,
@@ -73,11 +77,13 @@ public class ReporteAlertasCancelacionesVendedor : IReporte
         DateTime? fechaHasta = null)
     {
         Titulo = titulo ?? "REPORTE DE ALERTAS - CANCELACIONES POR VENDEDOR";
-        Datos = datos ?? new List<ReporteAlertasCancelacionesVendedorItemDto>();
+        _datos = datos ?? new List<ReporteAlertasCancelacionesVendedorItemDto>();
         Logo = logo;
         FechaDesde = fechaDesde;
         FechaHasta = fechaHasta;
     }
+
+    public object GetData() => _datos;
 }
 
 /// <summary>
@@ -86,10 +92,10 @@ public class ReporteAlertasCancelacionesVendedor : IReporte
 public class ReporteAlertasDevoluciones : IReporte
 {
     public string Titulo { get; }
-    public List<ReporteAlertasDevolucionesItemDto> Datos { get; }
     public byte[]? Logo { get; }
     public DateTime? FechaDesde { get; }
     public DateTime? FechaHasta { get; }
+    private readonly List<ReporteAlertasDevolucionesItemDto> _datos;
 
     public ReporteAlertasDevoluciones(
         string titulo,
@@ -99,10 +105,11 @@ public class ReporteAlertasDevoluciones : IReporte
         DateTime? fechaHasta = null)
     {
         Titulo = titulo ?? "REPORTE DE ALERTAS - DEVOLUCIONES";
-        Datos = datos ?? new List<ReporteAlertasDevolucionesItemDto>();
+        _datos = datos ?? new List<ReporteAlertasDevolucionesItemDto>();
         Logo = logo;
         FechaDesde = fechaDesde;
         FechaHasta = fechaHasta;
     }
-}
 
+    public object GetData() => _datos;
+}
