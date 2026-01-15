@@ -228,7 +228,7 @@ public class CrearUsuarioCasoDeUso
         }
 
         // Validar lugares si se proporcionan
-        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
         {
             var idLugares = solicitud.Lugares.Select(l => l.IdLugar).ToList();
             var lugaresExisten = await _lugarRepositorio.ExistenYEstanActivosAsync(idLugares, cancellationToken);
@@ -288,7 +288,7 @@ public class CrearUsuarioCasoDeUso
         }
 
         // Crear relaciones UsuarioLugar si se proporcionan
-        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
         {
             var usuarioLugares = solicitud.Lugares.Select(l => new UsuarioLugar(
                 idUsuario: usuario.IdUsuario,
@@ -351,7 +351,7 @@ public class CrearUsuarioCasoDeUso
         }
 
         var lugaresJerarquia = new List<LugarJerarquiaDto>();
-        if (solicitud.Lugares != null && solicitud.Lugares.Any())
+        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
         {
             foreach (var lugarSolicitud in solicitud.Lugares)
             {
@@ -385,7 +385,7 @@ public class CrearUsuarioCasoDeUso
         );
     }
 
-    private bool ValidarFormatoCorreo(string correo)
+    private static bool ValidarFormatoCorreo(string correo)
     {
         if (string.IsNullOrWhiteSpace(correo))
             return false;
@@ -404,7 +404,7 @@ public class CrearUsuarioCasoDeUso
     /// <summary>
     /// Valida la identificación según el código de identificación
     /// </summary>
-    private void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
+    private static void ValidarIdentificacion(string identificacion, string codigoIdentificacion)
     {
         if (string.IsNullOrWhiteSpace(identificacion))
         {

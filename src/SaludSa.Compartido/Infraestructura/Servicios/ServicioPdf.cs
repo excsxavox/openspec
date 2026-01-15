@@ -116,7 +116,6 @@ public class ServicioPdf : IServicioPdf
                 {
                     _chromiumPath = installedBrowser.GetExecutablePath();
                     _browserListo = true;
-                    _logger.LogInformation("Usando Chromium de Puppeteer (descargado en /tmp): {Path}", _chromiumPath);
                     return _chromiumPath;
                 }
             }
@@ -254,7 +253,7 @@ public class ServicioPdf : IServicioPdf
             });
 
             _logger.LogInformation(
-                "PDF generado exitosamente con Chromium. Tamaño: {Tamaño} bytes, Total páginas: {Paginas}",
+                "PDF generado exitosamente con Chromium. Tamaño: {Tamano} bytes, Total páginas: {Paginas}",
                 pdfBytes.Length,
                 htmlPlantillas.Count);
 

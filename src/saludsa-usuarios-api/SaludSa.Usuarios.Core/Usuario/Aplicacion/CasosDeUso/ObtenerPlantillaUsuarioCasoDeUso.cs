@@ -19,11 +19,14 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     private readonly IServicioExcelPlantilla _servicioExcelPlantilla;
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly IServicioJerarquiaZona _servicioJerarquiaZona;
     private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly IConstructorPlantillaUsuarioExcel _constructorPlantillaUsuarioExcel;
     private readonly ILoggerPort _loggerEventGrid;
+
+    // Constantes para literales repetidos (S1192)
+    private const string ClaveAccion = "Accion";
+    private const string ClaveIdCompania = "IdCompania";
 
     public ObtenerPlantillaUsuarioCasoDeUso(
         IServicioExcelPlantilla servicioExcelPlantilla,
@@ -38,7 +41,6 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         _servicioExcelPlantilla = servicioExcelPlantilla ?? throw new ArgumentNullException(nameof(servicioExcelPlantilla));
         _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
         _servicioPerfilUsuario = servicioPerfilUsuario ?? throw new ArgumentNullException(nameof(servicioPerfilUsuario));
-        _servicioJerarquiaZona = servicioJerarquiaZona ?? throw new ArgumentNullException(nameof(servicioJerarquiaZona));
         _servicioJerarquiaLugar = servicioJerarquiaLugar ?? throw new ArgumentNullException(nameof(servicioJerarquiaLugar));
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
         _constructorPlantillaUsuarioExcel = constructorPlantillaUsuarioExcel ?? throw new ArgumentNullException(nameof(constructorPlantillaUsuarioExcel));
@@ -121,7 +123,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             _loggerEventGrid.Error("Error al obtener tipos de identificación desde el catálogo gRPC", ex, new Dictionary<string, string>
             {
-                { "Accion", "ObtenerTiposIdentificacion" }
+                { ClaveAccion, "ObtenerTiposIdentificacion" }
             });
             return new List<(string, string)>();
         }
@@ -145,7 +147,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             _loggerEventGrid.Error("Error al deserializar JSON del catálogo", ex, new Dictionary<string, string>
             {
-                { "Accion", "DeserializarCatalogo" },
+                { ClaveAccion, "DeserializarCatalogo" },
                 { "DatosJson", datosJson?.Substring(0, Math.Min(200, datosJson?.Length ?? 0)) ?? "null" }
             });
             return null;
@@ -154,7 +156,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             _loggerEventGrid.Error("Error inesperado al deserializar catálogo", ex, new Dictionary<string, string>
             {
-                { "Accion", "DeserializarCatalogo" }
+                { ClaveAccion, "DeserializarCatalogo" }
             });
             return null;
         }
@@ -185,7 +187,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             var perfiles = await _servicioPerfilUsuario.ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
 
-            if (perfiles == null || !perfiles.Any())
+            if (perfiles == null || perfiles.Count == 0)
             {
                 return new List<(string, string)>();
             }
@@ -199,8 +201,8 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             _loggerEventGrid.Error("Error al obtener perfiles por compañía", ex, new Dictionary<string, string>
             {
-                { "Accion", "ObtenerPerfiles" },
-                { "IdCompania", idCompania.ToString() }
+                { ClaveAccion, "ObtenerPerfiles" },
+                { ClaveIdCompania, idCompania.ToString() }
             });
             return new List<(string, string)>();
         }
@@ -226,8 +228,8 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             _loggerEventGrid.Error("Error al obtener jerarquías desde JerarquiaZonas para compañía", ex, new Dictionary<string, string>
             {
-                { "Accion", "ObtenerJerarquias" },
-                { "IdCompania", idCompania.ToString() }
+                { ClaveAccion, "ObtenerJerarquias" },
+                { ClaveIdCompania, idCompania.ToString() }
             });
             return new List<(string, string)>();
         }
@@ -236,7 +238,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Convierte las zonas en jerarquías con TipoZona y NombreZona
     /// </summary>
-    private List<(string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
+    private static List<(string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
     {
         return zonas
             .GroupBy(z => z.TipoZona)
@@ -257,7 +259,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             var todasLasZonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
 
-            if (!todasLasZonas.Any())
+            if (todasLasZonas.Count == 0)
             {
                 return (new List<List<string>>(), new List<string>());
             }
@@ -265,7 +267,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
             var tiposZonaPorNivel = ObtenerTiposZonaPorNivel(todasLasZonas);
             var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(idCompania, cancellationToken);
 
-            if (!componentesLugar.Any())
+            if (componentesLugar.Count == 0)
             {
                 return (new List<List<string>>(), tiposZonaPorNivel);
             }
@@ -279,8 +281,8 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             _loggerEventGrid.Error("Error al obtener zonificación para compañía", ex, new Dictionary<string, string>
             {
-                { "Accion", "ObtenerZonificacion" },
-                { "IdCompania", idCompania.ToString() }
+                { ClaveAccion, "ObtenerZonificacion" },
+                { ClaveIdCompania, idCompania.ToString() }
             });
             return (new List<List<string>>(), new List<string>());
         }
@@ -301,7 +303,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Crea un diccionario de IdZona -> Zona para búsquedas rápidas
     /// </summary>
-    private Dictionary<Guid, JerarquiaZona> CrearDiccionarioZonas(List<JerarquiaZona> zonas)
+    private static Dictionary<Guid, JerarquiaZona> CrearDiccionarioZonas(List<JerarquiaZona> zonas)
     {
         return zonas.ToDictionary(z => z.IdZona);
     }
@@ -343,7 +345,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         var lugaresActuales = AgregarLugarActual(lugaresPorNivel, componenteLugar);
         var hijos = ObtenerHijosComponente(componenteLugar);
 
-        if (!hijos.Any())
+        if (hijos.Count == 0)
         {
             var fila = ConstruirFilaDesdeLugaresHoja(lugaresActuales, zona, diccionarioZonas, tiposZonaPorNivel);
             resultado.Add(fila);
@@ -370,7 +372,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Obtiene los hijos del componente si es Composite
     /// </summary>
-    private List<ILugarComponente> ObtenerHijosComponente(ILugarComponente componenteLugar)
+    private static List<ILugarComponente> ObtenerHijosComponente(ILugarComponente componenteLugar)
     {
         return componenteLugar is LugarComposite composite 
             ? composite.ObtenerHijos().ToList() 
@@ -434,7 +436,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// <summary>
     /// Construye la fila final desde el mapeo de lugares por tipo de zona
     /// </summary>
-    private List<string> ConstruirFilaDesdeMapeo(
+    private static List<string> ConstruirFilaDesdeMapeo(
         Dictionary<string, (string Codigo, string Nombre)> lugaresPorTipoZona,
         List<string> tiposZonaPorNivel)
     {

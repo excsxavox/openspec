@@ -34,9 +34,8 @@ public class DocumentosGrpcClient : IDocumentosGrpcClient
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
-            "Llamando a Documentos.Service gRPC: ConvertirHtmlAPdf. Total plantillas: {Total}, Tamaño promedio: {TamañoPromedio} caracteres",
-            htmlPlantillas.Count,
-            htmlPlantillas.Count > 0 ? (int)htmlPlantillas.Average(h => h.Length) : 0);
+            "Llamando a Documentos.Service gRPC: ConvertirHtmlAPdf. Total plantillas: {Total}",
+            htmlPlantillas.Count);
 
         try
         {
@@ -78,7 +77,7 @@ public class DocumentosGrpcClient : IDocumentosGrpcClient
             }
 
             _logger.LogInformation(
-                "PDF generado exitosamente. Tamaño: {Tamaño} bytes, Páginas: {Paginas}, Nombre: {Nombre}",
+                "PDF generado exitosamente. Tamaño: {Tamano} bytes, Páginas: {Paginas}, Nombre: {Nombre}",
                 respuesta.TamanoBytes,
                 respuesta.TotalPaginas,
                 respuesta.NombreArchivo);

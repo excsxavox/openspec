@@ -26,8 +26,6 @@ public class BulkLoadJobRecoveryWorker : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("=== BulkLoadJobRecoveryWorker iniciado ===");
-        _logger.LogInformation("Período de ejecución: {Periodo} minutos", _periodoEjecucion.TotalMinutes);
-        _logger.LogInformation("Timeout para considerar job atascado: {Timeout} minutos", _minutosTimeout);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -42,7 +40,7 @@ public class BulkLoadJobRecoveryWorker : BackgroundService
 
                 if (cantidadReintentados > 0)
                 {
-                    _logger.LogInformation("Recovery worker: Reintentados {Count} jobs atascados", cantidadReintentados);
+                    _logger.LogInformation("Recovery worker: Reintentados jobs atascados");
                 }
 
                 await Task.Delay(_periodoEjecucion, stoppingToken);

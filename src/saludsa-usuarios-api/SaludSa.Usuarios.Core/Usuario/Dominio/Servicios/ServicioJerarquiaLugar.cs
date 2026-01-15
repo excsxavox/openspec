@@ -21,7 +21,7 @@ public class ServicioJerarquiaLugar : IServicioJerarquiaLugar
         // Obtener todas las lugares raíz de la compañía
         var lugaresRaiz = await _lugarRepositorio.ObtenerRaicesPorCompaniaAsync(idCompania, cancellationToken);
 
-        if (!lugaresRaiz.Any())
+        if (lugaresRaiz.Count == 0)
         {
             return new List<ILugarComponente>();
         }
@@ -73,7 +73,7 @@ public class ServicioJerarquiaLugar : IServicioJerarquiaLugar
             .ToList();
 
         // Si no tiene hijos, es una hoja
-        if (!hijosDirectos.Any())
+        if (hijosDirectos.Count == 0)
         {
             return new LugarHoja(
                 lugar.IdLugar,

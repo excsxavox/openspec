@@ -72,8 +72,7 @@ public class BulkLoadWorker : BackgroundService
         {
             _logger.LogError("=== BulkLoadWorker: ServiceBus:ConnectionString tiene formato inválido ===");
             _logger.LogError("Debe empezar con 'Endpoint=sb://' o 'Endpoint=https://'");
-            _logger.LogError("Valor recibido (primeros 50 caracteres): {ConnectionStringPreview}",
-                connectionString.Length > 50 ? connectionString.Substring(0, 50) + "..." : connectionString);
+            _logger.LogError("Valor recibido tiene formato inválido");
             await Task.Delay(Timeout.Infinite, stoppingToken);
             return;
         }
@@ -99,12 +98,8 @@ public class BulkLoadWorker : BackgroundService
             _processor.ProcessErrorAsync += ProcesarErrorAsync;
 
             _logger.LogInformation("=== BulkLoadWorker INICIADO CORRECTAMENTE ===");
-            _logger.LogInformation("Escuchando cola: {QueueName}", queueName);
-            _logger.LogInformation("MaxConcurrentCalls: 2");
 
             await _processor.StartProcessingAsync(stoppingToken);
-
-            _logger.LogInformation("BulkLoadWorker: Processor iniciado, esperando mensajes...");
 
             try
             {
@@ -121,8 +116,7 @@ public class BulkLoadWorker : BackgroundService
         {
             _logger.LogError(ex, "=== BulkLoadWorker: Error al parsear ServiceBus:ConnectionString ===");
             _logger.LogError("Verifica que el valor en Key Vault sea una cadena de conexión válida.");
-            _logger.LogError("Valor recibido (primeros 100 caracteres): {ConnectionStringPreview}",
-                connectionString.Length > 100 ? connectionString.Substring(0, 100) + "..." : connectionString);
+            _logger.LogError("Valor recibido tiene formato inválido");
             await Task.Delay(Timeout.Infinite, stoppingToken);
         }
         catch (Azure.Messaging.ServiceBus.ServiceBusException ex)
@@ -187,7 +181,7 @@ public class BulkLoadWorker : BackgroundService
         // Si es un error de conexión, loguear información adicional
         if (args.Exception is Azure.Messaging.ServiceBus.ServiceBusException sbEx)
         {
-            _logger.LogError("ServiceBus Error - Reason: {Reason}, IsTransient: {IsTransient}",
+            _logger.LogError(sbEx, "ServiceBus Error - Reason: {Reason}, IsTransient: {IsTransient}",
                 sbEx.Reason, sbEx.IsTransient);
         }
 
@@ -466,16 +460,14 @@ public class BulkLoadWorker : BackgroundService
                 await serviceBusService.PublicarEventoFallidoAsync(
                     job.Id, job.Mensaje, erroresDto, cancellationToken);
 
-                _logger.LogWarning("Validación del Excel fallida. JobId: {JobId}, Total filas: {Total}, Filas con errores: {Errores}",
-                    job.Id, filas.Count, filasConErroresExcel.Count);
+                _logger.LogWarning("Validación del Excel fallida. JobId: {JobId}", job.Id);
 
                 // No lanzar excepción, solo retornar para detener el proceso
                 return;
             }
 
             // Si no hay errores del Excel, continuar con las otras validaciones
-            _logger.LogInformation("Validación del Excel exitosa. JobId: {JobId}, Total filas válidas: {Total}",
-                job.Id, filas.Count);
+            _logger.LogInformation("Validación del Excel exitosa. JobId: {JobId}", job.Id);
 
             // Paso 3: Validar códigos de perfil contra el API de Perfiles (solo si no hay errores del Excel)
             job.Progreso = 32;
@@ -518,8 +510,7 @@ public class BulkLoadWorker : BackgroundService
                 }
             }
 
-            _logger.LogInformation("Validación de perfiles exitosa. JobId: {JobId}, Total filas: {Total}",
-                job.Id, filas.Count);
+            _logger.LogInformation("Validación de perfiles exitosa. JobId: {JobId}", job.Id);
 
             // Paso 6.5: Validar usuarios contra Entra ID si la compañía es INTERNA
             var compania = await companiaRepositorio.ObtenerPorIdAsync(job.IdCompania, cancellationToken);
@@ -600,7 +591,6 @@ public class BulkLoadWorker : BackgroundService
                 }
 
                 resultadosValidacion = resultadosActualizados;
-                _logger.LogInformation("Validación contra Entra ID completada. JobId: {JobId}", job.Id);
             }
 
             var filasValidadas = resultadosValidacion
@@ -629,8 +619,7 @@ public class BulkLoadWorker : BackgroundService
                 await serviceBusService.PublicarEventoFallidoAsync(
                     job.Id, job.Mensaje, erroresDto, cancellationToken);
 
-                _logger.LogWarning("Validación adicional fallida. JobId: {JobId}, Filas con errores: {Errores}",
-                    job.Id, filasConErrores.Count);
+                _logger.LogWarning("Validación adicional fallida. JobId: {JobId}", job.Id);
 
                 // No lanzar excepción, solo retornar para detener el proceso
                 return;
@@ -733,8 +722,7 @@ public class BulkLoadWorker : BackgroundService
             await serviceBusService.PublicarEventoCompletadoAsync(
                 job.Id, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, cancellationToken);
 
-            _logger.LogInformation("Job completado: {JobId}, Exitosas: {Exitosas}, Errores: {Errores}",
-                job.Id, job.FilasExitosas, job.FilasConErrores);
+            _logger.LogInformation("Job completado: {JobId}", job.Id);
         }
         catch (Exception ex)
         {

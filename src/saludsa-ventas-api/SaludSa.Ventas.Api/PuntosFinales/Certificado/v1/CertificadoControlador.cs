@@ -106,7 +106,7 @@ public class CertificadoControlador : ControllerBase
                 var nombreArchivo = $"certificado_{request.NumeroIdentificacion ?? "sin_identificacion"}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
 
                 _logger.LogInformation(
-                    "PDF generado exitosamente. Tamaño: {Tamaño} bytes, Total páginas: {Paginas}",
+                    "PDF generado exitosamente. Tamaño: {Tamano} bytes, Total páginas: {Paginas}",
                     pdfBytes.Length,
                     plantillasHtml.Count);
 

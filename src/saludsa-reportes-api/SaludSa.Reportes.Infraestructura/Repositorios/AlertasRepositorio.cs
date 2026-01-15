@@ -270,7 +270,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en Reventas: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors en Reventas");
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -451,7 +451,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesCuota01: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesCuota01");
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -630,7 +630,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesVendedor: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors en CancelacionesVendedor");
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
@@ -820,7 +820,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (sponsorIds.Any())
             {
-                _logger.LogInformation("Aplicando filtro de sponsors en Devoluciones: {Sponsors}", string.Join(", ", sponsorIds));
+                _logger.LogInformation("Aplicando filtro de sponsors en Devoluciones");
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }

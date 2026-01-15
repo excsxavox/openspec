@@ -58,7 +58,6 @@ public class ObtenerUsuariosPorJerarquiaCasoDeUso
 
         // Determinar idCompania (parámetro o del usuario autenticado)
         var idCompania = solicitud.IdCompania ?? usuarioAutenticado.IdCompania;
-        _logger.LogInformation("IdCompania final a usar: {IdCompania}", idCompania);
 
         // Obtener el nivel jerárquico desde el IdAffinity del lugar
         int? nivelObjetivo = null;
