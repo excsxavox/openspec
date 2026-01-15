@@ -148,7 +148,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 .Select(g => short.Parse(g))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdGrupoProducto != null && idsValidos.Contains(c.IdGrupoProducto.Value));
             }
@@ -162,7 +162,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 .Select(p => int.Parse(p))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdProducto != null && idsValidos.Contains(c.IdProducto.Value));
             }
@@ -176,7 +176,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 .Select(p => int.Parse(p))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdPlanProducto != null && idsValidos.Contains(c.IdPlanProducto.Value));
             }
@@ -190,7 +190,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 .Select(s => short.Parse(s))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdSponsor != null && idsValidos.Contains(c.IdSponsor.Value));
             }
@@ -204,7 +204,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 .Select(v => short.Parse(v))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(c => c.IdVendedor != null && idsValidos.Contains(c.IdVendedor.Value));
             }

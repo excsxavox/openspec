@@ -495,7 +495,6 @@ public class VentasControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al renovar venta", ex);
             _loggerEventGrid.Error(
                 "Error al renovar venta",
                 ex,
@@ -596,7 +595,6 @@ public class VentasControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar ventas completas", ex);
             _loggerEventGrid.Error(
                 "Error al consultar ventas completas",
                 ex,
@@ -655,7 +653,6 @@ public class VentasControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al agregar método de pago", ex);
             _loggerEventGrid.Error(
                 "Error al agregar método de pago",
                 ex,
@@ -667,4 +664,3 @@ public class VentasControlador : ControllerBase
         }
     }
 }
-

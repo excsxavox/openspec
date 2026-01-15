@@ -40,10 +40,6 @@ public class TotalRepositorio : ITotalRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando totales - Página: {Pagina}, Tamaño: {TamanoPagina}, FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}, TipoFecha: {TipoFecha}",
-                pagina, tamanoPagina, request.FechaDesde, request.FechaHasta, request.TipoFecha);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             // Convertir fechas string a DateTime
@@ -219,14 +215,16 @@ public class TotalRepositorio : ITotalRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
-
             return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
-            throw new InvalidOperationException($"Error al consultar totales. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, TipoFecha: {request?.TipoFecha}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", mensaje);
+            }
+            throw;
         }
     }
 
@@ -407,8 +405,12 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", ex.Message);
-            throw new InvalidOperationException($"Error al consultar totales para exportar. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, TipoFecha: {request?.TipoFecha}. Ver excepción interna para más detalles.", ex);
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", mensaje);
+            }
+            throw;
         }
     }
 }
