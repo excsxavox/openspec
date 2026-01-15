@@ -63,10 +63,6 @@ public class ServicioCatalogos : IServicioCatalogos
                             PropertyNameCaseInsensitive = true,
                             PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
                         });
-                    
-                    _logger.LogInformation(
-                        "Datos deserializados correctamente - Catalogo es null: {CatalogoNull}, TotalDetalles: {Total}, Detalles count: {DetallesCount}",
-                        datos?.Catalogo == null, datos?.TotalDetalles ?? 0, datos?.Detalles?.Count ?? 0);
                 }
                 catch (System.Text.Json.JsonException ex)
                 {
@@ -195,23 +191,6 @@ public class ServicioCatalogos : IServicioCatalogos
                     "Plan {PlanId} no encontrado en el catálogo de planes para sponsor {SponsorId}. Total planes recibidos: {Total}",
                     planId, empresaId, respuesta.Datos?.Count ?? 0);
                 return null;
-            }
-
-            _logger.LogInformation(
-                "Plan encontrado: Id={Id}, Name={Name}, Cost={Cost}, ImageCode={ImageCode}, Coverages presente={TieneCoverages}",
-                plan.Id, plan.Name, plan.Cost, plan.ImageCode, plan.Coverages.HasValue);
-
-            // Log del JSON completo del plan para debug
-            try
-            {
-                var planJson = JsonSerializer.Serialize(plan, new JsonSerializerOptions { WriteIndented = false });
-                _logger.LogInformation(
-                    "JSON completo del plan {PlanId} (primeros 500 chars): {JsonPreview}",
-                    planId, planJson.Length > 500 ? planJson.Substring(0, 500) + "..." : planJson);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "No se pudo serializar el plan {PlanId} para log", planId);
             }
 
             // Procesar coberturas: pueden venir como string HTML o como lista de objetos

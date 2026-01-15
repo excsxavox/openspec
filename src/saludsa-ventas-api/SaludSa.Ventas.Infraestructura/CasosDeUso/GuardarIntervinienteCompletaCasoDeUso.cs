@@ -491,12 +491,11 @@ public class GuardarIntervinienteCompletaCasoDeUso
                         // Log de entidades que causaron el error
                         var entidadesConError = _context.ChangeTracker.Entries()
                             .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added || e.State == Microsoft.EntityFrameworkCore.EntityState.Modified)
-                            .Select(e => new { Entity = e.Entity.GetType().Name, State = e.State })
-                            .ToList();
+                            .Count();
                         
                         _logger.LogError(
-                            "Entidades en contexto al momento del error: {Entidades}",
-                            string.Join(", ", entidadesConError.Select(e => $"{e.Entity} ({e.State})")));
+                            "Entidades en contexto al momento del error: {Cantidad}",
+                            entidadesConError);
                         
                         throw;
                     }
