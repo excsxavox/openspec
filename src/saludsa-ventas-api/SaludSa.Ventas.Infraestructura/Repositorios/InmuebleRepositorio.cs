@@ -52,7 +52,10 @@ public class InmuebleRepositorio : IInmuebleRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar inmuebles: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar inmuebles: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }

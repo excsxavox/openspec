@@ -82,13 +82,19 @@ public class IntervinientesControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al guardar interviniente completo", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            }
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al guardar interviniente completo", ex);
-            _logger.LogError(ex, "Error al guardar interviniente completo: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al guardar interviniente completo: {Mensaje}", ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al guardar interviniente completo");
         }
     }
@@ -140,13 +146,19 @@ public class IntervinientesControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al actualizar interviniente completo", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            }
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al actualizar interviniente completo", ex);
-            _logger.LogError(ex, "Error al actualizar interviniente completo: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar interviniente completo: {Mensaje}", ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar interviniente completo");
         }
     }
@@ -211,13 +223,19 @@ public class IntervinientesControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error("Error de autorización al consultar intervinientes completos", ex);
-            _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error de autorización: {Mensaje}", ex.Message);
+            }
             return this.BadRequest("Error de autorización", ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar intervinientes completos", ex);
-            _logger.LogError(ex, "Error al consultar intervinientes completos: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar intervinientes completos: {Mensaje}", ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al consultar intervinientes completos");
         }
     }

@@ -67,7 +67,10 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar contactos: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar contactos: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }
@@ -109,7 +112,10 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar todos los contactos: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar todos los contactos: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }
@@ -126,7 +132,10 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener contacto por ID: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener contacto por ID: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }
@@ -142,7 +151,10 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener contacto por ID con tracking: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener contacto por ID con tracking: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }
@@ -159,7 +171,10 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear contacto: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear contacto: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }
@@ -177,7 +192,10 @@ public class ContactoRepositorio : IContactoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar contacto: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar contacto: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }

@@ -225,7 +225,10 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }
@@ -403,13 +406,19 @@ public class TotalRepositorio : ITotalRepositorio
                 ))
                 .ToListAsync(cancellationToken);
 
-            _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
+            }
 
             return datos;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }

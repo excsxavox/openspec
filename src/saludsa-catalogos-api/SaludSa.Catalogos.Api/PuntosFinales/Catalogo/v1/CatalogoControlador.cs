@@ -79,7 +79,10 @@ public class CatalogoControlador : ControllerBase
         var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
-        _logger.LogInformation("GET /catalogo/{TipoCatalogo} recibido. ClassificationId: {ClassificationId}", tipoCatalogo, classificationId?.ToString() ?? "null");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("GET /catalogo/{TipoCatalogo} recibido. ClassificationId: {ClassificationId}", tipoCatalogo, classificationId?.ToString() ?? "null");
+        }
 
         var resultado = await _obtenerCatalogoCasoDeUso.EjecutarAsync(request, cancellationToken);
 

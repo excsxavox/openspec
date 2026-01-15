@@ -91,7 +91,10 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar zonificaciones de venta: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar zonificaciones de venta: {Mensaje}", ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al consultar zonificaciones");
         }
     }
@@ -129,7 +132,10 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificación {Id}: {Mensaje}", id, ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener zonificación {Id}: {Mensaje}", id, ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener zonificación");
         }
     }
@@ -187,7 +193,10 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zonificaciones para usuario {IdUsuario}: {Mensaje}", idUsuario, ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener zonificaciones para usuario {IdUsuario}: {Mensaje}", idUsuario, ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al obtener zonificaciones del usuario");
         }
     }
@@ -232,7 +241,10 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear zonificación de venta: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear zonificación de venta: {Mensaje}", ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al crear zonificación");
         }
     }
@@ -279,7 +291,10 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar zonificación {Id}: {Mensaje}", id, ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar zonificación {Id}: {Mensaje}", id, ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar zonificación");
         }
     }
@@ -322,7 +337,10 @@ public class ZonificacionVentaControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar zonificación {Id}: {Mensaje}", id, ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar zonificación {Id}: {Mensaje}", id, ex.Message);
+            }
             return this.ErrorDesdeExcepcion(ex, "Error al eliminar zonificación");
         }
     }

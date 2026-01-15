@@ -77,7 +77,10 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener método de pago por ID: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }

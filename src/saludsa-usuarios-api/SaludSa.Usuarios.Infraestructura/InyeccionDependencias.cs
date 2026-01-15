@@ -142,6 +142,9 @@ public static class InyeccionDependencias
         // Worker para procesar jobs de carga masiva
         services.AddHostedService<BulkLoadWorker>();
 
+        // Worker para recuperar jobs atascados en cola
+        services.AddHostedService<Workers.BulkLoadJobRecoveryWorker>();
+
         return services;
     }
 }

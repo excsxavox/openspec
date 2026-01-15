@@ -70,7 +70,10 @@ public class ServiceBusWorker : BackgroundService
     private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
     {
         var jobId = args.Message.Body.ToString();
-        _logger.LogInformation("Procesando job desde Service Bus: {JobId}", jobId);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Procesando job desde Service Bus: {JobId}", jobId);
+        }
 
         try
         {
@@ -83,7 +86,10 @@ public class ServiceBusWorker : BackgroundService
             var job = await jobRepositorio.ObtenerPorIdAsync(jobId, args.CancellationToken);
             if (job == null)
             {
-                _logger.LogWarning("Job no encontrado: {JobId}", jobId);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Job no encontrado: {JobId}", jobId);
+                }
                 await args.CompleteMessageAsync(args.Message, args.CancellationToken);
                 return;
             }
@@ -94,7 +100,10 @@ public class ServiceBusWorker : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al procesar job desde Service Bus: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al procesar job desde Service Bus: {JobId}", jobId);
+            }
             await args.AbandonMessageAsync(args.Message, cancellationToken: args.CancellationToken);
         }
     }
@@ -226,7 +235,7 @@ public class ServiceBusWorker : BackgroundService
             job.RutaBlob = rutaBlob;
 
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
-            
+
             await serviceBusService.PublicarEventoCompletadoAsync(
                 job.Id,
                 urlSas,
@@ -234,8 +243,11 @@ public class ServiceBusWorker : BackgroundService
                 archivoBytes.Length,
                 cancellationToken);
 
-            _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
-                job.Id, nombreArchivoFinal, archivoBytes.Length);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job completado: {JobId}, Archivo: {NombreArchivo}, Tamaño: {Tamaño} bytes",
+                    job.Id, nombreArchivoFinal, archivoBytes.Length);
+            }
         }
         catch (Exception ex)
         {
@@ -245,7 +257,7 @@ public class ServiceBusWorker : BackgroundService
             job.FechaFinalizacion = DateTime.UtcNow;
             job.Mensaje = $"Error: {ex.Message}";
             await jobRepositorio.ActualizarAsync(job, cancellationToken);
-            
+
             await serviceBusService.PublicarEventoFallidoAsync(job.Id, ex.Message, cancellationToken);
             throw;
         }

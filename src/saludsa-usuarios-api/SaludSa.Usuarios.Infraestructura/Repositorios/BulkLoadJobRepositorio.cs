@@ -79,7 +79,10 @@ public class BulkLoadJobRepositorio : IBulkLoadJobRepositorio
                 _jobs.Remove(jobId);
             }
 
-            _logger.LogInformation("Eliminados {Count} jobs antiguos", jobsAEliminar.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Eliminados {Count} jobs antiguos", jobsAEliminar.Count);
+            }
         }
         return Task.CompletedTask;
     }

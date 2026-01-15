@@ -54,7 +54,10 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar intervinientes: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar intervinientes: {Mensaje}", ex.Message);
+            }
             throw;
         }
     }
