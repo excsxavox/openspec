@@ -12,18 +12,14 @@ public static class QueryableCountHelper
 {
     /// <summary>
     /// Optimiza una query para COUNT eliminando proyecciones innecesarias y asegurando AsNoTracking.
-    /// Para queries con JOINs, proyecta solo una clave única para reducir el costo del COUNT.
     /// </summary>
     /// <typeparam name="T">Tipo de la entidad base de la query</typeparam>
     /// <param name="query">Query base con filtros aplicados</param>
-    /// <param name="keySelector">Selector de la clave única para proyección mínima (opcional, solo necesario para queries con JOINs)</param>
-    /// <returns>Query optimizada para COUNT</returns>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Total de registros contados</returns>
     /// <example>
     /// // Para query simple:
     /// var count = await query.CountOptimizadoAsync(cancellationToken);
-    /// 
-    /// // Para query con JOINs (usando clave única):
-    /// var count = await queryBase.CountOptimizadoAsync(x => x.hechos.IdClientePlanProducto, cancellationToken);
     /// </example>
     public static async Task<int> CountOptimizadoAsync<T>(
         this IQueryable<T> query,

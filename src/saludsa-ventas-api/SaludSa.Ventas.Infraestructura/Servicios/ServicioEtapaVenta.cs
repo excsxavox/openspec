@@ -22,10 +22,6 @@ public class ServicioEtapaVenta : IServicioEtapaVenta
     {
         try
         {
-            _logger.LogInformation(
-                "Marcando etapa de digitalización como completada. IdVenta: {IdVenta}, IdCertificado: {IdCertificado}",
-                idVenta, idCertificado);
-
             // TODO: Implementar lógica real para marcar la etapa como completada
             // Esto podría involucrar:
             // 1. Actualizar estado en base de datos
@@ -34,10 +30,6 @@ public class ServicioEtapaVenta : IServicioEtapaVenta
             
             // Por ahora, solo logueamos y retornamos éxito
             // En producción, esto debería actualizar el estado de la venta en la base de datos
-            
-            _logger.LogInformation(
-                "Etapa de digitalización marcada como completada. IdVenta: {IdVenta}, IdCertificado: {IdCertificado}",
-                idVenta, idCertificado);
 
             return (true, null);
         }

@@ -33,9 +33,6 @@ public class CrearCatalogoDetalleCasoDeUso : ICrearCatalogoDetalleCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Creando catálogo detalle con código: {Codigo} para catálogo: {IdCatalogos}", 
-                dto.Codigo, dto.IdCatalogos);
-
             // Validaciones
             if (string.IsNullOrWhiteSpace(dto.Codigo))
             {
@@ -65,9 +62,6 @@ public class CrearCatalogoDetalleCasoDeUso : ICrearCatalogoDetalleCasoDeUso
 
             // Guardar
             detalle = await _detalleRepository.CrearAsync(detalle, cancellationToken);
-
-            _logger.LogInformation("Catálogo detalle creado exitosamente: {Id} - {Codigo}", 
-                detalle.IdCatalogoDetalles, detalle.Codigo);
 
             var resultado = new CatalogoDetalleDto
             {

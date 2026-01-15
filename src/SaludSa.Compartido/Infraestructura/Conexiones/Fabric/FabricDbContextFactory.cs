@@ -40,7 +40,6 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         {
             // Producción: Usar Managed Identity
             _tokenCredential = new ManagedIdentityCredential();
-            _logger?.LogInformation("Configurado FabricDbContextFactory con Managed Identity para {Database}", _options.Database);
         }
         else
         {
@@ -58,7 +57,6 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
                     _options.TenantId,
                     _options.ClientId,
                     _options.ClientSecret);
-                _logger?.LogInformation("Configurado FabricDbContextFactory con Service Principal para {Database}", _options.Database);
             }
             else
             {
@@ -67,7 +65,6 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
                 {
                     ExcludeInteractiveBrowserCredential = true
                 });
-                _logger?.LogInformation("Configurado FabricDbContextFactory con DefaultAzureCredential (Azure CLI) para {Database}", _options.Database);
             }
         }
 
@@ -83,14 +80,10 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
 
         try
         {
-            _logger?.LogDebug("Obteniendo token de Azure AD para DbContext (síncrono)");
-
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
             var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
-
-            _logger?.LogDebug("Token obtenido exitosamente. Creando DbContext...");
 
             // Crear conexión con token
             var connection = new SqlConnection(_connectionString)
@@ -107,7 +100,6 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
 
             var context = _contextFactory(optionsBuilder.Options);
 
-            _logger?.LogDebug("DbContext creado exitosamente");
             return context;
         }
         catch (Exception ex)
@@ -125,14 +117,10 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
 
         try
         {
-            _logger?.LogDebug("Obteniendo token de Azure AD para DbContext (async)");
-
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
             var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
-
-            _logger?.LogDebug("Token obtenido exitosamente. Creando DbContext...");
 
             // Crear conexión con token
             var connection = new SqlConnection(_connectionString)
@@ -149,7 +137,6 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
 
             var context = _contextFactory(optionsBuilder.Options);
 
-            _logger?.LogDebug("DbContext creado exitosamente");
             return context;
         }
         catch (Exception ex)

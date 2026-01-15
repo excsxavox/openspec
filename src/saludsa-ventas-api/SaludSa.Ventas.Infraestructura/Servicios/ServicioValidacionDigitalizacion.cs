@@ -53,8 +53,6 @@ public class ServicioValidacionDigitalizacion : IServicioValidacionDigitalizacio
     {
         try
         {
-            _logger.LogInformation("Validando perfil de usuario {IdUsuario} para sponsor {IdSponsor}", idUsuario, idSponsor);
-
             // TODO: Implementar validación real consultando servicio de usuarios/perfiles
             // Por ahora, retornamos true para permitir la carga
             // En producción, esto debería consultar el servicio de perfiles o usuarios
@@ -65,7 +63,6 @@ public class ServicioValidacionDigitalizacion : IServicioValidacionDigitalizacio
             // return (tienePermiso, tienePermiso ? "Perfil autorizado" : "El perfil del usuario no está autorizado para cargar certificados");
 
             // Por ahora, permitimos todos los usuarios autenticados
-            _logger.LogInformation("Perfil de usuario {IdUsuario} autorizado para sponsor {IdSponsor}", idUsuario, idSponsor);
             return (true, "Perfil autorizado");
         }
         catch (Exception ex)

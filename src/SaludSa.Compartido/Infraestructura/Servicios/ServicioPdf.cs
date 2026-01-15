@@ -173,7 +173,7 @@ public class ServicioPdf : IServicioPdf
             var opcionesFinales = opciones ?? _opcionesPorDefecto;
 
             // Preparar HTML combinado con page-break entre plantillas
-            var htmlCombinado = PrepararHtmlCompleto(htmlPlantillas, opcionesFinales);
+            var htmlCombinado = ServicioPdf.PrepararHtmlCompleto(htmlPlantillas, opcionesFinales);
 
             // Lanzar navegador headless con la ruta detectada
             var launchOptions = new LaunchOptions
@@ -224,7 +224,7 @@ public class ServicioPdf : IServicioPdf
             // Generar PDF usando configuración de appsettings.json
             var pdfBytes = await page.PdfDataAsync(new PdfOptions
             {
-                Format = ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
+                Format = ServicioPdf.ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
                 Landscape = opcionesFinales.Orientacion?.Equals("Landscape", StringComparison.OrdinalIgnoreCase) == true,
                 PrintBackground = true,
                 Scale = (decimal)opcionesFinales.Escala,
@@ -258,7 +258,7 @@ public class ServicioPdf : IServicioPdf
     /// Prepara el HTML completo SIN modificar los estilos del HTML original.
     /// Cada plantilla se envuelve en un contenedor con page-break para mantener estilos aislados.
     /// </summary>
-    private string PrepararHtmlCompleto(List<string> plantillas, OpcionesPdf opciones)
+    private static string PrepararHtmlCompleto(List<string> plantillas, OpcionesPdf opciones)
     {
         var sb = new System.Text.StringBuilder();
         
@@ -299,7 +299,7 @@ public class ServicioPdf : IServicioPdf
     /// <summary>
     /// Obtiene el tamaño de papel según la configuración
     /// </summary>
-    private PaperFormat ObtenerTamanoPapel(string tamanoPapel)
+    private static PaperFormat ObtenerTamanoPapel(string tamanoPapel)
     {
         return tamanoPapel?.ToUpperInvariant() switch
         {
