@@ -24,7 +24,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 public class VentasControlador : ControllerBase
 {
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
     private readonly IConsultarVentasPendientesCasoDeUso _consultarPendientesCasoDeUso;
     private readonly IReabrirVentaPendienteCasoDeUso _reabrirVentaCasoDeUso;
@@ -39,7 +38,6 @@ public class VentasControlador : ControllerBase
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria,
         ICambiarEstadoVentaCasoDeUso cambiarEstadoCasoDeUso,
         IConsultarVentasPendientesCasoDeUso consultarPendientesCasoDeUso,
         IReabrirVentaPendienteCasoDeUso reabrirVentaCasoDeUso,
@@ -53,7 +51,6 @@ public class VentasControlador : ControllerBase
         IAgregarMetodoPagoCasoDeUso agregarMetodoPagoCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _cambiarEstadoCasoDeUso = cambiarEstadoCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoCasoDeUso));
         _consultarPendientesCasoDeUso = consultarPendientesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarPendientesCasoDeUso));
         _reabrirVentaCasoDeUso = reabrirVentaCasoDeUso ?? throw new ArgumentNullException(nameof(reabrirVentaCasoDeUso));

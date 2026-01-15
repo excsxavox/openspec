@@ -20,20 +20,17 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Cliente.v1;
 public class IntervinientesControlador : ControllerBase
 {
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
     private readonly GuardarIntervinienteCompletaCasoDeUso _guardarIntervinienteCompletaCasoDeUso;
     private readonly ActualizarIntervinienteCompletaCasoDeUso _actualizarIntervinienteCompletaCasoDeUso;
     private readonly ConsultarIntervinientesCompletasCasoDeUso _consultarIntervinientesCompletasCasoDeUso;
 
     public IntervinientesControlador(
         ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria,
         GuardarIntervinienteCompletaCasoDeUso guardarIntervinienteCompletaCasoDeUso,
         ActualizarIntervinienteCompletaCasoDeUso actualizarIntervinienteCompletaCasoDeUso,
         ConsultarIntervinientesCompletasCasoDeUso consultarIntervinientesCompletasCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _guardarIntervinienteCompletaCasoDeUso = guardarIntervinienteCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarIntervinienteCompletaCasoDeUso));
         _actualizarIntervinienteCompletaCasoDeUso = actualizarIntervinienteCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarIntervinienteCompletaCasoDeUso));
         _consultarIntervinientesCompletasCasoDeUso = consultarIntervinientesCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarIntervinientesCompletasCasoDeUso));

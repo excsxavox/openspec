@@ -165,15 +165,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryReventas(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryReventas(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
             // El ordenamiento ya está aplicado en ConstruirQueryReventas, solo aplicar paginación
             var datos = await query
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -211,7 +211,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryReventas(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryReventas(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
             // El ordenamiento ya está aplicado en ConstruirQueryReventas
             return await query.ToListAsync(cancellationToken);
@@ -229,11 +229,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasReventasItemDto> ConstruirQueryReventas(
+    private async Task<List<ReporteAlertasReventasItemDto>> ConstruirQueryReventas(
         ReportesDbContext context,
         ReporteAlertasReventasConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // Subconsulta: contratos que tienen una venta anterior cancelada del mismo cliente
         // RB1: Coincidencia por Identificación Cliente
@@ -344,6 +345,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         return query;
     }
 
+            return dto;
+        }).ToList();
+
+        return resultados;
+    }
+
     #endregion
 
     #region Cancelaciones Cuota 0 y 1
@@ -360,15 +367,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryCancelacionesCuota01(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesCuota01(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
             // El ordenamiento ya está aplicado en ConstruirQueryCancelacionesCuota01, solo aplicar paginación
             var datos = await query
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -406,7 +413,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryCancelacionesCuota01(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesCuota01(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
             // El ordenamiento ya está aplicado en ConstruirQueryCancelacionesCuota01
             return await query.ToListAsync(cancellationToken);
@@ -424,11 +431,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ConstruirQueryCancelacionesCuota01(
+    private async Task<List<ReporteAlertasCancelacionesCuota01ItemDto>> ConstruirQueryCancelacionesCuota01(
         ReportesDbContext context,
         ReporteAlertasCancelacionesCuota01ConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // RB1: Incluir planes cancelados con Nº Cuotas cobradas = 0 o 1
         // Query base con objeto anónimo para aplicar filtros antes de proyectar
@@ -504,7 +512,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         x.hecho.Estado
                     ));
 
-        return query;
+        return resultados;
     }
 
     #endregion
@@ -523,15 +531,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesVendedor(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
             // El ordenamiento ya está aplicado en ConstruirQueryCancelacionesVendedor, solo aplicar paginación
             var datos = await query
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -570,7 +578,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryCancelacionesVendedor(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
             // El ordenamiento ya está aplicado en ConstruirQueryCancelacionesVendedor
             return await query.ToListAsync(cancellationToken);
@@ -588,11 +596,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasCancelacionesVendedorItemDto> ConstruirQueryCancelacionesVendedor(
+    private async Task<List<ReporteAlertasCancelacionesVendedorItemDto>> ConstruirQueryCancelacionesVendedor(
         ReportesDbContext context,
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // Agrupa por vendedor y calcula las métricas
         // RB1: "Número de ventas" = total de ventas del vendedor en el período seleccionado
@@ -711,15 +720,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = ConstruirQueryDevoluciones(context, request, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryDevoluciones(context, request, fechaDesde, fechaHasta, cancellationToken);
             
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            var totalRegistros = resultados.Count;
             
             // El ordenamiento ya está aplicado en ConstruirQueryDevoluciones, solo aplicar paginación
             var datos = await query
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return (datos, totalRegistros);
         }
@@ -757,7 +766,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
 
-            var query = ConstruirQueryDevoluciones(context, consultaRequest, fechaDesde, fechaHasta);
+            var resultados = await ConstruirQueryDevoluciones(context, consultaRequest, fechaDesde, fechaHasta, cancellationToken);
             
             // El ordenamiento ya está aplicado en ConstruirQueryDevoluciones
             return await query.ToListAsync(cancellationToken);
@@ -775,11 +784,12 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
     }
 
-    private IQueryable<ReporteAlertasDevolucionesItemDto> ConstruirQueryDevoluciones(
+    private async Task<List<ReporteAlertasDevolucionesItemDto>> ConstruirQueryDevoluciones(
         ReportesDbContext context,
         ReporteAlertasDevolucionesConsultaRequest request,
         DateTime fechaDesde,
-        DateTime fechaHasta)
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
     {
         // RB1: Incluir solo registros con devolución registrada
         // RB2: "Valor devolución" corresponde al monto aplicado
@@ -832,6 +842,42 @@ public class AlertasRepositorio : IAlertasRepositorio
             }
         }
 
+        // Ahora proyectar al DTO y parsear DESCRIPCION_JSON
+        var datosAnonimos = await queryBase
+            .Select(x => new
+            {
+                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+                ValoresDevueltos = x.dev.ValoresDevueltos ?? 0m,
+                Estado = x.hecho.Estado,
+                FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
+                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                DescripcionJson = x.hecho.DescripcionJson,
+                FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
+            })
+            .ToListAsync(cancellationToken);
+
+        var resultados = datosAnonimos.Select(x =>
+        {
+            var dto = new ReporteAlertasDevolucionesItemDto
+            {
+                IdentificacionTitular = x.IdentificacionTitular,
+                NombreTitular = x.NombreTitular,
+                ValoresDevueltos = x.ValoresDevueltos,
+                Estado = x.Estado,
+                FechaCancelacion = x.FechaCancelacion,
+                IdentificacionVendedor = x.IdentificacionVendedor,
+                NombreVendedor = x.NombreVendedor,
+                FechaUltimaDevolucion = x.FechaUltimaDevolucion
+            };
+
+            // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+            if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+            {
+                dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, _logger);
+            }
+
         // Ordenar por fecha de devolución antes de proyectar (EF puede traducir esto a SQL)
         var queryOrdenada = queryBase
             .OrderByDescending(x => x.dev.UltimaFechaDevolucion);
@@ -849,7 +895,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                         x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
                     ));
 
-        return query;
+        return resultados;
     }
 
     #endregion

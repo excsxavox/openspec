@@ -20,7 +20,7 @@ public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoCliente
 
     public async Task<Resultado<ConsultarMetodosPagoClienteResponse>> EjecutarAsync(
         ConsultarMetodosPagoClienteRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var filtros = new ConsultarMetodosPagoClienteFiltros
         {
