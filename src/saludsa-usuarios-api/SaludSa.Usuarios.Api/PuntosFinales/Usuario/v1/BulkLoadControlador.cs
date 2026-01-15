@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Infraestructura.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using System.Security.Claims;
 
