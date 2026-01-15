@@ -194,7 +194,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         Assert.Null(claims);
     }
 
-    private IConfiguration CrearConfiguracionPrueba()
+    private static IConfiguration CrearConfiguracionPrueba()
     {
         var configData = new Dictionary<string, string>
         {
@@ -210,7 +210,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
             .Build();
     }
 
-    private IConfiguration CrearConfiguracionConExpiracionCorta()
+    private static IConfiguration CrearConfiguracionConExpiracionCorta()
     {
         var configData = new Dictionary<string, string>
         {
@@ -226,7 +226,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
             .Build();
     }
 
-    private IServicioKeyVault CrearMockKeyVault()
+    private static IServicioKeyVault CrearMockKeyVault()
     {
         return new MockServicioKeyVault();
     }

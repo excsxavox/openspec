@@ -105,9 +105,8 @@ public class AlmacenarSesionHandler : CallbackHandler
     /// </summary>
     private static string ComputeSha256Hash(string input)
     {
-        using var sha256 = SHA256.Create();
         var bytes = Encoding.UTF8.GetBytes(input);
-        var hash = sha256.ComputeHash(bytes);
+        var hash = SHA256.HashData(bytes);
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 }

@@ -14,7 +14,7 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
 {
     private readonly IEncriptarDatoSensibleCasoDeUso _encriptarCasoDeUso;
     private readonly IDesencriptarDatoSensibleCasoDeUso _desencriptarCasoDeUso;
-    private readonly IServicioCifradoRSA _servicioCifradoRSA;
+    private readonly IServicioCifradoRsa _servicioCifradoRSA;
     private readonly ILoggerPort _loggerEventGrid;
 
     // Constantes para claves de logging repetidas (S1192)
@@ -26,7 +26,7 @@ public class SeguridadServicioGrpc : SeguridadGrpc.SeguridadGrpcBase
     public SeguridadServicioGrpc(
         IEncriptarDatoSensibleCasoDeUso encriptarCasoDeUso,
         IDesencriptarDatoSensibleCasoDeUso desencriptarCasoDeUso,
-        IServicioCifradoRSA servicioCifradoRSA,
+        IServicioCifradoRsa servicioCifradoRSA,
         ILoggerPort loggerEventGrid)
     {
         _encriptarCasoDeUso = encriptarCasoDeUso ?? throw new ArgumentNullException(nameof(encriptarCasoDeUso));

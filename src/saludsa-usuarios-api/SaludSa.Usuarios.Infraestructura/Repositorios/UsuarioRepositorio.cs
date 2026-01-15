@@ -64,7 +64,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         // Filtrar por estado (ACTIVO/INACTIVO)
         if (!string.IsNullOrWhiteSpace(estado))
         {
-            var esActivo = estado.ToUpperInvariant() == "ACTIVO";
+            var esActivo = string.Equals(estado, "ACTIVO", StringComparison.OrdinalIgnoreCase);
             consultaBase = consultaBase.Where(u => u.Activo == esActivo);
         }
 
@@ -109,7 +109,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         // Filtrar por estado (ACTIVO/INACTIVO)
         if (!string.IsNullOrWhiteSpace(estado))
         {
-            var esActivo = estado.ToUpperInvariant() == "ACTIVO";
+            var esActivo = string.Equals(estado, "ACTIVO", StringComparison.OrdinalIgnoreCase);
             consulta = consulta.Where(u => u.Activo == esActivo);
         }
 

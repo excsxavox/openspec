@@ -31,10 +31,6 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         string redirectUri,
         string? codeVerifier = null)
     {
-        var config = esInterno 
-            ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()) as dynamic
-            : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()) as dynamic;
-        
         var clientId = esInterno 
             ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()).ClientId
             : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).ClientId;

@@ -48,17 +48,17 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
         // Construir la jerarquía recursivamente desde las relaciones de negocio
         var companiasProcesadas = new HashSet<Guid> { idCompaniaRaiz };
         
-        foreach (var companiaNegocio in negociosRaiz.Where(cn => cn.Activo))
+        var companiasRelacionadas = negociosRaiz
+            .Where(cn => cn.Activo && cn.IdCompaniaRelacionada.HasValue)
+            .Select(cn => cn.IdCompaniaRelacionada!.Value);
+        
+        foreach (var idCompaniaRelacionada in companiasRelacionadas)
         {
-            // Si tiene compañía relacionada, construir jerarquía desde ahí
-            if (companiaNegocio.IdCompaniaRelacionada.HasValue)
-            {
-                await ConstruirJerarquiaDesdeCompaniaAsync(
-                    companiaNegocio.IdCompaniaRelacionada.Value,
-                    raizComposite,
-                    companiasProcesadas,
-                    cancellationToken);
-            }
+            await ConstruirJerarquiaDesdeCompaniaAsync(
+                idCompaniaRelacionada,
+                raizComposite,
+                companiasProcesadas,
+                cancellationToken);
         }
 
         return raizComposite;
