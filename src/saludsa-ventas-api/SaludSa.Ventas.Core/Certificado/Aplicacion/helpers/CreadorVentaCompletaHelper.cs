@@ -52,9 +52,12 @@ public class CreadorVentaCompletaHelper
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    #region Métodos Auxiliares para Refactorización
-
-    private static Venta CrearVenta(GuardarVentaCompletaRequest request, Guid idCompania, string usuarioAuditoria)
+    public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
+        GuardarVentaCompletaRequest request,
+        ClienteInfo contratanteInfo,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -77,6 +80,8 @@ public class CreadorVentaCompletaHelper
             return Resultado<VentaDto>.Fallo($"Error al crear venta: {mensajeError}");
         }
     }
+
+    #region Métodos Auxiliares para Refactorización
 
     private async Task CrearEntidadesRelacionadasAsync(
         GuardarVentaCompletaRequest request,
@@ -474,4 +479,5 @@ public class CreadorVentaCompletaHelper
 
         return null; // Válido
     }
+    #endregion
 }
