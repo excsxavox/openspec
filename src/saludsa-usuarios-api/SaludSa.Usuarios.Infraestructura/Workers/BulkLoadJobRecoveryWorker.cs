@@ -45,9 +45,9 @@ public class BulkLoadJobRecoveryWorker : BackgroundService
 
                 await Task.Delay(_periodoEjecucion, stoppingToken);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
-                _logger.LogInformation("BulkLoadJobRecoveryWorker recibió señal de cancelación");
+                _logger.LogInformation(ex, "BulkLoadJobRecoveryWorker recibió señal de cancelación");
                 break;
             }
             catch (Exception ex)

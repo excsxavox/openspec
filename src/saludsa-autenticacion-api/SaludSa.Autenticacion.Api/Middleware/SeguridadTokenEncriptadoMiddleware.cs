@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Api.Middleware;
 
@@ -10,17 +10,32 @@ namespace SaludSa.Autenticacion.Api.Middleware;
 public class SeguridadTokenEncriptadoMiddleware
 {
     private readonly RequestDelegate _next;
-    private readonly ILogger<SeguridadTokenEncriptadoMiddleware> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public SeguridadTokenEncriptadoMiddleware(
         RequestDelegate next,
-        ILogger<SeguridadTokenEncriptadoMiddleware> logger)
+        ILoggerPort loggerEventGrid)
     {
         _next = next;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            AgregarHeadersSeguridad(context);
+            await _next(context);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error en middleware de seguridad de token encriptado", ex);
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            await context.Response.WriteAsync("Error interno en seguridad del token");
+        }
+    }
+
+    private static void AgregarHeadersSeguridad(HttpContext context)
     {
         // Agregar headers de seguridad adicionales para proteger tokens en tránsito
         context.Response.OnStarting(() =>
@@ -62,24 +77,8 @@ public class SeguridadTokenEncriptadoMiddleware
 
             return Task.CompletedTask;
         });
-
-        // Validar que las peticiones con tokens vengan por HTTPS en producción
-        var authorization = context.Request.Headers.Authorization.FirstOrDefault();
-        if (!string.IsNullOrEmpty(authorization))
-        {
-            var isLocal = context.Request.Host.Host.Contains("localhost") || 
-                         context.Request.Host.Host.StartsWith("127.0.0.1");
-            
-            if (!context.Request.IsHttps && !isLocal)
-            {
-                _logger.LogWarning(
-                    "Token JWT recibido en conexión no segura (HTTP) desde IP: {IP}",
-                    context.Connection.RemoteIpAddress);
-            }
-        }
-
-        await _next(context);
     }
+
 }
 
 /// <summary>

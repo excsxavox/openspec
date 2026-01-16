@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 
 namespace SaludSa.Usuarios.Nucleo;
 
@@ -19,7 +22,21 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioJerarquiaLugar, ServicioJerarquiaLugar>();
 
         // Casos de uso
-        services.AddScoped<CrearUsuarioCasoDeUso>();
+        services.AddScoped(sp => new DatosCrearUsuarioCasoDeUso(
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<ICompaniaRepositorio>(),
+            sp.GetRequiredService<ICompaniaNegocioRepositorio>(),
+            sp.GetRequiredService<IJerarquiaZonaRepositorio>(),
+            sp.GetRequiredService<ILugarRepositorio>(),
+            sp.GetRequiredService<IUsuarioZonaRepositorio>(),
+            sp.GetRequiredService<IUsuarioLugarRepositorio>(),
+            sp.GetRequiredService<IServicioHash>(),
+            sp.GetRequiredService<IServicioPerfilUsuario>(),
+            sp.GetRequiredService<IServicioExternalEntraId>(),
+            sp.GetRequiredService<IServicioInternalEntraId>(),
+            sp.GetRequiredService<ILogger<CrearUsuarioCasoDeUso>>()));
+        services.AddScoped(sp => FabricaCrearUsuarioCasoDeUso.Crear(
+            sp.GetRequiredService<DatosCrearUsuarioCasoDeUso>()));
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
         services.AddScoped<ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<ActualizarUsuarioCasoDeUso>();
