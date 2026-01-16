@@ -98,12 +98,7 @@ public class CrearDocumentoCasoDeUso
             var response = new CrearDocumentoResponse(
                 IdDocumentos: documentoGuardado.IdDocumentos,
                 IdVentas: documentoGuardado.IdVentas,
-                FechaCreacion: documentoGuardado.FechaCreacion);
-
-            _logger.LogInformation(
-                "Documento creado exitosamente. IdDocumentos: {IdDocumentos}, IdVentas: {IdVentas}",
-                documentoGuardado.IdDocumentos,
-                documentoGuardado.IdVentas);
+                FechaCreacion: documentoGuardado.FechaCreacion            );
 
             return Resultado<CrearDocumentoResponse>.Exito(response);
         }

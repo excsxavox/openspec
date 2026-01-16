@@ -89,11 +89,6 @@ public class CrearClienteCasoDeUso
                 IdIntervinientes: clienteGuardado.IdIntervinientes,
                 FechaCreacion: clienteGuardado.FechaCreacion);
 
-            _logger.LogInformation(
-                "Cliente creado exitosamente. IdClientes: {IdClientes}, IdIntervinientes: {IdIntervinientes}",
-                clienteGuardado.IdClientes,
-                clienteGuardado.IdIntervinientes);
-
             return Resultado<CrearClienteResponse>.Exito(response);
         }
         catch (Exception ex)

@@ -234,9 +234,6 @@ public class TotalRepositorio : ITotalRepositorio
     {
         try
         {
-            _logger.LogInformation("Consultando totales para exportar - FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}, TipoFecha: {TipoFecha}",
-                request.FechaDesde, request.FechaHasta, request.TipoFecha);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             // Convertir fechas string a DateTime

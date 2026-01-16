@@ -83,11 +83,7 @@ public class EliminarClienteCasoDeUso
             // Mapear a DTO
             var response = new EliminarClienteResponse(
                 IdClientes: cliente.IdClientes,
-                FechaEliminacion: cliente.FechaEliminacion!.Value);
-
-            _logger.LogInformation(
-                "Cliente eliminado exitosamente. IdClientes: {IdClientes}",
-                cliente.IdClientes);
+                FechaEliminacion: cliente.FechaEliminacion!.Value            );
 
             return Resultado<EliminarClienteResponse>.Exito(response);
         }

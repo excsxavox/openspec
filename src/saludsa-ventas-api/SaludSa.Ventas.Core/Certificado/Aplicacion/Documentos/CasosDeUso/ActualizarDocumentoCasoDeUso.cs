@@ -81,11 +81,7 @@ public class ActualizarDocumentoCasoDeUso
             // Mapear a DTO
             var response = new ActualizarDocumentoResponse(
                 IdDocumentos: documentoActualizado.IdDocumentos,
-                FechaModificacion: documentoActualizado.FechaModificacion!.Value);
-
-            _logger.LogInformation(
-                "Documento actualizado exitosamente. IdDocumentos: {IdDocumentos}",
-                documentoActualizado.IdDocumentos);
+                FechaModificacion: documentoActualizado.FechaModificacion!.Value            );
 
             return Resultado<ActualizarDocumentoResponse>.Exito(response);
         }

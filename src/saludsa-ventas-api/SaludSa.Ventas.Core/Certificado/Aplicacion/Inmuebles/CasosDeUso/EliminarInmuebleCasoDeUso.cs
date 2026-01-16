@@ -72,11 +72,7 @@ public class EliminarInmuebleCasoDeUso
             // Mapear a DTO
             var response = new EliminarInmuebleResponse(
                 IdInmuebles: inmueble.IdInmuebles,
-                FechaEliminacion: inmueble.FechaEliminacion!.Value);
-
-            _logger.LogInformation(
-                "Inmueble eliminado exitosamente. IdInmuebles: {IdInmuebles}",
-                inmueble.IdInmuebles);
+                FechaEliminacion: inmueble.FechaEliminacion!.Value            );
 
             return Resultado<EliminarInmuebleResponse>.Exito(response);
         }

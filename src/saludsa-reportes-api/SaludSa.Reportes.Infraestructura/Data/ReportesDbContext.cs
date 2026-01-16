@@ -27,6 +27,10 @@ public class ReportesDbContext : DbContext
     public DbSet<MetricaServicio> MetricasServicio { get; set; }
     public DbSet<MetricaDevolucion> MetricasDevolucion { get; set; }
 
+    private const string ColumnaIdJson = "ID_JSON";
+    private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
+    private const string TipoNvarcharMax = "nvarchar(max)";
+
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
     {
@@ -44,13 +48,13 @@ public class ReportesDbContext : DbContext
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
-                .HasColumnName("ID_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
 
             // Configuración del campo JSON de descripciones (para visualización)
             entity.Property(e => e.DescripcionJson)
-                .HasColumnName("DESCRIPCION_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         // Configurar la entidad HechoCancelacion (Reporte de Cancelaciones)
@@ -61,13 +65,13 @@ public class ReportesDbContext : DbContext
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
-                .HasColumnName("ID_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
 
             // Configuración del campo JSON de descripciones (para visualización)
             entity.Property(e => e.DescripcionJson)
-                .HasColumnName("DESCRIPCION_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         // Configurar entidades para Reporte Total (todas sin clave primaria)
@@ -78,13 +82,13 @@ public class ReportesDbContext : DbContext
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
-                .HasColumnName("ID_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
 
             // Configuración del campo JSON de descripciones (para visualización)
             entity.Property(e => e.DescripcionJson)
-                .HasColumnName("DESCRIPCION_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         modelBuilder.Entity<DimCliente>(entity =>
@@ -143,13 +147,13 @@ public class ReportesDbContext : DbContext
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
-                .HasColumnName("ID_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
 
             // Configuración del campo JSON de descripciones (para visualización)
             entity.Property(e => e.DescripcionJson)
-                .HasColumnName("DESCRIPCION_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
     }
 }

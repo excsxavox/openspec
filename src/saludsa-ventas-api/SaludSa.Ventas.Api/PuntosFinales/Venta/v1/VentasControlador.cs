@@ -28,7 +28,6 @@ public class VentasControlador : ControllerBase
     private const string MensajeErrorConsultarVentasCompletas = "Error al consultar ventas completas";
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private const string MensajeErrorAutorizacion = "Error de autorización";
-    private const string FormatoMensajeErrorAutorizacion = "Error de autorización: {Mensaje}";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
@@ -224,7 +223,7 @@ public class VentasControlador : ControllerBase
             });
 
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
+                ?? GuidDefaultDesarrollo;
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _crearVentaConClienteCasoDeUso.EjecutarAsync(
@@ -283,7 +282,7 @@ public class VentasControlador : ControllerBase
             });
 
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
+                ?? GuidDefaultDesarrollo;
 
             var resultado = await _obtenerClientePorCedulaCasoDeUso.EjecutarAsync(
                 numeroIdentificacion,
@@ -334,7 +333,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
@@ -402,7 +401,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
@@ -467,7 +466,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _renovarVentaCasoDeUso.EjecutarAsync(
@@ -538,7 +537,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener IdCompania del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
 
             // Si el request es null o no tiene IdCompania válido, crear/actualizar uno con el IdCompania del token
             if (request == null)

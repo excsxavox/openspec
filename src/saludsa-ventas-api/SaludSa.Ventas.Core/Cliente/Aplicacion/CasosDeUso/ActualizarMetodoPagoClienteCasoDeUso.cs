@@ -92,10 +92,6 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
                 FechaModificacion = metodoPagoActualizado.FechaModificacion!.Value
             };
 
-            _logger.LogInformation(
-                "Método de pago de cliente actualizado exitosamente. IdMetodosPago: {IdMetodosPago}",
-                metodoPagoActualizado.IdMetodosPago);
-
             return Resultado<ActualizarMetodoPagoClienteResponse>.Exito(response);
         }
         catch (Exception ex)

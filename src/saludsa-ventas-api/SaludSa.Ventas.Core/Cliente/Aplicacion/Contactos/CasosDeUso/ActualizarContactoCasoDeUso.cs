@@ -112,11 +112,7 @@ public class ActualizarContactoCasoDeUso
             // Mapear a DTO
             var response = new ActualizarContactoResponse(
                 IdContactos: contactoActualizado.IdContactos,
-                FechaModificacion: contactoActualizado.FechaModificacion);
-
-            _logger.LogInformation(
-                "Contacto actualizado exitosamente. IdContactos: {IdContactos}",
-                contactoActualizado.IdContactos);
+                FechaModificacion: contactoActualizado.FechaModificacion            );
 
             return Resultado<ActualizarContactoResponse>.Exito(response);
         }
