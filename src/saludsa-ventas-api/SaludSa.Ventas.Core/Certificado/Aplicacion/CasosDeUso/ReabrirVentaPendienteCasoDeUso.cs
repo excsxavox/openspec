@@ -20,7 +20,7 @@ public sealed class ReabrirVentaPendienteCasoDeUso
 
     public async Task<Resultado<ReabrirVentaPendienteResponse>> EjecutarAsync(
         ReabrirVentaPendienteRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var ok = await _servicio.ReabrirAsync(
             request.VentaId,

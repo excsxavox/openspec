@@ -20,7 +20,7 @@ public class ConsultarVentasPendientesCasoDeUso
 
     public async Task<Resultado<ConsultarVentasPendientesResponse>> EjecutarAsync(
         ConsultarVentasPendientesRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var ventas = await _servicio.ObtenerPendientesAsync(
             request.UsuarioId,
