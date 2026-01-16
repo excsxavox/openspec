@@ -294,7 +294,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", idPerfil.ToString() },
+                    { ClaveIdPerfil, idPerfil.ToString() },
                     { ClaveExceptionType, ex.GetType().Name },
                     { ClaveExceptionMessage, ex.Message }
                 });
@@ -335,11 +335,12 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            // Normalizar nombre a lowercase para comparación case-insensitive
-            var nombreNormalizado = nombrePerfil.Trim().ToLowerInvariant();
+            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
+            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
             
             var existe = await _contexto.Perfiles
-                .AnyAsync(p => p.NombrePerfil.ToLower() == nombreNormalizado && 
+                .AnyAsync(p => p.NombrePerfil != null && 
+                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
                               p.IdCompania == idCompania, 
                           cancellationToken);
             
@@ -369,11 +370,12 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            // Normalizar nombre a lowercase para comparación case-insensitive
-            var nombreNormalizado = nombrePerfil.Trim().ToLowerInvariant();
+            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
+            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
             
             var existe = await _contexto.Perfiles
-                .AnyAsync(p => p.NombrePerfil.ToLower() == nombreNormalizado && 
+                .AnyAsync(p => p.NombrePerfil != null && 
+                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
                               p.IdCompania == idCompania &&
                               p.IdPerfil != idPerfilExcluir, 
                           cancellationToken);
@@ -443,7 +445,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", idPerfil.ToString() },
+                    { ClaveIdPerfil, idPerfil.ToString() },
                     { ClaveExceptionType, ex.GetType().Name },
                     { ClaveExceptionMessage, ex.Message }
                 });
@@ -520,7 +522,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 await _contexto.SaveChangesAsync(cancellationToken);
                 
-                // No restaurar el estado aquí - GuardarRelacionesComponentesAsync manejará todo comparando con la BD
+                // No restaurar el estado aquí - GuardarRelacionesComponentesAsync manejará comparando con la BD
                 
                 return perfil;
             }
@@ -742,7 +744,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", idPerfil.ToString() },
+                    { ClaveIdPerfil, idPerfil.ToString() },
                     { ClaveExceptionType, ex.GetType().Name },
                     { ClaveExceptionMessage, ex.Message }
                 });

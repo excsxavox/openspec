@@ -3,7 +3,6 @@ using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 
@@ -19,7 +18,6 @@ public class ValidarCorreoCasoDeUso
     private readonly IServicioEstadoOAuth _servicioEstadoOAuth;
     private readonly IConstruitorUrlOAuthServicio _construitorUrlOAuth;
     private readonly IProveedorConfiguracionOAuth _proveedorConfig;
-    private readonly ILogger<ValidarCorreoCasoDeUso> _logger;
 
     public ValidarCorreoCasoDeUso(
         IValidadorCorreoServicio validadorCorreo,
@@ -27,8 +25,7 @@ public class ValidarCorreoCasoDeUso
         IServicioClienteUsuarios servicioClienteUsuarios,
         IServicioEstadoOAuth servicioEstadoOAuth,
         IConstruitorUrlOAuthServicio construitorUrlOAuth,
-        IProveedorConfiguracionOAuth proveedorConfig,
-        ILogger<ValidarCorreoCasoDeUso> logger)
+        IProveedorConfiguracionOAuth proveedorConfig)
     {
         _validadorCorreo = validadorCorreo;
         _servicioHash = servicioHash;
@@ -36,105 +33,94 @@ public class ValidarCorreoCasoDeUso
         _servicioEstadoOAuth = servicioEstadoOAuth;
         _construitorUrlOAuth = construitorUrlOAuth;
         _proveedorConfig = proveedorConfig;
-        _logger = logger;
     }
 
     public async Task<ValidarCorreoRespuesta> EjecutarAsync(
         ValidarCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Iniciando validación de correo: {Correo}", solicitud.Correo);
-        }
-
-        // PASO 1: Validar formato del correo
-        if (!_validadorCorreo.ValidarFormato(solicitud.Correo))
-        {
-            var correo = solicitud.Correo;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Formato de correo inválido: {Correo}", correo);
-            }
-            throw new ValidacionDominioExcepcion("El formato del correo electrónico es inválido");
-        }
+        ValidarFormatoCorreo(solicitud.Correo);
 
         var correoLimpio = solicitud.Correo.Trim();
+        var usuario = await ObtenerUsuarioActivoAsync(correoLimpio, cancellationToken);
+        var tipoNumerico = ObtenerTipoNumerico(usuario.TipoUsuario);
 
-        // PASO 2: Consultar usuario mediante gRPC a Usuarios.Service
-        if (_logger.IsEnabled(LogLevel.Information))
+        var (state, nonce, codeVerifier, codeChallenge) = _servicioEstadoOAuth.GenerarParametrosOAuth();
+        var redirectUri = await ObtenerRedirectUriAsync(tipoNumerico);
+
+        var sesion = CrearSesionOAuth(usuario, tipoNumerico, state, nonce, redirectUri, codeVerifier);
+        await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
+
+        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge);
+        return CrearRespuesta(urlAutenticacion, usuario.TipoUsuario, solicitud.Correo);
+    }
+
+    private void ValidarFormatoCorreo(string correo)
+    {
+        if (!_validadorCorreo.ValidarFormato(correo))
         {
-            _logger.LogInformation("Consultando usuario en Usuarios.Service por correo");
+            throw new ValidacionDominioExcepcion("El formato del correo electrónico es inválido");
         }
-        var usuario = await _servicioClienteUsuarios.ObtenerPorCorreoAsync(correoLimpio, cancellationToken);
+    }
 
+    private async Task<UsuarioDto> ObtenerUsuarioActivoAsync(
+        string correoLimpio,
+        CancellationToken cancellationToken)
+    {
+        var usuario = await _servicioClienteUsuarios.ObtenerPorCorreoAsync(correoLimpio, cancellationToken);
         if (usuario == null)
         {
-            var correo = solicitud.Correo;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Usuario no encontrado con correo: {Correo}", correo);
-            }
-            throw new UsuarioNoEncontradoExcepcion(correo);
+            throw new UsuarioNoEncontradoExcepcion(correoLimpio);
         }
 
         if (!usuario.Activo)
         {
-            var idUsuario = usuario.IdUsuario;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Usuario inactivo intenta autenticarse: {IdUsuario}", idUsuario);
-            }
             throw new ValidacionDominioExcepcion("El usuario no está activo en el sistema");
         }
 
-        var tipoNumerico = usuario.TipoUsuario == "INTERNO" ? 1 : 2;
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var idUsuario = usuario.IdUsuario;
-            var tipo = usuario.TipoUsuario;
-            _logger.LogInformation("Usuario encontrado: {IdUsuario}, Tipo: {Tipo}", idUsuario, tipo);
-        }
+        return usuario;
+    }
 
-        // PASO 4: Generar state, nonce y PKCE
-        var (state, nonce, codeVerifier, codeChallenge) = _servicioEstadoOAuth.GenerarParametrosOAuth();
+    private static int ObtenerTipoNumerico(string tipoUsuario)
+        => tipoUsuario == "INTERNO" ? 1 : 2;
 
-        // PASO 5: Obtener redirectUri según tipo de usuario
-        var redirectUri = tipoNumerico == 1 
+    private async Task<string> ObtenerRedirectUriAsync(int tipoNumerico)
+    {
+        return tipoNumerico == 1
             ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()).RedirectUri
             : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).RedirectUri;
+    }
 
-        // PASO 6: Crear y guardar sesión OAuth en Redis con PKCE
-        var sesion = new SesionOAuth(
-            state,
-            nonce,
-            usuario.IdUsuario,
-            tipoNumerico,
-            usuario.IdCompania ?? Guid.Empty,
-            redirectUri,
-            ttlSegundos: 600, // 10 minutos
-            codeVerifier);
-
-        await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
-        if (_logger.IsEnabled(LogLevel.Information))
+    private static SesionOAuth CrearSesionOAuth(
+        UsuarioDto usuario,
+        int tipoNumerico,
+        string state,
+        string nonce,
+        string redirectUri,
+        string codeVerifier)
+    {
+        return new SesionOAuth(new DatosSesionOAuth
         {
-            _logger.LogInformation("Sesión OAuth con PKCE guardada en Redis con TTL de 600 segundos");
-        }
+            State = state,
+            Nonce = nonce,
+            IdUsuario = usuario.IdUsuario,
+            Tipo = tipoNumerico,
+            IdCompania = usuario.IdCompania ?? Guid.Empty,
+            RedirectUri = redirectUri,
+            TtlSegundos = 600, // 10 minutos
+            CodeVerifier = codeVerifier
+        });
+    }
 
-        // PASO 7: Construir URL OAuth con PKCE según tipo de usuario
-        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge);
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var tipo = usuario.TipoUsuario;
-            _logger.LogInformation("URL OAuth con PKCE construida para tipo de usuario: {Tipo}", tipo);
-        }
-
-        // PASO 8: Retornar respuesta
+    private static ValidarCorreoRespuesta CrearRespuesta(
+        string urlAutenticacion,
+        string tipoUsuario,
+        string correo)
+    {
         return new ValidarCorreoRespuesta(
             UrlAutenticacion: urlAutenticacion,
-            Tipo: usuario.TipoUsuario,
-            Correo: solicitud.Correo,
-            ExpiraEn: 600
-        );
+            Tipo: tipoUsuario,
+            Correo: correo,
+            ExpiraEn: 600);
     }
 }

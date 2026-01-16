@@ -92,7 +92,7 @@ public class ServicioImagenes : IServicioImagenes
         CancellationToken cancellationToken)
     {
         var imgPattern = @"<img\s+([^>]*?)src\s*=\s*[""']([^""']+)[""']([^>]*?)>";
-        var matches = Regex.Matches(html, imgPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline);
+        var matches = Regex.Matches(html, imgPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
         var replacements = new List<(string Original, string Replacement)>();
 
@@ -139,7 +139,8 @@ public class ServicioImagenes : IServicioImagenes
             match.Value,
             @"src\s*=\s*[""']([^""']+)[""']",
             _ => $"src=\"{nuevaSrc}\"",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase,
+            TimeSpan.FromSeconds(1));
 
         return nuevaEtiqueta;
     }
@@ -216,7 +217,7 @@ public class ServicioImagenes : IServicioImagenes
             replacements++;
 
             return $"url('{urlFinal}')";
-        }, RegexOptions.IgnoreCase | RegexOptions.Multiline);
+        }, RegexOptions.IgnoreCase | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
         return resultado;
     }

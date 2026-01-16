@@ -67,7 +67,8 @@ public class PerfilApiService
             var perfiles = respuesta.Perfiles
                 .Select(p => MapearAGrpc(p))
                 .Where(p => p != null)
-                .ToList()!;
+                .Cast<PerfilItemDtoLocal>()
+                .ToList();
             
             return perfiles;
         }

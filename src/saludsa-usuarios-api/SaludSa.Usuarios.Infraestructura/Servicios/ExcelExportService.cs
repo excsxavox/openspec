@@ -1,5 +1,5 @@
 using ClosedXML.Excel;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
@@ -9,11 +9,11 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 /// </summary>
 public class ExcelExportService
 {
-    private readonly ILogger<ExcelExportService> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
-    public ExcelExportService(ILogger<ExcelExportService> logger)
+    public ExcelExportService(ILoggerPort loggerEventGrid)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -95,8 +95,8 @@ public class ExcelExportService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al generar el archivo Excel");
-            throw;
+            _loggerEventGrid.Error("Error al generar el archivo Excel", ex);
+            return Array.Empty<byte>();
         }
     }
 }

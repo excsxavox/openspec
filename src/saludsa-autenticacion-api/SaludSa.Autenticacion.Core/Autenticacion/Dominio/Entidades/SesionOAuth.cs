@@ -62,34 +62,21 @@ public class SesionOAuth
         RedirectUri = string.Empty;
     }
 
-    public SesionOAuth(
-        string state,
-        string nonce,
-        Guid idUsuario,
-        int tipo,
-        Guid idCompania,
-        string redirectUri,
-        int ttlSegundos = 300,
-        string? codeVerifier = null)
+    public SesionOAuth(DatosSesionOAuth datos)
     {
-        if (string.IsNullOrWhiteSpace(state))
-            throw new ArgumentException("El state es requerido", nameof(state));
+        ArgumentNullException.ThrowIfNull(datos);
 
-        if (string.IsNullOrWhiteSpace(nonce))
-            throw new ArgumentException("El nonce es requerido", nameof(nonce));
+        datos.Validar();
 
-        if (string.IsNullOrWhiteSpace(redirectUri))
-            throw new ArgumentException("La URI de redirección es requerida", nameof(redirectUri));
-
-        State = state;
-        Nonce = nonce;
-        IdUsuario = idUsuario;
-        Tipo = tipo;
-        IdCompania = idCompania;
-        RedirectUri = redirectUri;
-        CodeVerifier = codeVerifier;
+        State = datos.State;
+        Nonce = datos.Nonce;
+        IdUsuario = datos.IdUsuario;
+        Tipo = datos.Tipo;
+        IdCompania = datos.IdCompania;
+        RedirectUri = datos.RedirectUri;
+        CodeVerifier = datos.CodeVerifier;
         Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        TtlSegundos = ttlSegundos;
+        TtlSegundos = datos.TtlSegundos;
     }
 
     /// <summary>
@@ -99,5 +86,29 @@ public class SesionOAuth
     {
         var tiempoTranscurrido = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - Timestamp;
         return tiempoTranscurrido > TtlSegundos;
+    }
+}
+
+public class DatosSesionOAuth
+{
+    public required string State { get; init; }
+    public required string Nonce { get; init; }
+    public required Guid IdUsuario { get; init; }
+    public required int Tipo { get; init; }
+    public required Guid IdCompania { get; init; }
+    public required string RedirectUri { get; init; }
+    public int TtlSegundos { get; init; } = 300;
+    public string? CodeVerifier { get; init; }
+
+    public void Validar()
+    {
+        if (string.IsNullOrWhiteSpace(State))
+            throw new ArgumentException("El state es requerido", nameof(State));
+
+        if (string.IsNullOrWhiteSpace(Nonce))
+            throw new ArgumentException("El nonce es requerido", nameof(Nonce));
+
+        if (string.IsNullOrWhiteSpace(RedirectUri))
+            throw new ArgumentException("La URI de redirección es requerida", nameof(RedirectUri));
     }
 }

@@ -5,6 +5,7 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
 using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
@@ -39,32 +40,30 @@ public partial class CrearUsuarioCasoDeUso
     private readonly IServicioInternalEntraId _servicioInternalEntraId;
     private readonly ILogger<CrearUsuarioCasoDeUso> _logger;
 
-    public CrearUsuarioCasoDeUso(
-        IUsuarioRepositorio usuarioRepositorio,
-        ICompaniaRepositorio companiaRepositorio,
-        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILugarRepositorio lugarRepositorio,
-        IUsuarioZonaRepositorio usuarioZonaRepositorio,
-        IUsuarioLugarRepositorio usuarioLugarRepositorio,
-        IServicioHash servicioHash,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        IServicioExternalEntraId servicioExternalEntraId,
-        IServicioInternalEntraId servicioInternalEntraId,
-        ILogger<CrearUsuarioCasoDeUso> logger)
+    public CrearUsuarioCasoDeUso(DatosCrearUsuarioCasoDeUso datos)
     {
-        _usuarioRepositorio = usuarioRepositorio;
-        _companiaRepositorio = companiaRepositorio;
-        _companiaNegocioRepositorio = companiaNegocioRepositorio;
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
-        _lugarRepositorio = lugarRepositorio;
-        _usuarioZonaRepositorio = usuarioZonaRepositorio;
-        _usuarioLugarRepositorio = usuarioLugarRepositorio;
-        _servicioHash = servicioHash;
-        _servicioPerfilUsuario = servicioPerfilUsuario;
-        _servicioExternalEntraId = servicioExternalEntraId;
-        _servicioInternalEntraId = servicioInternalEntraId;
-        _logger = logger;
+        ArgumentNullException.ThrowIfNull(datos);
+
+        _usuarioRepositorio = datos.UsuarioRepositorio;
+        _companiaRepositorio = datos.CompaniaRepositorio;
+        _companiaNegocioRepositorio = datos.CompaniaNegocioRepositorio;
+        _jerarquiaZonaRepositorio = datos.JerarquiaZonaRepositorio;
+        _lugarRepositorio = datos.LugarRepositorio;
+        _usuarioZonaRepositorio = datos.UsuarioZonaRepositorio;
+        _usuarioLugarRepositorio = datos.UsuarioLugarRepositorio;
+        _servicioHash = datos.ServicioHash;
+        _servicioPerfilUsuario = datos.ServicioPerfilUsuario;
+        _servicioExternalEntraId = datos.ServicioExternalEntraId;
+        _servicioInternalEntraId = datos.ServicioInternalEntraId;
+        _logger = datos.Logger;
+    }
+
+    public Task<UsuarioRespuesta> EjecutarAsync(
+        CrearUsuarioComando comando,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        return EjecutarAsync(comando.Solicitud, cancellationToken);
     }
 
     public async Task<UsuarioRespuesta> EjecutarAsync(
@@ -184,16 +183,15 @@ public partial class CrearUsuarioCasoDeUso
         // El tipo del usuario se toma del TipoCompania de la compañía
         // NOTA: idCompania ahora almacena IdTenant de CompaniaNegocio
         var estado = solicitud.Estado ?? true; // Por defecto ACTIVO si no se envía
-        var usuario = new UsuarioEntidad(
-            correo: solicitud.Correo,
-            nombre: solicitud.Nombres,
-            apellido: solicitud.Apellidos,
-            tipo: compania.TipoCompania, // Tomar el TipoCompania de la compañía
-            idCompania: idTenant, // Ahora almacena IdTenant de CompaniaNegocio
-            documento: solicitud.Identificacion ?? string.Empty,
-            nombreUsuario: solicitud.Correo,
-            usuarioAuditoria: UsuarioSistema
-        );
+        var usuario = new UsuarioEntidad(new DatosUsuario(
+            solicitud.Correo,
+            solicitud.Nombres,
+            solicitud.Apellidos,
+            compania.TipoCompania, // Tomar el TipoCompania de la compañía
+            idTenant, // Ahora almacena IdTenant de CompaniaNegocio
+            Documento: solicitud.Identificacion ?? string.Empty,
+            NombreUsuario: solicitud.Correo,
+            UsuarioAuditoria: UsuarioSistema));
 
         // Establecer tipo y código de identificación (requeridos)
         usuario.EstablecerIdentificacion(
@@ -581,5 +579,30 @@ public partial class CrearUsuarioCasoDeUso
         }
 
         return raiz;
+    }
+}
+
+public sealed record DatosCrearUsuarioCasoDeUso(
+    IUsuarioRepositorio UsuarioRepositorio,
+    ICompaniaRepositorio CompaniaRepositorio,
+    ICompaniaNegocioRepositorio CompaniaNegocioRepositorio,
+    IJerarquiaZonaRepositorio JerarquiaZonaRepositorio,
+    ILugarRepositorio LugarRepositorio,
+    IUsuarioZonaRepositorio UsuarioZonaRepositorio,
+    IUsuarioLugarRepositorio UsuarioLugarRepositorio,
+    IServicioHash ServicioHash,
+    IServicioPerfilUsuario ServicioPerfilUsuario,
+    IServicioExternalEntraId ServicioExternalEntraId,
+    IServicioInternalEntraId ServicioInternalEntraId,
+    ILogger<CrearUsuarioCasoDeUso> Logger);
+
+public sealed record CrearUsuarioComando(CrearUsuarioSolicitud Solicitud);
+
+public static class FabricaCrearUsuarioCasoDeUso
+{
+    public static CrearUsuarioCasoDeUso Crear(DatosCrearUsuarioCasoDeUso datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        return new CrearUsuarioCasoDeUso(datos);
     }
 }

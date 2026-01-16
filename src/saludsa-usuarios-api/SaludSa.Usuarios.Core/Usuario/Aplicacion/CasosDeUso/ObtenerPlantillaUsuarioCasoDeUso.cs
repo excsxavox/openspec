@@ -1,13 +1,6 @@
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
-using SaludSa.Compartido.Grpc.Clientes;
-using GrpcContratos = SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
-using System.Text.Json;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -16,39 +9,23 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerPlantillaUsuarioCasoDeUso
 {
-    private readonly IServicioExcelPlantilla _servicioExcelPlantilla;
-    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
-    private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
-    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
-    private readonly IConstructorPlantillaUsuarioExcel _constructorPlantillaUsuarioExcel;
+    private readonly IProveedorDatosPlantillaUsuario _proveedorDatosPlantillaUsuario;
+    private readonly IGeneradorPlantillaUsuario _generadorPlantillaUsuario;
     private readonly ILoggerPort _loggerEventGrid;
 
     // Constantes para literales repetidos (S1192)
     private const string ClaveAccion = "Accion";
     private const string ClaveIdCompania = "IdCompania";
 
-    private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     public ObtenerPlantillaUsuarioCasoDeUso(
-        IServicioExcelPlantilla servicioExcelPlantilla,
-        ICatalogosGrpcClient catalogosGrpcClient,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        IServicioJerarquiaZona servicioJerarquiaZona,
-        IServicioJerarquiaLugar servicioJerarquiaLugar,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        IConstructorPlantillaUsuarioExcel constructorPlantillaUsuarioExcel,
+        IProveedorDatosPlantillaUsuario proveedorDatosPlantillaUsuario,
+        IGeneradorPlantillaUsuario generadorPlantillaUsuario,
         ILoggerPort loggerEventGrid)
     {
-        _servicioExcelPlantilla = servicioExcelPlantilla ?? throw new ArgumentNullException(nameof(servicioExcelPlantilla));
-        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
-        _servicioPerfilUsuario = servicioPerfilUsuario ?? throw new ArgumentNullException(nameof(servicioPerfilUsuario));
-        _servicioJerarquiaLugar = servicioJerarquiaLugar ?? throw new ArgumentNullException(nameof(servicioJerarquiaLugar));
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
-        _constructorPlantillaUsuarioExcel = constructorPlantillaUsuarioExcel ?? throw new ArgumentNullException(nameof(constructorPlantillaUsuarioExcel));
+        _proveedorDatosPlantillaUsuario = proveedorDatosPlantillaUsuario
+            ?? throw new ArgumentNullException(nameof(proveedorDatosPlantillaUsuario));
+        _generadorPlantillaUsuario = generadorPlantillaUsuario
+            ?? throw new ArgumentNullException(nameof(generadorPlantillaUsuario));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -62,27 +39,10 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     {
         try
         {
-            // Obtener datos dinámicos
-            var tiposIdentificacion = await ObtenerTiposIdentificacionAsync(cancellationToken);
-            var perfiles = await ObtenerPerfilesAsync(idCompania, cancellationToken);
-            var jerarquias = await ObtenerJerarquiasAsync(idCompania, cancellationToken);
-            var (zonificacionFilas, tiposZonaPorNivel) = await ObtenerZonificacionAsync(idCompania, cancellationToken);
+            var datosPlantilla = await _proveedorDatosPlantillaUsuario
+                .ObtenerDatosAsync(idCompania, cancellationToken);
 
-            // Construir configuración JSON usando el servicio de infraestructura
-            var datosPlantilla = new DatosPlantillaUsuarioExcel
-            {
-                TiposIdentificacion = tiposIdentificacion,
-                Perfiles = perfiles,
-                Jerarquias = jerarquias,
-                ZonificacionFilas = zonificacionFilas,
-                TiposZonaPorNivel = tiposZonaPorNivel
-            };
-
-            var jsonConfig = _constructorPlantillaUsuarioExcel.ConstruirConfiguracion(datosPlantilla);
-
-            // Generar Excel desde la configuración JSON
-            var excelBytes = _servicioExcelPlantilla.GenerarExcelDesdeJson(jsonConfig);
-            return excelBytes;
+            return _generadorPlantillaUsuario.Generar(datosPlantilla);
         }
         catch (Exception ex)
         {

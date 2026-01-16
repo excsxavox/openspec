@@ -14,24 +14,18 @@ public class ZonaHoja : IZonaComponente
     public int Nivel { get; }
     public bool Activo { get; }
 
-    public ZonaHoja(
-        Guid idZona,
-        Guid idCompania,
-        Guid? idZonaPadre,
-        string tipoZona,
-        string nombreZona,
-        string rutaZona,
-        int nivel,
-        bool activo)
+    public ZonaHoja(DatosZonaHoja datos)
     {
-        IdZona = idZona;
-        IdCompania = idCompania;
-        IdZonaPadre = idZonaPadre;
-        TipoZona = tipoZona;
-        NombreZona = nombreZona;
-        RutaZona = rutaZona;
-        Nivel = nivel;
-        Activo = activo;
+        ArgumentNullException.ThrowIfNull(datos);
+
+        IdZona = datos.IdZona;
+        IdCompania = datos.IdCompania;
+        IdZonaPadre = datos.IdZonaPadre;
+        TipoZona = datos.TipoZona;
+        NombreZona = datos.NombreZona;
+        RutaZona = datos.RutaZona;
+        Nivel = datos.Nivel;
+        Activo = datos.Activo;
     }
 
     public List<IZonaComponente> ObtenerTodasLasZonas()
@@ -42,6 +36,25 @@ public class ZonaHoja : IZonaComponente
     public List<IZonaComponente> ObtenerZonasHoja()
     {
         return new List<IZonaComponente> { this };
+    }
+}
+
+public sealed record DatosZonaHoja(
+    Guid IdZona,
+    Guid IdCompania,
+    Guid? IdZonaPadre,
+    string TipoZona,
+    string NombreZona,
+    string RutaZona,
+    int Nivel,
+    bool Activo);
+
+public static class FabricaZonaHoja
+{
+    public static ZonaHoja Crear(DatosZonaHoja datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        return new ZonaHoja(datos);
     }
 }
 

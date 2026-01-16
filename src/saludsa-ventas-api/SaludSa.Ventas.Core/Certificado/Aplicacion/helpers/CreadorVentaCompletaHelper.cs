@@ -146,6 +146,10 @@ public class CreadorVentaCompletaHelper
                             _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
 
                             // Validar formato de tarjeta
+                            if (string.IsNullOrWhiteSpace(numeroTarjetaPlano))
+                            {
+                                return Resultado<VentaDto>.Fallo("El número de tarjeta no puede estar vacío");
+                            }
                             var validacion = ValidarFormatoTarjeta(numeroTarjetaPlano);
                             if (!string.IsNullOrEmpty(validacion))
                             {

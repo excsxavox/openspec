@@ -7,10 +7,10 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     public class Usuario
     {
         public int Id { get; set; }
-        public string Username { get; set; }
-        public string Rol { get; set; }
+        public required string Username { get; set; }
+        public required string Rol { get; set; }
 
-        public ICollection<Venta> Ventas { get; set; }
+        public ICollection<Venta> Ventas { get; set; } = new List<Venta>();
     }
 
 }

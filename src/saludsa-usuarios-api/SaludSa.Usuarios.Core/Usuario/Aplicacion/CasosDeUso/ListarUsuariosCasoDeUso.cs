@@ -57,15 +57,16 @@ public class ListarUsuariosCasoDeUso
         
         // ===== STEP 2: Paginate with all filters =====
         // Query usuarios filtered by company from Usuario API database
-        var (usuarios, total) = await _usuarioRepositorio.ObtenerConPaginacionAsync(
-            solicitud.Page,
-            solicitud.PageSize,
-            solicitud.IdCompania,  // Filter users by company in Usuarios table
-            idsUsuariosFiltrados,  // Pre-filtered by Perfil API (already company-filtered)
-            solicitud.Estado,
-            solicitud.Identificacion,
-            solicitud.Correo,
-            cancellationToken);
+        var opciones = new ObtenerUsuariosOpciones(
+            NumeroPagina: solicitud.Page,
+            TamanoPagina: solicitud.PageSize,
+            IdCompania: solicitud.IdCompania,  // Filter users by company in Usuarios table
+            IdsUsuariosFiltrados: idsUsuariosFiltrados,  // Pre-filtered by Perfil API (already company-filtered)
+            Estado: solicitud.Estado,
+            Identificacion: solicitud.Identificacion,
+            Correo: solicitud.Correo
+        );
+        var (usuarios, total) = await _usuarioRepositorio.ObtenerConPaginacionAsync(opciones, cancellationToken);
         
         // If no users in this page, return empty
         if (usuarios.Count == 0)
