@@ -75,15 +75,22 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 
     private async Task<ConfiguracionOAuth> ObtenerConfiguracionOAuthAsync(bool esInterno)
     {
-        var configuracion = esInterno
-            ? await _proveedorConfig.ObtenerConfiguracionInternaAsync()
-            : await _proveedorConfig.ObtenerConfiguracionExternaAsync();
+        if (esInterno)
+        {
+            var configuracionInterna = await _proveedorConfig.ObtenerConfiguracionInternaAsync();
+            return new ConfiguracionOAuth(
+                configuracionInterna.ClientId,
+                configuracionInterna.ClientSecret,
+                configuracionInterna.TokenEndpoint,
+                configuracionInterna.UserInfoEndpoint);
+        }
 
+        var configuracionExterna = await _proveedorConfig.ObtenerConfiguracionExternaAsync();
         return new ConfiguracionOAuth(
-            configuracion.ClientId,
-            configuracion.ClientSecret,
-            configuracion.TokenEndpoint,
-            configuracion.UserInfoEndpoint);
+            configuracionExterna.ClientId,
+            configuracionExterna.ClientSecret,
+            configuracionExterna.TokenEndpoint,
+            configuracionExterna.UserInfoEndpoint);
     }
 
     private static Dictionary<string, string> ConstruirRequestBody(
