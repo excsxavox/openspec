@@ -305,7 +305,7 @@ public class ActualizarVentaCompletaCasoDeUso
     /// <summary>
     /// Actualiza solo los campos de Venta que vengan en el request (no null)
     /// </summary>
-    private void ActualizarCamposVenta(
+    private static void ActualizarCamposVenta(
         Venta venta,
         ActualizarVentaCompletaRequest request,
         string usuarioAuditoria)
