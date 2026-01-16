@@ -70,22 +70,18 @@ public class FormFileOperationFilter : IOperationFilter
             }
 
             // Manejar DTOs que contienen IFormFile
-            foreach (var param in formFileDtoParams)
-            {
-                var propNames = param.ParameterType.GetProperties()
+            foreach (var propName in formFileDtoParams
+                .SelectMany(param => param.ParameterType.GetProperties()
                     .Where(prop => prop.PropertyType == typeof(IFormFile))
-                    .Select(prop => prop.Name);
-                
-                foreach (var propName in propNames)
+                    .Select(prop => prop.Name)))
+            {
+                properties[propName] = new OpenApiSchema
                 {
-                    properties[propName] = new OpenApiSchema
-                    {
-                        Type = "string",
-                        Format = "binary",
-                        Description = $"Archivo {propName}"
-                    };
-                    required.Add(propName);
-                }
+                    Type = "string",
+                    Format = "binary",
+                    Description = $"Archivo {propName}"
+                };
+                required.Add(propName);
             }
 
             operation.RequestBody = new OpenApiRequestBody

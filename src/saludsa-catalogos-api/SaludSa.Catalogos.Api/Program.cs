@@ -126,71 +126,9 @@ var cacheOptions = app.Services.GetRequiredService<IOptions<CacheOptions>>().Val
 var precargaOptions = app.Services.GetRequiredService<IOptions<PrecargaOptions>>().Value;
 var affinityCredenciales = app.Services.GetRequiredService<IOptions<AffinityCredencialesOptions>>().Value;
 
-// Validar Cache
-if (!cacheOptions.ExpiracionCatalogosHoras.HasValue || cacheOptions.ExpiracionCatalogosHoras.Value <= 0)
-{
-    throw new InvalidOperationException(
-        "Cache:ExpiracionCatalogosHoras no esta configurado o es invalido. " +
-        MensajesConfiguracion.VerificarSeccionCache);
-}
-
-if (!cacheOptions.ExpiracionPlanesHoras.HasValue || cacheOptions.ExpiracionPlanesHoras.Value <= 0)
-{
-    throw new InvalidOperationException(
-        "Cache:ExpiracionPlanesHoras no esta configurado o es invalido. " +
-        MensajesConfiguracion.VerificarSeccionCache);
-}
-
-// Validar Precarga
-if (!precargaOptions.HabilitarPrecargaAutomatica.HasValue)
-{
-    throw new InvalidOperationException(
-        "Precarga:HabilitarPrecargaAutomatica no esta configurado. " +
-        MensajesConfiguracion.VerificarSeccionPrecarga);
-}
-
-if (!precargaOptions.DelayInicialSegundos.HasValue || precargaOptions.DelayInicialSegundos.Value < 0)
-{
-    throw new InvalidOperationException(
-        "Precarga:DelayInicialSegundos no esta configurado o es invalido. " +
-        MensajesConfiguracion.VerificarSeccionPrecarga);
-}
-
-if (!precargaOptions.IntervaloRenovacionHoras.HasValue || precargaOptions.IntervaloRenovacionHoras.Value <= 0)
-{
-    throw new InvalidOperationException(
-        "Precarga:IntervaloRenovacionHoras no esta configurado o es invalido. " +
-        MensajesConfiguracion.VerificarSeccionPrecarga);
-}
-
-if (!precargaOptions.LimpiarCacheAntesDePrecarga.HasValue)
-{
-    throw new InvalidOperationException(
-        "Precarga:LimpiarCacheAntesDePrecarga no esta configurado. " +
-        MensajesConfiguracion.VerificarSeccionPrecarga);
-}
-
-// Validar Credenciales de Affinity (Key Vault)
-if (string.IsNullOrEmpty(affinityCredenciales.BaseUrl))
-{
-    throw new InvalidOperationException(
-        "Affinity:BaseUrl no esta configurado. " +
-        "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--BaseUrl'");
-}
-
-if (string.IsNullOrEmpty(affinityCredenciales.Username))
-{
-    throw new InvalidOperationException(
-        "Affinity:Username no esta configurado. " +
-        "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--Username'");
-}
-
-if (string.IsNullOrEmpty(affinityCredenciales.Password))
-{
-    throw new InvalidOperationException(
-        "Affinity:Password no esta configurado. " +
-        "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--Password'");
-}
+ValidarConfiguracionCache(cacheOptions);
+ValidarConfiguracionPrecarga(precargaOptions);
+ValidarCredencialesAffinity(affinityCredenciales);
 
 // Log de confirmacion
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
@@ -209,9 +147,7 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
     
     if (!tieneData)
     {
-        logger.LogInformation("========================================");
-        logger.LogInformation("Redis vacio. Ejecutando precarga inicial con lock distribuido...");
-        logger.LogInformation("========================================");
+        logger.LogInformation("========================================\nRedis vacio. Ejecutando precarga inicial con lock distribuido...\n========================================");
         
         // Intentar obtener lock distribuido (solo un pod precargará)
         var lockKey = "affinity:precarga:lock";
@@ -228,7 +164,7 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
                 var precargaCasoDeUso = scope.ServiceProvider
                     .GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos.IPrecargarCatalogosCasoDeUso>();
                 
-                var resultado = await precargaCasoDeUso.EjecutarAsync(null, CancellationToken.None);
+                await precargaCasoDeUso.EjecutarAsync(null, CancellationToken.None);
                 
                 precargaEstado.MarcarCompletada();
             }
@@ -280,9 +216,81 @@ app.MapControllers();
 // Mapear servicio gRPC
 app.MapGrpcService<CatalogosServicioGrpc>();
 
-app.Run();
+await app.RunAsync();
 
-file static class MensajesConfiguracion
+static void ValidarConfiguracionCache(CacheOptions cacheOptions)
+{
+    if (!cacheOptions.ExpiracionCatalogosHoras.HasValue || cacheOptions.ExpiracionCatalogosHoras.Value <= 0)
+    {
+        throw new InvalidOperationException(
+            "Cache:ExpiracionCatalogosHoras no esta configurado o es invalido. " +
+            MensajesConfiguracion.VerificarSeccionCache);
+    }
+
+    if (!cacheOptions.ExpiracionPlanesHoras.HasValue || cacheOptions.ExpiracionPlanesHoras.Value <= 0)
+    {
+        throw new InvalidOperationException(
+            "Cache:ExpiracionPlanesHoras no esta configurado o es invalido. " +
+            MensajesConfiguracion.VerificarSeccionCache);
+    }
+}
+
+static void ValidarConfiguracionPrecarga(PrecargaOptions precargaOptions)
+{
+    if (!precargaOptions.HabilitarPrecargaAutomatica.HasValue)
+    {
+        throw new InvalidOperationException(
+            "Precarga:HabilitarPrecargaAutomatica no esta configurado. " +
+            MensajesConfiguracion.VerificarSeccionPrecarga);
+    }
+
+    if (!precargaOptions.DelayInicialSegundos.HasValue || precargaOptions.DelayInicialSegundos.Value < 0)
+    {
+        throw new InvalidOperationException(
+            "Precarga:DelayInicialSegundos no esta configurado o es invalido. " +
+            MensajesConfiguracion.VerificarSeccionPrecarga);
+    }
+
+    if (!precargaOptions.IntervaloRenovacionHoras.HasValue || precargaOptions.IntervaloRenovacionHoras.Value <= 0)
+    {
+        throw new InvalidOperationException(
+            "Precarga:IntervaloRenovacionHoras no esta configurado o es invalido. " +
+            MensajesConfiguracion.VerificarSeccionPrecarga);
+    }
+
+    if (!precargaOptions.LimpiarCacheAntesDePrecarga.HasValue)
+    {
+        throw new InvalidOperationException(
+            "Precarga:LimpiarCacheAntesDePrecarga no esta configurado. " +
+            MensajesConfiguracion.VerificarSeccionPrecarga);
+    }
+}
+
+static void ValidarCredencialesAffinity(AffinityCredencialesOptions affinityCredenciales)
+{
+    if (string.IsNullOrEmpty(affinityCredenciales.BaseUrl))
+    {
+        throw new InvalidOperationException(
+            "Affinity:BaseUrl no esta configurado. " +
+            "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--BaseUrl'");
+    }
+
+    if (string.IsNullOrEmpty(affinityCredenciales.Username))
+    {
+        throw new InvalidOperationException(
+            "Affinity:Username no esta configurado. " +
+            "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--Username'");
+    }
+
+    if (string.IsNullOrEmpty(affinityCredenciales.Password))
+    {
+        throw new InvalidOperationException(
+            "Affinity:Password no esta configurado. " +
+            "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--Password'");
+    }
+}
+
+static class MensajesConfiguracion
 {
     public const string VerificarSeccionPrecarga = "Verifica la seccion 'Precarga' en appsettings.json o Key Vault";
     public const string VerificarSeccionCache = "Verifica la seccion 'Cache' en appsettings.json o Key Vault";

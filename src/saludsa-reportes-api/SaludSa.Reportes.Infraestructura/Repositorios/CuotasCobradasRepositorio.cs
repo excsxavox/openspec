@@ -307,85 +307,11 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
                     select new { hecho, cli, tit, eje, pro, pag };
 
-        // Aplicar filtros de Sponsors ANTES de proyectar
-        // IMPORTANTE: El frontend debe enviar IDs numéricos (campo 'Id' del SponsorFiltroDto), NO nombres
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = new List<int>();
-            var valoresInvalidos = new List<string>();
-
-            foreach (var sponsorValue in request.Sponsors)
-            {
-                if (int.TryParse(sponsorValue, out int sponsorId))
-                {
-                    sponsorIds.Add(sponsorId);
-                }
-                else
-                {
-                    valoresInvalidos.Add(sponsorValue);
-                }
-            }
-
-            if (sponsorIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-            }
-        }
-
-        // Aplicar filtros de Grupos de Producto ANTES de proyectar
-        if (request.GruposProducto != null && request.GruposProducto.Count > 0)
-        {
-            var grupoIds = request.GruposProducto
-                .Where(g => short.TryParse(g, out _))
-                .Select(short.Parse)
-                .ToList();
-
-            if (grupoIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
-            }
-        }
-
-        // Aplicar filtros de Productos ANTES de proyectar
-        if (request.Productos != null && request.Productos.Count > 0)
-        {
-            var productoIds = request.Productos
-                .Where(p => int.TryParse(p, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (productoIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
-            }
-        }
-
-        // Aplicar filtros de Planes ANTES de proyectar
-        if (request.Planes != null && request.Planes.Count > 0)
-        {
-            var planIds = request.Planes
-                .Where(p => int.TryParse(p, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (planIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
-            }
-        }
-
-        // Aplicar filtros dinámicos para zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
-                }
-            }
-        }
+        queryBase = AplicarFiltroSponsorsCuotas(queryBase, request.Sponsors);
+        queryBase = AplicarFiltroGruposProductoCuotas(queryBase, request.GruposProducto);
+        queryBase = AplicarFiltroProductosCuotas(queryBase, request.Productos);
+        queryBase = AplicarFiltroPlanesCuotas(queryBase, request.Planes);
+        queryBase = AplicarFiltrosDinamicosCuotas(queryBase, request.FiltrosDinamicos);
 
         // Ahora proyectar al resultado
         var query = queryBase
@@ -439,6 +365,97 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         public int GrupoProductoId { get; set; }
         public int ProductoId { get; set; }
         public int PlanId { get; set; }
+    }
+
+    private static IQueryable<dynamic> AplicarFiltroSponsorsCuotas(
+        IQueryable<dynamic> queryBase,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return queryBase;
+
+        var sponsorIds = sponsors
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (sponsorIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+    }
+
+    private static IQueryable<dynamic> AplicarFiltroGruposProductoCuotas(
+        IQueryable<dynamic> queryBase,
+        List<string>? gruposProducto)
+    {
+        if (gruposProducto == null || gruposProducto.Count == 0)
+            return queryBase;
+
+        var grupoIds = gruposProducto
+            .Where(g => short.TryParse(g, out _))
+            .Select(short.Parse)
+            .ToList();
+
+        if (grupoIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
+    }
+
+    private static IQueryable<dynamic> AplicarFiltroProductosCuotas(
+        IQueryable<dynamic> queryBase,
+        List<string>? productos)
+    {
+        if (productos == null || productos.Count == 0)
+            return queryBase;
+
+        var productoIds = productos
+            .Where(p => int.TryParse(p, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (productoIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
+    }
+
+    private static IQueryable<dynamic> AplicarFiltroPlanesCuotas(
+        IQueryable<dynamic> queryBase,
+        List<string>? planes)
+    {
+        if (planes == null || planes.Count == 0)
+            return queryBase;
+
+        var planIds = planes
+            .Where(p => int.TryParse(p, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (planIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
+    }
+
+    private static IQueryable<dynamic> AplicarFiltrosDinamicosCuotas(
+        IQueryable<dynamic> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return queryBase;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+            }
+        }
+
+        return queryBase;
     }
 }
 

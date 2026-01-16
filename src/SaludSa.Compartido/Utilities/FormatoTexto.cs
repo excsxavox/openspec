@@ -148,7 +148,6 @@ public static partial class FormatoTexto
     private static JsonElement ProcesarObjetoJson(JsonElement elemento, string campoOrigen, string campoDestino)
     {
         var diccionario = new Dictionary<string, object>();
-        bool campoOrigenEncontrado = false;
         string? valorOrigen = null;
 
         // Copiar todas las propiedades, insertando el campo destino justo después del origen
@@ -160,17 +159,9 @@ public static partial class FormatoTexto
             // Si encontramos el campo origen, agregar el campo destino justo después
             if (propiedad.Name == campoOrigen && valor is string textoOrigen && !string.IsNullOrEmpty(textoOrigen))
             {
-                campoOrigenEncontrado = true;
                 valorOrigen = textoOrigen;
-                var valorDestino = ConvertirACamelCase(textoOrigen);
-                diccionario[campoDestino] = valorDestino;
+                diccionario[campoDestino] = ConvertirACamelCase(textoOrigen);
             }
-        }
-
-        // Si el campo origen existe pero no se agregó el destino (por alguna razón), agregarlo al final
-        if (campoOrigenEncontrado && !diccionario.TryGetValue(campoDestino, out _) && !string.IsNullOrEmpty(valorOrigen))
-        {
-            diccionario[campoDestino] = ConvertirACamelCase(valorOrigen);
         }
 
         var jsonString = JsonSerializer.Serialize(diccionario);

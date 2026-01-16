@@ -24,10 +24,12 @@ public class ServicioValidacionDigitalizacion : IServicioValidacionDigitalizacio
     {
         try
         {
-            _logger.LogInformation("Validando modulo de digitalizacion para sponsor {IdSponsor}", idSponsor);
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("Validando modulo de digitalizacion para sponsor {IdSponsor}", idSponsor);
 
             // La implementación actual permite todos los sponsors
-            _logger.LogInformation("Modulo de digitalizacion habilitado para sponsor {IdSponsor}", idSponsor);
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("Modulo de digitalizacion habilitado para sponsor {IdSponsor}", idSponsor);
             return (true, "Módulo de digitalización habilitado");
         }
         catch (Exception ex)
@@ -49,7 +51,8 @@ public class ServicioValidacionDigitalizacion : IServicioValidacionDigitalizacio
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar perfil de usuario {IdUsuario} para sponsor {IdSponsor}", idUsuario, idSponsor);
+            if (_logger.IsEnabled(LogLevel.Error))
+                _logger.LogError(ex, "Error al validar perfil de usuario {IdUsuario} para sponsor {IdSponsor}", idUsuario, idSponsor);
             return (false, "Error al validar el perfil del usuario");
         }
     }

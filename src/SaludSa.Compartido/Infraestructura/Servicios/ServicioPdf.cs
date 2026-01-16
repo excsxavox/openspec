@@ -60,78 +60,32 @@ public class ServicioPdf : IServicioPdf
                 return _chromiumPath;
 
             // 1. Verificar configuración en appsettings.json
-            if (!string.IsNullOrWhiteSpace(opcionesPorDefecto.ChromiumPath) && File.Exists(opcionesPorDefecto.ChromiumPath))
-                return SetBrowserPath(opcionesPorDefecto.ChromiumPath);
+            var rutaConfig = ObtenerRutaDesdeConfiguracion(opcionesPorDefecto);
+            if (rutaConfig != null)
+                return rutaConfig;
 
             // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
-            var envPath = Environment.GetEnvironmentVariable("PUPPETEER_EXECUTABLE_PATH");
-            if (!string.IsNullOrWhiteSpace(envPath) && File.Exists(envPath))
-            {
-                SetBrowserPath(envPath);
-                return _chromiumPath!;
-            }
+            var rutaEnv = ObtenerRutaDesdeVariableEntorno();
+            if (rutaEnv != null)
+                return rutaEnv;
 
             // 3. En Linux (Azure App Service/Functions), usar BrowserFetcher con ruta específica
-            // Este enfoque funcionó exitosamente en Azure Functions
-            var isLinux = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux);
-            
-            if (isLinux)
+            if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux))
             {
-                // Usar el mismo enfoque que funcionó en Azure Functions
-                // Especificar ruta /tmp explícitamente (compatible con Azure Functions/App Service)
-                var browserFetcher = new BrowserFetcher(new BrowserFetcherOptions
-                {
-                    Path = "/tmp" // Ruta donde se guarda Chromium
-                });
-
-                // Verificar si ya está descargado
-                var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
-                
-                if (installedBrowser == null)
-                {
-                    // Descargar Chromium si no existe (solo una vez)
-                    // DownloadAsync() sin parámetros descarga la versión estable por defecto
-                    await browserFetcher.DownloadAsync();
-                    installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
-                }
-
-                if (installedBrowser != null)
-                {
-                    _chromiumPath = installedBrowser.GetExecutablePath();
-                    _browserListo = true;
-                    return _chromiumPath;
-                }
+                var rutaLinux = await ObtenerRutaDesdeLinuxAsync();
+                if (rutaLinux != null)
+                    return rutaLinux;
             }
 
             // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
-            var rutaEncontrada = RutasChromiumComunes.FirstOrDefault(File.Exists);
-            if (rutaEncontrada != null)
-            {
-                return SetBrowserPath(rutaEncontrada);
-            }
+            var rutaComun = ObtenerRutaDesdeRutasComunes();
+            if (rutaComun != null)
+                return rutaComun;
 
             // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
-            // Usar el mismo enfoque que funcionó en Azure Functions
-            var browserFetcherFallback = new BrowserFetcher(new BrowserFetcherOptions
-            {
-                Path = Path.GetTempPath() // Usar directorio temporal del sistema
-            });
-
-            // Verificar si ya está descargado
-            var installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
-            
-            if (installedBrowserFallback == null)
-            {
-                // DownloadAsync() sin parámetros descarga la versión estable por defecto
-                await browserFetcherFallback.DownloadAsync();
-                installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
-            }
-
-            if (installedBrowserFallback != null)
-            {
-                SetBrowserPath(installedBrowserFallback.GetExecutablePath());
-                return _chromiumPath!;
-            }
+            var rutaFallback = await ObtenerRutaDesdeBrowserFetcherFallbackAsync();
+            if (rutaFallback != null)
+                return rutaFallback;
 
             throw new InvalidOperationException("No se pudo encontrar ni descargar Chrome/Chromium");
         }
@@ -139,6 +93,85 @@ public class ServicioPdf : IServicioPdf
         {
             _semaphore.Release();
         }
+    }
+
+    private static string? ObtenerRutaDesdeConfiguracion(OpcionesPdf opcionesPorDefecto)
+    {
+        if (!string.IsNullOrWhiteSpace(opcionesPorDefecto.ChromiumPath) && File.Exists(opcionesPorDefecto.ChromiumPath))
+        {
+            return SetBrowserPath(opcionesPorDefecto.ChromiumPath);
+        }
+        return null;
+    }
+
+    private static string? ObtenerRutaDesdeVariableEntorno()
+    {
+        var envPath = Environment.GetEnvironmentVariable("PUPPETEER_EXECUTABLE_PATH");
+        if (!string.IsNullOrWhiteSpace(envPath) && File.Exists(envPath))
+        {
+            SetBrowserPath(envPath);
+            return _chromiumPath!;
+        }
+        return null;
+    }
+
+    private static async Task<string?> ObtenerRutaDesdeLinuxAsync()
+    {
+        var browserFetcher = new BrowserFetcher(new BrowserFetcherOptions
+        {
+            Path = "/tmp" // Ruta donde se guarda Chromium
+        });
+
+        var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+        
+        if (installedBrowser == null)
+        {
+            await browserFetcher.DownloadAsync();
+            installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
+        }
+
+        if (installedBrowser != null)
+        {
+            _chromiumPath = installedBrowser.GetExecutablePath();
+            _browserListo = true;
+            return _chromiumPath;
+        }
+
+        return null;
+    }
+
+    private static string? ObtenerRutaDesdeRutasComunes()
+    {
+        var rutaEncontrada = RutasChromiumComunes.FirstOrDefault(File.Exists);
+        if (rutaEncontrada != null)
+        {
+            return SetBrowserPath(rutaEncontrada);
+        }
+        return null;
+    }
+
+    private static async Task<string?> ObtenerRutaDesdeBrowserFetcherFallbackAsync()
+    {
+        var browserFetcherFallback = new BrowserFetcher(new BrowserFetcherOptions
+        {
+            Path = Path.GetTempPath() // Usar directorio temporal del sistema
+        });
+
+        var installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
+        
+        if (installedBrowserFallback == null)
+        {
+            await browserFetcherFallback.DownloadAsync();
+            installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
+        }
+
+        if (installedBrowserFallback != null)
+        {
+            SetBrowserPath(installedBrowserFallback.GetExecutablePath());
+            return _chromiumPath!;
+        }
+
+        return null;
     }
 
     /// <summary>
