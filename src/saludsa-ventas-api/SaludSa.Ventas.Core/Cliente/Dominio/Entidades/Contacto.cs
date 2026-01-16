@@ -25,7 +25,36 @@ public class Contacto : EntidadAuditable
     private Contacto() { }
 
     /// <summary>
-    /// Constructor para crear un nuevo contacto
+    /// Constructor para crear un nuevo contacto usando configuración
+    /// </summary>
+    public Contacto(
+        Guid idClientes,
+        ContactoConfiguracion configuracion,
+        string usuarioAuditoria)
+    {
+        if (idClientes == Guid.Empty)
+            throw new ArgumentException("El IdClientes no puede ser vacío", nameof(idClientes));
+        if (configuracion == null)
+            throw new ArgumentNullException(nameof(configuracion));
+
+        ValidarConfiguracionContacto(configuracion);
+
+        IdContactos = Guid.NewGuid();
+        IdClientes = idClientes;
+        IdCatTipoContacto = configuracion.IdCatTipoContacto;
+        Identificacion = configuracion.Identificacion.Trim();
+        Nombres = configuracion.Nombres.Trim();
+        Apellidos = configuracion.Apellidos.Trim();
+        Correo = configuracion.Correo.Trim();
+        Telefonos = configuracion.Telefonos.Trim();
+        Telefono2 = configuracion.Telefono2?.Trim();
+        Telefono3 = configuracion.Telefono3?.Trim();
+
+        MarcarCreacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Constructor para crear un nuevo contacto (mantener compatibilidad)
     /// </summary>
     public Contacto(
         Guid idClientes,
@@ -39,37 +68,77 @@ public class Contacto : EntidadAuditable
         string? telefono2 = null,
         string? telefono3 = null)
     {
+        var configuracion = new ContactoConfiguracion
+        {
+            IdCatTipoContacto = idCatTipoContacto,
+            Identificacion = identificacion,
+            Nombres = nombres,
+            Apellidos = apellidos,
+            Correo = correo,
+            Telefonos = telefonos,
+            Telefono2 = telefono2,
+            Telefono3 = telefono3
+        };
+
         if (idClientes == Guid.Empty)
             throw new ArgumentException("El IdClientes no puede ser vacío", nameof(idClientes));
-        if (string.IsNullOrWhiteSpace(idCatTipoContacto))
-            throw new ArgumentException("El IdCatTipoContacto es requerido", nameof(idCatTipoContacto));
-        if (string.IsNullOrWhiteSpace(identificacion))
-            throw new ArgumentException("La identificación es requerida", nameof(identificacion));
-        if (string.IsNullOrWhiteSpace(nombres))
-            throw new ArgumentException("Los nombres son requeridos", nameof(nombres));
-        if (string.IsNullOrWhiteSpace(apellidos))
-            throw new ArgumentException("Los apellidos son requeridos", nameof(apellidos));
-        if (string.IsNullOrWhiteSpace(correo))
-            throw new ArgumentException("El correo es requerido", nameof(correo));
-        if (string.IsNullOrWhiteSpace(telefonos))
-            throw new ArgumentException("El teléfono es requerido", nameof(telefonos));
+
+        ValidarConfiguracionContacto(configuracion);
 
         IdContactos = Guid.NewGuid();
         IdClientes = idClientes;
-        IdCatTipoContacto = idCatTipoContacto;
-        Identificacion = identificacion.Trim();
-        Nombres = nombres.Trim();
-        Apellidos = apellidos.Trim();
-        Correo = correo.Trim();
-        Telefonos = telefonos.Trim();
-        Telefono2 = telefono2?.Trim();
-        Telefono3 = telefono3?.Trim();
+        IdCatTipoContacto = configuracion.IdCatTipoContacto;
+        Identificacion = configuracion.Identificacion.Trim();
+        Nombres = configuracion.Nombres.Trim();
+        Apellidos = configuracion.Apellidos.Trim();
+        Correo = configuracion.Correo.Trim();
+        Telefonos = configuracion.Telefonos.Trim();
+        Telefono2 = configuracion.Telefono2?.Trim();
+        Telefono3 = configuracion.Telefono3?.Trim();
 
         MarcarCreacion(usuarioAuditoria);
     }
 
+    private static void ValidarConfiguracionContacto(ContactoConfiguracion configuracion)
+    {
+        if (string.IsNullOrWhiteSpace(configuracion.IdCatTipoContacto))
+            throw new ArgumentException("El IdCatTipoContacto es requerido", nameof(configuracion));
+        if (string.IsNullOrWhiteSpace(configuracion.Identificacion))
+            throw new ArgumentException("La identificación es requerida", nameof(configuracion));
+        if (string.IsNullOrWhiteSpace(configuracion.Nombres))
+            throw new ArgumentException("Los nombres son requeridos", nameof(configuracion));
+        if (string.IsNullOrWhiteSpace(configuracion.Apellidos))
+            throw new ArgumentException("Los apellidos son requeridos", nameof(configuracion));
+        if (string.IsNullOrWhiteSpace(configuracion.Correo))
+            throw new ArgumentException("El correo es requerido", nameof(configuracion));
+        if (string.IsNullOrWhiteSpace(configuracion.Telefonos))
+            throw new ArgumentException("El teléfono es requerido", nameof(configuracion));
+    }
+
     /// <summary>
-    /// Actualiza los datos del contacto
+    /// Actualiza los datos del contacto usando configuración
+    /// </summary>
+    public void Actualizar(ContactoConfiguracion configuracion, string usuarioAuditoria)
+    {
+        if (configuracion == null)
+            throw new ArgumentNullException(nameof(configuracion));
+
+        ValidarConfiguracionContacto(configuracion);
+
+        IdCatTipoContacto = configuracion.IdCatTipoContacto;
+        Identificacion = configuracion.Identificacion.Trim();
+        Nombres = configuracion.Nombres.Trim();
+        Apellidos = configuracion.Apellidos.Trim();
+        Correo = configuracion.Correo.Trim();
+        Telefonos = configuracion.Telefonos.Trim();
+        Telefono2 = configuracion.Telefono2?.Trim();
+        Telefono3 = configuracion.Telefono3?.Trim();
+
+        MarcarModificacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Actualiza los datos del contacto (mantener compatibilidad)
     /// </summary>
     public void Actualizar(
         string idCatTipoContacto,
@@ -82,29 +151,19 @@ public class Contacto : EntidadAuditable
         string? telefono2 = null,
         string? telefono3 = null)
     {
-        if (string.IsNullOrWhiteSpace(idCatTipoContacto))
-            throw new ArgumentException("El IdCatTipoContacto es requerido", nameof(idCatTipoContacto));
-        if (string.IsNullOrWhiteSpace(identificacion))
-            throw new ArgumentException("La identificación es requerida", nameof(identificacion));
-        if (string.IsNullOrWhiteSpace(nombres))
-            throw new ArgumentException("Los nombres son requeridos", nameof(nombres));
-        if (string.IsNullOrWhiteSpace(apellidos))
-            throw new ArgumentException("Los apellidos son requeridos", nameof(apellidos));
-        if (string.IsNullOrWhiteSpace(correo))
-            throw new ArgumentException("El correo es requerido", nameof(correo));
-        if (string.IsNullOrWhiteSpace(telefonos))
-            throw new ArgumentException("El teléfono es requerido", nameof(telefonos));
+        var configuracion = new ContactoConfiguracion
+        {
+            IdCatTipoContacto = idCatTipoContacto,
+            Identificacion = identificacion,
+            Nombres = nombres,
+            Apellidos = apellidos,
+            Correo = correo,
+            Telefonos = telefonos,
+            Telefono2 = telefono2,
+            Telefono3 = telefono3
+        };
 
-        IdCatTipoContacto = idCatTipoContacto;
-        Identificacion = identificacion.Trim();
-        Nombres = nombres.Trim();
-        Apellidos = apellidos.Trim();
-        Correo = correo.Trim();
-        Telefonos = telefonos.Trim();
-        Telefono2 = telefono2?.Trim();
-        Telefono3 = telefono3?.Trim();
-
-        MarcarModificacion(usuarioAuditoria);
+        Actualizar(configuracion, usuarioAuditoria);
     }
 
     /// <summary>
@@ -113,5 +172,21 @@ public class Contacto : EntidadAuditable
     public void Eliminar(string usuarioAuditoria)
     {
         MarcarEliminacion(usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Configuración para crear/actualizar un contacto
+    /// Agrupa los parámetros relacionados para reducir la complejidad del constructor
+    /// </summary>
+    public class ContactoConfiguracion
+    {
+        public string IdCatTipoContacto { get; set; } = string.Empty;
+        public string Identificacion { get; set; } = string.Empty;
+        public string Nombres { get; set; } = string.Empty;
+        public string Apellidos { get; set; } = string.Empty;
+        public string Correo { get; set; } = string.Empty;
+        public string Telefonos { get; set; } = string.Empty;
+        public string? Telefono2 { get; set; }
+        public string? Telefono3 { get; set; }
     }
 }
