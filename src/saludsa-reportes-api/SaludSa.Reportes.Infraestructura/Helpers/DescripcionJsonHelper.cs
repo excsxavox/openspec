@@ -24,7 +24,7 @@ public static class DescripcionJsonHelper
         var trimmed = descripcionJson.Trim();
         
         // Verificar que sea JSON válido (debe empezar con {)
-        if (!trimmed.StartsWith("{", StringComparison.Ordinal))
+        if (!trimmed.StartsWith('{'))
         {
             logger?.LogWarning("DESCRIPCION_JSON no es un JSON válido (no empieza con {{): {Json}", descripcionJson);
             return null;
