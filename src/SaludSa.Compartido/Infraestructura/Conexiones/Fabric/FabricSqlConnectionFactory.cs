@@ -106,12 +106,12 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         }
         catch (Exception ex)
         {
-            if (_logger != null)
+            var mensaje = ex.Message;
+            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al crear conexión SQL: {Mensaje}", mensaje);
             }
-            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {ex.Message}", ex);
+            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {mensaje}", ex);
         }
     }
 
@@ -140,12 +140,12 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         }
         catch (Exception ex)
         {
-            if (_logger != null)
+            var mensaje = ex.Message;
+            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
             {
-                var mensaje = ex.Message;
                 _logger.LogError(ex, "Error al crear conexión SQL: {Mensaje}", mensaje);
             }
-            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {ex.Message}", ex);
+            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {mensaje}", ex);
         }
     }
 }

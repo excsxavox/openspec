@@ -38,9 +38,10 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         {
             if (_logger.IsEnabled(LogLevel.Information))
             {
+                var identificacion = request.Identificacion;
                 _logger.LogInformation(
                     "Registrando propiedad en Affinity - Identificación: {Identificacion}",
-                    request.Identificacion);
+                    identificacion);
             }
 
             // Transformar request frontend -> Affinity
@@ -58,9 +59,10 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
+                    var errorMsg = mensajeError;
                     _logger.LogWarning(
                         "Error al registrar propiedad en Affinity: {Error}",
-                        mensajeError);
+                        errorMsg);
                 }
 
                 return new RegistrarPropiedadAffinityResultado(
@@ -76,9 +78,11 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
 
             if (_logger.IsEnabled(LogLevel.Information))
             {
+                var contratoId = response?.ContratoId;
+                var certificado = response?.NumeroCertificado;
                 _logger.LogInformation(
                     "Propiedad registrada exitosamente - ContratoId: {ContratoId}, Certificado: {Certificado}",
-                    response?.ContratoId, response?.NumeroCertificado);
+                    contratoId, certificado);
             }
 
             return new RegistrarPropiedadAffinityResultado(
@@ -90,9 +94,10 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         {
             if (_logger.IsEnabled(LogLevel.Error))
             {
+                var identificacion = request.Identificacion;
                 _logger.LogError(ex,
                     "Error al registrar propiedad en Affinity para identificación: {Identificacion}",
-                    request.Identificacion);
+                    identificacion);
             }
 
             return new RegistrarPropiedadAffinityResultado(

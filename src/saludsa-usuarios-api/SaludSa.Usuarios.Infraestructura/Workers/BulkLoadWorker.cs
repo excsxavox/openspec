@@ -220,53 +220,9 @@ public class BulkLoadWorker : BackgroundService
 
         try
         {
-            using var scopeZonas = _serviceProvider.CreateScope();
-            var obtenerJerarquiaZonasCasoDeUso = scopeZonas.ServiceProvider.GetRequiredService<ObtenerJerarquiaZonasCasoDeUso>();
-            var jerarquiaZonas = await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
-
-            // Extraer todos los tipos, nombres y niveles de zona de la jerarquía (recursivamente)
-            void ExtraerZonas(JerarquiaZonaDto zona)
-            {
-                if (!string.IsNullOrWhiteSpace(zona.TipoZona))
-                {
-                    var tipoNormalizado = zona.TipoZona.Trim();
-                    tiposZonaDisponibles.Add(tipoNormalizado);
-                    // Guardar el nivel asociado al tipo de zona
-                    if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
-                    {
-                        nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
-                    }
-                }
-                if (!string.IsNullOrWhiteSpace(zona.NombreZona))
-                {
-                    var nombreNormalizado = zona.NombreZona.Trim();
-                    nombresZonaDisponibles.Add(nombreNormalizado);
-                    // Guardar el nivel asociado al nombre de zona
-                    if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
-                    {
-                        nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
-                    }
-                }
-
-                if (zona.Hijos != null)
-                {
-                    foreach (var hijo in zona.Hijos)
-                    {
-                        ExtraerZonas(hijo);
-                    }
-                }
-            }
-
-            foreach (var zona in jerarquiaZonas.Zonas)
-            {
-                ExtraerZonas(zona);
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}, Niveles: {NivelesCount}",
-                    tiposZonaDisponibles.Count, nombresZonaDisponibles.Count, nivelesPorTipoZona.Count);
-            }
+            var jerarquiaZonas = await ObtenerJerarquiaZonasAsync(idCompania, cancellationToken);
+            ProcesarZonas(jerarquiaZonas, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+            LogZonasObtenidas(tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona);
         }
         catch (Exception ex)
         {
@@ -274,6 +230,91 @@ public class BulkLoadWorker : BackgroundService
         }
 
         return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+    }
+
+    private async Task<JerarquiaZonasRespuesta> ObtenerJerarquiaZonasAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        using var scopeZonas = _serviceProvider.CreateScope();
+        var obtenerJerarquiaZonasCasoDeUso = scopeZonas.ServiceProvider.GetRequiredService<ObtenerJerarquiaZonasCasoDeUso>();
+        return await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
+    }
+
+    private static void ProcesarZonas(
+        JerarquiaZonasRespuesta jerarquiaZonas,
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        foreach (var zona in jerarquiaZonas.Zonas)
+        {
+            ExtraerZonasRecursivamente(zona, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+        }
+    }
+
+    private void LogZonasObtenidas(
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}, Niveles: {NivelesCount}",
+                tiposZonaDisponibles.Count, nombresZonaDisponibles.Count, nivelesPorTipoZona.Count);
+        }
+    }
+
+    private static void ExtraerZonasRecursivamente(
+        JerarquiaZonaDto zona,
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        AgregarTipoZonaSiExiste(zona, tiposZonaDisponibles, nivelesPorTipoZona);
+        AgregarNombreZonaSiExiste(zona, nombresZonaDisponibles, nivelesPorNombreZona);
+
+        if (zona.Hijos != null)
+        {
+            foreach (var hijo in zona.Hijos)
+            {
+                ExtraerZonasRecursivamente(hijo, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+            }
+        }
+    }
+
+    private static void AgregarTipoZonaSiExiste(
+        JerarquiaZonaDto zona,
+        HashSet<string> tiposZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona)
+    {
+        if (string.IsNullOrWhiteSpace(zona.TipoZona))
+            return;
+
+        var tipoNormalizado = zona.TipoZona.Trim();
+        tiposZonaDisponibles.Add(tipoNormalizado);
+        
+        if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
+        {
+            nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
+        }
+    }
+
+    private static void AgregarNombreZonaSiExiste(
+        JerarquiaZonaDto zona,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        if (string.IsNullOrWhiteSpace(zona.NombreZona))
+            return;
+
+        var nombreNormalizado = zona.NombreZona.Trim();
+        nombresZonaDisponibles.Add(nombreNormalizado);
+        
+        if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
+        {
+            nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
+        }
     }
 
     private async Task<Dictionary<string, JerarquiaLugarDto>> ObtenerLugaresDisponiblesAsync(
