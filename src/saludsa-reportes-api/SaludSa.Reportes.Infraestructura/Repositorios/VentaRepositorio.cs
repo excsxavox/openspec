@@ -132,55 +132,55 @@ public class VentaRepositorio : IVentaRepositorio
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
         query = query.Where(dv => dv.FechaVenta >= fechaDesde && dv.FechaVenta < fechaHastaExclusiva);
 
-        if (productos != null && productos.Any())
+        if (productos != null && productos.Count > 0)
         {
             var idsValidos = productos
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
                 .ToList();
             
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
             }
         }
 
-        if (planes != null && planes.Any())
+        if (planes != null && planes.Count > 0)
         {
             var idsValidos = planes
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
                 .ToList();
             
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(dv => dv.IdPlan != null && idsValidos.Contains(dv.IdPlan.Value));
             }
         }
 
-        if (sponsors != null && sponsors.Any())
+        if (sponsors != null && sponsors.Count > 0)
         {
             var idsValidos = sponsors
                 .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
                 .Select(s => short.Parse(s))
                 .ToList();
 
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
             }
         }
 
-        if (vendedores != null && vendedores.Any())
+        if (vendedores != null && vendedores.Count > 0)
         {
             var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-            if (itemsValidos.Any())
+            if (itemsValidos.Count > 0)
             {
                 query = query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
             }
         }
 
-        if (filtrosDinamicos != null && filtrosDinamicos.Any())
+        if (filtrosDinamicos != null && filtrosDinamicos.Count > 0)
         {
             foreach (var filtro in filtrosDinamicos)
             {

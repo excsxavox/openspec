@@ -274,21 +274,21 @@ public class AlertasRepositorio : IAlertasRepositorio
                     select new { hecho, cli, pro, eje, pag, prev };
 
         // Aplicar filtros de Sponsors ANTES de proyectar
-        if (request.Sponsors != null && request.Sponsors.Any())
+        if (request.Sponsors != null && request.Sponsors.Count > 0)
         {
             var sponsorIds = request.Sponsors
                 .Where(s => int.TryParse(s, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (sponsorIds.Any())
+            if (sponsorIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
@@ -460,21 +460,21 @@ public class AlertasRepositorio : IAlertasRepositorio
                     select new { hecho, cli, pro, eje, pag };
 
         // Aplicar filtros de Sponsors ANTES de proyectar
-        if (request.Sponsors != null && request.Sponsors.Any())
+        if (request.Sponsors != null && request.Sponsors.Count > 0)
         {
             var sponsorIds = request.Sponsors
                 .Where(s => int.TryParse(s, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (sponsorIds.Any())
+            if (sponsorIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
@@ -623,21 +623,21 @@ public class AlertasRepositorio : IAlertasRepositorio
                                  select new { hecho, pro, eje, pag };
 
         // Aplicar filtros de Sponsors ANTES de agrupar
-        if (request.Sponsors != null && request.Sponsors.Any())
+        if (request.Sponsors != null && request.Sponsors.Count > 0)
         {
             var sponsorIds = request.Sponsors
                 .Where(s => int.TryParse(s, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (sponsorIds.Any())
+            if (sponsorIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de agrupar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
@@ -810,21 +810,21 @@ public class AlertasRepositorio : IAlertasRepositorio
                     select new { hecho, cli, eje, dev };
 
         // Aplicar filtros de Sponsors ANTES de proyectar
-        if (request.Sponsors != null && request.Sponsors.Any())
+        if (request.Sponsors != null && request.Sponsors.Count > 0)
         {
             var sponsorIds = request.Sponsors
                 .Where(s => int.TryParse(s, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (sponsorIds.Any())
+            if (sponsorIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {

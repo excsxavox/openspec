@@ -47,7 +47,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
 
             if (string.IsNullOrEmpty(jsonPlanes))
             {
-                _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {idSponsor}", request.idSponsor);
+                _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {IdSponsor}", request.idSponsor);
                 return new ObtenerPlanesResultado(
                     Exitoso: false,
                     MensajeError: $"No se encontraron planes disponibles para el sponsor {request.idSponsor}"
@@ -57,11 +57,10 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
             var planes = await FiltrarPlanesAsync(
                 jsonPlanes,
                 request.idSponsor,
-                request.idProductos,
-                cancellationToken);
+                request.idProductos);
 
             _logger.LogInformation(
-                "Se encontraron {CantidadPlanes} planes para Sponsor {idSponsor}",
+                "Se encontraron {CantidadPlanes} planes para Sponsor {IdSponsor}",
                 planes.Count, request.idSponsor);
 
             // Validar si hay resultados
@@ -89,7 +88,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "Error al obtener planes para Sponsor {idSponsor}",
+                "Error al obtener planes para Sponsor {IdSponsor}",
                 request.idSponsor);
 
             return new ObtenerPlanesResultado(
@@ -166,8 +165,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     private async Task<List<PlanDto>> FiltrarPlanesAsync(
         string jsonPlanes,
         long sponsorId,
-        List<long> idProductos,
-        CancellationToken cancellationToken)
+        List<long> idProductos)
     {
         var planesDict = new Dictionary<long, PlanDto>();
 
@@ -227,7 +225,6 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex, "Error al procesar un plan individual");
-                    continue;
                 }
             }
 
@@ -245,7 +242,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         }
     }
 
-    private bool EsPlanActivo(JsonElement plan)
+    private static bool EsPlanActivo(JsonElement plan)
     {
         if (plan.TryGetProperty("is_available_for_form", out var isAvailable))
         {
@@ -264,7 +261,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     /// <summary>
     /// Obtiene un valor long de un JsonElement que puede ser int o double
     /// </summary>
-    private long? ObtenerValorLong(JsonElement elemento)
+    private static long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)
         {

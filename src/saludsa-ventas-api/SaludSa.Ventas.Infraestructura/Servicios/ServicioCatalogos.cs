@@ -16,6 +16,11 @@ public class ServicioCatalogos : IServicioCatalogos
 {
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+    };
 
     public ServicioCatalogos(
         ICatalogosGrpcClient catalogosGrpcClient,
@@ -56,11 +61,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 {
                     datos = System.Text.Json.JsonSerializer.Deserialize<CatalogoCompletoDto>(
                         respuestaRaw.DatosJson!, 
-                        new System.Text.Json.JsonSerializerOptions 
-                        { 
-                            PropertyNameCaseInsensitive = true,
-                            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
-                        });
+                        JsonOptions);
                 }
                 catch (System.Text.Json.JsonException ex)
                 {
@@ -276,7 +277,7 @@ public class ServicioCatalogos : IServicioCatalogos
     }
 
     // DTOs para parsear la respuesta de Affinity
-    private class PlanAffinityDto
+    private sealed class PlanAffinityDto
     {
         [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
         public long Id { get; set; }
@@ -296,7 +297,7 @@ public class ServicioCatalogos : IServicioCatalogos
         public System.Text.Json.JsonElement? Coverages { get; set; }
     }
 
-    private class CoberturaAffinityDto
+    private sealed class CoberturaAffinityDto
     {
         public string? Name { get; set; }
         public string? Limit { get; set; }

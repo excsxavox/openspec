@@ -400,12 +400,13 @@ public class BulkLoadWorker : BackgroundService
 
                         if (catalogoCompleto?.Detalles != null)
                         {
-                            foreach (var detalle in catalogoCompleto.Detalles.Where(d => d.Activo))
+                            var codigosValidos = catalogoCompleto.Detalles
+                                .Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo))
+                                .Select(d => d.Codigo.Trim().ToUpperInvariant());
+                            
+                            foreach (var codigo in codigosValidos)
                             {
-                                if (!string.IsNullOrWhiteSpace(detalle.Codigo))
-                                {
-                                    tiposIdentificacionValidos.Add(detalle.Codigo.Trim().ToUpperInvariant());
-                                }
+                                tiposIdentificacionValidos.Add(codigo);
                             }
                         }
                     }

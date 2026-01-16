@@ -44,7 +44,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         try
         {
             // Validar que el catálogo esté configurado
-            if (!_catalogosConfig.ContainsKey(request.TipoCatalogo))
+            if (!_catalogosConfig.TryGetValue(request.TipoCatalogo, out var config))
             {
                 return new ObtenerCatalogoDinamicoResultado(
                     Exitoso: false,
@@ -54,8 +54,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                     Errores: new List<string> { $"Los catálogos configurados son: {string.Join(", ", _catalogosConfig.Keys)}" }
                 );
             }
-
-            var config = _catalogosConfig[request.TipoCatalogo];
 
             // Transformar parámetros según configuración
             var parametrosTransformados = _transformadorParametros.Transformar(request.Parametros, config);
@@ -133,7 +131,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                     if (string.IsNullOrEmpty(jsonRaw))
                         throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
                     
-                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
+                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
                     
                     // Usar método genérico del proyecto común
                     var elementoConHierarchyCode = FormatoTexto.AgregarCampoDerivadoCamelCase(
@@ -152,8 +150,8 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                     if (string.IsNullOrEmpty(jsonRaw))
                         throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
                     
-                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
-                    datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
+                    datos = JsonSerializer.Deserialize<object>(jsonRaw!);
                 }
             }
             else
@@ -161,8 +159,8 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 if (string.IsNullOrEmpty(jsonRaw))
                     throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
                 
-                elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
-                datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+                elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
+                datos = JsonSerializer.Deserialize<object>(jsonRaw!);
             }
 
             // Aplicar filtro por classification_id si se especificó

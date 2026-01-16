@@ -9,11 +9,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Salud.v1;
 [Route("api/salud/v1")]
 public class SaludControlador : ControllerBase
 {
-    private readonly ILogger<SaludControlador> _logger;
-
-    public SaludControlador(ILogger<SaludControlador> logger)
+    public SaludControlador()
     {
-        _logger = logger;
     }
 
     /// <summary>

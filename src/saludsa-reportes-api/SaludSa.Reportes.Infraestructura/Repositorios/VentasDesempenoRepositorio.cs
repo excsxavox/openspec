@@ -92,7 +92,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     /// Consulta usando la tabla/vista pre-agregada sl_rp_metricas_ventas_ejecutivo
     /// Esta tabla tiene todas las métricas pre-calculadas, incluyendo COBROS_PERIODOS_ANTERIORES
     /// </summary>
-    private async Task<(List<ReporteVentasDesempenoItemDto> Datos, int TotalRegistros)> ConsultarMetricasVentasEjecutivoAsync(
+    private static async Task<(List<ReporteVentasDesempenoItemDto> Datos, int TotalRegistros)> ConsultarMetricasVentasEjecutivoAsync(
         ReportesDbContext context,
         ReporteVentasDesempenoConsultaRequest request,
         int pagina,
@@ -288,7 +288,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     /// Consulta optimizada para obtener TODOS los resultados sin paginación.
     /// Optimizado para exportación o visualización completa.
     /// </summary>
-    private async Task<List<ReporteVentasDesempenoItemDto>> ConsultarTodosLosResultadosOptimizadoAsync(
+    private static async Task<List<ReporteVentasDesempenoItemDto>> ConsultarTodosLosResultadosOptimizadoAsync(
         ReportesDbContext context,
         ReporteVentasDesempenoConsultaRequest request,
         CancellationToken cancellationToken)
@@ -442,7 +442,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         // Verificar que sea JSON válido (debe empezar con {)
         var trimmed = descripcionJson.Trim();
-        if (!trimmed.StartsWith("{", StringComparison.Ordinal))
+        if (!trimmed.StartsWith('{'))
         {
             return "JSON_INVALIDO";
         }

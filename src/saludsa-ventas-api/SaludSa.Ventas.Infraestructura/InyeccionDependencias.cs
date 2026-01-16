@@ -38,7 +38,7 @@ public static class InyeccionDependencias
             services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
             {
                 // IMPORTANTE: BaseAddress DEBE terminar con '/' para que las rutas relativas funcionen correctamente
-                var baseUri = affinityBaseUrl.EndsWith("/") ? affinityBaseUrl : affinityBaseUrl + "/";
+                var baseUri = affinityBaseUrl.EndsWith('/') ? affinityBaseUrl : affinityBaseUrl + "/";
                 client.BaseAddress = new Uri(baseUri);
                 client.Timeout = TimeSpan.FromSeconds(60);
                 client.DefaultRequestHeaders.Add("Accept", "application/json");

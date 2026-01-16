@@ -244,7 +244,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 itemsProcesados++;
                 
                 // Aplicar filtros según la configuración del catálogo (100% dinámico)
-                if (!DebeIncluirItemEnPrecarga(nombreCatalogo, config, elemento))
+                if (!DebeIncluirItemEnPrecarga(config, elemento))
                 {
                     itemsFiltrados++;
                     continue;
@@ -293,7 +293,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     /// Trabaja con JsonElement para máxima flexibilidad
     /// 100% dinámico basado en configuración
     /// </summary>
-    private bool DebeIncluirItemEnPrecarga(string nombreCatalogo, CatalogoConfig config, JsonElement item)
+    private static bool DebeIncluirItemEnPrecarga(CatalogoConfig config, JsonElement item)
     {
         // Si el catálogo requiere filtrar sponsors activos, aplicar el filtro
         if (config.FiltrarSponsorsActivos)
@@ -466,7 +466,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
             foreach (var elemento in datosOrigen.EnumerateArray())
             {
                 // Aplicar filtros dinámicamente según configuración del catálogo origen
-                if (!DebeIncluirItemEnPrecarga(parametro.UsarDataDe, configOrigen, elemento))
+                if (!DebeIncluirItemEnPrecarga(configOrigen, elemento))
                 {
                     continue;
                 }
@@ -514,7 +514,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     /// Genera producto cartesiano de listas de valores
     /// Ejemplo: [[A,B], [1,2]] → [[A,1], [A,2], [B,1], [B,2]]
     /// </summary>
-    private List<Dictionary<string, string>> GenerarCombinaciones(
+    private static List<Dictionary<string, string>> GenerarCombinaciones(
         List<List<(string parametro, string valor)>> listaDeValores)
     {
         var resultado = new List<Dictionary<string, string>>();

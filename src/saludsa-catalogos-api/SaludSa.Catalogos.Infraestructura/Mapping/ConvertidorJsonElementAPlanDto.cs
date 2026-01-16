@@ -63,12 +63,9 @@ public class ConvertidorJsonElementAPlanDto : ITypeConverter<JsonElement, PlanDt
             }
 
             decimal? precioBase = null;
-            if (origen.TryGetProperty("base_price", out var basePrice))
+            if (origen.TryGetProperty("base_price", out var basePrice) && basePrice.TryGetDecimal(out var precio))
             {
-                if (basePrice.TryGetDecimal(out var precio))
-                {
-                    precioBase = precio;
-                }
+                precioBase = precio;
             }
 
             string? descripcion = null;
@@ -118,7 +115,7 @@ public class ConvertidorJsonElementAPlanDto : ITypeConverter<JsonElement, PlanDt
                 PrecioBase: precioBase,
                 Descripcion: descripcion,
                 TipoCliente: tipoClientePermitido,
-                Metadata: metadata.Any() ? metadata : null
+                Metadata: metadata.Count > 0 ? metadata : null
             );
         }
         catch (AutoMapperMappingException)

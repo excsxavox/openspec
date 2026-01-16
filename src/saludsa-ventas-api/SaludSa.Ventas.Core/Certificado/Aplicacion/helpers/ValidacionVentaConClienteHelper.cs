@@ -117,7 +117,7 @@ public static class ValidacionVentaConClienteHelper
             camposFaltantes.Add("IdJerarquiaZona");
         if (request.IdLugar == Guid.Empty)
             camposFaltantes.Add("IdLugar");
-        if (request.MetodosPago == null || !request.MetodosPago.Any())
+        if (request.MetodosPago == null || request.MetodosPago.Count == 0)
             camposFaltantes.Add("MetodosPago (al menos uno es requerido)");
         // Documentos e Inmuebles son opcionales - no se validan como obligatorios
 
