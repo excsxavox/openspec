@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Dominio.Entidades;
+using System.Diagnostics.CodeAnalysis;
 
 namespace SaludSa.Menu.Core.Dominio.Entidades;
 
@@ -17,6 +18,10 @@ public class ComponenteUI : EntidadAuditable
     public bool EsVisible { get; private set; }
 
     // Navegación
+    [SuppressMessage(
+        "Major Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Propiedad de navegación requerida por EF Core para materializar la jerarquía.")]
     public ComponenteUI? ComponentePadre { get; private set; }
     public ICollection<ComponenteUI> ComponentesHijos { get; private set; } = new List<ComponenteUI>();
     public ICollection<ComponenteUiPermiso> ComponenteUiPermisos { get; private set; } = new List<ComponenteUiPermiso>();

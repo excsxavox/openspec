@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Dominio.Entidades;
+using System.Diagnostics.CodeAnalysis;
 
 namespace SaludSa.Perfil.Core.Dominio.Entidades;
 
@@ -7,6 +8,10 @@ namespace SaludSa.Perfil.Core.Dominio.Entidades;
 /// </summary>
 public class PerfilPermiso : EntidadAuditable
 {
+    [SuppressMessage(
+        "Major Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Identificador asignado por EF Core al materializar la entidad.")]
     public int IdPerfilPermiso { get; private set; }
     public Guid IdPerfil { get; private set; }
     public Guid IdPermiso { get; private set; }
