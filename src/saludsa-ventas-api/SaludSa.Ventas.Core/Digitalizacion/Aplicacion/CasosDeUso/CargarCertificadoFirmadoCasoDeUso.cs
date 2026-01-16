@@ -43,94 +43,22 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
     {
         try
         {
-            // Decodificar archivo Base64
-            byte[] archivoBytes;
-            try
+            // Decodificar y preparar archivo
+            var (archivoBytes, contentType, errorDecodificacion) = DecodificarYPrepararArchivo(request);
+            if (errorDecodificacion != null)
             {
-                var base64String = request.ArchivoBase64;
-                if (base64String.Contains(','))
-                {
-                    base64String = base64String.Substring(base64String.IndexOf(',') + 1);
-                }
-                archivoBytes = Convert.FromBase64String(base64String);
-            }
-            catch (FormatException)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo("El archivo base64 no tiene un formato válido");
+                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(errorDecodificacion);
             }
 
-            if (archivoBytes.Length == 0)
+            // Validar todas las condiciones antes de procesar
+            var errorValidacion = await ValidarArchivoYPermisosAsync(
+                request, idUsuario, archivoBytes, contentType, cancellationToken);
+            if (errorValidacion != null)
             {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo("El archivo está vacío");
+                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(errorValidacion);
             }
 
-            // Determinar content type automáticamente si no se proporcionó
-            var contentType = request.ContentType;
-            if (string.IsNullOrWhiteSpace(contentType))
-            {
-                // Primero intentar detectar desde los magic bytes del archivo
-                contentType = DetectarContentTypeDesdeBytes(archivoBytes);
-                
-                // Si no se pudo detectar desde bytes, usar la extensión
-                if (string.IsNullOrWhiteSpace(contentType))
-                {
-                    var extension = Path.GetExtension(request.NombreArchivo).ToLowerInvariant();
-                    contentType = extension switch
-                    {
-                        ".pdf" => "application/pdf",
-                        ".jpg" or ".jpeg" => "image/jpeg",
-                        ".png" => "image/png",
-                        _ => "application/octet-stream"
-                    };
-                }
-            }
-
-            // 1. Validar módulo de digitalización habilitado para el sponsor
-            var (moduloValido, mensajeModulo) = await _servicioValidacionDigitalizacion.ValidarModuloHabilitadoAsync(
-                request.IdSponsor, cancellationToken);
-
-            if (!moduloValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeModulo);
-            }
-
-            // 2. Validar perfil del usuario
-            var (perfilValido, mensajePerfil) = await _servicioValidacionDigitalizacion.ValidarPerfilUsuarioAsync(
-                idUsuario, request.IdSponsor, cancellationToken);
-
-            if (!perfilValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajePerfil);
-            }
-
-            // 3. Validar formato del archivo
-            var (formatoValido, mensajeFormato) = _servicioValidacionArchivo.ValidarFormato(request.NombreArchivo, contentType);
-            if (!formatoValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeFormato);
-            }
-
-            // 4. Validar tamaño del archivo
             var tamañoBytes = archivoBytes.Length;
-            var (tamañoValido, mensajeTamaño) = await _servicioValidacionArchivo.ValidarTamañoAsync(
-                tamañoBytes, request.IdSponsor, cancellationToken);
-
-            if (!tamañoValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeTamaño);
-            }
-
-            // 5. Validar integridad del archivo (no corrupto)
-            using (var archivoStream = new MemoryStream(archivoBytes))
-            {
-                var (integridadValida, mensajeIntegridad) = await _servicioValidacionArchivo.ValidarIntegridadAsync(
-                    archivoStream, cancellationToken);
-
-                if (!integridadValida)
-                {
-                    return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeIntegridad);
-                }
-            }
 
             // 6. Almacenar archivo en el repositorio externo (o localmente por ahora)
             string nombreEnRepositorio;
@@ -178,11 +106,6 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
             // 8. Marcar etapa de digitalización como completada
             var (etapaCompletada, _) = await _servicioEtapaVenta.MarcarEtapaDigitalizacionCompletadaAsync(
                 request.IdVenta, request.IdCertificado, cancellationToken);
-
-            if (!etapaCompletada)
-            {
-                // No se considera un fallo crítico para la carga del archivo
-            }
 
             var response = new CargarCertificadoFirmadoResponse
             {
@@ -251,6 +174,93 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
         }
 
         return string.Empty;
+    }
+
+    private static (byte[] archivoBytes, string contentType, string? error) DecodificarYPrepararArchivo(
+        CargarCertificadoFirmadoRequest request)
+    {
+        // Decodificar archivo Base64
+        byte[] archivoBytes;
+        try
+        {
+            var base64String = request.ArchivoBase64;
+            if (base64String.Contains(','))
+            {
+                base64String = base64String.Substring(base64String.IndexOf(',') + 1);
+            }
+            archivoBytes = Convert.FromBase64String(base64String);
+        }
+        catch (FormatException)
+        {
+            return (Array.Empty<byte>(), string.Empty, "El archivo base64 no tiene un formato válido");
+        }
+
+        if (archivoBytes.Length == 0)
+        {
+            return (Array.Empty<byte>(), string.Empty, "El archivo está vacío");
+        }
+
+        // Determinar content type automáticamente si no se proporcionó
+        var contentType = request.ContentType;
+        if (string.IsNullOrWhiteSpace(contentType))
+        {
+            contentType = DetectarContentTypeDesdeBytes(archivoBytes);
+            
+            if (string.IsNullOrWhiteSpace(contentType))
+            {
+                var extension = Path.GetExtension(request.NombreArchivo).ToLowerInvariant();
+                contentType = extension switch
+                {
+                    ".pdf" => "application/pdf",
+                    ".jpg" or ".jpeg" => "image/jpeg",
+                    ".png" => "image/png",
+                    _ => "application/octet-stream"
+                };
+            }
+        }
+
+        return (archivoBytes, contentType, null);
+    }
+
+    private async Task<string?> ValidarArchivoYPermisosAsync(
+        CargarCertificadoFirmadoRequest request,
+        Guid idUsuario,
+        byte[] archivoBytes,
+        string contentType,
+        CancellationToken cancellationToken)
+    {
+        // 1. Validar módulo de digitalización habilitado para el sponsor
+        var (moduloValido, mensajeModulo) = await _servicioValidacionDigitalizacion.ValidarModuloHabilitadoAsync(
+            request.IdSponsor, cancellationToken);
+        if (!moduloValido)
+            return mensajeModulo;
+
+        // 2. Validar perfil del usuario
+        var (perfilValido, mensajePerfil) = await _servicioValidacionDigitalizacion.ValidarPerfilUsuarioAsync(
+            idUsuario, request.IdSponsor, cancellationToken);
+        if (!perfilValido)
+            return mensajePerfil;
+
+        // 3. Validar formato del archivo
+        var (formatoValido, mensajeFormato) = _servicioValidacionArchivo.ValidarFormato(request.NombreArchivo, contentType);
+        if (!formatoValido)
+            return mensajeFormato;
+
+        // 4. Validar tamaño del archivo
+        var tamañoBytes = archivoBytes.Length;
+        var (tamañoValido, mensajeTamaño) = await _servicioValidacionArchivo.ValidarTamañoAsync(
+            tamañoBytes, request.IdSponsor, cancellationToken);
+        if (!tamañoValido)
+            return mensajeTamaño;
+
+        // 5. Validar integridad del archivo (no corrupto)
+        using var archivoStream = new MemoryStream(archivoBytes);
+        var (integridadValida, mensajeIntegridad) = await _servicioValidacionArchivo.ValidarIntegridadAsync(
+            archivoStream, cancellationToken);
+        if (!integridadValida)
+            return mensajeIntegridad;
+
+        return null;
     }
 }
 

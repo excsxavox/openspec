@@ -86,148 +86,27 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             }
 
             // Si Redis no tiene datos (clave no existe), intentar obtener desde Affinity
-            var debeObtenerDesdeAffinity = !redisTieneDatos;
-
-            if (debeObtenerDesdeAffinity)
+            if (!redisTieneDatos)
             {
-
-                try
-                {
-                    jsonRaw = await _affinityCliente.ObtenerCatalogoAsync(
-                        request.TipoCatalogo,
-                        parametrosTransformados.Count > 0 ? parametrosTransformados : null,
-                        cancellationToken);
-
-                    // Guardar en cache con TTL apropiado
-                    var ttl = parametrosTransformados.Count > 0
-                        ? TimeSpan.FromMinutes(30)
-                        : TimeSpan.FromHours(24);
-
-                    await _cache.GuardarAsync(claveRedis, jsonRaw, ttl, cancellationToken);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error al obtener catálogo desde Affinity: {TipoCatalogo}", request.TipoCatalogo);
-
-                    return new ObtenerCatalogoDinamicoResultado(
-                        Exitoso: false,
-                        Mensaje: $"Error al obtener catálogo '{request.TipoCatalogo}' desde Affinity",
-                        CodigoError: "ERROR_AFFINITY",
-                        CodigoHttp: 500,
-                        Errores: new List<string> { ex.Message }
-                    );
-                }
+                var (resultadoAffinity, jsonRawAffinity) = await ObtenerDesdeAffinityYGuardarEnCacheAsync(
+                    request.TipoCatalogo,
+                    parametrosTransformados,
+                    claveRedis,
+                    cancellationToken);
+                
+                if (resultadoAffinity != null)
+                    return resultadoAffinity;
+                
+                jsonRaw = jsonRawAffinity ?? await _cache.ObtenerRawAsync(claveRedis, cancellationToken);
             }
 
             // Parsear JSON
-            object datos;
-            JsonElement elementoJson;
-
-            // Agregar hierarchy_code recursivamente si está configurado (100% dinámico)
-            if (config.AgregarHierarchyCode)
-            {
-                try
-                {
-                    if (string.IsNullOrEmpty(jsonRaw))
-                        throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
-                    
-                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
-                    
-                    // Usar método genérico del proyecto común
-                    var elementoConHierarchyCode = FormatoTexto.AgregarCampoDerivadoCamelCase(
-                        elementoJson, 
-                        "hierarchy_label", 
-                        "hierarchy_code");
-                    
-                    var jsonFinal = JsonSerializer.Serialize(elementoConHierarchyCode);
-                    datos = JsonSerializer.Deserialize<object>(jsonFinal)!;
-                    elementoJson = elementoConHierarchyCode;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Error al agregar hierarchy_code a {TipoCatalogo}, retornando datos originales", request.TipoCatalogo);
-                    // Continuar con datos originales si falla
-                    if (string.IsNullOrEmpty(jsonRaw))
-                        throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
-                    
-                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
-                    datos = JsonSerializer.Deserialize<object>(jsonRaw!);
-                }
-            }
-            else
-            {
-                if (string.IsNullOrEmpty(jsonRaw))
-                    throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
-                
-                elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
-                datos = JsonSerializer.Deserialize<object>(jsonRaw!);
-            }
+            var (datos, elementoJson) = ParsearJsonConHierarchyCode(jsonRaw, config, request.TipoCatalogo);
 
             // Aplicar filtro por classification_id si se especificó
-            if (request.ClassificationId.HasValue)
+            if (request.ClassificationId.HasValue && elementoJson.ValueKind == JsonValueKind.Array)
             {
-                if (elementoJson.ValueKind != JsonValueKind.Array)
-                {
-                }
-                else
-                {
-                    try
-                    {
-                        var elementosFiltrados = new List<JsonElement>();
-                        var totalElementos = 0;
-                        
-                        foreach (var elemento in elementoJson.EnumerateArray())
-                        {
-                            totalElementos++;
-                            
-                            // Buscar classification_id en diferentes formatos (snake_case y camelCase)
-                            JsonElement classificationIdProp;
-                            bool tieneClassificationId = elemento.TryGetProperty("classification_id", out classificationIdProp) ||
-                                                       elemento.TryGetProperty("classificationId", out classificationIdProp);
-                            
-                            if (tieneClassificationId)
-                            {
-                                long? classId = null;
-                                
-                                // Intentar obtener como long primero
-                                if (classificationIdProp.TryGetInt64(out var classIdLong))
-                                {
-                                    classId = classIdLong;
-                                }
-                                // Si no es long, intentar como int
-                                else if (classificationIdProp.TryGetInt32(out var classIdInt))
-                                {
-                                    classId = classIdInt;
-                                }
-                                
-                                // Comparar si se obtuvo un valor válido (comparar como long para evitar problemas de tipo)
-                                if (classId.HasValue && classId.Value == (long)request.ClassificationId.Value)
-                                {
-                                    elementosFiltrados.Add(elemento);
-                                }
-                            }
-                        }
-                        
-                        // Siempre actualizar los datos con el resultado del filtro (puede estar vacío)
-                        if (elementosFiltrados.Count > 0)
-                        {
-                            var jsonFiltrado = JsonSerializer.Serialize(elementosFiltrados);
-                            datos = JsonSerializer.Deserialize<object>(jsonFiltrado)!;
-                        }
-                        else
-                        {
-                            // Si no hay resultados después del filtro, retornar array vacío
-                            datos = new List<object>();
-                            _logger.LogInformation("No se encontraron elementos con classification_id={ClassificationId}", request.ClassificationId.Value);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Error al aplicar filtro por classification_id={ClassificationId}, retornando datos sin filtrar", 
-                            request.ClassificationId.Value);
-                        // Continuar con datos sin filtrar si falla el filtrado
-                    }
-                }
+                datos = AplicarFiltroClassificationId(elementoJson, request.ClassificationId.Value);
             }
 
             if (datos == null)
@@ -242,7 +121,8 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
             // Validar si los datos están vacíos (array vacío o lista vacía)
             var datosJson = JsonSerializer.Serialize(datos);
-            var datosEstanVacios = datosJson.Trim() == "[]" || datosJson.Trim() == "null" || 
+            var datosJsonTrimmed = datosJson.Trim();
+            var datosEstanVacios = datosJsonTrimmed == "[]" || datosJsonTrimmed == "null" || 
                          (datos is System.Collections.ICollection coleccion && coleccion.Count == 0);
 
             if (datosEstanVacios)
@@ -259,9 +139,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 );
             }
 
-            var mensajeExito = parametrosTransformados.Count > 0
-                ? $"{request.TipoCatalogo} obtenidos exitosamente"
-                : $"{request.TipoCatalogo} obtenidos exitosamente";
+            var mensajeExito = $"{request.TipoCatalogo} obtenidos exitosamente";
 
             return new ObtenerCatalogoDinamicoResultado(
                 Exitoso: true,
@@ -281,6 +159,139 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 Errores: new List<string> { ex.Message }
             );
         }
+    }
+
+    private async Task<(ObtenerCatalogoDinamicoResultado? error, string? jsonRaw)> ObtenerDesdeAffinityYGuardarEnCacheAsync(
+        string tipoCatalogo,
+        Dictionary<string, string> parametrosTransformados,
+        string claveRedis,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var jsonRaw = await _affinityCliente.ObtenerCatalogoAsync(
+                tipoCatalogo,
+                parametrosTransformados.Count > 0 ? parametrosTransformados : null,
+                cancellationToken);
+
+            // Guardar en cache con TTL apropiado
+            var ttl = parametrosTransformados.Count > 0
+                ? TimeSpan.FromMinutes(30)
+                : TimeSpan.FromHours(24);
+
+            await _cache.GuardarAsync(claveRedis, jsonRaw, ttl, cancellationToken);
+            return (null, jsonRaw); // Éxito, devolver jsonRaw
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener catálogo desde Affinity: {TipoCatalogo}", tipoCatalogo);
+
+            var resultadoError = new ObtenerCatalogoDinamicoResultado(
+                Exitoso: false,
+                Mensaje: $"Error al obtener catálogo '{tipoCatalogo}' desde Affinity",
+                CodigoError: "ERROR_AFFINITY",
+                CodigoHttp: 500,
+                Errores: new List<string> { ex.Message }
+            );
+            return (resultadoError, null);
+        }
+    }
+
+    private object AplicarFiltroClassificationId(JsonElement elementoJson, long classificationIdBuscado)
+    {
+        try
+        {
+            var elementosFiltrados = new List<JsonElement>();
+            
+            foreach (var elemento in elementoJson.EnumerateArray())
+            {
+                if (TieneClassificationIdCoincidente(elemento, classificationIdBuscado))
+                {
+                    elementosFiltrados.Add(elemento);
+                }
+            }
+            
+            // Siempre actualizar los datos con el resultado del filtro (puede estar vacío)
+            if (elementosFiltrados.Count > 0)
+            {
+                var jsonFiltrado = JsonSerializer.Serialize(elementosFiltrados);
+                return JsonSerializer.Deserialize<object>(jsonFiltrado)!;
+            }
+            
+            // Si no hay resultados después del filtro, retornar array vacío
+            _logger.LogInformation("No se encontraron elementos con classification_id={ClassificationId}", classificationIdBuscado);
+            return new List<object>();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al aplicar filtro por classification_id={ClassificationId}, retornando datos sin filtrar", 
+                classificationIdBuscado);
+            // Continuar con datos sin filtrar si falla el filtrado
+            return JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(elementoJson))!;
+        }
+    }
+
+    private static bool TieneClassificationIdCoincidente(JsonElement elemento, long classificationIdBuscado)
+    {
+        // Buscar classification_id en diferentes formatos (snake_case y camelCase)
+        if (!elemento.TryGetProperty("classification_id", out var classificationIdProp) &&
+            !elemento.TryGetProperty("classificationId", out classificationIdProp))
+        {
+            return false;
+        }
+        
+        long? classId = ObtenerClassificationIdComoLong(classificationIdProp);
+        return classId.HasValue && classId.Value == classificationIdBuscado;
+    }
+
+    private static long? ObtenerClassificationIdComoLong(JsonElement classificationIdProp)
+    {
+        // Intentar obtener como long primero
+        if (classificationIdProp.TryGetInt64(out var classIdLong))
+            return classIdLong;
+        
+        // Si no es long, intentar como int
+        if (classificationIdProp.TryGetInt32(out var classIdInt))
+            return classIdInt;
+        
+        return null;
+    }
+
+    private (object datos, JsonElement elementoJson) ParsearJsonConHierarchyCode(
+        string? jsonRaw,
+        CatalogoConfig config,
+        string tipoCatalogo)
+    {
+        if (string.IsNullOrEmpty(jsonRaw))
+            throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
+
+        var elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
+
+        // Agregar hierarchy_code recursivamente si está configurado (100% dinámico)
+        if (config.AgregarHierarchyCode)
+        {
+            try
+            {
+                // Usar método genérico del proyecto común
+                var elementoConHierarchyCode = FormatoTexto.AgregarCampoDerivadoCamelCase(
+                    elementoJson, 
+                    "hierarchy_label", 
+                    "hierarchy_code");
+                
+                var jsonFinal = JsonSerializer.Serialize(elementoConHierarchyCode);
+                var datos = JsonSerializer.Deserialize<object>(jsonFinal)!;
+                return (datos, elementoConHierarchyCode);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error al agregar hierarchy_code a {TipoCatalogo}, retornando datos originales", tipoCatalogo);
+                // Continuar con datos originales si falla
+            }
+        }
+
+        // Parsear sin hierarchy_code
+        var datosSinHierarchy = JsonSerializer.Deserialize<object>(jsonRaw!);
+        return (datosSinHierarchy!, elementoJson);
     }
 
 }

@@ -114,7 +114,7 @@ public class CrearPerfilCasoDeUso
             // Validar que todos existen
             var componentesDict = componentesMenu.ToDictionary(c => c.Id);
             var componentesNoEncontrados = idsComponentes
-                .Where(id => !componentesDict.ContainsKey(id))
+                .Where(id => !componentesDict.TryGetValue(id, out _))
                 .ToList();
 
             if (componentesNoEncontrados.Count > 0)

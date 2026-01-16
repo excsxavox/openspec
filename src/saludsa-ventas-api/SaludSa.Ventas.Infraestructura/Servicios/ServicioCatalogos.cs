@@ -66,7 +66,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 catch (System.Text.Json.JsonException ex)
                 {
                     var jsonPreview = respuestaRaw.DatosJson.Length > 1000 
-                        ? respuestaRaw.DatosJson.Substring(0, 1000) + "..." 
+                        ? string.Concat(respuestaRaw.DatosJson.AsSpan(0, 1000), "...") 
                         : respuestaRaw.DatosJson;
                     _loggerEventGrid.Error(
                         "Error al deserializar catálogo completo",
@@ -83,7 +83,7 @@ public class ServicioCatalogos : IServicioCatalogos
             if (datos == null)
             {
                 var jsonPreview = respuestaRaw.DatosJson?.Length > 500 
-                    ? respuestaRaw.DatosJson.Substring(0, 500) + "..." 
+                    ? string.Concat(respuestaRaw.DatosJson.AsSpan(0, 500), "...") 
                     : respuestaRaw.DatosJson ?? "null";
                 _loggerEventGrid.Error(
                     "El catálogo completo se obtuvo pero Datos es null después de deserializar",
@@ -184,7 +184,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
                 cancellationToken);
 
-            if (!respuesta.Exito || respuesta.Datos == null || !respuesta.Datos.Any())
+            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count <= 0)
             {
                 return null;
             }
@@ -299,9 +299,9 @@ public class ServicioCatalogos : IServicioCatalogos
 
     private sealed class CoberturaAffinityDto
     {
-        public string? Name { get; set; }
-        public string? Limit { get; set; }
-        public string? InsuredCovered { get; set; }
+        public string? Name { get; init; }
+        public string? Limit { get; init; }
+        public string? InsuredCovered { get; init; }
     }
 }
 

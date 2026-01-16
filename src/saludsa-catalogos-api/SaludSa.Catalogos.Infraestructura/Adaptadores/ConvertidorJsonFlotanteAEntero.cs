@@ -20,7 +20,7 @@ public class ConvertidorJsonFlotanteAEntero : JsonConverter<JsonElement>
         EscribirElemento(writer, value, null);
     }
 
-    private void EscribirElemento(Utf8JsonWriter writer, JsonElement elemento, string? nombrePropiedad)
+    private static void EscribirElemento(Utf8JsonWriter writer, JsonElement elemento, string? nombrePropiedad)
     {
         switch (elemento.ValueKind)
         {
@@ -46,7 +46,7 @@ public class ConvertidorJsonFlotanteAEntero : JsonConverter<JsonElement>
             case JsonValueKind.Number:
                 if (elemento.TryGetDouble(out var valorDouble) && 
                     EsCampoId(nombrePropiedad) && 
-                    valorDouble == Math.Floor(valorDouble))
+                    Math.Abs(valorDouble - Math.Floor(valorDouble)) < 0.0001)
                 {
                     writer.WriteNumberValue((long)valorDouble);
                 }
