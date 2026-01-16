@@ -60,9 +60,11 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() },
+                    { "IdInterviniente", filtros.IdInterviniente?.ToString() ?? "N/A" }
                 });
-            throw;
+            throw new Exception($"Error al consultar clientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
         }
     }
 
@@ -94,9 +96,10 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdInterviniente", filtros.IdInterviniente?.ToString() ?? "N/A" },
+                    { "IdCatGenero", filtros.IdCatGenero ?? "N/A" }
                 });
-            throw;
+            throw new Exception($"Error al consultar todos los clientes. IdInterviniente: {filtros.IdInterviniente}", ex);
         }
     }
 
@@ -117,9 +120,9 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdCliente", idCliente.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al obtener cliente por ID: {idCliente}", ex);
         }
     }
 
@@ -139,9 +142,9 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdCliente", idCliente.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al obtener cliente por ID con tracking: {idCliente}", ex);
         }
     }
 
@@ -162,9 +165,9 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdInterviniente", idInterviniente.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al obtener cliente por ID de interviniente: {idInterviniente}", ex);
         }
     }
 
@@ -194,9 +197,10 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdCliente", cliente.IdClientes.ToString() },
+                    { "IdInterviniente", cliente.IdIntervinientes.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al crear cliente. ID Interviniente: {cliente.IdIntervinientes}", ex);
         }
     }
 
@@ -218,9 +222,10 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdCliente", cliente.IdClientes.ToString() },
+                    { "IdInterviniente", cliente.IdIntervinientes.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al actualizar cliente. ID: {cliente.IdClientes}", ex);
         }
     }
 

@@ -74,9 +74,11 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdCliente", idCliente.ToString() },
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al consultar contactos. IdCliente: {idCliente}, Página: {pagina}", ex);
         }
     }
 
@@ -122,9 +124,10 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdCliente", idCliente.ToString() },
+                    { "Identificacion", filtros.Identificacion ?? "N/A" }
                 });
-            throw;
+            throw new Exception($"Error al consultar todos los contactos. IdCliente: {idCliente}", ex);
         }
     }
 
@@ -145,9 +148,9 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdContacto", idContacto.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al obtener contacto por ID: {idContacto}", ex);
         }
     }
 
@@ -167,9 +170,9 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdContacto", idContacto.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al obtener contacto por ID con tracking: {idContacto}", ex);
         }
     }
 
@@ -190,9 +193,10 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdContacto", contacto.IdContactos.ToString() },
+                    { "IdCliente", contacto.IdClientes.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al crear contacto. ID Cliente: {contacto.IdClientes}", ex);
         }
     }
 
@@ -214,9 +218,10 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveLogMensaje, ex.Message }
+                    { "IdContacto", contacto.IdContactos.ToString() },
+                    { "IdCliente", contacto.IdClientes.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al actualizar contacto. ID: {contacto.IdContactos}", ex);
         }
     }
 }
