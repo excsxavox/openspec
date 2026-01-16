@@ -83,14 +83,14 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
 
         // Prioridad 2: Intentar extraer ruta local desde CDN:BaseUrl si es una ruta de archivo
         var cdnBaseUrl = _configuration["CDN:BaseUrl"];
-        if (!string.IsNullOrWhiteSpace(cdnBaseUrl) &&
-            Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out var uri) &&
-            uri.Scheme == "file")
+        if (!string.IsNullOrWhiteSpace(cdnBaseUrl))
         {
-            return uri.LocalPath;
-        }
+            if (Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out var uri) && uri.Scheme == "file")
+            {
+                return uri.LocalPath;
+            }
             
-        if (!Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out _) && Path.IsPathRooted(cdnBaseUrl))
+            if (!Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out _) && Path.IsPathRooted(cdnBaseUrl))
             {
                 // Si no es una URI válida pero es una ruta de archivo absoluta, usarla
                 return cdnBaseUrl;

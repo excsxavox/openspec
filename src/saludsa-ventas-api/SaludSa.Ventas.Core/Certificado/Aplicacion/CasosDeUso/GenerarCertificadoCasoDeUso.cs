@@ -617,5 +617,20 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     private static string CorregirAnchosTabla(string tabla) =>
         NormalizarAnchosColumnas(tabla);
 
+    private static string NormalizarAnchosColumnas(string tabla)
+    {
+        if (string.IsNullOrEmpty(tabla))
+            return tabla;
+
+        // Normalizar anchos pequeños a un ancho mínimo estándar o eliminarlos
+        // Los anchos muy pequeños (13px, 15px, 24px, 25px) pueden causar problemas de renderizado
+        var tablaNormalizada = Width13PxRegex().Replace(tabla, "width: 50px");
+        tablaNormalizada = Width15PxRegex().Replace(tablaNormalizada, "width: 50px");
+        tablaNormalizada = Width24PxRegex().Replace(tablaNormalizada, "width: 50px");
+        tablaNormalizada = Width25PxRegex().Replace(tablaNormalizada, "width: 50px");
+
+        return tablaNormalizada;
+    }
+
     #endregion
 }
