@@ -45,125 +45,127 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        // 1. Procesar Contratante
-        var resultadoContratante = await _procesadorCliente.ProcesarClienteAsync(
-            request.Contratante, TipoCliente.Contratante, idCompania, cancellationToken);
+        var clientesInfo = await ProcesarClientesAsync(request, idCompania, usuarioAuditoria, cancellationToken);
+        if (clientesInfo.EsFallido)
+            return Resultado<CrearVentaConClienteResponse>.Fallo(clientesInfo.Errores);
 
-        if (resultadoContratante.EsFallido)
-            return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoContratante.Errores);
+        var info = clientesInfo.Valor!;
+        return await ProcesarVentaSiExisteAsync(request, info, idCompania, usuarioAuditoria, cancellationToken);
+    }
 
-        var contratanteInfo = resultadoContratante.Valor!;
+    private async Task<Resultado<(ClienteInfo Contratante, ClienteInfo Titular, ClienteInfo Facturacion)>> ProcesarClientesAsync(
+        CrearVentaConClienteRequest request,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var contratante = await ProcesarYGuardarClienteAsync(
+            request.Contratante, TipoCliente.Contratante, idCompania, usuarioAuditoria, cancellationToken);
+        if (contratante.EsFallido)
+            return Resultado<(ClienteInfo, ClienteInfo, ClienteInfo)>.Fallo(contratante.Errores);
 
-        // 2. Procesar Titular
-        var resultadoTitular = await _procesadorCliente.ProcesarClienteAsync(
-            request.Titular, TipoCliente.Titular, idCompania, cancellationToken);
+        var titular = await ProcesarYGuardarClienteAsync(
+            request.Titular, TipoCliente.Titular, idCompania, usuarioAuditoria, cancellationToken);
+        if (titular.EsFallido)
+            return Resultado<(ClienteInfo, ClienteInfo, ClienteInfo)>.Fallo(titular.Errores);
 
-        if (resultadoTitular.EsFallido)
-            return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoTitular.Errores);
+        var facturacion = await ProcesarYGuardarFacturacionAsync(
+            request.Facturacion, idCompania, usuarioAuditoria, cancellationToken);
+        if (facturacion.EsFallido)
+            return Resultado<(ClienteInfo, ClienteInfo, ClienteInfo)>.Fallo(facturacion.Errores);
 
-        var titularInfo = resultadoTitular.Valor!;
+        return Resultado<(ClienteInfo, ClienteInfo, ClienteInfo)>.Exito(
+            (contratante.Valor!, titular.Valor!, facturacion.Valor!));
+    }
 
-        // 3. Procesar Facturación
-        var resultadoFacturacion = await _procesadorCliente.ProcesarIntervinienteFacturacionAsync(
-            request.Facturacion, idCompania, cancellationToken);
+    private async Task<Resultado<ClienteInfo>> ProcesarYGuardarClienteAsync(
+        ClienteIntervinienteRequest clienteRequest,
+        TipoCliente tipoCliente,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _procesadorCliente.ProcesarClienteAsync(
+            clienteRequest, tipoCliente, idCompania, cancellationToken);
 
-        if (resultadoFacturacion.EsFallido)
-            return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoFacturacion.Errores);
+        if (resultado.EsFallido)
+            return Resultado<ClienteInfo>.Fallo(resultado.Errores);
 
-        var facturacionInfo = resultadoFacturacion.Valor!;
+        var clienteInfo = resultado.Valor!;
 
-        // 4. Crear Contratante solo si es nuevo (ClienteCreado = true y IntervinienteExistente = null)
-        // Si IntervinienteExistente != null, el helper ya detectó que existe y usará el existente
-        if (request.Contratante.IntervinienteCompleto != null && contratanteInfo.ClienteCreado && contratanteInfo.IntervinienteExistente == null)
+        if (clienteRequest.IntervinienteCompleto != null && clienteInfo.ClienteCreado && clienteInfo.IntervinienteExistente == null)
         {
-            var resultadoGuardarContratante = await GuardarClienteAsync(
-                request.Contratante.IntervinienteCompleto,
-                contratanteInfo,
+            var resultadoGuardar = await GuardarClienteAsync(
+                clienteRequest.IntervinienteCompleto,
+                clienteInfo,
                 idCompania,
                 usuarioAuditoria,
                 cancellationToken);
 
-            if (resultadoGuardarContratante.EsFallido)
-                return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoGuardarContratante.Errores);
+            if (resultadoGuardar.EsFallido)
+                return Resultado<ClienteInfo>.Fallo(resultadoGuardar.Errores);
 
-            contratanteInfo = resultadoGuardarContratante.Valor!;
+            clienteInfo = resultadoGuardar.Valor!;
         }
 
-        // 5. Crear Titular solo si es nuevo (ClienteCreado = true y IntervinienteExistente = null)
-        // Si IntervinienteExistente != null, el helper ya detectó que existe y usará el existente
-        if (request.Titular.IntervinienteCompleto != null && titularInfo.ClienteCreado && titularInfo.IntervinienteExistente == null)
+        return Resultado<ClienteInfo>.Exito(clienteInfo);
+    }
+
+    private async Task<Resultado<ClienteInfo>> ProcesarYGuardarFacturacionAsync(
+        IntervinienteFacturacionRequest facturacionRequest,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _procesadorCliente.ProcesarIntervinienteFacturacionAsync(
+            facturacionRequest, idCompania, cancellationToken);
+
+        if (resultado.EsFallido)
+            return Resultado<ClienteInfo>.Fallo(resultado.Errores);
+
+        var facturacionInfo = resultado.Valor!;
+
+        if (facturacionRequest.IntervinienteCompleto != null && facturacionInfo.ClienteCreado && facturacionInfo.IntervinienteExistente == null)
         {
-            var resultadoGuardarTitular = await GuardarClienteAsync(
-                request.Titular.IntervinienteCompleto,
-                titularInfo,
-                idCompania,
-                usuarioAuditoria,
-                cancellationToken);
-
-            if (resultadoGuardarTitular.EsFallido)
-                return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoGuardarTitular.Errores);
-
-            titularInfo = resultadoGuardarTitular.Valor!;
-        }
-
-        // 6. Crear Facturación solo si es nueva (ClienteCreado = true y IntervinienteExistente = null)
-        // Si IntervinienteExistente != null, el helper ya detectó que existe y usará el existente
-        if (request.Facturacion.IntervinienteCompleto != null && facturacionInfo.ClienteCreado && facturacionInfo.IntervinienteExistente == null)
-        {
-            var resultadoGuardarFacturacion = await GuardarIntervinienteAsync(
-                request.Facturacion.IntervinienteCompleto,
+            var resultadoGuardar = await GuardarIntervinienteAsync(
+                facturacionRequest.IntervinienteCompleto,
                 facturacionInfo,
                 idCompania,
                 usuarioAuditoria,
                 cancellationToken);
 
-            if (resultadoGuardarFacturacion.EsFallido)
-                return Resultado<CrearVentaConClienteResponse>.Fallo(resultadoGuardarFacturacion.Errores);
+            if (resultadoGuardar.EsFallido)
+                return Resultado<ClienteInfo>.Fallo(resultadoGuardar.Errores);
 
-            facturacionInfo = resultadoGuardarFacturacion.Valor!;
+            facturacionInfo = resultadoGuardar.Valor!;
         }
 
-        // 7. Determinar si se intenta crear venta
+        return Resultado<ClienteInfo>.Exito(facturacionInfo);
+    }
+
+    private async Task<Resultado<CrearVentaConClienteResponse>> ProcesarVentaSiExisteAsync(
+        CrearVentaConClienteRequest request,
+        (ClienteInfo Contratante, ClienteInfo Titular, ClienteInfo Facturacion) clientesInfo,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
         if (request.Venta == null)
         {
-            return CrearRespuestaSoloClientes(contratanteInfo, titularInfo, facturacionInfo);
+            return CrearRespuestaSoloClientes(
+                clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion);
         }
 
-        // 8. Validar campos de venta (sin validar IDs que se asignan automáticamente)
-        var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(request.Venta);
-        if (camposFaltantes.Count > 0)
+        var validacion = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(request.Venta);
+        if (validacion.Count > 0)
         {
             return CrearRespuestaConCamposFaltantes(
-                contratanteInfo, titularInfo, facturacionInfo, camposFaltantes);
+                clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, validacion);
         }
 
-        // 9. Crear venta completa usando helper (con IDs de los clientes procesados)
-        var ventaRequestConIds = new GuardarVentaCompletaRequest(
-            IdVentas: request.Venta.IdVentas,
-            IdCompania: idCompania,
-            IdVentasPadre: request.Venta.IdVentasPadre,
-            IdClienteTipoContratante: contratanteInfo.IdCliente,
-            IdClienteTipoTitular: titularInfo.IdCliente,
-            IdIntervinienteTipoFacturacion: facturacionInfo.IdInterviniente,
-            IdGrupoProducto: request.Venta.IdGrupoProducto,
-            IdProducto: request.Venta.IdProducto,
-            IdPlan: request.Venta.IdPlan,
-            IdCatPeriodicidadPago: request.Venta.IdCatPeriodicidadPago,
-            Monto: request.Venta.Monto,
-            IdCatFormaPago: request.Venta.IdCatFormaPago,
-            IdCatEtapa: request.Venta.IdCatEtapa,
-            IdCatEstado: request.Venta.IdCatEstado,
-            IdCatTipoVenta: request.Venta.IdCatTipoVenta,
-            IdVendedor: request.Venta.IdVendedor,
-            IdJerarquiaZona: request.Venta.IdJerarquiaZona,
-            IdLugar: request.Venta.IdLugar,
-            MetodosPago: request.Venta.MetodosPago,
-            Documentos: request.Venta.Documentos,
-            Inmuebles: request.Venta.Inmuebles);
-
-        // Usar contratanteInfo como referencia para el helper (solo necesita los IDs)
+        var ventaRequest = CrearVentaRequestConIds(request.Venta, clientesInfo, idCompania);
         var resultadoVenta = await _creadorVentaCompleta.CrearVentaCompletaAsync(
-            ventaRequestConIds, contratanteInfo, idCompania, usuarioAuditoria, cancellationToken);
+            ventaRequest, clientesInfo.Contratante, idCompania, usuarioAuditoria, cancellationToken);
 
         if (resultadoVenta.EsFallido)
         {
@@ -171,7 +173,37 @@ public class CrearVentaConClienteCasoDeUso
                 $"Clientes procesados exitosamente, pero error al crear venta: {string.Join(", ", resultadoVenta.Errores)}");
         }
 
-        return CrearRespuestaExito(contratanteInfo, titularInfo, facturacionInfo, resultadoVenta.Valor!);
+        return CrearRespuestaExito(
+            clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, resultadoVenta.Valor!);
+    }
+
+    private static GuardarVentaCompletaRequest CrearVentaRequestConIds(
+        GuardarVentaCompletaRequest ventaRequest,
+        (ClienteInfo Contratante, ClienteInfo Titular, ClienteInfo Facturacion) clientesInfo,
+        Guid idCompania)
+    {
+        return new GuardarVentaCompletaRequest(
+            IdVentas: ventaRequest.IdVentas,
+            IdCompania: idCompania,
+            IdVentasPadre: ventaRequest.IdVentasPadre,
+            IdClienteTipoContratante: clientesInfo.Contratante.IdCliente,
+            IdClienteTipoTitular: clientesInfo.Titular.IdCliente,
+            IdIntervinienteTipoFacturacion: clientesInfo.Facturacion.IdInterviniente,
+            IdGrupoProducto: ventaRequest.IdGrupoProducto,
+            IdProducto: ventaRequest.IdProducto,
+            IdPlan: ventaRequest.IdPlan,
+            IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
+            Monto: ventaRequest.Monto,
+            IdCatFormaPago: ventaRequest.IdCatFormaPago,
+            IdCatEtapa: ventaRequest.IdCatEtapa,
+            IdCatEstado: ventaRequest.IdCatEstado,
+            IdCatTipoVenta: ventaRequest.IdCatTipoVenta,
+            IdVendedor: ventaRequest.IdVendedor,
+            IdJerarquiaZona: ventaRequest.IdJerarquiaZona,
+            IdLugar: ventaRequest.IdLugar,
+            MetodosPago: ventaRequest.MetodosPago,
+            Documentos: ventaRequest.Documentos,
+            Inmuebles: ventaRequest.Inmuebles);
     }
 
     private async Task<Resultado<ClienteInfo>> GuardarClienteAsync(
