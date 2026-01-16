@@ -83,7 +83,9 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             }
 
             // 5. Obtener usuario de la base de datos vía gRPC
-            var usuario = await _serviciosRefrescoToken.ServicioClienteUsuarios.ObtenerPorIdAsync(idUsuario.Value);
+            var usuario = await _serviciosRefrescoToken.ServicioClienteUsuarios.ObtenerPorIdAsync(
+                idUsuario.Value,
+                cancellationToken);
             if (usuario == null)
             {
                 return Resultado<TokenRespuesta>.Fallo(new List<string> { "Usuario no encontrado." });
@@ -131,7 +133,8 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
             await _serviciosRefrescoToken.ServicioEstadoOAuth.GuardarRefreshTokenAsync(
                 nuevoRefreshToken,
                 usuario.IdUsuario,
-                TimeSpan.FromMinutes(refreshTokenExpirationMinutes)
+                TimeSpan.FromMinutes(refreshTokenExpirationMinutes),
+                cancellationToken
             );
 
             // 11. Registrar evento exitoso en auditoría

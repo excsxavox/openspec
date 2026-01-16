@@ -5,6 +5,7 @@ using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
 using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
 using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
@@ -184,16 +185,15 @@ public partial class CrearUsuarioCasoDeUso
         // El tipo del usuario se toma del TipoCompania de la compañía
         // NOTA: idCompania ahora almacena IdTenant de CompaniaNegocio
         var estado = solicitud.Estado ?? true; // Por defecto ACTIVO si no se envía
-        var usuario = new UsuarioEntidad(
-            correo: solicitud.Correo,
-            nombre: solicitud.Nombres,
-            apellido: solicitud.Apellidos,
-            tipo: compania.TipoCompania, // Tomar el TipoCompania de la compañía
-            idCompania: idTenant, // Ahora almacena IdTenant de CompaniaNegocio
-            documento: solicitud.Identificacion ?? string.Empty,
-            nombreUsuario: solicitud.Correo,
-            usuarioAuditoria: UsuarioSistema
-        );
+        var usuario = new UsuarioEntidad(new DatosUsuario(
+            solicitud.Correo,
+            solicitud.Nombres,
+            solicitud.Apellidos,
+            compania.TipoCompania, // Tomar el TipoCompania de la compañía
+            idTenant, // Ahora almacena IdTenant de CompaniaNegocio
+            Documento: solicitud.Identificacion ?? string.Empty,
+            NombreUsuario: solicitud.Correo,
+            UsuarioAuditoria: UsuarioSistema));
 
         // Establecer tipo y código de identificación (requeridos)
         usuario.EstablecerIdentificacion(

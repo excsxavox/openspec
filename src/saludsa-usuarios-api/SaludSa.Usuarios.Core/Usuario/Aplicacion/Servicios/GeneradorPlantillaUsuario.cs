@@ -19,10 +19,7 @@ public class GeneradorPlantillaUsuario : IGeneradorPlantillaUsuario
 
     public byte[] Generar(DatosPlantillaUsuarioExcel datosPlantilla)
     {
-        if (datosPlantilla == null)
-        {
-            throw new ArgumentNullException(nameof(datosPlantilla));
-        }
+        ArgumentNullException.ThrowIfNull(datosPlantilla);
 
         var jsonConfig = _constructorPlantillaUsuarioExcel.ConstruirConfiguracion(datosPlantilla);
         return _servicioExcelPlantilla.GenerarExcelDesdeJson(jsonConfig);
