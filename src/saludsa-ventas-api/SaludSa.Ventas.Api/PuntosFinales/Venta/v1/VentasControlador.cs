@@ -26,6 +26,9 @@ public class VentasControlador : ControllerBase
     private const string MensajeErrorGuardarVentaCompleta = "Error al guardar venta completa";
     private const string MensajeErrorActualizarVentaCompleta = "Error al actualizar venta completa";
     private const string MensajeErrorConsultarVentasCompletas = "Error al consultar ventas completas";
+    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private const string MensajeErrorAutorizacion = "Error de autorización";
+    private const string FormatoMensajeErrorAutorizacion = "Error de autorización: {Mensaje}";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
@@ -351,13 +354,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al guardar venta completa",
+                $"{MensajeErrorAutorizacion} al guardar venta completa",
                 ex,
                 new Dictionary<string, string>
                 {
                     { "Mensaje", ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -419,13 +422,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al actualizar venta completa",
+                $"{MensajeErrorAutorizacion} al actualizar venta completa",
                 ex,
                 new Dictionary<string, string>
                 {
                     { "Mensaje", ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -489,13 +492,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al renovar venta",
+                $"{MensajeErrorAutorizacion} al renovar venta",
                 ex,
                 new Dictionary<string, string>
                 {
                     { "Mensaje", ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -589,13 +592,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al consultar ventas completas",
+                $"{MensajeErrorAutorizacion} al consultar ventas completas",
                 ex,
                 new Dictionary<string, string>
                 {
                     { "Mensaje", ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {

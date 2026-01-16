@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -12,14 +12,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
 public class ConsultarInmueblesCasoDeUso
 {
     private readonly IInmuebleRepositorio _repositorio;
-    private readonly ILogger<ConsultarInmueblesCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarInmueblesCasoDeUso(
         IInmuebleRepositorio repositorio,
-        ILogger<ConsultarInmueblesCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -78,7 +78,13 @@ public class ConsultarInmueblesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar inmuebles: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar inmuebles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

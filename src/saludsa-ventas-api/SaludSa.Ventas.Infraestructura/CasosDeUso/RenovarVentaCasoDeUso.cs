@@ -60,7 +60,7 @@ public class RenovarVentaCasoDeUso
                     $"No se encontró la venta con ID {request.IdVentasPadre} para renovar");
             }
 
-            var ventaPadre = respuestaConsulta.Datos.First();
+            var ventaPadre = respuestaConsulta.Datos[0];
 
             // 2. Mapear VentaCompletaDto a GuardarVentaCompletaRequest
             var guardarRequest = MapearVentaCompletaDtoARequest(ventaPadre, request.IdVentasPadre);
