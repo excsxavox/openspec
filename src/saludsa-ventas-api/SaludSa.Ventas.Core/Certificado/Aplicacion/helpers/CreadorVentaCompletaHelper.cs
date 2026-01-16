@@ -93,7 +93,7 @@ public class CreadorVentaCompletaHelper
             var ventaGuardada = await _ventaRepositorio.CrearAsync(venta, cancellationToken);
 
             // 2. Crear métodos de pago
-            if (request.MetodosPago != null && request.MetodosPago.Any())
+            if (request.MetodosPago != null && request.MetodosPago.Count > 0)
             {
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
@@ -222,7 +222,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 3. Crear documentos
-            if (request.Documentos != null && request.Documentos.Any())
+            if (request.Documentos != null && request.Documentos.Count > 0)
             {
                 foreach (var documentoRequest in request.Documentos)
                 {
@@ -250,7 +250,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 4. Crear inmuebles
-            if (request.Inmuebles != null && request.Inmuebles.Any())
+            if (request.Inmuebles != null && request.Inmuebles.Count > 0)
             {
                 foreach (var inmuebleRequest in request.Inmuebles)
                 {

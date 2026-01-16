@@ -47,9 +47,6 @@ public class ActualizarVentaCompletaCasoDeUso
             return Resultado<GuardarVentaCompletaResponse>.Fallo("El IdCompania es requerido");
         }
 
-        // Validación de IdCompania desactivada temporalmente
-        // Nota: Esta validación puede reactivarse en producción si es necesario
-        
         // Asignar IdCompania del token al request si no viene o es diferente
         if (request.IdCompania == Guid.Empty || request.IdCompania != idCompania)
         {
