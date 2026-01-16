@@ -10,6 +10,8 @@ namespace SaludSa.Catalogos.Infraestructura.Servicios;
 /// </summary>
 public class ServicioCacheRedis : IServicioCache
 {
+    private const string ClaveLogRedis = "Clave";
+    
     private readonly IDatabase _database;
     private readonly ILoggerPort _loggerEventGrid;
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
@@ -48,7 +50,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -84,7 +86,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -104,7 +106,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -123,7 +125,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -154,7 +156,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -185,7 +187,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -211,7 +213,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }

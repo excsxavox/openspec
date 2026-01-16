@@ -125,48 +125,62 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     {
         try
         {
-            // Obtener catálogo de empresas/sponsors desde caché
-            var claveEmpresas = "affinity:catalogos:empresas";
-            var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
-
-            if (string.IsNullOrEmpty(jsonEmpresas))
-            {
-                _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            var empresasArray = await ObtenerEmpresasDesdeCacheAsync(cancellationToken);
+            if (empresasArray == null)
                 return (false, "Sistema temporalmente no disponible. Intente nuevamente.", null);
-            }
 
-            var empresasArray = JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
+            var empresa = BuscarEmpresaPorId(empresasArray, sponsorId);
+            if (empresa == null)
+                return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
 
-            // Buscar el sponsor específico
-            foreach (var empresa in empresasArray.EnumerateArray())
-            {
-                if (!empresa.TryGetProperty("id", out var companyId))
-                    continue;
+            var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa.Value, sponsorId);
+            if (errorValidacion != null)
+                return (false, errorValidacion, null);
 
-                var id = ObtenerValorLong(companyId);
-                if (!id.HasValue || id.Value != sponsorId)
-                    continue;
-
-                // Validar estado y clasificación del sponsor
-                var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa, sponsorId);
-                if (errorValidacion != null)
-                    return (false, errorValidacion, null);
-
-                // Obtener nombre del sponsor
-                var nombreSponsor = empresa.TryGetProperty("name", out var nombre) 
-                    ? nombre.GetString() 
-                    : null;
-
-                return (true, "Sponsor válido", nombreSponsor);
-            }
-
-            return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
+            var nombreSponsor = ObtenerNombreEmpresa(empresa.Value);
+            return (true, "Sponsor válido", nombreSponsor);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al validar sponsor {SponsorId}", sponsorId);
             return (false, "Error al validar sponsor", null);
         }
+    }
+
+    private async Task<JsonElement?> ObtenerEmpresasDesdeCacheAsync(CancellationToken cancellationToken)
+    {
+        var claveEmpresas = "affinity:catalogos:empresas";
+        var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
+
+        if (string.IsNullOrEmpty(jsonEmpresas))
+        {
+            _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            return null;
+        }
+
+        return JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
+    }
+
+    private static JsonElement? BuscarEmpresaPorId(JsonElement empresasArray, long sponsorId)
+    {
+        foreach (var empresa in empresasArray.EnumerateArray())
+        {
+            if (!empresa.TryGetProperty("id", out var companyId))
+                continue;
+
+            var id = ObtenerValorLong(companyId);
+            if (id.HasValue && id.Value == sponsorId)
+                return empresa;
+        }
+
+        return null;
+    }
+
+    private static string? ObtenerNombreEmpresa(JsonElement empresa)
+    {
+        return empresa.TryGetProperty("name", out var nombre) 
+            ? nombre.GetString() 
+            : null;
     }
 
     /// <summary>
@@ -274,7 +288,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene un valor entero de un JsonElement que puede ser int o double
+    /// Valida el estado y clasificación de un sponsor
     /// </summary>
     private static string? ValidarEstadoYClasificacionSponsor(JsonElement empresa, long sponsorId)
     {

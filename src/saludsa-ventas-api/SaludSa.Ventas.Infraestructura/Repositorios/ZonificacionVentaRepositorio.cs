@@ -12,6 +12,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -54,7 +56,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -83,7 +85,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -106,7 +108,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -128,7 +130,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -154,7 +156,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message },
+                    { ClaveLogMensaje, ex.Message },
                     { "Inner", innerMessage },
                     { "InnerInner", innerInnerMessage }
                 });
@@ -178,7 +180,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -213,7 +215,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -239,7 +241,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -265,7 +267,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -295,7 +297,7 @@ public class ZonificacionVentaRepositorio : IZonificacionVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }

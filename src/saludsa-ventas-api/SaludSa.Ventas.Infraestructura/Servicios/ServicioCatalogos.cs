@@ -14,6 +14,9 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioCatalogos : IServicioCatalogos
 {
+    private const string ClaveLogCodigo = "Codigo";
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
     private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
@@ -46,9 +49,9 @@ public class ServicioCatalogos : IServicioCatalogos
                     null,
                     new Dictionary<string, string>
                     {
-                        { "Codigo", codigo },
+                        { ClaveCodigo, codigo },
                         { "Exito", respuestaRaw.Exito.ToString() },
-                        { "Mensaje", respuestaRaw.Mensaje ?? string.Empty }
+                        { ClaveLogMensaje, respuestaRaw.Mensaje ?? string.Empty }
                     });
                 return null;
             }
@@ -73,7 +76,7 @@ public class ServicioCatalogos : IServicioCatalogos
                         ex,
                         new Dictionary<string, string>
                         {
-                            { "Codigo", codigo },
+                            { ClaveCodigo, codigo },
                             { "JsonPreview", jsonPreview }
                         });
                     return null;
@@ -90,8 +93,8 @@ public class ServicioCatalogos : IServicioCatalogos
                     null,
                     new Dictionary<string, string>
                     {
-                        { "Codigo", codigo },
-                        { "Mensaje", respuestaRaw.Mensaje ?? string.Empty },
+                        { ClaveCodigo, codigo },
+                        { ClaveLogMensaje, respuestaRaw.Mensaje ?? string.Empty },
                         { "JsonPreview", jsonPreview }
                     });
                 return null;
@@ -127,7 +130,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Codigo", codigo }
+                    { ClaveLogCodigo, codigo }
                 });
             return null;
         }
@@ -138,8 +141,8 @@ public class ServicioCatalogos : IServicioCatalogos
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Codigo", codigo },
-                    { "Mensaje", ex.Message }
+                        { ClaveLogCodigo, codigo },
+                    { ClaveLogMensaje, ex.Message }
                 });
             return null;
         }
@@ -150,9 +153,9 @@ public class ServicioCatalogos : IServicioCatalogos
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Codigo", codigo },
+                        { ClaveLogCodigo, codigo },
                     { "Status", ex.StatusCode.ToString() },
-                    { "Mensaje", ex.Status.Detail ?? string.Empty }
+                    { ClaveLogMensaje, ex.Status.Detail ?? string.Empty }
                 });
             return null;
         }
@@ -163,9 +166,9 @@ public class ServicioCatalogos : IServicioCatalogos
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Codigo", codigo },
+                        { ClaveLogCodigo, codigo },
                     { "Tipo", ex.GetType().Name },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return null;
         }
@@ -184,7 +187,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
                 cancellationToken);
 
-            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count <= 0)
+            if (!respuesta.Exito || respuesta.Datos?.Count == 0)
             {
                 return null;
             }
@@ -232,7 +235,7 @@ public class ServicioCatalogos : IServicioCatalogos
                             new Dictionary<string, string>
                             {
                                 { "PlanId", planId.ToString() },
-                                { "Mensaje", ex.Message }
+                                { ClaveLogMensaje, ex.Message }
                             });
                     }
                 }

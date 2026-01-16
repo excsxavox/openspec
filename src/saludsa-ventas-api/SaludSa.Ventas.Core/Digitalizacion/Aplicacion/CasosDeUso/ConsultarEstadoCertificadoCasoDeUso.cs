@@ -29,7 +29,6 @@ public class ConsultarEstadoCertificadoCasoDeUso : IConsultarEstadoCertificadoCa
         try
         {
             // Verificamos si existe el archivo en el sistema de archivos
-            // Nota: idSponsor se obtiene del certificado cuando esté disponible en el dominio
             var rutaBase = _servicioAlmacenamientoArchivo.ObtenerRutaBase(0);
             var nombreArchivoEsperado = $"certificado_{idCertificado}.pdf";
             var rutaCompleta = Path.Combine(rutaBase, nombreArchivoEsperado);
@@ -78,8 +77,7 @@ public class ConsultarEstadoCertificadoCasoDeUso : IConsultarEstadoCertificadoCa
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-                _logger.LogError(ex, "Error al consultar estado del certificado {IdCertificado}", idCertificado);
+            _logger.LogError(ex, "Error al consultar estado del certificado {IdCertificado}", idCertificado);
             return Resultado<ConsultarEstadoCertificadoResponse>.Fallo(
                 $"Error al consultar el estado del certificado: {ex.Message}");
         }

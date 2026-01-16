@@ -3,6 +3,7 @@ using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
@@ -23,53 +24,20 @@ public class ReporteControlador : ControllerBase
     private readonly ILogger<ReporteControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
-    private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
-    private readonly ConsultarTotalesCasoDeUso _consultarTotalesCasoDeUso;
-    private readonly ConsultarCancelacionesCasoDeUso _consultarCancelacionesCasoDeUso;
-    private readonly ObtenerFiltrosVentasDesempenoCasoDeUso _obtenerFiltrosDesempenoCasoDeUso;
-    private readonly ConsultarVentasDesempenoCasoDeUso _consultarVentasDesempenoCasoDeUso;
-    private readonly ObtenerFiltrosCuotasCobradasCasoDeUso _obtenerFiltrosCuotasCobradasCasoDeUso;
-    private readonly ConsultarCuotasCobradasCasoDeUso _consultarCuotasCobradasCasoDeUso;
-    private readonly ObtenerFiltrosAlertasCasoDeUso _obtenerFiltrosAlertasCasoDeUso;
-    private readonly ConsultarAlertasReventasCasoDeUso _consultarAlertasReventasCasoDeUso;
-    private readonly ConsultarAlertasCancelacionesCuota01CasoDeUso _consultarAlertasCancelacionesCuota01CasoDeUso;
-    private readonly ConsultarAlertasCancelacionesVendedorCasoDeUso _consultarAlertasCancelacionesVendedorCasoDeUso;
-    private readonly ConsultarAlertasDevolucionesCasoDeUso _consultarAlertasDevolucionesCasoDeUso;
+    private readonly ReporteCasosDeUsoAgrupados _casosDeUso;
     private readonly ExportService _exportService;
 
     public ReporteControlador(
         ILogger<ReporteControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
-        ConsultarVentasCasoDeUso consultarVentasCasoDeUso,
-        ConsultarTotalesCasoDeUso consultarTotalesCasoDeUso,
-        ConsultarCancelacionesCasoDeUso consultarCancelacionesCasoDeUso,
-        ObtenerFiltrosVentasDesempenoCasoDeUso obtenerFiltrosDesempenoCasoDeUso,
-        ConsultarVentasDesempenoCasoDeUso consultarVentasDesempenoCasoDeUso,
-        ObtenerFiltrosCuotasCobradasCasoDeUso obtenerFiltrosCuotasCobradasCasoDeUso,
-        ConsultarCuotasCobradasCasoDeUso consultarCuotasCobradasCasoDeUso,
-        ObtenerFiltrosAlertasCasoDeUso obtenerFiltrosAlertasCasoDeUso,
-        ConsultarAlertasReventasCasoDeUso consultarAlertasReventasCasoDeUso,
-        ConsultarAlertasCancelacionesCuota01CasoDeUso consultarAlertasCancelacionesCuota01CasoDeUso,
-        ConsultarAlertasCancelacionesVendedorCasoDeUso consultarAlertasCancelacionesVendedorCasoDeUso,
-        ConsultarAlertasDevolucionesCasoDeUso consultarAlertasDevolucionesCasoDeUso,
+        ReporteCasosDeUsoAgrupados casosDeUso,
         ExportService exportService)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid;
         _auditoria = auditoria;
-        _consultarVentasCasoDeUso = consultarVentasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCasoDeUso));
-        _consultarTotalesCasoDeUso = consultarTotalesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarTotalesCasoDeUso));
-        _consultarCancelacionesCasoDeUso = consultarCancelacionesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCancelacionesCasoDeUso));
-        _obtenerFiltrosDesempenoCasoDeUso = obtenerFiltrosDesempenoCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosDesempenoCasoDeUso));
-        _consultarVentasDesempenoCasoDeUso = consultarVentasDesempenoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasDesempenoCasoDeUso));
-        _obtenerFiltrosCuotasCobradasCasoDeUso = obtenerFiltrosCuotasCobradasCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosCuotasCobradasCasoDeUso));
-        _consultarCuotasCobradasCasoDeUso = consultarCuotasCobradasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarCuotasCobradasCasoDeUso));
-        _obtenerFiltrosAlertasCasoDeUso = obtenerFiltrosAlertasCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerFiltrosAlertasCasoDeUso));
-        _consultarAlertasReventasCasoDeUso = consultarAlertasReventasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarAlertasReventasCasoDeUso));
-        _consultarAlertasCancelacionesCuota01CasoDeUso = consultarAlertasCancelacionesCuota01CasoDeUso ?? throw new ArgumentNullException(nameof(consultarAlertasCancelacionesCuota01CasoDeUso));
-        _consultarAlertasCancelacionesVendedorCasoDeUso = consultarAlertasCancelacionesVendedorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarAlertasCancelacionesVendedorCasoDeUso));
-        _consultarAlertasDevolucionesCasoDeUso = consultarAlertasDevolucionesCasoDeUso ?? throw new ArgumentNullException(nameof(consultarAlertasDevolucionesCasoDeUso));
+        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
     }
 
@@ -92,7 +60,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarVentasCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarVentas.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -223,7 +191,7 @@ public class ReporteControlador : ControllerBase
 
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
-                var respuesta = await _consultarTotalesCasoDeUso.EjecutarAsync(
+                var respuesta = await _casosDeUso.ConsultarTotales.EjecutarAsync(
                     request,
                     pagina.Value,
                     tamanoPagina.Value,
@@ -241,7 +209,7 @@ public class ReporteControlador : ControllerBase
             }
             else
             {
-                var datos = await _consultarTotalesCasoDeUso.EjecutarAsync(
+                var datos = await _casosDeUso.ConsultarTotales.EjecutarAsync(
                     request,
                     1,
                     int.MaxValue,
@@ -371,7 +339,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarCancelacionesCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarCancelaciones.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -494,7 +462,7 @@ public class ReporteControlador : ControllerBase
                 { "Accion", "ObtenerFiltros" }
             });
 
-            var filtros = await _obtenerFiltrosDesempenoCasoDeUso.EjecutarAsync(cancellationToken);
+            var filtros = await _casosDeUso.ObtenerFiltrosDesempeno.EjecutarAsync(cancellationToken);
 
             return this.Ok(filtros, "Filtros obtenidos exitosamente");
         }
@@ -524,7 +492,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarVentasDesempenoCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarVentasDesempeno.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -647,7 +615,7 @@ public class ReporteControlador : ControllerBase
                 { "Accion", "ObtenerFiltros" }
             });
 
-            var filtros = await _obtenerFiltrosCuotasCobradasCasoDeUso.EjecutarAsync(cancellationToken);
+            var filtros = await _casosDeUso.ObtenerFiltrosCuotasCobradas.EjecutarAsync(cancellationToken);
 
             return this.Ok(filtros, "Filtros obtenidos exitosamente");
         }
@@ -677,7 +645,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarCuotasCobradasCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarCuotasCobradas.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -800,7 +768,7 @@ public class ReporteControlador : ControllerBase
                 { "Accion", "ObtenerFiltros" }
             });
 
-            var filtros = await _obtenerFiltrosAlertasCasoDeUso.EjecutarAsync(cancellationToken);
+            var filtros = await _casosDeUso.ObtenerFiltrosAlertas.EjecutarAsync(cancellationToken);
 
             return this.Ok(filtros, "Filtros obtenidos exitosamente");
         }
@@ -831,7 +799,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarAlertasReventasCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasReventas.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -940,7 +908,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarAlertasCancelacionesCuota01CasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasCancelacionesCuota01.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -1049,7 +1017,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarAlertasCancelacionesVendedorCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasCancelacionesVendedor.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -1158,7 +1126,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _consultarAlertasDevolucionesCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasDevoluciones.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
