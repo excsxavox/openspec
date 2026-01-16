@@ -56,6 +56,7 @@ public class Contacto : EntidadAuditable
     /// <summary>
     /// Constructor para crear un nuevo contacto (mantener compatibilidad)
     /// </summary>
+    [Obsolete("Use el constructor que acepta ContactoConfiguracion en su lugar. Este constructor será removido en una versión futura.")]
     public Contacto(
         Guid idClientes,
         string idCatTipoContacto,
@@ -140,6 +141,7 @@ public class Contacto : EntidadAuditable
     /// <summary>
     /// Actualiza los datos del contacto (mantener compatibilidad)
     /// </summary>
+    [Obsolete("Use el método Actualizar que acepta ContactoConfiguracion en su lugar. Este método será removido en una versión futura.")]
     public void Actualizar(
         string idCatTipoContacto,
         string identificacion,
