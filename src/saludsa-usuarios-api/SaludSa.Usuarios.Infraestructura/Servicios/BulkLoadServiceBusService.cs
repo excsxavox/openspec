@@ -54,7 +54,7 @@ public class BulkLoadServiceBusService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al enviar job a cola: {JobId}", jobId);
-            throw;
+            throw new InvalidOperationException($"Error al enviar job de carga masiva '{jobId}' a la cola de Service Bus. Ver excepción interna para más detalles.", ex);
         }
     }
 
