@@ -36,9 +36,12 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
     {
         try
         {
-            _logger.LogInformation(
-                "Registrando propiedad en Affinity - Identificación: {Identificacion}",
-                request.Identificacion);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Registrando propiedad en Affinity - Identificación: {Identificacion}",
+                    request.Identificacion);
+            }
 
             // Transformar request frontend -> Affinity
             var affinityRequest = MapearAAffinityRequest(request);
@@ -53,9 +56,12 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
 
             if (!exitoso)
             {
-                _logger.LogWarning(
-                    "Error al registrar propiedad en Affinity: {Error}",
-                    mensajeError);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(
+                        "Error al registrar propiedad en Affinity: {Error}",
+                        mensajeError);
+                }
 
                 return new RegistrarPropiedadAffinityResultado(
                     Exitoso: false,
@@ -68,9 +74,12 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
                 ? JsonSerializer.Deserialize<RegistrarPropiedadAffinityResponse>(jsonRespuesta, _jsonOptions)
                 : null;
 
-            _logger.LogInformation(
-                "Propiedad registrada exitosamente - ContratoId: {ContratoId}, Certificado: {Certificado}",
-                response?.ContratoId, response?.NumeroCertificado);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Propiedad registrada exitosamente - ContratoId: {ContratoId}, Certificado: {Certificado}",
+                    response?.ContratoId, response?.NumeroCertificado);
+            }
 
             return new RegistrarPropiedadAffinityResultado(
                 Exitoso: true,
@@ -79,9 +88,12 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al registrar propiedad en Affinity para identificación: {Identificacion}",
-                request.Identificacion);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex,
+                    "Error al registrar propiedad en Affinity para identificación: {Identificacion}",
+                    request.Identificacion);
+            }
 
             return new RegistrarPropiedadAffinityResultado(
                 Exitoso: false,

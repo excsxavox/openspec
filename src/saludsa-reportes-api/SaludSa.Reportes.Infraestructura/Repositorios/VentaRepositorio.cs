@@ -126,69 +126,103 @@ public class VentaRepositorio : IVentaRepositorio
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
         var query = context.DetalleVentas.AsNoTracking().AsQueryable();
+        query = AplicarFiltroFechaVentas(query, fechaDesde, fechaHasta);
+        query = AplicarFiltroProductosVentas(query, productos);
+        query = AplicarFiltroPlanesVentas(query, planes);
+        query = AplicarFiltroSponsorsVentas(query, sponsors);
+        query = AplicarFiltroVendedoresVentas(query, vendedores);
+        query = AplicarFiltrosDinamicosVentas(query, filtrosDinamicos);
 
+        return query;
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroFechaVentas(
+        IQueryable<DetalleVenta> query,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        query = query.Where(dv => dv.FechaVenta >= fechaDesde && dv.FechaVenta < fechaHastaExclusiva);
+        return query.Where(dv => dv.FechaVenta >= fechaDesde && dv.FechaVenta < fechaHastaExclusiva);
+    }
 
-        if (productos != null && productos.Any())
+    private static IQueryable<DetalleVenta> AplicarFiltroProductosVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? productos)
+    {
+        var idsValidos = ParsearIdsInt(productos);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroPlanesVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? planes)
+    {
+        var idsValidos = ParsearIdsInt(planes);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dv => dv.IdPlan != null && idsValidos.Contains(dv.IdPlan.Value));
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroSponsorsVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? sponsors)
+    {
+        var idsValidos = ParsearIdsShort(sponsors);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroVendedoresVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? vendedores)
+    {
+        if (vendedores == null || vendedores.Count == 0)
+            return query;
+
+        var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+        if (itemsValidos.Count == 0)
+            return query;
+
+        return query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltrosDinamicosVentas(
+        IQueryable<DetalleVenta> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
         {
-            var idsValidos = productos
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Any())
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
             {
-                query = query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
-            }
-        }
-
-        if (planes != null && planes.Any())
-        {
-            var idsValidos = planes
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Any())
-            {
-                query = query.Where(dv => dv.IdPlan != null && idsValidos.Contains(dv.IdPlan.Value));
-            }
-        }
-
-        if (sponsors != null && sponsors.Any())
-        {
-            var idsValidos = sponsors
-                .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
-                .Select(s => short.Parse(s))
-                .ToList();
-
-            if (idsValidos.Any())
-            {
-                query = query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
-            }
-        }
-
-        if (vendedores != null && vendedores.Any())
-        {
-            var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-            if (itemsValidos.Any())
-            {
-                query = query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
-            }
-        }
-
-        if (filtrosDinamicos != null && filtrosDinamicos.Any())
-        {
-            foreach (var filtro in filtrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
-                }
+                query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
             }
         }
 
@@ -198,7 +232,7 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Proveedor de tipos personalizado para Dynamic LINQ (mantenido para otros posibles usos dinámicos)
     /// </summary>
-    private class EfDynamicLinqCustomTypeProvider : DefaultDynamicLinqCustomTypeProvider
+    private sealed class EfDynamicLinqCustomTypeProvider : DefaultDynamicLinqCustomTypeProvider
     {
         public override HashSet<Type> GetCustomTypes()
         {

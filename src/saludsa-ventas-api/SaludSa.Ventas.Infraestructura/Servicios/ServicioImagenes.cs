@@ -5,7 +5,6 @@ using Azure.Storage.Blobs;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -15,24 +14,13 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioImagenes : IServicioImagenes
 {
-    private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly string _urlBaseCdn;
-
-    // Constantes para mensajes de logging repetidos (S1192)
-    private static class MensajesLogging
-    {
-        public const string ClaveUrl = "Url";
-        public const string ClaveBlob = "Blob";
-        public const string ClaveAccount = "Account";
-        public const string ClaveContainer = "Container";
-    }
 
     public ServicioImagenes(
         IConfiguration configuration,
         ILoggerPort loggerEventGrid)
     {
-        _configuration = configuration;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
     }
@@ -93,7 +81,7 @@ public class ServicioImagenes : IServicioImagenes
         if (string.IsNullOrWhiteSpace(baseUrl))
             return string.Empty;
 
-        return baseUrl.EndsWith("/") ? baseUrl : baseUrl + "/";
+        return baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/";
     }
 
     private async Task<string> ProcesarEtiquetasImgAsync(
@@ -102,7 +90,7 @@ public class ServicioImagenes : IServicioImagenes
         CancellationToken cancellationToken)
     {
         var imgPattern = @"<img\s+([^>]*?)src\s*=\s*[""']([^""']+)[""']([^>]*?)>";
-        var matches = Regex.Matches(html, imgPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline);
+        var matches = Regex.Matches(html, imgPattern, RegexOptions.IgnoreCase | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
         var replacements = new List<(string Original, string Replacement)>();
 
@@ -149,7 +137,8 @@ public class ServicioImagenes : IServicioImagenes
             match.Value,
             @"src\s*=\s*[""']([^""']+)[""']",
             _ => $"src=\"{nuevaSrc}\"",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase,
+            TimeSpan.FromSeconds(1));
 
         return nuevaEtiqueta;
     }
@@ -226,7 +215,7 @@ public class ServicioImagenes : IServicioImagenes
             replacements++;
 
             return $"url('{urlFinal}')";
-        }, RegexOptions.IgnoreCase | RegexOptions.Multiline);
+        }, RegexOptions.IgnoreCase | RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
         return resultado;
     }

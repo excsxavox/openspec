@@ -83,17 +83,16 @@ public class EliminarClienteCasoDeUso
             // Mapear a DTO
             var response = new EliminarClienteResponse(
                 IdClientes: cliente.IdClientes,
-                FechaEliminacion: cliente.FechaEliminacion!.Value);
-
-            _logger.LogInformation(
-                "Cliente eliminado exitosamente. IdClientes: {IdClientes}",
-                cliente.IdClientes);
+                FechaEliminacion: cliente.FechaEliminacion!.Value            );
 
             return Resultado<EliminarClienteResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar cliente: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar cliente: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarClienteResponse>.Fallo(
                 $"Error al eliminar cliente: {ex.Message}");
         }

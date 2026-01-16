@@ -52,11 +52,11 @@ public class ConsultarAlertasReventasCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar Alertas Re-ventas: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException("Error al consultar Alertas Re-ventas", ex);
         }
     }
 
-    private void ValidarRequest(ReporteAlertasReventasConsultaRequest request)
+    private static void ValidarRequest(ReporteAlertasReventasConsultaRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.FechaDesde))
             throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
@@ -65,7 +65,7 @@ public class ConsultarAlertasReventasCasoDeUso
             throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
     }
 
-    private (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
+    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
     {
         var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
             ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));

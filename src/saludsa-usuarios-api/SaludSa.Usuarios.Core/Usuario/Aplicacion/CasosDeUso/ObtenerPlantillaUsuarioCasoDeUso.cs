@@ -1,13 +1,6 @@
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
-using SaludSa.Compartido.Grpc.Clientes;
-using GrpcContratos = SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Logging.Abstractions;
-using System.Text.Json;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -16,39 +9,23 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 /// </summary>
 public class ObtenerPlantillaUsuarioCasoDeUso
 {
-    private readonly IServicioExcelPlantilla _servicioExcelPlantilla;
-    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
-    private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly IServicioJerarquiaLugar _servicioJerarquiaLugar;
-    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
-    private readonly IConstructorPlantillaUsuarioExcel _constructorPlantillaUsuarioExcel;
+    private readonly IProveedorDatosPlantillaUsuario _proveedorDatosPlantillaUsuario;
+    private readonly IGeneradorPlantillaUsuario _generadorPlantillaUsuario;
     private readonly ILoggerPort _loggerEventGrid;
 
     // Constantes para literales repetidos (S1192)
     private const string ClaveAccion = "Accion";
     private const string ClaveIdCompania = "IdCompania";
 
-    private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     public ObtenerPlantillaUsuarioCasoDeUso(
-        IServicioExcelPlantilla servicioExcelPlantilla,
-        ICatalogosGrpcClient catalogosGrpcClient,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        IServicioJerarquiaZona servicioJerarquiaZona,
-        IServicioJerarquiaLugar servicioJerarquiaLugar,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        IConstructorPlantillaUsuarioExcel constructorPlantillaUsuarioExcel,
+        IProveedorDatosPlantillaUsuario proveedorDatosPlantillaUsuario,
+        IGeneradorPlantillaUsuario generadorPlantillaUsuario,
         ILoggerPort loggerEventGrid)
     {
-        _servicioExcelPlantilla = servicioExcelPlantilla ?? throw new ArgumentNullException(nameof(servicioExcelPlantilla));
-        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
-        _servicioPerfilUsuario = servicioPerfilUsuario ?? throw new ArgumentNullException(nameof(servicioPerfilUsuario));
-        _servicioJerarquiaLugar = servicioJerarquiaLugar ?? throw new ArgumentNullException(nameof(servicioJerarquiaLugar));
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
-        _constructorPlantillaUsuarioExcel = constructorPlantillaUsuarioExcel ?? throw new ArgumentNullException(nameof(constructorPlantillaUsuarioExcel));
+        _proveedorDatosPlantillaUsuario = proveedorDatosPlantillaUsuario
+            ?? throw new ArgumentNullException(nameof(proveedorDatosPlantillaUsuario));
+        _generadorPlantillaUsuario = generadorPlantillaUsuario
+            ?? throw new ArgumentNullException(nameof(generadorPlantillaUsuario));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -62,405 +39,19 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     {
         try
         {
-            // Obtener datos dinámicos
-            var tiposIdentificacion = await ObtenerTiposIdentificacionAsync(cancellationToken);
-            var perfiles = await ObtenerPerfilesAsync(idCompania, cancellationToken);
-            var jerarquias = await ObtenerJerarquiasAsync(idCompania, cancellationToken);
-            var (zonificacionFilas, tiposZonaPorNivel) = await ObtenerZonificacionAsync(idCompania, cancellationToken);
+            var datosPlantilla = await _proveedorDatosPlantillaUsuario
+                .ObtenerDatosAsync(idCompania, cancellationToken);
 
-            // Construir configuración JSON usando el servicio de infraestructura
-            var datosPlantilla = new DatosPlantillaUsuarioExcel
-            {
-                TiposIdentificacion = tiposIdentificacion,
-                Perfiles = perfiles,
-                Jerarquias = jerarquias,
-                ZonificacionFilas = zonificacionFilas,
-                TiposZonaPorNivel = tiposZonaPorNivel
-            };
-
-            var jsonConfig = _constructorPlantillaUsuarioExcel.ConstruirConfiguracion(datosPlantilla);
-
-            // Generar Excel desde la configuración JSON
-            var excelBytes = _servicioExcelPlantilla.GenerarExcelDesdeJson(jsonConfig);
-            return excelBytes;
+            return _generadorPlantillaUsuario.Generar(datosPlantilla);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al generar plantilla Excel dinámica para compañía", ex, new Dictionary<string, string>
             {
-                { "Accion", "GenerarPlantillaExcel" },
-                { "IdCompania", idCompania.ToString() }
-            });
-            throw;
-        }
-    }
-
-
-    /// <summary>
-    /// Obtiene los tipos de identificación desde el catálogo vía gRPC
-    /// </summary>
-    private async Task<List<(string Codigo, string Descripcion)>> ObtenerTiposIdentificacionAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
-            
-            if (!respuesta.Exito)
-            {
-                return new List<(string, string)>();
-            }
-
-            if (string.IsNullOrEmpty(respuesta.DatosJson))
-            {
-                return new List<(string, string)>();
-            }
-
-            var catalogoCompleto = DeserializarCatalogo(respuesta.DatosJson);
-            
-            if (catalogoCompleto == null)
-            {
-                return new List<(string, string)>();
-            }
-
-            return ExtraerDetallesActivos(catalogoCompleto);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al obtener tipos de identificación desde el catálogo gRPC", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, "ObtenerTiposIdentificacion" }
-            });
-            return new List<(string, string)>();
-        }
-    }
-
-    /// <summary>
-    /// Deserializa el JSON del catálogo
-    /// </summary>
-    private CatalogoCompletoDto? DeserializarCatalogo(string datosJson)
-    {
-        try
-        {
-            var catalogoCompleto = JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, JsonOptionsCaseInsensitive);
-
-            return catalogoCompleto;
-        }
-        catch (JsonException ex)
-        {
-            _loggerEventGrid.Error("Error al deserializar JSON del catálogo", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, "DeserializarCatalogo" },
-                { "DatosJson", datosJson?.Substring(0, Math.Min(200, datosJson?.Length ?? 0)) ?? "null" }
-            });
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error inesperado al deserializar catálogo", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, "DeserializarCatalogo" }
-            });
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Extrae los detalles activos del catálogo
-    /// </summary>
-    private static List<(string Codigo, string Descripcion)> ExtraerDetallesActivos(CatalogoCompletoDto catalogoCompleto)
-    {
-        if (catalogoCompleto.Detalles == null || !catalogoCompleto.Detalles.Any())
-        {
-            return new List<(string, string)>();
-        }
-
-        return catalogoCompleto.Detalles
-            .Where(d => d.Activo)
-            .Select(d => (d.Codigo, d.Valor))
-            .ToList();
-    }
-
-    /// <summary>
-    /// Obtiene los perfiles por compañía vía gRPC
-    /// </summary>
-    private async Task<List<(string Codigo, string Descripcion)>> ObtenerPerfilesAsync(Guid idCompania, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var perfiles = await _servicioPerfilUsuario.ObtenerPerfilesPorCompaniaAsync(idCompania, cancellationToken);
-
-            if (perfiles == null || perfiles.Count == 0)
-            {
-                return new List<(string, string)>();
-            }
-
-            return perfiles
-                .Where(p => p.Activo)
-                .Select(p => (p.IdPerfil.ToString(), p.NombrePerfil))
-                .ToList();
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al obtener perfiles por compañía", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, "ObtenerPerfiles" },
+                { ClaveAccion, "GenerarPlantillaExcel" },
                 { ClaveIdCompania, idCompania.ToString() }
             });
-            return new List<(string, string)>();
+            throw new InvalidOperationException("Error al generar plantilla Excel dinámica para compañía", ex);
         }
     }
-
-    /// <summary>
-    /// Obtiene las jerarquías desde la tabla JerarquiaZonas
-    /// </summary>
-    private async Task<List<(string TipoZona, string NombreZona)>> ObtenerJerarquiasAsync(Guid idCompania, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-
-            if (zonas.Count == 0)
-            {
-                return new List<(string, string)>();
-            }
-
-            return ConvertirZonasEnJerarquias(zonas);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al obtener jerarquías desde JerarquiaZonas para compañía", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, "ObtenerJerarquias" },
-                { ClaveIdCompania, idCompania.ToString() }
-            });
-            return new List<(string, string)>();
-        }
-    }
-
-    /// <summary>
-    /// Convierte las zonas en jerarquías con TipoZona y NombreZona
-    /// </summary>
-    private static List<(string TipoZona, string NombreZona)> ConvertirZonasEnJerarquias(List<JerarquiaZona> zonas)
-    {
-        return zonas
-            .GroupBy(z => z.TipoZona)
-            .OrderBy(g => g.First().Nivel)
-            .Select(g => (TipoZona: g.Key, NombreZona: g.First().NombreZona))
-            .Distinct()
-            .ToList();
-    }
-
-    /// <summary>
-    /// Obtiene la zonificación desde la tabla de Lugares asociados a las zonas
-    /// Respetando la arquitectura hexagonal: usa los servicios de dominio
-    /// Retorna las filas y los tipos de zona por nivel para las cabeceras
-    /// </summary>
-    private async Task<(List<List<string>> Filas, List<string> TiposZonaPorNivel)> ObtenerZonificacionAsync(Guid idCompania, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var todasLasZonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-
-            if (todasLasZonas.Count == 0)
-            {
-                return (new List<List<string>>(), new List<string>());
-            }
-
-            var tiposZonaPorNivel = ObtenerTiposZonaPorNivel(todasLasZonas);
-            var componentesLugar = await _servicioJerarquiaLugar.ConstruirJerarquiaPorCompaniaAsync(idCompania, cancellationToken);
-
-            if (componentesLugar.Count == 0)
-            {
-                return (new List<List<string>>(), tiposZonaPorNivel);
-            }
-
-            var diccionarioZonas = CrearDiccionarioZonas(todasLasZonas);
-            var filas = ConstruirFilasZonificacion(componentesLugar, diccionarioZonas, tiposZonaPorNivel);
-
-            return (filas, tiposZonaPorNivel);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al obtener zonificación para compañía", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, "ObtenerZonificacion" },
-                { ClaveIdCompania, idCompania.ToString() }
-            });
-            return (new List<List<string>>(), new List<string>());
-        }
-    }
-
-    /// <summary>
-    /// Obtiene los tipos de zona únicos ordenados por nivel
-    /// </summary>
-    private static List<string> ObtenerTiposZonaPorNivel(List<JerarquiaZona> zonas)
-    {
-        return zonas
-            .GroupBy(z => z.Nivel)
-            .OrderBy(g => g.Key)
-            .Select(g => g.First().TipoZona)
-            .ToList();
-    }
-
-    /// <summary>
-    /// Crea un diccionario de IdZona -> Zona para búsquedas rápidas
-    /// </summary>
-    private static Dictionary<Guid, JerarquiaZona> CrearDiccionarioZonas(List<JerarquiaZona> zonas)
-    {
-        return zonas.ToDictionary(z => z.IdZona);
-    }
-
-    /// <summary>
-    /// Construye las filas de zonificación desde los componentes de lugar
-    /// </summary>
-    private List<List<string>> ConstruirFilasZonificacion(
-        List<ILugarComponente> componentesLugar,
-        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
-        List<string> tiposZonaPorNivel)
-    {
-        var resultado = new List<List<string>>();
-
-        foreach (var componenteRaiz in componentesLugar)
-        {
-            ConstruirFilasDesdeLugares(componenteRaiz, resultado, diccionarioZonas, tiposZonaPorNivel, new List<(string Codigo, string Nombre, Guid IdZona)>());
-        }
-
-        return resultado;
-    }
-
-    /// <summary>
-    /// Construye las filas de zonificación desde los lugares usando el patrón Composite
-    /// Cada fila representa un lugar hoja con su jerarquía completa de zonas
-    /// </summary>
-    private void ConstruirFilasDesdeLugares(
-        ILugarComponente componenteLugar,
-        List<List<string>> resultado,
-        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
-        List<string> tiposZonaPorNivel,
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel)
-    {
-        if (!diccionarioZonas.TryGetValue(componenteLugar.IdZona, out var zona))
-        {
-            return;
-        }
-
-        var lugaresActuales = AgregarLugarActual(lugaresPorNivel, componenteLugar);
-        var hijos = ObtenerHijosComponente(componenteLugar);
-
-        if (hijos.Count == 0)
-        {
-            var fila = ConstruirFilaDesdeLugaresHoja(lugaresActuales, diccionarioZonas, tiposZonaPorNivel);
-            resultado.Add(fila);
-            return;
-        }
-
-        ProcesarHijosRecursivamente(hijos, resultado, diccionarioZonas, tiposZonaPorNivel, lugaresActuales);
-    }
-
-    /// <summary>
-    /// Agrega el lugar actual a la lista de lugares por nivel
-    /// </summary>
-    private static List<(string Codigo, string Nombre, Guid IdZona)> AgregarLugarActual(
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
-        ILugarComponente componenteLugar)
-    {
-        var lugaresActuales = new List<(string Codigo, string Nombre, Guid IdZona)>(lugaresPorNivel)
-        {
-            (componenteLugar.CodigoLugar, componenteLugar.NombreLugar, componenteLugar.IdZona)
-        };
-        return lugaresActuales;
-    }
-
-    /// <summary>
-    /// Obtiene los hijos del componente si es Composite
-    /// </summary>
-    private static List<ILugarComponente> ObtenerHijosComponente(ILugarComponente componenteLugar)
-    {
-        return componenteLugar is LugarComposite composite 
-            ? composite.ObtenerHijos().ToList() 
-            : new List<ILugarComponente>();
-    }
-
-    /// <summary>
-    /// Procesa los hijos recursivamente
-    /// </summary>
-    private void ProcesarHijosRecursivamente(
-        List<ILugarComponente> hijos,
-        List<List<string>> resultado,
-        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
-        List<string> tiposZonaPorNivel,
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresActuales)
-    {
-        foreach (var hijo in hijos)
-        {
-            ConstruirFilasDesdeLugares(hijo, resultado, diccionarioZonas, tiposZonaPorNivel, lugaresActuales);
-        }
-    }
-
-    /// <summary>
-    /// Construye una fila completa desde los lugares hoja, incluyendo toda la jerarquía de zonas
-    /// </summary>
-    private List<string> ConstruirFilaDesdeLugaresHoja(
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
-        Dictionary<Guid, JerarquiaZona> diccionarioZonas,
-        List<string> tiposZonaPorNivel)
-    {
-        var lugaresPorTipoZona = MapearLugaresPorTipoZona(lugaresPorNivel, diccionarioZonas);
-        return ConstruirFilaDesdeMapeo(lugaresPorTipoZona, tiposZonaPorNivel);
-    }
-
-    /// <summary>
-    /// Mapea los lugares por tipo de zona usando el diccionario de zonas
-    /// </summary>
-    private static Dictionary<string, (string Codigo, string Nombre)> MapearLugaresPorTipoZona(
-        List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel,
-        Dictionary<Guid, JerarquiaZona> diccionarioZonas)
-    {
-        var lugaresPorTipoZona = new Dictionary<string, (string Codigo, string Nombre)>();
-
-        foreach (var lugar in lugaresPorNivel)
-        {
-            if (!diccionarioZonas.TryGetValue(lugar.IdZona, out var zona))
-            {
-                continue;
-            }
-
-            if (!lugaresPorTipoZona.ContainsKey(zona.TipoZona))
-            {
-                lugaresPorTipoZona[zona.TipoZona] = (lugar.Codigo, lugar.Nombre);
-            }
-        }
-
-        return lugaresPorTipoZona;
-    }
-
-    /// <summary>
-    /// Construye la fila final desde el mapeo de lugares por tipo de zona
-    /// </summary>
-    private static List<string> ConstruirFilaDesdeMapeo(
-        Dictionary<string, (string Codigo, string Nombre)> lugaresPorTipoZona,
-        List<string> tiposZonaPorNivel)
-    {
-        var fila = new List<string>();
-
-        foreach (var tipoZona in tiposZonaPorNivel)
-        {
-            if (lugaresPorTipoZona.TryGetValue(tipoZona, out var lugar))
-            {
-                fila.Add(lugar.Codigo);
-                fila.Add(lugar.Nombre);
-            }
-            else
-            {
-                fila.Add("");
-                fila.Add("");
-            }
-        }
-
-        return fila;
-    }
-
-
-
 }
-

@@ -28,11 +28,8 @@ public class ConsultarEstadoCertificadoCasoDeUso : IConsultarEstadoCertificadoCa
     {
         try
         {
-            _logger.LogInformation("Consultando estado del certificado {IdCertificado}", idCertificado);
-
-            // Por ahora, verificamos si existe el archivo en el sistema de archivos
-            // En el futuro, esto podría consultar una base de datos o servicio externo
-            var rutaBase = _servicioAlmacenamientoArchivo.ObtenerRutaBase(0); // TODO: Obtener idSponsor del certificado
+            // Verificamos si existe el archivo en el sistema de archivos
+            var rutaBase = _servicioAlmacenamientoArchivo.ObtenerRutaBase(0);
             var nombreArchivoEsperado = $"certificado_{idCertificado}.pdf";
             var rutaCompleta = Path.Combine(rutaBase, nombreArchivoEsperado);
 

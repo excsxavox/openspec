@@ -23,9 +23,12 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [Produces("application/json")]
 public class VentasControlador : ControllerBase
 {
+    private const string ClaveLogMensaje = "Mensaje";
     private const string MensajeErrorGuardarVentaCompleta = "Error al guardar venta completa";
     private const string MensajeErrorActualizarVentaCompleta = "Error al actualizar venta completa";
     private const string MensajeErrorConsultarVentasCompletas = "Error al consultar ventas completas";
+    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private const string MensajeErrorAutorizacion = "Error de autorización";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ICambiarEstadoVentaCasoDeUso _cambiarEstadoCasoDeUso;
@@ -221,7 +224,7 @@ public class VentasControlador : ControllerBase
             });
 
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
+                ?? GuidDefaultDesarrollo;
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _crearVentaConClienteCasoDeUso.EjecutarAsync(
@@ -253,7 +256,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al procesar solicitud");
         }
@@ -280,7 +283,7 @@ public class VentasControlador : ControllerBase
             });
 
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001");
+                ?? GuidDefaultDesarrollo;
 
             var resultado = await _obtenerClientePorCedulaCasoDeUso.EjecutarAsync(
                 numeroIdentificacion,
@@ -305,7 +308,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener cliente");
         }
@@ -331,7 +334,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
@@ -351,13 +354,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al guardar venta completa",
+                $"{MensajeErrorAutorizacion} al guardar venta completa",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -366,7 +369,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al guardar venta completa");
         }
@@ -399,7 +402,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
@@ -419,13 +422,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al actualizar venta completa",
+                $"{MensajeErrorAutorizacion} al actualizar venta completa",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -434,7 +437,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, MensajeErrorActualizarVentaCompleta);
         }
@@ -464,7 +467,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
             var resultado = await _renovarVentaCasoDeUso.EjecutarAsync(
@@ -489,13 +492,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al renovar venta",
+                $"{MensajeErrorAutorizacion} al renovar venta",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -504,7 +507,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al renovar venta");
         }
@@ -535,7 +538,7 @@ public class VentasControlador : ControllerBase
 
             // Obtener IdCompania del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
-                ?? Guid.Parse("00000000-0000-0000-0000-000000000001"); // Valor por defecto para desarrollo
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
 
             // Si el request es null o no tiene IdCompania válido, crear/actualizar uno con el IdCompania del token
             if (request == null)
@@ -589,13 +592,13 @@ public class VentasControlador : ControllerBase
         catch (UnauthorizedAccessException ex)
         {
             _loggerEventGrid.Error(
-                "Error de autorización al consultar ventas completas",
+                $"{MensajeErrorAutorizacion} al consultar ventas completas",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
-            return this.BadRequest("Error de autorización", ex.Message);
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -604,7 +607,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, MensajeErrorConsultarVentasCompletas);
         }
@@ -662,7 +665,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al agregar método de pago");
         }

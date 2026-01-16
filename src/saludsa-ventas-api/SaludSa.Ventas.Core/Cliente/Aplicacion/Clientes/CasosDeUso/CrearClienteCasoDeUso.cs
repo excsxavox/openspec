@@ -89,16 +89,14 @@ public class CrearClienteCasoDeUso
                 IdIntervinientes: clienteGuardado.IdIntervinientes,
                 FechaCreacion: clienteGuardado.FechaCreacion);
 
-            _logger.LogInformation(
-                "Cliente creado exitosamente. IdClientes: {IdClientes}, IdIntervinientes: {IdIntervinientes}",
-                clienteGuardado.IdClientes,
-                clienteGuardado.IdIntervinientes);
-
             return Resultado<CrearClienteResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear cliente: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear cliente: {Mensaje}", ex.Message);
+            }
             return Resultado<CrearClienteResponse>.Fallo(
                 $"Error al crear cliente: {ex.Message}");
         }

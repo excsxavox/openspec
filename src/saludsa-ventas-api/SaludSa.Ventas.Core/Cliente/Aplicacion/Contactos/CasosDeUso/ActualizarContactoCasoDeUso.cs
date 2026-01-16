@@ -112,17 +112,16 @@ public class ActualizarContactoCasoDeUso
             // Mapear a DTO
             var response = new ActualizarContactoResponse(
                 IdContactos: contactoActualizado.IdContactos,
-                FechaModificacion: contactoActualizado.FechaModificacion);
-
-            _logger.LogInformation(
-                "Contacto actualizado exitosamente. IdContactos: {IdContactos}",
-                contactoActualizado.IdContactos);
+                FechaModificacion: contactoActualizado.FechaModificacion            );
 
             return Resultado<ActualizarContactoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar contacto: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar contacto: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarContactoResponse>.Fallo(
                 $"Error al actualizar contacto: {ex.Message}");
         }

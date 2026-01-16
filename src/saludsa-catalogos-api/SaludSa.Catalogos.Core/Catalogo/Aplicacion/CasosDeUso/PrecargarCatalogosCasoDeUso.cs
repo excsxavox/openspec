@@ -16,6 +16,8 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// </summary>
 public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 {
+    private const string ClaveCatalogo = "Catalogo";
+    
     private readonly IServicioAffinityCliente _affinityCliente;
     private readonly IServicioCache _cache;
     private readonly ILoggerPort _loggerEventGrid;
@@ -52,14 +54,13 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         var catalogosBase = _catalogosConfig
             .Where(c => c.Value.Precargable 
                 && string.IsNullOrEmpty(c.Value.UsarDataDe) 
-                && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
+                && (c.Value.Parametros == null || c.Value.Parametros.Count == 0))
             .ToList();
 
-        foreach (var (nombreCatalogo, config) in catalogosBase)
+        foreach (var (nombreCatalogo, _) in catalogosBase)
         {
             await PrecargarCatalogoSimpleAsync(
                 nombreCatalogo, 
-                config, 
                 expiracionCatalogos, 
                 catalogosActualizados, 
                 cancellationToken);
@@ -69,7 +70,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         var catalogosDependientes = _catalogosConfig
             .Where(c => c.Value.Precargable 
                 && !string.IsNullOrEmpty(c.Value.UsarDataDe)
-                && (c.Value.Parametros == null || !c.Value.Parametros.Any()))
+                && (c.Value.Parametros == null || c.Value.Parametros.Count == 0))
             .ToList();
 
         foreach (var (nombreCatalogo, config) in catalogosDependientes)
@@ -89,10 +90,10 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
         var catalogosMultiParametro = _catalogosConfig
             .Where(c => c.Value.Precargable 
                 && c.Value.Parametros != null 
-                && c.Value.Parametros.Any())
+                && c.Value.Parametros.Count > 0)
             .ToList();
 
-        if (catalogosMultiParametro.Any())
+        if (catalogosMultiParametro.Count > 0)
         {
             foreach (var (nombreCatalogo, config) in catalogosMultiParametro)
             {
@@ -118,7 +119,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     /// </summary>
     private async Task PrecargarCatalogoSimpleAsync(
         string nombreCatalogo,
-        CatalogoConfig config,
         TimeSpan expiracion,
         List<string> catalogosActualizados,
         CancellationToken cancellationToken)
@@ -140,7 +140,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo }
+                    { ClaveCatalogo, nombreCatalogo }
                 });
         }
     }
@@ -196,8 +196,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 return;
             }
 
-            var totalItemsOrigen = datosOrigen.GetArrayLength();
-
             // Extraer valores de la propiedad especificada
             var propiedadExtraer = config.ExtraerPropiedad ?? "id";
             var valoresAPrecargar = ExtraerIdsDeJsonElement(nombreCatalogo, config, datosOrigen, propiedadExtraer);
@@ -220,7 +218,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 "Error al precargar catálogo con IDs",
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo },
+                    { ClaveCatalogo, nombreCatalogo },
                     { "Mensaje", ex.Message }
                 });
         }
@@ -244,7 +242,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 itemsProcesados++;
                 
                 // Aplicar filtros según la configuración del catálogo (100% dinámico)
-                if (!DebeIncluirItemEnPrecarga(nombreCatalogo, config, elemento))
+                if (!DebeIncluirItemEnPrecarga(config, elemento))
                 {
                     itemsFiltrados++;
                     continue;
@@ -264,9 +262,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                         id = (long)idDouble;
                         ids.Add(id);
                     }
-                    else
-                    {
-                    }
                 }
                 else
                 {
@@ -281,7 +276,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo }
+                    { ClaveCatalogo, nombreCatalogo }
                 });
         }
 
@@ -293,7 +288,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     /// Trabaja con JsonElement para máxima flexibilidad
     /// 100% dinámico basado en configuración
     /// </summary>
-    private bool DebeIncluirItemEnPrecarga(string nombreCatalogo, CatalogoConfig config, JsonElement item)
+    private static bool DebeIncluirItemEnPrecarga(CatalogoConfig config, JsonElement item)
     {
         // Si el catálogo requiere filtrar sponsors activos, aplicar el filtro
         if (config.FiltrarSponsorsActivos)
@@ -329,6 +324,20 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
         // Por defecto, incluir todos los items
         return true;
+    }
+
+    private static string? ExtraerValorComoString(JsonElement valorProperty)
+    {
+        if (valorProperty.TryGetInt64(out var valorInt))
+            return valorInt.ToString();
+        
+        if (valorProperty.TryGetDouble(out var valorDouble))
+            return ((long)valorDouble).ToString();
+        
+        if (valorProperty.ValueKind == JsonValueKind.String)
+            return valorProperty.GetString() ?? string.Empty;
+        
+        return null; // No es un tipo válido
     }
 
     /// <summary>
@@ -368,7 +377,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo },
+                    { ClaveCatalogo, nombreCatalogo },
                     { "Parametro", config.EnviarComo ?? string.Empty },
                     { "Valor", valor.ToString() }
                 });
@@ -395,7 +404,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
             {
                 var valores = await ObtenerValoresDeParametroAsync(parametro, cancellationToken);
                 
-                if (!valores.Any())
+                if (valores.Count == 0)
                 {
                     return; // No hay datos, no precargar
                 }
@@ -424,7 +433,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo }
+                    { ClaveCatalogo, nombreCatalogo }
                 });
         }
     }
@@ -459,38 +468,23 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
             // Extraer valores de la propiedad especificada
             // Obtener config del catálogo origen para aplicar filtros dinámicamente
-            var configOrigen = _catalogosConfig.ContainsKey(parametro.UsarDataDe) 
-                ? _catalogosConfig[parametro.UsarDataDe] 
-                : new CatalogoConfig();
+            if (!_catalogosConfig.TryGetValue(parametro.UsarDataDe, out var configOrigen))
+            {
+                configOrigen = new CatalogoConfig();
+            }
             
             foreach (var elemento in datosOrigen.EnumerateArray())
             {
                 // Aplicar filtros dinámicamente según configuración del catálogo origen
-                if (!DebeIncluirItemEnPrecarga(parametro.UsarDataDe, configOrigen, elemento))
-                {
+                if (!DebeIncluirItemEnPrecarga(configOrigen, elemento))
                     continue;
-                }
 
-                if (elemento.TryGetProperty(parametro.ExtraerPropiedad, out var valorProperty))
+                if (!elemento.TryGetProperty(parametro.ExtraerPropiedad, out var valorProperty))
+                    continue;
+
+                var valor = ExtraerValorComoString(valorProperty);
+                if (valor != null)
                 {
-                    string valor;
-                    if (valorProperty.TryGetInt64(out var valorInt))
-                    {
-                        valor = valorInt.ToString();
-                    }
-                    else if (valorProperty.TryGetDouble(out var valorDouble))
-                    {
-                        valor = ((long)valorDouble).ToString();
-                    }
-                    else if (valorProperty.ValueKind == JsonValueKind.String)
-                    {
-                        valor = valorProperty.GetString() ?? string.Empty;
-                    }
-                    else
-                    {
-                        continue; // No es un tipo válido
-                    }
-
                     valores.Add((parametro.EnviarComo, valor));
                 }
             }
@@ -514,12 +508,12 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     /// Genera producto cartesiano de listas de valores
     /// Ejemplo: [[A,B], [1,2]] → [[A,1], [A,2], [B,1], [B,2]]
     /// </summary>
-    private List<Dictionary<string, string>> GenerarCombinaciones(
+    private static List<Dictionary<string, string>> GenerarCombinaciones(
         List<List<(string parametro, string valor)>> listaDeValores)
     {
         var resultado = new List<Dictionary<string, string>>();
 
-        if (!listaDeValores.Any())
+        if (listaDeValores.Count == 0)
         {
             return resultado;
         }
@@ -585,7 +579,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo },
+                    { ClaveCatalogo, nombreCatalogo },
                     { "Parametros", paramsInfo }
                 });
         }

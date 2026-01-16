@@ -63,7 +63,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una hoja completa del documento Excel
     /// </summary>
-    private void ProcesarHoja(XLWorkbook workbook, SheetConfig sheet)
+    private static void ProcesarHoja(XLWorkbook workbook, SheetConfig sheet)
     {
         var ws = workbook.Worksheets.Add(sheet.Name);
         int row = 1;
@@ -444,42 +444,61 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa las filas de una tabla normal (sin agrupación)
     /// </summary>
-    private static int ProcesarFilasTablaNormal(IXLWorksheet ws, List<List<string>> rows, int row, 
+    private static int ProcesarFilasTablaNormal(IXLWorksheet ws, List<List<string>> rows, int row,
         (bool IsSecondSheet, bool IsThirdSheet, bool IsFirstSheet) contextoHoja, bool isFirstSheetTable, int columnaInicio = 1)
     {
+        var requiereBordes = contextoHoja.IsSecondSheet || contextoHoja.IsThirdSheet;
         foreach (var r in rows)
         {
             for (int i = 0; i < r.Count; i++)
             {
                 var dataCell = ws.Cell(row, columnaInicio + i);
                 dataCell.Value = r[i];
-                
-                if (isFirstSheetTable && i == 0)
-                {
-                    dataCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#B4C6E7"));
-                }
-                
-                if (contextoHoja.IsSecondSheet || contextoHoja.IsThirdSheet)
-                {
-                    AplicarBordesCelda(dataCell);
-                }
-                
-                if (isFirstSheetTable)
-                {
-                    dataCell.Style.Alignment.WrapText = true;
-                    dataCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
-                }
+
+                AplicarFormatoCeldaTablaNormal(
+                    dataCell,
+                    isFirstSheetTable,
+                    requiereBordes,
+                    i == 0);
             }
-            
-            if (isFirstSheetTable)
-            {
-                ws.Row(row).Height = 25;
-            }
+
+            AjustarAlturaFilaTablaNormal(ws, row, isFirstSheetTable);
             
             row++;
         }
         
         return row;
+    }
+
+    private static void AplicarFormatoCeldaTablaNormal(
+        IXLCell dataCell,
+        bool esPrimeraHoja,
+        bool requiereBordes,
+        bool esPrimeraColumna)
+    {
+        if (esPrimeraHoja && esPrimeraColumna)
+        {
+            dataCell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#B4C6E7"));
+        }
+
+        if (requiereBordes)
+        {
+            AplicarBordesCelda(dataCell);
+        }
+
+        if (esPrimeraHoja)
+        {
+            dataCell.Style.Alignment.WrapText = true;
+            dataCell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+        }
+    }
+
+    private static void AjustarAlturaFilaTablaNormal(IXLWorksheet ws, int row, bool esPrimeraHoja)
+    {
+        if (esPrimeraHoja)
+        {
+            ws.Row(row).Height = 25;
+        }
     }
 
     /// <summary>
@@ -659,17 +678,14 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
         {
             if (fila >= rows.Count || nivel >= rows[fila].Count) continue;
             
-            if (DetectarCambioGrupo(rows, fila, nivel))
+            if (DetectarCambioGrupo(rows, fila, nivel) && fila > 0)
             {
-                if (fila > 0)
+                int finGrupo = startRow + fila - 1;
+                if (finGrupo >= inicioGrupo)
                 {
-                    int finGrupo = startRow + fila - 1;
-                    if (finGrupo >= inicioGrupo)
-                    {
-                        AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel, columnaInicio);
-                    }
-                    inicioGrupo = startRow + fila;
+                    AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel, columnaInicio);
                 }
+                inicioGrupo = startRow + fila;
             }
         }
         

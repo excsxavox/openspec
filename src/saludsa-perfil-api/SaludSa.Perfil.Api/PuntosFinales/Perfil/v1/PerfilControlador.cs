@@ -14,7 +14,7 @@ namespace SaludSa.Perfil.Api.PuntosFinales.Perfil.v1;
 /// Controlador para operaciones relacionadas con el perfil del usuario
 /// </summary>
 [ApiController]
-[ValidarPaginacion] // Valida automáticamente los parámetros de paginación en todos los endpoints
+[ValidarPaginacion] // Valida automáticamente los parámetros de paginación en los endpoints
 [Route("api/perfil/v1")]
 [Produces("application/json")]
 public class PerfilControlador : ControllerBase
@@ -128,7 +128,7 @@ public class PerfilControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            // El método de extensión recibe solo la respuesta del repositorio y construye todo automáticamente
+            // El método de extensión recibe solo la respuesta del repositorio y construye automáticamente
             return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (ArgumentException ex)
@@ -190,7 +190,6 @@ public class PerfilControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            // El método de extensión recibe solo la respuesta del repositorio y construye todo automáticamente
             return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (ArgumentException ex)

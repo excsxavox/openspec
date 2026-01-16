@@ -179,7 +179,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private class CampoFormularioJson
+    private sealed class CampoFormularioJson
     {
         public string? Tipo { get; set; }
         public bool Show { get; set; }
@@ -193,7 +193,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         public List<OpcionSelectJson>? Options { get; set; }
     }
 
-    private class OpcionSelectJson
+    private sealed class OpcionSelectJson
     {
         public string? Value { get; set; }
         public string? Label { get; set; }
@@ -242,7 +242,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
             // Si vip no existe, usar individual como fallback
             var tipoClienteParaBuscar = tipoClienteNormalizado;
-            if (tipoClienteNormalizado == "vip" && !datos.ContainsKey("vip"))
+            if (tipoClienteNormalizado == "vip" && !datos.TryGetValue("vip", out _))
             {
                 tipoClienteParaBuscar = "individual";
             }
@@ -306,14 +306,14 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private class GruposProductosTipoCliente
+    private sealed class GruposProductosTipoCliente
     {
         public List<GrupoProductoJson>? GruposProductos { get; set; }
         public Dictionary<string, List<AccordionItemJson>>? AccordionItemsByTipoProducto { get; set; }
         public Dictionary<string, string>? DescripcionesPorTipoProducto { get; set; }
     }
 
-    private class GrupoProductoJson
+    private sealed class GrupoProductoJson
     {
         public string? Id { get; set; }
         public string? Nombre { get; set; }
@@ -322,7 +322,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         public string? DefaultAccordionId { get; set; }
     }
 
-    private class AccordionItemJson
+    private sealed class AccordionItemJson
     {
         public string? Id { get; set; }
         public string? Title { get; set; }
@@ -438,7 +438,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private class PlanDisponibleJson
+    private sealed class PlanDisponibleJson
     {
         public string? Id { get; set; }
         public string? Nombre { get; set; }
@@ -500,7 +500,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private class PlanHogarJson
+    private sealed class PlanHogarJson
     {
         public string? Id { get; set; }
         public string? Nombre { get; set; }

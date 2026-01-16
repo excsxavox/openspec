@@ -81,17 +81,16 @@ public class ActualizarDocumentoCasoDeUso
             // Mapear a DTO
             var response = new ActualizarDocumentoResponse(
                 IdDocumentos: documentoActualizado.IdDocumentos,
-                FechaModificacion: documentoActualizado.FechaModificacion!.Value);
-
-            _logger.LogInformation(
-                "Documento actualizado exitosamente. IdDocumentos: {IdDocumentos}",
-                documentoActualizado.IdDocumentos);
+                FechaModificacion: documentoActualizado.FechaModificacion!.Value            );
 
             return Resultado<ActualizarDocumentoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar documento: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar documento: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarDocumentoResponse>.Fallo(
                 $"Error al actualizar documento: {ex.Message}");
         }

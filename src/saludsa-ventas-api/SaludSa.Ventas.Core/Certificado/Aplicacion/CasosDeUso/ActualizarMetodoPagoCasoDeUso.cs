@@ -92,15 +92,14 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
                 FechaModificacion = metodoPagoActualizado.FechaModificacion!.Value
             };
 
-            _logger.LogInformation(
-                "Método de pago actualizado exitosamente. IdMetodosPago: {IdMetodosPago}",
-                metodoPagoActualizado.IdMetodosPago);
-
             return Resultado<ActualizarMetodoPagoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar método de pago: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarMetodoPagoResponse>.Fallo(
                 $"Error al actualizar método de pago: {ex.Message}");
         }

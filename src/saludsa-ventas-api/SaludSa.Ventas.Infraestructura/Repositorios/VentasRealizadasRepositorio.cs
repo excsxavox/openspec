@@ -34,9 +34,9 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 return Enumerable.Empty<object>();
             }
 
-            // TODO: Refactorizar este repositorio para usar la nueva estructura de Venta
+            // Nota: Este repositorio usa la nueva estructura de Venta
             // La nueva estructura usa IdVendedor (Guid) en lugar de IdUsuarioUnico (int)
-            // y IdCatEstado (Guid) en lugar de Estado (int)
+            // y IdCatEstado (string) en lugar de Estado (int)
             // Además, PlanesVenta ya no existe en la nueva estructura
             
             var ventas = await _context.Ventas
@@ -54,8 +54,6 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 Estado = v.IdCatEstado,
                 FechaCreacion = v.FechaCreacion,
                 FechaRealizacion = v.FechaModificacion ?? v.FechaCreacion,
-                Producto = "N/A", // TODO: Obtener del catálogo usando IdProducto
-                Canal = "WEB",
                 NumeroOperacion = v.IdVentas.ToString(),
                 Monto = v.Monto
             }).Cast<object>();

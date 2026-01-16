@@ -10,71 +10,28 @@ using SaludSa.Usuarios.Infraestructura.Servicios;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
 
-/// <summary>
-/// Controlador para gestión de usuarios según el prompt
-/// </summary>
 [ApiController]
 [Route("api/usuarios/v1")]
 [Produces("application/json")]
 [Authorize]
-public class UsuarioControlador : ControllerBase
+public class UsuarioConsultaControlador : UsuarioControladorBase
 {
     private readonly ListarUsuariosCasoDeUso _listarUsuariosCasoDeUso;
-    private readonly CrearUsuarioCasoDeUso _crearUsuarioCasoDeUso;
-    private readonly ActualizarUsuarioCasoDeUso _actualizarUsuarioCasoDeUso;
-    private readonly CambiarEstadoUsuarioCasoDeUso _cambiarEstadoUsuarioCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
-    private readonly ObtenerPlantillaUsuarioCasoDeUso _obtenerPlantillaUsuarioCasoDeUso;
-    private readonly ExportarUsuariosCasoDeUso _exportarUsuariosCasoDeUso;
     private readonly ObtenerUsuariosPorJerarquiaCasoDeUso _obtenerUsuariosPorJerarquiaCasoDeUso;
-    private readonly ExcelExportService _excelExportService;
-    private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
 
-    public UsuarioControlador(
+    public UsuarioConsultaControlador(
         ListarUsuariosCasoDeUso listarUsuariosCasoDeUso,
-        CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
-        ActualizarUsuarioCasoDeUso actualizarUsuarioCasoDeUso,
-        CambiarEstadoUsuarioCasoDeUso cambiarEstadoUsuarioCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
-        ObtenerPlantillaUsuarioCasoDeUso obtenerPlantillaUsuarioCasoDeUso,
-        ExportarUsuariosCasoDeUso exportarUsuariosCasoDeUso,
         ObtenerUsuariosPorJerarquiaCasoDeUso obtenerUsuariosPorJerarquiaCasoDeUso,
-        ExcelExportService excelExportService,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria)
+        : base(loggerEventGrid, auditoria)
     {
         _listarUsuariosCasoDeUso = listarUsuariosCasoDeUso;
-        _crearUsuarioCasoDeUso = crearUsuarioCasoDeUso;
-        _actualizarUsuarioCasoDeUso = actualizarUsuarioCasoDeUso;
-        _cambiarEstadoUsuarioCasoDeUso = cambiarEstadoUsuarioCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
-        _obtenerPlantillaUsuarioCasoDeUso = obtenerPlantillaUsuarioCasoDeUso;
-        _exportarUsuariosCasoDeUso = exportarUsuariosCasoDeUso;
         _obtenerUsuariosPorJerarquiaCasoDeUso = obtenerUsuariosPorJerarquiaCasoDeUso;
-        _excelExportService = excelExportService;
-        _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
     }
-
-    // Constantes para literales repetidos (S1192)
-    private const string ClaveIdUsuario = "IdUsuario";
-    private const string ClaveMensaje = "Mensaje";
-    private const string ClaveAccion = "Accion";
-    private const string ClaveIdCompania = "IdCompania";
-    private const string ClaveError = "Error";
-    private const string AccionListarUsuarios = "ListarUsuarios";
-    private const string AccionObtenerPlantilla = "ObtenerPlantilla";
-    private const string AccionObtenerPlantillaConCompaniaDiferente = "ObtenerPlantillaConCompaniaDiferente";
-    private const string AccionObtenerPlantillaSinTokenCompania = "ObtenerPlantillaSinTokenCompania";
-    private const string AccionDescargarPlantillaExcel = "DescargarPlantillaExcel";
-    private const string AccionObtenerUsuarioPorId = "ObtenerUsuarioPorId";
-    private const string AccionCrearUsuario = "CrearUsuario";
-    private const string AccionActualizarUsuario = "ActualizarUsuario";
-    private const string AccionCambiarEstadoUsuario = "CambiarEstadoUsuario";
-    private const string AccionExportarUsuarios = "ExportarUsuarios";
-    private const string AccionObtenerUsuariosPorJerarquia = "ObtenerUsuariosPorJerarquia";
-    private const string MensajeUsuarioNoEncontrado = "Usuario no encontrado";
 
     /// <summary>
     /// Lista usuarios con paginación y filtros opcionales
@@ -188,137 +145,6 @@ public class UsuarioControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene la plantilla Excel para carga masiva de usuarios
-    /// </summary>
-    /// <param name="idCompania">ID de la compañía para la cual se generará la plantilla (requerido)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Archivo Excel con la plantilla de carga masiva</returns>
-    /// <response code="200">Plantilla Excel generada exitosamente</response>
-    /// <response code="400">Error si el parámetro idCompania no es válido o si no se puede autenticar al usuario</response>
-    /// <response code="500">Error al generar la plantilla</response>
-    /// <remarks>
-    /// Si el idCompania del parámetro difiere del idCompania del token del usuario, se registrará un log de auditoría.
-    /// Esto permite identificar cuando un usuario está accediendo a información de una compañía diferente a la de su token.
-    /// </remarks>
-    [HttpGet("masivos/plantilla/{idCompania}")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
-    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerPlantilla(
-        [FromRoute] Guid idCompania,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Validar parámetro idCompania
-            if (idCompania == Guid.Empty)
-            {
-                _loggerEventGrid.Info("IdCompania inválido recibido como parámetro", new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionObtenerPlantilla },
-                    { ClaveError, "IdCompaniaInvalido" },
-                    { ClaveIdCompania, idCompania.ToString() }
-                });
-                return this.BadRequest("IdCompania inválido", "El parámetro idCompania es requerido y debe ser un GUID válido");
-            }
-
-            // Obtener IdCompania del token para comparación y auditoría
-            var idCompaniaToken = User.ObtenerIdCompania();
-            
-            // Obtener IdUsuario para auditoría - requerido para seguridad
-            Guid idUsuario;
-            try
-            {
-                idUsuario = User.ObtenerIdUsuario();
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                _loggerEventGrid.Error("No se pudo obtener el ID de usuario del token", ex, new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionObtenerPlantilla },
-                    { ClaveError, "UsuarioIdNoEncontrado" }
-                });
-                return this.BadRequest("Usuario no autenticado", "No se pudo obtener información del usuario desde el token de autenticación");
-            }
-
-            // Comparar y registrar auditoría si son diferentes
-            if (idCompaniaToken.HasValue)
-            {
-                if (idCompaniaToken.Value != idCompania)
-                {
-                    // Log de advertencia: el usuario está accediendo a datos de otra compañía
-                    _loggerEventGrid.Warning("IdCompania del parámetro difiere del token del usuario", new Dictionary<string, string>
-                    {
-                        { ClaveAccion, AccionObtenerPlantillaConCompaniaDiferente },
-                        { "Advertencia", "CompaniaParametroDiferenteAToken" },
-                        { "IdCompaniaToken", idCompaniaToken.Value.ToString() },
-                        { "IdCompaniaParametro", idCompania.ToString() },
-                        { "IdCompaniaUtilizado", idCompania.ToString() },
-                        { "UsuarioId", idUsuario.ToString() },
-                        { "Endpoint", "GET /api/usuarios/v1/masivos/plantilla" },
-                        { "TipoDiscrepancia", "TokenVsParametro" }
-                    });
-                }
-                else
-                {
-                    // Log informativo: operación normal, el idCompania coincide
-                    _loggerEventGrid.Info("IdCompania del parámetro coincide con el token", new Dictionary<string, string>
-                    {
-                        { ClaveAccion, AccionObtenerPlantilla },
-                        { ClaveIdCompania, idCompania.ToString() },
-                        { "Coincidencia", "TokenYParametroIguales" }
-                    });
-                }
-            }
-            else
-            {
-                // Log de advertencia: no hay idCompania en el token
-                _loggerEventGrid.Warning("No se encontró IdCompania en el token del usuario, usando parámetro", new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionObtenerPlantillaSinTokenCompania },
-                    { "Advertencia", "TokenSinIdCompania" },
-                    { "IdCompaniaParametro", idCompania.ToString() },
-                    { "IdCompaniaUtilizado", idCompania.ToString() },
-                    { "UsuarioId", idUsuario.ToString() }
-                });
-            }
-
-            _loggerEventGrid.Info("Solicitud de descarga de plantilla Excel", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionDescargarPlantillaExcel },
-                { "Tipo", "CargaMasivaUsuarios" },
-                { ClaveIdCompania, idCompania.ToString() },
-                { "OrigenIdCompania", "Parametro" },
-                { "DiscrepanciaConToken", (idCompaniaToken.HasValue && idCompaniaToken.Value != idCompania).ToString() }
-            });
-
-            var excelBytes = await _obtenerPlantillaUsuarioCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
-
-            const string nombreArchivo = "plantilla usuarios.xlsx";
-            const string tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-            _loggerEventGrid.Info("Plantilla Excel generada exitosamente", new Dictionary<string, string>
-            {
-                { "TamañoBytes", excelBytes.Length.ToString() },
-                { "NombreArchivo", nombreArchivo },
-                { ClaveIdCompania, idCompania.ToString() }
-            });
-
-            return File(excelBytes, tipoContenido, nombreArchivo);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al generar la plantilla Excel", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionDescargarPlantillaExcel },
-                { ClaveIdCompania, idCompania.ToString() }
-            });
-            return this.ErrorDesdeExcepcion(ex, "Error al generar la plantilla Excel");
-        }
-    }
-
-    /// <summary>
     /// Obtiene un usuario por su ID
     /// </summary>
     /// <param name="id">ID del usuario</param>
@@ -345,7 +171,7 @@ public class UsuarioControlador : ControllerBase
             {
                 { ClaveAccion, AccionObtenerUsuarioPorId },
                 { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "UsuarioNoEncontrado" }
+                { ClaveError, ErrorUsuarioNoEncontrado }
             });
             return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
         }
@@ -354,319 +180,9 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Error("Error al obtener usuario por ID", ex, new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuarioPorId },
-                { "IdUsuario", id.ToString() }
-            });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener el usuario");
-        }
-    }
-
-    /// <summary>
-    /// Crea un nuevo usuario
-    /// </summary>
-    /// <param name="dto">Datos del usuario a crear</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Usuario creado</returns>
-    /// <response code="201">Usuario creado exitosamente</response>
-    /// <response code="400">Error de validación</response>
-    /// <response code="409">El usuario ya existe (correo o identificación duplicados)</response>
-    [HttpPost]
-    [ProducesResponseType(typeof(RespuestaApi<UsuarioRespuesta>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Crear(
-        [FromBody] CrearUsuarioSolicitud dto,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Obtener IdCompania del token si no viene en el request
-            var idCompaniaDelToken = User.ObtenerIdCompania();
-            var idCompaniaFinal = dto.IdCompania ?? idCompaniaDelToken;
-
-            if (!idCompaniaFinal.HasValue)
-            {
-                _loggerEventGrid.Info("No se encontró IdCompania ni en el request ni en el token", new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionCrearUsuario },
-                    { ClaveError, "IdCompaniaNoEncontrado" }
-                });
-                return this.BadRequest("IdCompania requerido", "No se encontró información de compañía en el token y no se proporcionó en el request");
-            }
-
-            // Crear DTO con IdCompania
-            var dtoConCompania = dto with { IdCompania = idCompaniaFinal.Value };
-            
-            _loggerEventGrid.Info("Solicitud de creación de usuario", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionCrearUsuario },
-                { "Correo", dto.Correo },
-                { ClaveIdCompania, idCompaniaFinal.Value.ToString() }
-            });
-
-            var resultado = await _crearUsuarioCasoDeUso.EjecutarAsync(dtoConCompania, cancellationToken);
-            
-            _loggerEventGrid.Info("Usuario creado exitosamente", new Dictionary<string, string>
-            {
-                { "UsuarioId", resultado.IdUsuario.ToString() }
-            });
-
-            return this.Created(resultado, "Usuario creado exitosamente");
-        }
-        catch (ValidacionDominioExcepcion ex)
-        {
-            _loggerEventGrid.Info("Error de validación al crear usuario", new Dictionary<string, string>
-            {
-                    { ClaveAccion, AccionCrearUsuario },
-                { ClaveError, "ValidacionDominio" },
-                { "Mensaje", ex.Message }
-            });
-            return this.BadRequest("Error de validación", new List<string> { ex.Message });
-        }
-        catch (EntidadYaExisteExcepcion ex)
-        {
-            _loggerEventGrid.Info("Usuario ya existe", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionCrearUsuario },
-                { ClaveError, "UsuarioYaExiste" },
-                { ClaveMensaje, ex.Message }
-            });
-            var respuesta = RespuestaApi.Error(409, "El usuario ya existe", new List<string> { ex.Message });
-            return new ObjectResult(respuesta) { StatusCode = 409 };
-        }
-        catch (EntidadNoEncontradaExcepcion ex)
-        {
-            _loggerEventGrid.Info("Entidad no encontrada al crear usuario", new Dictionary<string, string>
-            {
-                    { ClaveAccion, AccionCrearUsuario },
-                { ClaveError, "EntidadNoEncontrada" },
-                { "Mensaje", ex.Message }
-            });
-            return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al crear usuario", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionCrearUsuario }
-            });
-            return this.ErrorDesdeExcepcion(ex, "Error al crear el usuario");
-        }
-    }
-
-    /// <summary>
-    /// Actualiza un usuario existente
-    /// </summary>
-    /// <param name="id">ID del usuario a actualizar</param>
-    /// <param name="dto">Datos del usuario a actualizar</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Usuario actualizado</returns>
-    /// <response code="200">Usuario actualizado exitosamente</response>
-    /// <response code="400">Error de validación</response>
-    /// <response code="404">Usuario no encontrado</response>
-    /// <response code="409">Conflicto (correo o identificación duplicados)</response>
-    [HttpPut("{id}")]
-    [ProducesResponseType(typeof(RespuestaApi<UsuarioRespuesta>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Actualizar(
-        [FromRoute] Guid id,
-        [FromBody] ActualizarUsuarioSolicitud dto,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            if (id != dto.IdUsuario)
-            {
-                return this.BadRequest("El ID de la ruta no coincide con el ID del cuerpo", "ID inválido");
-            }
-
-            var resultado = await _actualizarUsuarioCasoDeUso.EjecutarAsync(dto, cancellationToken);
-
-            return this.Ok(resultado, "Usuario actualizado exitosamente");
-        }
-        catch (UsuarioNoEncontradoExcepcion ex)
-        {
-            _loggerEventGrid.Info(MensajeUsuarioNoEncontrado, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionActualizarUsuario },
-                { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "UsuarioNoEncontrado" }
-            });
-            return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
-        }
-        catch (ValidacionDominioExcepcion ex)
-        {
-            _loggerEventGrid.Info("Error de validación al actualizar usuario", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionActualizarUsuario },
-                { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "ValidacionDominio" },
-                { ClaveMensaje, ex.Message }
-            });
-            return this.BadRequest("Error de validación", new List<string> { ex.Message });
-        }
-        catch (EntidadYaExisteExcepcion ex)
-        {
-            _loggerEventGrid.Info("Conflicto al actualizar usuario", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionActualizarUsuario },
-                { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "Conflicto" },
-                { ClaveMensaje, ex.Message }
-            });
-            var respuesta = RespuestaApi.Error(409, "Conflicto de datos", new List<string> { ex.Message });
-            return new ObjectResult(respuesta) { StatusCode = 409 };
-        }
-        catch (EntidadNoEncontradaExcepcion ex)
-        {
-            _loggerEventGrid.Info("Entidad no encontrada al actualizar usuario", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionActualizarUsuario },
-                { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "EntidadNoEncontrada" },
-                { ClaveMensaje, ex.Message }
-            });
-            return this.BadRequest("Entidad no encontrada", new List<string> { ex.Message });
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al actualizar usuario", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionActualizarUsuario },
-                { "IdUsuario", id.ToString() }
-            });
-            return this.ErrorDesdeExcepcion(ex, "Error al actualizar el usuario");
-        }
-    }
-
-    /// <summary>
-    /// Cambia el estado de un usuario (activar/inactivar)
-    /// </summary>
-    /// <param name="id">ID del usuario</param>
-    /// <param name="solicitud">Solicitud con el estado deseado</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Confirmación de cambio de estado</returns>
-    /// <response code="200">Estado del usuario cambiado exitosamente</response>
-    /// <response code="400">Error de validación</response>
-    /// <response code="404">Usuario no encontrado</response>
-    [HttpPatch("{id}/estado")]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> CambiarEstado(
-        [FromRoute] Guid id,
-        [FromBody] CambiarEstadoUsuarioSolicitud solicitud,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            if (id != solicitud.IdUsuario)
-            {
-                return this.BadRequest("El ID de la ruta no coincide con el ID del cuerpo", "ID inválido");
-            }
-
-            await _cambiarEstadoUsuarioCasoDeUso.EjecutarAsync(id, solicitud.Activo, cancellationToken);
-
-            var mensaje = solicitud.Activo ? "Usuario activado exitosamente" : "Usuario inactivado exitosamente";
-            var respuesta = RespuestaApi.Exito(mensaje);
-            return new OkObjectResult(respuesta);
-        }
-        catch (UsuarioNoEncontradoExcepcion ex)
-        {
-            _loggerEventGrid.Info(MensajeUsuarioNoEncontrado, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionCambiarEstadoUsuario },
-                { ClaveIdUsuario, id.ToString() },
-                { ClaveError, "UsuarioNoEncontrado" }
-            });
-            return this.NotFound(MensajeUsuarioNoEncontrado, new List<string> { ex.Message });
-        }
-        catch (ValidacionDominioExcepcion ex)
-        {
-            _loggerEventGrid.Info("Error de validación al cambiar estado del usuario", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionCambiarEstadoUsuario },
-                { "IdUsuario", id.ToString() },
-                { ClaveError, "ValidacionDominio" },
-                { "Mensaje", ex.Message }
-            });
-            return this.BadRequest("Error de validación", new List<string> { ex.Message });
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al cambiar estado del usuario", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionCambiarEstadoUsuario },
                 { ClaveIdUsuario, id.ToString() }
             });
-            return this.ErrorDesdeExcepcion(ex, "Error al cambiar el estado del usuario");
-        }
-    }
-
-    /// <summary>
-    /// Exporta usuarios a Excel con los mismos filtros que el método Listar
-    /// </summary>
-    /// <param name="perfil">Filtro por perfil</param>
-    /// <param name="estado">Filtro por estado (ACTIVO/INACTIVO)</param>
-    /// <param name="identificacion">Filtro por identificación (opcional)</param>
-    /// <param name="correo">Filtro por correo (opcional)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Archivo Excel con los usuarios</returns>
-    /// <response code="200">Archivo Excel generado exitosamente</response>
-    /// <response code="400">Error de validación en los parámetros</response>
-    [HttpGet("exportar")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
-    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Exportar(
-        [FromQuery] string? perfil = null,
-        [FromQuery] string? estado = null,
-        [FromQuery] string? identificacion = null,
-        [FromQuery] string? correo = null,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            // Obtener todos los usuarios con filtros
-            var usuarios = await _exportarUsuariosCasoDeUso.EjecutarAsync(
-                perfil,
-                estado,
-                identificacion,
-                correo,
-                cancellationToken);
-
-            if (usuarios.Count == 0)
-            {
-                _loggerEventGrid.Info("No se encontraron usuarios para exportar", new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionExportarUsuarios },
-                    { ClaveError, "NoHayDatos" }
-                });
-                return this.BadRequest("No se encontraron usuarios para exportar", "No hay datos");
-            }
-
-            // Generar archivo Excel
-            var excelBytes = _excelExportService.ExportarUsuarios(usuarios);
-
-            // Generar nombre de archivo con fecha y hora
-            var nombreArchivo = $"Usuarios_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-
-            _loggerEventGrid.Info("Exportación completada", new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionExportarUsuarios },
-                { "CantidadUsuarios", usuarios.Count.ToString() }
-            });
-
-            return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al exportar usuarios a Excel", ex, new Dictionary<string, string>
-            {
-                { ClaveAccion, AccionExportarUsuarios }
-            });
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar usuarios a Excel");
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener el usuario");
         }
     }
 
@@ -696,9 +212,9 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("=== CONTROLADOR: Parámetros recibidos ===", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { "IdCompania_QueryParam", idCompania?.ToString() ?? "NULL" },
-                { "IdAffinity_QueryParam", idAffinity?.ToString() ?? "NULL" },
-                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
+                { ClaveIdCompaniaQueryParam, idCompania?.ToString() ?? ValorNull },
+                { ClaveIdAffinityQueryParam, idAffinity?.ToString() ?? ValorNull },
+                { ClaveIdAffinityHasValue, idAffinity.HasValue.ToString() }
             });
 
             // Obtener usuario autenticado del token
@@ -713,10 +229,10 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Solicitud de usuarios por jerarquía", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { "IdUsuarioAutenticado", idUsuarioAutenticado.ToString() },
-                { ClaveIdCompania, idCompania?.ToString() ?? "DelToken" },
-                { "IdAffinity", idAffinity?.ToString() ?? "No proporcionado" },
-                { "IdAffinity_HasValue", idAffinity.HasValue.ToString() }
+                { ClaveIdUsuarioAutenticado, idUsuarioAutenticado.ToString() },
+                { ClaveIdCompania, idCompania?.ToString() ?? ValorDelToken },
+                { ClaveIdAffinity, idAffinity?.ToString() ?? ValorNoProporcionado },
+                { ClaveIdAffinityHasValue, idAffinity.HasValue.ToString() }
             });
 
             var resultado = await _obtenerUsuariosPorJerarquiaCasoDeUso.EjecutarAsync(
@@ -726,7 +242,7 @@ public class UsuarioControlador : ControllerBase
 
             _loggerEventGrid.Info("Usuarios obtenidos por jerarquía exitosamente", new Dictionary<string, string>
             {
-                { "CantidadUsuarios", resultado.Count.ToString() }
+                { ClaveCantidadUsuarios, resultado.Count.ToString() }
             });
 
             return this.Ok(resultado, "Usuarios obtenidos exitosamente");
@@ -736,8 +252,8 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Error de autenticación al obtener usuarios por jerarquía", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveError, "UnauthorizedAccess" },
-                { "Mensaje", ex.Message }
+                { ClaveError, ErrorUnauthorizedAccess },
+                { ClaveMensaje, ex.Message }
             });
             var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { ex.Message });
             return new ObjectResult(respuesta) { StatusCode = 401 };
@@ -747,7 +263,7 @@ public class UsuarioControlador : ControllerBase
             _loggerEventGrid.Info("Error de operación al obtener usuarios por jerarquía", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionObtenerUsuariosPorJerarquia },
-                { ClaveError, "InvalidOperation" },
+                { ClaveError, ErrorInvalidOperation },
                 { ClaveMensaje, ex.Message }
             });
             return this.BadRequest("Error de operación", new List<string> { ex.Message });

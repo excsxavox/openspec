@@ -32,17 +32,18 @@ public class FormFileOperationFilter : IOperationFilter
             var formFileDtoParams = parameters
                 .Where(p => p.GetCustomAttribute<FromFormAttribute>() != null &&
                            p.ParameterType.IsClass &&
-                           p.ParameterType.GetProperties().Any(prop => prop.PropertyType == typeof(IFormFile)))
+                           p.ParameterType.GetProperties().Count(prop => prop.PropertyType == typeof(IFormFile)) > 0)
                 .ToList();
 
-            if (!formFileParams.Any() && !formFileDtoParams.Any()) return;
+            if (formFileParams.Count == 0 && formFileDtoParams.Count == 0) return;
 
             // Remover parámetros IFormFile y DTOs de la lista de parámetros
             if (operation.Parameters != null)
             {
                 var allFormParams = formFileParams.Concat(formFileDtoParams).ToList();
+                var allFormParamNames = allFormParams.Select(fp => fp.Name).ToHashSet();
                 var paramsToRemove = operation.Parameters
-                    .Where(p => allFormParams.Any(fp => fp.Name == p.Name))
+                    .Where(p => p.Name != null && allFormParamNames.Contains(p.Name))
                     .ToList();
                 
                 foreach (var param in paramsToRemove)
@@ -69,24 +70,18 @@ public class FormFileOperationFilter : IOperationFilter
             }
 
             // Manejar DTOs que contienen IFormFile
-            foreach (var param in formFileDtoParams)
-            {
-                var dtoType = param.ParameterType;
-                var formFileProps = dtoType.GetProperties()
+            foreach (var propName in formFileDtoParams
+                .SelectMany(param => param.ParameterType.GetProperties()
                     .Where(prop => prop.PropertyType == typeof(IFormFile))
-                    .ToList();
-
-                foreach (var prop in formFileProps)
+                    .Select(prop => prop.Name)))
+            {
+                properties[propName] = new OpenApiSchema
                 {
-                    var propName = prop.Name;
-                    properties[propName] = new OpenApiSchema
-                    {
-                        Type = "string",
-                        Format = "binary",
-                        Description = $"Archivo {propName}"
-                    };
-                    required.Add(propName);
-                }
+                    Type = "string",
+                    Format = "binary",
+                    Description = $"Archivo {propName}"
+                };
+                required.Add(propName);
             }
 
             operation.RequestBody = new OpenApiRequestBody

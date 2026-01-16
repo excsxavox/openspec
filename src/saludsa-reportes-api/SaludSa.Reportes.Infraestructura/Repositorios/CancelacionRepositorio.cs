@@ -42,9 +42,19 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosCancelaciones(context, request.FechaDesde, request.FechaHasta,
-                request.GruposProducto, request.Productos, request.Planes, request.Sponsors, request.Vendedores,
-                request.TipoReporte, request.FiltrosDinamicos);
+            var filtros = new FiltrosCancelacionesConfig
+            {
+                FechaDesdeStr = request.FechaDesde,
+                FechaHastaStr = request.FechaHasta,
+                GruposProducto = request.GruposProducto,
+                Productos = request.Productos,
+                Planes = request.Planes,
+                Sponsors = request.Sponsors,
+                Vendedores = request.Vendedores,
+                TipoReporte = request.TipoReporte,
+                FiltrosDinamicos = request.FiltrosDinamicos
+            };
+            var query = AplicarFiltrosCancelaciones(context, filtros);
 
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -80,9 +90,19 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosCancelaciones(context, request.FechaDesde, request.FechaHasta,
-                request.GruposProducto, request.Productos, request.Planes, request.Sponsors, request.Vendedores,
-                request.TipoReporte, request.FiltrosDinamicos);
+            var filtros = new FiltrosCancelacionesConfig
+            {
+                FechaDesdeStr = request.FechaDesde,
+                FechaHastaStr = request.FechaHasta,
+                GruposProducto = request.GruposProducto,
+                Productos = request.Productos,
+                Planes = request.Planes,
+                Sponsors = request.Sponsors,
+                Vendedores = request.Vendedores,
+                TipoReporte = request.TipoReporte,
+                FiltrosDinamicos = request.FiltrosDinamicos
+            };
+            var query = AplicarFiltrosCancelaciones(context, filtros);
 
             var resultados = await query
                 .OrderByDescending(c => c.FechaRegistro)
@@ -106,120 +126,152 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     }
 
     /// <summary>
+    /// Configuración de filtros para cancelaciones
+    /// </summary>
+    private sealed class FiltrosCancelacionesConfig
+    {
+        public string FechaDesdeStr { get; set; } = string.Empty;
+        public string FechaHastaStr { get; set; } = string.Empty;
+        public List<string>? GruposProducto { get; set; }
+        public List<string>? Productos { get; set; }
+        public List<string>? Planes { get; set; }
+        public List<string>? Sponsors { get; set; }
+        public List<string>? Vendedores { get; set; }
+        public int? TipoReporte { get; set; }
+        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+    }
+
+    /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de cancelaciones.
     /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
     /// 
     /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
-    private IQueryable<HechoCancelacion> AplicarFiltrosCancelaciones(
+    private static IQueryable<HechoCancelacion> AplicarFiltrosCancelaciones(
         ReportesDbContext context,
-        string fechaDesdeStr,
-        string fechaHastaStr,
-        List<string>? gruposProducto,
-        List<string>? productos,
-        List<string>? planes,
-        List<string>? sponsors,
-        List<string>? vendedores,
-        int? tipoReporte,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        FiltrosCancelacionesConfig filtros)
     {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
+        var fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr)
             ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
+        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
         var query = context.HechosCancelaciones.AsNoTracking().AsQueryable();
+        query = AplicarFiltroFecha(query, fechaDesde, fechaHasta);
+        query = AplicarFiltroTipoCancelacion(query, filtros.TipoReporte);
+        query = AplicarFiltroGruposProducto(query, filtros.GruposProducto);
+        query = AplicarFiltroProductos(query, filtros.Productos);
+        query = AplicarFiltroPlanes(query, filtros.Planes);
+        query = AplicarFiltroSponsors(query, filtros.Sponsors);
+        query = AplicarFiltroVendedores(query, filtros.Vendedores);
+        query = AplicarFiltrosDinamicos(query, filtros.FiltrosDinamicos);
 
+        return query;
+    }
+
+    private static IQueryable<HechoCancelacion> AplicarFiltroFecha(
+        IQueryable<HechoCancelacion> query,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        query = query.Where(c => c.FechaRegistro >= fechaDesde && c.FechaRegistro < fechaHastaExclusiva);
+        return query.Where(c => c.FechaRegistro >= fechaDesde && c.FechaRegistro < fechaHastaExclusiva);
+    }
 
-        // Filtro por tipo de cancelación (1=Automáticas, 2=Retenidas, null/ambos=Consolidado)
+    private static IQueryable<HechoCancelacion> AplicarFiltroTipoCancelacion(
+        IQueryable<HechoCancelacion> query,
+        int? tipoReporte)
+    {
         if (tipoReporte.HasValue)
         {
-            query = query.Where(c => c.IdTipoCancelacion == tipoReporte.Value);
+            return query.Where(c => c.IdTipoCancelacion == tipoReporte.Value);
         }
+        return query;
+    }
 
-        // Filtro por grupos de producto
-        if (gruposProducto != null && gruposProducto.Count > 0)
+    private static IQueryable<HechoCancelacion> AplicarFiltroGruposProducto(
+        IQueryable<HechoCancelacion> query,
+        List<string>? gruposProducto)
+    {
+        var idsValidos = ParsearIdsShort(gruposProducto);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(c => c.IdGrupoProducto != null && idsValidos.Contains(c.IdGrupoProducto.Value));
+    }
+
+    private static IQueryable<HechoCancelacion> AplicarFiltroProductos(
+        IQueryable<HechoCancelacion> query,
+        List<string>? productos)
+    {
+        var idsValidos = ParsearIdsInt(productos);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(c => c.IdProducto != null && idsValidos.Contains(c.IdProducto.Value));
+    }
+
+    private static IQueryable<HechoCancelacion> AplicarFiltroPlanes(
+        IQueryable<HechoCancelacion> query,
+        List<string>? planes)
+    {
+        var idsValidos = ParsearIdsInt(planes);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(c => c.IdPlanProducto != null && idsValidos.Contains(c.IdPlanProducto.Value));
+    }
+
+    private static IQueryable<HechoCancelacion> AplicarFiltroSponsors(
+        IQueryable<HechoCancelacion> query,
+        List<string>? sponsors)
+    {
+        var idsValidos = ParsearIdsShort(sponsors);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(c => c.IdSponsor != null && idsValidos.Contains(c.IdSponsor.Value));
+    }
+
+    private static IQueryable<HechoCancelacion> AplicarFiltroVendedores(
+        IQueryable<HechoCancelacion> query,
+        List<string>? vendedores)
+    {
+        var idsValidos = ParsearIdsShort(vendedores);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(c => c.IdVendedor != null && idsValidos.Contains(c.IdVendedor.Value));
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
+    }
+
+    private static IQueryable<HechoCancelacion> AplicarFiltrosDinamicos(
+        IQueryable<HechoCancelacion> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
         {
-            var idsValidos = gruposProducto
-                .Where(g => !string.IsNullOrWhiteSpace(g) && short.TryParse(g, out _))
-                .Select(g => short.Parse(g))
-                .ToList();
-
-            if (idsValidos.Count > 0)
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
             {
-                query = query.Where(c => c.IdGrupoProducto != null && idsValidos.Contains(c.IdGrupoProducto.Value));
-            }
-        }
-
-        // Filtro por productos
-        if (productos != null && productos.Count > 0)
-        {
-            var idsValidos = productos
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(c => c.IdProducto != null && idsValidos.Contains(c.IdProducto.Value));
-            }
-        }
-
-        // Filtro por planes
-        if (planes != null && planes.Any())
-        {
-            var idsValidos = planes
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(c => c.IdPlanProducto != null && idsValidos.Contains(c.IdPlanProducto.Value));
-            }
-        }
-
-        // Filtro por sponsors (ID_SPONSOR)
-        if (sponsors != null && sponsors.Count > 0)
-        {
-            var idsValidos = sponsors
-                .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
-                .Select(s => short.Parse(s))
-                .ToList();
-
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(c => c.IdSponsor != null && idsValidos.Contains(c.IdSponsor.Value));
-            }
-        }
-
-        // Filtro por vendedores
-        if (vendedores != null && vendedores.Count > 0)
-        {
-            var idsValidos = vendedores
-                .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
-                .Select(v => short.Parse(v))
-                .ToList();
-
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(c => c.IdVendedor != null && idsValidos.Contains(c.IdVendedor.Value));
-            }
-        }
-
-        // Filtro por zonificación dinámica (ID_JSON)
-        if (filtrosDinamicos != null && filtrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in filtrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    query = query.Where(c => c.IdJson != null && EF.Functions.Like(c.IdJson, pattern));
-                }
+                query = query.Where(c => c.IdJson != null && EF.Functions.Like(c.IdJson, pattern));
             }
         }
 

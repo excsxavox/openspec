@@ -93,17 +93,16 @@ public class ActualizarInmuebleCasoDeUso
             // Mapear a DTO
             var response = new ActualizarInmuebleResponse(
                 IdInmuebles: inmuebleActualizado.IdInmuebles,
-                FechaModificacion: inmuebleActualizado.FechaModificacion!.Value);
-
-            _logger.LogInformation(
-                "Inmueble actualizado exitosamente. IdInmuebles: {IdInmuebles}",
-                inmuebleActualizado.IdInmuebles);
+                FechaModificacion: inmuebleActualizado.FechaModificacion!.Value            );
 
             return Resultado<ActualizarInmuebleResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar inmueble: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar inmueble: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarInmuebleResponse>.Fallo(
                 $"Error al actualizar inmueble: {ex.Message}");
         }

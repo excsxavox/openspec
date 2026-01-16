@@ -13,6 +13,8 @@ namespace SaludSa.Catalogos.Api.Servicios;
 /// </summary>
 public class ServicioPrecargaCatalogos : BackgroundService
 {
+    private const string ClaveMensaje = "Mensaje";
+    
     private readonly IServiceProvider _serviceProvider;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly PrecargaOptions _options;
@@ -89,7 +91,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
                     new Dictionary<string, string>
                     {
                         { "Horas", _options.IntervaloRenovacionHoras!.Value.ToString() },
-                        { "Mensaje", ex.Message }
+                        { ClaveMensaje, ex.Message }
                     });
                 return; // NO limpia el cache, preserva los datos existentes
             }
@@ -100,7 +102,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
                     new Dictionary<string, string>
                     {
                         { "Horas", _options.IntervaloRenovacionHoras!.Value.ToString() },
-                        { "Mensaje", ex.Message }
+                        { ClaveMensaje, ex.Message }
                     });
                 return; // NO limpia el cache, preserva los datos existentes
             }
@@ -112,10 +114,9 @@ public class ServicioPrecargaCatalogos : BackgroundService
             }
 
             // 3. Ejecutar precarga (la autenticación ya está hecha, se reutiliza el token)
-            var precargaCasoDeUso = scope.ServiceProvider
-                .GetRequiredService<IPrecargarCatalogosCasoDeUso>();
-
-            var resultado = await precargaCasoDeUso.EjecutarAsync(null, stoppingToken);
+            var precargaCasoDeUso = scope.ServiceProvider.GetRequiredService<IPrecargarCatalogosCasoDeUso>();
+            object solicitudPrecarga = new();
+            await precargaCasoDeUso.EjecutarAsync(solicitudPrecarga, stoppingToken);
         }
         catch (Exception ex)
         {
@@ -171,7 +172,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
                         new Dictionary<string, string>
                         {
                             { "Clave", clave },
-                            { "Mensaje", ex.Message }
+                            { ClaveMensaje, ex.Message }
                         });
                 }
             }
@@ -186,7 +187,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
                 "Error al limpiar cache. Continuando con precarga",
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
         }
     }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Servicios;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
@@ -17,49 +18,21 @@ namespace SaludSa.Catalogos.Api.PuntosFinales.Catalogo.v1;
 [Produces("application/json")]
 public class CatalogoControlador : ControllerBase
 {
-    private readonly IObtenerCatalogoDinamicoCasoDeUso _obtenerCatalogoCasoDeUso;
-    private readonly IObtenerEmpresasCasoDeUso _obtenerEmpresasCasoDeUso;
-    private readonly IObtenerGruposProductoCasoDeUso _obtenerGruposProductoCasoDeUso;
-    private readonly IObtenerProductosCasoDeUso _obtenerProductosCasoDeUso;
-    private readonly IObtenerPlanesCasoDeUso _obtenerPlanesCasoDeUso;
-    private readonly IObtenerPlanesConPreciosCasoDeUso _obtenerPlanesConPreciosCasoDeUso;
-    private readonly IDeterminadorErrorServicio _determinadorError;
-    private readonly IProveedorIdTrace _proveedorIdTrace;
-    private readonly IProveedorParametrosQuery _proveedorParametrosQuery;
+    private readonly CatalogoCasosDeUsoAgrupados _casosDeUso;
+    private readonly CatalogoServiciosInfraestructuraAgrupados _serviciosInfraestructura;
     private readonly ILogger<CatalogoControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
-    private readonly IRegistrarPersonaCasoDeUso _registrarPersonaCasoDeUso;
-    private readonly IRegistrarPropiedadCasoDeUso _registrarPropiedadCasoDeUso;
-
     public CatalogoControlador(
-        IObtenerCatalogoDinamicoCasoDeUso obtenerCatalogoCasoDeUso,
-        IObtenerEmpresasCasoDeUso obtenerEmpresasCasoDeUso,
-        IObtenerGruposProductoCasoDeUso obtenerGruposProductoCasoDeUso,
-        IObtenerProductosCasoDeUso obtenerProductosCasoDeUso,
-        IObtenerPlanesCasoDeUso obtenerPlanesCasoDeUso,
-        IObtenerPlanesConPreciosCasoDeUso obtenerPlanesConPreciosCasoDeUso,
-        IRegistrarPersonaCasoDeUso registrarPersonaCasoDeUso,
-        IRegistrarPropiedadCasoDeUso registrarPropiedadCasoDeUso,
-        IDeterminadorErrorServicio determinadorError,
-        IProveedorIdTrace proveedorIdTrace,
-        IProveedorParametrosQuery proveedorParametrosQuery,
+        CatalogoCasosDeUsoAgrupados casosDeUso,
+        CatalogoServiciosInfraestructuraAgrupados serviciosInfraestructura,
         ILogger<CatalogoControlador> logger,
         ILoggerPort loggerEventGrid)
     {
-        _obtenerCatalogoCasoDeUso = obtenerCatalogoCasoDeUso;
-        _obtenerEmpresasCasoDeUso = obtenerEmpresasCasoDeUso;
-        _obtenerGruposProductoCasoDeUso = obtenerGruposProductoCasoDeUso;
-        _obtenerProductosCasoDeUso = obtenerProductosCasoDeUso;
-        _obtenerPlanesCasoDeUso = obtenerPlanesCasoDeUso;
-        _obtenerPlanesConPreciosCasoDeUso = obtenerPlanesConPreciosCasoDeUso;
-        _registrarPersonaCasoDeUso = registrarPersonaCasoDeUso;
-        _registrarPropiedadCasoDeUso = registrarPropiedadCasoDeUso;
-        _determinadorError = determinadorError;
-        _proveedorIdTrace = proveedorIdTrace;
-        _proveedorParametrosQuery = proveedorParametrosQuery;
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
+        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
+        _serviciosInfraestructura = serviciosInfraestructura ?? throw new ArgumentNullException(nameof(serviciosInfraestructura));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -75,12 +48,12 @@ public class CatalogoControlador : ControllerBase
         [FromQuery] int? classificationId = null,
         CancellationToken cancellationToken = default)
     {
-        var parametros = _proveedorParametrosQuery.ObtenerParametros();
+        var parametros = _serviciosInfraestructura.ProveedorParametrosQuery.ObtenerParametros();
         var request = new ObtenerCatalogoDinamicoRequest(tipoCatalogo, parametros, classificationId);
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
 
-        var resultado = await _obtenerCatalogoCasoDeUso.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.ObtenerCatalogo.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -112,12 +85,10 @@ public class CatalogoControlador : ControllerBase
     {
         var requestFinal = request ?? new ObtenerEmpresasRequest();
 
-        _logger.LogInformation("POST /catalogo/empresas recibido. ClassificationId: {ClassificationId}", 
-            requestFinal.ClassificationId?.ToString() ?? "null");
+        var classificationIdStr = requestFinal.ClassificationId?.ToString() ?? "sin filtro";
+        _loggerEventGrid.Info($"Consultando empresas con classification_id: {classificationIdStr}");
 
-        _loggerEventGrid.Info($"Consultando empresas con classification_id: {requestFinal.ClassificationId?.ToString() ?? "sin filtro"}");
-
-        var resultado = await _obtenerEmpresasCasoDeUso.EjecutarAsync(requestFinal, cancellationToken);
+        var resultado = await _casosDeUso.ObtenerEmpresas.EjecutarAsync(requestFinal, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -153,15 +124,15 @@ public class CatalogoControlador : ControllerBase
         _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}, tipoCliente: {tipoCliente ?? "todos"}");
 
         var request = new ObtenerGruposProductoRequest(idSponsor, tipoCliente);
-        var resultado = await _obtenerGruposProductoCasoDeUso.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.ObtenerGruposProducto.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
             _loggerEventGrid.Warning($"Error al obtener grupos: {resultado.MensajeError}");
 
             // Determinar código de estado basado en el mensaje de error
-            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
-            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+            var codigoError = _serviciosInfraestructura.DeterminadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _serviciosInfraestructura.DeterminadorError.DeterminarStatusCode(codigoError);
 
             return statusCode switch
             {
@@ -189,15 +160,15 @@ public class CatalogoControlador : ControllerBase
     {
         _loggerEventGrid.Info($"Solicitud productos. idSponsor: {request.idSponsor}, idGruposProducto: {string.Join(",", request.idGruposProducto)}");
 
-        var resultado = await _obtenerProductosCasoDeUso.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.ObtenerProductos.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
             _loggerEventGrid.Warning($"Error al obtener productos: {resultado.MensajeError}");
 
             // Determinar código de estado basado en el mensaje de error
-            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
-            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+            var codigoError = _serviciosInfraestructura.DeterminadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _serviciosInfraestructura.DeterminadorError.DeterminarStatusCode(codigoError);
 
             return statusCode switch
             {
@@ -225,15 +196,15 @@ public class CatalogoControlador : ControllerBase
     {
         _loggerEventGrid.Info($"Solicitud planes. idSponsor: {request.idSponsor}, idProductos: {string.Join(",", request.idProductos)}");
 
-        var resultado = await _obtenerPlanesCasoDeUso.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.ObtenerPlanes.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
             _loggerEventGrid.Warning($"Error al obtener planes: {resultado.MensajeError}");
 
             // Determinar código de estado basado en el mensaje de error
-            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
-            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+            var codigoError = _serviciosInfraestructura.DeterminadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _serviciosInfraestructura.DeterminadorError.DeterminarStatusCode(codigoError);
 
             return statusCode switch
             {
@@ -275,15 +246,15 @@ public class CatalogoControlador : ControllerBase
     {
         _loggerEventGrid.Info($"Solicitud planes con precios. IdSponsor: {request.IdSponsor}, IdGruposProducto: {(request.IdGruposProducto != null ? string.Join(",", request.IdGruposProducto) : "AUTO")}, Periodicidad: {request.Periodicidad ?? "TODAS"}, TipoIdentificacion: {request.TipoIdentificacion?.ToString() ?? "SIN_FILTRO"}");
 
-        var resultado = await _obtenerPlanesConPreciosCasoDeUso.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.ObtenerPlanesConPrecios.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
             _loggerEventGrid.Warning($"Error al obtener planes con precios: {resultado.MensajeError}");
 
             // Determinar código de estado basado en el mensaje de error
-            var codigoError = _determinadorError.DeterminarCodigoError(resultado.MensajeError);
-            var statusCode = _determinadorError.DeterminarStatusCode(codigoError);
+            var codigoError = _serviciosInfraestructura.DeterminadorError.DeterminarCodigoError(resultado.MensajeError);
+            var statusCode = _serviciosInfraestructura.DeterminadorError.DeterminarStatusCode(codigoError);
 
             return statusCode switch
             {
@@ -312,7 +283,7 @@ public class CatalogoControlador : ControllerBase
         _loggerEventGrid.Info($"Registrando persona en Affinity - Identificación: {request.Identificacion}");
         _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
 
-        var resultado = await _registrarPersonaCasoDeUso.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.RegistrarPersona.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -320,7 +291,7 @@ public class CatalogoControlador : ControllerBase
 
             var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
             {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+                IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
             };
 
             if (resultado.Errores != null)
@@ -353,7 +324,7 @@ public class CatalogoControlador : ControllerBase
         _loggerEventGrid.Info($"Registrando propiedad en Affinity - Identificación: {request.Identificacion}");
         _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
 
-        var resultado = await _registrarPropiedadCasoDeUso.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.RegistrarPropiedad.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -361,7 +332,7 @@ public class CatalogoControlador : ControllerBase
 
             var respuestaError = new RespuestaError(resultado.MensajeError ?? "Error", "AFFINITY_ERROR")
             {
-                IdTraza = Activity.Current?.TraceId.ToString() ?? _proveedorIdTrace.ObtenerIdTrace()
+                IdTraza = Activity.Current?.TraceId.ToString() ?? _serviciosInfraestructura.ProveedorIdTrace.ObtenerIdTrace()
             };
 
             if (resultado.Errores != null)

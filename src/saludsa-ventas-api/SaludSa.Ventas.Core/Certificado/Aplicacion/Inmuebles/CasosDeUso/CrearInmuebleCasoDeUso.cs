@@ -109,18 +109,16 @@ public class CrearInmuebleCasoDeUso
             var response = new CrearInmuebleResponse(
                 IdInmuebles: inmuebleGuardado.IdInmuebles,
                 IdVentas: inmuebleGuardado.IdVentas,
-                FechaCreacion: inmuebleGuardado.FechaCreacion);
-
-            _logger.LogInformation(
-                "Inmueble creado exitosamente. IdInmuebles: {IdInmuebles}, IdVentas: {IdVentas}",
-                inmuebleGuardado.IdInmuebles,
-                inmuebleGuardado.IdVentas);
+                FechaCreacion: inmuebleGuardado.FechaCreacion            );
 
             return Resultado<CrearInmuebleResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear inmueble: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear inmueble: {Mensaje}", ex.Message);
+            }
             return Resultado<CrearInmuebleResponse>.Fallo(
                 $"Error al crear inmueble: {ex.Message}");
         }

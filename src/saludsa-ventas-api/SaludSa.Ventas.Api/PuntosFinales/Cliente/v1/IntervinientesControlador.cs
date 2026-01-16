@@ -19,6 +19,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Cliente.v1;
 [Produces("application/json")]
 public class IntervinientesControlador : ControllerBase
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly ILoggerPort _loggerEventGrid;
     private readonly GuardarIntervinienteCompletaCasoDeUso _guardarIntervinienteCompletaCasoDeUso;
     private readonly ActualizarIntervinienteCompletaCasoDeUso _actualizarIntervinienteCompletaCasoDeUso;
@@ -80,7 +82,7 @@ public class IntervinientesControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.BadRequest("Error de autorización", ex.Message);
         }
@@ -91,7 +93,7 @@ public class IntervinientesControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al guardar interviniente completo");
         }
@@ -148,7 +150,7 @@ public class IntervinientesControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.BadRequest("Error de autorización", ex.Message);
         }
@@ -159,7 +161,7 @@ public class IntervinientesControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar interviniente completo");
         }
@@ -229,7 +231,7 @@ public class IntervinientesControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.BadRequest("Error de autorización", ex.Message);
         }
@@ -240,7 +242,7 @@ public class IntervinientesControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar intervinientes completos");
         }

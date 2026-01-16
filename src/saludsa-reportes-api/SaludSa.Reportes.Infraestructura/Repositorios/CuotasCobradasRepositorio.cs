@@ -4,6 +4,7 @@ using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
@@ -19,16 +20,26 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IMapper _mapper;
+
+    /// <summary>
+    /// Tipo interno que representa el resultado del join de todas las tablas
+    /// </summary>
+    private class JoinResultCuotas
+    {
+        public HechoContrato hecho { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimTitular? tit { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public DimProducto? pro { get; set; }
+        public MetricaPago? pag { get; set; }
+    }
 
     public CuotasCobradasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILoggerPort loggerEventGrid,
-        IMapper mapper)
+        ILoggerPort loggerEventGrid)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     public async Task<ReporteCuotasCobradasFiltrosDto> ObtenerFiltrosAsync(
@@ -305,77 +316,38 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     where hecho.CmpFechaVenta >= fechaDesde
                        && hecho.CmpFechaVenta <= fechaHasta
 
-                    select new { hecho, cli, tit, eje, pro, pag };
+                    select new JoinResultCuotas { hecho = hecho, cli = cli, tit = tit, eje = eje, pro = pro, pag = pag };
 
-        // Aplicar filtros de Sponsors ANTES de proyectar
-        // IMPORTANTE: El frontend debe enviar IDs numéricos (campo 'Id' del SponsorFiltroDto), NO nombres
-        if (request.Sponsors != null && request.Sponsors.Any())
+        // Aplicar filtro de sponsors
+        var idsSponsors = ParsearIdsInt(request.Sponsors);
+        if (idsSponsors.Count > 0)
         {
-            var sponsorIds = new List<int>();
-            var valoresInvalidos = new List<string>();
-
-            foreach (var sponsorValue in request.Sponsors)
-            {
-                if (int.TryParse(sponsorValue, out int sponsorId))
-                {
-                    sponsorIds.Add(sponsorId);
-                }
-                else
-                {
-                    valoresInvalidos.Add(sponsorValue);
-                }
-            }
-
-            if (sponsorIds.Any())
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-            }
+            queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && idsSponsors.Contains(x.hecho.IdSponsor.Value));
         }
 
-        // Aplicar filtros de Grupos de Producto ANTES de proyectar
-        if (request.GruposProducto != null && request.GruposProducto.Any())
+        // Aplicar filtro de grupos de producto
+        var idsGruposProducto = ParsearIdsShort(request.GruposProducto);
+        if (idsGruposProducto.Count > 0)
         {
-            var grupoIds = request.GruposProducto
-                .Where(g => short.TryParse(g, out _))
-                .Select(short.Parse)
-                .ToList();
-
-            if (grupoIds.Any())
-            {
-                queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
-            }
+            queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && idsGruposProducto.Contains((short)x.pro.IdGrupoProducto.Value));
         }
 
-        // Aplicar filtros de Productos ANTES de proyectar
-        if (request.Productos != null && request.Productos.Any())
+        // Aplicar filtro de productos
+        var idsProductos = ParsearIdsInt(request.Productos);
+        if (idsProductos.Count > 0)
         {
-            var productoIds = request.Productos
-                .Where(p => int.TryParse(p, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (productoIds.Any())
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
-            }
+            queryBase = queryBase.Where(x => x.hecho.IdProducto != null && idsProductos.Contains(x.hecho.IdProducto.Value));
         }
 
-        // Aplicar filtros de Planes ANTES de proyectar
-        if (request.Planes != null && request.Planes.Any())
+        // Aplicar filtro de planes
+        var idsPlanes = ParsearIdsInt(request.Planes);
+        if (idsPlanes.Count > 0)
         {
-            var planIds = request.Planes
-                .Where(p => int.TryParse(p, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (planIds.Any())
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
-            }
+            queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && idsPlanes.Contains(x.hecho.IdPlanProducto.Value));
         }
 
-        // Aplicar filtros dinámicos para zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        // Aplicar filtros dinámicos
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
@@ -418,7 +390,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
 
     // Clase interna para resultado de query
-    private class CuotasCobradasQueryResult
+    private sealed class CuotasCobradasQueryResult
     {
         public DateTime? FechaVenta { get; set; }
         public string? IdentificacionTitular { get; set; }
@@ -440,5 +412,27 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         public int ProductoId { get; set; }
         public int PlanId { get; set; }
     }
+
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
+    }
+
 }
 

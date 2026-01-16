@@ -47,7 +47,7 @@ public class BulkLoadSignalRNotificationService : IRealtimeNotificationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al enviar notificación de progreso: {JobId}", jobId);
-            throw;
+            throw new InvalidOperationException($"Error al enviar notificación de progreso para job '{jobId}'. Estado: {progreso.Estado}, Progreso: {progreso.Progreso}%. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -68,12 +68,15 @@ public class BulkLoadSignalRNotificationService : IRealtimeNotificationService
                 filasConErrores
             }, cancellationToken);
 
-            _logger.LogInformation("Notificación de completado enviada: JobId={JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Notificación de completado enviada: JobId={JobId}", jobId);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al enviar notificación de completado: {JobId}", jobId);
-            throw;
+            throw new InvalidOperationException($"Error al enviar notificación de completado para job '{jobId}'. TotalFilas: {totalFilas}, FilasExitosas: {filasExitosas}, FilasConErrores: {filasConErrores}. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -97,7 +100,7 @@ public class BulkLoadSignalRNotificationService : IRealtimeNotificationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al enviar notificación de fallo: {JobId}", jobId);
-            throw;
+            throw new InvalidOperationException($"Error al enviar notificación de fallo para job '{jobId}'. MensajeError: {mensajeError}. Ver excepción interna para más detalles.", ex);
         }
     }
 }

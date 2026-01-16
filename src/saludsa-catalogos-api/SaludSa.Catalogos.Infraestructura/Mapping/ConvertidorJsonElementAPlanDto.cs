@@ -13,102 +13,19 @@ public class ConvertidorJsonElementAPlanDto : ITypeConverter<JsonElement, PlanDt
     {
         try
         {
-            if (!origen.TryGetProperty("plan_id", out var planIdProp))
-            {
-                throw new AutoMapperMappingException("No se encontró plan_id en el JsonElement");
-            }
-
-            var planId = ObtenerValorLong(planIdProp);
-            if (!planId.HasValue || planId.Value <= 0)
-            {
-                throw new AutoMapperMappingException($"plan_id inválido: {planIdProp}");
-            }
-
-            string nombrePlan = "Plan sin nombre";
-            if (origen.TryGetProperty("plan_name", out var planName))
-            {
-                nombrePlan = planName.GetString() ?? $"Plan {planId}";
-            }
-
-            long productoId = 0;
-            string? nombreProducto = null;
-            if (origen.TryGetProperty("product_id", out var productIdProp))
-            {
-                var prodId = ObtenerValorLong(productIdProp);
-                if (prodId.HasValue)
-                {
-                    productoId = prodId.Value;
-                }
-            }
-
-            if (origen.TryGetProperty("product_name", out var productName))
-            {
-                nombreProducto = productName.GetString();
-            }
-
-            long grupoProductoId = 0;
-            string? nombreGrupoProducto = null;
-            if (origen.TryGetProperty("product_group_id", out var groupIdProp))
-            {
-                var grpId = ObtenerValorLong(groupIdProp);
-                if (grpId.HasValue)
-                {
-                    grupoProductoId = grpId.Value;
-                }
-            }
-
-            if (origen.TryGetProperty("product_group_name", out var groupName))
-            {
-                nombreGrupoProducto = groupName.GetString();
-            }
-
-            decimal? precioBase = null;
-            if (origen.TryGetProperty("base_price", out var basePrice))
-            {
-                if (basePrice.TryGetDecimal(out var precio))
-                {
-                    precioBase = precio;
-                }
-            }
-
-            string? descripcion = null;
-            if (origen.TryGetProperty("description", out var desc))
-            {
-                descripcion = desc.GetString();
-            }
-
-            string? tipoClientePermitido = null;
-            if (origen.TryGetProperty("plan_product_type_code", out var typeCode))
-            {
-                var code = typeCode.GetString();
-                tipoClientePermitido = code == "P" ? "NATURAL" : code == "B" ? "JURIDICO" : null;
-            }
-
-            int orden = (int)planId.Value;
-
-            var metadata = new Dictionary<string, object>();
-
-            if (origen.TryGetProperty("plan_product_type_name", out var typeName))
-            {
-                var typeNameStr = typeName.GetString();
-                if (!string.IsNullOrEmpty(typeNameStr))
-                {
-                    metadata["tipoProducto"] = typeNameStr;
-                }
-            }
-
-            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit))
-            {
-                if (requiresDigit.ValueKind == JsonValueKind.True || requiresDigit.ValueKind == JsonValueKind.False)
-                {
-                    metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
-                }
-            }
+            var planId = ValidarYObtenerPlanId(origen);
+            var nombrePlan = ConvertidorJsonElementBase.ObtenerNombrePlan(origen, planId);
+            var (productoId, nombreProducto) = ObtenerDatosProducto(origen);
+            var (grupoProductoId, nombreGrupoProducto) = ObtenerDatosGrupoProducto(origen);
+            var precioBase = ObtenerPrecioBase(origen);
+            var descripcion = ObtenerDescripcion(origen);
+            var tipoClientePermitido = ConvertidorJsonElementBase.ObtenerTipoClientePermitido(origen);
+            var metadata = ConvertidorJsonElementBase.ObtenerMetadata(origen);
 
             return new PlanDto(
-                Id: planId.Value,
+                Id: planId,
                 Nombre: nombrePlan,
-                Orden: orden,
+                Orden: (int)planId,
                 ProductoId: productoId,
                 NombreProducto: nombreProducto,
                 GrupoProductoId: grupoProductoId,
@@ -118,7 +35,7 @@ public class ConvertidorJsonElementAPlanDto : ITypeConverter<JsonElement, PlanDt
                 PrecioBase: precioBase,
                 Descripcion: descripcion,
                 TipoCliente: tipoClientePermitido,
-                Metadata: metadata.Any() ? metadata : null
+                Metadata: metadata.Count > 0 ? metadata : null
             );
         }
         catch (AutoMapperMappingException)
@@ -131,21 +48,48 @@ public class ConvertidorJsonElementAPlanDto : ITypeConverter<JsonElement, PlanDt
         }
     }
 
-    private static long? ObtenerValorLong(JsonElement elemento)
+    private static long ValidarYObtenerPlanId(JsonElement origen)
     {
-        if (elemento.ValueKind == JsonValueKind.Number)
+        if (!origen.TryGetProperty("plan_id", out var planIdProp))
         {
-            if (elemento.TryGetInt64(out var longValue))
-            {
-                return longValue;
-            }
-
-            if (elemento.TryGetDouble(out var doubleValue))
-            {
-                return (long)doubleValue;
-            }
+            throw new AutoMapperMappingException("No se encontró plan_id en el JsonElement");
         }
 
+        var planId = ConvertidorJsonElementBase.ObtenerValorLong(planIdProp);
+        if (!planId.HasValue || planId.Value <= 0)
+        {
+            throw new AutoMapperMappingException($"plan_id inválido: {planIdProp}");
+        }
+
+        return planId.Value;
+    }
+
+    private static (long productoId, string? nombreProducto) ObtenerDatosProducto(JsonElement origen)
+    {
+        return ConvertidorJsonElementBase.ObtenerDatosRelacionados(origen, "product_id", "product_name");
+    }
+
+    private static (long grupoProductoId, string? nombreGrupoProducto) ObtenerDatosGrupoProducto(JsonElement origen)
+    {
+        return ConvertidorJsonElementBase.ObtenerDatosRelacionados(origen, "product_group_id", "product_group_name");
+    }
+
+    private static decimal? ObtenerPrecioBase(JsonElement origen)
+    {
+        if (origen.TryGetProperty("base_price", out var basePrice) && basePrice.TryGetDecimal(out var precio))
+        {
+            return precio;
+        }
         return null;
     }
+
+    private static string? ObtenerDescripcion(JsonElement origen)
+    {
+        if (origen.TryGetProperty("description", out var desc))
+        {
+            return desc.GetString();
+        }
+        return null;
+    }
+
 }

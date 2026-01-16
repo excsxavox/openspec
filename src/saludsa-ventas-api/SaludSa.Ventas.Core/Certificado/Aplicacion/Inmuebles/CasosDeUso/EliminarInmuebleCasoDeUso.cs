@@ -72,17 +72,16 @@ public class EliminarInmuebleCasoDeUso
             // Mapear a DTO
             var response = new EliminarInmuebleResponse(
                 IdInmuebles: inmueble.IdInmuebles,
-                FechaEliminacion: inmueble.FechaEliminacion!.Value);
-
-            _logger.LogInformation(
-                "Inmueble eliminado exitosamente. IdInmuebles: {IdInmuebles}",
-                inmueble.IdInmuebles);
+                FechaEliminacion: inmueble.FechaEliminacion!.Value            );
 
             return Resultado<EliminarInmuebleResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar inmueble: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar inmueble: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarInmuebleResponse>.Fallo(
                 $"Error al eliminar inmueble: {ex.Message}");
         }

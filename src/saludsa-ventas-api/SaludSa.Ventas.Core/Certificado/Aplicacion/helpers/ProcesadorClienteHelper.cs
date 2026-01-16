@@ -1,6 +1,7 @@
 using System;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
@@ -113,66 +114,74 @@ public class ProcesadorClienteHelper
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        // Si no hay request, retornar error
+        var validacion = ValidarRequestFacturacion(request);
+        if (validacion != null)
+        {
+            return validacion;
+        }
+
+        if (request!.IdIntervinientes.HasValue && request.IdIntervinientes.Value != Guid.Empty)
+        {
+            return await ProcesarIntervinienteExistenteFacturacionAsync(
+                request.IdIntervinientes.Value, idCompania, cancellationToken);
+        }
+
+        return await ProcesarIntervinienteNuevoFacturacionAsync(
+            request.IntervinienteCompleto!, idCompania, cancellationToken);
+    }
+
+    private static Resultado<ClienteInfo>? ValidarRequestFacturacion(IntervinienteFacturacionRequest? request)
+    {
         if (request == null)
         {
             return Resultado<ClienteInfo>.Fallo("La facturación es requerida");
         }
 
-        // Validar que no se envíen ambos campos
         if (request.IdIntervinientes.HasValue && request.IntervinienteCompleto != null)
         {
             return Resultado<ClienteInfo>.Fallo(
                 "Para facturación, no puede enviar idIntervinientes y IntervinienteCompleto al mismo tiempo. Use uno u otro.");
         }
 
-        // Validar que se envíe al menos uno
         if (!request.IdIntervinientes.HasValue && request.IntervinienteCompleto == null)
         {
             return Resultado<ClienteInfo>.Fallo(
                 "Para facturación, debe proporcionar idIntervinientes (interviniente existente) o IntervinienteCompleto (interviniente nuevo)");
         }
 
-        // Caso 1: Interviniente existente (solo se envía idIntervinientes)
-        if (request.IdIntervinientes.HasValue && request.IdIntervinientes.Value != Guid.Empty)
+        return null;
+    }
+
+    private async Task<Resultado<ClienteInfo>> ProcesarIntervinienteExistenteFacturacionAsync(
+        Guid idInterviniente,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
+            idInterviniente, cancellationToken);
+
+        if (interviniente == null || !interviniente.Activo)
         {
-            var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                request.IdIntervinientes.Value, cancellationToken);
-
-            if (interviniente == null || !interviniente.Activo)
-            {
-                return Resultado<ClienteInfo>.Fallo(
-                    $"No se encontró el interviniente de facturación con ID {request.IdIntervinientes.Value}");
-            }
-
-            if (interviniente.IdCompania != idCompania)
-            {
-                return Resultado<ClienteInfo>.Fallo(
-                    "El interviniente de facturación no pertenece a la compañía especificada");
-            }
-
-            return Resultado<ClienteInfo>.Exito(new ClienteInfo
-            {
-                IdCliente = Guid.Empty, // Facturación no tiene cliente
-                IdInterviniente = interviniente.IdIntervinientes,
-                ClienteCreado = false,
-                EsActualizacion = false,
-                IntervinienteExistente = interviniente,
-                Tipo = TipoCliente.Facturacion
-            });
+            return Resultado<ClienteInfo>.Fallo(
+                $"No se encontró el interviniente de facturación con ID {idInterviniente}");
         }
 
-        // Caso 2: Interviniente nuevo (se envía IntervinienteCompleto)
-        var intervinienteRequest = request.IntervinienteCompleto!;
-
-        // Buscar por cédula para ver si ya existe (solo si se proporciona número de identificación)
-        Interviniente? intervinienteExistente = null;
-        if (!string.IsNullOrWhiteSpace(intervinienteRequest.NumeroIdentificacion))
+        if (interviniente.IdCompania != idCompania)
         {
-            intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                intervinienteRequest.NumeroIdentificacion,
-                cancellationToken);
+            return Resultado<ClienteInfo>.Fallo(
+                "El interviniente de facturación no pertenece a la compañía especificada");
         }
+
+        return Resultado<ClienteInfo>.Exito(CrearClienteInfoFacturacion(interviniente, false));
+    }
+
+    private async Task<Resultado<ClienteInfo>> ProcesarIntervinienteNuevoFacturacionAsync(
+        GuardarIntervinienteCompletaRequest intervinienteRequest,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var intervinienteExistente = await BuscarIntervinientePorIdentificacionAsync(
+            intervinienteRequest.NumeroIdentificacion, cancellationToken);
 
         if (intervinienteExistente != null && intervinienteExistente.Activo)
         {
@@ -182,27 +191,36 @@ public class ProcesadorClienteHelper
                     "El interviniente de facturación no pertenece a la compañía especificada");
             }
 
-            return Resultado<ClienteInfo>.Exito(new ClienteInfo
-            {
-                IdCliente = Guid.Empty,
-                IdInterviniente = intervinienteExistente.IdIntervinientes,
-                ClienteCreado = false,
-                EsActualizacion = false, // No se actualiza, solo se usa el existente
-                IntervinienteExistente = intervinienteExistente,
-                Tipo = TipoCliente.Facturacion
-            });
+            return Resultado<ClienteInfo>.Exito(CrearClienteInfoFacturacion(intervinienteExistente, false));
         }
 
-        // Interviniente no existe, se creará nuevo
-        return Resultado<ClienteInfo>.Exito(new ClienteInfo
+        return Resultado<ClienteInfo>.Exito(CrearClienteInfoFacturacion(null, true));
+    }
+
+    private async Task<Interviniente?> BuscarIntervinientePorIdentificacionAsync(
+        string? numeroIdentificacion,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(numeroIdentificacion))
+        {
+            return null;
+        }
+
+        return await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+            numeroIdentificacion, cancellationToken);
+    }
+
+    private static ClienteInfo CrearClienteInfoFacturacion(Interviniente? interviniente, bool clienteCreado)
+    {
+        return new ClienteInfo
         {
             IdCliente = Guid.Empty,
-            IdInterviniente = Guid.Empty,
-            ClienteCreado = true,
+            IdInterviniente = interviniente?.IdIntervinientes ?? Guid.Empty,
+            ClienteCreado = clienteCreado,
             EsActualizacion = false,
-            IntervinienteExistente = null,
+            IntervinienteExistente = interviniente,
             Tipo = TipoCliente.Facturacion
-        });
+        };
     }
 
     private async Task<Resultado<ClienteInfo>> ObtenerClienteExistentePorIdIntervinienteAsync(

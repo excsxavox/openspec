@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Dominio.Entidades;
+using System.Diagnostics.CodeAnalysis;
 
 namespace SaludSa.Menu.Core.Dominio.Entidades;
 
@@ -17,6 +18,10 @@ public class ComponenteUI : EntidadAuditable
     public bool EsVisible { get; private set; }
 
     // Navegación
+    [SuppressMessage(
+        "Major Code Smell",
+        "S1144:Unused private types or members should be removed",
+        Justification = "Propiedad de navegación requerida por EF Core para materializar la jerarquía.")]
     public ComponenteUI? ComponentePadre { get; private set; }
     public ICollection<ComponenteUI> ComponentesHijos { get; private set; } = new List<ComponenteUI>();
     public ICollection<ComponenteUiPermiso> ComponenteUiPermisos { get; private set; } = new List<ComponenteUiPermiso>();
@@ -24,26 +29,20 @@ public class ComponenteUI : EntidadAuditable
     // Constructor para EF Core
     private ComponenteUI() { }
 
-    public ComponenteUI(
-        string codigoComponente,
-        string nombreComponente,
-        string? ruta,
-        string? icono,
-        int orden,
-        bool esVisible,
-        Guid? idComponentePadre,
-        string usuarioAuditoria)
+    public ComponenteUI(DatosComponenteUI datos)
     {
-        IdComponenteUI = Guid.NewGuid();
-        CodigoComponente = codigoComponente;
-        NombreComponente = nombreComponente;
-        Ruta = ruta;
-        Icono = icono;
-        Orden = orden;
-        EsVisible = esVisible;
-        IdComponentePadre = idComponentePadre;
+        ArgumentNullException.ThrowIfNull(datos);
 
-        MarcarCreacion(usuarioAuditoria);
+        IdComponenteUI = Guid.NewGuid();
+        CodigoComponente = datos.CodigoComponente;
+        NombreComponente = datos.NombreComponente;
+        Ruta = datos.Ruta;
+        Icono = datos.Icono;
+        Orden = datos.Orden;
+        EsVisible = datos.EsVisible;
+        IdComponentePadre = datos.IdComponentePadre;
+
+        MarcarCreacion(datos.UsuarioAuditoria);
     }
 
     public void Actualizar(
@@ -79,6 +78,25 @@ public class ComponenteUI : EntidadAuditable
     public void Reactivar(string usuarioAuditoria)
     {
         MarcarReactivacion(usuarioAuditoria);
+    }
+}
+
+public sealed record DatosComponenteUI(
+    string CodigoComponente,
+    string NombreComponente,
+    string? Ruta,
+    string? Icono,
+    int Orden,
+    bool EsVisible,
+    Guid? IdComponentePadre,
+    string UsuarioAuditoria);
+
+public static class FabricaComponenteUI
+{
+    public static ComponenteUI Crear(DatosComponenteUI datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        return new ComponenteUI(datos);
     }
 }
 

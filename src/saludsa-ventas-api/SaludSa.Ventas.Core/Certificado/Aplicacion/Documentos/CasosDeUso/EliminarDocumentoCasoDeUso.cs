@@ -72,17 +72,16 @@ public class EliminarDocumentoCasoDeUso
             // Mapear a DTO
             var response = new EliminarDocumentoResponse(
                 IdDocumentos: documento.IdDocumentos,
-                FechaEliminacion: documento.FechaEliminacion!.Value);
-
-            _logger.LogInformation(
-                "Documento eliminado exitosamente. IdDocumentos: {IdDocumentos}",
-                documento.IdDocumentos);
+                FechaEliminacion: documento.FechaEliminacion!.Value            );
 
             return Resultado<EliminarDocumentoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar documento: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar documento: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarDocumentoResponse>.Fallo(
                 $"Error al eliminar documento: {ex.Message}");
         }

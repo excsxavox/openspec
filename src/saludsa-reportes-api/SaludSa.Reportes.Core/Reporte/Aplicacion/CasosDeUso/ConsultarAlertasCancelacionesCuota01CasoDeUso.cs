@@ -52,11 +52,11 @@ public class ConsultarAlertasCancelacionesCuota01CasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar Alertas Cancelaciones Cuota 0-1: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException("Error al consultar Alertas Cancelaciones Cuota 0-1", ex);
         }
     }
 
-    private void ValidarRequest(ReporteAlertasCancelacionesCuota01ConsultaRequest request)
+    private static void ValidarRequest(ReporteAlertasCancelacionesCuota01ConsultaRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.FechaDesde))
             throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
@@ -65,7 +65,7 @@ public class ConsultarAlertasCancelacionesCuota01CasoDeUso
             throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
     }
 
-    private (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
+    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
     {
         var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
             ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));

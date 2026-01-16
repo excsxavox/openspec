@@ -14,8 +14,17 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioCatalogos : IServicioCatalogos
 {
+    private const string ClaveLogCodigo = "Codigo";
+    private const string ClaveCodigo = "Codigo";
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+    };
 
     public ServicioCatalogos(
         ICatalogosGrpcClient catalogosGrpcClient,
@@ -31,68 +40,70 @@ public class ServicioCatalogos : IServicioCatalogos
     {
         try
         {
-            // Obtener respuesta raw primero para poder ver el JSON si falla la deserialización
             var respuestaRaw = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(codigo, idEmpresa: null, cancellationToken);
 
             if (!respuestaRaw.Exito)
             {
-                _loggerEventGrid.Error(
-                    "Error al obtener catálogo completo vía gRPC",
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { "Codigo", codigo },
-                        { "Exito", respuestaRaw.Exito.ToString() },
-                        { "Mensaje", respuestaRaw.Mensaje ?? string.Empty }
-                    });
+                LogErrorRespuestaNoExitosa(codigo, respuestaRaw.Mensaje ?? string.Empty);
                 return null;
             }
 
-            // Intentar deserializar
-            CatalogoCompletoDto? datos = null;
-            if (!string.IsNullOrEmpty(respuestaRaw.DatosJson))
-            {
-                try
-                {
-                    datos = System.Text.Json.JsonSerializer.Deserialize<CatalogoCompletoDto>(
-                        respuestaRaw.DatosJson!, 
-                        new System.Text.Json.JsonSerializerOptions 
-                        { 
-                            PropertyNameCaseInsensitive = true,
-                            PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
-                        });
-                }
-                catch (System.Text.Json.JsonException ex)
-                {
-                    var jsonPreview = respuestaRaw.DatosJson.Length > 1000 
-                        ? respuestaRaw.DatosJson.Substring(0, 1000) + "..." 
-                        : respuestaRaw.DatosJson;
-                    _loggerEventGrid.Error(
-                        "Error al deserializar catálogo completo",
-                        ex,
-                        new Dictionary<string, string>
-                        {
-                            { "Codigo", codigo },
-                            { "JsonPreview", jsonPreview }
-                        });
-                    return null;
-                }
-            }
-
+            var datos = DeserializarCatalogoCompleto(codigo, respuestaRaw.DatosJson);
             if (datos == null)
             {
-                var jsonPreview = respuestaRaw.DatosJson?.Length > 500 
-                    ? respuestaRaw.DatosJson.Substring(0, 500) + "..." 
-                    : respuestaRaw.DatosJson ?? "null";
-                _loggerEventGrid.Error(
-                    "El catálogo completo se obtuvo pero Datos es null después de deserializar",
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { "Codigo", codigo },
-                        { "Mensaje", respuestaRaw.Mensaje ?? string.Empty },
-                        { "JsonPreview", jsonPreview }
-                    });
+                return null;
+            }
+
+            return ConstruirCatalogoCompleto(datos);
+        }
+        catch (JsonException ex)
+        {
+            LogErrorJson(codigo, ex);
+            return null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            LogErrorOperacion(codigo, ex);
+            return null;
+        }
+        catch (RpcException ex)
+        {
+            LogErrorGrpc(codigo, ex);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            LogErrorInesperado(codigo, ex);
+            return null;
+        }
+    }
+
+    private void LogErrorRespuestaNoExitosa(string codigo, string mensaje)
+    {
+        _loggerEventGrid.Error(
+            "Error al obtener catálogo completo vía gRPC",
+            null,
+            new Dictionary<string, string>
+            {
+                { ClaveCodigo, codigo },
+                { ClaveLogMensaje, mensaje }
+            });
+    }
+
+    private CatalogoCompletoDto? DeserializarCatalogoCompleto(string codigo, string? datosJson)
+    {
+        if (string.IsNullOrEmpty(datosJson))
+        {
+            LogErrorDatosNull(codigo, datosJson);
+            return null;
+        }
+
+        try
+        {
+            var datos = System.Text.Json.JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, JsonOptions);
+            if (datos == null)
+            {
+                LogErrorDatosNull(codigo, datosJson);
                 return null;
             }
 
@@ -101,73 +112,106 @@ public class ServicioCatalogos : IServicioCatalogos
                 return null;
             }
 
-            var catalogo = new CatalogoCompleto
-            {
-                Codigo = datos.Catalogo.Codigo,
-                Variables = datos.Detalles?
-                    .Where(d => d != null && d.Activo)
-                    .OrderBy(d => d.Orden)
-                    .Select(d => new CatalogoVariable
-                    {
-                        CodigoVariable = d.Codigo,
-                        Descripcion = d.Valor,
-                        Orden = d.Orden,
-                        EstaActiva = d.Activo
-                    })
-                    .ToList() ?? new List<CatalogoVariable>()
-            };
+            return datos;
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            var jsonPreview = datosJson.Length > 1000 
+                ? string.Concat(datosJson.AsSpan(0, 1000), "...") 
+                : datosJson;
+            _loggerEventGrid.Error(
+                "Error al deserializar catálogo completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveCodigo, codigo },
+                    { "JsonPreview", jsonPreview }
+                });
+            return null;
+        }
+    }
 
-            return catalogo;
-        }
-        catch (JsonException ex)
+    private void LogErrorDatosNull(string codigo, string? datosJson)
+    {
+        var jsonPreview = datosJson?.Length > 500 
+            ? string.Concat(datosJson.AsSpan(0, 500), "...") 
+            : datosJson ?? "null";
+        _loggerEventGrid.Error(
+            "El catálogo completo se obtuvo pero Datos es null después de deserializar",
+            null,
+            new Dictionary<string, string>
+            {
+                { ClaveCodigo, codigo },
+                { "JsonPreview", jsonPreview }
+            });
+    }
+
+    private static CatalogoCompleto ConstruirCatalogoCompleto(CatalogoCompletoDto datos)
+    {
+        return new CatalogoCompleto
         {
-            _loggerEventGrid.Error(
-                "Error al parsear JSON de catálogo completo. JSON recibido puede estar mal formado",
-                ex,
-                new Dictionary<string, string>
+            Codigo = datos.Catalogo!.Codigo,
+            Variables = datos.Detalles?
+                .Where(d => d != null && d.Activo)
+                .OrderBy(d => d.Orden)
+                .Select(d => new CatalogoVariable
                 {
-                    { "Codigo", codigo }
-                });
-            return null;
-        }
-        catch (InvalidOperationException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error de operación al obtener catálogo completo",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Codigo", codigo },
-                    { "Mensaje", ex.Message }
-                });
-            return null;
-        }
-        catch (RpcException ex)
-        {
-            _loggerEventGrid.Error(
-                "Error gRPC al obtener catálogo completo",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Codigo", codigo },
-                    { "Status", ex.StatusCode.ToString() },
-                    { "Mensaje", ex.Status.Detail ?? string.Empty }
-                });
-            return null;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error inesperado al obtener catálogo completo vía gRPC",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Codigo", codigo },
-                    { "Tipo", ex.GetType().Name },
-                    { "Mensaje", ex.Message }
-                });
-            return null;
-        }
+                    CodigoVariable = d.Codigo,
+                    Descripcion = d.Valor,
+                    Orden = d.Orden,
+                    EstaActiva = d.Activo
+                })
+                .ToList() ?? new List<CatalogoVariable>()
+        };
+    }
+
+    private void LogErrorJson(string codigo, JsonException ex)
+    {
+        _loggerEventGrid.Error(
+            "Error al parsear JSON de catálogo completo. JSON recibido puede estar mal formado",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo }
+            });
+    }
+
+    private void LogErrorOperacion(string codigo, InvalidOperationException ex)
+    {
+        _loggerEventGrid.Error(
+            "Error de operación al obtener catálogo completo",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo },
+                { ClaveLogMensaje, ex.Message }
+            });
+    }
+
+    private void LogErrorGrpc(string codigo, RpcException ex)
+    {
+        _loggerEventGrid.Error(
+            "Error gRPC al obtener catálogo completo",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo },
+                { "Status", ex.StatusCode.ToString() },
+                { ClaveLogMensaje, ex.Status.Detail ?? string.Empty }
+            });
+    }
+
+    private void LogErrorInesperado(string codigo, Exception ex)
+    {
+        _loggerEventGrid.Error(
+            "Error inesperado al obtener catálogo completo vía gRPC",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo },
+                { "Tipo", ex.GetType().Name },
+                { ClaveLogMensaje, ex.Message }
+            });
     }
 
     public async Task<PlanDetalle?> ObtenerPlanPorIdAsync(
@@ -183,7 +227,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
                 cancellationToken);
 
-            if (!respuesta.Exito || respuesta.Datos == null || !respuesta.Datos.Any())
+            if (!respuesta.Exito || respuesta.Datos?.Count == 0)
             {
                 return null;
             }
@@ -231,7 +275,7 @@ public class ServicioCatalogos : IServicioCatalogos
                             new Dictionary<string, string>
                             {
                                 { "PlanId", planId.ToString() },
-                                { "Mensaje", ex.Message }
+                                { ClaveLogMensaje, ex.Message }
                             });
                     }
                 }
@@ -276,7 +320,7 @@ public class ServicioCatalogos : IServicioCatalogos
     }
 
     // DTOs para parsear la respuesta de Affinity
-    private class PlanAffinityDto
+    private sealed class PlanAffinityDto
     {
         [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
         public long Id { get; set; }
@@ -296,11 +340,11 @@ public class ServicioCatalogos : IServicioCatalogos
         public System.Text.Json.JsonElement? Coverages { get; set; }
     }
 
-    private class CoberturaAffinityDto
+    private sealed class CoberturaAffinityDto
     {
-        public string? Name { get; set; }
-        public string? Limit { get; set; }
-        public string? InsuredCovered { get; set; }
+        public string? Name { get; init; }
+        public string? Limit { get; init; }
+        public string? InsuredCovered { get; init; }
     }
 }
 

@@ -11,14 +11,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioAffinityApi : IServicioAffinityApi
 {
     private readonly IAffinityApiCliente _affinityApiClient;
-    private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioAffinityApi(
-        IAffinityApiCliente affinityApiClient,
-        ILoggerPort loggerEventGrid)
+        IAffinityApiCliente affinityApiClient)
     {
         _affinityApiClient = affinityApiClient;
-        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<List<string>?> ObtenerPlantillasCertificadoAsync(

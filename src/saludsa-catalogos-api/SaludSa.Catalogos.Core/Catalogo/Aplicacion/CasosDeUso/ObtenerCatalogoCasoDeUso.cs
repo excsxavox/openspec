@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -12,29 +12,24 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class ObtenerCatalogoCasoDeUso : IObtenerCatalogoCasoDeUso
 {
     private readonly ICatalogoRepositorio _repository;
-    private readonly ILogger<ObtenerCatalogoCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerCatalogoCasoDeUso(
         ICatalogoRepositorio repository,
-        ILogger<ObtenerCatalogoCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repository = repository;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<CatalogoDto>> EjecutarAsync(Guid id, CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Obteniendo catálogo con ID: {Id}", id);
-
             var catalogo = await _repository.ObtenerPorIdAsync(id, cancellationToken);
 
             if (catalogo == null)
-            {
-                _logger.LogWarning("Catálogo con ID {Id} no encontrado", id);
-                return Resultado<CatalogoDto>.Fallo($"Catálogo con ID {id} no encontrado");
-            }
+                return Resultado<CatalogoDto>.Fallo($"Catalogo con ID {id} no encontrado");
 
             var dto = new CatalogoDto
             {
@@ -55,8 +50,12 @@ public class ObtenerCatalogoCasoDeUso : IObtenerCatalogoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo con ID: {Id}", id);
-            return Resultado<CatalogoDto>.Fallo($"Error al obtener el catálogo: {ex.Message}");
+            var idStr = id.ToString();
+            _loggerEventGrid.Error("Error al obtener catalogo", ex, new Dictionary<string, string>
+            {
+                { "Id", idStr }
+            });
+            return Resultado<CatalogoDto>.Fallo($"Error al obtener el catalogo: {ex.Message}");
         }
     }
 }

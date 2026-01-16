@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Linq;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
 using SaludSa.Menu.Core.Dominio.Entidades;

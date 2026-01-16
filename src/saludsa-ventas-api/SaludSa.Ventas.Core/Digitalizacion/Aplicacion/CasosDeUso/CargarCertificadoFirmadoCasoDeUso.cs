@@ -43,182 +43,127 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
     {
         try
         {
-            // Decodificar archivo Base64
-            byte[] archivoBytes;
-            try
-            {
-                var base64String = request.ArchivoBase64;
-                if (base64String.Contains(","))
-                {
-                    base64String = base64String.Substring(base64String.IndexOf(",") + 1);
-                }
-                archivoBytes = Convert.FromBase64String(base64String);
-            }
-            catch (FormatException)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo("El archivo base64 no tiene un formato válido");
-            }
+            var (archivoBytes, contentType, errorDecodificacion) = DecodificarYPrepararArchivo(request);
+            if (errorDecodificacion != null)
+                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(errorDecodificacion);
 
-            if (archivoBytes.Length == 0)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo("El archivo está vacío");
-            }
+            var errorValidacion = await ValidarArchivoYPermisosAsync(
+                request, idUsuario, archivoBytes, contentType, cancellationToken);
+            if (errorValidacion != null)
+                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(errorValidacion);
 
-            // Determinar content type automáticamente si no se proporcionó
-            var contentType = request.ContentType;
-            if (string.IsNullOrWhiteSpace(contentType))
-            {
-                // Primero intentar detectar desde los magic bytes del archivo
-                contentType = DetectarContentTypeDesdeBytes(archivoBytes);
-                
-                // Si no se pudo detectar desde bytes, usar la extensión
-                if (string.IsNullOrWhiteSpace(contentType))
-                {
-                    var extension = Path.GetExtension(request.NombreArchivo).ToLowerInvariant();
-                    contentType = extension switch
-                    {
-                        ".pdf" => "application/pdf",
-                        ".jpg" or ".jpeg" => "image/jpeg",
-                        ".png" => "image/png",
-                        _ => "application/octet-stream"
-                    };
-                }
-            }
+            var resultadoAlmacenamiento = await AlmacenarArchivoAsync(
+                request, archivoBytes, cancellationToken);
+            if (!resultadoAlmacenamiento.exitoso)
+                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(resultadoAlmacenamiento.mensajeError!);
 
-            // 1. Validar módulo de digitalización habilitado para el sponsor
-            var (moduloValido, mensajeModulo) = await _servicioValidacionDigitalizacion.ValidarModuloHabilitadoAsync(
-                request.IdSponsor, cancellationToken);
+            await RegistrarAuditoriaExitoAsync(request, resultadoAlmacenamiento.nombreEnRepositorio!, archivoBytes.Length);
 
-            if (!moduloValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeModulo);
-            }
+            var etapaCompletada = await MarcarEtapaCompletadaAsync(request, cancellationToken);
 
-            // 2. Validar perfil del usuario
-            var (perfilValido, mensajePerfil) = await _servicioValidacionDigitalizacion.ValidarPerfilUsuarioAsync(
-                idUsuario, request.IdSponsor, cancellationToken);
-
-            if (!perfilValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajePerfil);
-            }
-
-            // 3. Validar formato del archivo
-            var (formatoValido, mensajeFormato) = _servicioValidacionArchivo.ValidarFormato(request.NombreArchivo, contentType);
-            if (!formatoValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeFormato);
-            }
-
-            // 4. Validar tamaño del archivo
-            var tamañoBytes = archivoBytes.Length;
-            var (tamañoValido, mensajeTamaño) = await _servicioValidacionArchivo.ValidarTamañoAsync(
-                tamañoBytes, request.IdSponsor, cancellationToken);
-
-            if (!tamañoValido)
-            {
-                return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeTamaño);
-            }
-
-            // 5. Validar integridad del archivo (no corrupto)
-            using (var archivoStream = new MemoryStream(archivoBytes))
-            {
-                var (integridadValida, mensajeIntegridad) = await _servicioValidacionArchivo.ValidarIntegridadAsync(
-                    archivoStream, cancellationToken);
-
-                if (!integridadValida)
-                {
-                    return Resultado<CargarCertificadoFirmadoResponse>.Fallo(mensajeIntegridad);
-                }
-            }
-
-            // 6. Almacenar archivo en el repositorio externo (o localmente por ahora)
-            string nombreEnRepositorio;
-            string rutaArchivo;
-            using (var archivoStream = new MemoryStream(archivoBytes))
-            {
-                var (almacenado, nombreEnRepositorioTemp, rutaArchivoTemp, mensajeAlmacenamiento) = await _servicioAlmacenamientoArchivo.AlmacenarArchivoAsync(
-                    archivoStream,
-                    request.NombreArchivo,
-                    request.IdCertificado,
-                    request.IdSponsor,
-                    cancellationToken);
-
-                if (!almacenado)
-                {
-                    _loggerEventGrid.Error(
-                        "Error al almacenar archivo",
-                        null,
-                        new Dictionary<string, string>
-                        {
-                            { "IdCertificado", request.IdCertificado.ToString() },
-                            { "Mensaje", mensajeAlmacenamiento ?? string.Empty }
-                        });
-                    return Resultado<CargarCertificadoFirmadoResponse>.Fallo(
-                        mensajeAlmacenamiento ?? "Error al almacenar el archivo en el repositorio externo");
-                }
-
-                nombreEnRepositorio = nombreEnRepositorioTemp;
-                rutaArchivo = rutaArchivoTemp;
-            }
-
-            // 7. Registrar auditoría
-            var auditoriaEvento = new CargaCertificadoFirmadoEvento
-            {
-                IdCertificado = request.IdCertificado,
-                IdVenta = request.IdVenta,
-                IdSponsor = request.IdSponsor,
-                NombreArchivoOriginal = request.NombreArchivo,
-                NombreArchivoRepositorio = nombreEnRepositorio,
-                TamañoBytes = tamañoBytes,
-                EstadoCarga = "EXITO"
-            };
-            await _auditoriaPort.RegistrarEventoAsync(auditoriaEvento);
-
-            // 8. Marcar etapa de digitalización como completada
-            var (etapaCompletada, mensajeEtapa) = await _servicioEtapaVenta.MarcarEtapaDigitalizacionCompletadaAsync(
-                request.IdVenta, request.IdCertificado, cancellationToken);
-
-            if (!etapaCompletada)
-            {
-                // No se considera un fallo crítico para la carga del archivo
-            }
-
-            var response = new CargarCertificadoFirmadoResponse
-            {
-                IdCertificado = request.IdCertificado,
-                NombreArchivoOriginal = request.NombreArchivo,
-                NombreArchivoRepositorio = nombreEnRepositorio,
-                RutaArchivo = rutaArchivo,
-                TamañoBytes = tamañoBytes,
-                FechaCarga = DateTime.UtcNow,
-                Mensaje = etapaCompletada ? "Venta Finalizada" : "Certificado cargado, pero la etapa de venta no se pudo actualizar."
-            };
-
+            var response = CrearResponseExitoso(request, resultadoAlmacenamiento, archivoBytes.Length, etapaCompletada);
             return Resultado<CargarCertificadoFirmadoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al cargar certificado firmado",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "IdCertificado", request.IdCertificado.ToString() }
-                });
-            // Registrar auditoría de fallo
-            var auditoriaEventoFallo = new CargaCertificadoFirmadoEvento
-            {
-                IdCertificado = request.IdCertificado,
-                IdVenta = request.IdVenta,
-                IdSponsor = request.IdSponsor,
-                NombreArchivoOriginal = request.NombreArchivo,
-                EstadoCarga = "ERROR"
-            };
-            await _auditoriaPort.RegistrarEventoAsync(auditoriaEventoFallo);
-
+            await ManejarErrorAsync(request, ex);
             return Resultado<CargarCertificadoFirmadoResponse>.Fallo($"Error al cargar certificado: {ex.Message}");
         }
+    }
+
+    private async Task<(bool exitoso, string? nombreEnRepositorio, string? rutaArchivo, string? mensajeError)> AlmacenarArchivoAsync(
+        CargarCertificadoFirmadoRequest request,
+        byte[] archivoBytes,
+        CancellationToken cancellationToken)
+    {
+        using var archivoStream = new MemoryStream(archivoBytes);
+        var (almacenado, nombreEnRepositorioTemp, rutaArchivoTemp, mensajeAlmacenamiento) = await _servicioAlmacenamientoArchivo.AlmacenarArchivoAsync(
+            archivoStream,
+            request.NombreArchivo,
+            request.IdCertificado,
+            request.IdSponsor,
+            cancellationToken);
+
+        if (!almacenado)
+        {
+            _loggerEventGrid.Error(
+                "Error al almacenar archivo",
+                null,
+                new Dictionary<string, string>
+                {
+                    { "IdCertificado", request.IdCertificado.ToString() },
+                    { "Mensaje", mensajeAlmacenamiento ?? string.Empty }
+                });
+            return (false, null, null, mensajeAlmacenamiento ?? "Error al almacenar el archivo en el repositorio externo");
+        }
+
+        return (true, nombreEnRepositorioTemp, rutaArchivoTemp, null);
+    }
+
+    private async Task RegistrarAuditoriaExitoAsync(
+        CargarCertificadoFirmadoRequest request,
+        string nombreEnRepositorio,
+        int tamañoBytes)
+    {
+        var auditoriaEvento = new CargaCertificadoFirmadoEvento
+        {
+            IdCertificado = request.IdCertificado,
+            IdVenta = request.IdVenta,
+            IdSponsor = request.IdSponsor,
+            NombreArchivoOriginal = request.NombreArchivo,
+            NombreArchivoRepositorio = nombreEnRepositorio,
+            TamañoBytes = tamañoBytes,
+            EstadoCarga = "EXITO"
+        };
+        await _auditoriaPort.RegistrarEventoAsync(auditoriaEvento);
+    }
+
+    private async Task<bool> MarcarEtapaCompletadaAsync(
+        CargarCertificadoFirmadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (etapaCompletada, _) = await _servicioEtapaVenta.MarcarEtapaDigitalizacionCompletadaAsync(
+            request.IdVenta, request.IdCertificado, cancellationToken);
+        return etapaCompletada;
+    }
+
+    private static CargarCertificadoFirmadoResponse CrearResponseExitoso(
+        CargarCertificadoFirmadoRequest request,
+        (bool exitoso, string? nombreEnRepositorio, string? rutaArchivo, string? mensajeError) resultadoAlmacenamiento,
+        int tamañoBytes,
+        bool etapaCompletada)
+    {
+        return new CargarCertificadoFirmadoResponse
+        {
+            IdCertificado = request.IdCertificado,
+            NombreArchivoOriginal = request.NombreArchivo,
+            NombreArchivoRepositorio = resultadoAlmacenamiento.nombreEnRepositorio!,
+            RutaArchivo = resultadoAlmacenamiento.rutaArchivo!,
+            TamañoBytes = tamañoBytes,
+            FechaCarga = DateTime.UtcNow,
+            Mensaje = etapaCompletada ? "Venta Finalizada" : "Certificado cargado, pero la etapa de venta no se pudo actualizar."
+        };
+    }
+
+    private async Task ManejarErrorAsync(CargarCertificadoFirmadoRequest request, Exception ex)
+    {
+        _loggerEventGrid.Error(
+            "Error al cargar certificado firmado",
+            ex,
+            new Dictionary<string, string>
+            {
+                { "IdCertificado", request.IdCertificado.ToString() }
+            });
+
+        var auditoriaEventoFallo = new CargaCertificadoFirmadoEvento
+        {
+            IdCertificado = request.IdCertificado,
+            IdVenta = request.IdVenta,
+            IdSponsor = request.IdSponsor,
+            NombreArchivoOriginal = request.NombreArchivo,
+            EstadoCarga = "ERROR"
+        };
+        await _auditoriaPort.RegistrarEventoAsync(auditoriaEventoFallo);
     }
 
     /// <summary>
@@ -251,6 +196,93 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
         }
 
         return string.Empty;
+    }
+
+    private static (byte[] archivoBytes, string contentType, string? error) DecodificarYPrepararArchivo(
+        CargarCertificadoFirmadoRequest request)
+    {
+        // Decodificar archivo Base64
+        byte[] archivoBytes;
+        try
+        {
+            var base64String = request.ArchivoBase64;
+            if (base64String.Contains(','))
+            {
+                base64String = base64String.Substring(base64String.IndexOf(',') + 1);
+            }
+            archivoBytes = Convert.FromBase64String(base64String);
+        }
+        catch (FormatException)
+        {
+            return (Array.Empty<byte>(), string.Empty, "El archivo base64 no tiene un formato válido");
+        }
+
+        if (archivoBytes.Length == 0)
+        {
+            return (Array.Empty<byte>(), string.Empty, "El archivo está vacío");
+        }
+
+        // Determinar content type automáticamente si no se proporcionó
+        var contentType = request.ContentType;
+        if (string.IsNullOrWhiteSpace(contentType))
+        {
+            contentType = DetectarContentTypeDesdeBytes(archivoBytes);
+            
+            if (string.IsNullOrWhiteSpace(contentType))
+            {
+                var extension = Path.GetExtension(request.NombreArchivo).ToLowerInvariant();
+                contentType = extension switch
+                {
+                    ".pdf" => "application/pdf",
+                    ".jpg" or ".jpeg" => "image/jpeg",
+                    ".png" => "image/png",
+                    _ => "application/octet-stream"
+                };
+            }
+        }
+
+        return (archivoBytes, contentType, null);
+    }
+
+    private async Task<string?> ValidarArchivoYPermisosAsync(
+        CargarCertificadoFirmadoRequest request,
+        Guid idUsuario,
+        byte[] archivoBytes,
+        string contentType,
+        CancellationToken cancellationToken)
+    {
+        // 1. Validar módulo de digitalización habilitado para el sponsor
+        var (moduloValido, mensajeModulo) = await _servicioValidacionDigitalizacion.ValidarModuloHabilitadoAsync(
+            request.IdSponsor, cancellationToken);
+        if (!moduloValido)
+            return mensajeModulo;
+
+        // 2. Validar perfil del usuario
+        var (perfilValido, mensajePerfil) = await _servicioValidacionDigitalizacion.ValidarPerfilUsuarioAsync(
+            idUsuario, request.IdSponsor, cancellationToken);
+        if (!perfilValido)
+            return mensajePerfil;
+
+        // 3. Validar formato del archivo
+        var (formatoValido, mensajeFormato) = _servicioValidacionArchivo.ValidarFormato(request.NombreArchivo, contentType);
+        if (!formatoValido)
+            return mensajeFormato;
+
+        // 4. Validar tamaño del archivo
+        var tamañoBytes = archivoBytes.Length;
+        var (tamañoValido, mensajeTamaño) = await _servicioValidacionArchivo.ValidarTamañoAsync(
+            tamañoBytes, request.IdSponsor, cancellationToken);
+        if (!tamañoValido)
+            return mensajeTamaño;
+
+        // 5. Validar integridad del archivo (no corrupto)
+        using var archivoStream = new MemoryStream(archivoBytes);
+        var (integridadValida, mensajeIntegridad) = await _servicioValidacionArchivo.ValidarIntegridadAsync(
+            archivoStream, cancellationToken);
+        if (!integridadValida)
+            return mensajeIntegridad;
+
+        return null;
     }
 }
 

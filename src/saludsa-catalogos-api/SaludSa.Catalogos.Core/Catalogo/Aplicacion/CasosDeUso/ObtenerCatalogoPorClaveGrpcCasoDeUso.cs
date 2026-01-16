@@ -18,6 +18,11 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
     private readonly IConstruccionClaveCacheServicio _construccionClaveCache;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
     private readonly ILogger<ObtenerCatalogoPorClaveGrpcCasoDeUso> _logger;
+    private static readonly JsonSerializerOptions JsonSerializerOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false
+    };
 
     public ObtenerCatalogoPorClaveGrpcCasoDeUso(
         IServicioCache cache,
@@ -41,9 +46,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         try
         {
             // 1. Verificar si el catálogo está configurado en AffinityEndpointsOptions
-            var config = _catalogosConfig.ContainsKey(tipoCatalogo) 
-                ? _catalogosConfig[tipoCatalogo] 
-                : null;
+            _catalogosConfig.TryGetValue(tipoCatalogo, out var config);
 
             // 2. Si está configurado, validar dependencias y construir clave según configuración
             Dictionary<string, string> parametros;
@@ -53,7 +56,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             {
                 // Catálogo configurado en Affinity - validar dependencias
                 var requiereId = !string.IsNullOrEmpty(config.UsarDataDe) || 
-                                (config.Parametros != null && config.Parametros.Any());
+                                (config.Parametros != null && config.Parametros.Count > 0);
                 if (requiereId && id <= 0)
                 {
                     return new ObtenerCatalogoPorClaveGrpcResultado(
@@ -79,18 +82,12 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             {
                 // Catálogo NO configurado en Affinity (ej: CERTIFICADOS desde BD)
                 // Intentar buscar directamente en Redis con clave simple
-                _logger.LogInformation(
-                    "Catálogo '{TipoCatalogo}' no está en configuración de Affinity. Buscando directamente en Redis...",
-                    tipoCatalogo);
-                
                 parametros = id > 0 
                     ? new Dictionary<string, string> { ["id"] = id.ToString() }
                     : new Dictionary<string, string>();
 
                 clave = _construccionClaveCache.Construir(tipoCatalogo, parametros);
             }
-
-            _logger.LogInformation("Consultando catálogo gRPC: {TipoCatalogo} con clave: {Clave}", tipoCatalogo, clave);
 
             // 4. Obtener desde caché
             var datos = await _cache.ObtenerRawAsync(clave, cancellationToken);
@@ -99,10 +96,6 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             {
                 // Si no está en Redis, retornar error
                 // Nota: Para catálogos desde BD se requiere idCompania, que debería venir en el request gRPC
-                _logger.LogWarning(
-                    "Catálogo '{TipoCatalogo}' no encontrado en Redis con clave: {Clave}",
-                    tipoCatalogo, clave);
-
                 return new ObtenerCatalogoPorClaveGrpcResultado(
                     Exitoso: false,
                     Mensaje: null,
@@ -112,12 +105,10 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             }
 
             // 5. Serializar a JSON con opciones específicas
-            var datosJson = SerializarJson(datos);
+            var datosJson = ObtenerCatalogoPorClaveGrpcCasoDeUso.SerializarJson(datos);
 
             // 6. Contar registros
-            var totalRegistros = ContarRegistros(datos);
-
-            _logger.LogInformation("Catálogo gRPC obtenido: {Tipo}, registros: {Total}", tipoCatalogo, totalRegistros);
+            var totalRegistros = ObtenerCatalogoPorClaveGrpcCasoDeUso.ContarRegistros(datos);
 
             return new ObtenerCatalogoPorClaveGrpcResultado(
                 Exitoso: true,
@@ -127,7 +118,8 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo gRPC: {TipoCatalogo}", tipoCatalogo);
+            if (_logger.IsEnabled(LogLevel.Error))
+                _logger.LogError(ex, "Error al obtener catalogo gRPC: {TipoCatalogo}", tipoCatalogo);
             return new ObtenerCatalogoPorClaveGrpcResultado(
                 Exitoso: false,
                 Mensaje: null,
@@ -137,16 +129,12 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         }
     }
 
-    private string SerializarJson(string datosRaw)
+    private static string SerializarJson(string datosRaw)
     {
         try
         {
             var elemento = JsonSerializer.Deserialize<JsonElement>(datosRaw);
-            return JsonSerializer.Serialize(elemento, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = false
-            });
+            return JsonSerializer.Serialize(elemento, JsonSerializerOptions);
         }
         catch
         {
@@ -154,7 +142,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         }
     }
 
-    private int ContarRegistros(string datosJson)
+    private static int ContarRegistros(string datosJson)
     {
         try
         {

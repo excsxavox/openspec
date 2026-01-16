@@ -135,7 +135,7 @@ public class ConsultarVentasDesempenoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas y desempeño: {Mensaje}", ex.Message);
+            _logger.LogError(ex, "Error al consultar ventas y desempeno: {Mensaje}", ex.Message);
             throw;
         }
     }

@@ -165,9 +165,6 @@ public static class GrpcExtensions
         // Registrar opciones de PDF desde configuración
         services.Configure<SaludSa.Compartido.Grpc.Contratos.OpcionesPdf>(configuration.GetSection(opcionesSection));
 
-        // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
-        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-
         // Registrar el cliente gRPC generado por protobuf
         services.AddGrpcClient<DocumentosGrpc.DocumentosGrpcClient>(options =>
         {

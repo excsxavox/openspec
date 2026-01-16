@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 
 /// <summary>
@@ -7,7 +5,6 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// </summary>
 public class CatalogosApiCliente : ICatalogosApiCliente
 {
-    private readonly ILogger<CatalogosApiCliente> _logger;
 
     // Datos simulados para desarrollo
     private static readonly List<CatalogoResponse> _catalogos = new()
@@ -79,14 +76,12 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         }
     };
 
-    public CatalogosApiCliente(ILogger<CatalogosApiCliente> logger)
+    public CatalogosApiCliente()
     {
-        _logger = logger;
     }
 
     public Task<List<CatalogoResponse>> ObtenerCatalogosAsync(Guid idCompania)
     {
-        _logger.LogInformation("Obteniendo catálogos para compañía: {IdCompania}", idCompania);
         
         var catalogos = _catalogos
             .Where(c => c.IdCompania == idCompania || c.IdCompania == null)
@@ -97,14 +92,10 @@ public class CatalogosApiCliente : ICatalogosApiCliente
 
     public Task<CatalogoCompletoResponse?> ObtenerCatalogoCompletoAsync(string codigo)
     {
-        _logger.LogInformation("Obteniendo catálogo completo: {Codigo}", codigo);
-        
         var catalogo = _catalogos.FirstOrDefault(c => c.Codigo == codigo);
         
         if (catalogo == null)
-        {
             return Task.FromResult<CatalogoCompletoResponse?>(null);
-        }
         
         var detalles = _catalogosDetalles
             .Where(d => d.IdCatalogos == catalogo.IdCatalogos)
@@ -122,8 +113,6 @@ public class CatalogosApiCliente : ICatalogosApiCliente
 
     public Task<List<CatalogoDetalleResponse>> ObtenerDetallesPorCatalogoAsync(Guid idCatalogos)
     {
-        _logger.LogInformation("Obteniendo detalles para catálogo: {IdCatalogos}", idCatalogos);
-        
         var detalles = _catalogosDetalles
             .Where(d => d.IdCatalogos == idCatalogos)
             .ToList();

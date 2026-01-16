@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
@@ -48,13 +47,13 @@ public class ObtenerClientePorCedulaCasoDeUso
                 null,
                 cancellationToken);
 
-            if (respuesta.Datos == null || !respuesta.Datos.Any())
+            if (respuesta.Datos == null || respuesta.Datos.Count == 0)
             {
                 return Resultado<ObtenerClientePorCedulaResponse>.Fallo(
                     $"No se encontró un cliente con la cédula {numeroIdentificacion}");
             }
 
-            var clienteCompleto = respuesta.Datos.First();
+            var clienteCompleto = respuesta.Datos[0];
 
             return Resultado<ObtenerClientePorCedulaResponse>.Exito(
                 new ObtenerClientePorCedulaResponse(

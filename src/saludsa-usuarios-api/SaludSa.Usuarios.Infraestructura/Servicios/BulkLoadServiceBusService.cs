@@ -8,6 +8,10 @@ namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
 public class BulkLoadServiceBusService
 {
+    private const string JobTypeKey = "JobType";
+    private const string BulkLoadValue = "BulkLoad";
+    private const string BulkLoadJobSubject = "BulkLoadJob";
+
     private readonly ServiceBusClient _client;
     private readonly ServiceBusSender _bulkLoadJobsSender;
     private readonly ServiceBusSender _eventsTopicSender;
@@ -37,17 +41,20 @@ public class BulkLoadServiceBusService
             var message = new ServiceBusMessage(jobId)
             {
                 MessageId = jobId,
-                Subject = "BulkLoadJob",
-                ApplicationProperties = { { "JobType", "BulkLoad" } }
+                Subject = BulkLoadJobSubject,
+                ApplicationProperties = { { JobTypeKey, BulkLoadValue } }
             };
 
             await _bulkLoadJobsSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogInformation("Job de carga masiva enviado: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job de carga masiva enviado: {JobId}", jobId);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al enviar job a cola: {JobId}", jobId);
-            throw;
+            throw new InvalidOperationException($"Error al enviar job de carga masiva '{jobId}' a la cola de Service Bus. Ver excepción interna para más detalles.", ex);
         }
     }
 
@@ -55,14 +62,7 @@ public class BulkLoadServiceBusService
     /// Publica un evento de progreso al Topic
     /// </summary>
     public async Task PublicarEventoProgresoAsync(
-        string jobId,
-        string estado,
-        int progreso,
-        int totalFilas,
-        int filasExitosas,
-        int filasConErrores,
-        string? mensaje = null,
-        List<ProgresoPasoDto>? pasosProgreso = null,
+        PublicarEventoProgresoRequest request,
         CancellationToken cancellationToken = default)
     {
         try
@@ -70,35 +70,38 @@ public class BulkLoadServiceBusService
             var evento = new
             {
                 tipoEvento = "Progreso",
-                jobId,
-                estado,
-                progreso,
-                totalFilas,
-                filasExitosas,
-                filasConErrores,
-                mensaje,
-                pasosProgreso = pasosProgreso ?? new List<ProgresoPasoDto>(),
+                jobId = request.JobId,
+                estado = request.Estado,
+                progreso = request.Progreso,
+                totalFilas = request.TotalFilas,
+                filasExitosas = request.FilasExitosas,
+                filasConErrores = request.FilasConErrores,
+                mensaje = request.Mensaje,
+                pasosProgreso = request.PasosProgreso ?? new List<ProgresoPasoDto>(),
                 timestamp = DateTime.UtcNow
             };
 
             var message = new ServiceBusMessage(JsonSerializer.Serialize(evento))
             {
-                MessageId = $"{jobId}-progreso-{DateTime.UtcNow:yyyyMMddHHmmss}",
-                Subject = "BulkLoadJob.Progreso",
+                MessageId = $"{request.JobId}-progreso-{DateTime.UtcNow:yyyyMMddHHmmss}",
+                Subject = $"{BulkLoadJobSubject}.Progreso",
                 ApplicationProperties = 
                 { 
                     { "EventType", "Progreso" },
                     { "ApiSource", "Usuarios" },
-                    { "JobType", "BulkLoad" }
+                    { JobTypeKey, BulkLoadValue }
                 }
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogDebug("Evento de progreso publicado: JobId={JobId}, Progreso={Progreso}%", jobId, progreso);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Evento de progreso publicado: JobId={JobId}, Progreso={Progreso}%", request.JobId, request.Progreso);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al publicar evento de progreso: {JobId}", jobId);
+            _logger.LogError(ex, "Error al publicar evento de progreso: {JobId}", request.JobId);
             // No lanzar excepción, es solo un evento
         }
     }
@@ -128,17 +131,20 @@ public class BulkLoadServiceBusService
             var message = new ServiceBusMessage(JsonSerializer.Serialize(evento))
             {
                 MessageId = $"{jobId}-completado-{DateTime.UtcNow:yyyyMMddHHmmss}",
-                Subject = "BulkLoadJob.Completado",
+                Subject = $"{BulkLoadJobSubject}.Completado",
                 ApplicationProperties = 
                 { 
                     { "EventType", "Completado" },
                     { "ApiSource", "Usuarios" },
-                    { "JobType", "BulkLoad" }
+                    { JobTypeKey, BulkLoadValue }
                 }
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogInformation("Evento de completado publicado: JobId={JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Evento de completado publicado: JobId={JobId}", jobId);
+            }
         }
         catch (Exception ex)
         {
@@ -169,17 +175,20 @@ public class BulkLoadServiceBusService
             var message = new ServiceBusMessage(JsonSerializer.Serialize(evento))
             {
                 MessageId = $"{jobId}-fallido-{DateTime.UtcNow:yyyyMMddHHmmss}",
-                Subject = "BulkLoadJob.Fallido",
+                Subject = $"{BulkLoadJobSubject}.Fallido",
                 ApplicationProperties = 
                 { 
                     { "EventType", "Fallido" },
                     { "ApiSource", "Usuarios" },
-                    { "JobType", "BulkLoad" }
+                    { JobTypeKey, BulkLoadValue }
                 }
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
+            }
         }
         catch (Exception ex)
         {

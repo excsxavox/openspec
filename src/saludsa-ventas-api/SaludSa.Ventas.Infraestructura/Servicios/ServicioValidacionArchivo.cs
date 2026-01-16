@@ -128,7 +128,7 @@ public class ServicioValidacionArchivo : IServicioValidacionArchivo
             try
             {
                 var buffer = new byte[Math.Min(1024, archivo.Length)];
-                var bytesLeidos = await archivo.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
+                var bytesLeidos = await archivo.ReadAsync(new Memory<byte>(buffer), cancellationToken);
 
                 if (bytesLeidos == 0)
                 {
@@ -136,7 +136,7 @@ public class ServicioValidacionArchivo : IServicioValidacionArchivo
                 }
 
                 // Verificar que no sea todo ceros (archivo vacío o corrupto)
-                var todosCeros = buffer.Take(bytesLeidos).All(b => b == 0);
+                var todosCeros = buffer.AsSpan(0, bytesLeidos).ToArray().All(static b => b == 0);
                 if (todosCeros)
                 {
                     return (false, "El archivo parece estar corrupto o vacío");

@@ -37,6 +37,16 @@ public class CatalogoDetalle : EntidadAuditable
     /// </summary>
     public int Orden { get; private set; }
 
+    /// <summary>
+    /// Código de Affinity (opcional)
+    /// </summary>
+    public string? CodigoAffinity { get; private set; }
+
+    /// <summary>
+    /// JSON de Affinity (opcional)
+    /// </summary>
+    public string? JsonAffinity { get; private set; }
+
     // Constructor privado para Entity Framework
     private CatalogoDetalle()
     {
@@ -45,33 +55,31 @@ public class CatalogoDetalle : EntidadAuditable
     /// <summary>
     /// Constructor para crear un nuevo detalle de catálogo
     /// </summary>
-    public CatalogoDetalle(
-        Guid idCatalogos,
-        string codigo,
-        string valor,
-        int orden,
-        Guid? idCatalogoDetallePadre,
-        string usuarioAuditoria)
+    public CatalogoDetalle(DatosCatalogoDetalle datos)
     {
-        if (idCatalogos == Guid.Empty)
-            throw new ArgumentException("El IdCatalogos es requerido", nameof(idCatalogos));
+        ArgumentNullException.ThrowIfNull(datos);
 
-        if (string.IsNullOrWhiteSpace(codigo))
-            throw new ArgumentException("El código del detalle es requerido", nameof(codigo));
+        if (datos.IdCatalogos == Guid.Empty)
+            throw new ArgumentException("El IdCatalogos es requerido", nameof(datos));
 
-        if (string.IsNullOrWhiteSpace(valor))
-            throw new ArgumentException("El valor del detalle es requerido", nameof(valor));
+        if (string.IsNullOrWhiteSpace(datos.Codigo))
+            throw new ArgumentException("El código del detalle es requerido", nameof(datos));
 
-        if (orden < 0)
-            throw new ArgumentException("El orden debe ser mayor o igual a cero", nameof(orden));
+        if (string.IsNullOrWhiteSpace(datos.Valor))
+            throw new ArgumentException("El valor del detalle es requerido", nameof(datos));
+
+        if (datos.Orden < 0)
+            throw new ArgumentException("El orden debe ser mayor o igual a cero", nameof(datos));
 
         IdCatalogoDetalles = Guid.NewGuid();
-        IdCatalogos = idCatalogos;
-        Codigo = codigo;
-        Valor = valor;
-        Orden = orden;
-        IdCatalogoDetallePadre = idCatalogoDetallePadre;
-        MarcarCreacion(usuarioAuditoria);
+        IdCatalogos = datos.IdCatalogos;
+        Codigo = datos.Codigo;
+        Valor = datos.Valor;
+        Orden = datos.Orden;
+        IdCatalogoDetallePadre = datos.IdCatalogoDetallePadre;
+        CodigoAffinity = datos.CodigoAffinity;
+        JsonAffinity = datos.JsonAffinity;
+        MarcarCreacion(datos.UsuarioAuditoria);
     }
 
     /// <summary>
@@ -135,9 +143,29 @@ public class CatalogoDetalle : EntidadAuditable
         MarcarReactivacion(usuarioAuditoria);
     }
 
+    /// <summary>
+    /// Actualiza los datos de Affinity
+    /// </summary>
+    public void ActualizarAffinity(string? codigoAffinity, string? jsonAffinity, string usuarioAuditoria)
+    {
+        CodigoAffinity = codigoAffinity;
+        JsonAffinity = jsonAffinity;
+        MarcarModificacion(usuarioAuditoria);
+    }
+
     // Navegación
     public virtual Catalogo? Catalogo { get; set; }
     public virtual CatalogoDetalle? CatalogoDetallePadre { get; set; }
     public virtual ICollection<CatalogoDetalle> CatalogoDetallesHijos { get; set; } = new List<CatalogoDetalle>();
+
+    public sealed record DatosCatalogoDetalle(
+        Guid IdCatalogos,
+        string Codigo,
+        string Valor,
+        int Orden,
+        Guid? IdCatalogoDetallePadre,
+        string UsuarioAuditoria,
+        string? CodigoAffinity = null,
+        string? JsonAffinity = null);
 }
 

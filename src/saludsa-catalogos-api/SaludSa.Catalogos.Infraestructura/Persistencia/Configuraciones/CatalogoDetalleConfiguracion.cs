@@ -42,6 +42,14 @@ public class CatalogoDetalleConfiguracion : IEntityTypeConfiguration<Entidades.C
             .HasColumnName("Orden")
             .IsRequired();
 
+        builder.Property(cd => cd.CodigoAffinity)
+            .HasColumnName("CodigoAffinity")
+            .HasMaxLength(100);
+
+        builder.Property(cd => cd.JsonAffinity)
+            .HasColumnName("JsonAffinity")
+            .HasMaxLength(int.MaxValue);
+
         // Campos de auditoría (heredados de EntidadAuditable)
         builder.Property(cd => cd.Activo)
             .HasColumnName("Activo")

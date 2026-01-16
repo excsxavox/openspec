@@ -113,13 +113,11 @@ public class ValidacionDigitosCedulaHandler : ValidacionHandlerBase
         }
 
         // Validar número de dígitos según tipo de identificación
-        if (fila.TipoIdentificacion?.ToUpper() == "CEDULA" || 
-            fila.TipoIdentificacion?.ToUpper() == "CÉDULA")
+        if ((fila.TipoIdentificacion?.ToUpper() == "CEDULA" || 
+             fila.TipoIdentificacion?.ToUpper() == "CÉDULA") &&
+            fila.Identificacion.Length != DigitosCedulaEcuador)
         {
-            if (fila.Identificacion.Length != DigitosCedulaEcuador)
-            {
-                errores.Add($"Fila {fila.NumeroFila}: La CÉDULA debe tener {DigitosCedulaEcuador} dígitos. Valor actual: {fila.Identificacion.Length}");
-            }
+            errores.Add($"Fila {fila.NumeroFila}: La CÉDULA debe tener {DigitosCedulaEcuador} dígitos. Valor actual: {fila.Identificacion.Length}");
         }
     }
 }
@@ -282,6 +280,10 @@ public class ValidacionJerarquiaZonaHandler : ValidacionHandlerBase
 /// </summary>
 public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
 {
+    private static readonly int[] NivelesSolo4 = { 4 };
+    private static readonly int[] Niveles3Y4 = { 3, 4 };
+    private static readonly int[] Niveles2A4 = { 2, 3, 4 };
+
     private readonly Dictionary<string, JerarquiaLugarDto> _lugaresPorCodigo;
     private readonly Dictionary<string, int> _nivelesPorTipoZona;
     private readonly Dictionary<string, int> _nivelesPorNombreZona;
@@ -301,39 +303,73 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
         if (string.IsNullOrWhiteSpace(fila.Jerarquia))
             return; // Ya se validó en el handler de campos requeridos
 
-        // Obtener el nivel de la jerarquía seleccionada
-        var jerarquiaNormalizada = fila.Jerarquia.Trim();
-        int? nivelJerarquia = null;
+        var nivel = ObtenerNivelJerarquia(fila.Jerarquia);
+        if (!nivel.HasValue)
+            return; // Esta validación ya se hizo en ValidacionJerarquiaZonaHandler
 
-        if (_nivelesPorTipoZona.TryGetValue(jerarquiaNormalizada, out var nivelTipo))
-        {
-            nivelJerarquia = nivelTipo;
-        }
-        else if (_nivelesPorNombreZona.TryGetValue(jerarquiaNormalizada, out var nivelNombre))
-        {
-            nivelJerarquia = nivelNombre;
-        }
+        var lugarNivel1 = ValidarNivel1(fila, errores);
+        if (lugarNivel1 == null)
+            return; // Si falla NIVEL 1, no tiene sentido validar los demás
 
-        if (!nivelJerarquia.HasValue)
+        ProcesarValidacionNiveles(fila, nivel.Value, lugarNivel1, errores);
+    }
+
+    private void ProcesarValidacionNiveles(FilaCargaMasivaDto fila, int nivel, JerarquiaLugarDto lugarNivel1, List<string> errores)
+    {
+        if (nivel < 1)
         {
-            // Si no se encuentra el nivel, no podemos validar la obligatoriedad
-            // Esta validación ya se hizo en ValidacionJerarquiaZonaHandler
+            ValidarNivelesNoRequeridos(fila, nivel, Niveles2A4, errores);
             return;
         }
 
-        int nivel = nivelJerarquia.Value;
+        var lugarNivel2 = ValidarNivel2(fila, lugarNivel1, errores);
+        if (lugarNivel2 == null)
+            return; // Si falla NIVEL 2, no tiene sentido validar los demás
 
-        // Según el nivel, determinar qué códigos de zonificación son obligatorios
-        // Nivel 0 = solo NIVEL 1 obligatorio
-        // Nivel 1 = NIVEL 1 y NIVEL 2 obligatorios
-        // Nivel 2 = NIVEL 1, NIVEL 2 y NIVEL 3 obligatorios
-        // Nivel 3 = NIVEL 1, NIVEL 2, NIVEL 3 y NIVEL 4 obligatorios
+        ProcesarNivelesSuperiores(fila, nivel, lugarNivel2, errores);
+    }
 
-        // Validar NIVEL 1: Siempre obligatorio
+    private void ProcesarNivelesSuperiores(FilaCargaMasivaDto fila, int nivel, JerarquiaLugarDto lugarNivel2, List<string> errores)
+    {
+        if (nivel < 2)
+        {
+            ValidarNivelesNoRequeridos(fila, nivel, Niveles3Y4, errores);
+            return;
+        }
+
+        var lugarNivel3 = ValidarNivel3(fila, lugarNivel2, errores);
+        if (lugarNivel3 == null)
+            return; // Si falla NIVEL 3, no tiene sentido validar NIVEL 4
+
+        if (nivel >= 3)
+        {
+            ValidarNivel4(fila, lugarNivel3, errores);
+        }
+        else
+        {
+            ValidarNivelesNoRequeridos(fila, nivel, NivelesSolo4, errores);
+        }
+    }
+
+    private int? ObtenerNivelJerarquia(string jerarquia)
+    {
+        var jerarquiaNormalizada = jerarquia.Trim();
+        
+        if (_nivelesPorTipoZona.TryGetValue(jerarquiaNormalizada, out var nivelTipo))
+            return nivelTipo;
+        
+        if (_nivelesPorNombreZona.TryGetValue(jerarquiaNormalizada, out var nivelNombre))
+            return nivelNombre;
+        
+        return null;
+    }
+
+    private JerarquiaLugarDto? ValidarNivel1(FilaCargaMasivaDto fila, List<string> errores)
+    {
         if (string.IsNullOrWhiteSpace(fila.CodZonificacionNivel1))
         {
-            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 1 es obligatorio para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-            return; // Si falta NIVEL 1, no tiene sentido validar los demás
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 1 es obligatorio para la jerarquía '{fila.Jerarquia}'.");
+            return null;
         }
 
         var codigoNivel1 = fila.CodZonificacionNivel1.Trim();
@@ -341,131 +377,105 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
         if (!_lugaresPorCodigo.TryGetValue(codigoNivel1, out var lugarNivel1))
         {
             errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 1 '{codigoNivel1}' no existe en los lugares disponibles de la compañía.");
-            return;
+            return null;
         }
 
-        // Verificar que sea raíz (sin padre)
         if (lugarNivel1.IdLugarPadre.HasValue)
         {
             errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 1 '{codigoNivel1}' debe ser un lugar raíz (sin padre), pero tiene padre.");
+            return null;
+        }
+
+        return lugarNivel1;
+    }
+
+    private JerarquiaLugarDto? ValidarNivel2(FilaCargaMasivaDto fila, JerarquiaLugarDto lugarPadre, List<string> errores)
+    {
+        if (string.IsNullOrWhiteSpace(fila.CodZonificacionNivel2))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 2 es obligatorio para la jerarquía '{fila.Jerarquia}'.");
+            return null;
+        }
+
+        var codigoNivel2 = fila.CodZonificacionNivel2.Trim();
+        
+        if (!_lugaresPorCodigo.TryGetValue(codigoNivel2, out var lugarNivel2))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 2 '{codigoNivel2}' no existe en los lugares disponibles de la compañía.");
+            return null;
+        }
+
+        if (!lugarNivel2.IdLugarPadre.HasValue || lugarNivel2.IdLugarPadre.Value != lugarPadre.IdLugar)
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 2 '{codigoNivel2}' debe ser hijo directo de '{fila.CodZonificacionNivel1}' (NIVEL 1).");
+            return null;
+        }
+
+        return lugarNivel2;
+    }
+
+    private JerarquiaLugarDto? ValidarNivel3(FilaCargaMasivaDto fila, JerarquiaLugarDto lugarPadre, List<string> errores)
+    {
+        if (string.IsNullOrWhiteSpace(fila.CodZonificacionNivel3))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 es obligatorio para la jerarquía '{fila.Jerarquia}'.");
+            return null;
+        }
+
+        var codigoNivel3 = fila.CodZonificacionNivel3.Trim();
+        
+        if (!_lugaresPorCodigo.TryGetValue(codigoNivel3, out var lugarNivel3))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 '{codigoNivel3}' no existe en los lugares disponibles de la compañía.");
+            return null;
+        }
+
+        if (!lugarNivel3.IdLugarPadre.HasValue || lugarNivel3.IdLugarPadre.Value != lugarPadre.IdLugar)
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 '{codigoNivel3}' debe ser hijo directo de '{fila.CodZonificacionNivel2}' (NIVEL 2).");
+            return null;
+        }
+
+        return lugarNivel3;
+    }
+
+    private void ValidarNivel4(FilaCargaMasivaDto fila, JerarquiaLugarDto lugarPadre, List<string> errores)
+    {
+        if (string.IsNullOrWhiteSpace(fila.CodZonificacionNivel4))
+        {
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 es obligatorio para la jerarquía '{fila.Jerarquia}'.");
             return;
         }
 
-        // Validar NIVEL 2: Obligatorio si nivel >= 1
-        if (nivel >= 1)
+        var codigoNivel4 = fila.CodZonificacionNivel4.Trim();
+        
+        if (!_lugaresPorCodigo.TryGetValue(codigoNivel4, out var lugarNivel4))
         {
-            if (string.IsNullOrWhiteSpace(fila.CodZonificacionNivel2))
-            {
-                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 2 es obligatorio para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-            }
-            else
-            {
-                var codigoNivel2 = fila.CodZonificacionNivel2.Trim();
-                
-                if (!_lugaresPorCodigo.TryGetValue(codigoNivel2, out var lugarNivel2))
-                {
-                    errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 2 '{codigoNivel2}' no existe en los lugares disponibles de la compañía.");
-                }
-                else
-                {
-                    // Verificar que sea hijo directo de NIVEL 1
-                    if (!lugarNivel2.IdLugarPadre.HasValue || lugarNivel2.IdLugarPadre.Value != lugarNivel1.IdLugar)
-                    {
-                        errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 2 '{codigoNivel2}' debe ser hijo directo de '{codigoNivel1}' (NIVEL 1).");
-                    }
-                    else
-                    {
-                        // Validar NIVEL 3: Obligatorio si nivel >= 2
-                        if (nivel >= 2)
-                        {
-                            if (string.IsNullOrWhiteSpace(fila.CodZonificacionNivel3))
-                            {
-                                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 es obligatorio para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-                            }
-                            else
-                            {
-                                var codigoNivel3 = fila.CodZonificacionNivel3.Trim();
-                                
-                                if (!_lugaresPorCodigo.TryGetValue(codigoNivel3, out var lugarNivel3))
-                                {
-                                    errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 '{codigoNivel3}' no existe en los lugares disponibles de la compañía.");
-                                }
-                                else
-                                {
-                                    // Verificar que sea hijo directo de NIVEL 2
-                                    if (!lugarNivel3.IdLugarPadre.HasValue || lugarNivel3.IdLugarPadre.Value != lugarNivel2.IdLugar)
-                                    {
-                                        errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 '{codigoNivel3}' debe ser hijo directo de '{codigoNivel2}' (NIVEL 2).");
-                                    }
-                                    else
-                                    {
-                                        // Validar NIVEL 4: Obligatorio si nivel >= 3
-                                        if (nivel >= 3)
-                                        {
-                                            if (string.IsNullOrWhiteSpace(fila.CodZonificacionNivel4))
-                                            {
-                                                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 es obligatorio para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-                                            }
-                                            else
-                                            {
-                                                var codigoNivel4 = fila.CodZonificacionNivel4.Trim();
-                                                
-                                                if (!_lugaresPorCodigo.TryGetValue(codigoNivel4, out var lugarNivel4))
-                                                {
-                                                    errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 '{codigoNivel4}' no existe en los lugares disponibles de la compañía.");
-                                                }
-                                                else
-                                                {
-                                                    // Verificar que sea hijo directo de NIVEL 3
-                                                    if (!lugarNivel4.IdLugarPadre.HasValue || lugarNivel4.IdLugarPadre.Value != lugarNivel3.IdLugar)
-                                                    {
-                                                        errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 '{codigoNivel4}' debe ser hijo directo de '{codigoNivel3}' (NIVEL 3).");
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        else
-                                        {
-                                            // Si nivel < 3, NIVEL 4 debe estar vacío
-                                            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel4))
-                                            {
-                                                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 no debe estar presente para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        else
-                        {
-                            // Si nivel < 2, NIVEL 3 y NIVEL 4 deben estar vacíos
-                            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel3))
-                            {
-                                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 no debe estar presente para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-                            }
-                            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel4))
-                            {
-                                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 no debe estar presente para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-                            }
-                        }
-                    }
-                }
-            }
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 '{codigoNivel4}' no existe en los lugares disponibles de la compañía.");
+            return;
         }
-        else
+
+        if (!lugarNivel4.IdLugarPadre.HasValue || lugarNivel4.IdLugarPadre.Value != lugarPadre.IdLugar)
         {
-            // Si nivel < 1, NIVEL 2, NIVEL 3 y NIVEL 4 deben estar vacíos
-            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel2))
+            errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 '{codigoNivel4}' debe ser hijo directo de '{fila.CodZonificacionNivel3}' (NIVEL 3).");
+        }
+    }
+
+    private static void ValidarNivelesNoRequeridos(FilaCargaMasivaDto fila, int nivel, int[] nivelesNoRequeridos, List<string> errores)
+    {
+        foreach (var nivelNoRequerido in nivelesNoRequeridos)
+        {
+            var codigo = nivelNoRequerido switch
             {
-                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 2 no debe estar presente para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-            }
-            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel3))
+                2 => fila.CodZonificacionNivel2,
+                3 => fila.CodZonificacionNivel3,
+                4 => fila.CodZonificacionNivel4,
+                _ => null
+            };
+
+            if (!string.IsNullOrWhiteSpace(codigo))
             {
-                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 3 no debe estar presente para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
-            }
-            if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel4))
-            {
-                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL 4 no debe estar presente para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
+                errores.Add($"Fila {fila.NumeroFila}: El COD. ZONIFICACIÓN NIVEL {nivelNoRequerido} no debe estar presente para la jerarquía '{fila.Jerarquia}' (nivel {nivel}).");
             }
         }
     }

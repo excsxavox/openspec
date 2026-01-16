@@ -98,18 +98,16 @@ public class CrearDocumentoCasoDeUso
             var response = new CrearDocumentoResponse(
                 IdDocumentos: documentoGuardado.IdDocumentos,
                 IdVentas: documentoGuardado.IdVentas,
-                FechaCreacion: documentoGuardado.FechaCreacion);
-
-            _logger.LogInformation(
-                "Documento creado exitosamente. IdDocumentos: {IdDocumentos}, IdVentas: {IdVentas}",
-                documentoGuardado.IdDocumentos,
-                documentoGuardado.IdVentas);
+                FechaCreacion: documentoGuardado.FechaCreacion            );
 
             return Resultado<CrearDocumentoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear documento: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear documento: {Mensaje}", ex.Message);
+            }
             return Resultado<CrearDocumentoResponse>.Fallo(
                 $"Error al crear documento: {ex.Message}");
         }

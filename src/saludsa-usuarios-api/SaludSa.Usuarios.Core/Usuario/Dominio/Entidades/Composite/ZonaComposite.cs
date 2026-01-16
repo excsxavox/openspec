@@ -16,24 +16,18 @@ public class ZonaComposite : IZonaComponente
 
     private readonly List<IZonaComponente> _hijos;
 
-    public ZonaComposite(
-        Guid idZona,
-        Guid idCompania,
-        Guid? idZonaPadre,
-        string tipoZona,
-        string nombreZona,
-        string rutaZona,
-        int nivel,
-        bool activo)
+    public ZonaComposite(DatosZonaComposite datos)
     {
-        IdZona = idZona;
-        IdCompania = idCompania;
-        IdZonaPadre = idZonaPadre;
-        TipoZona = tipoZona;
-        NombreZona = nombreZona;
-        RutaZona = rutaZona;
-        Nivel = nivel;
-        Activo = activo;
+        ArgumentNullException.ThrowIfNull(datos);
+
+        IdZona = datos.IdZona;
+        IdCompania = datos.IdCompania;
+        IdZonaPadre = datos.IdZonaPadre;
+        TipoZona = datos.TipoZona;
+        NombreZona = datos.NombreZona;
+        RutaZona = datos.RutaZona;
+        Nivel = datos.Nivel;
+        Activo = datos.Activo;
         _hijos = new List<IZonaComponente>();
     }
 
@@ -72,6 +66,25 @@ public class ZonaComposite : IZonaComponente
         }
 
         return resultado;
+    }
+}
+
+public sealed record DatosZonaComposite(
+    Guid IdZona,
+    Guid IdCompania,
+    Guid? IdZonaPadre,
+    string TipoZona,
+    string NombreZona,
+    string RutaZona,
+    int Nivel,
+    bool Activo);
+
+public static class FabricaZonaComposite
+{
+    public static ZonaComposite Crear(DatosZonaComposite datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        return new ZonaComposite(datos);
     }
 }
 

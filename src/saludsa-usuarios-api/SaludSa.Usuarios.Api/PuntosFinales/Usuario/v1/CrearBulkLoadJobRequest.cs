@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Usuario.v1;
@@ -15,5 +16,6 @@ public class CrearBulkLoadJobRequest
     /// <summary>
     /// ID de la compañía para la cual se cargarán los usuarios
     /// </summary>
-    public Guid IdCompania { get; set; }
+    [Required]
+    public Guid? IdCompania { get; set; }
 }

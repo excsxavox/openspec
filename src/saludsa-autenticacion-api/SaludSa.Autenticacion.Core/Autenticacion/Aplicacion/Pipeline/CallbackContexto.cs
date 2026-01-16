@@ -86,7 +86,7 @@ public class CallbackContexto
     /// <summary>
     /// Indica si el contexto tiene errores
     /// </summary>
-    public bool TieneErrores => Errores.Any();
+    public bool TieneErrores => Errores.Count > 0;
 
     /// <summary>
     /// Agrega un error al contexto

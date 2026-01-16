@@ -1,9 +1,9 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -14,16 +14,16 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
 {
     private readonly ICatalogoDetalleRepositorio _repositorio;
     private readonly IMapper _mapper;
-    private readonly ILogger<ObtenerDetallesPorMaestroCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerDetallesPorMaestroCasoDeUso(
         ICatalogoDetalleRepositorio repositorio,
         IMapper mapper,
-        ILogger<ObtenerDetallesPorMaestroCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
         _mapper = mapper;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<List<CatalogoDetalleDto>>> EjecutarAsync(
@@ -32,8 +32,6 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
     {
         try
         {
-            _logger.LogInformation("Obteniendo detalles activos para catálogo: {IdCatalogos}", idCatalogos);
-
             var detalles = await _repositorio.ObtenerActivosPorCatalogoAsync(idCatalogos, cancellationToken);
             var detallesDto = _mapper.Map<List<CatalogoDetalleDto>>(detalles);
 
@@ -41,7 +39,11 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener detalles del catálogo {IdCatalogos}", idCatalogos);
+            var idCatalogosStr = idCatalogos.ToString();
+            _loggerEventGrid.Error("Error al obtener detalles del catalogo", ex, new Dictionary<string, string>
+            {
+                { "IdCatalogos", idCatalogosStr }
+            });
             return Resultado<List<CatalogoDetalleDto>>.Fallo($"Error al obtener los detalles: {ex.Message}");
         }
     }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.Contratos;
 using Reportes.Aplicacion.Puertos;
 
@@ -26,8 +27,11 @@ public class RealtimeController : ControllerBase
     {
         try
         {
-            _logger.LogInformation("Notificación recibida: JobId={JobId}, Tipo={TipoEvento}", 
-                notification.JobId, notification.TipoEvento);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Notificación recibida: JobId={JobId}, Tipo={TipoEvento}",
+                    notification.JobId, notification.TipoEvento);
+            }
 
             switch (notification.TipoEvento.ToLower())
             {

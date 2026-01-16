@@ -70,48 +70,44 @@ public class Usuario : EntidadAuditableConCompania
         Correo = string.Empty;
         Nombre = string.Empty;
         Apellido = string.Empty;
+        Documento = string.Empty;
+        NombreUsuario = string.Empty;
     }
 
     /// <summary>
     /// Constructor principal alineado al modelo de datos (incluye auditoría).
     /// </summary>
-    public Usuario(
-        string correo,
-        string nombre,
-        string apellido,
-        TipoUsuario tipo,
-        Guid idCompania,
-        string documento,
-        string nombreUsuario,
-        string usuarioAuditoria)
+    public Usuario(DatosUsuario datos)
     {
-        if (string.IsNullOrWhiteSpace(correo))
-            throw new ArgumentException("El correo es requerido", nameof(correo));
+        ArgumentNullException.ThrowIfNull(datos);
 
-        if (string.IsNullOrWhiteSpace(nombre))
-            throw new ArgumentException("El nombre es requerido", nameof(nombre));
+        if (string.IsNullOrWhiteSpace(datos.Correo))
+            throw new ArgumentException("El correo es requerido");
 
-        if (string.IsNullOrWhiteSpace(apellido))
-            throw new ArgumentException("El apellido es requerido", nameof(apellido));
+        if (string.IsNullOrWhiteSpace(datos.Nombre))
+            throw new ArgumentException("El nombre es requerido");
 
-        if (idCompania == Guid.Empty)
-            throw new ArgumentException("El ID de compañía es requerido", nameof(idCompania));
+        if (string.IsNullOrWhiteSpace(datos.Apellido))
+            throw new ArgumentException("El apellido es requerido");
 
-        if (string.IsNullOrWhiteSpace(nombreUsuario))
-            throw new ArgumentException("El nombre de usuario es requerido", nameof(nombreUsuario));
+        if (datos.IdCompania == Guid.Empty)
+            throw new ArgumentException("El ID de compañía es requerido");
+
+        if (string.IsNullOrWhiteSpace(datos.NombreUsuario))
+            throw new ArgumentException("El nombre de usuario es requerido");
 
         IdUsuario = Guid.NewGuid();
-        Correo = correo;
-        Nombre = nombre;
-        Apellido = apellido;
-        Tipo = tipo;
-        EstablecerCompania(idCompania);
-        Documento = documento ?? string.Empty;
+        Correo = datos.Correo;
+        Nombre = datos.Nombre;
+        Apellido = datos.Apellido;
+        Tipo = datos.Tipo;
+        EstablecerCompania(datos.IdCompania);
+        Documento = datos.Documento ?? string.Empty;
         TipoIdentificacion = null;
         CodigoIdentificacion = null;
-        NombreUsuario = nombreUsuario;
+        NombreUsuario = datos.NombreUsuario;
 
-        MarcarCreacion(usuarioAuditoria);
+        MarcarCreacion(datos.UsuarioAuditoria);
     }
 
     /// <summary>
@@ -123,15 +119,15 @@ public class Usuario : EntidadAuditableConCompania
         string apellido,
         TipoUsuario tipo,
         Guid idCompania)
-        : this(
+        : this(new DatosUsuario(
             correo,
             nombre,
             apellido,
             tipo,
             idCompania,
-            documento: string.Empty,
-            nombreUsuario: correo,
-            usuarioAuditoria: UsuarioSistema)
+            Documento: string.Empty,
+            NombreUsuario: correo,
+            UsuarioAuditoria: UsuarioSistema))
     {
     }
 
@@ -233,6 +229,25 @@ public class Usuario : EntidadAuditableConCompania
     {
         IdAffinity = idAffinity;
         MarcarModificacion(usuarioAuditoria);
+    }
+}
+
+public sealed record DatosUsuario(
+    string Correo,
+    string Nombre,
+    string Apellido,
+    TipoUsuario Tipo,
+    Guid IdCompania,
+    string Documento,
+    string NombreUsuario,
+    string UsuarioAuditoria);
+
+public static class FabricaUsuario
+{
+    public static Usuario Crear(DatosUsuario datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        return new Usuario(datos);
     }
 }
 

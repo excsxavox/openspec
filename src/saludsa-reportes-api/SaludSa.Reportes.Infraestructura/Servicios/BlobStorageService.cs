@@ -145,7 +145,7 @@ public class BlobStorageService : IBlobStorageService
         }
     }
 
-    private (string accountName, string accountKey) ExtraerCredencialesDesdeConnectionString(string connectionString)
+    private static (string accountName, string accountKey) ExtraerCredencialesDesdeConnectionString(string connectionString)
     {
         // La connection string tiene formato: "DefaultEndpointsProtocol=https;AccountName=nombre;AccountKey=clave;EndpointSuffix=..."
         var partes = connectionString.Split(';');

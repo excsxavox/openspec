@@ -94,7 +94,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var jweToken = servicio.GenerarAccessToken(Guid.NewGuid(), "test@example.com", "Interno");
         
         // Modificar el token (simular ataque)
-        var tokenModificado = jweToken.Substring(0, jweToken.Length - 10) + "XXXXXXXXXX";
+        var tokenModificado = string.Concat(jweToken.AsSpan(0, jweToken.Length - 10), "XXXXXXXXXX");
 
         // Act
         var claims = servicio.ValidarAccessToken(tokenModificado);
@@ -168,7 +168,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     }
 
     [Fact]
-    public void ValidarAccessToken_ConTokenExpirado_DebeRetornarNull()
+    public async Task ValidarAccessToken_ConTokenExpirado_DebeRetornarNull()
     {
         // Arrange
         var configuration = CrearConfiguracionConExpiracionCorta();
@@ -185,7 +185,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var jweToken = servicio.GenerarAccessToken(Guid.NewGuid(), "test@example.com", "Interno");
 
         // Esperar que expire (configurado a -1 minuto)
-        System.Threading.Thread.Sleep(100);
+        await Task.Delay(100);
 
         // Act
         var claims = servicio.ValidarAccessToken(jweToken);
@@ -226,7 +226,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
             .Build();
     }
 
-    private static IServicioKeyVault CrearMockKeyVault()
+    private static MockServicioKeyVault CrearMockKeyVault()
     {
         return new MockServicioKeyVault();
     }

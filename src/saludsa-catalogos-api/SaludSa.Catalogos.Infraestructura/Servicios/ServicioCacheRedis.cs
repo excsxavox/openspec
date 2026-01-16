@@ -10,8 +10,14 @@ namespace SaludSa.Catalogos.Infraestructura.Servicios;
 /// </summary>
 public class ServicioCacheRedis : IServicioCache
 {
+    private const string ClaveLogRedis = "Clave";
+    
     private readonly IDatabase _database;
     private readonly ILoggerPort _loggerEventGrid;
+    private static readonly JsonSerializerOptions JsonSerializerOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     public ServicioCacheRedis(
         IConnectionMultiplexer redis,
@@ -33,12 +39,7 @@ public class ServicioCacheRedis : IServicioCache
             }
 
             // Deserializar con case-insensitive para compatibilidad con JSON de Affinity
-            var opciones = new JsonSerializerOptions 
-            { 
-                PropertyNameCaseInsensitive = true 
-            };
-            
-            var resultado = JsonSerializer.Deserialize<T>(valor.ToString(), opciones);
+            var resultado = JsonSerializer.Deserialize<T>(valor.ToString(), JsonSerializerOptions);
             
             return resultado;
         }
@@ -49,7 +50,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -85,7 +86,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -105,7 +106,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -124,7 +125,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -155,7 +156,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -174,7 +175,7 @@ public class ServicioCacheRedis : IServicioCache
                     return 0
                 end";
             
-            var resultado = await _database.ScriptEvaluateAsync(
+            await _database.ScriptEvaluateAsync(
                 script, 
                 new RedisKey[] { clave }, 
                 new RedisValue[] { valor });
@@ -186,7 +187,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }
@@ -212,7 +213,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Clave", clave }
+                    { ClaveLogRedis, clave }
                 });
             throw;
         }

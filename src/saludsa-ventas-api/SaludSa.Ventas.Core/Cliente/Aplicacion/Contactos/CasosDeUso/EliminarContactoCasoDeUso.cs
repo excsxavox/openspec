@@ -68,17 +68,16 @@ public class EliminarContactoCasoDeUso
             // Mapear a DTO
             var response = new EliminarContactoResponse(
                 IdContactos: contacto.IdContactos,
-                FechaEliminacion: contacto.FechaEliminacion!.Value);
-
-            _logger.LogInformation(
-                "Contacto eliminado exitosamente. IdContactos: {IdContactos}",
-                contacto.IdContactos);
+                FechaEliminacion: contacto.FechaEliminacion!.Value            );
 
             return Resultado<EliminarContactoResponse>.Exito(response);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar contacto: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar contacto: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarContactoResponse>.Fallo(
                 $"Error al eliminar contacto: {ex.Message}");
         }

@@ -10,7 +10,7 @@ public record ClienteDto(
     string IdCatEstadoCivil,
     string IdCatNacionalidad,
     string IdCatProvinciaNacimiento,
-    DateTime FechaNacimiento,
+    DateTime? FechaNacimiento,
     string IdCatProvinciaResidencia,
     string IdCatCiudadResidencia,
     string IdCatOcupacion,

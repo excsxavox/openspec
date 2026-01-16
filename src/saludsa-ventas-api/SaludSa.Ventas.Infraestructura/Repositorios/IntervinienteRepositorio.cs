@@ -13,6 +13,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class IntervinienteRepositorio : IIntervinienteRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -59,9 +61,12 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() },
+                    { "IdCompania", filtros.IdCompania?.ToString() ?? "N/A" },
+                    { "NumeroIdentificacion", filtros.NumeroIdentificacion ?? "N/A" }
                 });
-            throw;
+            throw new Exception($"Error al consultar intervinientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
         }
     }
 
@@ -93,9 +98,11 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "IdCompania", filtros.IdCompania?.ToString() ?? "N/A" },
+                    { "NumeroIdentificacion", filtros.NumeroIdentificacion ?? "N/A" },
+                    { "IdIntervinientes", filtros.IdIntervinientes?.ToString() ?? "N/A" }
                 });
-            throw;
+            throw new Exception($"Error al consultar todos los intervinientes. IdCompania: {filtros.IdCompania}", ex);
         }
     }
 
@@ -108,27 +115,32 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
     {
         if (filtros.IdCompania.HasValue)
         {
-            query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
+            var idCompania = filtros.IdCompania.Value;
+            query = query.Where(p => p.IdCompania == idCompania);
         }
 
         if (filtros.IdIntervinientes.HasValue)
         {
-            query = query.Where(p => p.IdIntervinientes == filtros.IdIntervinientes.Value);
+            var idInterviniente = filtros.IdIntervinientes.Value;
+            query = query.Where(p => p.IdIntervinientes == idInterviniente);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
-            query = query.Where(p => p.NumeroIdentificacion.Contains(filtros.NumeroIdentificacion));
+            var numeroIdentificacion = filtros.NumeroIdentificacion!;
+            query = query.Where(p => p.NumeroIdentificacion != null && p.NumeroIdentificacion.Contains(numeroIdentificacion));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.Nombres))
         {
-            query = query.Where(p => p.Nombres.Contains(filtros.Nombres));
+            var nombres = filtros.Nombres!;
+            query = query.Where(p => p.Nombres != null && p.Nombres.Contains(nombres));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
         {
-            query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
+            var apellidos = filtros.Apellidos!;
+            query = query.Where(p => p.Apellidos != null && p.Apellidos.Contains(apellidos));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoIdentificacion))
@@ -167,9 +179,9 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "IdInterviniente", idInterviniente.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al obtener interviniente por ID: {idInterviniente}", ex);
         }
     }
 
@@ -193,9 +205,9 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "IdInterviniente", idInterviniente.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al obtener interviniente por ID con tracking: {idInterviniente}", ex);
         }
     }
 
@@ -218,9 +230,9 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "NumeroIdentificacion", numeroIdentificacion ?? "N/A" }
                 });
-            throw;
+            throw new Exception($"Error al obtener interviniente por número de identificación: {numeroIdentificacion}", ex);
         }
     }
 
@@ -241,9 +253,11 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "IdInterviniente", interviniente.IdIntervinientes.ToString() },
+                    { "IdCompania", interviniente.IdCompania.ToString() },
+                    { "NumeroIdentificacion", interviniente.NumeroIdentificacion ?? "N/A" }
                 });
-            throw;
+            throw new Exception($"Error al crear interviniente. ID: {interviniente.IdIntervinientes}", ex);
         }
     }
 
@@ -265,9 +279,10 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { "IdInterviniente", interviniente.IdIntervinientes.ToString() },
+                    { "IdCompania", interviniente.IdCompania.ToString() }
                 });
-            throw;
+            throw new Exception($"Error al actualizar interviniente. ID: {interviniente.IdIntervinientes}", ex);
         }
     }
 }

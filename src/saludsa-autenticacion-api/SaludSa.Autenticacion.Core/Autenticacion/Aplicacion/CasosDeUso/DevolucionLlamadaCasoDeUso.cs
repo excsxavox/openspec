@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Contratos;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
-using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -14,34 +13,16 @@ namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 /// </summary>
 public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud, Resultado<TokenRespuesta>>
 {
-    private readonly ValidarStateHandler _validarStateHandler;
-    private readonly IntercambiarTokenMicrosoftHandler _intercambiarTokenHandler;
-    private readonly ValidarCorreoHashHandler _validarCorreoHandler;
-    private readonly ObtenerUsuarioHandler _obtenerUsuarioHandler;
-    private readonly GenerarTokenHandler _generarTokenHandler;
-    private readonly AlmacenarSesionHandler _almacenarSesionHandler;
-    private readonly RegistrarAuditoriaHandler _registrarAuditoriaHandler;
+    private readonly CallbackHandler _cadenaCallback;
     private readonly ILogger<DevolucionLlamadaCasoDeUso> _logger;
     private readonly IAuditoriaPort _auditoria;
 
     public DevolucionLlamadaCasoDeUso(
-        ValidarStateHandler validarStateHandler,
-        IntercambiarTokenMicrosoftHandler intercambiarTokenHandler,
-        ValidarCorreoHashHandler validarCorreoHandler,
-        ObtenerUsuarioHandler obtenerUsuarioHandler,
-        GenerarTokenHandler generarTokenHandler,
-        AlmacenarSesionHandler almacenarSesionHandler,
-        RegistrarAuditoriaHandler registrarAuditoriaHandler,
+        IFabricaCadenaCallback fabricaCadenaCallback,
         ILogger<DevolucionLlamadaCasoDeUso> logger,
         IAuditoriaPort auditoria)
     {
-        _validarStateHandler = validarStateHandler;
-        _intercambiarTokenHandler = intercambiarTokenHandler;
-        _validarCorreoHandler = validarCorreoHandler;
-        _obtenerUsuarioHandler = obtenerUsuarioHandler;
-        _generarTokenHandler = generarTokenHandler;
-        _almacenarSesionHandler = almacenarSesionHandler;
-        _registrarAuditoriaHandler = registrarAuditoriaHandler;
+        _cadenaCallback = fabricaCadenaCallback.CrearCadena();
         _logger = logger;
         _auditoria = auditoria;
     }
@@ -67,17 +48,8 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 CorrelationId = correlationId
             };
 
-            // 2. Construir la cadena de responsabilidad (7 handlers)
-            _validarStateHandler
-                .EstablecerSiguiente(_intercambiarTokenHandler)
-                .EstablecerSiguiente(_validarCorreoHandler)
-                .EstablecerSiguiente(_obtenerUsuarioHandler)
-                .EstablecerSiguiente(_generarTokenHandler)        // Genera + guarda RefreshToken en BD
-                .EstablecerSiguiente(_almacenarSesionHandler)     // Crea sesión + vincula RefreshToken
-                .EstablecerSiguiente(_registrarAuditoriaHandler); // Auditoría
-
-            // 3. Ejecutar la cadena
-            await _validarStateHandler.ManejarAsync(contexto, cancellationToken);
+            // 2. Ejecutar la cadena
+            await _cadenaCallback.ManejarAsync(contexto, cancellationToken);
 
             // 4. Verificar si hubo errores durante el proceso
             if (contexto.TieneErrores)

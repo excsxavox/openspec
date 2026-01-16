@@ -3,6 +3,7 @@ using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosDeUso.Providers;
 using Reportes.Aplicacion.Puertos;
+using Reportes.Aplicacion.Servicios;
 
 namespace Reportes.Aplicacion;
 
@@ -23,6 +24,9 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarAlertasCancelacionesCuota01CasoDeUso>();
         services.AddScoped<ConsultarAlertasCancelacionesVendedorCasoDeUso>();
         services.AddScoped<ConsultarAlertasDevolucionesCasoDeUso>();
+        
+        // Registrar servicio de agrupación de casos de uso (reduce parámetros del constructor)
+        services.AddScoped<ReporteCasosDeUsoAgrupados>();
         
         // Registrar servicios de exportación
         services.AddScoped<ExportService>();
