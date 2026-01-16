@@ -10,20 +10,17 @@ public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
-        ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria)
+        ILoggerPort loggerEventGrid)
     {
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
     }
 
     [HttpGet("salud")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Endpoint /salud llamado");
