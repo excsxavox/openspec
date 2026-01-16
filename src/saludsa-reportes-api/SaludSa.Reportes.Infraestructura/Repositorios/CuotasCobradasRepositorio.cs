@@ -309,7 +309,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
         // Aplicar filtros de Sponsors ANTES de proyectar
         // IMPORTANTE: El frontend debe enviar IDs numéricos (campo 'Id' del SponsorFiltroDto), NO nombres
-        if (request.Sponsors != null && request.Sponsors.Any())
+        if (request.Sponsors != null && request.Sponsors.Count > 0)
         {
             var sponsorIds = new List<int>();
             var valoresInvalidos = new List<string>();
@@ -326,56 +326,56 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 }
             }
 
-            if (sponsorIds.Any())
+            if (sponsorIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
             }
         }
 
         // Aplicar filtros de Grupos de Producto ANTES de proyectar
-        if (request.GruposProducto != null && request.GruposProducto.Any())
+        if (request.GruposProducto != null && request.GruposProducto.Count > 0)
         {
             var grupoIds = request.GruposProducto
                 .Where(g => short.TryParse(g, out _))
                 .Select(short.Parse)
                 .ToList();
 
-            if (grupoIds.Any())
+            if (grupoIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
             }
         }
 
         // Aplicar filtros de Productos ANTES de proyectar
-        if (request.Productos != null && request.Productos.Any())
+        if (request.Productos != null && request.Productos.Count > 0)
         {
             var productoIds = request.Productos
                 .Where(p => int.TryParse(p, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (productoIds.Any())
+            if (productoIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
             }
         }
 
         // Aplicar filtros de Planes ANTES de proyectar
-        if (request.Planes != null && request.Planes.Any())
+        if (request.Planes != null && request.Planes.Count > 0)
         {
             var planIds = request.Planes
                 .Where(p => int.TryParse(p, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (planIds.Any())
+            if (planIds.Count > 0)
             {
                 queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
             }
         }
 
         // Aplicar filtros dinámicos para zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {

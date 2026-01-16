@@ -105,15 +105,17 @@ public class ValidarCorreoCasoDeUso
             : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).RedirectUri;
 
         // PASO 6: Crear y guardar sesión OAuth en Redis con PKCE
-        var sesion = new SesionOAuth(
-            state,
-            nonce,
-            usuario.IdUsuario,
-            tipoNumerico,
-            usuario.IdCompania ?? Guid.Empty,
-            redirectUri,
-            ttlSegundos: 600, // 10 minutos
-            codeVerifier);
+        var sesion = new SesionOAuth(new DatosSesionOAuth
+        {
+            State = state,
+            Nonce = nonce,
+            IdUsuario = usuario.IdUsuario,
+            Tipo = tipoNumerico,
+            IdCompania = usuario.IdCompania ?? Guid.Empty,
+            RedirectUri = redirectUri,
+            TtlSegundos = 600, // 10 minutos
+            CodeVerifier = codeVerifier
+        });
 
         await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
         if (_logger.IsEnabled(LogLevel.Information))

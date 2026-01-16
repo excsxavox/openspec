@@ -400,12 +400,13 @@ public class BulkLoadWorker : BackgroundService
 
                         if (catalogoCompleto?.Detalles != null)
                         {
-                            foreach (var detalle in catalogoCompleto.Detalles.Where(d => d.Activo))
+                            var codigosValidos = catalogoCompleto.Detalles
+                                .Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo))
+                                .Select(d => d.Codigo.Trim().ToUpperInvariant());
+                            
+                            foreach (var codigo in codigosValidos)
                             {
-                                if (!string.IsNullOrWhiteSpace(detalle.Codigo))
-                                {
-                                    tiposIdentificacionValidos.Add(detalle.Codigo.Trim().ToUpperInvariant());
-                                }
+                                tiposIdentificacionValidos.Add(codigo);
                             }
                         }
                     }
@@ -526,8 +527,13 @@ public class BulkLoadWorker : BackgroundService
                 await serviceBusService.PublicarEventoProgresoAsync(
                     new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
-                _logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
-                    job.Id, filas.Count);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation(
+                        "Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
+                        job.Id,
+                        filas.Count);
+                }
 
                 // Validar cada fila válida contra Entra ID
                 var resultadosActualizados = new List<ResultadoValidacionFila>();

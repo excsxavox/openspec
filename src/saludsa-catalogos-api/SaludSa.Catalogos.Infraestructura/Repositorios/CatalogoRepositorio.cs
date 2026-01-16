@@ -80,8 +80,6 @@ public class CatalogoRepositorio : ICatalogoRepositorio
         _context.Catalogos.Add(catalogo);
         await _context.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Catálogo creado: {Id} - {Codigo}", catalogo.IdCatalogos, catalogo.Codigo);
-
         return catalogo;
     }
 
@@ -89,8 +87,6 @@ public class CatalogoRepositorio : ICatalogoRepositorio
     {
         _context.Catalogos.Update(catalogo);
         await _context.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Catálogo actualizado: {Id} - {Codigo}", catalogo.IdCatalogos, catalogo.Codigo);
 
         return catalogo;
     }
@@ -108,8 +104,6 @@ public class CatalogoRepositorio : ICatalogoRepositorio
         catalogo.Desactivar("Sistema");
 
         await _context.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("Catálogo eliminado (lógico): {Id}", id);
 
         return true;
     }

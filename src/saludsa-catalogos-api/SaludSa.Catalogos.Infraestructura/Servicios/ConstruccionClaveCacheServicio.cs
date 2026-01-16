@@ -9,7 +9,7 @@ public class ConstruccionClaveCacheServicio : IConstruccionClaveCacheServicio
 {
     public string Construir(string tipoCatalogo, Dictionary<string, string> parametros)
     {
-        if (!parametros.Any())
+        if (parametros.Count == 0)
         {
             return $"affinity:catalogos:{tipoCatalogo}";
         }

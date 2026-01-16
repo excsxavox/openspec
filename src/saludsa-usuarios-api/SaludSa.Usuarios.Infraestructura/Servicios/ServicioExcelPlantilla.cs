@@ -63,7 +63,7 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
     /// <summary>
     /// Procesa una hoja completa del documento Excel
     /// </summary>
-    private void ProcesarHoja(XLWorkbook workbook, SheetConfig sheet)
+    private static void ProcesarHoja(XLWorkbook workbook, SheetConfig sheet)
     {
         var ws = workbook.Worksheets.Add(sheet.Name);
         int row = 1;

@@ -169,13 +169,12 @@ public class AffinityApiCliente : IAffinityApiCliente
         }
     }
 
-    private class TokenResponse
+    private sealed class TokenResponse
     {
         public string? Token { get; set; }
-        public int Expiration { get; set; }
     }
 
-    private class AffinityResponse
+    private sealed class AffinityResponse
     {
         [JsonPropertyName("status")]
         public bool Status { get; set; }
@@ -190,7 +189,7 @@ public class AffinityApiCliente : IAffinityApiCliente
         public string? Message { get; set; }
     }
 
-    private class AffinityData
+    private sealed class AffinityData
     {
         [JsonPropertyName("html_content")]
         public List<string> HtmlContent { get; set; } = new();

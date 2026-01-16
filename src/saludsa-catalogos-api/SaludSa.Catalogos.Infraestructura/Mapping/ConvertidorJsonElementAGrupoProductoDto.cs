@@ -58,12 +58,10 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
                 }
             }
 
-            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit))
+            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit) &&
+                (requiresDigit.ValueKind == JsonValueKind.True || requiresDigit.ValueKind == JsonValueKind.False))
             {
-                if (requiresDigit.ValueKind == JsonValueKind.True || requiresDigit.ValueKind == JsonValueKind.False)
-                {
-                    metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
-                }
+                metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
             }
 
             return new GrupoProductoDto(
@@ -75,7 +73,7 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
                 Activo: true,
                 TipoCliente: tipoClientePermitido,
                 CantidadProductos: 0,
-                Metadata: metadata.Any() ? metadata : null
+                Metadata: metadata.Count > 0 ? metadata : null
             );
         }
         catch (AutoMapperMappingException)

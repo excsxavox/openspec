@@ -94,7 +94,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var jweToken = servicio.GenerarAccessToken(Guid.NewGuid(), "test@example.com", "Interno");
         
         // Modificar el token (simular ataque)
-        var tokenModificado = jweToken.Substring(0, jweToken.Length - 10) + "XXXXXXXXXX";
+        var tokenModificado = string.Concat(jweToken.AsSpan(0, jweToken.Length - 10), "XXXXXXXXXX");
 
         // Act
         var claims = servicio.ValidarAccessToken(tokenModificado);
@@ -226,7 +226,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
             .Build();
     }
 
-    private static IServicioKeyVault CrearMockKeyVault()
+    private static MockServicioKeyVault CrearMockKeyVault()
     {
         return new MockServicioKeyVault();
     }

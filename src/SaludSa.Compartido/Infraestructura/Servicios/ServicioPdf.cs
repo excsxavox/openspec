@@ -48,7 +48,7 @@ public class ServicioPdf : IServicioPdf
     /// Obtiene la ruta del ejecutable de Chromium.
     /// Prioridad: 1) Configuración, 2) Variable de entorno, 3) Rutas comunes del sistema, 4) Descarga automática
     /// </summary>
-    private async Task<string?> ObtenerRutaChromiumAsync()
+    private static async Task<string?> ObtenerRutaChromiumAsync(OpcionesPdf opcionesPorDefecto)
     {
         if (_browserListo && _chromiumPath != null)
             return _chromiumPath;
@@ -60,13 +60,10 @@ public class ServicioPdf : IServicioPdf
                 return _chromiumPath;
 
             // 1. Verificar configuración en appsettings.json
-            if (!string.IsNullOrWhiteSpace(_opcionesPorDefecto.ChromiumPath))
+            if (!string.IsNullOrWhiteSpace(opcionesPorDefecto.ChromiumPath) && File.Exists(opcionesPorDefecto.ChromiumPath))
             {
-                if (File.Exists(_opcionesPorDefecto.ChromiumPath))
-                {
-                    SetBrowserPath(_opcionesPorDefecto.ChromiumPath);
-                    return _chromiumPath!;
-                }
+                SetBrowserPath(opcionesPorDefecto.ChromiumPath);
+                return _chromiumPath!;
             }
 
             // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
@@ -110,13 +107,11 @@ public class ServicioPdf : IServicioPdf
             }
 
             // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
-            foreach (var ruta in RutasChromiumComunes)
+            var rutaEncontrada = RutasChromiumComunes.FirstOrDefault(File.Exists);
+            if (rutaEncontrada != null)
             {
-                if (File.Exists(ruta))
-                {
-                    SetBrowserPath(ruta);
-                    return _chromiumPath!;
-                }
+                SetBrowserPath(rutaEncontrada);
+                return _chromiumPath!;
             }
 
             // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
@@ -167,13 +162,13 @@ public class ServicioPdf : IServicioPdf
         try
         {
             // Obtener ruta de Chromium (detecta automáticamente o descarga si es necesario)
-            var chromiumPath = await ObtenerRutaChromiumAsync();
+            var chromiumPath = await ObtenerRutaChromiumAsync(_opcionesPorDefecto);
 
             // Usar opciones personalizadas si se proporcionan, sino las del appsettings.json
             var opcionesFinales = opciones ?? _opcionesPorDefecto;
 
             // Preparar HTML combinado con page-break entre plantillas
-            var htmlCombinado = PrepararHtmlCompleto(htmlPlantillas, opcionesFinales);
+            var htmlCombinado = ServicioPdf.PrepararHtmlCompleto(htmlPlantillas, opcionesFinales);
 
             // Lanzar navegador headless con la ruta detectada
             var launchOptions = new LaunchOptions
@@ -224,7 +219,7 @@ public class ServicioPdf : IServicioPdf
             // Generar PDF usando configuración de appsettings.json
             var pdfBytes = await page.PdfDataAsync(new PdfOptions
             {
-                Format = ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
+                Format = ServicioPdf.ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
                 Landscape = opcionesFinales.Orientacion?.Equals("Landscape", StringComparison.OrdinalIgnoreCase) == true,
                 PrintBackground = true,
                 Scale = (decimal)opcionesFinales.Escala,
@@ -258,7 +253,7 @@ public class ServicioPdf : IServicioPdf
     /// Prepara el HTML completo SIN modificar los estilos del HTML original.
     /// Cada plantilla se envuelve en un contenedor con page-break para mantener estilos aislados.
     /// </summary>
-    private string PrepararHtmlCompleto(List<string> plantillas, OpcionesPdf opciones)
+    private static string PrepararHtmlCompleto(List<string> plantillas, OpcionesPdf opciones)
     {
         var sb = new System.Text.StringBuilder();
         
@@ -299,7 +294,7 @@ public class ServicioPdf : IServicioPdf
     /// <summary>
     /// Obtiene el tamaño de papel según la configuración
     /// </summary>
-    private PaperFormat ObtenerTamanoPapel(string tamanoPapel)
+    private static PaperFormat ObtenerTamanoPapel(string tamanoPapel)
     {
         return tamanoPapel?.ToUpperInvariant() switch
         {

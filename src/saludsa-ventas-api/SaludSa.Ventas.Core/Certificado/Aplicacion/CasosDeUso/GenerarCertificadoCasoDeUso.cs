@@ -37,10 +37,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Generando certificado para cliente {Identificacion}, Plan {idPlan}, Tipo Cliente {idTipoCliente}",
-                request.NumeroIdentificacion, request.idPlan, request.idTipoCliente);
-
             var htmlTemplates = await ObtenerPlantillasAsync(request, cancellationToken);
             if (htmlTemplates == null)
             {
@@ -66,10 +62,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
                 VariablesReemplazadas: variablesEncontradas?.Count ?? 0,
                 VariablesEncontradas: variablesEncontradas ?? new List<string>()
             );
-
-            _logger.LogInformation(
-                "Certificados generados exitosamente. Total plantillas: {Total}, Variables reemplazadas: {Count}",
-                response.TotalPlantillas, response.VariablesReemplazadas);
 
             return Resultado<GenerarCertificadoResponse>.Exito(response);
         }
@@ -103,7 +95,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
             if (catalogo == null || catalogo.Variables.Count == 0)
             {
-                _logger.LogWarning("No se encontraron variables en el catálogo CERTIFICADOS");
                 return null;
             }
 
@@ -126,7 +117,6 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // Si idEmpresa es null, no se pueden obtener coberturas automáticamente
         if (!request.idEmpresa.HasValue)
         {
-            _logger.LogWarning("idEmpresa es null, no se pueden obtener coberturas automáticamente para el plan {PlanId}", request.idPlan);
             return request with { HtmlCoberturas = string.Empty };
         }
 

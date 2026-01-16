@@ -37,7 +37,6 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
             if (!Directory.Exists(rutaBase))
             {
                 Directory.CreateDirectory(rutaBase);
-                _logger.LogInformation("Directorio creado: {RutaBase}", rutaBase);
             }
 
             // Generar nombre único para el archivo en el repositorio
@@ -51,10 +50,6 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
                 await archivo.CopyToAsync(fileStream, cancellationToken);
                 await fileStream.FlushAsync(cancellationToken);
             }
-
-            _logger.LogInformation(
-                "Archivo almacenado exitosamente. Nombre original: {NombreOriginal}, Nombre repositorio: {NombreRepositorio}, Ruta: {Ruta}",
-                nombreArchivoOriginal, nombreArchivoRepositorio, rutaCompleta);
 
             return (true, nombreArchivoRepositorio, rutaCompleta, null);
         }
@@ -82,9 +77,6 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
                 rutaNormalizada = Path.Combine(Directory.GetCurrentDirectory(), rutaNormalizada);
             }
             
-            _logger.LogInformation(
-                "Usando ruta local del CDN para almacenar certificados firmados: {RutaBase}",
-                rutaNormalizada);
             return rutaNormalizada;
         }
 
@@ -97,9 +89,6 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
                 // Si es una ruta de archivo (file://), extraer la ruta local
                 if (uri.Scheme == "file")
                 {
-                    _logger.LogInformation(
-                        "Usando ruta local extraída de CDN:BaseUrl (file://): {RutaBase}",
-                        uri.LocalPath);
                     return uri.LocalPath;
                 }
                 
@@ -108,11 +97,8 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
             }
             
             // Si no es una URI válida pero es una ruta de archivo absoluta, usarla
-            if (Path.IsPathRooted(cdnBaseUrl))
+            if (!Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out _) && Path.IsPathRooted(cdnBaseUrl))
             {
-                _logger.LogInformation(
-                    "Usando CDN:BaseUrl como ruta local: {RutaBase}",
-                    cdnBaseUrl);
                 return cdnBaseUrl;
             }
         }
@@ -127,18 +113,11 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
                 rutaPorDefecto = Path.Combine(Directory.GetCurrentDirectory(), rutaPorDefecto);
             }
             
-            _logger.LogWarning(
-                "CDN:RutaLocal no configurada. Usando Digitalizacion:RutaAlmacenamientoLocal como fallback: {RutaBase}",
-                rutaPorDefecto);
             return rutaPorDefecto;
         }
 
         // Prioridad 4: Fallback final - carpeta por defecto en el directorio actual
         var rutaFinal = Path.Combine(Directory.GetCurrentDirectory(), "certificados_firmados");
-        _logger.LogWarning(
-            "No se encontró configuración de ruta. Usando ruta por defecto: {RutaBase}. " +
-            "Configure CDN:RutaLocal o Digitalizacion:RutaAlmacenamientoLocal para usar la misma carpeta donde están las imágenes del PDF.",
-            rutaFinal);
         return rutaFinal;
     }
 }
