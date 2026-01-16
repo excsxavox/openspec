@@ -21,6 +21,22 @@ namespace Reportes.Api.PuntosFinales.Reporte.v1;
 [Produces("application/json")]
 public class ReporteControlador : ControllerBase
 {
+    private const string ClaveError = "Error";
+    private const string ClaveReporte = "Reporte";
+    private const string ClaveAccion = "Accion";
+    private const string ClaveFormato = "Formato";
+    private const string ClaveNombreArchivo = "NombreArchivo";
+    private const string ClaveTipoExportacion = "TipoExportacion";
+    private const string ClaveTamañoBytes = "TamañoBytes";
+    private const string MensajeErrorValidacionConsulta = "Error de validación en consulta: {Mensaje}";
+    private const string MensajeErrorValidacion = "Error de validación";
+    private const string MensajeErrorValidacionExportacion = "Error de validación en exportación: {Mensaje}";
+    private const string MensajeTipoExportacionNoSoportado = "Solo se soporta exportación a Excel por el momento";
+    private const string MensajeNombreArchivoRequerido = "El nombre del archivo es requerido";
+    private const string ExtensionXlsx = ".xlsx";
+    private const string MensajeNombreArchivoDebeTenerExtension = "El nombre del archivo debe tener extensión .xlsx";
+    private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    
     private readonly ILogger<ReporteControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
@@ -72,10 +88,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de ventas", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -101,10 +117,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "Ventas" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "Ventas" },
+                { ClaveAccion, "Exportar" },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             // Validar que el tipo de exportación sea Excel (por ahora)
@@ -112,19 +128,19 @@ public class ReporteControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
                 {
-                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.Ventas;
@@ -136,24 +152,24 @@ public class ReporteControlador : ControllerBase
 
             _loggerEventGrid.Info("Exportación de reporte de ventas completada", new Dictionary<string, string>
             {
-                { "Reporte", "Ventas" },
-                { "NombreArchivo", request.NombreArchivo },
-                { "TamañoBytes", archivoBytes.Length.ToString() }
+                { ClaveReporte, "Ventas" },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
             });
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -227,10 +243,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de totales", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -256,10 +272,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte total iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "Total" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "Total" },
+                { ClaveAccion, "Exportar" },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             // Validar que el tipo de exportación sea Excel (por ahora)
@@ -267,19 +283,19 @@ public class ReporteControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
                 {
-                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.Totales;
@@ -291,24 +307,24 @@ public class ReporteControlador : ControllerBase
 
             _loggerEventGrid.Info("Exportación de reporte total completada", new Dictionary<string, string>
             {
-                { "Reporte", "Total" },
-                { "NombreArchivo", request.NombreArchivo },
-                { "TamañoBytes", archivoBytes.Length.ToString() }
+                { ClaveReporte, "Total" },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
             });
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -351,10 +367,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de cancelaciones", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -380,10 +396,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de cancelaciones iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "Cancelaciones" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "Cancelaciones" },
+                { ClaveAccion, "Exportar" },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             // Validar que el tipo de exportación sea Excel (por ahora)
@@ -391,19 +407,19 @@ public class ReporteControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
                 {
-                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.Cancelaciones;
@@ -415,24 +431,24 @@ public class ReporteControlador : ControllerBase
 
             _loggerEventGrid.Info("Exportación de reporte de cancelaciones completada", new Dictionary<string, string>
             {
-                { "Reporte", "Cancelaciones" },
-                { "NombreArchivo", request.NombreArchivo },
-                { "TamañoBytes", archivoBytes.Length.ToString() }
+                { ClaveReporte, "Cancelaciones" },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
             });
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -504,10 +520,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de ventas y desempeño", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -543,19 +559,19 @@ public class ReporteControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
                 {
-                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.VentasDesempeno;
@@ -574,17 +590,17 @@ public class ReporteControlador : ControllerBase
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -657,10 +673,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de cuotas cobradas", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -696,19 +712,19 @@ public class ReporteControlador : ControllerBase
             {
                 _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
                 {
-                    { "TipoExportacion", request.TipoExportacion.ToString() }
+                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.CuotasCobradas;
@@ -727,17 +743,17 @@ public class ReporteControlador : ControllerBase
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -811,10 +827,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de reventas", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -847,17 +863,17 @@ public class ReporteControlador : ControllerBase
 
             if (request.TipoExportacion != ExportType.Excel)
             {
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.AlertasReventas;
@@ -869,17 +885,17 @@ public class ReporteControlador : ControllerBase
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -920,10 +936,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de cancelaciones cuota 01", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -956,17 +972,17 @@ public class ReporteControlador : ControllerBase
 
             if (request.TipoExportacion != ExportType.Excel)
             {
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.AlertasCancelacionesCuota01;
@@ -978,17 +994,17 @@ public class ReporteControlador : ControllerBase
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -1029,10 +1045,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de cancelaciones vendedor", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -1065,17 +1081,17 @@ public class ReporteControlador : ControllerBase
 
             if (request.TipoExportacion != ExportType.Excel)
             {
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.AlertasCancelacionesVendedor;
@@ -1087,17 +1103,17 @@ public class ReporteControlador : ControllerBase
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -1138,10 +1154,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Warning("Validación fallida en consulta de devoluciones", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
             _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
@@ -1174,17 +1190,17 @@ public class ReporteControlador : ControllerBase
 
             if (request.TipoExportacion != ExportType.Excel)
             {
-                return this.BadRequest("Solo se soporta exportación a Excel por el momento");
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
-                return this.BadRequest("El nombre del archivo es requerido");
+                return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
-            if (!request.NombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
-                return this.BadRequest("El nombre del archivo debe tener extensión .xlsx");
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
             var tipoReporte = TipoReporte.AlertasDevoluciones;
@@ -1196,17 +1212,17 @@ public class ReporteControlador : ControllerBase
 
             return File(
                 archivoBytes,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ContentTypeExcel,
                 request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
             _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
             {
-                { "Error", ex.Message }
+                { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en exportación: {Mensaje}", ex.Message);
-            return this.BadRequest("Error de validación", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {

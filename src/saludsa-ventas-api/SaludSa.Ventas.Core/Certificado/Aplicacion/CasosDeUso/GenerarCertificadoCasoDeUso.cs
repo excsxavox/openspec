@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -147,7 +148,10 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener coberturas para plan {PlanId}", planId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener coberturas para plan {PlanId}", planId);
+            }
             return null;
         }
     }
@@ -207,25 +211,24 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         CatalogoCompleto catalogo,
         GenerarCertificadoRequest datos)
     {
-        var htmlProcesado = htmlTemplate;
-
         // CRÍTICO: Ordenar por longitud DESCENDENTE para evitar reemplazos parciales
         // Ej: [@prmTipoIdentificacion2] debe procesarse ANTES que [@prmTipoIdentificacion]
-        foreach (var variable in catalogo.Variables
+        var variablesActivas = catalogo.Variables
             .Where(v => v.EstaActiva)
-            .OrderByDescending(v => v.CodigoVariable.Length))
+            .OrderByDescending(v => v.CodigoVariable.Length)
+            .ToList();
+
+        return variablesActivas.Aggregate(htmlTemplate, (htmlActual, variable) =>
         {
             var valorVariable = ObtenerValorDeRequest(variable.CodigoVariable, datos);
             var valorFinal = ProcesarValorVariable(variable.CodigoVariable, valorVariable);
             
             // Reemplazar variable con compatibilidad bidireccional entre formatos con y sin corchetes
-            htmlProcesado = AplicarReemplazoBidireccional(htmlProcesado, variable.CodigoVariable, valorFinal);
-        }
-
-        return htmlProcesado;
+            return AplicarReemplazoBidireccional(htmlActual, variable.CodigoVariable, valorFinal);
+        });
     }
 
-    private string ProcesarValorVariable(string codigoVariable, string? valor)
+    private static string ProcesarValorVariable(string codigoVariable, string? valor)
     {
         var valorFinal = valor ?? string.Empty;
 
@@ -323,11 +326,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         return codigoLimpio.Equals("@prmFecha", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool EsVariableTipoIdentificacion2(string codigo)
-    {
-        var codigoLimpio = codigo.Trim('[', ']');
-        return codigoLimpio.Equals("@prmTipoIdentificacion2", StringComparison.OrdinalIgnoreCase);
-    }
 
     private string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
     {
@@ -370,7 +368,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             p.Name.Contains(nombre, StringComparison.OrdinalIgnoreCase) ||
             nombre.Contains(p.Name, StringComparison.OrdinalIgnoreCase));
 
-    private System.Reflection.PropertyInfo? BuscarPropiedadPorPalabras(
+    private static System.Reflection.PropertyInfo? BuscarPropiedadPorPalabras(
         System.Reflection.PropertyInfo[] propiedades,
         string nombre)
     {
@@ -505,7 +503,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         html = html.Replace(codigoVariable, valorFinal, StringComparison.OrdinalIgnoreCase);
         
         // Compatibilidad bidireccional entre formatos con y sin corchetes
-        if (codigoVariable.StartsWith("[") && codigoVariable.EndsWith("]"))
+        if (codigoVariable.StartsWith('[') && codigoVariable.EndsWith(']'))
         {
             // Si viene con corchetes, también buscar sin corchetes: [@prmX] → @prmX
             var codigoSinCorchetes = codigoVariable.TrimStart('[').TrimEnd(']');
@@ -580,16 +578,12 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (filas.Count == 0)
             return contenido;
 
-        var sb = new StringBuilder();
-        foreach (Match fila in filas)
-        {
-            if (!fila.Value.Contains("<th", StringComparison.OrdinalIgnoreCase))
-            {
-                sb.Append(fila.Value);
-            }
-        }
+        var filasSinHeaders = filas.Cast<Match>()
+            .Where(fila => !fila.Value.Contains("<th", StringComparison.OrdinalIgnoreCase))
+            .Select(fila => fila.Value);
 
-        return sb.Length > 0 ? sb.ToString() : contenido;
+        var resultado = string.Join(string.Empty, filasSinHeaders);
+        return !string.IsNullOrEmpty(resultado) ? resultado : contenido;
     }
 
     #endregion

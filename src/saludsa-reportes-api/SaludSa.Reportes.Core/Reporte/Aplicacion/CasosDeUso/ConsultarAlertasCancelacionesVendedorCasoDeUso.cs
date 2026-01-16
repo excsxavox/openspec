@@ -52,7 +52,7 @@ public class ConsultarAlertasCancelacionesVendedorCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar Alertas Cancelaciones por Vendedor: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException("Error al consultar Alertas Cancelaciones por Vendedor", ex);
         }
     }
 

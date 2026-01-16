@@ -12,18 +12,15 @@ public class CertificadoControlador : ControllerBase
 {
     private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
     private readonly IServicioPdf _servicioPdf;
-    private readonly ILogger<CertificadoControlador> _logger;
     private readonly IConfiguration _configuration;
 
     public CertificadoControlador(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
         IServicioPdf servicioPdf,
-        ILogger<CertificadoControlador> logger,
         IConfiguration configuration)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _servicioPdf = servicioPdf;
-        _logger = logger;
         _configuration = configuration;
     }
 

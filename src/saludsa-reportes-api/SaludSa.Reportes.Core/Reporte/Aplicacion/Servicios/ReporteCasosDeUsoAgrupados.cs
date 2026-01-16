@@ -1,4 +1,5 @@
 using Reportes.Aplicacion.CasosDeUso;
+using Reportes.Aplicacion.CasosUso;
 
 namespace Reportes.Aplicacion.Servicios;
 

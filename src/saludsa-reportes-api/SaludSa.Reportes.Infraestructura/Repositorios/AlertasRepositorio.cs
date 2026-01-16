@@ -21,16 +21,13 @@ public class AlertasRepositorio : IAlertasRepositorio
     
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IMapper _mapper;
 
     public AlertasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILoggerPort loggerEventGrid,
-        IMapper mapper)
+        ILoggerPort loggerEventGrid)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     #region Filtros
@@ -146,7 +143,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -187,7 +184,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -226,7 +223,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -383,7 +380,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -422,7 +419,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -547,7 +544,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -587,7 +584,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -736,7 +733,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -774,7 +771,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveMensaje, ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }

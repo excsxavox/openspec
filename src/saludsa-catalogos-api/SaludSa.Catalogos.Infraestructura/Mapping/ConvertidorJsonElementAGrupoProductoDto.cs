@@ -14,10 +14,10 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
         try
         {
             var grupoId = ValidarYObtenerGrupoId(origen);
-            var nombreGrupo = ObtenerNombreGrupo(origen, grupoId);
+            var nombreGrupo = ConvertidorJsonElementBase.ObtenerNombrePlan(origen, grupoId, "product_group_name");
             var codigoGrupo = ObtenerCodigoGrupo(origen);
-            var tipoClientePermitido = ObtenerTipoClientePermitido(origen);
-            var metadata = ObtenerMetadata(origen);
+            var tipoClientePermitido = ConvertidorJsonElementBase.ObtenerTipoClientePermitido(origen);
+            var metadata = ConvertidorJsonElementBase.ObtenerMetadata(origen);
 
             return new GrupoProductoDto(
                 Id: grupoId,
@@ -48,7 +48,7 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
             throw new AutoMapperMappingException("No se encontró product_group_id en el JsonElement");
         }
 
-        var grupoId = ObtenerValorLong(grupoIdProp);
+        var grupoId = ConvertidorJsonElementBase.ObtenerValorLong(grupoIdProp);
         if (!grupoId.HasValue || grupoId.Value <= 0)
         {
             throw new AutoMapperMappingException($"product_group_id inválido: {grupoIdProp}");
@@ -57,77 +57,12 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
         return grupoId.Value;
     }
 
-    private static string ObtenerNombreGrupo(JsonElement origen, long grupoId)
-    {
-        if (origen.TryGetProperty("product_group_name", out var groupName))
-        {
-            return groupName.GetString() ?? $"Grupo {grupoId}";
-        }
-        return "Grupo sin nombre";
-    }
-
     private static string? ObtenerCodigoGrupo(JsonElement origen)
     {
         if (origen.TryGetProperty("product_code", out var productCode))
         {
             return productCode.GetString();
         }
-        return null;
-    }
-
-    private static string? ObtenerTipoClientePermitido(JsonElement origen)
-    {
-        if (!origen.TryGetProperty("plan_product_type_code", out var typeCode))
-        {
-            return null;
-        }
-
-        var code = typeCode.GetString();
-        return code switch
-        {
-            "P" => "NATURAL",
-            "B" => "JURIDICO",
-            _ => null
-        };
-    }
-
-    private static Dictionary<string, object> ObtenerMetadata(JsonElement origen)
-    {
-        var metadata = new Dictionary<string, object>();
-
-        if (origen.TryGetProperty("plan_product_type_name", out var typeName))
-        {
-            var typeNameStr = typeName.GetString();
-            if (!string.IsNullOrEmpty(typeNameStr))
-            {
-                metadata["tipoProducto"] = typeNameStr;
-            }
-        }
-
-        if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit) &&
-            requiresDigit.ValueKind is JsonValueKind.True or JsonValueKind.False)
-        {
-            metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
-        }
-
-        return metadata;
-    }
-
-    private static long? ObtenerValorLong(JsonElement elemento)
-    {
-        if (elemento.ValueKind == JsonValueKind.Number)
-        {
-            if (elemento.TryGetInt64(out var longValue))
-            {
-                return longValue;
-            }
-
-            if (elemento.TryGetDouble(out var doubleValue))
-            {
-                return (long)doubleValue;
-            }
-        }
-
         return null;
     }
 }

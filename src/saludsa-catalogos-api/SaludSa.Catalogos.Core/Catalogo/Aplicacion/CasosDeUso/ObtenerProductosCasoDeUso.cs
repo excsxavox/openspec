@@ -104,15 +104,16 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
             if (empresasArray == null)
                 return (false, "Sistema temporalmente no disponible. Intente nuevamente.", null);
 
-            var empresa = BuscarEmpresaPorId(empresasArray, sponsorId);
-            if (empresa == null)
+            var empresa = BuscarEmpresaPorId(empresasArray.Value, sponsorId);
+            if (!empresa.HasValue)
                 return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
 
-            var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa.Value, sponsorId);
+            var empresaValue = empresa!.Value;
+            var errorValidacion = ValidarEstadoYClasificacionSponsor(empresaValue, sponsorId);
             if (errorValidacion != null)
                 return (false, errorValidacion, null);
 
-            var nombreSponsor = ObtenerNombreEmpresa(empresa.Value);
+            var nombreSponsor = ObtenerNombreEmpresa(empresaValue);
             return (true, "Sponsor válido", nombreSponsor);
         }
         catch (Exception ex)
