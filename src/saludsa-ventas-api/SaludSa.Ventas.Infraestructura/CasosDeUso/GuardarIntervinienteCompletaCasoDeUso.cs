@@ -122,22 +122,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 $"Ya existe un interviniente activo con el número de identificación {request.NumeroIdentificacion}");
         }
 
-        var interviniente = new Interviniente(
-            idCompania: idCompania,
-            idCatTipoIdentificacion: request.IdCatTipoIdentificacion ?? string.Empty,
-            numeroIdentificacion: request.NumeroIdentificacion,
-            nombres: request.Nombres,
-            apellidos: request.Apellidos,
-            idCatProvincia: request.IdCatProvincia ?? string.Empty,
-            idCatCiudad: request.IdCatCiudad ?? string.Empty,
-            direccion: request.Direccion ?? string.Empty,
-            usuarioAuditoria: usuarioAuditoria,
-            razonSocial: request.RazonSocial,
-            nombreComercial: request.NombreComercial,
-            giroNegocio: request.GiroNegocio,
-            telefono: request.Telefono,
-            correoElectronico: request.CorreoElectronico ?? string.Empty,
-            celular: request.Celular);
         var datosInterviniente = new DatosInterviniente(
             IdCompania: idCompania,
             IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
