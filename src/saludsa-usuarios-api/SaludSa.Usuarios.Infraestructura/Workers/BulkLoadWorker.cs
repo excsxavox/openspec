@@ -228,29 +228,29 @@ public class BulkLoadWorker : BackgroundService
             var obtenerJerarquiaZonasCasoDeUso = scopeZonas.ServiceProvider.GetRequiredService<ObtenerJerarquiaZonasCasoDeUso>();
             var jerarquiaZonas = await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
 
-                    // Extraer todos los tipos, nombres y niveles de zona de la jerarquía (recursivamente)
-                    void ExtraerZonas(JerarquiaZonaDto zona)
+            // Extraer todos los tipos, nombres y niveles de zona de la jerarquía (recursivamente)
+            void ExtraerZonas(JerarquiaZonaDto zona)
+            {
+                if (!string.IsNullOrWhiteSpace(zona.TipoZona))
+                {
+                    var tipoNormalizado = zona.TipoZona.Trim();
+                    tiposZonaDisponibles.Add(tipoNormalizado);
+                    // Guardar el nivel asociado al tipo de zona
+                    if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
                     {
-                        if (!string.IsNullOrWhiteSpace(zona.TipoZona))
-                        {
-                            var tipoNormalizado = zona.TipoZona.Trim();
-                            tiposZonaDisponibles.Add(tipoNormalizado);
-                            // Guardar el nivel asociado al tipo de zona
-                            if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
-                            {
-                                nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
-                            }
-                        }
-                        if (!string.IsNullOrWhiteSpace(zona.NombreZona))
-                        {
-                            var nombreNormalizado = zona.NombreZona.Trim();
-                            nombresZonaDisponibles.Add(nombreNormalizado);
-                            // Guardar el nivel asociado al nombre de zona
-                            if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
-                            {
-                                nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
-                            }
-                        }
+                        nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
+                    }
+                }
+                if (!string.IsNullOrWhiteSpace(zona.NombreZona))
+                {
+                    var nombreNormalizado = zona.NombreZona.Trim();
+                    nombresZonaDisponibles.Add(nombreNormalizado);
+                    // Guardar el nivel asociado al nombre de zona
+                    if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
+                    {
+                        nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
+                    }
+                }
 
                 if (zona.Hijos != null)
                 {
@@ -292,18 +292,18 @@ public class BulkLoadWorker : BackgroundService
             var obtenerJerarquiaLugaresCasoDeUso = scopeLugares.ServiceProvider.GetRequiredService<ObtenerJerarquiaLugaresCasoDeUso>();
             var jerarquiaLugares = await obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
 
-                    // Extraer todos los lugares y construir diccionario por código para validación
-                    void ProcesarLugar(JerarquiaLugarDto lugar)
+            // Extraer todos los lugares y construir diccionario por código para validación
+            void ProcesarLugar(JerarquiaLugarDto lugar)
+            {
+                // Agregar a diccionario por código (case-insensitive)
+                if (!string.IsNullOrWhiteSpace(lugar.CodigoLugar))
+                {
+                    var codigo = lugar.CodigoLugar.Trim();
+                    if (!lugaresPorCodigo.TryGetValue(codigo, out _))
                     {
-                        // Agregar a diccionario por código (case-insensitive)
-                        if (!string.IsNullOrWhiteSpace(lugar.CodigoLugar))
-                        {
-                            var codigo = lugar.CodigoLugar.Trim();
-                            if (!lugaresPorCodigo.TryGetValue(codigo, out _))
-                            {
-                                lugaresPorCodigo[codigo] = lugar;
-                            }
-                        }
+                        lugaresPorCodigo[codigo] = lugar;
+                    }
+                }
 
                 if (lugar.Hijos != null)
                 {
