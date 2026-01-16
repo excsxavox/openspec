@@ -51,7 +51,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                 { ClaveAccion, "GenerarPlantillaExcel" },
                 { ClaveIdCompania, idCompania.ToString() }
             });
-            throw new Exception("Error al generar plantilla Excel dinámica para compañía", ex);
+            throw new InvalidOperationException("Error al generar plantilla Excel dinámica para compañía", ex);
         }
     }
 }

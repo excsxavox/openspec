@@ -2,9 +2,11 @@ using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Repositorios;
 // Usar tipos generados localmente para evitar conflictos con SaludSa.Compartido
+#pragma warning disable CS0436
 using AutenticacionGrpcLocal = SaludSa.Autenticacion.Api.Grpc.AutenticacionGrpc;
 using ValidarSesionRespuestaLocal = SaludSa.Autenticacion.Api.Grpc.ValidarSesionRespuesta;
 using ValidarSesionSolicitudLocal = SaludSa.Autenticacion.Api.Grpc.ValidarSesionSolicitud;
+#pragma warning restore CS0436
 
 namespace SaludSa.Autenticacion.Api.Servicios;
 

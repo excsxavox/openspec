@@ -199,14 +199,14 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
     }
 
     // DTOs internos para deserialización
-    private record TokenResponseDto(
+    private sealed record TokenResponseDto(
         string? access_token,
         string? token_type,
         int expires_in,
         string? refresh_token,
         string? id_token);
 
-    private record UserInfoResponseDto(
+    private sealed record UserInfoResponseDto(
         string? id,
         string? mail,
         string? userPrincipalName,
@@ -214,7 +214,7 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         string? displayName,
         string? name);
 
-    private record ConfiguracionOAuth(
+    private sealed record ConfiguracionOAuth(
         string? ClientId,
         string? ClientSecret,
         string? TokenEndpoint,
