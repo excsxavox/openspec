@@ -42,7 +42,7 @@ public static class FormatoTexto
         textoLimpio = textoLimpio.ToLowerInvariant();
 
         // Remover caracteres especiales excepto letras, números y espacios
-        textoLimpio = Regex.Replace(textoLimpio, @"[^a-z0-9\s]", string.Empty);
+        textoLimpio = Regex.Replace(textoLimpio, @"[^a-z0-9\s]", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(1));
 
         // Dividir por espacios y convertir a camelCase
         var palabras = textoLimpio.Split(SeparadorEspacios, StringSplitOptions.RemoveEmptyEntries);

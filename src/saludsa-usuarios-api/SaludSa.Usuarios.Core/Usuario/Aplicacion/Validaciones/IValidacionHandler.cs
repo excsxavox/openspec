@@ -282,6 +282,10 @@ public class ValidacionJerarquiaZonaHandler : ValidacionHandlerBase
 /// </summary>
 public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
 {
+    private static readonly int[] NivelesSolo4 = { 4 };
+    private static readonly int[] Niveles3Y4 = { 3, 4 };
+    private static readonly int[] Niveles2A4 = { 2, 3, 4 };
+
     private readonly Dictionary<string, JerarquiaLugarDto> _lugaresPorCodigo;
     private readonly Dictionary<string, int> _nivelesPorTipoZona;
     private readonly Dictionary<string, int> _nivelesPorNombreZona;
@@ -327,17 +331,17 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
                 }
                 else
                 {
-                    ValidarNivelesNoRequeridos(fila, nivel.Value, new[] { 4 }, errores);
+                    ValidarNivelesNoRequeridos(fila, nivel.Value, NivelesSolo4, errores);
                 }
             }
             else
             {
-                ValidarNivelesNoRequeridos(fila, nivel.Value, new[] { 3, 4 }, errores);
+                ValidarNivelesNoRequeridos(fila, nivel.Value, Niveles3Y4, errores);
             }
         }
         else
         {
-            ValidarNivelesNoRequeridos(fila, nivel.Value, new[] { 2, 3, 4 }, errores);
+            ValidarNivelesNoRequeridos(fila, nivel.Value, Niveles2A4, errores);
         }
     }
 
@@ -451,7 +455,7 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
         }
     }
 
-    private void ValidarNivelesNoRequeridos(FilaCargaMasivaDto fila, int nivel, int[] nivelesNoRequeridos, List<string> errores)
+    private static void ValidarNivelesNoRequeridos(FilaCargaMasivaDto fila, int nivel, int[] nivelesNoRequeridos, List<string> errores)
     {
         foreach (var nivelNoRequerido in nivelesNoRequeridos)
         {
