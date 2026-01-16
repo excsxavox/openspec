@@ -103,7 +103,10 @@ var app = builder.Build();
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
 var loggerEventGrid = app.Services.GetService<ILoggerPort>();
 var environment = app.Services.GetRequiredService<IWebHostEnvironment>();
-DataProtectionService.ValidarConfiguracion(builder.Configuration, environment, loggerEventGrid);
+if (loggerEventGrid != null)
+{
+    DataProtectionService.ValidarConfiguracion(builder.Configuration, environment, loggerEventGrid);
+}
 
 logger.LogInformation("Aplicación iniciada correctamente. Todas las configuraciones validadas.");
 

@@ -56,7 +56,7 @@ public static class ComponenteUIFactory
     /// <summary>
     /// Crea un componente hoja (elemento final sin hijos)
     /// </summary>
-    private static IComponenteUI CrearHoja(ComponenteUI componente)
+    private static ComponenteHoja CrearHoja(ComponenteUI componente)
     {
         return new ComponenteHoja(
             id: componente.IdComponenteUI,
@@ -72,7 +72,7 @@ public static class ComponenteUIFactory
     /// <summary>
     /// Crea un componente compuesto (contenedor con hijos)
     /// </summary>
-    private static IComponenteUI CrearCompuesto(ComponenteUI componente)
+    private static ComponenteCompuesto CrearCompuesto(ComponenteUI componente)
     {
         return new ComponenteCompuesto(
             id: componente.IdComponenteUI,
