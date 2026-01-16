@@ -56,8 +56,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
             var productos = await FiltrarProductosAsync(
                 jsonPlanes,
                 request.idSponsor,
-                request.idGruposProducto,
-                cancellationToken);
+                request.idGruposProducto);
 
             // Validar si hay resultados
             if (productos == null || productos.Count == 0)
@@ -84,7 +83,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "Error al obtener productos para Sponsor {idSponsor}",
+                "Error al obtener productos para Sponsor {IdSponsor}",
                 request.idSponsor);
 
             return new ObtenerProductosResultado(
@@ -161,8 +160,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
     private async Task<List<ProductoDto>> FiltrarProductosAsync(
         string jsonPlanes,
         long sponsorId,
-        List<long> idGruposProducto,
-        CancellationToken cancellationToken)
+        List<long> idGruposProducto)
     {
         var productosDict = new Dictionary<long, ProductoDto>();
 
@@ -223,7 +221,6 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex, "Error al procesar un plan individual");
-                    continue;
                 }
             }
 
@@ -240,7 +237,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
     }
 
-    private bool EsPlanActivo(JsonElement plan)
+    private static bool EsPlanActivo(JsonElement plan)
     {
         if (plan.TryGetProperty("is_available_for_form", out var isAvailable))
         {
@@ -259,7 +256,7 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
     /// <summary>
     /// Obtiene un valor long de un JsonElement que puede ser int o double
     /// </summary>
-    private long? ObtenerValorLong(JsonElement elemento)
+    private static long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)
         {

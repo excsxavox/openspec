@@ -33,7 +33,11 @@ public class LongOrStringConverter : JsonConverter<long>
                     return 0;
             }
         }
-        catch { }
+        catch
+        {
+            // Ignorar excepciones de deserialización y retornar valor por defecto
+            // Esto permite que el converter maneje valores inválidos de forma segura
+        }
 
         return 0;
     }
@@ -74,7 +78,11 @@ public class IntOrStringConverter : JsonConverter<int>
                     return 0;
             }
         }
-        catch { }
+        catch
+        {
+            // Ignorar excepciones de deserialización y retornar valor por defecto
+            // Esto permite que el converter maneje valores inválidos de forma segura
+        }
 
         return 0;
     }

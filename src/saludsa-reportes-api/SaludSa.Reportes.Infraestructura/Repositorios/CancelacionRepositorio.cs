@@ -169,7 +169,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por planes
-        if (planes != null && planes.Any())
+        if (planes != null && planes.Count > 0)
         {
             var idsValidos = planes
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))

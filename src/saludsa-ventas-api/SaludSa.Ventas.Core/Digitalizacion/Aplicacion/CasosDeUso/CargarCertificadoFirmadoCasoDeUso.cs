@@ -48,9 +48,9 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
             try
             {
                 var base64String = request.ArchivoBase64;
-                if (base64String.Contains(","))
+                if (base64String.Contains(','))
                 {
-                    base64String = base64String.Substring(base64String.IndexOf(",") + 1);
+                    base64String = base64String.Substring(base64String.IndexOf(',') + 1);
                 }
                 archivoBytes = Convert.FromBase64String(base64String);
             }
@@ -176,7 +176,7 @@ public class CargarCertificadoFirmadoCasoDeUso : ICargarCertificadoFirmadoCasoDe
             await _auditoriaPort.RegistrarEventoAsync(auditoriaEvento);
 
             // 8. Marcar etapa de digitalización como completada
-            var (etapaCompletada, mensajeEtapa) = await _servicioEtapaVenta.MarcarEtapaDigitalizacionCompletadaAsync(
+            var (etapaCompletada, _) = await _servicioEtapaVenta.MarcarEtapaDigitalizacionCompletadaAsync(
                 request.IdVenta, request.IdCertificado, cancellationToken);
 
             if (!etapaCompletada)

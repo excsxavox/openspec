@@ -222,7 +222,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 3. Crear documentos
-            if (request.Documentos != null && request.Documentos.Any())
+            if (request.Documentos != null && request.Documentos.Count > 0)
             {
                 foreach (var documentoRequest in request.Documentos)
                 {
@@ -250,7 +250,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 4. Crear inmuebles
-            if (request.Inmuebles != null && request.Inmuebles.Any())
+            if (request.Inmuebles != null && request.Inmuebles.Count > 0)
             {
                 foreach (var inmuebleRequest in request.Inmuebles)
                 {

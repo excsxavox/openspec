@@ -97,7 +97,7 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
             }
             
             // Si no es una URI válida pero es una ruta de archivo absoluta, usarla
-            if (Path.IsPathRooted(cdnBaseUrl))
+            if (!Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out _) && Path.IsPathRooted(cdnBaseUrl))
             {
                 return cdnBaseUrl;
             }
