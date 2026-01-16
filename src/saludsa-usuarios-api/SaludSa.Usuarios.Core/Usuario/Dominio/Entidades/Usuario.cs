@@ -70,6 +70,7 @@ public class Usuario : EntidadAuditableConCompania
         Correo = string.Empty;
         Nombre = string.Empty;
         Apellido = string.Empty;
+        Documento = string.Empty;
     }
 
     /// <summary>

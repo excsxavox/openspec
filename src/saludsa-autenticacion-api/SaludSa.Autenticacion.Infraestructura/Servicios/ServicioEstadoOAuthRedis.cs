@@ -96,16 +96,17 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
                 return null;
             }
 
-            var sesion = new SesionOAuth(
-                datos.State,
-                datos.Nonce,
-                datos.IdUsuario,
-                datos.Tipo,
-                datos.IdCompania,
-                datos.RedirectUri,
-                datos.TtlSegundos,
-                datos.CodeVerifier
-            );
+            var sesion = new SesionOAuth(new DatosSesionOAuth
+            {
+                State = datos.State,
+                Nonce = datos.Nonce,
+                IdUsuario = datos.IdUsuario,
+                Tipo = datos.Tipo,
+                IdCompania = datos.IdCompania,
+                RedirectUri = datos.RedirectUri,
+                TtlSegundos = datos.TtlSegundos,
+                CodeVerifier = datos.CodeVerifier
+            });
 
             if (sesion.EstaExpirada())
             {

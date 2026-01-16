@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
@@ -151,7 +152,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         // El correo ya viene normalizado desde el caso de uso, pero esta comparación asegura que funcione con datos existentes
         var correoNormalizado = correo.ToLowerInvariant();
         return await _contexto.Usuarios
-            .AnyAsync(u => u.Correo.ToLower() == correoNormalizado, cancellationToken);
+            .AnyAsync(u => string.Equals(u.Correo, correoNormalizado, StringComparison.OrdinalIgnoreCase), cancellationToken);
     }
 
     public async Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default)
