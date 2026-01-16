@@ -3,6 +3,19 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 
 /// <summary>
+/// Opciones para consulta paginada de usuarios
+/// </summary>
+public record ObtenerUsuariosOpciones(
+    int NumeroPagina,
+    int TamanoPagina,
+    Guid IdCompania,  // MANDATORY - filters Usuarios table
+    List<Guid>? IdsUsuariosFiltrados = null,
+    string? Estado = null,
+    string? Identificacion = null,
+    string? Correo = null
+);
+
+/// <summary>
 /// Repositorio para la entidad Usuario
 /// </summary>
 public interface IUsuarioRepositorio
@@ -26,23 +39,11 @@ public interface IUsuarioRepositorio
     /// <summary>
     /// Obtiene usuarios con paginación y filtros
     /// </summary>
-    /// <param name="numeroPagina">Número de página</param>
-    /// <param name="tamanoPagina">Tamaño de página</param>
-    /// <param name="idCompania">ID de compañía (obligatorio) - filtra tabla Usuarios por IdCompania</param>
-    /// <param name="idsUsuariosFiltrados">IDs de usuarios pre-filtrados por Perfil API. Si es null, no filtra.</param>
-    /// <param name="estado">Filtro por estado</param>
-    /// <param name="identificacion">Filtro por identificación</param>
-    /// <param name="correo">Filtro por correo</param>
+    /// <param name="opciones">Opciones de consulta con paginación y filtros</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Tupla con lista de usuarios y total de registros</returns>
     Task<(List<Entidades.Usuario> Usuarios, int Total)> ObtenerConPaginacionAsync(
-        int numeroPagina,
-        int tamanoPagina,
-        Guid idCompania,  // MANDATORY - filters Usuarios table
-        List<Guid>? idsUsuariosFiltrados = null,
-        string? estado = null,
-        string? identificacion = null,
-        string? correo = null,
+        ObtenerUsuariosOpciones opciones,
         CancellationToken cancellationToken = default);
 
     /// <summary>

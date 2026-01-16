@@ -190,7 +190,6 @@ public class PerfilControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            // El método de extensión recibe solo la respuesta del repositorio y construye todo automáticamente
             return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (ArgumentException ex)

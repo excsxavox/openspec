@@ -129,7 +129,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Vendedores (si se proporciona)
-            if (request.Vendedores != null && request.Vendedores.Any())
+            if (request.Vendedores != null && request.Vendedores.Count > 0)
             {
                 var idsValidos = request.Vendedores
                     .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
@@ -326,7 +326,7 @@ public class TotalRepositorio : ITotalRepositorio
             }
 
             // Aplicar filtro de Vendedores (si se proporciona)
-            if (request.Vendedores != null && request.Vendedores.Any())
+            if (request.Vendedores != null && request.Vendedores.Count > 0)
             {
                 var idsValidos = request.Vendedores
                     .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))

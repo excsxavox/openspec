@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosUso;
@@ -14,14 +14,14 @@ namespace Reportes.Aplicacion.CasosUso;
 public class ConsultarCancelacionesCasoDeUso
 {
     private readonly ICancelacionRepositorio _repositorio;
-    private readonly ILogger<ConsultarCancelacionesCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarCancelacionesCasoDeUso(
         ICancelacionRepositorio repositorio,
-        ILogger<ConsultarCancelacionesCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -138,7 +138,13 @@ public class ConsultarCancelacionesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar cancelaciones: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar cancelaciones",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

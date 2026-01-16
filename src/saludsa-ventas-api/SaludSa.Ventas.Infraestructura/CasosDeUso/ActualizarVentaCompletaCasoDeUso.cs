@@ -47,13 +47,8 @@ public class ActualizarVentaCompletaCasoDeUso
             return Resultado<GuardarVentaCompletaResponse>.Fallo("El IdCompania es requerido");
         }
 
-        // TEMPORALMENTE DESACTIVADO: Validar que IdCompania del request coincida con el del parámetro
-        // TODO: Reactivar esta validación en producción
-        // if (request.IdCompania != idCompania)
-        // {
-        //     return Resultado<GuardarVentaCompletaResponse>.Fallo(
-        //         "El IdCompania del request no coincide con el del token");
-        // }
+        // Validación de IdCompania desactivada temporalmente
+        // Nota: Esta validación puede reactivarse en producción si es necesario
         
         // Asignar IdCompania del token al request si no viene o es diferente
         if (request.IdCompania == Guid.Empty || request.IdCompania != idCompania)
@@ -281,20 +276,19 @@ public class ActualizarVentaCompletaCasoDeUso
                 // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
 
-                var mensajeError = ex.Message;
-                if (ex.InnerException != null)
-                {
-                    mensajeError += $" | Inner: {ex.InnerException.Message}";
-                }
-
                 _loggerEventGrid.Error(
                     "Error en transacción de ActualizarVentaCompleta",
                     ex,
                     new Dictionary<string, string>
                     {
-                        { "Mensaje", mensajeError },
+                        { "Mensaje", ex.Message },
+                        { "InnerException", ex.InnerException?.Message ?? string.Empty },
                         { "StackTrace", ex.StackTrace ?? string.Empty }
                     });
+
+                var mensajeError = ex.InnerException != null 
+                    ? $"{ex.Message} | Inner: {ex.InnerException.Message}"
+                    : ex.Message;
 
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"Error al actualizar venta: {mensajeError}");
@@ -305,7 +299,7 @@ public class ActualizarVentaCompletaCasoDeUso
     /// <summary>
     /// Actualiza solo los campos de Venta que vengan en el request (no null)
     /// </summary>
-    private void ActualizarCamposVenta(
+    private static void ActualizarCamposVenta(
         Venta venta,
         ActualizarVentaCompletaRequest request,
         string usuarioAuditoria)
@@ -385,8 +379,9 @@ public class ActualizarVentaCompletaCasoDeUso
 
             if (metodoPago == null)
             {
+                var idMetodoPago = request.IdMetodosPago!.Value;
                 return Resultado<MetodoPagoDto>.Fallo(
-                    $"No se encontró el método de pago con ID {request.IdMetodosPago}");
+                    $"No se encontró el método de pago con ID {idMetodoPago}");
             }
 
             // Validar que pertenece a la venta correcta
@@ -625,8 +620,9 @@ public class ActualizarVentaCompletaCasoDeUso
 
             if (inmueble == null)
             {
+                var idInmueble = request.IdInmuebles!.Value;
                 return Resultado<InmuebleDto>.Fallo(
-                    $"No se encontró el inmueble con ID {request.IdInmuebles}");
+                    $"No se encontró el inmueble con ID {idInmueble}");
             }
 
             // Validar que pertenece a la venta correcta

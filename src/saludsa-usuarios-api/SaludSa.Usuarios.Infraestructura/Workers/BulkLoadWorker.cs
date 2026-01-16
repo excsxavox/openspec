@@ -80,7 +80,7 @@ public class BulkLoadWorker : BackgroundService
         }
 
         var queueName = _configuration["ServiceBus:BulkLoadJobsQueue"] ?? "bulk-load-jobs-queue";
-        
+
         try
         {
             if (_logger.IsEnabled(LogLevel.Information))
@@ -452,7 +452,7 @@ public class BulkLoadWorker : BackgroundService
             // Paso 4: Obtener zonas disponibles de la compañía para validación (opcional, continuar si falla)
             await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 25, "Obteniendo zonas disponibles de la compañía...", pasosProgreso, filas.Count, cancellationToken: cancellationToken);
 
-            var (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona) = 
+            var (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona) =
                 await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
 
             // Paso 5: Obtener lugares disponibles de la compañía para validación de zonificación (opcional)

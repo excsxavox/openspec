@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 
 namespace SaludSa.Usuarios.Nucleo;
@@ -29,6 +31,8 @@ public static class InyeccionDependencias
         services.AddScoped<ObtenerJerarquiaLugaresCasoDeUso>();
         services.AddScoped<ObtenerPlantillaUsuarioCasoDeUso>();
         services.AddScoped<ObtenerUsuariosPorJerarquiaCasoDeUso>();
+        services.AddScoped<IProveedorDatosPlantillaUsuario, ProveedorDatosPlantillaUsuario>();
+        services.AddScoped<IGeneradorPlantillaUsuario, GeneradorPlantillaUsuario>();
 
         return services;
     }

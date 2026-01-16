@@ -115,7 +115,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
             var precargaCasoDeUso = scope.ServiceProvider
                 .GetRequiredService<IPrecargarCatalogosCasoDeUso>();
 
-            var resultado = await precargaCasoDeUso.EjecutarAsync(null, stoppingToken);
+            await precargaCasoDeUso.EjecutarAsync(null, stoppingToken);
         }
         catch (Exception ex)
         {

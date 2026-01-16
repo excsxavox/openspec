@@ -35,7 +35,7 @@ public class FormFileOperationFilter : IOperationFilter
                            p.ParameterType.GetProperties().Any(prop => prop.PropertyType == typeof(IFormFile)))
                 .ToList();
 
-            if (!formFileParams.Any() && !formFileDtoParams.Any()) return;
+            if (formFileParams.Count == 0 && formFileDtoParams.Count == 0) return;
 
             // Remover parámetros IFormFile y DTOs de la lista de parámetros
             if (operation.Parameters != null)
@@ -76,9 +76,8 @@ public class FormFileOperationFilter : IOperationFilter
                     .Where(prop => prop.PropertyType == typeof(IFormFile))
                     .ToList();
 
-                foreach (var prop in formFileProps)
+                foreach (var propName in formFileProps.Select(prop => prop.Name))
                 {
-                    var propName = prop.Name;
                     properties[propName] = new OpenApiSchema
                     {
                         Type = "string",

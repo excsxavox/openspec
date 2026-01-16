@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Infraestructura.Persistencia;
@@ -38,13 +39,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     }
 
     public async Task<(List<UsuarioEntidad> Usuarios, int Total)> ObtenerConPaginacionAsync(
-        int numeroPagina,
-        int tamanoPagina,
-        Guid idCompania,  // MANDATORY parameter
-        List<Guid>? idsUsuariosFiltrados = null,
-        string? estado = null,
-        string? identificacion = null,
-        string? correo = null,
+        ObtenerUsuariosOpciones opciones,
         CancellationToken cancellationToken = default)
     {
         // Construir consulta base con todos los filtros
@@ -52,32 +47,32 @@ public class UsuarioRepositorio : IUsuarioRepositorio
 
         // ✅ FILTRO OBLIGATORIO: Filtrar por compañía PRIMERO
         // Filtra tabla Usuarios por IdCompania para asegurar aislamiento de datos
-        consultaBase = consultaBase.Where(u => u.IdCompania == idCompania);
+        consultaBase = consultaBase.Where(u => u.IdCompania == opciones.IdCompania);
 
         // Filtrar por IDs de usuarios pre-filtrados desde Perfil API
         // Estos IDs ya están filtrados por idCompania en las tablas Perfil y PerfilUsuario
-        if (idsUsuariosFiltrados != null && idsUsuariosFiltrados.Count > 0)
+        if (opciones.IdsUsuariosFiltrados != null && opciones.IdsUsuariosFiltrados.Count > 0)
         {
-            consultaBase = consultaBase.Where(u => idsUsuariosFiltrados.Contains(u.IdUsuario));
+            consultaBase = consultaBase.Where(u => opciones.IdsUsuariosFiltrados.Contains(u.IdUsuario));
         }
 
         // Filtrar por estado (ACTIVO/INACTIVO)
-        if (!string.IsNullOrWhiteSpace(estado))
+        if (!string.IsNullOrWhiteSpace(opciones.Estado))
         {
-            var esActivo = string.Equals(estado, "ACTIVO", StringComparison.OrdinalIgnoreCase);
+            var esActivo = string.Equals(opciones.Estado, "ACTIVO", StringComparison.OrdinalIgnoreCase);
             consultaBase = consultaBase.Where(u => u.Activo == esActivo);
         }
 
         // Filtrar por identificación (manejar NULL en Documento)
-        if (!string.IsNullOrWhiteSpace(identificacion))
+        if (!string.IsNullOrWhiteSpace(opciones.Identificacion))
         {
-            consultaBase = consultaBase.Where(u => u.Documento != null && u.Documento.Contains(identificacion));
+            consultaBase = consultaBase.Where(u => u.Documento != null && u.Documento.Contains(opciones.Identificacion));
         }
 
         // Filtrar por correo (Correo es requerido, pero por seguridad verificamos)
-        if (!string.IsNullOrWhiteSpace(correo))
+        if (!string.IsNullOrWhiteSpace(opciones.Correo))
         {
-            consultaBase = consultaBase.Where(u => u.Correo != null && u.Correo.Contains(correo));
+            consultaBase = consultaBase.Where(u => u.Correo != null && u.Correo.Contains(opciones.Correo));
         }
 
         // IMPORTANTE: Obtener total ANTES de aplicar ordenamiento y paginación
@@ -91,8 +86,8 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         var usuarios = await consultaBase
             .OrderBy(u => u.Apellido ?? string.Empty)  // Manejar NULLs en Apellido
             .ThenBy(u => u.Nombre ?? string.Empty)     // Manejar NULLs en Nombre
-            .Skip((numeroPagina - 1) * tamanoPagina)
-            .Take(tamanoPagina)
+            .Skip((opciones.NumeroPagina - 1) * opciones.TamanoPagina)
+            .Take(opciones.TamanoPagina)
             .ToListAsync(cancellationToken);
 
         return (usuarios, total);
@@ -157,7 +152,7 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         // El correo ya viene normalizado desde el caso de uso, pero esta comparación asegura que funcione con datos existentes
         var correoNormalizado = correo.ToLowerInvariant();
         return await _contexto.Usuarios
-            .AnyAsync(u => u.Correo.ToLower() == correoNormalizado, cancellationToken);
+            .AnyAsync(u => string.Equals(u.Correo, correoNormalizado, StringComparison.OrdinalIgnoreCase), cancellationToken);
     }
 
     public async Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default)

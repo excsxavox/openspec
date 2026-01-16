@@ -194,22 +194,6 @@ if (string.IsNullOrEmpty(affinityCredenciales.Password))
 
 // Log de confirmacion
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
-logger.LogInformation(
-    "Configuracion de cache validada - Catalogos: {CatalogosHoras}h, Planes: {PlanesHoras}h",
-    cacheOptions.ExpiracionCatalogosHoras.Value,
-    cacheOptions.ExpiracionPlanesHoras.Value);
-
-logger.LogInformation(
-    "Credenciales de Affinity validadas - BaseUrl: {BaseUrl}, Username: {Username}",
-    affinityCredenciales.BaseUrl,
-    affinityCredenciales.Username);
-
-logger.LogInformation(
-    "Configuracion de precarga validada - Habilitada: {Habilitada}, Delay: {Delay}s, Intervalo: {Intervalo}h, LimpiarCache: {Limpiar}",
-    precargaOptions.HabilitarPrecargaAutomatica.Value,
-    precargaOptions.DelayInicialSegundos.Value,
-    precargaOptions.IntervaloRenovacionHoras.Value,
-    precargaOptions.LimpiarCacheAntesDePrecarga.Value);
 
 // ============================================
 // PRECARGA CONDICIONAL ANTES DE ABRIR PUERTOS
@@ -241,16 +225,10 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
             try
             {
                 // Este pod ganó el lock, él hace la precarga
-                logger.LogInformation("Lock distribuido obtenido. Este pod ejecutara la precarga.");
-                
                 var precargaCasoDeUso = scope.ServiceProvider
                     .GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos.IPrecargarCatalogosCasoDeUso>();
                 
                 var resultado = await precargaCasoDeUso.EjecutarAsync(null, CancellationToken.None);
-                
-                logger.LogInformation(
-                    "Precarga inicial completada: {Cantidad} catalogos actualizados",
-                    resultado.CatalogosActualizados);
                 
                 precargaEstado.MarcarCompletada();
             }
@@ -263,8 +241,6 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
         else
         {
             // Otro pod está precargando, esperamos a que termine
-            logger.LogInformation("Otro pod esta precargando. Esperando a que complete...");
-            
             var intentos = 0;
             var maxIntentos = 40; // 40 intentos * 5s = 200 segundos (3.3 minutos)
             
@@ -274,30 +250,16 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
                 
                 if (await cache.ExisteAsync("affinity:catalogos:provincias", CancellationToken.None))
                 {
-                    logger.LogInformation("Precarga completada por otro pod. Este pod esta listo.");
                     precargaEstado.MarcarCompletada();
                     break;
                 }
                 
                 intentos++;
-                
-                if (intentos % 6 == 0) // Log cada 30 segundos
-                {
-                    logger.LogInformation("Esperando precarga... ({Segundos}s transcurridos)", intentos * 5);
-                }
-            }
-            
-            if (intentos >= maxIntentos)
-            {
-                logger.LogWarning(
-                    "Timeout esperando precarga. El pod continuara de todas formas. " +
-                    "Los catalogos se cargaran bajo demanda.");
             }
         }
     }
     else
     {
-        logger.LogInformation("Redis ya tiene datos. Saltando precarga inicial.");
         precargaEstado.MarcarCompletada();
     }
 }

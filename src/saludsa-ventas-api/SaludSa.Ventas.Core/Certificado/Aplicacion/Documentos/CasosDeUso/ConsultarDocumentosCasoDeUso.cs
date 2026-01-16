@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
@@ -12,14 +12,14 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 public class ConsultarDocumentosCasoDeUso
 {
     private readonly IDocumentoRepositorio _repositorio;
-    private readonly ILogger<ConsultarDocumentosCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ConsultarDocumentosCasoDeUso(
         IDocumentoRepositorio repositorio,
-        ILogger<ConsultarDocumentosCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -79,7 +79,13 @@ public class ConsultarDocumentosCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar documentos: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar documentos",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }

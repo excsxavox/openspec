@@ -112,9 +112,6 @@ public class CatalogoControlador : ControllerBase
     {
         var requestFinal = request ?? new ObtenerEmpresasRequest();
 
-        _logger.LogInformation("POST /catalogo/empresas recibido. ClassificationId: {ClassificationId}", 
-            requestFinal.ClassificationId?.ToString() ?? "null");
-
         _loggerEventGrid.Info($"Consultando empresas con classification_id: {requestFinal.ClassificationId?.ToString() ?? "sin filtro"}");
 
         var resultado = await _obtenerEmpresasCasoDeUso.EjecutarAsync(requestFinal, cancellationToken);

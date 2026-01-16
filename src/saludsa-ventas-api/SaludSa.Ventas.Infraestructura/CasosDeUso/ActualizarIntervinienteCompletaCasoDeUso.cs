@@ -332,8 +332,9 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         if (request.IdClientes.HasValue && request.IdClientes.Value != Guid.Empty)
         {
             // Actualizar existente
+            var idCliente = request.IdClientes!.Value;
             cliente = await _context.Clientes
-                .FirstOrDefaultAsync(c => c.IdClientes == request.IdClientes.Value, cancellationToken);
+                .FirstOrDefaultAsync(c => c.IdClientes == idCliente, cancellationToken);
 
             if (cliente == null)
             {
@@ -644,8 +645,9 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         if (request.IdMetodosPago.HasValue && request.IdMetodosPago.Value != Guid.Empty)
         {
             // Actualizar existente
+            var idMetodoPago = request.IdMetodosPago!.Value;
             metodoPago = await _context.MetodosPagoClientes
-                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == request.IdMetodosPago.Value, cancellationToken);
+                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
 
             if (metodoPago == null)
             {

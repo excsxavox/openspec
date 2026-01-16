@@ -4,6 +4,8 @@ using Microsoft.Extensions.Logging;
 using System.Threading;
 using System.Threading.Tasks;
 
+namespace SaludSa.Ventas.Infraestructura.Servicios;
+
 public class ServicioVentasPendientes : IServicioVentasPendientes
 {
     private readonly IVentasPendientesApiCliente _cliente;

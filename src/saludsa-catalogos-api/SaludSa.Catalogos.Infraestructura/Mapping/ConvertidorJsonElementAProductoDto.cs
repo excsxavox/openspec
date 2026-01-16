@@ -81,7 +81,7 @@ public class ConvertidorJsonElementAProductoDto : ITypeConverter<JsonElement, Pr
                 NombreGrupo: nombreGrupo,
                 NombrePersonalizado: null,
                 Disponible: true,
-                Metadata: metadata.Any() ? metadata : null
+                Metadata: metadata.Count > 0 ? metadata : null
             );
         }
         catch (AutoMapperMappingException)

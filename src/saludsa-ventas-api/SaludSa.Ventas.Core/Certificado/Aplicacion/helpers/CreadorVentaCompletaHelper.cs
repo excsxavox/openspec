@@ -146,6 +146,10 @@ public class CreadorVentaCompletaHelper
                             _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
 
                             // Validar formato de tarjeta
+                            if (string.IsNullOrWhiteSpace(numeroTarjetaPlano))
+                            {
+                                return Resultado<VentaDto>.Fallo("El número de tarjeta no puede estar vacío");
+                            }
                             var validacion = ValidarFormatoTarjeta(numeroTarjetaPlano);
                             if (!string.IsNullOrEmpty(validacion))
                             {
@@ -222,7 +226,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 3. Crear documentos
-            if (request.Documentos != null && request.Documentos.Any())
+            if (request.Documentos != null && request.Documentos.Count > 0)
             {
                 foreach (var documentoRequest in request.Documentos)
                 {
@@ -250,7 +254,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 4. Crear inmuebles
-            if (request.Inmuebles != null && request.Inmuebles.Any())
+            if (request.Inmuebles != null && request.Inmuebles.Count > 0)
             {
                 foreach (var inmuebleRequest in request.Inmuebles)
                 {

@@ -69,7 +69,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             
             if (planesArray.ValueKind != JsonValueKind.Array)
             {
-                _logger.LogError("Formato inválido de planes en Redis para Sponsor {idSponsor}", request.idSponsor);
+                _logger.LogError("Formato inválido de planes en Redis para Sponsor {IdSponsor}", request.idSponsor);
                 return new ObtenerGruposProductoResultado(
                     Exitoso: false,
                     MensajeError: "Error al procesar datos de planes",
@@ -105,7 +105,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al obtener grupos de productos para Sponsor {idSponsor}",
+                "Error al obtener grupos de productos para Sponsor {IdSponsor}",
                 request.idSponsor);
 
             return new ObtenerGruposProductoResultado(
@@ -238,9 +238,8 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
                 }
 
                 // Agregar o actualizar el grupo (agregar productos del mismo grupo)
-                if (gruposDict.ContainsKey(grupo.Id))
+                if (gruposDict.TryGetValue(grupo.Id, out var grupoExistente))
                 {
-                    var grupoExistente = gruposDict[grupo.Id];
                     gruposDict[grupo.Id] = grupoExistente with { CantidadProductos = grupoExistente.CantidadProductos + 1 };
                 }
                 else
@@ -266,7 +265,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// <summary>
     /// Verifica si un plan está disponible para formularios (activo)
     /// </summary>
-    private bool EsPlanActivo(JsonElement plan)
+    private static bool EsPlanActivo(JsonElement plan)
     {
         if (plan.TryGetProperty("is_available_for_form", out var isAvailable))
         {
@@ -287,7 +286,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// <summary>
     /// Obtiene un valor entero de un JsonElement que puede ser int o double
     /// </summary>
-    private long? ObtenerValorLong(JsonElement elemento)
+    private static long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)
         {
