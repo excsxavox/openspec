@@ -113,13 +113,11 @@ public class ValidacionDigitosCedulaHandler : ValidacionHandlerBase
         }
 
         // Validar número de dígitos según tipo de identificación
-        if (fila.TipoIdentificacion?.ToUpper() == "CEDULA" || 
-            fila.TipoIdentificacion?.ToUpper() == "CÉDULA")
+        if ((fila.TipoIdentificacion?.ToUpper() == "CEDULA" || 
+             fila.TipoIdentificacion?.ToUpper() == "CÉDULA") &&
+            fila.Identificacion.Length != DigitosCedulaEcuador)
         {
-            if (fila.Identificacion.Length != DigitosCedulaEcuador)
-            {
-                errores.Add($"Fila {fila.NumeroFila}: La CÉDULA debe tener {DigitosCedulaEcuador} dígitos. Valor actual: {fila.Identificacion.Length}");
-            }
+            errores.Add($"Fila {fila.NumeroFila}: La CÉDULA debe tener {DigitosCedulaEcuador} dígitos. Valor actual: {fila.Identificacion.Length}");
         }
     }
 }

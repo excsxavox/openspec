@@ -51,8 +51,7 @@ public class BulkLoadWorker : BackgroundService
         // Validar que la cadena de conexión esté presente
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            _logger.LogWarning("=== BulkLoadWorker: ServiceBus:ConnectionString NO está configurado ===");
-            _logger.LogWarning("BulkLoadWorker no se iniciará. Verifica que el secreto 'ServiceBus--ConnectionString' esté configurado en Key Vault");
+            _logger.LogWarning("=== BulkLoadWorker: ServiceBus:ConnectionString NO está configurado === BulkLoadWorker no se iniciará. Verifica que el secreto 'ServiceBus--ConnectionString' esté configurado en Key Vault");
 
             // Listar configuraciones relacionadas para diagnóstico
             _logger.LogInformation("Buscando configuraciones de ServiceBus:");
@@ -72,9 +71,7 @@ public class BulkLoadWorker : BackgroundService
         // Validar formato básico de la cadena de conexión
         if (!connectionString.Contains("Endpoint=sb://") && !connectionString.Contains("Endpoint=https://"))
         {
-            _logger.LogError("=== BulkLoadWorker: ServiceBus:ConnectionString tiene formato inválido ===");
-            _logger.LogError("Debe empezar con 'Endpoint=sb://' o 'Endpoint=https://'");
-            _logger.LogError("Valor recibido tiene formato inválido");
+            _logger.LogError("=== BulkLoadWorker: ServiceBus:ConnectionString tiene formato inválido === Debe empezar con 'Endpoint=sb://' o 'Endpoint=https://'. Valor recibido tiene formato inválido");
             await Task.Delay(Timeout.Infinite, stoppingToken);
             return;
         }
@@ -121,16 +118,12 @@ public class BulkLoadWorker : BackgroundService
         }
         catch (FormatException ex)
         {
-            _logger.LogError(ex, "=== BulkLoadWorker: Error al parsear ServiceBus:ConnectionString ===");
-            _logger.LogError("Verifica que el valor en Key Vault sea una cadena de conexión válida.");
-            _logger.LogError("Valor recibido tiene formato inválido");
+            _logger.LogError(ex, "=== BulkLoadWorker: Error al parsear ServiceBus:ConnectionString === Verifica que el valor en Key Vault sea una cadena de conexión válida. Valor recibido tiene formato inválido");
             await Task.Delay(Timeout.Infinite, stoppingToken);
         }
         catch (Azure.Messaging.ServiceBus.ServiceBusException ex)
         {
-            _logger.LogError(ex, "=== BulkLoadWorker: Error de Service Bus ===");
-            _logger.LogError("Reason: {Reason}, Queue: {QueueName}", ex.Reason, queueName);
-            _logger.LogError("Verifica que la cola '{QueueName}' exista y que la cadena de conexión tenga permisos", queueName);
+            _logger.LogError(ex, "=== BulkLoadWorker: Error de Service Bus - Reason: {Reason}, Queue: {QueueName}. Verifica que la cola exista y que la cadena de conexión tenga permisos", ex.Reason, queueName);
             await Task.Delay(Timeout.Infinite, stoppingToken);
         }
         catch (Exception ex)
