@@ -62,7 +62,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             try
             {
-                var interviniente = await ObtenerYValidarIntervinienteAsync(request, idCompania, cancellationToken);
+                var interviniente = await ObtenerYValidarIntervinienteAsync(request, cancellationToken);
                 if (interviniente.EsFallido)
                     return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(interviniente.Errores);
 
@@ -103,7 +103,6 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
     private async Task<Resultado<Interviniente>> ObtenerYValidarIntervinienteAsync(
         ActualizarIntervinienteCompletaRequest request,
-        Guid idCompania,
         CancellationToken cancellationToken)
     {
         var interviniente = await _context.Intervinientes
