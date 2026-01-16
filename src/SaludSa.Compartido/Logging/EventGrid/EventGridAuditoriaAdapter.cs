@@ -11,6 +11,12 @@ namespace SaludSa.Compartido.Logging.EventGrid;
 /// </summary>
 public class EventGridAuditoriaAdapter : IAuditoriaPort
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false
+    };
+
     private readonly EventGridPublisherClient _eventGridClient;
     private readonly string _servicioOrigen;
     private readonly IHttpContextAccessor? _httpContextAccessor;
@@ -32,8 +38,11 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
     {
         _ = PublicarEventoAsync(evento).ContinueWith(t =>
         {
-            if (t.IsFaulted)
-                _logger?.LogError(t.Exception, "Error al publicar evento de auditoría de tipo {TipoEvento}", evento.TipoEvento);
+            if (t.IsFaulted && _logger != null && _logger.IsEnabled(LogLevel.Error))
+            {
+                var tipoEvento = evento?.TipoEvento ?? "desconocido";
+                _logger.LogError(t.Exception, "Error al publicar evento de auditoría de tipo {TipoEvento}", tipoEvento);
+            }
         }, TaskContinuationOptions.OnlyOnFaulted);
 
         return Task.CompletedTask;
@@ -54,11 +63,7 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
             if (string.IsNullOrEmpty(evento.IpCliente))
                 evento.IpCliente = ObtenerIpCliente();
 
-            var jsonData = JsonSerializer.Serialize(evento, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = false
-            });
+            var jsonData = JsonSerializer.Serialize(evento, JsonOptions);
 
             var cloudEvent = new Azure.Messaging.CloudEvent(
                 source: $"/microservicio/{_servicioOrigen}",
@@ -71,8 +76,12 @@ public class EventGridAuditoriaAdapter : IAuditoriaPort
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al publicar evento de auditoría de tipo {TipoEvento}", evento.TipoEvento);
-            throw;
+            var tipoEvento = evento?.TipoEvento ?? "desconocido";
+            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al publicar evento de auditoría de tipo {TipoEvento}", tipoEvento);
+            }
+            throw new InvalidOperationException($"Error al publicar evento de auditoría de tipo {tipoEvento}", ex);
         }
     }
 

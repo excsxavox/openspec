@@ -13,6 +13,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class ClienteRepositorio : IClienteRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogIdInterviniente = "IdInterviniente";
+    private const string ClaveLogIdCliente = "IdCliente";
     
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
@@ -62,7 +64,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 {
                     { "Pagina", pagina.ToString() },
                     { "TamanoPagina", tamanoPagina.ToString() },
-                    { "IdInterviniente", filtros.IdInterviniente?.ToString() ?? "N/A" }
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" }
                 });
             throw new Exception($"Error al consultar clientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
         }
@@ -120,7 +122,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCliente", idCliente.ToString() }
+                    { ClaveLogIdCliente, idCliente.ToString() }
                 });
             throw new Exception($"Error al obtener cliente por ID: {idCliente}", ex);
         }
@@ -142,7 +144,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCliente", idCliente.ToString() }
+                    { ClaveLogIdCliente, idCliente.ToString() }
                 });
             throw new Exception($"Error al obtener cliente por ID con tracking: {idCliente}", ex);
         }

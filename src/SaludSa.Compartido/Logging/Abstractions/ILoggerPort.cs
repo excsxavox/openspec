@@ -14,26 +14,36 @@ public interface ILoggerPort
     /// <summary>
     /// Registra un mensaje de información con propiedades adicionales
     /// </summary>
-    void Info(string message, Dictionary<string, string>? propiedades = null);
+    void Info(string message, Dictionary<string, string>? propiedades);
     
     /// <summary>
     /// Registra un mensaje de error
     /// </summary>
-    void Error(string message, Exception? ex = null);
+    void Error(string message, Exception? ex);
     
     /// <summary>
     /// Registra un mensaje de error con propiedades adicionales
     /// </summary>
-    void Error(string message, Exception? ex = null, Dictionary<string, string>? propiedades = null);
+    void Error(string message, Exception? ex, Dictionary<string, string>? propiedades);
     
     /// <summary>
     /// Registra un mensaje de advertencia
     /// </summary>
-    void Warning(string message, Dictionary<string, string>? propiedades = null);
+    void Warning(string message);
+    
+    /// <summary>
+    /// Registra un mensaje de advertencia con propiedades adicionales
+    /// </summary>
+    void Warning(string message, Dictionary<string, string> propiedades);
     
     /// <summary>
     /// Registra un mensaje de depuración
     /// </summary>
-    void Debug(string message, Dictionary<string, string>? propiedades = null);
+    void Debug(string message);
+    
+    /// <summary>
+    /// Registra un mensaje de depuración con propiedades adicionales
+    /// </summary>
+    void Debug(string message, Dictionary<string, string> propiedades);
 }
 

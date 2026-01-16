@@ -34,8 +34,7 @@ public class Contacto : EntidadAuditable
     {
         if (idClientes == Guid.Empty)
             throw new ArgumentException("El IdClientes no puede ser vacío", nameof(idClientes));
-        if (configuracion == null)
-            throw new ArgumentNullException(nameof(configuracion));
+        ArgumentNullException.ThrowIfNull(configuracion);
 
         ValidarConfiguracionContacto(configuracion);
 
@@ -121,8 +120,7 @@ public class Contacto : EntidadAuditable
     /// </summary>
     public void Actualizar(ContactoConfiguracion configuracion, string usuarioAuditoria)
     {
-        if (configuracion == null)
-            throw new ArgumentNullException(nameof(configuracion));
+        ArgumentNullException.ThrowIfNull(configuracion);
 
         ValidarConfiguracionContacto(configuracion);
 

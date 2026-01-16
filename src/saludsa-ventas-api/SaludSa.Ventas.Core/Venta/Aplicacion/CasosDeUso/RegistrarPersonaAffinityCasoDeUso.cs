@@ -38,9 +38,10 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
         {
             if (_logger.IsEnabled(LogLevel.Information))
             {
+                var identificacion = request.Identificacion;
                 _logger.LogInformation(
                     "Registrando persona en Affinity - Identificación: {Identificacion}",
-                    request.Identificacion);
+                    identificacion);
             }
 
             // Transformar request frontend -> Affinity
@@ -58,9 +59,10 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
+                    var errorMsg = mensajeError;
                     _logger.LogWarning(
                         "Error al registrar persona en Affinity: {Error}",
-                        mensajeError);
+                        errorMsg);
                 }
 
                 return new RegistrarPersonaAffinityResultado(
@@ -76,9 +78,11 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
 
             if (_logger.IsEnabled(LogLevel.Information))
             {
+                var ventaId = response?.VentaId;
+                var certificado = response?.NumeroCertificado;
                 _logger.LogInformation(
                     "Persona registrada exitosamente - VentaId: {VentaId}, Certificado: {Certificado}",
-                    response?.VentaId, response?.NumeroCertificado);
+                    ventaId, certificado);
             }
 
             return new RegistrarPersonaAffinityResultado(
@@ -90,9 +94,10 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
         {
             if (_logger.IsEnabled(LogLevel.Error))
             {
+                var identificacion = request.Identificacion;
                 _logger.LogError(ex,
                     "Error al registrar persona en Affinity para identificación: {Identificacion}",
-                    request.Identificacion);
+                    identificacion);
             }
 
             return new RegistrarPersonaAffinityResultado(

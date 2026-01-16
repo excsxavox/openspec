@@ -11,6 +11,12 @@ namespace SaludSa.Compartido.Logging.EventGrid;
 /// </summary>
 public class EventGridLoggerAdapter : ILoggerPort
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false
+    };
+
     private readonly EventGridPublisherClient _eventGridClient;
     private readonly string _servicioOrigen;
     private readonly IHttpContextAccessor? _httpContextAccessor;
@@ -30,7 +36,7 @@ public class EventGridLoggerAdapter : ILoggerPort
 
     public void Info(string message) => Info(message, null);
     
-    public void Info(string message, Dictionary<string, string>? propiedades = null)
+    public void Info(string message, Dictionary<string, string>? propiedades)
     {
         _ = PublicarLogAsync("INFO", message, null, propiedades).ContinueWith(t =>
         {
@@ -41,9 +47,9 @@ public class EventGridLoggerAdapter : ILoggerPort
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
 
-    public void Error(string message, Exception? ex = null) => Error(message, ex, null);
+    public void Error(string message, Exception? ex) => Error(message, ex, null);
     
-    public void Error(string message, Exception? ex = null, Dictionary<string, string>? propiedades = null)
+    public void Error(string message, Exception? ex, Dictionary<string, string>? propiedades)
     {
         _ = PublicarLogAsync("ERROR", message, ex, propiedades).ContinueWith(t =>
         {
@@ -54,7 +60,9 @@ public class EventGridLoggerAdapter : ILoggerPort
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
 
-    public void Warning(string message, Dictionary<string, string>? propiedades = null)
+    public void Warning(string message) => Warning(message, new Dictionary<string, string>());
+    
+    public void Warning(string message, Dictionary<string, string> propiedades)
     {
         _ = PublicarLogAsync("WARNING", message, null, propiedades).ContinueWith(t =>
         {
@@ -65,7 +73,9 @@ public class EventGridLoggerAdapter : ILoggerPort
         }, TaskContinuationOptions.OnlyOnFaulted);
     }
 
-    public void Debug(string message, Dictionary<string, string>? propiedades = null)
+    public void Debug(string message) => Debug(message, new Dictionary<string, string>());
+    
+    public void Debug(string message, Dictionary<string, string> propiedades)
     {
         _ = PublicarLogAsync("DEBUG", message, null, propiedades).ContinueWith(t =>
         {
@@ -95,11 +105,7 @@ public class EventGridLoggerAdapter : ILoggerPort
                 IpCliente = ObtenerIpCliente()
             };
 
-            var jsonData = JsonSerializer.Serialize(evento, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = false
-            });
+            var jsonData = JsonSerializer.Serialize(evento, JsonOptions);
 
             var cloudEvent = new Azure.Messaging.CloudEvent(
                 source: $"/microservicio/{_servicioOrigen}",
@@ -112,8 +118,9 @@ public class EventGridLoggerAdapter : ILoggerPort
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al publicar log a Event Grid");
-            throw;
+            var nivelStr = nivel;
+            _logger?.LogError(ex, "Error al publicar log a Event Grid. Nivel: {Nivel}", nivelStr);
+            throw new InvalidOperationException($"Error al publicar log a Event Grid. Nivel: {nivelStr}", ex);
         }
     }
 
