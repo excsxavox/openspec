@@ -42,9 +42,19 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosCancelaciones(context, request.FechaDesde, request.FechaHasta,
-                request.GruposProducto, request.Productos, request.Planes, request.Sponsors, request.Vendedores,
-                request.TipoReporte, request.FiltrosDinamicos);
+            var filtros = new FiltrosCancelacionesConfig
+            {
+                FechaDesdeStr = request.FechaDesde,
+                FechaHastaStr = request.FechaHasta,
+                GruposProducto = request.GruposProducto,
+                Productos = request.Productos,
+                Planes = request.Planes,
+                Sponsors = request.Sponsors,
+                Vendedores = request.Vendedores,
+                TipoReporte = request.TipoReporte,
+                FiltrosDinamicos = request.FiltrosDinamicos
+            };
+            var query = AplicarFiltrosCancelaciones(context, filtros);
 
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -80,9 +90,19 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosCancelaciones(context, request.FechaDesde, request.FechaHasta,
-                request.GruposProducto, request.Productos, request.Planes, request.Sponsors, request.Vendedores,
-                request.TipoReporte, request.FiltrosDinamicos);
+            var filtros = new FiltrosCancelacionesConfig
+            {
+                FechaDesdeStr = request.FechaDesde,
+                FechaHastaStr = request.FechaHasta,
+                GruposProducto = request.GruposProducto,
+                Productos = request.Productos,
+                Planes = request.Planes,
+                Sponsors = request.Sponsors,
+                Vendedores = request.Vendedores,
+                TipoReporte = request.TipoReporte,
+                FiltrosDinamicos = request.FiltrosDinamicos
+            };
+            var query = AplicarFiltrosCancelaciones(context, filtros);
 
             var resultados = await query
                 .OrderByDescending(c => c.FechaRegistro)
@@ -106,37 +126,45 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     }
 
     /// <summary>
+    /// Configuración de filtros para cancelaciones
+    /// </summary>
+    private sealed class FiltrosCancelacionesConfig
+    {
+        public string FechaDesdeStr { get; set; } = string.Empty;
+        public string FechaHastaStr { get; set; } = string.Empty;
+        public List<string>? GruposProducto { get; set; }
+        public List<string>? Productos { get; set; }
+        public List<string>? Planes { get; set; }
+        public List<string>? Sponsors { get; set; }
+        public List<string>? Vendedores { get; set; }
+        public int? TipoReporte { get; set; }
+        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+    }
+
+    /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de cancelaciones.
     /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
     /// 
     /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
-    private IQueryable<HechoCancelacion> AplicarFiltrosCancelaciones(
+    private static IQueryable<HechoCancelacion> AplicarFiltrosCancelaciones(
         ReportesDbContext context,
-        string fechaDesdeStr,
-        string fechaHastaStr,
-        List<string>? gruposProducto,
-        List<string>? productos,
-        List<string>? planes,
-        List<string>? sponsors,
-        List<string>? vendedores,
-        int? tipoReporte,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        FiltrosCancelacionesConfig filtros)
     {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
+        var fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr)
             ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
+        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
         var query = context.HechosCancelaciones.AsNoTracking().AsQueryable();
         query = AplicarFiltroFecha(query, fechaDesde, fechaHasta);
-        query = AplicarFiltroTipoCancelacion(query, tipoReporte);
-        query = AplicarFiltroGruposProducto(query, gruposProducto);
-        query = AplicarFiltroProductos(query, productos);
-        query = AplicarFiltroPlanes(query, planes);
-        query = AplicarFiltroSponsors(query, sponsors);
-        query = AplicarFiltroVendedores(query, vendedores);
-        query = AplicarFiltrosDinamicos(query, filtrosDinamicos);
+        query = AplicarFiltroTipoCancelacion(query, filtros.TipoReporte);
+        query = AplicarFiltroGruposProducto(query, filtros.GruposProducto);
+        query = AplicarFiltroProductos(query, filtros.Productos);
+        query = AplicarFiltroPlanes(query, filtros.Planes);
+        query = AplicarFiltroSponsors(query, filtros.Sponsors);
+        query = AplicarFiltroVendedores(query, filtros.Vendedores);
+        query = AplicarFiltrosDinamicos(query, filtros.FiltrosDinamicos);
 
         return query;
     }

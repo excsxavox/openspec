@@ -226,87 +226,75 @@ public class ConsultarIntervinientesCompletasCasoDeUso
         Core.Cliente.Dominio.Entidades.Cliente? cliente,
         CancellationToken cancellationToken)
     {
-        // Mapear Interviniente a DTO
-        var intervinienteDto = new IntervinienteDto(
-            IdIntervinientes: interviniente.IdIntervinientes,
-            IdCompania: interviniente.IdCompania,
-            IdCatTipoIdentificacion: interviniente.IdCatTipoIdentificacion,
-            NumeroIdentificacion: interviniente.NumeroIdentificacion,
-            Nombres: interviniente.Nombres,
-            Apellidos: interviniente.Apellidos,
-            RazonSocial: interviniente.RazonSocial,
-            NombreComercial: interviniente.NombreComercial,
-            GiroNegocio: interviniente.GiroNegocio,
-            IdCatProvincia: interviniente.IdCatProvincia,
-            IdCatCiudad: interviniente.IdCatCiudad,
-            Direccion: interviniente.Direccion,
-            Telefono: interviniente.Telefono,
-            Celular: interviniente.Celular,
-            CorreoElectronico: interviniente.CorreoElectronico,
-            Activo: interviniente.Activo,
-            FechaCreacion: interviniente.FechaCreacion,
-            FechaModificacion: interviniente.FechaModificacion,
-            UsuarioCreacion: interviniente.UsuarioCreacion,
-            UsuarioModificacion: interviniente.UsuarioModificacion);
-
-        // Mapear Cliente a DTO si existe
-        ClienteDto? clienteDto = null;
-        List<ContactoDto> contactosDto = new List<ContactoDto>();
-
-        if (cliente != null)
-        {
-            clienteDto = new ClienteDto(
-                IdClientes: cliente.IdClientes,
-                IdIntervinientes: cliente.IdIntervinientes,
-                IdCatGenero: cliente.IdCatGenero,
-                IdCatEstadoCivil: cliente.IdCatEstadoCivil,
-                IdCatNacionalidad: cliente.IdCatNacionalidad,
-                IdCatProvinciaNacimiento: cliente.IdCatProvinciaNacimiento,
-                FechaNacimiento: cliente.FechaNacimiento,
-                IdCatProvinciaResidencia: cliente.IdCatProvinciaResidencia,
-                IdCatCiudadResidencia: cliente.IdCatCiudadResidencia,
-                IdCatOcupacion: cliente.IdCatOcupacion,
-                NombreEmpresaTrabajo: cliente.NombreEmpresaTrabajo,
-                IdCatProvinciaTrabajo: cliente.IdCatProvinciaTrabajo,
-                IdCatCiudadTrabajo: cliente.IdCatCiudadTrabajo,
-                TelefonoTrabajo: cliente.TelefonoTrabajo,
-                Activo: cliente.Activo,
-                FechaCreacion: cliente.FechaCreacion,
-                FechaModificacion: cliente.FechaModificacion,
-                FechaEliminacion: cliente.FechaEliminacion,
-                UsuarioCreacion: cliente.UsuarioCreacion,
-                UsuarioModificacion: cliente.UsuarioModificacion,
-                UsuarioEliminacion: cliente.UsuarioEliminacion);
-
-            // Cargar contactos del cliente
-            var contactos = await _contactoRepositorio.ConsultarTodosAsync(
-                cliente.IdClientes,
-                new ConsultarContactosFiltros(),
-                cancellationToken);
-
-            contactosDto = contactos.Select(c => new ContactoDto(
-                IdContactos: c.IdContactos,
-                IdClientes: c.IdClientes,
-                IdCatTipoContacto: c.IdCatTipoContacto,
-                Identificacion: c.Identificacion,
-                Nombres: c.Nombres,
-                Apellidos: c.Apellidos,
-                Correo: c.Correo,
-                Telefonos: c.Telefonos,
-                Telefono2: c.Telefono2,
-                Telefono3: c.Telefono3,
-                Activo: c.Activo,
-                FechaCreacion: c.FechaCreacion,
-                FechaModificacion: c.FechaModificacion,
-                FechaEliminacion: c.FechaEliminacion,
-                UsuarioCreacion: c.UsuarioCreacion,
-                UsuarioModificacion: c.UsuarioModificacion,
-                UsuarioEliminacion: c.UsuarioEliminacion)).ToList();
-        }
+        var intervinienteDto = MapearIntervinienteADto(interviniente);
+        var clienteDto = cliente != null ? MapearClienteADto(cliente) : null;
+        var contactosDto = cliente != null 
+            ? await CargarContactosClienteAsync(cliente.IdClientes, cancellationToken)
+            : new List<ContactoDto>();
 
         return new IntervinienteCompletaDto(
             Interviniente: intervinienteDto,
             Cliente: clienteDto,
             Contactos: contactosDto);
+    }
+
+    private static ClienteDto MapearClienteADto(Core.Cliente.Dominio.Entidades.Cliente cliente)
+    {
+        return new ClienteDto(
+            IdClientes: cliente.IdClientes,
+            IdIntervinientes: cliente.IdIntervinientes,
+            IdCatGenero: cliente.IdCatGenero,
+            IdCatEstadoCivil: cliente.IdCatEstadoCivil,
+            IdCatNacionalidad: cliente.IdCatNacionalidad,
+            IdCatProvinciaNacimiento: cliente.IdCatProvinciaNacimiento,
+            FechaNacimiento: cliente.FechaNacimiento,
+            IdCatProvinciaResidencia: cliente.IdCatProvinciaResidencia,
+            IdCatCiudadResidencia: cliente.IdCatCiudadResidencia,
+            IdCatOcupacion: cliente.IdCatOcupacion,
+            NombreEmpresaTrabajo: cliente.NombreEmpresaTrabajo,
+            IdCatProvinciaTrabajo: cliente.IdCatProvinciaTrabajo,
+            IdCatCiudadTrabajo: cliente.IdCatCiudadTrabajo,
+            TelefonoTrabajo: cliente.TelefonoTrabajo,
+            Activo: cliente.Activo,
+            FechaCreacion: cliente.FechaCreacion,
+            FechaModificacion: cliente.FechaModificacion,
+            FechaEliminacion: cliente.FechaEliminacion,
+            UsuarioCreacion: cliente.UsuarioCreacion,
+            UsuarioModificacion: cliente.UsuarioModificacion,
+            UsuarioEliminacion: cliente.UsuarioEliminacion);
+    }
+
+    private async Task<List<ContactoDto>> CargarContactosClienteAsync(
+        Guid idClientes,
+        CancellationToken cancellationToken)
+    {
+        var contactos = await _contactoRepositorio.ConsultarTodosAsync(
+            idClientes,
+            new ConsultarContactosFiltros(),
+            cancellationToken);
+
+        return contactos.Select(MapearContactoADto).ToList();
+    }
+
+    private static ContactoDto MapearContactoADto(Core.Cliente.Dominio.Entidades.Contacto contacto)
+    {
+        return new ContactoDto(
+            IdContactos: contacto.IdContactos,
+            IdClientes: contacto.IdClientes,
+            IdCatTipoContacto: contacto.IdCatTipoContacto,
+            Identificacion: contacto.Identificacion,
+            Nombres: contacto.Nombres,
+            Apellidos: contacto.Apellidos,
+            Correo: contacto.Correo,
+            Telefonos: contacto.Telefonos,
+            Telefono2: contacto.Telefono2,
+            Telefono3: contacto.Telefono3,
+            Activo: contacto.Activo,
+            FechaCreacion: contacto.FechaCreacion,
+            FechaModificacion: contacto.FechaModificacion,
+            FechaEliminacion: contacto.FechaEliminacion,
+            UsuarioCreacion: contacto.UsuarioCreacion,
+            UsuarioModificacion: contacto.UsuarioModificacion,
+            UsuarioEliminacion: contacto.UsuarioEliminacion);
     }
 }

@@ -5,6 +5,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
@@ -241,7 +242,7 @@ public class CrearVentaConClienteCasoDeUso
             var intervinientePorIdentificacion = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                 request.NumeroIdentificacion, cancellationToken);
 
-            if (intervinientePorIdentificacion != null && intervinientePorIdentificacion.Activo && 
+            if (intervinientePorIdentificacion != null && intervinientePorIdentificacion.Activo &&
                 intervinientePorIdentificacion.IdCompania == idCompania)
             {
                 return intervinientePorIdentificacion;
@@ -358,6 +359,16 @@ public class CrearVentaConClienteCasoDeUso
             usuarioAuditoria: usuarioAuditoria,
             telefono2: contactoRequest.Telefono2,
             telefono3: contactoRequest.Telefono3);
+        contacto.Actualizar(
+            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
+            identificacion: contactoRequest.Identificacion,
+            nombres: contactoRequest.Nombres,
+            apellidos: contactoRequest.Apellidos,
+            correo: contactoRequest.Correo,
+            telefonos: contactoRequest.Telefonos,
+            usuarioAuditoria: usuarioAuditoria,
+            telefono2: contactoRequest.Telefono2,
+            telefono3: contactoRequest.Telefono3);
 
         await _contactoRepositorio.ActualizarAsync(contacto, cancellationToken);
         return null;
@@ -369,6 +380,8 @@ public class CrearVentaConClienteCasoDeUso
         {
             IdCliente = cliente?.IdClientes ?? Guid.Empty,
             IdInterviniente = interviniente.IdIntervinientes,
+            ClienteCreado = clienteInfoOriginal.ClienteCreado,
+            EsActualizacion = false,
             ClienteCreado = clienteInfoOriginal.ClienteCreado,
             EsActualizacion = false,
             IntervinienteExistente = interviniente,
@@ -482,14 +495,14 @@ public class CrearVentaConClienteCasoDeUso
             {
                 var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                     request.NumeroIdentificacion, cancellationToken);
-                
+
                 if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
                 {
                     // El interviniente ya existe, usar el existente
                     interviniente = intervinienteExistente;
                 }
             }
-            
+
             // Solo crear si realmente no existe
             if (interviniente == null)
             {

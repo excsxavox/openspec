@@ -107,6 +107,11 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("Codigo");
 
+                    b.Property<string>("CodigoAffinity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("CodigoAffinity");
+
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaCreacion");
@@ -126,6 +131,11 @@ namespace SaludSa.Catalogos.Infraestructura.Migrations
                     b.Property<Guid>("IdCatalogos")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdCatalogos");
+
+                    b.Property<string>("JsonAffinity")
+                        .HasMaxLength(2147483647)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("JsonAffinity");
 
                     b.Property<int>("Orden")
                         .HasColumnType("int")
