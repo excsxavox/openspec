@@ -58,7 +58,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 var interviniente = await ProcesarIntervinienteAsync(request, idCompania, usuarioAuditoria, cancellationToken);
                 if (interviniente.EsFallido)
                 {
-                    return interviniente;
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(interviniente.Errores);
                 }
 
                 var resultado = request.Cliente != null
