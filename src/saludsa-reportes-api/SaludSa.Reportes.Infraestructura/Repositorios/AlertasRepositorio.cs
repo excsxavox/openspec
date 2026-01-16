@@ -70,6 +70,22 @@ public class AlertasRepositorio : IAlertasRepositorio
         public MetricaDevolucion? dev { get; set; }
     }
 
+    /// <summary>
+    /// Tipo intermedio para proyección de devoluciones
+    /// </summary>
+    private class DevolucionProyeccion
+    {
+        public string? IdentificacionTitular { get; set; }
+        public string? NombreTitular { get; set; }
+        public decimal ValoresDevueltos { get; set; }
+        public string? Estado { get; set; }
+        public string? FechaCancelacion { get; set; }
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+        public string? DescripcionJson { get; set; }
+        public string? FechaUltimaDevolucion { get; set; }
+    }
+
     public AlertasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid)
@@ -283,52 +299,52 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime fechaDesde,
         DateTime fechaHasta)
     {
-        // Subconsulta: contratos que tienen una venta anterior cancelada del mismo cliente
-        // RB1: Coincidencia por Identificación Cliente
-        // RB2: Debe existir Fecha Venta y Fecha Cancelación de una venta previa
-        // RB3: Debe existir una nueva venta del mismo cliente después de cancelación
-        // Query base con objeto anónimo para aplicar filtros antes de proyectar
-        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
-                    join cliente in context.DimClientes.AsNoTracking()
-                        on hecho.IdCliente equals cliente.IdCliente into clienteGrp
-                    from cli in clienteGrp.DefaultIfEmpty()
-                    
-                    join producto in context.DimProductos.AsNoTracking()
-                        on hecho.IdProducto equals producto.IdProducto into productoGrp
-                    from pro in productoGrp.DefaultIfEmpty()
-                    
-                    join ejecutivo in context.DimEjecutivos.AsNoTracking()
-                        on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-                    from eje in ejecutivoGrp.DefaultIfEmpty()
-                    
-                    join pago in context.MetricasPagos.AsNoTracking()
-                        on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
-                    from pag in pagoGrp.DefaultIfEmpty()
-                    
-                    // Buscar si existe un contrato previo cancelado del mismo cliente
-                    join previo in context.HechosContratos.AsNoTracking()
-                        on hecho.IdCliente equals previo.IdCliente into previoGrp
-                    from prev in previoGrp.DefaultIfEmpty()
-                    
-                    where hecho.CmpFechaVenta >= fechaDesde
-                       && hecho.CmpFechaVenta <= fechaHasta
-                       && prev.FechaCancelacion != null
-                       && prev.FechaCancelacion < hecho.CmpFechaVenta
-                       && prev.IdClientePlanProducto != null
-                       && prev.IdClientePlanProducto != hecho.IdClientePlanProducto
-                    
-                    select new JoinResultReventas { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag, prev = prev };
+        var queryBase = ConstruirQueryBaseReventas(context, fechaDesde, fechaHasta);
+        queryBase = AplicarFiltrosReventas(queryBase, request);
+        return ProyectarYOrdenarReventas(queryBase);
+    }
 
-        IQueryable<JoinResultReventas> queryBaseTyped = queryBase;
+    private static IQueryable<JoinResultReventas> ConstruirQueryBaseReventas(
+        ReportesDbContext context,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
+        return from hecho in context.HechosContratos.AsNoTracking()
+               join cliente in context.DimClientes.AsNoTracking()
+                   on hecho.IdCliente equals cliente.IdCliente into clienteGrp
+               from cli in clienteGrp.DefaultIfEmpty()
+               join producto in context.DimProductos.AsNoTracking()
+                   on hecho.IdProducto equals producto.IdProducto into productoGrp
+               from pro in productoGrp.DefaultIfEmpty()
+               join ejecutivo in context.DimEjecutivos.AsNoTracking()
+                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
+               from eje in ejecutivoGrp.DefaultIfEmpty()
+               join pago in context.MetricasPagos.AsNoTracking()
+                   on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
+               from pag in pagoGrp.DefaultIfEmpty()
+               join previo in context.HechosContratos.AsNoTracking()
+                   on hecho.IdCliente equals previo.IdCliente into previoGrp
+               from prev in previoGrp.DefaultIfEmpty()
+               where hecho.CmpFechaVenta >= fechaDesde
+                  && hecho.CmpFechaVenta <= fechaHasta
+                  && prev.FechaCancelacion != null
+                  && prev.FechaCancelacion < hecho.CmpFechaVenta
+                  && prev.IdClientePlanProducto != null
+                  && prev.IdClientePlanProducto != hecho.IdClientePlanProducto
+               select new JoinResultReventas { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag, prev = prev };
+    }
 
-        // Aplicar filtros de Sponsors ANTES de proyectar
-        queryBaseTyped = AplicarFiltroSponsorsReventas(queryBaseTyped, request.Sponsors);
+    private static IQueryable<JoinResultReventas> AplicarFiltrosReventas(
+        IQueryable<JoinResultReventas> queryBase,
+        ReporteAlertasReventasConsultaRequest request)
+    {
+        queryBase = AplicarFiltroSponsorsReventas(queryBase, request.Sponsors);
+        queryBase = AplicarFiltrosDinamicosReventas(queryBase, request.FiltrosDinamicos);
+        return queryBase;
+    }
 
-        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        queryBaseTyped = AplicarFiltrosDinamicosReventas(queryBaseTyped, request.FiltrosDinamicos);
-
-        // Hacer Distinct sobre un objeto anónimo con propiedades clave antes de proyectar
-        // Esto evita problemas con Distinct() en proyecciones que contienen métodos
+    private static IQueryable<ReporteAlertasReventasItemDto> ProyectarYOrdenarReventas(IQueryable<JoinResultReventas> queryBaseTyped)
+    {
         var queryDistinct = queryBaseTyped
             .Select(x => new
             {
@@ -347,14 +363,10 @@ public class AlertasRepositorio : IAlertasRepositorio
                 CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
                 EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null
             })
-            .Distinct();
-
-        // Ordenar por fecha antes de proyectar (EF puede traducir esto a SQL)
-        var queryOrdenada = queryDistinct
+            .Distinct()
             .OrderByDescending(x => x.CmpFechaVenta);
 
-        // Ahora proyectar al DTO con el formato correcto
-        var query = queryOrdenada.Select(x => new ReporteAlertasReventasItemDto
+        return queryDistinct.Select(x => new ReporteAlertasReventasItemDto
         {
             GrupoProducto = x.GrupoProducto,
             Producto = x.Producto,
@@ -369,8 +381,6 @@ public class AlertasRepositorio : IAlertasRepositorio
             NombreVendedor = x.EjecutivoSponsor,
             Estado = x.Estado
         });
-
-        return query;
     }
 
     #endregion
@@ -459,62 +469,65 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime fechaDesde,
         DateTime fechaHasta)
     {
-        // RB1: Incluir planes cancelados con Nº Cuotas cobradas = 0 o 1
-        // Query base con objeto anónimo para aplicar filtros antes de proyectar
-        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
-                    join cliente in context.DimClientes.AsNoTracking()
-                        on hecho.IdCliente equals cliente.IdCliente into clienteGrp
-                    from cli in clienteGrp.DefaultIfEmpty()
-                    
-                    join producto in context.DimProductos.AsNoTracking()
-                        on hecho.IdProducto equals producto.IdProducto into productoGrp
-                    from pro in productoGrp.DefaultIfEmpty()
-                    
-                    join ejecutivo in context.DimEjecutivos.AsNoTracking()
-                        on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-                    from eje in ejecutivoGrp.DefaultIfEmpty()
-                    
-                    join pago in context.MetricasPagos.AsNoTracking()
-                        on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
-                    from pag in pagoGrp.DefaultIfEmpty()
-                    
-                    where hecho.FechaCancelacion >= fechaDesde
-                       && hecho.FechaCancelacion <= fechaHasta
-                       && hecho.FechaCancelacion != null
-                       && (pag.CuotasCobradas == null || pag.CuotasCobradas == 0 || pag.CuotasCobradas == 1)
-                    
-                    select new JoinResultCancelacionesCuota01 { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag };
+        var queryBase = ConstruirQueryBaseCancelacionesCuota01(context, fechaDesde, fechaHasta);
+        queryBase = AplicarFiltrosCancelacionesCuota01(queryBase, request);
+        return ProyectarYOrdenarCancelacionesCuota01(queryBase);
+    }
 
-        IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped = queryBase;
+    private static IQueryable<JoinResultCancelacionesCuota01> ConstruirQueryBaseCancelacionesCuota01(
+        ReportesDbContext context,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
+        return from hecho in context.HechosContratos.AsNoTracking()
+               join cliente in context.DimClientes.AsNoTracking()
+                   on hecho.IdCliente equals cliente.IdCliente into clienteGrp
+               from cli in clienteGrp.DefaultIfEmpty()
+               join producto in context.DimProductos.AsNoTracking()
+                   on hecho.IdProducto equals producto.IdProducto into productoGrp
+               from pro in productoGrp.DefaultIfEmpty()
+               join ejecutivo in context.DimEjecutivos.AsNoTracking()
+                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
+               from eje in ejecutivoGrp.DefaultIfEmpty()
+               join pago in context.MetricasPagos.AsNoTracking()
+                   on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
+               from pag in pagoGrp.DefaultIfEmpty()
+               where hecho.FechaCancelacion >= fechaDesde
+                  && hecho.FechaCancelacion <= fechaHasta
+                  && hecho.FechaCancelacion != null
+                  && (pag.CuotasCobradas == null || pag.CuotasCobradas == 0 || pag.CuotasCobradas == 1)
+               select new JoinResultCancelacionesCuota01 { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag };
+    }
 
-        // Aplicar filtros de Sponsors ANTES de proyectar
-        queryBaseTyped = AplicarFiltroSponsorsCancelacionesCuota01(queryBaseTyped, request.Sponsors);
+    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltrosCancelacionesCuota01(
+        IQueryable<JoinResultCancelacionesCuota01> queryBase,
+        ReporteAlertasCancelacionesCuota01ConsultaRequest request)
+    {
+        queryBase = AplicarFiltroSponsorsCancelacionesCuota01(queryBase, request.Sponsors);
+        queryBase = AplicarFiltrosDinamicosCancelacionesCuota01(queryBase, request.FiltrosDinamicos);
+        return queryBase;
+    }
 
-        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        queryBaseTyped = AplicarFiltrosDinamicosCancelacionesCuota01(queryBaseTyped, request.FiltrosDinamicos);
-
-        // Ordenar por fecha de cancelación antes de proyectar (EF puede traducir esto a SQL)
-        var queryOrdenada = queryBaseTyped
-            .OrderByDescending(x => x.hecho.FechaCancelacion);
-
-        // Ahora proyectar al DTO
-        var query = queryOrdenada.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
-        {
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-            Producto = x.pro != null ? x.pro.Producto : null,
-            Plan = x.pro != null ? x.pro.PlanProducto : null,
-            IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
-            NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-            DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
-            FechaVenta = x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
-            FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
-            CuotasCobradas = (int)(x.pag.CuotasCobradas ?? 0),
-            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
-            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
-            Estado = x.hecho.Estado
-        });
-
-        return query;
+    private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarYOrdenarCancelacionesCuota01(
+        IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
+    {
+        return queryBaseTyped
+            .OrderByDescending(x => x.hecho.FechaCancelacion)
+            .Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
+            {
+                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                Producto = x.pro != null ? x.pro.Producto : null,
+                Plan = x.pro != null ? x.pro.PlanProducto : null,
+                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+                DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
+                FechaVenta = x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
+                FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
+                CuotasCobradas = (int)(x.pag.CuotasCobradas ?? 0),
+                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                Estado = x.hecho.Estado
+            });
     }
 
     #endregion
@@ -604,68 +617,71 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime fechaDesde,
         DateTime fechaHasta)
     {
-        // Agrupa por vendedor y calcula las métricas
-        // RB1: "Número de ventas" = total de ventas del vendedor en el período seleccionado
-        // RB2: "Planes cancelados 0–2 cuotas" = cancelaciones con cuotas pagadas 0 a 2
-        // RB4: % CANCELACIONES = (Cancelados / Ventas) * 100
-        // Query base con objeto anónimo para aplicar filtros antes de agrupar
-        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
-                                 join producto in context.DimProductos.AsNoTracking()
-                                     on hecho.IdProducto equals producto.IdProducto into productoGrp
-                                 from pro in productoGrp.DefaultIfEmpty()
-                                 
-                                 join ejecutivo in context.DimEjecutivos.AsNoTracking()
-                                     on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-                                 from eje in ejecutivoGrp.DefaultIfEmpty()
-                                 
-                                 join pago in context.MetricasPagos.AsNoTracking()
-                                     on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
-                                 from pag in pagoGrp.DefaultIfEmpty()
-                                 
-                                 where hecho.CmpFechaVenta >= fechaDesde
-                                    && hecho.CmpFechaVenta <= fechaHasta
-                                    && eje.CedulaEjecutivo != null
-                                 
-                                 select new JoinResultCancelacionesVendedor { hecho = hecho, pro = pro, eje = eje, pag = pag };
+        var queryBase = ConstruirQueryBaseCancelacionesVendedor(context, fechaDesde, fechaHasta);
+        queryBase = AplicarFiltrosCancelacionesVendedor(queryBase, request);
+        return AgruparYProyectarCancelacionesVendedor(queryBase);
+    }
 
-        IQueryable<JoinResultCancelacionesVendedor> queryBaseTyped = queryBase;
+    private static IQueryable<JoinResultCancelacionesVendedor> ConstruirQueryBaseCancelacionesVendedor(
+        ReportesDbContext context,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
+        return from hecho in context.HechosContratos.AsNoTracking()
+               join producto in context.DimProductos.AsNoTracking()
+                   on hecho.IdProducto equals producto.IdProducto into productoGrp
+               from pro in productoGrp.DefaultIfEmpty()
+               join ejecutivo in context.DimEjecutivos.AsNoTracking()
+                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
+               from eje in ejecutivoGrp.DefaultIfEmpty()
+               join pago in context.MetricasPagos.AsNoTracking()
+                   on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
+               from pag in pagoGrp.DefaultIfEmpty()
+               where hecho.CmpFechaVenta >= fechaDesde
+                  && hecho.CmpFechaVenta <= fechaHasta
+                  && eje.CedulaEjecutivo != null
+               select new JoinResultCancelacionesVendedor { hecho = hecho, pro = pro, eje = eje, pag = pag };
+    }
 
-        // Aplicar filtros de Sponsors ANTES de agrupar
-        queryBaseTyped = AplicarFiltroSponsorsCancelacionesVendedor(queryBaseTyped, request.Sponsors);
+    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltrosCancelacionesVendedor(
+        IQueryable<JoinResultCancelacionesVendedor> queryBase,
+        ReporteAlertasCancelacionesVendedorConsultaRequest request)
+    {
+        queryBase = AplicarFiltroSponsorsCancelacionesVendedor(queryBase, request.Sponsors);
+        queryBase = AplicarFiltrosDinamicosCancelacionesVendedor(queryBase, request.FiltrosDinamicos);
+        return queryBase;
+    }
 
-        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de agrupar
-        queryBaseTyped = AplicarFiltrosDinamicosCancelacionesVendedor(queryBaseTyped, request.FiltrosDinamicos);
-
-        // Ahora agrupar y proyectar al DTO
-        // Primero crear objeto anónimo con cálculos para que EF pueda traducirlo
+    private static IQueryable<ReporteAlertasCancelacionesVendedorItemDto> AgruparYProyectarCancelacionesVendedor(
+        IQueryable<JoinResultCancelacionesVendedor> queryBaseTyped)
+    {
         var ventasAgrupadas = queryBaseTyped
-                                 .GroupBy(x => new 
-                                 { 
-                                     GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-                                     Producto = x.pro != null ? x.pro.Producto : null,
-                                     Plan = x.pro != null ? x.pro.PlanProducto : null,
-                                     IdentificacionVendedor = x.eje.CedulaEjecutivo ?? string.Empty,
-                                     NombreVendedor = x.eje.EjecutivoSponsor ?? string.Empty,
-                                     Sucursal = x.hecho.IdJson ?? string.Empty
-                                 })
-                                 .Select(g => new
-                                 {
-                                     g.Key.GrupoProducto,
-                                     g.Key.Producto,
-                                     g.Key.Plan,
-                                     g.Key.IdentificacionVendedor,
-                                     g.Key.NombreVendedor,
-                                     g.Key.Sucursal,
-                                     NumVentas = g.Count(),
-                                     Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                                    (x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
-                                     Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                                      x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
-                                 })
-                                 .OrderByDescending(x => x.NumVentas);
+            .GroupBy(x => new 
+            { 
+                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                Producto = x.pro != null ? x.pro.Producto : null,
+                Plan = x.pro != null ? x.pro.PlanProducto : null,
+                IdentificacionVendedor = x.eje.CedulaEjecutivo ?? string.Empty,
+                NombreVendedor = x.eje.EjecutivoSponsor ?? string.Empty,
+                Sucursal = x.hecho.IdJson ?? string.Empty
+            })
+            .Select(g => new
+            {
+                g.Key.GrupoProducto,
+                g.Key.Producto,
+                g.Key.Plan,
+                g.Key.IdentificacionVendedor,
+                g.Key.NombreVendedor,
+                g.Key.Sucursal,
+                NumVentas = g.Count(),
+                Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
+                                               (x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
+                Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
+                                                 x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
+            })
+            .OrderByDescending(x => x.NumVentas);
 
-        // Ahora proyectar al DTO con los cálculos de porcentajes
-        var ventasPorVendedor = ventasAgrupadas.Select(x => new ReporteAlertasCancelacionesVendedorItemDto
+        return ventasAgrupadas.Select(x => new ReporteAlertasCancelacionesVendedorItemDto
         {
             GrupoProducto = x.GrupoProducto,
             Producto = x.Producto,
@@ -682,8 +698,6 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ? Math.Round((decimal)x.Cancelaciones3Mas / x.NumVentas * 100, 2)
                 : 0
         });
-
-        return ventasPorVendedor;
     }
 
     #endregion
@@ -772,41 +786,50 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
-        // RB1: Incluir solo registros con devolución registrada
-        // RB2: "Valor devolución" corresponde al monto aplicado
-        // Query base con objeto anónimo para aplicar filtros antes de proyectar
-        var queryBase = from hecho in context.HechosContratos.AsNoTracking()
-                    join cliente in context.DimClientes.AsNoTracking()
-                        on hecho.IdCliente equals cliente.IdCliente into clienteGrp
-                    from cli in clienteGrp.DefaultIfEmpty()
-                    
-                    join ejecutivo in context.DimEjecutivos.AsNoTracking()
-                        on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-                    from eje in ejecutivoGrp.DefaultIfEmpty()
-                    
-                    join devolucion in context.MetricasDevolucion.AsNoTracking()
-                        on hecho.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGrp
-                    from dev in devolucionGrp.DefaultIfEmpty()
-                    
-                    where dev.ValoresDevueltos != null
-                       && dev.ValoresDevueltos > 0
-                       && dev.UltimaFechaDevolucion != null
-                       && dev.UltimaFechaDevolucion >= fechaDesde
-                       && dev.UltimaFechaDevolucion <= fechaHasta
-                    
-                    select new JoinResultDevoluciones { hecho = hecho, cli = cli, eje = eje, dev = dev };
+        var queryBase = ConstruirQueryBaseDevoluciones(context, fechaDesde, fechaHasta);
+        queryBase = AplicarFiltrosDevoluciones(queryBase, request);
+        var datosAnonimos = await ProyectarQueryDevoluciones(queryBase, cancellationToken);
+        return ProcesarResultadosDevoluciones(datosAnonimos);
+    }
 
-        IQueryable<JoinResultDevoluciones> queryBaseTyped = queryBase;
+    private static IQueryable<JoinResultDevoluciones> ConstruirQueryBaseDevoluciones(
+        ReportesDbContext context,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
+        return from hecho in context.HechosContratos.AsNoTracking()
+               join cliente in context.DimClientes.AsNoTracking()
+                   on hecho.IdCliente equals cliente.IdCliente into clienteGrp
+               from cli in clienteGrp.DefaultIfEmpty()
+               join ejecutivo in context.DimEjecutivos.AsNoTracking()
+                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
+               from eje in ejecutivoGrp.DefaultIfEmpty()
+               join devolucion in context.MetricasDevolucion.AsNoTracking()
+                   on hecho.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGrp
+               from dev in devolucionGrp.DefaultIfEmpty()
+               where dev.ValoresDevueltos != null
+                  && dev.ValoresDevueltos > 0
+                  && dev.UltimaFechaDevolucion != null
+                  && dev.UltimaFechaDevolucion >= fechaDesde
+                  && dev.UltimaFechaDevolucion <= fechaHasta
+               select new JoinResultDevoluciones { hecho = hecho, cli = cli, eje = eje, dev = dev };
+    }
 
-        // Aplicar filtros de Sponsors ANTES de proyectar
-        queryBaseTyped = AplicarFiltroSponsorsDevoluciones(queryBaseTyped, request.Sponsors);
+    private static IQueryable<JoinResultDevoluciones> AplicarFiltrosDevoluciones(
+        IQueryable<JoinResultDevoluciones> queryBase,
+        ReporteAlertasDevolucionesConsultaRequest request)
+    {
+        queryBase = AplicarFiltroSponsorsDevoluciones(queryBase, request.Sponsors);
+        queryBase = AplicarFiltrosDinamicosDevoluciones(queryBase, request.FiltrosDinamicos);
+        return queryBase;
+    }
 
-        // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        queryBaseTyped = AplicarFiltrosDinamicosDevoluciones(queryBaseTyped, request.FiltrosDinamicos);
-
-        // Ahora proyectar al DTO y parsear DESCRIPCION_JSON
-        var datosAnonimos = await queryBaseTyped
-            .Select(x => new
+    private static async Task<List<DevolucionProyeccion>> ProyectarQueryDevoluciones(
+        IQueryable<JoinResultDevoluciones> queryBaseTyped,
+        CancellationToken cancellationToken)
+    {
+        return await queryBaseTyped
+            .Select(x => new DevolucionProyeccion
             {
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
                 NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
@@ -819,33 +842,36 @@ public class AlertasRepositorio : IAlertasRepositorio
                 FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
             })
             .ToListAsync(cancellationToken);
+    }
 
-        var resultados = datosAnonimos.Select(x =>
+    private static List<ReporteAlertasDevolucionesItemDto> ProcesarResultadosDevoluciones(List<DevolucionProyeccion> datosAnonimos)
+    {
+        return datosAnonimos
+            .Select(x => CrearDtoDevolucion(x))
+            .OrderByDescending(x => x.FechaUltimaDevolucion)
+            .ToList();
+    }
+
+    private static ReporteAlertasDevolucionesItemDto CrearDtoDevolucion(DevolucionProyeccion x)
+    {
+        var dto = new ReporteAlertasDevolucionesItemDto
         {
-            var dto = new ReporteAlertasDevolucionesItemDto
-            {
-                IdentificacionTitular = x.IdentificacionTitular,
-                NombreTitular = x.NombreTitular,
-                ValoresDevueltos = x.ValoresDevueltos,
-                Estado = x.Estado,
-                FechaCancelacion = x.FechaCancelacion,
-                IdentificacionVendedor = x.IdentificacionVendedor,
-                NombreVendedor = x.NombreVendedor,
-                FechaUltimaDevolucion = x.FechaUltimaDevolucion
-            };
+            IdentificacionTitular = x.IdentificacionTitular,
+            NombreTitular = x.NombreTitular,
+            ValoresDevueltos = x.ValoresDevueltos,
+            Estado = x.Estado,
+            FechaCancelacion = x.FechaCancelacion,
+            IdentificacionVendedor = x.IdentificacionVendedor,
+            NombreVendedor = x.NombreVendedor,
+            FechaUltimaDevolucion = x.FechaUltimaDevolucion
+        };
 
-            // Parsear DESCRIPCION_JSON y agregar campos dinámicos
-            if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
-            {
-                dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
-            }
+        if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
+        {
+            dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(x.DescripcionJson, null);
+        }
 
-            return dto;
-        })
-        .OrderByDescending(x => x.FechaUltimaDevolucion)
-        .ToList();
-
-        return resultados;
+        return dto;
     }
 
     #endregion
