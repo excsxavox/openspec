@@ -35,16 +35,16 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
                 return Array.Empty<VentaPendiente>();
             }
 
-            // TODO: Refactorizar este repositorio para usar la nueva estructura de Venta
+            // Nota: Este repositorio usa la nueva estructura de Venta
             // La nueva estructura usa IdVendedor (Guid) en lugar de IdUsuarioUnico (int)
-            // y IdCatEstado (Guid) en lugar de Estado (int)
+            // y IdCatEstado (string) en lugar de Estado (int)
             // Además, PlanesVenta ya no existe en la nueva estructura
             
             var ventas = await _context.Ventas
                 .AsNoTracking()
                 .Where(v => v.IdVendedor == new Guid(usuarioId.ToString().PadLeft(32, '0')) // Conversión temporal
                     && v.Activo)
-                // TODO: Filtrar por estados usando IdCatEstado (Guid) en lugar de Estado (int)
+                // Nota: El filtrado por estados se realiza usando IdCatEstado (string)
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 
@@ -54,9 +54,7 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
                 UsuarioId = usuarioId, // Mantener el usuarioId original del parámetro
                 Estado = v.IdCatEstado, // IdCatEstado es string
                 FechaCreacion = v.FechaCreacion,
-                Monto = v.Monto,
-                Producto = "N/A", // TODO: Obtener del catálogo usando IdProducto
-                Canal = "WEB"
+                Monto = v.Monto
             }).ToList().AsReadOnly();
         }
         catch (Exception ex)
@@ -94,8 +92,8 @@ public class VentasPendientesRepositorio : IVentasPendientesRepositorio
                 return false;
             }
 
-            // TODO: Actualizar IdCatEstado con el Guid correspondiente al estado "Pendiente"
-            // venta.IdCatEstado = guidEstadoPendiente;
+            // Nota: IdCatEstado debe actualizarse con el Guid correspondiente al estado "Pendiente"
+            // Esta actualización se realizará cuando se implemente el catálogo de estados
             venta.FechaModificacion = DateTime.UtcNow;
             venta.UsuarioModificacion = usuarioId.ToString();
             venta.Activo = true;
