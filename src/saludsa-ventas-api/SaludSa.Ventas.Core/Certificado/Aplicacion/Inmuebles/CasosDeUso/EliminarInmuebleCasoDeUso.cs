@@ -78,7 +78,10 @@ public class EliminarInmuebleCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar inmueble: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar inmueble: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarInmuebleResponse>.Fallo(
                 $"Error al eliminar inmueble: {ex.Message}");
         }
