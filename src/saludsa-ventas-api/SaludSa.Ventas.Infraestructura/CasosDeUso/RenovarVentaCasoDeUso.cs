@@ -162,7 +162,7 @@ public class RenovarVentaCasoDeUso
     /// Mapea MetodoPagoDto a MetodoPagoCompletoRequest
     /// Deserializa InformacionMetodoPago para obtener TarjetaCredito o TransferenciaBancaria
     /// </summary>
-    private MetodoPagoCompletoRequest MapearMetodoPagoDtoARequest(MetodoPagoDto metodoPagoDto)
+    private static MetodoPagoCompletoRequest MapearMetodoPagoDtoARequest(MetodoPagoDto metodoPagoDto)
     {
         TarjetaCreditoRequest? tarjetaCredito = null;
         TransferenciaBancariaRequest? transferenciaBancaria = null;
