@@ -38,12 +38,15 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     {
         try
         {
-            _logger.LogInformation(
-                "Iniciando obtención de planes con precios. Sponsor: {IdSponsor}, Grupos: {Grupos}, Periodicidad: {Periodicidad}, TipoIdentificacion: {TipoIdentificacion}",
-                request.IdSponsor, 
-                request.IdGruposProducto != null ? string.Join(",", request.IdGruposProducto) : "AUTO",
-                request.Periodicidad ?? "TODAS",
-                request.TipoIdentificacion?.ToString() ?? "SIN_FILTRO");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var grupos = request.IdGruposProducto != null ? string.Join(",", request.IdGruposProducto) : "AUTO";
+                var periodicidad = request.Periodicidad ?? "TODAS";
+                var tipoIdentificacion = request.TipoIdentificacion?.ToString() ?? "SIN_FILTRO";
+                _logger.LogInformation(
+                    "Iniciando obtención de planes con precios. Sponsor: {IdSponsor}, Grupos: {Grupos}, Periodicidad: {Periodicidad}, TipoIdentificacion: {TipoIdentificacion}",
+                    request.IdSponsor, grupos, periodicidad, tipoIdentificacion);
+            }
 
             // 1. Validar sponsor
             var validacionSponsor = await ValidarSponsorAsync(request.IdSponsor, cancellationToken);
@@ -61,7 +64,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
             if (string.IsNullOrEmpty(jsonPlanes))
             {
-                _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {IdSponsor}", request.IdSponsor);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                    _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {IdSponsor}", request.IdSponsor);
                 return new ObtenerPlanesConPreciosResultado(
                     Exitoso: false,
                     MensajeError: $"No se encontraron planes disponibles para el sponsor {request.IdSponsor}"
@@ -136,10 +140,14 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 TipoIdentificacionFiltrado: request.TipoIdentificacion
             );
 
-            _logger.LogInformation(
-                "Planes con precios obtenidos exitosamente. Total grupos: {TotalGrupos}, Total planes: {TotalPlanes}",
-                gruposProducto.Count,
-                planesAgrupados.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var totalGrupos = gruposProducto.Count;
+                var totalPlanes = planesAgrupados.Count;
+                _logger.LogInformation(
+                    "Planes con precios obtenidos exitosamente. Total grupos: {TotalGrupos}, Total planes: {TotalPlanes}",
+                    totalGrupos, totalPlanes);
+            }
 
             return new ObtenerPlanesConPreciosResultado(
                 Exitoso: true,
@@ -148,9 +156,10 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al obtener planes con precios para Sponsor {IdSponsor}",
-                request.IdSponsor);
+            if (_logger.IsEnabled(LogLevel.Error))
+                _logger.LogError(ex,
+                    "Error al obtener planes con precios para Sponsor {IdSponsor}",
+                    request.IdSponsor);
 
             return new ObtenerPlanesConPreciosResultado(
                 Exitoso: false,
@@ -200,7 +209,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al procesar plan para extracción de grupos");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                    _logger.LogWarning(ex, "Error al procesar plan para extracción de grupos");
             }
         }
 
@@ -253,7 +263,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error al obtener grupos de productos, se continuará sin información completa de grupos");
+            if (_logger.IsEnabled(LogLevel.Warning))
+                _logger.LogWarning(ex, "Error al obtener grupos de productos, se continuará sin información completa de grupos");
         }
 
         return grupos.OrderBy(g => g.Orden).ThenBy(g => g.Nombre).ToList();
@@ -309,7 +320,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al procesar grupo de productos");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                    _logger.LogWarning(ex, "Error al procesar grupo de productos");
             }
         }
 
@@ -337,10 +349,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 if (!grupoId.HasValue || !idGrupos.Contains(grupoId.Value))
                     continue;
 
-                if (gruposDict.ContainsKey(grupoId.Value))
+                if (gruposDict.TryGetValue(grupoId.Value, out var existing))
                 {
                     // Incrementar contador de productos
-                    var existing = gruposDict[grupoId.Value];
                     gruposDict[grupoId.Value] = existing with { CantidadProductos = existing.CantidadProductos + 1 };
                     continue;
                 }
@@ -374,7 +385,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error al extraer grupo desde plan");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                    _logger.LogWarning(ex, "Error al extraer grupo desde plan");
             }
         }
 
@@ -483,7 +495,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Error al procesar un plan individual");
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                        _logger.LogWarning(ex, "Error al procesar un plan individual");
                     continue;
                 }
             }
@@ -497,63 +510,25 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al procesar y agrupar planes");
+            if (_logger.IsEnabled(LogLevel.Error))
+                _logger.LogError(ex, "Error al procesar y agrupar planes");
             return new List<PlanAgrupadoDto>();
         }
     }
 
     private PlanInfoInterno? ExtraerInformacionPlan(JsonElement plan)
     {
-        if (!plan.TryGetProperty("plan_id", out var planIdProp))
+        var ids = ValidarYExtraerIds(plan);
+        if (ids == null)
             return null;
 
-        var planId = ObtenerValorLong(planIdProp);
-        if (!planId.HasValue || planId.Value <= 0)
-            return null;
-
-        if (!plan.TryGetProperty("product_id", out var productIdProp))
-            return null;
-
-        var productId = ObtenerValorLong(productIdProp);
-        if (!productId.HasValue || productId.Value <= 0)
-            return null;
-
-        // Extraer coverages y assistance_services
-        string? coverages = null;
-        string? assistanceServices = null;
-
-        // coverages puede venir como string o como JsonElement
-        if (plan.TryGetProperty("coverages", out var coveragesProp))
-        {
-            if (coveragesProp.ValueKind == JsonValueKind.String)
-            {
-                coverages = coveragesProp.GetString();
-            }
-            else if (coveragesProp.ValueKind != JsonValueKind.Null && coveragesProp.ValueKind != JsonValueKind.Undefined)
-            {
-                // Si es otro tipo (array, object), convertir a string
-                coverages = coveragesProp.GetRawText();
-            }
-        }
-
-        // assistance_services puede venir como string o como JsonElement
-        if (plan.TryGetProperty("assistance_services", out var assistanceProp))
-        {
-            if (assistanceProp.ValueKind == JsonValueKind.String)
-            {
-                assistanceServices = assistanceProp.GetString();
-            }
-            else if (assistanceProp.ValueKind != JsonValueKind.Null && assistanceProp.ValueKind != JsonValueKind.Undefined)
-            {
-                // Si es otro tipo (array, object), convertir a string
-                assistanceServices = assistanceProp.GetRawText();
-            }
-        }
+        var coverages = ExtraerCoverages(plan);
+        var assistanceServices = ExtraerAssistanceServices(plan);
 
         return new PlanInfoInterno
         {
-            PlanId = planId.Value,
-            ProductoId = productId.Value,
+            PlanId = ids.Value.PlanId,
+            ProductoId = ids.Value.ProductoId,
             NombrePlan = ObtenerPropiedad(plan, "plan_name"),
             CodigoPlan = ObtenerPropiedad(plan, "plan_code"),
             NombreProducto = ObtenerPropiedad(plan, "product_name"),
@@ -569,6 +544,53 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             Coverages = coverages,
             AssistanceServices = assistanceServices
         };
+    }
+
+    private static (long PlanId, long ProductoId)? ValidarYExtraerIds(JsonElement plan)
+    {
+        if (!plan.TryGetProperty("plan_id", out var planIdProp))
+            return null;
+
+        var planId = ObtenerValorLong(planIdProp);
+        if (!planId.HasValue || planId.Value <= 0)
+            return null;
+
+        if (!plan.TryGetProperty("product_id", out var productIdProp))
+            return null;
+
+        var productId = ObtenerValorLong(productIdProp);
+        if (!productId.HasValue || productId.Value <= 0)
+            return null;
+
+        return (planId.Value, productId.Value);
+    }
+
+    private static string? ExtraerCoverages(JsonElement plan)
+    {
+        if (!plan.TryGetProperty("coverages", out var coveragesProp))
+            return null;
+
+        if (coveragesProp.ValueKind == JsonValueKind.String)
+            return coveragesProp.GetString();
+
+        if (coveragesProp.ValueKind != JsonValueKind.Null && coveragesProp.ValueKind != JsonValueKind.Undefined)
+            return coveragesProp.GetRawText();
+
+        return null;
+    }
+
+    private static string? ExtraerAssistanceServices(JsonElement plan)
+    {
+        if (!plan.TryGetProperty("assistance_services", out var assistanceProp))
+            return null;
+
+        if (assistanceProp.ValueKind == JsonValueKind.String)
+            return assistanceProp.GetString();
+
+        if (assistanceProp.ValueKind != JsonValueKind.Null && assistanceProp.ValueKind != JsonValueKind.Undefined)
+            return assistanceProp.GetRawText();
+
+        return null;
     }
 
     private TipoCobertura DeterminarTipoCobertura(JsonElement plan)
@@ -649,7 +671,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
             if (string.IsNullOrEmpty(jsonEmpresas))
             {
-                _logger.LogWarning("Catálogo de empresas no disponible en caché");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                    _logger.LogWarning("Catálogo de empresas no disponible en caché");
                 return (false, "Sistema temporalmente no disponible. Intente nuevamente.", null);
             }
 
@@ -696,12 +719,13 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al validar sponsor {SponsorId}", sponsorId);
+            if (_logger.IsEnabled(LogLevel.Error))
+                _logger.LogError(ex, "Error al validar sponsor {SponsorId}", sponsorId);
             return (false, "Error al validar sponsor", null);
         }
     }
 
-    private bool EsPlanActivo(JsonElement plan)
+    private static bool EsPlanActivo(JsonElement plan)
     {
         if (plan.TryGetProperty("is_available_for_form", out var isAvailable))
         {
@@ -717,7 +741,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return false;
     }
 
-    private string? ObtenerPropiedad(JsonElement elemento, string propiedad)
+    private static string? ObtenerPropiedad(JsonElement elemento, string propiedad)
     {
         if (elemento.TryGetProperty(propiedad, out var prop))
         {
@@ -726,7 +750,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
-    private decimal? ObtenerDecimal(JsonElement elemento, string propiedad)
+    private static decimal? ObtenerDecimal(JsonElement elemento, string propiedad)
     {
         if (elemento.TryGetProperty(propiedad, out var prop))
         {
@@ -739,7 +763,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
-    private long? ObtenerValorLong(JsonElement elemento, string propiedad)
+    private static long? ObtenerValorLong(JsonElement elemento, string propiedad)
     {
         if (elemento.TryGetProperty(propiedad, out var prop))
         {
@@ -748,7 +772,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
-    private long? ObtenerValorLong(JsonElement elemento)
+    private static long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)
         {
@@ -774,7 +798,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         ContenidoYEstructura
     }
 
-    private class PlanInfoInterno
+    private sealed class PlanInfoInterno
     {
         public long PlanId { get; set; }
         public long ProductoId { get; set; }
@@ -794,7 +818,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         public string? AssistanceServices { get; set; }
     }
 
-    private class PlanAgrupadoBuilder
+    private sealed class PlanAgrupadoBuilder
     {
         public long ProductoId { get; set; }
         public string? NombreProducto { get; set; }

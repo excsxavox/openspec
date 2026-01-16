@@ -29,9 +29,7 @@ public class ObtenerCatalogoCasoDeUso : IObtenerCatalogoCasoDeUso
             var catalogo = await _repository.ObtenerPorIdAsync(id, cancellationToken);
 
             if (catalogo == null)
-            {
-                return Resultado<CatalogoDto>.Fallo($"Catálogo con ID {id} no encontrado");
-            }
+                return Resultado<CatalogoDto>.Fallo($"Catalogo con ID {id} no encontrado");
 
             var dto = new CatalogoDto
             {
@@ -52,11 +50,12 @@ public class ObtenerCatalogoCasoDeUso : IObtenerCatalogoCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener catálogo", ex, new Dictionary<string, string>
+            var idStr = id.ToString();
+            _loggerEventGrid.Error("Error al obtener catalogo", ex, new Dictionary<string, string>
             {
-                { "Id", id.ToString() }
+                { "Id", idStr }
             });
-            return Resultado<CatalogoDto>.Fallo($"Error al obtener el catálogo: {ex.Message}");
+            return Resultado<CatalogoDto>.Fallo($"Error al obtener el catalogo: {ex.Message}");
         }
     }
 }

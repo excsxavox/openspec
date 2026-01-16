@@ -64,9 +64,7 @@ public class ConvertidorJsonElementAPlanDto : ITypeConverter<JsonElement, PlanDt
 
             decimal? precioBase = null;
             if (origen.TryGetProperty("base_price", out var basePrice) && basePrice.TryGetDecimal(out var precio))
-            {
                 precioBase = precio;
-            }
 
             string? descripcion = null;
             if (origen.TryGetProperty("description", out var desc))
@@ -78,28 +76,28 @@ public class ConvertidorJsonElementAPlanDto : ITypeConverter<JsonElement, PlanDt
             if (origen.TryGetProperty("plan_product_type_code", out var typeCode))
             {
                 var code = typeCode.GetString();
-                tipoClientePermitido = code == "P" ? "NATURAL" : code == "B" ? "JURIDICO" : null;
+                tipoClientePermitido = code switch
+                {
+                    "P" => "NATURAL",
+                    "B" => "JURIDICO",
+                    _ => null
+                };
             }
 
             int orden = (int)planId.Value;
 
             var metadata = new Dictionary<string, object>();
 
-            if (origen.TryGetProperty("plan_product_type_name", out var typeName))
+            if (origen.TryGetProperty("plan_product_type_name", out var typeName) &&
+                !string.IsNullOrEmpty(typeName.GetString()))
             {
-                var typeNameStr = typeName.GetString();
-                if (!string.IsNullOrEmpty(typeNameStr))
-                {
-                    metadata["tipoProducto"] = typeNameStr;
-                }
+                metadata["tipoProducto"] = typeName.GetString()!;
             }
 
-            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit))
+            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit) &&
+                requiresDigit.ValueKind is JsonValueKind.True or JsonValueKind.False)
             {
-                if (requiresDigit.ValueKind == JsonValueKind.True || requiresDigit.ValueKind == JsonValueKind.False)
-                {
-                    metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
-                }
+                metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
             }
 
             return new PlanDto(

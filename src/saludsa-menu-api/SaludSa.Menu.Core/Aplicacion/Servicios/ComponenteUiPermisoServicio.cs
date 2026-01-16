@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Linq;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Menu.Core.Aplicacion.DTOs;
 using SaludSa.Menu.Core.Dominio.Entidades;
@@ -43,7 +44,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
             new[] { idComponenteUI }, 
             cancellationToken);
         
-        if (!componente.Any())
+        if (componente.Count() == 0)
         {
             throw new EntidadNoEncontradaExcepcion("ComponenteUI", idComponenteUI);
         }
@@ -73,7 +74,7 @@ public class ComponenteUiPermisoServicio : IComponenteUiPermisoServicio
             new[] { idComponenteUI }, 
             cancellationToken);
         
-        if (!componente.Any())
+        if (componente.Count() == 0)
         {
             throw new EntidadNoEncontradaExcepcion("ComponenteUI", idComponenteUI);
         }

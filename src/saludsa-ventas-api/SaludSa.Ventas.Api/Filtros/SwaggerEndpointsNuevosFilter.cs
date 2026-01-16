@@ -30,42 +30,10 @@ public class SwaggerEndpointsNuevosFilter : IDocumentFilter
         {
             if (swaggerDoc.Paths == null) return;
 
-            // Obtener todas las rutas que deben ser eliminadas
-            var rutasAEliminar = new List<string>();
-            
-            foreach (var path in swaggerDoc.Paths)
-            {
-                var ruta = path.Key;
-                bool esRutaPermitida = false;
+            var rutasAEliminar = swaggerDoc.Paths.Keys
+                .Where(ruta => !EsRutaPermitida(ruta))
+                .ToList();
 
-                // Verificar si la ruta coincide con algún patrón permitido
-                foreach (var patron in PatronesRutasPermitidas)
-                {
-                    // Si el patrón termina en "{", verificar que la ruta comience con ese patrón
-                    if (patron.EndsWith("{"))
-                    {
-                        if (ruta.StartsWith(patron, StringComparison.OrdinalIgnoreCase))
-                        {
-                            esRutaPermitida = true;
-                            break;
-                        }
-                    }
-                    // Si el patrón es exacto, verificar coincidencia exacta
-                    else if (string.Equals(ruta, patron, StringComparison.OrdinalIgnoreCase))
-                    {
-                        esRutaPermitida = true;
-                        break;
-                    }
-                }
-
-                // Si la ruta no está permitida, marcarla para eliminación
-                if (!esRutaPermitida)
-                {
-                    rutasAEliminar.Add(ruta);
-                }
-            }
-
-            // Eliminar rutas no permitidas
             foreach (var ruta in rutasAEliminar)
             {
                 swaggerDoc.Paths.Remove(ruta);
@@ -73,8 +41,20 @@ public class SwaggerEndpointsNuevosFilter : IDocumentFilter
         }
         catch (Exception ex)
         {
-            // Log del error pero no fallar - esto permite que Swagger continúe
             System.Diagnostics.Debug.WriteLine($"Error en SwaggerEndpointsNuevosFilter: {ex.Message}");
         }
+    }
+
+    private static bool EsRutaPermitida(string ruta)
+    {
+        return PatronesRutasPermitidas.Any(patron => CoincideConPatron(ruta, patron));
+    }
+
+    private static bool CoincideConPatron(string ruta, string patron)
+    {
+        if (patron.EndsWith('{'))
+            return ruta.StartsWith(patron, StringComparison.OrdinalIgnoreCase);
+
+        return string.Equals(ruta, patron, StringComparison.OrdinalIgnoreCase);
     }
 }

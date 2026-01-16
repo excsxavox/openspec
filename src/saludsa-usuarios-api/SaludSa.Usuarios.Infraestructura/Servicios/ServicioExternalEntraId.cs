@@ -2,9 +2,9 @@ using Microsoft.Graph;
 using Microsoft.Graph.Models;
 using Azure.Identity;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Logging.KeyVault;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Infraestructura.Servicios;
 
@@ -15,7 +15,7 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
 {
     private readonly IConfiguration _configuration;
     private readonly IServicioKeyVault _servicioKeyVault;
-    private readonly ILogger<ServicioExternalEntraId> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private GraphServiceClient? _graphClient;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private string? _tenantId;
@@ -25,11 +25,11 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
     public ServicioExternalEntraId(
         IConfiguration configuration,
         IServicioKeyVault servicioKeyVault,
-        ILogger<ServicioExternalEntraId> logger)
+        ILoggerPort loggerEventGrid)
     {
         _configuration = configuration;
         _servicioKeyVault = servicioKeyVault;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
@@ -53,63 +53,62 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
 
             if (string.IsNullOrEmpty(tenantIdSecretName) || string.IsNullOrEmpty(clientIdSecretName) || string.IsNullOrEmpty(clientSecretName))
             {
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError("Configuración OAuth Externo incompleta: faltan nombres de secretos de KeyVault");
-                }
                 throw new InvalidOperationException("Configuración OAuth Externo incompleta: faltan nombres de secretos de KeyVault");
             }
 
             // Cargar configuración desde KeyVault
             if (string.IsNullOrEmpty(_tenantId) || string.IsNullOrEmpty(_clientId) || string.IsNullOrEmpty(_clientSecret))
             {
-                try
-                {
-                    _tenantId = await _servicioKeyVault.ObtenerSecretoAsync(tenantIdSecretName);
-                    _clientId = await _servicioKeyVault.ObtenerSecretoAsync(clientIdSecretName);
-                    _clientSecret = await _servicioKeyVault.ObtenerSecretoAsync(clientSecretName);
-                }
-                catch (Exception ex)
-                {
-                    if (_logger.IsEnabled(LogLevel.Error))
-                    {
-                        _logger.LogError(ex, "Error al obtener configuración de External Entra ID desde KeyVault");
-                    }
-                    throw new InvalidOperationException("Error al obtener configuración de External Entra ID desde KeyVault", ex);
-                }
+                await CargarCredencialesAsync(tenantIdSecretName, clientIdSecretName, clientSecretName);
             }
 
             if (string.IsNullOrEmpty(_tenantId) || string.IsNullOrEmpty(_clientId) || string.IsNullOrEmpty(_clientSecret))
             {
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError("Configuración de External Entra ID incompleta. No se puede crear cliente de Graph.");
-                }
                 throw new InvalidOperationException("Configuración de External Entra ID incompleta: faltan valores de secretos");
             }
 
-            try
-            {
-                var credential = new ClientSecretCredential(
-                    _tenantId,
-                    _clientId,
-                    _clientSecret);
-
-                _graphClient = new GraphServiceClient(credential);
-                return _graphClient;
-            }
-            catch (Exception ex)
-            {
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError(ex, "Error al crear cliente de Microsoft Graph");
-                }
-                return null;
-            }
+            _graphClient = CrearClienteGraph();
+            return _graphClient;
         }
         finally
         {
             _semaphore.Release();
+        }
+    }
+
+    private async Task CargarCredencialesAsync(
+        string tenantIdSecretName,
+        string clientIdSecretName,
+        string clientSecretName)
+    {
+        try
+        {
+            _tenantId = await _servicioKeyVault.ObtenerSecretoAsync(tenantIdSecretName);
+            _clientId = await _servicioKeyVault.ObtenerSecretoAsync(clientIdSecretName);
+            _clientSecret = await _servicioKeyVault.ObtenerSecretoAsync(clientSecretName);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al obtener configuración de External Entra ID desde KeyVault", ex);
+            throw new InvalidOperationException("Error al obtener configuración de External Entra ID desde KeyVault", ex);
+        }
+    }
+
+    private GraphServiceClient? CrearClienteGraph()
+    {
+        try
+        {
+            var credential = new ClientSecretCredential(
+                _tenantId,
+                _clientId,
+                _clientSecret);
+
+            return new GraphServiceClient(credential);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al crear cliente de Microsoft Graph", ex);
+            return null;
         }
     }
 
@@ -120,18 +119,9 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
     {
         try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Creando invitación en Entra External ID para usuario: {Email}", email);
-            }
-
             var graphClient = await GetGraphClientAsync();
             if (graphClient == null)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("No se puede crear invitación: Cliente de Graph no disponible (configuración incompleta)");
-                }
                 return null;
             }
 
@@ -139,10 +129,6 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
             var redirectUrl = _configuration["OAuth:Externo:InvitationRedirectUrl"];
             if (string.IsNullOrEmpty(redirectUrl))
             {
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError("Configuración OAuth Externo incompleta: falta InvitationRedirectUrl");
-                }
                 throw new InvalidOperationException("Configuración OAuth Externo incompleta: falta InvitationRedirectUrl");
             }
 
@@ -165,19 +151,11 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
                 return createdInvitation.InvitedUser.Id;
             }
 
-            var emailWarning = email;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("La invitación se creó pero no se obtuvo el ID del usuario para '{Email}'", emailWarning);
-            }
             return null;
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al crear invitación en Entra External ID para usuario '{Email}'", email);
-            }
+            _loggerEventGrid.Error($"Error al crear invitación en Entra External ID para usuario '{email}'", ex);
             // No lanzar excepción para no afectar la creación local del usuario
             return null;
         }
@@ -192,10 +170,6 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
             var graphClient = await GetGraphClientAsync();
             if (graphClient == null)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("No se puede verificar usuario: Cliente de Graph no disponible (configuración incompleta)");
-                }
                 return false;
             }
 
@@ -209,10 +183,7 @@ public class ServicioExternalEntraId : IServicioExternalEntraId
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al verificar existencia del usuario '{Email}' en Entra External ID", email);
-            }
+            _loggerEventGrid.Error($"Error al verificar existencia del usuario '{email}' en Entra External ID", ex);
             return false;
         }
     }

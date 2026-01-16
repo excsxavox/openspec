@@ -118,7 +118,8 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener catálogo gRPC: {TipoCatalogo}", tipoCatalogo);
+            if (_logger.IsEnabled(LogLevel.Error))
+                _logger.LogError(ex, "Error al obtener catalogo gRPC: {TipoCatalogo}", tipoCatalogo);
             return new ObtenerCatalogoPorClaveGrpcResultado(
                 Exitoso: false,
                 Mensaje: null,

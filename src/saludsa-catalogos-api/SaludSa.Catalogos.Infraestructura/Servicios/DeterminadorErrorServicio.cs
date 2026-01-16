@@ -16,43 +16,50 @@ public class DeterminadorErrorServicio : IDeterminadorErrorServicio
 
         var mensaje = mensajeError.ToLowerInvariant();
 
-        if (mensaje.Contains("tipo de documento") && (mensaje.Contains("no existe") || mensaje.Contains("not found")))
-        {
+        if (EsTipoDocumentoNoEncontrado(mensaje))
             return "TIPO_DOCUMENTO_NO_ENCONTRADO";
-        }
 
-        if (mensaje.Contains("catálogo") && mensaje.Contains("no está disponible"))
-        {
+        if (EsCatalogoNoDisponible(mensaje))
             return "CATALOGO_NO_DISPONIBLE";
-        }
 
-        if (mensaje.Contains("sponsor") && (mensaje.Contains("no existe") || mensaje.Contains("not found")))
-        {
+        if (EsSponsorNoEncontrado(mensaje))
             return "SPONSOR_NO_ENCONTRADO";
-        }
 
-        if (mensaje.Contains("no está activo") || mensaje.Contains("inactivo"))
-        {
+        if (EsSponsorInactivo(mensaje))
             return "SPONSOR_INACTIVO";
-        }
 
-        if (mensaje.Contains("no es un sponsor") || mensaje.Contains("no es válido"))
-        {
+        if (EsSponsorInvalido(mensaje))
             return "SPONSOR_INVALIDO";
-        }
 
-        if (mensaje.Contains("no se encontraron planes") || mensaje.Contains("planes no disponibles"))
-        {
+        if (SonPlanesNoDisponibles(mensaje))
             return "PLANES_NO_DISPONIBLES";
-        }
 
-        if (mensaje.Contains("temporalmente no disponible") || mensaje.Contains("temporarily unavailable"))
-        {
+        if (EsServicioNoDisponible(mensaje))
             return "SERVICIO_NO_DISPONIBLE";
-        }
 
         return "ERROR_NEGOCIO";
     }
+
+    private static bool EsTipoDocumentoNoEncontrado(string mensaje) =>
+        mensaje.Contains("tipo de documento") && (mensaje.Contains("no existe") || mensaje.Contains("not found"));
+
+    private static bool EsCatalogoNoDisponible(string mensaje) =>
+        mensaje.Contains("catálogo") && mensaje.Contains("no está disponible");
+
+    private static bool EsSponsorNoEncontrado(string mensaje) =>
+        mensaje.Contains("sponsor") && (mensaje.Contains("no existe") || mensaje.Contains("not found"));
+
+    private static bool EsSponsorInactivo(string mensaje) =>
+        mensaje.Contains("no está activo") || mensaje.Contains("inactivo");
+
+    private static bool EsSponsorInvalido(string mensaje) =>
+        mensaje.Contains("no es un sponsor") || mensaje.Contains("no es válido");
+
+    private static bool SonPlanesNoDisponibles(string mensaje) =>
+        mensaje.Contains("no se encontraron planes") || mensaje.Contains("planes no disponibles");
+
+    private static bool EsServicioNoDisponible(string mensaje) =>
+        mensaje.Contains("temporalmente no disponible") || mensaje.Contains("temporarily unavailable");
 
     public int DeterminarStatusCode(string codigoError)
     {

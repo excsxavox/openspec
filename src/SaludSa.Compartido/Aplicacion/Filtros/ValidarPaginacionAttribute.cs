@@ -91,7 +91,7 @@ public class ValidarPaginacionAttribute : ActionFilterAttribute
         }
 
         // Si hay errores, retornar BadRequest
-        if (errores.Any())
+        if (errores.Count > 0)
         {
             var respuesta = RespuestaApi.Error(
                 400,

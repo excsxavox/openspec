@@ -55,11 +55,10 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 && (c.Value.Parametros == null || c.Value.Parametros.Count == 0))
             .ToList();
 
-        foreach (var (nombreCatalogo, config) in catalogosBase)
+        foreach (var (nombreCatalogo, _) in catalogosBase)
         {
             await PrecargarCatalogoSimpleAsync(
                 nombreCatalogo, 
-                config, 
                 expiracionCatalogos, 
                 catalogosActualizados, 
                 cancellationToken);
@@ -118,7 +117,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
     /// </summary>
     private async Task PrecargarCatalogoSimpleAsync(
         string nombreCatalogo,
-        CatalogoConfig config,
         TimeSpan expiracion,
         List<string> catalogosActualizados,
         CancellationToken cancellationToken)
@@ -196,8 +194,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 return;
             }
 
-            var totalItemsOrigen = datosOrigen.GetArrayLength();
-
             // Extraer valores de la propiedad especificada
             var propiedadExtraer = config.ExtraerPropiedad ?? "id";
             var valoresAPrecargar = ExtraerIdsDeJsonElement(nombreCatalogo, config, datosOrigen, propiedadExtraer);
@@ -264,9 +260,6 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                         id = (long)idDouble;
                         ids.Add(id);
                     }
-                    else
-                    {
-                    }
                 }
                 else
                 {
@@ -329,6 +322,20 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
         // Por defecto, incluir todos los items
         return true;
+    }
+
+    private static string? ExtraerValorComoString(JsonElement valorProperty)
+    {
+        if (valorProperty.TryGetInt64(out var valorInt))
+            return valorInt.ToString();
+        
+        if (valorProperty.TryGetDouble(out var valorDouble))
+            return ((long)valorDouble).ToString();
+        
+        if (valorProperty.ValueKind == JsonValueKind.String)
+            return valorProperty.GetString() ?? string.Empty;
+        
+        return null; // No es un tipo válido
     }
 
     /// <summary>
@@ -459,38 +466,23 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 
             // Extraer valores de la propiedad especificada
             // Obtener config del catálogo origen para aplicar filtros dinámicamente
-            var configOrigen = _catalogosConfig.ContainsKey(parametro.UsarDataDe) 
-                ? _catalogosConfig[parametro.UsarDataDe] 
-                : new CatalogoConfig();
+            if (!_catalogosConfig.TryGetValue(parametro.UsarDataDe, out var configOrigen))
+            {
+                configOrigen = new CatalogoConfig();
+            }
             
             foreach (var elemento in datosOrigen.EnumerateArray())
             {
                 // Aplicar filtros dinámicamente según configuración del catálogo origen
                 if (!DebeIncluirItemEnPrecarga(configOrigen, elemento))
-                {
                     continue;
-                }
 
-                if (elemento.TryGetProperty(parametro.ExtraerPropiedad, out var valorProperty))
+                if (!elemento.TryGetProperty(parametro.ExtraerPropiedad, out var valorProperty))
+                    continue;
+
+                var valor = ExtraerValorComoString(valorProperty);
+                if (valor != null)
                 {
-                    string valor;
-                    if (valorProperty.TryGetInt64(out var valorInt))
-                    {
-                        valor = valorInt.ToString();
-                    }
-                    else if (valorProperty.TryGetDouble(out var valorDouble))
-                    {
-                        valor = ((long)valorDouble).ToString();
-                    }
-                    else if (valorProperty.ValueKind == JsonValueKind.String)
-                    {
-                        valor = valorProperty.GetString() ?? string.Empty;
-                    }
-                    else
-                    {
-                        continue; // No es un tipo válido
-                    }
-
                     valores.Add((parametro.EnviarComo, valor));
                 }
             }

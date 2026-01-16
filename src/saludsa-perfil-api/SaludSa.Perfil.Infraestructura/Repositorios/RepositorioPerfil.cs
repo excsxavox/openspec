@@ -294,7 +294,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", idPerfil.ToString() },
+                    { ClaveIdPerfil, idPerfil.ToString() },
                     { ClaveExceptionType, ex.GetType().Name },
                     { ClaveExceptionMessage, ex.Message }
                 });
@@ -445,7 +445,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", idPerfil.ToString() },
+                    { ClaveIdPerfil, idPerfil.ToString() },
                     { ClaveExceptionType, ex.GetType().Name },
                     { ClaveExceptionMessage, ex.Message }
                 });
@@ -522,7 +522,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 
                 await _contexto.SaveChangesAsync(cancellationToken);
                 
-                // No restaurar el estado aquí - GuardarRelacionesComponentesAsync manejará todo comparando con la BD
+                // No restaurar el estado aquí - GuardarRelacionesComponentesAsync manejará comparando con la BD
                 
                 return perfil;
             }
@@ -744,7 +744,7 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", idPerfil.ToString() },
+                    { ClaveIdPerfil, idPerfil.ToString() },
                     { ClaveExceptionType, ex.GetType().Name },
                     { ClaveExceptionMessage, ex.Message }
                 });

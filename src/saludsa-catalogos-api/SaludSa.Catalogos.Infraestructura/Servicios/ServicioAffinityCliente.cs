@@ -278,13 +278,13 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// </summary>
     private sealed class AffinityRespuestaDinamica
     {
-        public bool Status { get; set; }
-        public System.Text.Json.JsonElement Data { get; set; }
-        public string? Message { get; set; }
+        public bool Status { get; init; }
+        public System.Text.Json.JsonElement Data { get; init; }
+        public string? Message { get; init; }
     }
 
     private sealed class TokenResponse
     {
-        public string? Token { get; set; }
+        public string? Token { get; init; }
     }
 }

@@ -48,11 +48,10 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         {
             _loggerEventGrid.Error("Error al generar plantilla Excel dinámica para compañía", ex, new Dictionary<string, string>
             {
-                { "Accion", "GenerarPlantillaExcel" },
-                { "IdCompania", idCompania.ToString() }
+                { ClaveAccion, "GenerarPlantillaExcel" },
+                { ClaveIdCompania, idCompania.ToString() }
             });
-            throw;
+            throw new Exception("Error al generar plantilla Excel dinámica para compañía", ex);
         }
     }
 }
-

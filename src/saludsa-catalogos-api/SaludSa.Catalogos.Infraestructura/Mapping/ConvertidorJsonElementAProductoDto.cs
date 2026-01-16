@@ -65,12 +65,10 @@ public class ConvertidorJsonElementAProductoDto : ITypeConverter<JsonElement, Pr
                 }
             }
 
-            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit))
+            if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit) &&
+                requiresDigit.ValueKind is JsonValueKind.True or JsonValueKind.False)
             {
-                if (requiresDigit.ValueKind == JsonValueKind.True || requiresDigit.ValueKind == JsonValueKind.False)
-                {
-                    metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
-                }
+                metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
             }
 
             return new ProductoDto(

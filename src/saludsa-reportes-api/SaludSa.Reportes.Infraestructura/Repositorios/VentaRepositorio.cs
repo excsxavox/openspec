@@ -198,7 +198,7 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Proveedor de tipos personalizado para Dynamic LINQ (mantenido para otros posibles usos dinámicos)
     /// </summary>
-    private class EfDynamicLinqCustomTypeProvider : DefaultDynamicLinqCustomTypeProvider
+    private sealed class EfDynamicLinqCustomTypeProvider : DefaultDynamicLinqCustomTypeProvider
     {
         public override HashSet<Type> GetCustomTypes()
         {

@@ -111,7 +111,7 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
     private string? ObtenerIpCliente() =>
         _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
 
-    private class CambioCriticoEventoGenerico : AuditoriaEventoBase
+    private sealed class CambioCriticoEventoGenerico : AuditoriaEventoBase
     {
         public string Entidad { get; set; } = default!;
         public string IdEntidad { get; set; } = default!;

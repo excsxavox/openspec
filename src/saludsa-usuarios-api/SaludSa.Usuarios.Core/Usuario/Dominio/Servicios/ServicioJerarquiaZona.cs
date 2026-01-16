@@ -76,7 +76,7 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
         // Si no tiene hijos, es una hoja
         if (hijosDirectos.Count == 0)
         {
-            return new ZonaHoja(
+            return FabricaZonaHoja.Crear(new DatosZonaHoja(
                 zona.IdZona,
                 zona.IdCompania,
                 zona.IdZonaPadre,
@@ -84,11 +84,11 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
                 zona.NombreZona,
                 zona.RutaZona,
                 zona.Nivel,
-                zona.Activo);
+                zona.Activo));
         }
 
         // Si tiene hijos, es un composite
-        var composite = new ZonaComposite(
+        var composite = FabricaZonaComposite.Crear(new DatosZonaComposite(
             zona.IdZona,
             zona.IdCompania,
             zona.IdZonaPadre,
@@ -96,7 +96,7 @@ public class ServicioJerarquiaZona : IServicioJerarquiaZona
             zona.NombreZona,
             zona.RutaZona,
             zona.Nivel,
-            zona.Activo);
+            zona.Activo));
 
         // Construir recursivamente los hijos
         foreach (var hijo in hijosDirectos)

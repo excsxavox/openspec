@@ -39,9 +39,10 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener detalles del catálogo", ex, new Dictionary<string, string>
+            var idCatalogosStr = idCatalogos.ToString();
+            _loggerEventGrid.Error("Error al obtener detalles del catalogo", ex, new Dictionary<string, string>
             {
-                { "IdCatalogos", idCatalogos.ToString() }
+                { "IdCatalogos", idCatalogosStr }
             });
             return Resultado<List<CatalogoDetalleDto>>.Fallo($"Error al obtener los detalles: {ex.Message}");
         }

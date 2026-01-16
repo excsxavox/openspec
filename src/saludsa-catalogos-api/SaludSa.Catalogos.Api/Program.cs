@@ -131,14 +131,14 @@ if (!cacheOptions.ExpiracionCatalogosHoras.HasValue || cacheOptions.ExpiracionCa
 {
     throw new InvalidOperationException(
         "Cache:ExpiracionCatalogosHoras no esta configurado o es invalido. " +
-        "Verifica la seccion 'Cache' en appsettings.json o Key Vault");
+        MensajesConfiguracion.VerificarSeccionCache);
 }
 
 if (!cacheOptions.ExpiracionPlanesHoras.HasValue || cacheOptions.ExpiracionPlanesHoras.Value <= 0)
 {
     throw new InvalidOperationException(
         "Cache:ExpiracionPlanesHoras no esta configurado o es invalido. " +
-        "Verifica la seccion 'Cache' en appsettings.json o Key Vault");
+        MensajesConfiguracion.VerificarSeccionCache);
 }
 
 // Validar Precarga
@@ -146,28 +146,28 @@ if (!precargaOptions.HabilitarPrecargaAutomatica.HasValue)
 {
     throw new InvalidOperationException(
         "Precarga:HabilitarPrecargaAutomatica no esta configurado. " +
-        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+        MensajesConfiguracion.VerificarSeccionPrecarga);
 }
 
 if (!precargaOptions.DelayInicialSegundos.HasValue || precargaOptions.DelayInicialSegundos.Value < 0)
 {
     throw new InvalidOperationException(
         "Precarga:DelayInicialSegundos no esta configurado o es invalido. " +
-        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+        MensajesConfiguracion.VerificarSeccionPrecarga);
 }
 
 if (!precargaOptions.IntervaloRenovacionHoras.HasValue || precargaOptions.IntervaloRenovacionHoras.Value <= 0)
 {
     throw new InvalidOperationException(
         "Precarga:IntervaloRenovacionHoras no esta configurado o es invalido. " +
-        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+        MensajesConfiguracion.VerificarSeccionPrecarga);
 }
 
 if (!precargaOptions.LimpiarCacheAntesDePrecarga.HasValue)
 {
     throw new InvalidOperationException(
         "Precarga:LimpiarCacheAntesDePrecarga no esta configurado. " +
-        "Verifica la seccion 'Precarga' en appsettings.json o Key Vault");
+        MensajesConfiguracion.VerificarSeccionPrecarga);
 }
 
 // Validar Credenciales de Affinity (Key Vault)
@@ -282,3 +282,8 @@ app.MapGrpcService<CatalogosServicioGrpc>();
 
 app.Run();
 
+file static class MensajesConfiguracion
+{
+    public const string VerificarSeccionPrecarga = "Verifica la seccion 'Precarga' en appsettings.json o Key Vault";
+    public const string VerificarSeccionCache = "Verifica la seccion 'Cache' en appsettings.json o Key Vault";
+}

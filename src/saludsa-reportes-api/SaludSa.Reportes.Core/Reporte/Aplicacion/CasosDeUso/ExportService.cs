@@ -70,7 +70,7 @@ public class ExportService
     {
         try
         {
-            if (!_providerTypes.ContainsKey(tipoReporte))
+            if (!_providerTypes.TryGetValue(tipoReporte, out _))
             {
                 throw new NotSupportedException($"No existe un proveedor de datos configurado para el tipo de reporte '{tipoReporte}'");
             }
