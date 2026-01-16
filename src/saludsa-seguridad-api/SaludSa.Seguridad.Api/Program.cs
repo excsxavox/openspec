@@ -134,4 +134,4 @@ app.MapControllers();
 // Endpoint de salud para gRPC
 app.MapGet("/", () => "Seguridad API con gRPC en puerto 5009. Use un cliente gRPC para conectarse.");
 
-app.Run();
+await app.RunAsync();

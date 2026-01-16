@@ -201,7 +201,7 @@ public class CreadorVentaCompletaHelper
                     else
                     {
                         // Si no viene ni ID ni datos, serializar lo que venga (comportamiento anterior)
-                        informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
+                        informacionJson = CreadorVentaCompletaHelper.SerializarInformacionMetodoPago(metodoPagoRequest);
                     }
 
                     // Crear método de pago en la venta
@@ -222,7 +222,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 3. Crear documentos
-            if (request.Documentos != null && request.Documentos.Any())
+            if (request.Documentos != null && request.Documentos.Count > 0)
             {
                 foreach (var documentoRequest in request.Documentos)
                 {
@@ -250,7 +250,7 @@ public class CreadorVentaCompletaHelper
             }
 
             // 4. Crear inmuebles
-            if (request.Inmuebles != null && request.Inmuebles.Any())
+            if (request.Inmuebles != null && request.Inmuebles.Count > 0)
             {
                 foreach (var inmuebleRequest in request.Inmuebles)
                 {
@@ -320,7 +320,7 @@ public class CreadorVentaCompletaHelper
         }
     }
 
-    private string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
+    private static string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
     {
         var informacion = new Dictionary<string, object>();
 

@@ -108,17 +108,20 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
     {
         if (filtros.IdCompania.HasValue)
         {
-            query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
+            var idCompania = filtros.IdCompania.Value;
+            query = query.Where(p => p.IdCompania == idCompania);
         }
 
         if (filtros.IdIntervinientes.HasValue)
         {
-            query = query.Where(p => p.IdIntervinientes == filtros.IdIntervinientes.Value);
+            var idInterviniente = filtros.IdIntervinientes.Value;
+            query = query.Where(p => p.IdIntervinientes == idInterviniente);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
-            query = query.Where(p => p.NumeroIdentificacion.Contains(filtros.NumeroIdentificacion));
+            var numeroIdentificacion = filtros.NumeroIdentificacion;
+            query = query.Where(p => p.NumeroIdentificacion.Contains(numeroIdentificacion));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.Nombres))

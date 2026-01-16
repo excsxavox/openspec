@@ -251,29 +251,23 @@ public class ConsultarVentasCompletasCasoDeUso
                     incluirVenta = false;
                 }
                 
-                if (!string.IsNullOrWhiteSpace(request.IdCatTipoDocumento) || 
+                if ((!string.IsNullOrWhiteSpace(request.IdCatTipoDocumento) || 
                     !string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento) || 
                     !string.IsNullOrWhiteSpace(request.NumeroCertificado) ||
                     request.IdGeneradoPorUsuario.HasValue ||
                     request.FechaGeneracionDesde.HasValue ||
-                    request.FechaGeneracionHasta.HasValue)
+                    request.FechaGeneracionHasta.HasValue) && documentos.Count == 0)
                 {
-                    if (!documentos.Any())
-                    {
-                        incluirVenta = false;
-                    }
+                    incluirVenta = false;
                 }
                 
-                if (!string.IsNullOrWhiteSpace(request.IdCatTipoBien) || 
+                if ((!string.IsNullOrWhiteSpace(request.IdCatTipoBien) || 
                     !string.IsNullOrWhiteSpace(request.IdCatProvincia) || 
                     !string.IsNullOrWhiteSpace(request.IdCatCiudad) ||
                     !string.IsNullOrWhiteSpace(request.Sector) ||
-                    request.CumpleValidaciones.HasValue)
+                    request.CumpleValidaciones.HasValue) && inmuebles.Count == 0)
                 {
-                    if (!inmuebles.Any())
-                    {
-                        incluirVenta = false;
-                    }
+                    incluirVenta = false;
                 }
 
                 if (incluirVenta)

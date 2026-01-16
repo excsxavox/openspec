@@ -44,7 +44,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
         try
         {
             // Validar que el catálogo esté configurado
-            if (!_catalogosConfig.ContainsKey(request.TipoCatalogo))
+            if (!_catalogosConfig.TryGetValue(request.TipoCatalogo, out var config))
             {
                 return new ObtenerCatalogoDinamicoResultado(
                     Exitoso: false,
@@ -54,8 +54,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                     Errores: new List<string> { $"Los catálogos configurados son: {string.Join(", ", _catalogosConfig.Keys)}" }
                 );
             }
-
-            var config = _catalogosConfig[request.TipoCatalogo];
 
             // Transformar parámetros según configuración
             var parametrosTransformados = _transformadorParametros.Transformar(request.Parametros, config);
@@ -68,7 +66,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
             // Verificar si Redis devolvió datos
             var redisTieneDatos = !string.IsNullOrEmpty(jsonRaw);
-            var redisTieneArrayVacio = redisTieneDatos && (jsonRaw.Trim() == "[]" || jsonRaw.Trim() == "null");
+            var redisTieneArrayVacio = redisTieneDatos && (jsonRaw!.Trim() == "[]" || jsonRaw.Trim() == "null");
 
             // Si Redis tiene un array vacío, NO intentar obtener desde Affinity
             // Retornar directamente "No se encontraron resultados"
@@ -97,11 +95,11 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 {
                     jsonRaw = await _affinityCliente.ObtenerCatalogoAsync(
                         request.TipoCatalogo,
-                        parametrosTransformados.Any() ? parametrosTransformados : null,
+                        parametrosTransformados.Count > 0 ? parametrosTransformados : null,
                         cancellationToken);
 
                     // Guardar en cache con TTL apropiado
-                    var ttl = parametrosTransformados.Any()
+                    var ttl = parametrosTransformados.Count > 0
                         ? TimeSpan.FromMinutes(30)
                         : TimeSpan.FromHours(24);
 
@@ -130,7 +128,10 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             {
                 try
                 {
-                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
+                    if (string.IsNullOrEmpty(jsonRaw))
+                        throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
+                    
+                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
                     
                     // Usar método genérico del proyecto común
                     var elementoConHierarchyCode = FormatoTexto.AgregarCampoDerivadoCamelCase(
@@ -146,26 +147,27 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 {
                     _logger.LogWarning(ex, "Error al agregar hierarchy_code a {TipoCatalogo}, retornando datos originales", request.TipoCatalogo);
                     // Continuar con datos originales si falla
-                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
-                    datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+                    if (string.IsNullOrEmpty(jsonRaw))
+                        throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
+                    
+                    elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
+                    datos = JsonSerializer.Deserialize<object>(jsonRaw!);
                 }
             }
             else
             {
-                elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw);
-                datos = JsonSerializer.Deserialize<object>(jsonRaw)!;
+                if (string.IsNullOrEmpty(jsonRaw))
+                    throw new InvalidOperationException("jsonRaw no puede ser null o vacío");
+                
+                elementoJson = JsonSerializer.Deserialize<JsonElement>(jsonRaw!);
+                datos = JsonSerializer.Deserialize<object>(jsonRaw!);
             }
 
             // Aplicar filtro por classification_id si se especificó
             if (request.ClassificationId.HasValue)
             {
-                _logger.LogInformation("Aplicando filtro por classification_id={ClassificationId} para catálogo {TipoCatalogo}", 
-                    request.ClassificationId.Value, request.TipoCatalogo);
-                
                 if (elementoJson.ValueKind != JsonValueKind.Array)
                 {
-                    _logger.LogWarning("Los datos del catálogo {TipoCatalogo} no son un array (tipo: {TipoValor}), no se puede aplicar filtro", 
-                        request.TipoCatalogo, elementoJson.ValueKind);
                 }
                 else
                 {
@@ -205,9 +207,6 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                                 }
                             }
                         }
-                        
-                        _logger.LogInformation("Filtrado completado. Total elementos: {Total}, Filtrados: {Filtrados}, classification_id buscado: {ClassificationId}", 
-                            totalElementos, elementosFiltrados.Count, request.ClassificationId.Value);
                         
                         // Siempre actualizar los datos con el resultado del filtro (puede estar vacío)
                         if (elementosFiltrados.Count > 0)
@@ -260,7 +259,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
                 );
             }
 
-            var mensajeExito = parametrosTransformados.Any()
+            var mensajeExito = parametrosTransformados.Count > 0
                 ? $"{request.TipoCatalogo} obtenidos exitosamente"
                 : $"{request.TipoCatalogo} obtenidos exitosamente";
 

@@ -14,6 +14,12 @@ namespace SaludSa.Perfil.Infraestructura.Repositorios;
 /// </summary>
 public class RepositorioPerfil : IRepositorioPerfil
 {
+    private const string ClaveExceptionType = "ExceptionType";
+    private const string ClaveExceptionMessage = "ExceptionMessage";
+    private const string ClaveIdCompania = "IdCompania";
+    private const string ClaveIdPerfil = "IdPerfil";
+    private const string ClaveCodigoPerfil = "CodigoPerfil";
+
     private readonly PerfilContextoDb _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -81,8 +87,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al consultar perfiles", ex);
         }
@@ -124,9 +130,9 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCompania", idCompania?.ToString() ?? "null" },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveIdCompania, idCompania?.ToString() ?? "null" },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al consultar todos los perfiles", ex);
         }
@@ -202,8 +208,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al buscar perfiles", ex);
         }
@@ -259,11 +265,11 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCompania", idCompania?.ToString() ?? "null" },
+                    { ClaveIdCompania, idCompania?.ToString() ?? "null" },
                     { "Nombre", nombre ?? "null" },
                     { "EsActivo", esActivo?.ToString() ?? "null" },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al buscar todos los perfiles", ex);
         }
@@ -289,8 +295,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                 new Dictionary<string, string>
                 {
                     { "IdPerfil", idPerfil.ToString() },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al obtener perfil por ID con componentes", ex);
         }
@@ -315,8 +321,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                 new Dictionary<string, string>
                 {
                     { "CodigoPerfil", codigoPerfil },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al verificar codigo de perfil", ex);
         }
@@ -348,9 +354,9 @@ public class RepositorioPerfil : IRepositorioPerfil
                 new Dictionary<string, string>
                 {
                     { "NombrePerfil", nombrePerfil },
-                    { "IdCompania", idCompania.ToString() },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveIdCompania, idCompania.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al verificar nombre de perfil", ex);
         }
@@ -384,10 +390,10 @@ public class RepositorioPerfil : IRepositorioPerfil
                 new Dictionary<string, string>
                 {
                     { "NombrePerfil", nombrePerfil },
-                    { "IdCompania", idCompania.ToString() },
+                    { ClaveIdCompania, idCompania.ToString() },
                     { "IdPerfilExcluir", idPerfilExcluir.ToString() },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al verificar nombre de perfil para otro perfil", ex);
         }
@@ -411,10 +417,10 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", perfil.IdPerfil.ToString() },
-                    { "CodigoPerfil", perfil.CodigoPerfil },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al crear perfil", ex);
         }
@@ -440,8 +446,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                 new Dictionary<string, string>
                 {
                     { "IdPerfil", idPerfil.ToString() },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al obtener perfil por ID con todos los componentes", ex);
         }
@@ -528,10 +534,10 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", perfil.IdPerfil.ToString() },
-                    { "CodigoPerfil", perfil.CodigoPerfil },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al actualizar solo el perfil", ex);
         }
@@ -667,10 +673,10 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", perfil.IdPerfil.ToString() },
-                    { "CodigoPerfil", perfil.CodigoPerfil },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al guardar relaciones de componentes", ex);
         }
@@ -708,8 +714,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                     ex,
                     new Dictionary<string, string>
                     {
-                        { "CodigoPerfil", perfil.CodigoPerfil },
-                        { "IdPerfil", perfil.IdPerfil.ToString() },
+                        { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                        { ClaveIdPerfil, perfil.IdPerfil.ToString() },
                         { "ExceptionType", ex.GetType().Name },
                         { "ExceptionMessage", ex.Message }
                     });
@@ -739,8 +745,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                 new Dictionary<string, string>
                 {
                     { "IdPerfil", idPerfil.ToString() },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al obtener perfil por ID", ex);
         }
@@ -808,10 +814,10 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", perfil.IdPerfil.ToString() },
-                    { "CodigoPerfil", perfil.CodigoPerfil },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al guardar perfil", ex);
         }
@@ -885,10 +891,10 @@ public class RepositorioPerfil : IRepositorioPerfil
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPerfil", perfil.IdPerfil.ToString() },
-                    { "CodigoPerfil", perfil.CodigoPerfil },
-                    { "ExceptionType", ex.GetType().Name },
-                    { "ExceptionMessage", ex.Message }
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al sincronizar componentes", ex);
         }

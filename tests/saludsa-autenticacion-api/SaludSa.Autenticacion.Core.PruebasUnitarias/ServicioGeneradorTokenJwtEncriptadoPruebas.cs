@@ -168,7 +168,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
     }
 
     [Fact]
-    public void ValidarAccessToken_ConTokenExpirado_DebeRetornarNull()
+    public async Task ValidarAccessToken_ConTokenExpirado_DebeRetornarNull()
     {
         // Arrange
         var configuration = CrearConfiguracionConExpiracionCorta();
@@ -185,7 +185,7 @@ public class ServicioGeneradorTokenJwtEncriptadoPruebas
         var jweToken = servicio.GenerarAccessToken(Guid.NewGuid(), "test@example.com", "Interno");
 
         // Esperar que expire (configurado a -1 minuto)
-        System.Threading.Thread.Sleep(100);
+        await Task.Delay(100);
 
         // Act
         var claims = servicio.ValidarAccessToken(jweToken);

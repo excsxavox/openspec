@@ -141,7 +141,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por grupos de producto
-        if (gruposProducto != null && gruposProducto.Any())
+        if (gruposProducto != null && gruposProducto.Count > 0)
         {
             var idsValidos = gruposProducto
                 .Where(g => !string.IsNullOrWhiteSpace(g) && short.TryParse(g, out _))
@@ -155,7 +155,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por productos
-        if (productos != null && productos.Any())
+        if (productos != null && productos.Count > 0)
         {
             var idsValidos = productos
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
@@ -169,7 +169,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por planes
-        if (planes != null && planes.Any())
+        if (planes != null && planes.Count > 0)
         {
             var idsValidos = planes
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
@@ -183,7 +183,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por sponsors (ID_SPONSOR)
-        if (sponsors != null && sponsors.Any())
+        if (sponsors != null && sponsors.Count > 0)
         {
             var idsValidos = sponsors
                 .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
@@ -197,7 +197,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por vendedores
-        if (vendedores != null && vendedores.Any())
+        if (vendedores != null && vendedores.Count > 0)
         {
             var idsValidos = vendedores
                 .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
@@ -211,7 +211,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         }
 
         // Filtro por zonificación dinámica (ID_JSON)
-        if (filtrosDinamicos != null && filtrosDinamicos.Any())
+        if (filtrosDinamicos != null && filtrosDinamicos.Count > 0)
         {
             foreach (var filtro in filtrosDinamicos)
             {

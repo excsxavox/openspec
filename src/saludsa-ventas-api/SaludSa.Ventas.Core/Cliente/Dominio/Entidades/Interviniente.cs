@@ -25,7 +25,7 @@ public class Interviniente : EntidadAuditable
     public string CorreoElectronico { get; private set; } = string.Empty;
 
     // Navegación
-    public Cliente? Cliente { get; private set; }
+    public Cliente? Cliente { get; }
 
     // Constructor privado para Entity Framework
     private Interviniente() { }

@@ -105,13 +105,14 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 else
                 {
                     // Actualización: obtener interviniente existente con tracking
+                    var idInterviniente = request.IdIntervinientes!.Value;
                     interviniente = await _context.Intervinientes
-                        .FirstOrDefaultAsync(p => p.IdIntervinientes == request.IdIntervinientes.Value && p.Activo, cancellationToken);
+                        .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente && p.Activo, cancellationToken);
 
                     if (interviniente == null)
                     {
                         return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
-                            $"No se encontró el interviniente con ID {request.IdIntervinientes}");
+                            $"No se encontró el interviniente con ID {idInterviniente}");
                     }
 
                     // Validar que pertenece a la compañía correcta
@@ -129,7 +130,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             .FirstOrDefaultAsync(p => 
                                 p.NumeroIdentificacion == request.NumeroIdentificacion && 
                                 p.IdCompania == idCompania && 
-                                p.IdIntervinientes != request.IdIntervinientes.Value &&
+                                p.IdIntervinientes != request.IdIntervinientes!.Value &&
                                 p.Activo, 
                                 cancellationToken);
 
@@ -196,7 +197,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                     {
                         // Actualizar existente
                         cliente = await _context.Clientes
-                            .FirstOrDefaultAsync(c => c.IdClientes == request.Cliente.IdClientes.Value, cancellationToken);
+                            .FirstOrDefaultAsync(c => c.IdClientes == request.Cliente.IdClientes!.Value, cancellationToken);
 
                         if (cliente == null)
                         {
@@ -254,7 +255,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
                     // 3. Crear/Actualizar Contactos (hijos opcionales)
                     var contactosDto = new List<ContactoDto>();
-                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Any())
+                    if (request.Cliente.Contactos != null && request.Cliente.Contactos.Count > 0)
                     {
                         foreach (var contactoRequest in request.Cliente.Contactos)
                         {
@@ -287,7 +288,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             {
                                 // Actualizar existente
                                 contacto = await _context.Contactos
-                                    .FirstOrDefaultAsync(c => c.IdContactos == contactoRequest.IdContactos.Value, cancellationToken);
+                                    .FirstOrDefaultAsync(c => c.IdContactos == contactoRequest.IdContactos!.Value, cancellationToken);
 
                                 if (contacto == null)
                                 {
@@ -377,13 +378,14 @@ public class GuardarIntervinienteCompletaCasoDeUso
                             else
                             {
                                 // Actualizar existente
+                                var idMetodoPago = metodoPagoRequest.IdMetodosPago!.Value;
                                 metodoPago = await _context.MetodosPagoClientes
-                                    .FirstOrDefaultAsync(mp => mp.IdMetodosPago == metodoPagoRequest.IdMetodosPago.Value, cancellationToken);
+                                    .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
 
                                 if (metodoPago == null)
                                 {
                                     return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
-                                        $"No se encontró el método de pago con ID {metodoPagoRequest.IdMetodosPago}");
+                                        $"No se encontró el método de pago con ID {idMetodoPago}");
                                 }
 
                                 // Validar que pertenece al cliente correcto
@@ -412,27 +414,16 @@ public class GuardarIntervinienteCompletaCasoDeUso
                     {
                         var cambiosGuardados = await _context.SaveChangesAsync(cancellationToken);
                     }
-                    catch (Microsoft.EntityFrameworkCore.DbUpdateException dbEx)
-                    {
-                        _loggerEventGrid.Error(
-                            "Error de base de datos al guardar cambios",
-                            dbEx,
-                            new Dictionary<string, string>
-                            {
-                                { "Mensaje", dbEx.Message },
-                                { "InnerException", dbEx.InnerException?.Message ?? string.Empty }
-                            });
-                        
-                        throw;
-                    }
                     catch (Exception ex)
                     {
                         _loggerEventGrid.Error(
-                            "Error inesperado al guardar cambios",
+                            "Error al guardar cambios",
                             ex,
                             new Dictionary<string, string>
                             {
-                                { "Mensaje", ex.Message }
+                                { "Mensaje", ex.Message },
+                                { "TipoExcepcion", ex.GetType().Name },
+                                { "InnerException", ex.InnerException?.Message ?? string.Empty }
                             });
                         throw;
                     }
@@ -602,7 +593,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         return null;
     }
 
-    private string? ValidarContacto(ContactoCompletoRequest request)
+    private static string? ValidarContacto(ContactoCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Identificacion))
         {

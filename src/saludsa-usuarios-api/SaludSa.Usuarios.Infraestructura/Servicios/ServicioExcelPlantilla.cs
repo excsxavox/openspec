@@ -659,17 +659,14 @@ public class ServicioExcelPlantilla : IServicioExcelPlantilla
         {
             if (fila >= rows.Count || nivel >= rows[fila].Count) continue;
             
-            if (DetectarCambioGrupo(rows, fila, nivel))
+            if (DetectarCambioGrupo(rows, fila, nivel) && fila > 0)
             {
-                if (fila > 0)
+                int finGrupo = startRow + fila - 1;
+                if (finGrupo >= inicioGrupo)
                 {
-                    int finGrupo = startRow + fila - 1;
-                    if (finGrupo >= inicioGrupo)
-                    {
-                        AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel, columnaInicio);
-                    }
-                    inicioGrupo = startRow + fila;
+                    AplicarMergeCelda(ws, inicioGrupo, finGrupo, nivel, columnaInicio);
                 }
+                inicioGrupo = startRow + fila;
             }
         }
         

@@ -86,7 +86,6 @@ public class CatalogosApiCliente : ICatalogosApiCliente
 
     public Task<List<CatalogoResponse>> ObtenerCatalogosAsync(Guid idCompania)
     {
-        _logger.LogInformation("Obteniendo catálogos para compañía: {IdCompania}", idCompania);
         
         var catalogos = _catalogos
             .Where(c => c.IdCompania == idCompania || c.IdCompania == null)
@@ -97,8 +96,6 @@ public class CatalogosApiCliente : ICatalogosApiCliente
 
     public Task<CatalogoCompletoResponse?> ObtenerCatalogoCompletoAsync(string codigo)
     {
-        _logger.LogInformation("Obteniendo catálogo completo: {Codigo}", codigo);
-        
         var catalogo = _catalogos.FirstOrDefault(c => c.Codigo == codigo);
         
         if (catalogo == null)
@@ -122,8 +119,6 @@ public class CatalogosApiCliente : ICatalogosApiCliente
 
     public Task<List<CatalogoDetalleResponse>> ObtenerDetallesPorCatalogoAsync(Guid idCatalogos)
     {
-        _logger.LogInformation("Obteniendo detalles para catálogo: {IdCatalogos}", idCatalogos);
-        
         var detalles = _catalogosDetalles
             .Where(d => d.IdCatalogos == idCatalogos)
             .ToList();

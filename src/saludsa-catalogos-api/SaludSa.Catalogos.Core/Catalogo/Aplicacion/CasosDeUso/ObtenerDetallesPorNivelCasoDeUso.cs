@@ -1,9 +1,9 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -14,16 +14,16 @@ public class ObtenerDetallesPorNivelCasoDeUso : IObtenerDetallesPorNivelCasoDeUs
 {
     private readonly ICatalogoDetalleRepositorio _repositorio;
     private readonly IMapper _mapper;
-    private readonly ILogger<ObtenerDetallesPorNivelCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ObtenerDetallesPorNivelCasoDeUso(
         ICatalogoDetalleRepositorio repositorio,
         IMapper mapper,
-        ILogger<ObtenerDetallesPorNivelCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio;
         _mapper = mapper;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<List<CatalogoDetalleDto>>> EjecutarAsync(
@@ -33,10 +33,6 @@ public class ObtenerDetallesPorNivelCasoDeUso : IObtenerDetallesPorNivelCasoDeUs
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo detalles para catálogo: {IdCatalogos}, padre: {IdPadre}",
-                idCatalogos, idCatalogoDetallePadre?.ToString() ?? "raíz");
-
             var detalles = await _repositorio.ObtenerPorPadreAsync(idCatalogoDetallePadre, cancellationToken);
             
             // Filtrar solo los que pertenecen al catálogo especificado
@@ -44,17 +40,15 @@ public class ObtenerDetallesPorNivelCasoDeUso : IObtenerDetallesPorNivelCasoDeUs
             
             var detallesDto = _mapper.Map<List<CatalogoDetalleDto>>(detalles);
 
-            _logger.LogInformation(
-                "Se encontraron {Cantidad} detalles",
-                detallesDto.Count);
-
             return Resultado<List<CatalogoDetalleDto>>.Exito(detallesDto);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al obtener detalles del catálogo {IdCatalogos}, padre: {IdPadre}",
-                idCatalogos, idCatalogoDetallePadre?.ToString() ?? "raíz");
+            _loggerEventGrid.Error("Error al obtener detalles del catálogo", ex, new Dictionary<string, string>
+            {
+                { "IdCatalogos", idCatalogos.ToString() },
+                { "IdPadre", idCatalogoDetallePadre?.ToString() ?? "raíz" }
+            });
             return Resultado<List<CatalogoDetalleDto>>.Fallo($"Error al obtener los detalles: {ex.Message}");
         }
     }

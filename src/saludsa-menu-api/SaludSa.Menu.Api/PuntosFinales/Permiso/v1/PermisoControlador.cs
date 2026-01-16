@@ -154,6 +154,7 @@ public class PermisoControlador : ControllerBase
     /// </summary>
     /// <param name="idPermiso">ID del permiso a actualizar</param>
     /// <param name="dto">Datos actualizados del permiso</param>
+    /// <param name="cancellationToken">Token de cancelación de la operación</param>
     /// <returns>Permiso actualizado</returns>
     /// <response code="200">Permiso actualizado exitosamente</response>
     /// <response code="404">Permiso no encontrado</response>

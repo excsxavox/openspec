@@ -3,11 +3,11 @@ namespace Reportes.Dominio.Entidades;
 public class Reporte
 {
     public Guid Id { get; private set; }
-    public string Titulo { get; private set; }
-    public string Descripcion { get; private set; }
+    public string Titulo { get; private set; } = string.Empty;
+    public string Descripcion { get; private set; } = string.Empty;
     public DateTime FechaCreacion { get; private set; }
     public DateTime? FechaGeneracion { get; private set; }
-    public string Estado { get; private set; }
+    public string Estado { get; private set; } = string.Empty;
 
     private Reporte() { }
 

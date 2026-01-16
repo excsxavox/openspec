@@ -129,13 +129,14 @@ public class GuardarVentaCompletaCasoDeUso
                             "El IdVentas es requerido para actualizar una venta");
                     }
                     
+                    var idVenta = request.IdVentas!.Value;
                     venta = await _context.Ventas
-                        .FirstOrDefaultAsync(v => v.IdVentas == request.IdVentas.Value && v.Activo, cancellationToken);
+                        .FirstOrDefaultAsync(v => v.IdVentas == idVenta && v.Activo, cancellationToken);
 
                     if (venta == null)
                     {
                         return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                            $"No se encontró la venta con ID {request.IdVentas}");
+                            $"No se encontró la venta con ID {idVenta}");
                     }
 
                     // Validar que pertenece a la compañía correcta
@@ -175,7 +176,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                 // 2. Crear/Actualizar MétodosPago (hijos)
                 var metodosPagoDto = new List<MetodoPagoDto>();
-                if (request.MetodosPago != null && request.MetodosPago.Any())
+                if (request.MetodosPago != null && request.MetodosPago.Count > 0)
                 {
                     foreach (var metodoPagoRequest in request.MetodosPago)
                     {
@@ -247,7 +248,7 @@ public class GuardarVentaCompletaCasoDeUso
 
                 // 3. Crear/Actualizar Documentos (hijos)
                 var documentosDto = new List<DocumentoDto>();
-                if (request.Documentos != null && request.Documentos.Any())
+                if (request.Documentos != null && request.Documentos.Count > 0)
                 {
                     foreach (var documentoRequest in request.Documentos)
                     {
@@ -285,13 +286,14 @@ public class GuardarVentaCompletaCasoDeUso
                         else
                         {
                             // Actualizar existente
+                            var idDocumento = documentoRequest.IdDocumentos!.Value;
                             documento = await _context.Documentos
-                                .FirstOrDefaultAsync(d => d.IdDocumentos == documentoRequest.IdDocumentos.Value, cancellationToken);
+                                .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
                             if (documento == null)
                             {
                                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                                    $"No se encontró el documento con ID {documentoRequest.IdDocumentos}");
+                                    $"No se encontró el documento con ID {idDocumento}");
                             }
 
                             // Validar que pertenece a la venta correcta
@@ -385,13 +387,14 @@ public class GuardarVentaCompletaCasoDeUso
                         else
                         {
                             // Actualizar existente
+                            var idInmueble = inmuebleRequest.IdInmuebles!.Value;
                             inmueble = await _context.Inmuebles
-                                .FirstOrDefaultAsync(i => i.IdInmuebles == inmuebleRequest.IdInmuebles.Value, cancellationToken);
+                                .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
 
                             if (inmueble == null)
                             {
                                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                                    $"No se encontró el inmueble con ID {inmuebleRequest.IdInmuebles}");
+                                    $"No se encontró el inmueble con ID {idInmueble}");
                             }
 
                             // Validar que pertenece a la venta correcta
@@ -472,7 +475,7 @@ public class GuardarVentaCompletaCasoDeUso
                     Monto: venta.Monto,
                     IdCatFormaPago: venta.IdCatFormaPago,
                     IdCatEtapa: venta.IdCatEtapa,
-                    IdCatEstado: venta.IdCatEstado,
+                    IdCatEstado: venta.IdCatEstado ?? string.Empty,
                     IdCatTipoVenta: venta.IdCatTipoVenta,
                     IdVendedor: venta.IdVendedor,
                     IdJerarquiaZona: venta.IdJerarquiaZona,

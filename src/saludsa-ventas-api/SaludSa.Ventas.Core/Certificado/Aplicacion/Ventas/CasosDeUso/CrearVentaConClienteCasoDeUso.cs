@@ -131,7 +131,7 @@ public class CrearVentaConClienteCasoDeUso
 
         // 8. Validar campos de venta (sin validar IDs que se asignan automáticamente)
         var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(request.Venta);
-        if (camposFaltantes.Any())
+        if (camposFaltantes.Count > 0)
         {
             return CrearRespuestaConCamposFaltantes(
                 contratanteInfo, titularInfo, facturacionInfo, camposFaltantes);
@@ -185,7 +185,7 @@ public class CrearVentaConClienteCasoDeUso
         if (clienteInfo.ClienteCreado)
         {
             var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosCliente(request);
-            if (camposFaltantes.Any())
+            if (camposFaltantes.Count > 0)
             {
                 return Resultado<ClienteInfo>.Fallo(
                     $"Para crear un nuevo cliente, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
@@ -235,7 +235,7 @@ public class CrearVentaConClienteCasoDeUso
             // Si cliente existe, no actualizar, solo usar el existente
 
             // Procesar contactos si vienen en el request
-            if (request.Cliente.Contactos != null && request.Cliente.Contactos.Any() && cliente != null)
+            if (request.Cliente.Contactos != null && request.Cliente.Contactos.Count > 0 && cliente != null)
             {
                 foreach (var contactoRequest in request.Cliente.Contactos)
                 {
@@ -312,7 +312,7 @@ public class CrearVentaConClienteCasoDeUso
         });
     }
 
-    private string? ValidarContacto(ContactoCompletoRequest request)
+    private static string? ValidarContacto(ContactoCompletoRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Identificacion))
         {
@@ -365,7 +365,7 @@ public class CrearVentaConClienteCasoDeUso
         if (intervinienteInfo.ClienteCreado)
         {
             var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosInterviniente(request);
-            if (camposFaltantes.Any())
+            if (camposFaltantes.Count > 0)
             {
                 return Resultado<ClienteInfo>.Fallo(
                     $"Para crear un nuevo interviniente de facturación, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");

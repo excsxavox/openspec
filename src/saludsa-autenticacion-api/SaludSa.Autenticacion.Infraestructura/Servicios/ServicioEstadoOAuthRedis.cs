@@ -297,7 +297,9 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         }
     }
 
-    // Clase auxiliar para deserialización
+    // Clase auxiliar para deserialización JSON desde Redis
+    // Nota: Los setters públicos son necesarios para JsonSerializer.Deserialize
+    // SonarQube puede marcar estos setters como "no usados" pero son requeridos por el deserializador
     private class SesionOAuthJson
     {
         public string State { get; set; } = string.Empty;

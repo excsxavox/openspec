@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using SaludSa.Seguridad.Core.ProteccionDatos.Aplicacion.Puertos;
 
@@ -9,14 +8,11 @@ namespace SaludSa.Seguridad.Core.ProteccionDatos.Aplicacion.CasosDeUso;
 /// </summary>
 public class RotarClavesCasoDeUso : IRotarClavesCasoDeUso
 {
-    private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly ILogger<RotarClavesCasoDeUso> _logger;
 
     public RotarClavesCasoDeUso(
-        IDataProtectionProvider dataProtectionProvider,
         ILogger<RotarClavesCasoDeUso> logger)
     {
-        _dataProtectionProvider = dataProtectionProvider ?? throw new ArgumentNullException(nameof(dataProtectionProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 

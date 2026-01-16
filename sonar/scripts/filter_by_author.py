@@ -1,111 +1,112 @@
 #!/usr/bin/env python3
 """
-Script para filtrar issues por autor específico desde el archivo JSON exportado.
+Script para filtrar issues de SonarQube por autor.
 """
+
 import argparse
 import csv
 import json
 import sys
 from typing import List, Dict, Any
 
+# Configurar encoding UTF-8 para Windows
+if sys.platform == 'win32':
+    import io
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
-def filter_issues_by_author(issues: List[Dict[str, Any]], authors: List[str]) -> List[Dict[str, Any]]:
+
+def filter_issues_by_author(
+    input_json_file: str,
+    authors: List[str]
+) -> List[Dict[str, Any]]:
     """
-    Filtra issues por autor.
+    Filtra issues por lista de autores.
     
     Args:
-        issues: Lista de issues
-        authors: Lista de nombres o emails de autores a filtrar
+        input_json_file: Archivo JSON con issues
+        authors: Lista de nombres o emails de autores
         
     Returns:
         Lista de issues filtrados
     """
-    filtered = []
-    authors_lower = [author.lower() for author in authors]
+    with open(input_json_file, 'r', encoding='utf-8') as f:
+        all_issues = json.load(f)
     
-    for issue in issues:
-        author = issue.get("author", "")
-        if not author:
+    # Normalizar nombres de autores para comparación
+    authors_normalized = [a.lower().strip() for a in authors]
+    
+    filtered_issues = []
+    for issue in all_issues:
+        issue_author = issue.get('author', '')
+        if not issue_author:
             continue
-            
-        author_lower = author.lower()
         
-        # Verificar si el autor coincide con alguno de los filtros
-        if any(author_filter in author_lower or author_lower in author_filter 
-               for author_filter in authors_lower):
-            filtered.append(issue)
+        # Comparar con nombre completo o email
+        issue_author_lower = issue_author.lower().strip()
+        
+        # Verificar si coincide con algún autor de la lista
+        if any(author in issue_author_lower or issue_author_lower in author 
+               for author in authors_normalized):
+            filtered_issues.append(issue)
     
-    return filtered
+    return filtered_issues
 
 
-def save_to_csv(issues: List[Dict[str, Any]], output_file: str):
-    """Guarda los issues en formato CSV."""
+def save_to_csv(issues: List[Dict[str, Any]], filename: str):
+    """Guarda issues en formato CSV."""
     if not issues:
-        print("No hay issues para exportar.")
+        print("No hay issues para guardar en CSV.")
         return
     
-    # Obtener todas las claves posibles de los issues
-    all_keys = set()
-    for issue in issues:
-        all_keys.update(issue.keys())
+    fieldnames = [
+        "key", "rule", "severity", "component", "project", "line", "message",
+        "author", "status", "resolution", "effort", "debt", "type", "scope"
+    ]
     
-    fieldnames = sorted(all_keys)
-    
-    with open(output_file, 'w', newline='', encoding='utf-8') as csvfile:
-        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+    with open(filename, 'w', newline='', encoding='utf-8') as csvfile:
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames, extrasaction='ignore')
         writer.writeheader()
         
         for issue in issues:
-            # Convertir valores complejos a string
             row = {}
-            for key in fieldnames:
-                value = issue.get(key)
-                if isinstance(value, (dict, list)):
-                    row[key] = json.dumps(value)
-                else:
-                    row[key] = value
+            for field in fieldnames:
+                value = issue.get(field, '')
+                if isinstance(value, dict):
+                    value = value.get('name', '') if 'name' in value else str(value)
+                row[field] = str(value) if value is not None else ''
             writer.writerow(row)
+    
+    print(f"CSV guardado en: {filename}")
 
 
-def save_to_json(issues: List[Dict[str, Any]], output_file: str):
-    """Guarda los issues en formato JSON."""
-    with open(output_file, 'w', encoding='utf-8') as jsonfile:
+def save_to_json(issues: List[Dict[str, Any]], filename: str):
+    """Guarda issues en formato JSON."""
+    with open(filename, 'w', encoding='utf-8') as jsonfile:
         json.dump(issues, jsonfile, indent=2, ensure_ascii=False)
+    
+    print(f"JSON guardado en: {filename}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Filtrar issues por autor")
-    parser.add_argument("--input", required=True, help="Archivo JSON con issues exportados")
-    parser.add_argument("--authors", nargs="+", required=True, help="Lista de nombres o emails de autores")
-    parser.add_argument("--output-json", required=True, help="Archivo JSON de salida")
-    parser.add_argument("--output-csv", required=True, help="Archivo CSV de salida")
+    parser = argparse.ArgumentParser(description='Filtrar issues de SonarQube por autor')
+    parser.add_argument('--input', required=True, help='Archivo JSON con issues')
+    parser.add_argument('--authors', nargs='+', required=True, help='Lista de nombres o emails de autores')
+    parser.add_argument('--output-json', required=True, help='Archivo JSON de salida')
+    parser.add_argument('--output-csv', required=True, help='Archivo CSV de salida')
     
     args = parser.parse_args()
     
-    try:
-        with open(args.input, 'r', encoding='utf-8') as f:
-            issues = json.load(f)
-    except FileNotFoundError:
-        print(f"Error: No se encontró el archivo {args.input}", file=sys.stderr)
-        sys.exit(1)
-    except json.JSONDecodeError as e:
-        print(f"Error al leer JSON: {e}", file=sys.stderr)
-        sys.exit(1)
+    filtered_issues = filter_issues_by_author(args.input, args.authors)
     
-    print(f"Total de issues en archivo: {len(issues)}")
-    print(f"Filtrando por autores: {', '.join(args.authors)}")
+    print(f"\nTotal de issues filtrados: {len(filtered_issues)}")
     
-    filtered_issues = filter_issues_by_author(issues, args.authors)
-    
-    print(f"Total de issues filtrados: {len(filtered_issues)}")
-    
-    save_to_csv(filtered_issues, args.output_csv)
-    print(f"CSV guardado en: {args.output_csv}")
-    
-    save_to_json(filtered_issues, args.output_json)
-    print(f"JSON guardado en: {args.output_json}")
+    if filtered_issues:
+        save_to_csv(filtered_issues, args.output_csv)
+        save_to_json(filtered_issues, args.output_json)
+    else:
+        print("No se encontraron issues para los autores especificados.")
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
-
