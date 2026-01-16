@@ -21,7 +21,7 @@ public class ConsultarMetodosPagoCasoDeUso : IConsultarMetodosPagoCasoDeUso
 
     public async Task<Resultado<ConsultarMetodosPagoResponse>> EjecutarAsync(
         ConsultarMetodosPagoRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var metodosPago = await _repositorio.ObtenerPorVentaAsync(
             request.IdVentas,

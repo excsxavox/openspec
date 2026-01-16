@@ -17,5 +17,5 @@ public class CrearBulkLoadJobRequest
     /// ID de la compañía para la cual se cargarán los usuarios
     /// </summary>
     [Required]
-    public Guid IdCompania { get; set; }
+    public Guid? IdCompania { get; set; }
 }

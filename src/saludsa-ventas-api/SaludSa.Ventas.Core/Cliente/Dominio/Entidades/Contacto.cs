@@ -143,6 +143,31 @@ public class Contacto : EntidadAuditable
     /// </summary>
     [Obsolete("Use el método Actualizar que acepta ContactoConfiguracion en su lugar. Este método será removido en una versión futura.")]
     public void Actualizar(
+        DatosActualizacionContacto datos,
+        string usuarioAuditoria)
+    {
+        if (datos == null)
+            throw new ArgumentNullException(nameof(datos));
+
+        var configuracion = new ContactoConfiguracion
+        {
+            IdCatTipoContacto = datos.IdCatTipoContacto,
+            Identificacion = datos.Identificacion,
+            Nombres = datos.Nombres,
+            Apellidos = datos.Apellidos,
+            Correo = datos.Correo,
+            Telefonos = datos.Telefonos,
+            Telefono2 = datos.Telefono2,
+            Telefono3 = datos.Telefono3
+        };
+
+        Actualizar(configuracion, usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Actualiza los datos del contacto (sobrecarga para compatibilidad con código existente)
+    /// </summary>
+    public void Actualizar(
         string idCatTipoContacto,
         string identificacion,
         string nombres,
@@ -153,7 +178,7 @@ public class Contacto : EntidadAuditable
         string? telefono2 = null,
         string? telefono3 = null)
     {
-        var configuracion = new ContactoConfiguracion
+        var datos = new DatosActualizacionContacto
         {
             IdCatTipoContacto = idCatTipoContacto,
             Identificacion = identificacion,
@@ -165,7 +190,7 @@ public class Contacto : EntidadAuditable
             Telefono3 = telefono3
         };
 
-        Actualizar(configuracion, usuarioAuditoria);
+        Actualizar(datos, usuarioAuditoria);
     }
 
     /// <summary>
@@ -181,6 +206,21 @@ public class Contacto : EntidadAuditable
     /// Agrupa los parámetros relacionados para reducir la complejidad del constructor
     /// </summary>
     public class ContactoConfiguracion
+    {
+        public string IdCatTipoContacto { get; set; } = string.Empty;
+        public string Identificacion { get; set; } = string.Empty;
+        public string Nombres { get; set; } = string.Empty;
+        public string Apellidos { get; set; } = string.Empty;
+        public string Correo { get; set; } = string.Empty;
+        public string Telefonos { get; set; } = string.Empty;
+        public string? Telefono2 { get; set; }
+        public string? Telefono3 { get; set; }
+    }
+
+    /// <summary>
+    /// Datos para actualizar un contacto (agrupa parámetros para reducir complejidad)
+    /// </summary>
+    public sealed class DatosActualizacionContacto
     {
         public string IdCatTipoContacto { get; set; } = string.Empty;
         public string Identificacion { get; set; } = string.Empty;
