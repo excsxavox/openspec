@@ -78,7 +78,10 @@ public class EliminarDocumentoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar documento: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar documento: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarDocumentoResponse>.Fallo(
                 $"Error al eliminar documento: {ex.Message}");
         }

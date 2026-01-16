@@ -118,7 +118,10 @@ public class ActualizarContactoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar contacto: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar contacto: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarContactoResponse>.Fallo(
                 $"Error al actualizar contacto: {ex.Message}");
         }

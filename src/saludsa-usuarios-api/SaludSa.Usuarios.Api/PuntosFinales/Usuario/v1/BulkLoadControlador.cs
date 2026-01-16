@@ -63,7 +63,7 @@ public class BulkLoadControlador : ControllerBase
             var response = await _bulkLoadJobService.CrearJobConArchivoAsync(
                 archivo.FileName,
                 archivoBytes,
-                idCompania, // Puede ser Guid.Empty, el worker lo validará
+                idCompania ?? Guid.Empty, // Puede ser null o Guid.Empty, el worker lo validará
                 usuarioCreacion,
                 cancellationToken);
 
@@ -83,7 +83,7 @@ public class BulkLoadControlador : ControllerBase
             var responseError = await _bulkLoadJobService.CrearJobConErrorAsync(
                 mensajeError: $"Error al crear job: {ex.Message}",
                 nombreArchivo: archivo?.FileName,
-                idCompania: idCompania != Guid.Empty ? idCompania : null,
+                idCompania: idCompania,
                 usuarioCreacion: usuarioCreacion,
                 cancellationToken);
             

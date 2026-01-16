@@ -24,9 +24,12 @@ public class VentaRealizadaApiCliente : IVentaRealizadaApiCliente
         int usuarioId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Obteniendo ventas realizadas para usuario {UsuarioId} desde repositorio",
-            usuarioId);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Obteniendo ventas realizadas para usuario {UsuarioId} desde repositorio",
+                usuarioId);
+        }
 
         var resultados = await _repositorio.ObtenerRealizadasAsync(usuarioId, cancellationToken);
         

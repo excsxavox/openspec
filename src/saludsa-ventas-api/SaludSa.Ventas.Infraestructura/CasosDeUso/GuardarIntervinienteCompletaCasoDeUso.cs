@@ -122,22 +122,23 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 $"Ya existe un interviniente activo con el número de identificación {request.NumeroIdentificacion}");
         }
 
-        var interviniente = new Interviniente(
-            idCompania: idCompania,
-            idCatTipoIdentificacion: request.IdCatTipoIdentificacion ?? string.Empty,
-            numeroIdentificacion: request.NumeroIdentificacion,
-            nombres: request.Nombres,
-            apellidos: request.Apellidos,
-            idCatProvincia: request.IdCatProvincia ?? string.Empty,
-            idCatCiudad: request.IdCatCiudad ?? string.Empty,
-            direccion: request.Direccion ?? string.Empty,
-            usuarioAuditoria: usuarioAuditoria,
-            razonSocial: request.RazonSocial,
-            nombreComercial: request.NombreComercial,
-            giroNegocio: request.GiroNegocio,
-            telefono: request.Telefono,
-            correoElectronico: request.CorreoElectronico ?? string.Empty,
-            celular: request.Celular);
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
+            NumeroIdentificacion: request.NumeroIdentificacion,
+            Nombres: request.Nombres,
+            Apellidos: request.Apellidos,
+            IdCatProvincia: request.IdCatProvincia,
+            IdCatCiudad: request.IdCatCiudad,
+            Direccion: request.Direccion,
+            RazonSocial: request.RazonSocial,
+            NombreComercial: request.NombreComercial,
+            GiroNegocio: request.GiroNegocio,
+            Telefono: request.Telefono,
+            CorreoElectronico: request.CorreoElectronico,
+            Celular: request.Celular);
+
+        var interviniente = new Interviniente(datosInterviniente, usuarioAuditoria);
 
         await _context.Intervinientes.AddAsync(interviniente, cancellationToken);
         return Resultado<Interviniente>.Exito(interviniente);
@@ -181,22 +182,23 @@ public class GuardarIntervinienteCompletaCasoDeUso
             }
         }
 
-        interviniente.Actualizar(
-            idCompania: idCompania,
-            idCatTipoIdentificacion: request.IdCatTipoIdentificacion,
-            numeroIdentificacion: request.NumeroIdentificacion,
-            nombres: request.Nombres,
-            apellidos: request.Apellidos,
-            idCatProvincia: request.IdCatProvincia,
-            idCatCiudad: request.IdCatCiudad,
-            direccion: request.Direccion,
-            usuarioAuditoria: usuarioAuditoria,
-            razonSocial: request.RazonSocial,
-            nombreComercial: request.NombreComercial,
-            giroNegocio: request.GiroNegocio,
-            telefono: request.Telefono,
-            correoElectronico: request.CorreoElectronico,
-            celular: request.Celular);
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
+            NumeroIdentificacion: request.NumeroIdentificacion,
+            Nombres: request.Nombres,
+            Apellidos: request.Apellidos,
+            IdCatProvincia: request.IdCatProvincia,
+            IdCatCiudad: request.IdCatCiudad,
+            Direccion: request.Direccion,
+            RazonSocial: request.RazonSocial,
+            NombreComercial: request.NombreComercial,
+            GiroNegocio: request.GiroNegocio,
+            Telefono: request.Telefono,
+            CorreoElectronico: request.CorreoElectronico,
+            Celular: request.Celular);
+
+        interviniente.Actualizar(datosInterviniente, usuarioAuditoria);
 
         return Resultado<Interviniente>.Exito(interviniente);
     }
@@ -223,7 +225,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         var cliente = clienteResultado.Valor!;
         var clienteDto = MapearClienteADto(cliente);
 
-        var contactosDto = await ProcesarContactosAsync(request.Cliente.Contactos, cliente, usuarioAuditoria, cancellationToken);
+        var contactosDto = await ProcesarContactosAsync(request.Cliente!.Contactos, cliente, usuarioAuditoria, cancellationToken);
         if (contactosDto.EsFallido)
         {
             return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(contactosDto.Errores);
@@ -634,26 +636,48 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (esPersonaNatural)
         {
-            if (string.IsNullOrWhiteSpace(request.Nombres))
-                return "Los nombres son requeridos para personas naturales";
+            var validacionNombres = ValidarNombresPersonaNatural(request.Nombres);
+            if (validacionNombres != null)
+                return validacionNombres;
 
-            if (request.Nombres.Length > 200)
-                return "Los nombres no pueden exceder 200 caracteres";
-
-            if (string.IsNullOrWhiteSpace(request.Apellidos))
-                return "Los apellidos son requeridos para personas naturales";
-
-            if (request.Apellidos.Length > 200)
-                return "Los apellidos no pueden exceder 200 caracteres";
+            var validacionApellidos = ValidarApellidosPersonaNatural(request.Apellidos);
+            if (validacionApellidos != null)
+                return validacionApellidos;
         }
         else
         {
-            if (!string.IsNullOrWhiteSpace(request.Nombres) && request.Nombres.Length > 200)
-                return "Los nombres no pueden exceder 200 caracteres";
+            var validacionNombres = ValidarLongitudCampo(request.Nombres, "nombres", 200);
+            if (validacionNombres != null)
+                return validacionNombres;
 
-            if (!string.IsNullOrWhiteSpace(request.Apellidos) && request.Apellidos.Length > 200)
-                return "Los apellidos no pueden exceder 200 caracteres";
+            var validacionApellidos = ValidarLongitudCampo(request.Apellidos, "apellidos", 200);
+            if (validacionApellidos != null)
+                return validacionApellidos;
         }
+
+        return null;
+    }
+
+    private static string? ValidarNombresPersonaNatural(string? nombres)
+    {
+        if (string.IsNullOrWhiteSpace(nombres))
+            return "Los nombres son requeridos para personas naturales";
+
+        return ValidarLongitudCampo(nombres, "nombres", 200);
+    }
+
+    private static string? ValidarApellidosPersonaNatural(string? apellidos)
+    {
+        if (string.IsNullOrWhiteSpace(apellidos))
+            return "Los apellidos son requeridos para personas naturales";
+
+        return ValidarLongitudCampo(apellidos, "apellidos", 200);
+    }
+
+    private static string? ValidarLongitudCampo(string? valor, string nombreCampo, int longitudMaxima)
+    {
+        if (!string.IsNullOrWhiteSpace(valor) && valor.Length > longitudMaxima)
+            return $"Los {nombreCampo} no pueden exceder {longitudMaxima} caracteres";
 
         return null;
     }

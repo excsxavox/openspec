@@ -13,14 +13,11 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 public class CatalogosVentasControlador : ControllerBase
 {
     private readonly IConfiguracionNuevaVentaServicio _configuracionServicio;
-    private readonly ILogger<CatalogosVentasControlador> _logger;
 
     public CatalogosVentasControlador(
-        IConfiguracionNuevaVentaServicio configuracionServicio,
-        ILogger<CatalogosVentasControlador> logger)
+        IConfiguracionNuevaVentaServicio configuracionServicio)
     {
         _configuracionServicio = configuracionServicio;
-        _logger = logger;
     }
 
     // ============ ENDPOINTS DE CONFIGURACIÓN NUEVA VENTA ============

@@ -96,7 +96,10 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar método de pago de cliente: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar método de pago de cliente: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarMetodoPagoClienteResponse>.Fallo(
                 $"Error al actualizar método de pago de cliente: {ex.Message}");
         }

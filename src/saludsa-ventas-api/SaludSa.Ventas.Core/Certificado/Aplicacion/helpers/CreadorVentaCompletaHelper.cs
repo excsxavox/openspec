@@ -52,12 +52,9 @@ public class CreadorVentaCompletaHelper
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
-        GuardarVentaCompletaRequest request,
-        ClienteInfo contratanteInfo,
-        Guid idCompania,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
+    #region Métodos Auxiliares para Refactorización
+
+    private static Venta CrearVenta(GuardarVentaCompletaRequest request, Guid idCompania, string usuarioAuditoria)
     {
         try
         {

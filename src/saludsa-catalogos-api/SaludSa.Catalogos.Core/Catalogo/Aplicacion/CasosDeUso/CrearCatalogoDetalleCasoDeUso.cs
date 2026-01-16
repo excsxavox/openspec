@@ -47,12 +47,13 @@ public class CrearCatalogoDetalleCasoDeUso : ICrearCatalogoDetalleCasoDeUso
 
             // Crear entidad usando el constructor
             var detalle = new Entidades.CatalogoDetalle(
-                dto.IdCatalogos,
-                dto.Codigo,
-                dto.Valor,
-                dto.Orden,
-                dto.IdCatalogoDetallePadre,
-                usuarioAuditoria);
+                new Entidades.CatalogoDetalle.DatosCatalogoDetalle(
+                    dto.IdCatalogos,
+                    dto.Codigo,
+                    dto.Valor,
+                    dto.Orden,
+                    dto.IdCatalogoDetallePadre,
+                    usuarioAuditoria));
 
             // Guardar
             detalle = await _detalleRepository.CrearAsync(detalle, cancellationToken);

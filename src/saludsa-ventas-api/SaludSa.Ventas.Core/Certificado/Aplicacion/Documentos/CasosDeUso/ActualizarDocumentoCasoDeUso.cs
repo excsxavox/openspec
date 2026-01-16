@@ -87,7 +87,10 @@ public class ActualizarDocumentoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar documento: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar documento: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarDocumentoResponse>.Fallo(
                 $"Error al actualizar documento: {ex.Message}");
         }

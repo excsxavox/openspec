@@ -74,7 +74,10 @@ public class EliminarContactoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar contacto: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar contacto: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarContactoResponse>.Fallo(
                 $"Error al eliminar contacto: {ex.Message}");
         }

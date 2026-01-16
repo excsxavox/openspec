@@ -65,6 +65,7 @@ public class Cliente : EntidadAuditable
     /// <summary>
     /// Constructor para crear un nuevo cliente (mantener compatibilidad)
     /// </summary>
+    [Obsolete("Use el constructor que acepta ClienteConfiguracion en su lugar. Este constructor será removido en una versión futura.")]
     public Cliente(
         Guid idIntervinientes,
         string idCatGenero,
@@ -167,6 +168,7 @@ public class Cliente : EntidadAuditable
     /// <summary>
     /// Actualiza los datos del cliente (mantener compatibilidad)
     /// </summary>
+    [Obsolete("Use el método Actualizar que acepta ClienteConfiguracion en su lugar. Este método será removido en una versión futura.")]
     public void Actualizar(
         string idCatGenero,
         string idCatEstadoCivil,

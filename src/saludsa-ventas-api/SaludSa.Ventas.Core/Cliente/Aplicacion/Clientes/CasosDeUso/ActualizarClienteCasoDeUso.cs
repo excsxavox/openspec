@@ -87,7 +87,10 @@ public class ActualizarClienteCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar cliente: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar cliente: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarClienteResponse>.Fallo(
                 $"Error al actualizar cliente: {ex.Message}");
         }

@@ -99,7 +99,10 @@ public class ActualizarInmuebleCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al actualizar inmueble: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al actualizar inmueble: {Mensaje}", ex.Message);
+            }
             return Resultado<ActualizarInmuebleResponse>.Fallo(
                 $"Error al actualizar inmueble: {ex.Message}");
         }

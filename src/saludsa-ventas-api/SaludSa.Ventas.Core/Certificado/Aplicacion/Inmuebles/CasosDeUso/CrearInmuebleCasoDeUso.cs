@@ -115,7 +115,10 @@ public class CrearInmuebleCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear inmueble: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear inmueble: {Mensaje}", ex.Message);
+            }
             return Resultado<CrearInmuebleResponse>.Fallo(
                 $"Error al crear inmueble: {ex.Message}");
         }
