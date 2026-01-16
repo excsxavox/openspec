@@ -10,14 +10,20 @@ public static class ValidacionVentaConClienteHelper
     {
         var camposFaltantes = new List<string>();
 
-        // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
+        ValidarIntervinienteBasico(request, camposFaltantes);
+        ValidarDatosCliente(request, camposFaltantes);
+
+        return camposFaltantes;
+    }
+
+    private static void ValidarIntervinienteBasico(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
+    {
         if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
             camposFaltantes.Add("NumeroIdentificacion o RazonSocial (al menos uno es requerido)");
 
         if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
             camposFaltantes.Add("IdCatTipoIdentificacion");
 
-        // Si es persona natural (sin RazonSocial), debe tener nombres y apellidos
         if (string.IsNullOrWhiteSpace(request.RazonSocial))
         {
             if (string.IsNullOrWhiteSpace(request.Nombres))
@@ -25,36 +31,45 @@ public static class ValidacionVentaConClienteHelper
             if (string.IsNullOrWhiteSpace(request.Apellidos))
                 camposFaltantes.Add("Apellidos (requerido para personas naturales)");
         }
+
         if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
             camposFaltantes.Add("IdCatProvincia");
+
         if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
             camposFaltantes.Add("IdCatCiudad");
+
         if (string.IsNullOrWhiteSpace(request.Direccion))
             camposFaltantes.Add("Direccion");
-        // Telefono y CorreoElectronico son opcionales - no se validan como obligatorios
+    }
 
-        // Validar datos de Cliente si está presente
-        if (request.Cliente != null)
-        {
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
-                camposFaltantes.Add("Cliente.IdCatGenero");
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatEstadoCivil))
-                camposFaltantes.Add("Cliente.IdCatEstadoCivil");
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatNacionalidad))
-                camposFaltantes.Add("Cliente.IdCatNacionalidad");
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaNacimiento))
-                camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
-            if (request.Cliente.FechaNacimiento == default)
-                camposFaltantes.Add("Cliente.FechaNacimiento");
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
-                camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatCiudadResidencia))
-                camposFaltantes.Add("Cliente.IdCatCiudadResidencia");
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
-                camposFaltantes.Add("Cliente.IdCatOcupacion");
-        }
+    private static void ValidarDatosCliente(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
+    {
+        if (request.Cliente == null)
+            return;
 
-        return camposFaltantes;
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
+            camposFaltantes.Add("Cliente.IdCatGenero");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatEstadoCivil))
+            camposFaltantes.Add("Cliente.IdCatEstadoCivil");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatNacionalidad))
+            camposFaltantes.Add("Cliente.IdCatNacionalidad");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaNacimiento))
+            camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
+
+        if (request.Cliente.FechaNacimiento == default)
+            camposFaltantes.Add("Cliente.FechaNacimiento");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
+            camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatCiudadResidencia))
+            camposFaltantes.Add("Cliente.IdCatCiudadResidencia");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
+            camposFaltantes.Add("Cliente.IdCatOcupacion");
     }
 
     public static List<string> ValidarCamposObligatoriosInterviniente(GuardarIntervinienteCompletaRequest request)

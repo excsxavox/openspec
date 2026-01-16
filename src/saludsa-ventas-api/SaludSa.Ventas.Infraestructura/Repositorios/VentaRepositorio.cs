@@ -197,15 +197,22 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        query = AplicarFiltrosIds(query, filtros);
+        query = AplicarFiltrosCatalogos(query, filtros);
+        query = AplicarFiltrosMontos(query, filtros);
+        query = AplicarFiltrosFechas(query, filtros);
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosIds(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
         if (filtros.IdCompania.HasValue)
-        {
             query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
-        }
 
         if (filtros.IdVentas.HasValue)
-        {
             query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
-        }
 
         if (filtros.IdCliente.HasValue)
         {
@@ -214,64 +221,61 @@ public class VentaRepositorio : IVentaRepositorio
         }
 
         if (filtros.IdInterviniente.HasValue)
-        {
             query = query.Where(v => v.IdIntervinienteTipoFacturacion == filtros.IdInterviniente.Value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
-        {
-            query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
-        {
-            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
-        {
-            query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta);
-        }
 
         if (filtros.IdVendedor.HasValue)
-        {
             query = query.Where(v => v.IdVendedor == filtros.IdVendedor.Value);
-        }
 
         if (filtros.IdGrupoProducto.HasValue)
-        {
             query = query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto.Value);
-        }
 
         if (filtros.IdProducto.HasValue)
-        {
             query = query.Where(v => v.IdProducto == filtros.IdProducto.Value);
-        }
 
         if (filtros.IdPlan.HasValue)
-        {
             query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
-        }
 
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosCatalogos(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
+            query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
+            query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta);
+
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosMontos(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
         if (filtros.MontoMinimo.HasValue)
-        {
             query = query.Where(v => v.Monto >= filtros.MontoMinimo.Value);
-        }
 
         if (filtros.MontoMaximo.HasValue)
-        {
             query = query.Where(v => v.Monto <= filtros.MontoMaximo.Value);
-        }
 
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosFechas(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
         if (filtros.FechaCreacionDesde.HasValue)
-        {
             query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
-        }
 
         if (filtros.FechaCreacionHasta.HasValue)
-        {
             query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
-        }
 
         return query;
     }

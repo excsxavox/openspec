@@ -518,56 +518,17 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     private PlanInfoInterno? ExtraerInformacionPlan(JsonElement plan)
     {
-        if (!plan.TryGetProperty("plan_id", out var planIdProp))
+        var ids = ValidarYExtraerIds(plan);
+        if (ids == null)
             return null;
 
-        var planId = ObtenerValorLong(planIdProp);
-        if (!planId.HasValue || planId.Value <= 0)
-            return null;
-
-        if (!plan.TryGetProperty("product_id", out var productIdProp))
-            return null;
-
-        var productId = ObtenerValorLong(productIdProp);
-        if (!productId.HasValue || productId.Value <= 0)
-            return null;
-
-        // Extraer coverages y assistance_services
-        string? coverages = null;
-        string? assistanceServices = null;
-
-        // coverages puede venir como string o como JsonElement
-        if (plan.TryGetProperty("coverages", out var coveragesProp))
-        {
-            if (coveragesProp.ValueKind == JsonValueKind.String)
-            {
-                coverages = coveragesProp.GetString();
-            }
-            else if (coveragesProp.ValueKind != JsonValueKind.Null && coveragesProp.ValueKind != JsonValueKind.Undefined)
-            {
-                // Si es otro tipo (array, object), convertir a string
-                coverages = coveragesProp.GetRawText();
-            }
-        }
-
-        // assistance_services puede venir como string o como JsonElement
-        if (plan.TryGetProperty("assistance_services", out var assistanceProp))
-        {
-            if (assistanceProp.ValueKind == JsonValueKind.String)
-            {
-                assistanceServices = assistanceProp.GetString();
-            }
-            else if (assistanceProp.ValueKind != JsonValueKind.Null && assistanceProp.ValueKind != JsonValueKind.Undefined)
-            {
-                // Si es otro tipo (array, object), convertir a string
-                assistanceServices = assistanceProp.GetRawText();
-            }
-        }
+        var coverages = ExtraerCoverages(plan);
+        var assistanceServices = ExtraerAssistanceServices(plan);
 
         return new PlanInfoInterno
         {
-            PlanId = planId.Value,
-            ProductoId = productId.Value,
+            PlanId = ids.Value.PlanId,
+            ProductoId = ids.Value.ProductoId,
             NombrePlan = ObtenerPropiedad(plan, "plan_name"),
             CodigoPlan = ObtenerPropiedad(plan, "plan_code"),
             NombreProducto = ObtenerPropiedad(plan, "product_name"),
@@ -583,6 +544,53 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             Coverages = coverages,
             AssistanceServices = assistanceServices
         };
+    }
+
+    private static (long PlanId, long ProductoId)? ValidarYExtraerIds(JsonElement plan)
+    {
+        if (!plan.TryGetProperty("plan_id", out var planIdProp))
+            return null;
+
+        var planId = ObtenerValorLong(planIdProp);
+        if (!planId.HasValue || planId.Value <= 0)
+            return null;
+
+        if (!plan.TryGetProperty("product_id", out var productIdProp))
+            return null;
+
+        var productId = ObtenerValorLong(productIdProp);
+        if (!productId.HasValue || productId.Value <= 0)
+            return null;
+
+        return (planId.Value, productId.Value);
+    }
+
+    private static string? ExtraerCoverages(JsonElement plan)
+    {
+        if (!plan.TryGetProperty("coverages", out var coveragesProp))
+            return null;
+
+        if (coveragesProp.ValueKind == JsonValueKind.String)
+            return coveragesProp.GetString();
+
+        if (coveragesProp.ValueKind != JsonValueKind.Null && coveragesProp.ValueKind != JsonValueKind.Undefined)
+            return coveragesProp.GetRawText();
+
+        return null;
+    }
+
+    private static string? ExtraerAssistanceServices(JsonElement plan)
+    {
+        if (!plan.TryGetProperty("assistance_services", out var assistanceProp))
+            return null;
+
+        if (assistanceProp.ValueKind == JsonValueKind.String)
+            return assistanceProp.GetString();
+
+        if (assistanceProp.ValueKind != JsonValueKind.Null && assistanceProp.ValueKind != JsonValueKind.Undefined)
+            return assistanceProp.GetRawText();
+
+        return null;
     }
 
     private TipoCobertura DeterminarTipoCobertura(JsonElement plan)
