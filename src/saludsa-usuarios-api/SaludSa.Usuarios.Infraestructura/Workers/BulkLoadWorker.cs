@@ -341,23 +341,94 @@ public class BulkLoadWorker : BackgroundService
             {
                 var catalogoCompleto = JsonSerializer.Deserialize<GrpcContratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
 
-                        if (catalogoCompleto?.Detalles != null)
-                        {
-                            var codigosValidos = catalogoCompleto.Detalles
-                                .Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo))
-                                .Select(d => d.Codigo.Trim().ToUpperInvariant())
-                                .ToList();
-                            foreach (var codigo in codigosValidos)
-                            {
-                                tiposIdentificacionValidos.Add(codigo);
-                            }
-                        }
-                    }
-                    else
+                if (catalogoCompleto?.Detalles != null)
+                {
+                    var codigosValidos = catalogoCompleto.Detalles
+                        .Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo))
+                        .Select(d => d.Codigo.Trim().ToUpperInvariant())
+                        .ToList();
+                    foreach (var codigo in codigosValidos)
                     {
-                        _logger.LogWarning("No se pudo obtener el catálogo TIPOS_IDENTIFICACION. Mensaje: {Mensaje}", respuesta.Mensaje);
+                        tiposIdentificacionValidos.Add(codigo);
                     }
                 }
+            }
+            else
+            {
+                _logger.LogWarning("No se pudo obtener el catálogo TIPOS_IDENTIFICACION. Mensaje: {Mensaje}", respuesta.Mensaje);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudieron obtener los tipos de identificación para validación.");
+        }
+
+        return tiposIdentificacionValidos;
+    }
+
+    private async Task ManejarErroresValidacionAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        List<ResultadoValidacionFila> filasConErrores,
+        int totalFilas,
+        string mensaje,
+        CancellationToken cancellationToken)
+    {
+        var erroresDto = filasConErrores
+            .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
+            .ToList();
+
+        job.ErroresJson = JsonSerializer.Serialize(erroresDto);
+        job.FilasConErrores = filasConErrores.Count;
+        job.FilasExitosas = 0;
+        job.TotalFilas = totalFilas;
+        job.Progreso = 40;
+        job.Estado = EstadoBulkLoadJob.Fallido;
+        job.FechaFinalizacion = DateTime.UtcNow;
+        job.Mensaje = mensaje;
+
+        await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        await serviceBusService.PublicarEventoFallidoAsync(
+            job.Id, job.Mensaje, erroresDto, cancellationToken);
+
+        _logger.LogWarning("Validación fallida. JobId: {JobId}", job.Id);
+    }
+
+    private async Task ProcesarJobAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        ExcelBulkLoadService excelService,
+        IBlobStorageService blobStorageService,
+        BulkLoadServiceBusService serviceBusService,
+        CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
+        BulkLoadMapperService mapperService,
+        ICompaniaRepositorio companiaRepositorio,
+        IServicioInternalEntraId servicioInternalEntraId,
+        CancellationToken cancellationToken)
+    {
+        // Lista para mantener el historial de pasos del proceso
+        var pasosProgreso = new List<ProgresoPasoDto>();
+
+        try
+        {
+            // Actualizar estado a Procesando
+            job.Estado = EstadoBulkLoadJob.Procesando;
+            job.FechaInicio = DateTime.UtcNow;
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 5, "Iniciando procesamiento del archivo Excel...", pasosProgreso, cancellationToken: cancellationToken);
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Procesando job: {JobId}, Archivo: {Archivo}", job.Id, job.NombreArchivo);
+            }
+
+            // Paso 1: Descargar Excel desde Blob Storage
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 10, "Descargando archivo Excel desde Blob Storage...", pasosProgreso, cancellationToken: cancellationToken);
+
+            Stream excelStream;
+            try
+            {
+                excelStream = await blobStorageService.DescargarArchivoAsync(job.RutaBlob, cancellationToken);
             }
             catch (Exception ex)
             {
