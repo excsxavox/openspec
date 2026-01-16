@@ -4,6 +4,7 @@ using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
@@ -19,6 +20,19 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
+
+    /// <summary>
+    /// Tipo interno que representa el resultado del join de todas las tablas
+    /// </summary>
+    private class JoinResultCuotas
+    {
+        public HechoContrato hecho { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimTitular? tit { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public DimProducto? pro { get; set; }
+        public MetricaPago? pag { get; set; }
+    }
 
     public CuotasCobradasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
@@ -302,7 +316,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     where hecho.CmpFechaVenta >= fechaDesde
                        && hecho.CmpFechaVenta <= fechaHasta
 
-                    select new { hecho, cli, tit, eje, pro, pag };
+                    select new JoinResultCuotas { hecho = hecho, cli = cli, tit = tit, eje = eje, pro = pro, pag = pag };
 
         // Aplicar filtro de sponsors
         var idsSponsors = ParsearIdsInt(request.Sponsors);

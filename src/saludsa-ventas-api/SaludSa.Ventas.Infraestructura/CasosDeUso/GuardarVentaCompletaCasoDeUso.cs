@@ -129,7 +129,7 @@ public class GuardarVentaCompletaCasoDeUso
                             "El IdVentas es requerido para actualizar una venta");
                     }
                     
-                    var idVenta = request.IdVentas!.Value;
+                    var idVenta = request.IdVentas.Value;
                     venta = await _context.Ventas
                         .FirstOrDefaultAsync(v => v.IdVentas == idVenta && v.Activo, cancellationToken);
 
@@ -208,8 +208,9 @@ public class GuardarVentaCompletaCasoDeUso
                         else
                         {
                             // Actualizar existente
+                            var idMetodoPago = metodoPagoRequest.IdMetodosPago!.Value;
                             metodoPago = await _context.MetodosPago
-                                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == metodoPagoRequest.IdMetodosPago.Value, cancellationToken);
+                                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
 
                             if (metodoPago == null)
                             {
@@ -286,7 +287,7 @@ public class GuardarVentaCompletaCasoDeUso
                         else
                         {
                             // Actualizar existente
-                            var idDocumento = documentoRequest.IdDocumentos!.Value;
+                            var idDocumento = documentoRequest.IdDocumentos.Value;
                             documento = await _context.Documentos
                                 .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
@@ -387,7 +388,7 @@ public class GuardarVentaCompletaCasoDeUso
                         else
                         {
                             // Actualizar existente
-                            var idInmueble = inmuebleRequest.IdInmuebles!.Value;
+                            var idInmueble = inmuebleRequest.IdInmuebles.Value;
                             inmueble = await _context.Inmuebles
                                 .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
 

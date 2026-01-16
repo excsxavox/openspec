@@ -85,15 +85,34 @@ builder.Services.AgregarDataProtection(builder.Configuration);
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Seguridad.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
-// CORS (para desarrollo)
+// CORS - Configuración Segura
+var origenesPermitidos = builder.Configuration.GetSection("Cors:OrigenesPermitidos").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("PermitirTodo", policy =>
+    options.AddPolicy("CorsPolicy", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader()
-              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
+        if (origenesPermitidos.Length > 0)
+        {
+            policy.WithOrigins(origenesPermitidos)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding")
+                  .AllowCredentials();
+        }
+        else if (builder.Environment.IsDevelopment())
+        {
+            // Solo en desarrollo sin configuración: advertir pero permitir localhost
+            policy.SetIsOriginAllowed(origin => 
+                {
+                    var uri = new Uri(origin);
+                    return uri.Host == "localhost" || uri.Host == "127.0.0.1";
+                })
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding")
+                  .AllowCredentials();
+        }
+        // En producción sin orígenes configurados: CORS bloqueado (comportamiento por defecto)
     });
 });
 
@@ -118,7 +137,7 @@ if (app.Environment.IsDevelopment())
     app.MapGrpcReflectionService();
 }
 
-app.UseCors("PermitirTodo");
+app.UseCors("CorsPolicy");
 
 // Solo redirigir a HTTPS en producción
 if (!app.Environment.IsDevelopment())

@@ -82,19 +82,19 @@ public class Usuario : EntidadAuditableConCompania
         ArgumentNullException.ThrowIfNull(datos);
 
         if (string.IsNullOrWhiteSpace(datos.Correo))
-            throw new ArgumentException("El correo es requerido", nameof(datos.Correo));
+            throw new ArgumentException("El correo es requerido");
 
         if (string.IsNullOrWhiteSpace(datos.Nombre))
-            throw new ArgumentException("El nombre es requerido", nameof(datos.Nombre));
+            throw new ArgumentException("El nombre es requerido");
 
         if (string.IsNullOrWhiteSpace(datos.Apellido))
-            throw new ArgumentException("El apellido es requerido", nameof(datos.Apellido));
+            throw new ArgumentException("El apellido es requerido");
 
         if (datos.IdCompania == Guid.Empty)
-            throw new ArgumentException("El ID de compañía es requerido", nameof(datos.IdCompania));
+            throw new ArgumentException("El ID de compañía es requerido");
 
         if (string.IsNullOrWhiteSpace(datos.NombreUsuario))
-            throw new ArgumentException("El nombre de usuario es requerido", nameof(datos.NombreUsuario));
+            throw new ArgumentException("El nombre de usuario es requerido");
 
         IdUsuario = Guid.NewGuid();
         Correo = datos.Correo;

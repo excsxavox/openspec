@@ -3,7 +3,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using System.Text.RegularExpressions;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
@@ -38,7 +38,7 @@ public partial class CrearUsuarioCasoDeUso
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly IServicioExternalEntraId _servicioExternalEntraId;
     private readonly IServicioInternalEntraId _servicioInternalEntraId;
-    private readonly ILogger<CrearUsuarioCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CrearUsuarioCasoDeUso(DatosCrearUsuarioCasoDeUso datos)
     {
@@ -55,7 +55,7 @@ public partial class CrearUsuarioCasoDeUso
         _servicioPerfilUsuario = datos.ServicioPerfilUsuario;
         _servicioExternalEntraId = datos.ServicioExternalEntraId;
         _servicioInternalEntraId = datos.ServicioInternalEntraId;
-        _logger = datos.Logger;
+        _loggerEventGrid = datos.Logger;
     }
 
     public Task<UsuarioRespuesta> EjecutarAsync(
@@ -70,13 +70,59 @@ public partial class CrearUsuarioCasoDeUso
         CrearUsuarioSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        // Validar formato de correo electrónico
+        ArgumentNullException.ThrowIfNull(solicitud);
+
+        ValidarSolicitudBasica(solicitud);
+
+        await ValidarCorreoUnicoAsync(solicitud, cancellationToken);
+
+        await ValidarPerfilActivoAsync(solicitud.IdPerfil, cancellationToken);
+
+        var contextoTenant = await ObtenerContextoTenantAsync(solicitud, cancellationToken);
+        var idTenant = contextoTenant.IdTenant;
+        var compania = contextoTenant.Compania;
+
+        await ValidarUsuarioEntraInternoSiAplicaAsync(compania, solicitud, cancellationToken);
+
+        await ValidarPerfilPerteneceTenantAsync(solicitud.IdPerfil, idTenant, cancellationToken);
+
+        var usuario = CrearUsuarioEntidad(solicitud, compania.TipoCompania, idTenant);
+
+        // Establecer tipo y código de identificación (requeridos)
+        usuario.EstablecerIdentificacion(
+            solicitud.TipoIdentificacion,
+            solicitud.CodigoIdentificacion,
+            UsuarioSistema);
+
+        AplicarEstadoUsuario(usuario, solicitud.Estado);
+
+        await ValidarZonaJerarquicaAsync(solicitud.IdZonaJerarquia, idTenant, cancellationToken);
+
+        await ValidarLugaresAsync(solicitud.Lugares, idTenant, cancellationToken);
+
+        await GuardarUsuarioAsync(usuario, cancellationToken);
+
+        await AsignarPerfilUsuarioAsync(usuario.IdUsuario, solicitud.IdPerfil, idTenant, cancellationToken);
+
+        await CrearRelacionUsuarioZonaAsync(usuario.IdUsuario, solicitud.IdZonaJerarquia, cancellationToken);
+
+        await CrearRelacionesUsuarioLugaresAsync(usuario.IdUsuario, solicitud.Lugares, cancellationToken);
+
+        await InvitarEntraExternoSiAplicaAsync(compania.TipoCompania, solicitud, cancellationToken);
+
+        var zonaJerarquia = await ObtenerJerarquiaZonaAsync(solicitud.IdZonaJerarquia, cancellationToken);
+        var lugaresJerarquia = await ObtenerJerarquiasLugarAsync(solicitud.Lugares, cancellationToken);
+
+        return CrearRespuesta(usuario, solicitud, zonaJerarquia, lugaresJerarquia);
+    }
+
+    private static void ValidarSolicitudBasica(CrearUsuarioSolicitud solicitud)
+    {
         if (!ValidarFormatoCorreo(solicitud.Correo))
         {
             throw new ValidacionDominioExcepcion("El formato del correo electrónico no es válido");
         }
 
-        // Validar que TipoIdentificacion y CodigoIdentificacion sean proporcionados
         if (solicitud.TipoIdentificacion == Guid.Empty)
         {
             throw new ValidacionDominioExcepcion("El TipoIdentificacion es requerido");
@@ -87,37 +133,54 @@ public partial class CrearUsuarioCasoDeUso
             throw new ValidacionDominioExcepcion("El CodigoIdentificacion es requerido");
         }
 
-        // Validar identificación según el código de identificación
         ValidarIdentificacion(solicitud.Identificacion, solicitud.CodigoIdentificacion);
+    }
 
-        // Validar que el correo sea único
+    private async Task ValidarCorreoUnicoAsync(
+        CrearUsuarioSolicitud solicitud,
+        CancellationToken cancellationToken)
+    {
         var correoNormalizado = solicitud.Correo.Trim().ToLowerInvariant();
         if (await _usuarioRepositorio.ExistePorCorreoAsync(correoNormalizado, cancellationToken))
         {
-            var correoDuplicado = solicitud.Correo;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Intento de crear usuario con correo duplicado: {Correo}", correoDuplicado);
-            }
             throw new EntidadYaExisteExcepcion("Usuario", $"Ya existe un usuario con el correo {solicitud.Correo}");
         }
+    }
 
-        // Validar que el perfil exista y esté activo (vía gRPC)
-        var perfilActivo = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(solicitud.IdPerfil, cancellationToken);
+    private async Task ValidarPerfilActivoAsync(Guid idPerfil, CancellationToken cancellationToken)
+    {
+        var perfilActivo = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(idPerfil, cancellationToken);
         if (!perfilActivo)
         {
-            throw new EntidadNoEncontradaExcepcion("Perfil", solicitud.IdPerfil);
+            throw new EntidadNoEncontradaExcepcion("Perfil", idPerfil);
         }
+    }
 
-        // Validar que el IdTenant (IdCompania en el request ahora representa IdTenant) existe
+    private static Guid ObtenerIdTenant(CrearUsuarioSolicitud solicitud)
+    {
         if (!solicitud.IdCompania.HasValue)
         {
             throw new ValidacionDominioExcepcion("El IdCompania (IdTenant) es requerido");
         }
 
-        var idTenant = solicitud.IdCompania.Value; // Ahora representa IdTenant de CompaniaNegocio
-        
-        // Obtener la relación de negocio (tenant)
+        return solicitud.IdCompania.Value;
+    }
+
+    private async Task<(Guid IdTenant, Compania Compania)> ObtenerContextoTenantAsync(
+        CrearUsuarioSolicitud solicitud,
+        CancellationToken cancellationToken)
+    {
+        var idTenant = ObtenerIdTenant(solicitud);
+        var companiaNegocio = await ObtenerCompaniaNegocioActivaAsync(idTenant, cancellationToken);
+        var compania = await ObtenerCompaniaActivaAsync(companiaNegocio.IdCompania, cancellationToken);
+
+        return (idTenant, compania);
+    }
+
+    private async Task<CompaniaNegocio> ObtenerCompaniaNegocioActivaAsync(
+        Guid idTenant,
+        CancellationToken cancellationToken)
+    {
         var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idTenant, cancellationToken);
         if (companiaNegocio == null)
         {
@@ -129,11 +192,15 @@ public partial class CrearUsuarioCasoDeUso
             throw new ValidacionDominioExcepcion("La relación de negocio (tenant) no está activa");
         }
 
-        // Obtener la compañía real desde la relación de negocio
-        var compania = await _companiaRepositorio.ObtenerPorIdAsync(companiaNegocio.IdCompania, cancellationToken);
+        return companiaNegocio;
+    }
+
+    private async Task<Compania> ObtenerCompaniaActivaAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        var compania = await _companiaRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
         if (compania == null)
         {
-            throw new EntidadNoEncontradaExcepcion("Compañía", companiaNegocio.IdCompania);
+            throw new EntidadNoEncontradaExcepcion("Compañía", idCompania);
         }
 
         if (!compania.Activo)
@@ -141,230 +208,277 @@ public partial class CrearUsuarioCasoDeUso
             throw new ValidacionDominioExcepcion("La compañía no está activa");
         }
 
-        // Si la compañía es de tipo INTERNO, validar que el usuario existe en Entra ID
-        if (compania.TipoCompania == TipoUsuario.Interno)
-        {
-            try
-            {
-                var existeEnEntraId = await _servicioInternalEntraId.UsuarioExisteAsync(
-                    solicitud.Correo,
-                    cancellationToken);
+        return compania;
+    }
 
-                if (!existeEnEntraId)
-                {
-                    throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
-                }
-            }
-            catch (ValidacionDominioExcepcion)
-            {
-                // Re-lanzar excepciones de validación
-                throw;
-            }
-            catch (Exception ex)
-            {
-                var correoError = solicitud.Correo;
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError(ex, "Error al validar usuario '{Correo}' en Entra ID interno", correoError);
-                }
-                throw new ValidacionDominioExcepcion($"Error al validar el usuario en Entra ID: {ex.Message}");
-            }
+    private async Task ValidarUsuarioEntraInternoSiAplicaAsync(
+        Compania compania,
+        CrearUsuarioSolicitud solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (compania.TipoCompania != TipoUsuario.Interno)
+        {
+            return;
         }
 
-        // Validar que el perfil pertenece al mismo tenant (opcional pero recomendado)
-        var perfilDto = await _servicioPerfilUsuario.ObtenerPerfilPorIdAsync(solicitud.IdPerfil, cancellationToken);
+        try
+        {
+            var existeEnEntraId = await _servicioInternalEntraId.UsuarioExisteAsync(
+                solicitud.Correo,
+                cancellationToken);
+
+            if (!existeEnEntraId)
+            {
+                throw new ValidacionDominioExcepcion($"El usuario con correo {solicitud.Correo} no se encuentra registrado en Entra ID");
+            }
+        }
+        catch (ValidacionDominioExcepcion)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error al validar usuario '{solicitud.Correo}' en Entra ID interno", ex);
+            throw new ValidacionDominioExcepcion($"Error al validar el usuario en Entra ID: {ex.Message}");
+        }
+    }
+
+    private async Task ValidarPerfilPerteneceTenantAsync(
+        Guid idPerfil,
+        Guid idTenant,
+        CancellationToken cancellationToken)
+    {
+        var perfilDto = await _servicioPerfilUsuario.ObtenerPerfilPorIdAsync(idPerfil, cancellationToken);
         if (perfilDto != null && perfilDto.IdCompania != idTenant)
         {
-            // El perfil también debe usar IdTenant ahora, pero por compatibilidad temporal comparamos con IdTenant
             throw new ValidacionDominioExcepcion("El perfil no pertenece al tenant especificado");
         }
+    }
 
-        // Crear entidad de usuario
-        // El tipo del usuario se toma del TipoCompania de la compañía
-        // NOTA: idCompania ahora almacena IdTenant de CompaniaNegocio
-        var estado = solicitud.Estado ?? true; // Por defecto ACTIVO si no se envía
-        var usuario = new UsuarioEntidad(new DatosUsuario(
+    private static UsuarioEntidad CrearUsuarioEntidad(
+        CrearUsuarioSolicitud solicitud,
+        TipoUsuario tipoCompania,
+        Guid idTenant)
+    {
+        return new UsuarioEntidad(new DatosUsuario(
             solicitud.Correo,
             solicitud.Nombres,
             solicitud.Apellidos,
-            compania.TipoCompania, // Tomar el TipoCompania de la compañía
-            idTenant, // Ahora almacena IdTenant de CompaniaNegocio
+            tipoCompania,
+            idTenant,
             Documento: solicitud.Identificacion ?? string.Empty,
             NombreUsuario: solicitud.Correo,
             UsuarioAuditoria: UsuarioSistema));
+    }
 
-        // Establecer tipo y código de identificación (requeridos)
-        usuario.EstablecerIdentificacion(
-            solicitud.TipoIdentificacion,
-            solicitud.CodigoIdentificacion,
-            UsuarioSistema);
-
-        // Establecer estado
-        if (!estado)
+    private static void AplicarEstadoUsuario(UsuarioEntidad usuario, bool? estado)
+    {
+        if (estado.HasValue && !estado.Value)
         {
             usuario.Desactivar(UsuarioSistema);
         }
+    }
 
-        // Validar zona jerárquica si se proporciona
-        if (solicitud.IdZonaJerarquia.HasValue)
+    private async Task ValidarZonaJerarquicaAsync(
+        Guid? idZonaJerarquia,
+        Guid idTenant,
+        CancellationToken cancellationToken)
+    {
+        if (!idZonaJerarquia.HasValue)
         {
-            var zonaExiste = await _jerarquiaZonaRepositorio.ExisteYEstaActivaAsync(
-                solicitud.IdZonaJerarquia.Value, 
-                cancellationToken);
-            
-            if (!zonaExiste)
-            {
-                throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", solicitud.IdZonaJerarquia.Value);
-            }
-
-            // Validar que la zona pertenece al mismo tenant
-            var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
-                solicitud.IdZonaJerarquia.Value, 
-                cancellationToken);
-            
-            if (zona != null && zona.IdCompania != idTenant)
-            {
-                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant especificado");
-            }
+            return;
         }
 
-        // Validar lugares si se proporcionan
-        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
-        {
-            var idLugares = solicitud.Lugares.Select(l => l.IdLugar).ToList();
-            var lugaresExisten = await _lugarRepositorio.ExistenYEstanActivosAsync(idLugares, cancellationToken);
-            
-            if (!lugaresExisten)
-            {
-                throw new EntidadNoEncontradaExcepcion("Lugar", "Uno o más lugares no existen o no están activos");
-            }
+        var zonaExiste = await _jerarquiaZonaRepositorio.ExisteYEstaActivaAsync(
+            idZonaJerarquia.Value,
+            cancellationToken);
 
-            // Validar que todos los lugares pertenecen al mismo tenant
-            foreach (var idLugar in idLugares)
-            {
-                var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
-                if (lugar != null && lugar.IdCompania != idTenant)
-                {
-                    throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece al tenant especificado");
-                }
-            }
+        if (!zonaExiste)
+        {
+            throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", idZonaJerarquia.Value);
         }
 
-        // Persistir usuario
+        var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
+            idZonaJerarquia.Value,
+            cancellationToken);
+
+        if (zona != null && zona.IdCompania != idTenant)
+        {
+            throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant especificado");
+        }
+    }
+
+    private async Task ValidarLugaresAsync(
+        List<LugarSolicitud>? lugares,
+        Guid idTenant,
+        CancellationToken cancellationToken)
+    {
+        if (lugares == null || lugares.Count == 0)
+        {
+            return;
+        }
+
+        var idLugares = lugares.Select(l => l.IdLugar).ToList();
+        var lugaresExisten = await _lugarRepositorio.ExistenYEstanActivosAsync(idLugares, cancellationToken);
+
+        if (!lugaresExisten)
+        {
+            throw new EntidadNoEncontradaExcepcion("Lugar", "Uno o más lugares no existen o no están activos");
+        }
+
+        foreach (var idLugar in idLugares)
+        {
+            var lugar = await _lugarRepositorio.ObtenerPorIdAsync(idLugar, cancellationToken);
+            if (lugar != null && lugar.IdCompania != idTenant)
+            {
+                throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece al tenant especificado");
+            }
+        }
+    }
+
+    private async Task GuardarUsuarioAsync(UsuarioEntidad usuario, CancellationToken cancellationToken)
+    {
         await _usuarioRepositorio.AgregarAsync(usuario, cancellationToken);
         await _usuarioRepositorio.GuardarCambiosAsync(cancellationToken);
+    }
 
-        // Asignar perfil al usuario vía gRPC
+    private async Task AsignarPerfilUsuarioAsync(
+        Guid idUsuario,
+        Guid idPerfil,
+        Guid idTenant,
+        CancellationToken cancellationToken)
+    {
         try
         {
             await _servicioPerfilUsuario.AsignarPerfilAUsuarioAsync(
-                usuario.IdUsuario,
-                solicitud.IdPerfil,
-                idTenant, // Ahora enviamos IdTenant
+                idUsuario,
+                idPerfil,
+                idTenant,
                 cancellationToken);
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
+            _loggerEventGrid.Error(
+                $"Error al asignar perfil {idPerfil} al usuario {idUsuario}. El usuario fue creado pero sin perfil asignado.",
+                ex);
+        }
+    }
+
+    private async Task CrearRelacionUsuarioZonaAsync(
+        Guid idUsuario,
+        Guid? idZonaJerarquia,
+        CancellationToken cancellationToken)
+    {
+        if (!idZonaJerarquia.HasValue)
+        {
+            return;
+        }
+
+        var usuarioZona = new UsuarioZona(
+            idUsuario: idUsuario,
+            idZona: idZonaJerarquia.Value,
+            usuarioAuditoria: UsuarioSistema);
+
+        await _usuarioZonaRepositorio.AgregarAsync(usuarioZona, cancellationToken);
+        await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
+    }
+
+    private async Task CrearRelacionesUsuarioLugaresAsync(
+        Guid idUsuario,
+        List<LugarSolicitud>? lugares,
+        CancellationToken cancellationToken)
+    {
+        if (lugares == null || lugares.Count == 0)
+        {
+            return;
+        }
+
+        var usuarioLugares = lugares.Select(l => new UsuarioLugar(
+            idUsuario: idUsuario,
+            idLugar: l.IdLugar,
+            usuarioAuditoria: UsuarioSistema)).ToList();
+
+        await _usuarioLugarRepositorio.AgregarRangoAsync(usuarioLugares, cancellationToken);
+        await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
+    }
+
+    private async Task InvitarEntraExternoSiAplicaAsync(
+        TipoUsuario tipoCompania,
+        CrearUsuarioSolicitud solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (tipoCompania != TipoUsuario.Externo)
+        {
+            return;
+        }
+
+        try
+        {
+            var existeEnEntraId = await _servicioExternalEntraId.UsuarioExisteAsync(
+                solicitud.Correo,
+                cancellationToken);
+
+            if (!existeEnEntraId)
             {
-                var idPerfilError = solicitud.IdPerfil;
-                var idUsuarioError = usuario.IdUsuario;
-                _logger.LogError(ex, 
-                    "Error al asignar perfil {IdPerfil} al usuario {IdUsuario}. El usuario fue creado pero sin perfil asignado.", 
-                    idPerfilError, idUsuarioError);
-            }
-            // No lanzar excepción para no afectar la creación del usuario, pero registrar el error
-        }
-
-        // Crear relación UsuarioZona si se proporciona
-        if (solicitud.IdZonaJerarquia.HasValue)
-        {
-            var usuarioZona = new UsuarioZona(
-                idUsuario: usuario.IdUsuario,
-                idZona: solicitud.IdZonaJerarquia.Value,
-                usuarioAuditoria: UsuarioSistema
-            );
-            await _usuarioZonaRepositorio.AgregarAsync(usuarioZona, cancellationToken);
-            await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
-        }
-
-        // Crear relaciones UsuarioLugar si se proporcionan
-        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
-        {
-            var usuarioLugares = solicitud.Lugares.Select(l => new UsuarioLugar(
-                idUsuario: usuario.IdUsuario,
-                idLugar: l.IdLugar,
-                usuarioAuditoria: UsuarioSistema
-            )).ToList();
-
-            await _usuarioLugarRepositorio.AgregarRangoAsync(usuarioLugares, cancellationToken);
-            await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
-        }
-
-        // Si la compañía es de tipo EXTERNO, crear invitación en Entra External ID
-        if (compania.TipoCompania == TipoUsuario.Externo)
-        {
-            try
-            {
-                // Verificar si el usuario ya existe en Entra External ID
-                var existeEnEntraId = await _servicioExternalEntraId.UsuarioExisteAsync(
+                var nombreCompleto = $"{solicitud.Nombres} {solicitud.Apellidos}";
+                var entraIdUserId = await _servicioExternalEntraId.CrearInvitacionAsync(
                     solicitud.Correo,
+                    nombreCompleto,
                     cancellationToken);
 
-                if (!existeEnEntraId)
-                {
-                    var nombreCompleto = $"{solicitud.Nombres} {solicitud.Apellidos}";
-                    var entraIdUserId = await _servicioExternalEntraId.CrearInvitacionAsync(
-                        solicitud.Correo,
-                        nombreCompleto,
-                        cancellationToken);
-
-                    if (string.IsNullOrEmpty(entraIdUserId))
-                    {
-                        var correo = solicitud.Correo;
-                        if (_logger.IsEnabled(LogLevel.Warning))
-                        {
-                            _logger.LogWarning(
-                                "No se pudo crear la invitación en Entra External ID para '{Correo}', pero el usuario local fue creado exitosamente",
-                                correo);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                var correoError = solicitud.Correo;
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    _logger.LogError(ex,
-                        "Error al crear invitación en Entra External ID para usuario '{Correo}', pero el usuario local fue creado exitosamente",
-                        correoError);
-                }
-                // No lanzar excepción para no afectar la creación local del usuario
+                _ = entraIdUserId;
             }
         }
-
-        // Construir jerarquías de zona y lugares si fueron asignados
-        ZonaJerarquiaDto? zonaJerarquia = null;
-        if (solicitud.IdZonaJerarquia.HasValue)
+        catch (Exception ex)
         {
-            zonaJerarquia = await ConstruirJerarquiaZonaHaciaArribaAsync(solicitud.IdZonaJerarquia.Value, cancellationToken);
+            _loggerEventGrid.Error(
+                $"Error al crear invitación en Entra External ID para usuario '{solicitud.Correo}', pero el usuario local fue creado exitosamente",
+                ex);
+        }
+    }
+
+    private async Task<ZonaJerarquiaDto?> ObtenerJerarquiaZonaAsync(
+        Guid? idZonaJerarquia,
+        CancellationToken cancellationToken)
+    {
+        if (!idZonaJerarquia.HasValue)
+        {
+            return null;
         }
 
+        return await ConstruirJerarquiaZonaHaciaArribaAsync(idZonaJerarquia.Value, cancellationToken);
+    }
+
+    private async Task<List<LugarJerarquiaDto>> ObtenerJerarquiasLugarAsync(
+        List<LugarSolicitud>? lugares,
+        CancellationToken cancellationToken)
+    {
         var lugaresJerarquia = new List<LugarJerarquiaDto>();
-        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
+        if (lugares == null || lugares.Count == 0)
         {
-            foreach (var lugarSolicitud in solicitud.Lugares)
+            return lugaresJerarquia;
+        }
+
+        foreach (var lugarSolicitud in lugares)
+        {
+            var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(
+                lugarSolicitud.IdLugar,
+                cancellationToken);
+            if (lugarJerarquia != null)
             {
-                var lugarJerarquia = await ConstruirJerarquiaLugarDesdeRaizAsync(lugarSolicitud.IdLugar, cancellationToken);
-                if (lugarJerarquia != null)
-                {
-                    lugaresJerarquia.Add(lugarJerarquia);
-                }
+                lugaresJerarquia.Add(lugarJerarquia);
             }
         }
 
-        // Mapear a respuesta
+        return lugaresJerarquia;
+    }
+
+    private static UsuarioRespuesta CrearRespuesta(
+        UsuarioEntidad usuario,
+        CrearUsuarioSolicitud solicitud,
+        ZonaJerarquiaDto? zonaJerarquia,
+        List<LugarJerarquiaDto> lugaresJerarquia)
+    {
         return new UsuarioRespuesta(
             usuario.IdUsuario,
             solicitud.Correo,
@@ -375,7 +489,7 @@ public partial class CrearUsuarioCasoDeUso
             usuario.Tipo,
             usuario.Tipo.ToString(),
             usuario.IdCompania,
-            solicitud.IdPerfil, // ID del perfil asignado al crear el usuario
+            solicitud.IdPerfil,
             usuario.Activo,
             usuario.FechaCreacion,
             usuario.FechaModificacion,
@@ -594,7 +708,7 @@ public sealed record DatosCrearUsuarioCasoDeUso(
     IServicioPerfilUsuario ServicioPerfilUsuario,
     IServicioExternalEntraId ServicioExternalEntraId,
     IServicioInternalEntraId ServicioInternalEntraId,
-    ILogger<CrearUsuarioCasoDeUso> Logger);
+    ILoggerPort Logger);
 
 public sealed record CrearUsuarioComando(CrearUsuarioSolicitud Solicitud);
 

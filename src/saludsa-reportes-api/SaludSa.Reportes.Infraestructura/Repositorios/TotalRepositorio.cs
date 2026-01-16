@@ -22,6 +22,21 @@ public class TotalRepositorio : ITotalRepositorio
     private readonly ILogger<TotalRepositorio> _logger;
     private readonly IMapper _mapper;
 
+    /// <summary>
+    /// Tipo interno que representa el resultado del join de todas las tablas
+    /// </summary>
+    private class JoinResult
+    {
+        public HechoContrato hechos { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public DimProducto? pro { get; set; }
+        public DimTitular? tit { get; set; }
+        public MetricaPago? pag { get; set; }
+        public MetricaServicio? serv { get; set; }
+        public MetricaDevolucion? dev { get; set; }
+    }
+
     public TotalRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILogger<TotalRepositorio> logger,
@@ -203,9 +218,6 @@ public class TotalRepositorio : ITotalRepositorio
     {
         try
         {
-            _logger.LogInformation("Consultando totales para exportar - FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}, TipoFecha: {TipoFecha}",
-                request.FechaDesde, request.FechaHasta, request.TipoFecha);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             // Convertir fechas string a DateTime

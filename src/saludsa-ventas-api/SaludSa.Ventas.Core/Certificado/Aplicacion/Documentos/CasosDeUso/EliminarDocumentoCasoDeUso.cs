@@ -72,11 +72,7 @@ public class EliminarDocumentoCasoDeUso
             // Mapear a DTO
             var response = new EliminarDocumentoResponse(
                 IdDocumentos: documento.IdDocumentos,
-                FechaEliminacion: documento.FechaEliminacion!.Value);
-
-            _logger.LogInformation(
-                "Documento eliminado exitosamente. IdDocumentos: {IdDocumentos}",
-                documento.IdDocumentos);
+                FechaEliminacion: documento.FechaEliminacion!.Value            );
 
             return Resultado<EliminarDocumentoResponse>.Exito(response);
         }
