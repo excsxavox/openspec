@@ -5,6 +5,7 @@ using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -22,6 +23,53 @@ public class AlertasRepositorio : IAlertasRepositorio
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
+
+    /// <summary>
+    /// Tipo interno que representa el resultado del join para reventas
+    /// </summary>
+    private class JoinResultReventas
+    {
+        public HechoContrato hecho { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimProducto? pro { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public MetricaPago? pag { get; set; }
+        public HechoContrato? prev { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo interno que representa el resultado del join para cancelaciones cuota 01
+    /// </summary>
+    private class JoinResultCancelacionesCuota01
+    {
+        public HechoContrato hecho { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimProducto? pro { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public MetricaPago? pag { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo interno que representa el resultado del join para cancelaciones vendedor
+    /// </summary>
+    private class JoinResultCancelacionesVendedor
+    {
+        public HechoContrato hecho { get; set; } = null!;
+        public DimProducto? pro { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public MetricaPago? pag { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo interno que representa el resultado del join para devoluciones
+    /// </summary>
+    private class JoinResultDevoluciones
+    {
+        public HechoContrato hecho { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public MetricaDevolucion? dev { get; set; }
+    }
 
     public AlertasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
@@ -272,38 +320,19 @@ public class AlertasRepositorio : IAlertasRepositorio
                        && prev.IdClientePlanProducto != null
                        && prev.IdClientePlanProducto != hecho.IdClientePlanProducto
                     
-                    select new { hecho, cli, pro, eje, pag, prev };
+                    select new JoinResultReventas { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag, prev = prev };
+
+        IQueryable<JoinResultReventas> queryBaseTyped = queryBase;
 
         // Aplicar filtros de Sponsors ANTES de proyectar
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => int.TryParse(s, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (sponsorIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-            }
-        }
+        queryBaseTyped = AplicarFiltroSponsorsReventas(queryBaseTyped, request.Sponsors);
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
-                }
-            }
-        }
+        queryBaseTyped = AplicarFiltrosDinamicosReventas(queryBaseTyped, request.FiltrosDinamicos);
 
         // Hacer Distinct sobre un objeto anónimo con propiedades clave antes de proyectar
         // Esto evita problemas con Distinct() en proyecciones que contienen métodos
-        var queryDistinct = queryBase
+        var queryDistinct = queryBaseTyped
             .Select(x => new
             {
                 x.hecho.IdClientePlanProducto,
@@ -457,37 +486,18 @@ public class AlertasRepositorio : IAlertasRepositorio
                        && hecho.FechaCancelacion != null
                        && (pag.CuotasCobradas == null || pag.CuotasCobradas == 0 || pag.CuotasCobradas == 1)
                     
-                    select new { hecho, cli, pro, eje, pag };
+                    select new JoinResultCancelacionesCuota01 { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag };
+
+        IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped = queryBase;
 
         // Aplicar filtros de Sponsors ANTES de proyectar
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => int.TryParse(s, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (sponsorIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-            }
-        }
+        queryBaseTyped = AplicarFiltroSponsorsCancelacionesCuota01(queryBaseTyped, request.Sponsors);
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
-                }
-            }
-        }
+        queryBaseTyped = AplicarFiltrosDinamicosCancelacionesCuota01(queryBaseTyped, request.FiltrosDinamicos);
 
         // Ordenar por fecha de cancelación antes de proyectar (EF puede traducir esto a SQL)
-        var queryOrdenada = queryBase
+        var queryOrdenada = queryBaseTyped
             .OrderByDescending(x => x.hecho.FechaCancelacion);
 
         // Ahora proyectar al DTO
@@ -619,38 +629,19 @@ public class AlertasRepositorio : IAlertasRepositorio
                                     && hecho.CmpFechaVenta <= fechaHasta
                                     && eje.CedulaEjecutivo != null
                                  
-                                 select new { hecho, pro, eje, pag };
+                                 select new JoinResultCancelacionesVendedor { hecho = hecho, pro = pro, eje = eje, pag = pag };
+
+        IQueryable<JoinResultCancelacionesVendedor> queryBaseTyped = queryBase;
 
         // Aplicar filtros de Sponsors ANTES de agrupar
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => int.TryParse(s, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (sponsorIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-            }
-        }
+        queryBaseTyped = AplicarFiltroSponsorsCancelacionesVendedor(queryBaseTyped, request.Sponsors);
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de agrupar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
-                }
-            }
-        }
+        queryBaseTyped = AplicarFiltrosDinamicosCancelacionesVendedor(queryBaseTyped, request.FiltrosDinamicos);
 
         // Ahora agrupar y proyectar al DTO
         // Primero crear objeto anónimo con cálculos para que EF pueda traducirlo
-        var ventasAgrupadas = queryBase
+        var ventasAgrupadas = queryBaseTyped
                                  .GroupBy(x => new 
                                  { 
                                      GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
@@ -806,37 +797,18 @@ public class AlertasRepositorio : IAlertasRepositorio
                        && dev.UltimaFechaDevolucion >= fechaDesde
                        && dev.UltimaFechaDevolucion <= fechaHasta
                     
-                    select new { hecho, cli, eje, dev };
+                    select new JoinResultDevoluciones { hecho = hecho, cli = cli, eje = eje, dev = dev };
+
+        IQueryable<JoinResultDevoluciones> queryBaseTyped = queryBase;
 
         // Aplicar filtros de Sponsors ANTES de proyectar
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => int.TryParse(s, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (sponsorIds.Count > 0)
-            {
-                queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-            }
-        }
+        queryBaseTyped = AplicarFiltroSponsorsDevoluciones(queryBaseTyped, request.Sponsors);
 
         // Aplicar filtros dinámicos de zonificación (ID_JSON) ANTES de proyectar
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
-                }
-            }
-        }
+        queryBaseTyped = AplicarFiltrosDinamicosDevoluciones(queryBaseTyped, request.FiltrosDinamicos);
 
         // Ahora proyectar al DTO y parsear DESCRIPCION_JSON
-        var datosAnonimos = await queryBase
+        var datosAnonimos = await queryBaseTyped
             .Select(x => new
             {
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
@@ -877,6 +849,186 @@ public class AlertasRepositorio : IAlertasRepositorio
         .ToList();
 
         return resultados;
+    }
+
+    #endregion
+
+    #region Métodos auxiliares para aplicar filtros
+
+    /// <summary>
+    /// Aplica filtro de sponsors a una query base de reventas
+    /// </summary>
+    private static IQueryable<JoinResultReventas> AplicarFiltroSponsorsReventas(
+        IQueryable<JoinResultReventas> queryBase,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return queryBase;
+
+        var sponsorIds = sponsors
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (sponsorIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de reventas
+    /// </summary>
+    private static IQueryable<JoinResultReventas> AplicarFiltrosDinamicosReventas(
+        IQueryable<JoinResultReventas> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return queryBase;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                var patternValue = pattern; // Capturar en variable local
+                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
+            }
+        }
+
+        return queryBase;
+    }
+
+    /// <summary>
+    /// Aplica filtro de sponsors a una query base de cancelaciones cuota 01
+    /// </summary>
+    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltroSponsorsCancelacionesCuota01(
+        IQueryable<JoinResultCancelacionesCuota01> queryBase,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return queryBase;
+
+        var sponsorIds = sponsors
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (sponsorIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de cancelaciones cuota 01
+    /// </summary>
+    private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltrosDinamicosCancelacionesCuota01(
+        IQueryable<JoinResultCancelacionesCuota01> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return queryBase;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                var patternValue = pattern; // Capturar en variable local
+                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
+            }
+        }
+
+        return queryBase;
+    }
+
+    /// <summary>
+    /// Aplica filtro de sponsors a una query base de cancelaciones vendedor
+    /// </summary>
+    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltroSponsorsCancelacionesVendedor(
+        IQueryable<JoinResultCancelacionesVendedor> queryBase,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return queryBase;
+
+        var sponsorIds = sponsors
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (sponsorIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de cancelaciones vendedor
+    /// </summary>
+    private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltrosDinamicosCancelacionesVendedor(
+        IQueryable<JoinResultCancelacionesVendedor> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return queryBase;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                var patternValue = pattern; // Capturar en variable local
+                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
+            }
+        }
+
+        return queryBase;
+    }
+
+    /// <summary>
+    /// Aplica filtro de sponsors a una query base de devoluciones
+    /// </summary>
+    private static IQueryable<JoinResultDevoluciones> AplicarFiltroSponsorsDevoluciones(
+        IQueryable<JoinResultDevoluciones> queryBase,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return queryBase;
+
+        var sponsorIds = sponsors
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (sponsorIds.Count == 0)
+            return queryBase;
+
+        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de devoluciones
+    /// </summary>
+    private static IQueryable<JoinResultDevoluciones> AplicarFiltrosDinamicosDevoluciones(
+        IQueryable<JoinResultDevoluciones> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return queryBase;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                var patternValue = pattern; // Capturar en variable local
+                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
+            }
+        }
+
+        return queryBase;
     }
 
     #endregion
