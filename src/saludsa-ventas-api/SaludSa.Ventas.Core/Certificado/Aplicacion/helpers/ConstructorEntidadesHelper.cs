@@ -1,6 +1,7 @@
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using IntervinienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
+using DatosInterviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.DatosInterviniente;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
@@ -25,22 +26,23 @@ public static class ConstructorEntidadesHelper
         }
 
         // Creación nueva
-        return new IntervinienteEntity(
-            idCompania: idCompania,
-            idCatTipoIdentificacion: request.IdCatTipoIdentificacion,
-            numeroIdentificacion: request.NumeroIdentificacion,
-            nombres: request.Nombres,
-            apellidos: request.Apellidos,
-            idCatProvincia: request.IdCatProvincia,
-            idCatCiudad: request.IdCatCiudad,
-            direccion: request.Direccion,
-            usuarioAuditoria: usuarioAuditoria,
-            razonSocial: request.RazonSocial,
-            nombreComercial: request.NombreComercial,
-            giroNegocio: request.GiroNegocio,
-            telefono: request.Telefono,
-            correoElectronico: request.CorreoElectronico,
-            celular: request.Celular);
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
+            NumeroIdentificacion: request.NumeroIdentificacion,
+            Nombres: request.Nombres,
+            Apellidos: request.Apellidos,
+            IdCatProvincia: request.IdCatProvincia,
+            IdCatCiudad: request.IdCatCiudad,
+            Direccion: request.Direccion,
+            RazonSocial: request.RazonSocial,
+            NombreComercial: request.NombreComercial,
+            GiroNegocio: request.GiroNegocio,
+            Telefono: request.Telefono,
+            CorreoElectronico: request.CorreoElectronico,
+            Celular: request.Celular);
+
+        return new IntervinienteEntity(datosInterviniente, usuarioAuditoria);
     }
 
     /// <summary>

@@ -1,13 +1,12 @@
 using System.Linq;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
-using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -17,7 +16,6 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class CrearVentaConClienteCasoDeUso
 {
-    private readonly ILogger<CrearVentaConClienteCasoDeUso> _logger;
     private readonly ProcesadorClienteHelper _procesadorCliente;
     private readonly CreadorVentaCompletaHelper _creadorVentaCompleta;
     private readonly IIntervinienteRepositorio _intervinienteRepositorio;
@@ -25,14 +23,12 @@ public class CrearVentaConClienteCasoDeUso
     private readonly IContactoRepositorio _contactoRepositorio;
 
     public CrearVentaConClienteCasoDeUso(
-        ILogger<CrearVentaConClienteCasoDeUso> logger,
         ProcesadorClienteHelper procesadorCliente,
         CreadorVentaCompletaHelper creadorVentaCompleta,
         IIntervinienteRepositorio intervinienteRepositorio,
         IClienteRepositorio clienteRepositorio,
         IContactoRepositorio contactoRepositorio)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _procesadorCliente = procesadorCliente ?? throw new ArgumentNullException(nameof(procesadorCliente));
         _creadorVentaCompleta = creadorVentaCompleta ?? throw new ArgumentNullException(nameof(creadorVentaCompleta));
         _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
@@ -207,46 +203,16 @@ public class CrearVentaConClienteCasoDeUso
             Inmuebles: ventaRequest.Inmuebles);
     }
 
-    private async Task<Resultado<ClienteInfo>> GuardarClienteAsync(
+    #region Métodos Auxiliares para GuardarClienteAsync
+
+    private static Resultado<ClienteInfo>? ValidarCamposObligatoriosCliente(
         GuardarIntervinienteCompletaRequest request,
-        ClienteInfo clienteInfo,
-        Guid idCompania,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
+        bool clienteCreado)
     {
-        var validacionResultado = ValidarCamposObligatoriosSiEsCreacion(clienteInfo, request);
-        if (validacionResultado.EsFallido)
-            return validacionResultado;
-
-        var intervinienteResultado = await ObtenerOCrearIntervinienteAsync(
-            request, clienteInfo, idCompania, usuarioAuditoria, cancellationToken);
-        if (intervinienteResultado.EsFallido)
-            return Resultado<ClienteInfo>.Fallo(intervinienteResultado.Errores);
-
-        var interviniente = intervinienteResultado.Valor!;
-        var cliente = await ObtenerOCrearClienteAsync(
-            request, interviniente, usuarioAuditoria, cancellationToken);
-        if (cliente.EsFallido)
-            return Resultado<ClienteInfo>.Fallo(cliente.Errores);
-
-        var clienteEntidad = cliente.Valor;
-        if (request.Cliente != null && clienteEntidad != null)
+        if (!clienteCreado)
         {
-            var contactosResultado = await ProcesarContactosAsync(
-                request.Cliente.Contactos, clienteEntidad, usuarioAuditoria, cancellationToken);
-            if (contactosResultado.EsFallido)
-                return Resultado<ClienteInfo>.Fallo(contactosResultado.Errores);
+            return null;
         }
-
-        return CrearClienteInfoExito(clienteEntidad, interviniente, clienteInfo);
-    }
-
-    private static Resultado<ClienteInfo> ValidarCamposObligatoriosSiEsCreacion(
-        ClienteInfo clienteInfo,
-        GuardarIntervinienteCompletaRequest request)
-    {
-        if (!clienteInfo.ClienteCreado)
-            return Resultado<ClienteInfo>.Exito(null!);
 
         var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosCliente(request);
         if (camposFaltantes.Count > 0)
@@ -255,104 +221,95 @@ public class CrearVentaConClienteCasoDeUso
                 $"Para crear un nuevo cliente, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
         }
 
-        return Resultado<ClienteInfo>.Exito(null!);
+        return null;
     }
 
-    private async Task<Resultado<Interviniente>> ObtenerOCrearIntervinienteAsync(
+    private async Task<Interviniente> ObtenerOCrearIntervinienteAsync(
         GuardarIntervinienteCompletaRequest request,
-        ClienteInfo clienteInfo,
+        Interviniente? intervinienteExistente,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var interviniente = clienteInfo.IntervinienteExistente;
-        if (interviniente != null)
-            return Resultado<Interviniente>.Exito(interviniente);
+        if (intervinienteExistente != null)
+        {
+            return intervinienteExistente;
+        }
 
         if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
         {
-            var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+            var intervinientePorIdentificacion = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                 request.NumeroIdentificacion, cancellationToken);
-            
-            if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
+
+            if (intervinientePorIdentificacion != null && intervinientePorIdentificacion.Activo &&
+                intervinientePorIdentificacion.IdCompania == idCompania)
             {
-                return Resultado<Interviniente>.Exito(intervinienteExistente);
+                return intervinientePorIdentificacion;
             }
         }
-        
-        interviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
+
+        var nuevoInterviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
             request, idCompania, null, usuarioAuditoria);
-        interviniente = await _intervinienteRepositorio.CrearAsync(interviniente, cancellationToken);
-        
-        return Resultado<Interviniente>.Exito(interviniente);
+        return await _intervinienteRepositorio.CrearAsync(nuevoInterviniente, cancellationToken);
     }
 
-    private async Task<Resultado<ClienteEntidad?>> ObtenerOCrearClienteAsync(
+    private async Task<ClienteEntity?> ObtenerOCrearClienteAsync(
         GuardarIntervinienteCompletaRequest request,
-        Interviniente interviniente,
+        Guid idInterviniente,
+        ClienteEntity? clienteExistente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
-            interviniente.IdIntervinientes, cancellationToken);
-
-        if (request.Cliente != null && cliente == null)
+        if (request.Cliente == null)
         {
-            cliente = ConstructorEntidadesHelper.ConstruirCliente(
-                request, interviniente.IdIntervinientes, null, usuarioAuditoria);
-            cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
+            return clienteExistente;
         }
 
-        return Resultado<ClienteEntidad?>.Exito(cliente);
+        if (clienteExistente != null)
+        {
+            return clienteExistente;
+        }
+
+        var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
+            request, idInterviniente, null, usuarioAuditoria);
+        return await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
     }
 
-    private async Task<Resultado> ProcesarContactosAsync(
-        List<ContactoCompletoRequest>? contactosRequest,
-        ClienteEntidad cliente,
+    private async Task<Resultado<ClienteInfo>?> ProcesarContactosAsync(
+        List<ContactoCompletoRequest> contactos,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        if (contactosRequest == null || contactosRequest.Count == 0)
-            return Resultado.Exito();
-
-        foreach (var contactoRequest in contactosRequest)
+        foreach (var contactoRequest in contactos)
         {
             var validacionContacto = ValidarContacto(contactoRequest);
             if (validacionContacto != null)
             {
-                return Resultado.Fallo(validacionContacto);
+                return Resultado<ClienteInfo>.Fallo(validacionContacto);
             }
 
-            var contactoResultado = await ProcesarContactoAsync(
-                contactoRequest, cliente, usuarioAuditoria, cancellationToken);
-            if (contactoResultado.EsFallido)
-                return contactoResultado;
+            if (contactoRequest.IdContactos == null || contactoRequest.IdContactos == Guid.Empty)
+            {
+                await CrearContactoAsync(contactoRequest, cliente, usuarioAuditoria, cancellationToken);
+            }
+            else
+            {
+                var resultadoActualizacion = await ActualizarContactoAsync(
+                    contactoRequest, cliente, usuarioAuditoria, cancellationToken);
+                if (resultadoActualizacion != null)
+                {
+                    return resultadoActualizacion;
+                }
+            }
         }
 
-        return Resultado.Exito();
+        return null;
     }
 
-    private async Task<Resultado> ProcesarContactoAsync(
+    private async Task CrearContactoAsync(
         ContactoCompletoRequest contactoRequest,
-        ClienteEntidad cliente,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
-    {
-        var esCreacion = contactoRequest.IdContactos == null || contactoRequest.IdContactos == Guid.Empty;
-
-        if (esCreacion)
-        {
-            return await CrearContactoAsync(contactoRequest, cliente, usuarioAuditoria, cancellationToken);
-        }
-        else
-        {
-            return await ActualizarContactoAsync(contactoRequest, cliente, usuarioAuditoria, cancellationToken);
-        }
-    }
-
-    private async Task<Resultado> CrearContactoAsync(
-        ContactoCompletoRequest contactoRequest,
-        ClienteEntidad cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -369,12 +326,11 @@ public class CrearVentaConClienteCasoDeUso
             telefono3: contactoRequest.Telefono3);
 
         await _contactoRepositorio.CrearAsync(contacto, cancellationToken);
-        return Resultado.Exito();
     }
 
-    private async Task<Resultado> ActualizarContactoAsync(
+    private async Task<Resultado<ClienteInfo>?> ActualizarContactoAsync(
         ContactoCompletoRequest contactoRequest,
-        ClienteEntidad cliente,
+        ClienteEntity cliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
@@ -383,12 +339,13 @@ public class CrearVentaConClienteCasoDeUso
 
         if (contacto == null)
         {
-            return Resultado.Fallo($"No se encontró el contacto con ID {contactoRequest.IdContactos}");
+            return Resultado<ClienteInfo>.Fallo(
+                $"No se encontró el contacto con ID {contactoRequest.IdContactos}");
         }
 
         if (contacto.IdClientes != cliente.IdClientes)
         {
-            return Resultado.Fallo("El contacto no pertenece a este cliente");
+            return Resultado<ClienteInfo>.Fallo("El contacto no pertenece a este cliente");
         }
 
         contacto.Actualizar(
@@ -403,15 +360,12 @@ public class CrearVentaConClienteCasoDeUso
             telefono3: contactoRequest.Telefono3);
 
         await _contactoRepositorio.ActualizarAsync(contacto, cancellationToken);
-        return Resultado.Exito();
+        return null;
     }
 
-    private static Resultado<ClienteInfo> CrearClienteInfoExito(
-        ClienteEntidad? cliente,
-        Interviniente interviniente,
-        ClienteInfo clienteInfoOriginal)
+    private static ClienteInfo CrearClienteInfo(ClienteEntity? cliente, Interviniente interviniente, ClienteInfo clienteInfoOriginal)
     {
-        return Resultado<ClienteInfo>.Exito(new ClienteInfo
+        return new ClienteInfo
         {
             IdCliente = cliente?.IdClientes ?? Guid.Empty,
             IdInterviniente = interviniente.IdIntervinientes,
@@ -419,7 +373,44 @@ public class CrearVentaConClienteCasoDeUso
             EsActualizacion = false,
             IntervinienteExistente = interviniente,
             Tipo = clienteInfoOriginal.Tipo
-        });
+        };
+    }
+
+    #endregion
+
+    private async Task<Resultado<ClienteInfo>> GuardarClienteAsync(
+        GuardarIntervinienteCompletaRequest request,
+        ClienteInfo clienteInfo,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var validacion = ValidarCamposObligatoriosCliente(request, clienteInfo.ClienteCreado);
+        if (validacion != null)
+        {
+            return validacion;
+        }
+
+        var interviniente = await ObtenerOCrearIntervinienteAsync(
+            request, clienteInfo.IntervinienteExistente, idCompania, usuarioAuditoria, cancellationToken);
+
+        var clienteExistente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+            interviniente.IdIntervinientes, cancellationToken);
+
+        var cliente = await ObtenerOCrearClienteAsync(
+            request, interviniente.IdIntervinientes, clienteExistente, usuarioAuditoria, cancellationToken);
+
+        if (request.Cliente?.Contactos != null && request.Cliente.Contactos.Count > 0 && cliente != null)
+        {
+            var resultadoContactos = await ProcesarContactosAsync(
+                request.Cliente.Contactos, cliente, usuarioAuditoria, cancellationToken);
+            if (resultadoContactos != null)
+            {
+                return resultadoContactos;
+            }
+        }
+
+        return Resultado<ClienteInfo>.Exito(CrearClienteInfo(cliente, interviniente, clienteInfo));
     }
 
     private static string? ValidarContacto(ContactoCompletoRequest request)
@@ -491,14 +482,14 @@ public class CrearVentaConClienteCasoDeUso
             {
                 var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
                     request.NumeroIdentificacion, cancellationToken);
-                
+
                 if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
                 {
                     // El interviniente ya existe, usar el existente
                     interviniente = intervinienteExistente;
                 }
             }
-            
+
             // Solo crear si realmente no existe
             if (interviniente == null)
             {
@@ -520,7 +511,7 @@ public class CrearVentaConClienteCasoDeUso
         });
     }
 
-    private Resultado<CrearVentaConClienteResponse> CrearRespuestaSoloClientes(
+    private static Resultado<CrearVentaConClienteResponse> CrearRespuestaSoloClientes(
         ClienteInfo contratanteInfo,
         ClienteInfo titularInfo,
         ClienteInfo facturacionInfo)
@@ -537,7 +528,7 @@ public class CrearVentaConClienteCasoDeUso
                 Mensaje: "Clientes procesados exitosamente. No se creó venta porque no se proporcionaron los datos necesarios."));
     }
 
-    private Resultado<CrearVentaConClienteResponse> CrearRespuestaConCamposFaltantes(
+    private static Resultado<CrearVentaConClienteResponse> CrearRespuestaConCamposFaltantes(
         ClienteInfo contratanteInfo,
         ClienteInfo titularInfo,
         ClienteInfo facturacionInfo,
@@ -557,7 +548,7 @@ public class CrearVentaConClienteCasoDeUso
                 Mensaje: mensaje));
     }
 
-    private Resultado<CrearVentaConClienteResponse> CrearRespuestaExito(
+    private static Resultado<CrearVentaConClienteResponse> CrearRespuestaExito(
         ClienteInfo contratanteInfo,
         ClienteInfo titularInfo,
         ClienteInfo facturacionInfo,

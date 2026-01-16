@@ -311,35 +311,43 @@ public class ValidacionZonificacionLugaresHandler : ValidacionHandlerBase
         if (lugarNivel1 == null)
             return; // Si falla NIVEL 1, no tiene sentido validar los demás
 
-        if (nivel.Value >= 1)
+        ProcesarValidacionNiveles(fila, nivel.Value, lugarNivel1, errores);
+    }
+
+    private void ProcesarValidacionNiveles(FilaCargaMasivaDto fila, int nivel, JerarquiaLugarDto lugarNivel1, List<string> errores)
+    {
+        if (nivel < 1)
         {
-            var lugarNivel2 = ValidarNivel2(fila, lugarNivel1, errores);
-            if (lugarNivel2 == null)
-                return; // Si falla NIVEL 2, no tiene sentido validar los demás
+            ValidarNivelesNoRequeridos(fila, nivel, Niveles2A4, errores);
+            return;
+        }
 
-            if (nivel.Value >= 2)
-            {
-                var lugarNivel3 = ValidarNivel3(fila, lugarNivel2, errores);
-                if (lugarNivel3 == null)
-                    return; // Si falla NIVEL 3, no tiene sentido validar NIVEL 4
+        var lugarNivel2 = ValidarNivel2(fila, lugarNivel1, errores);
+        if (lugarNivel2 == null)
+            return; // Si falla NIVEL 2, no tiene sentido validar los demás
 
-                if (nivel.Value >= 3)
-                {
-                    ValidarNivel4(fila, lugarNivel3, errores);
-                }
-                else
-                {
-                    ValidarNivelesNoRequeridos(fila, nivel.Value, NivelesSolo4, errores);
-                }
-            }
-            else
-            {
-                ValidarNivelesNoRequeridos(fila, nivel.Value, Niveles3Y4, errores);
-            }
+        ProcesarNivelesSuperiores(fila, nivel, lugarNivel2, errores);
+    }
+
+    private void ProcesarNivelesSuperiores(FilaCargaMasivaDto fila, int nivel, JerarquiaLugarDto lugarNivel2, List<string> errores)
+    {
+        if (nivel < 2)
+        {
+            ValidarNivelesNoRequeridos(fila, nivel, Niveles3Y4, errores);
+            return;
+        }
+
+        var lugarNivel3 = ValidarNivel3(fila, lugarNivel2, errores);
+        if (lugarNivel3 == null)
+            return; // Si falla NIVEL 3, no tiene sentido validar NIVEL 4
+
+        if (nivel >= 3)
+        {
+            ValidarNivel4(fila, lugarNivel3, errores);
         }
         else
         {
-            ValidarNivelesNoRequeridos(fila, nivel.Value, Niveles2A4, errores);
+            ValidarNivelesNoRequeridos(fila, nivel, NivelesSolo4, errores);
         }
     }
 
