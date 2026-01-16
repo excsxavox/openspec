@@ -159,9 +159,12 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
             return null; // Será manejado por el llamador
         }
 
+        // Validar que datosFiltrados no es null antes de crear el resultado
+        var datosFinales = datosFiltrados ?? datos;
+        
         return new ObtenerCatalogoDinamicoResultado(
             Exitoso: true,
-            Datos: datosFiltrados!, // Null-forgiving: ya verificamos que no es null arriba
+            Datos: datosFinales,
             Mensaje: $"{tipoCatalogo} obtenidos exitosamente"
         );
     }
@@ -257,15 +260,9 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
     {
         try
         {
-            var elementosFiltrados = new List<JsonElement>();
-            
-            foreach (var elemento in elementoJson.EnumerateArray())
-            {
-                if (TieneClassificationIdCoincidente(elemento, classificationIdBuscado))
-                {
-                    elementosFiltrados.Add(elemento);
-                }
-            }
+            var elementosFiltrados = elementoJson.EnumerateArray()
+                .Where(elemento => TieneClassificationIdCoincidente(elemento, classificationIdBuscado))
+                .ToList();
             
             // Si no hay resultados después del filtro, retornar array vacío
             if (elementosFiltrados.Count == 0)

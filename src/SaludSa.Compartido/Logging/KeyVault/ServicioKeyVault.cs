@@ -103,8 +103,7 @@ public class ServicioKeyVault : IServicioKeyVault
     /// <inheritdoc />
     public async Task<IDictionary<string, string>> ObtenerSecretosAsync(IEnumerable<string> nombresSecretos)
     {
-        if (nombresSecretos is null)
-            throw new ArgumentNullException(nameof(nombresSecretos));
+        ArgumentNullException.ThrowIfNull(nombresSecretos);
 
         var resultados = new Dictionary<string, string>();
         var tareas = nombresSecretos.Select(async nombre =>

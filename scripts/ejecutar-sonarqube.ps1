@@ -179,10 +179,15 @@ if (-not (Test-Path $allIssuesJsonFile)) {
 # Generar resumen general
 Write-Host "📋 Generando resumen general de issues..."
 try {
-    python sonar/scripts/generate_summary.py `
-        --input "$allIssuesCsvFile" `
-        --output "$generalSummaryFile"
-    Get-Content "$generalSummaryFile"
+    if (Test-Path $allIssuesCsvFile) {
+        python sonar/scripts/generate_summary.py "$allIssuesCsvFile"
+        $summaryJsonFile = $allIssuesCsvFile.Replace('.csv', '_summary.json')
+        if (Test-Path $summaryJsonFile) {
+            Get-Content $summaryJsonFile | ConvertFrom-Json | ConvertTo-Json -Depth 10
+        }
+    } else {
+        Write-Warning "⚠ No se encontró el archivo CSV de issues: $allIssuesCsvFile"
+    }
 } catch {
     Write-Error "✗ Error al generar resumen general: $($_.Exception.Message)"
 }
@@ -220,11 +225,12 @@ if ($uniqueAuthors.Count -eq 0) {
                 --output-csv "$authorCsvFile"
             
             if (Test-Path $authorCsvFile) {
-                python sonar/scripts/generate_summary.py `
-                    --input "$authorCsvFile" `
-                    --output "$authorSummaryFile"
-                Write-Host "Informe de resumen para ${author}:"
-                Get-Content "$authorSummaryFile"
+                python sonar/scripts/generate_summary.py "$authorCsvFile"
+                $summaryJsonFile = $authorCsvFile.Replace('.csv', '_summary.json')
+                if (Test-Path $summaryJsonFile) {
+                    Write-Host "Informe de resumen para ${author}:"
+                    Get-Content $summaryJsonFile | ConvertFrom-Json | ConvertTo-Json -Depth 10
+                }
             } else {
                 Write-Host "No se encontraron issues para el autor $author."
             }
