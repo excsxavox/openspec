@@ -387,14 +387,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         IQueryable<MetricaVentaEjecutivo> query,
         List<string>? productos)
     {
-        if (productos == null || productos.Count == 0)
-            return query;
-
-        var idsValidos = productos
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(productos);
         if (idsValidos.Count == 0)
             return query;
 
@@ -405,14 +398,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         IQueryable<MetricaVentaEjecutivo> query,
         List<string>? planes)
     {
-        if (planes == null || planes.Count == 0)
-            return query;
-
-        var idsValidos = planes
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(planes);
         if (idsValidos.Count == 0)
             return query;
 
@@ -423,14 +409,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         IQueryable<MetricaVentaEjecutivo> query,
         List<string>? sponsors)
     {
-        if (sponsors == null || sponsors.Count == 0)
-            return query;
-
-        var sponsorIds = sponsors
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
-
+        var sponsorIds = ParsearIdsInt(sponsors);
         if (sponsorIds.Count == 0)
             return query;
 
@@ -449,6 +428,16 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             return query;
 
         return query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
     }
 
     private static IQueryable<MetricaVentaEjecutivo> AplicarFiltrosDinamicosMetricas(
