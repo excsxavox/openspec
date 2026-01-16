@@ -129,7 +129,7 @@ public class GuardarVentaCompletaCasoDeUso
                             "El IdVentas es requerido para actualizar una venta");
                     }
                     
-                    var idVenta = request.IdVentas.Value;
+                    var idVenta = request.IdVentas!.Value;
                     venta = await _context.Ventas
                         .FirstOrDefaultAsync(v => v.IdVentas == idVenta && v.Activo, cancellationToken);
 
@@ -165,7 +165,7 @@ public class GuardarVentaCompletaCasoDeUso
                     venta.Monto = request.Monto;
                     venta.IdCatFormaPago = request.IdCatFormaPago;
                     venta.IdCatEtapa = request.IdCatEtapa;
-                    venta.IdCatEstado = request.IdCatEstado;
+                    venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
                     venta.IdCatTipoVenta = request.IdCatTipoVenta;
                     venta.IdVendedor = request.IdVendedor;
                     venta.IdJerarquiaZona = request.IdJerarquiaZona;
@@ -287,7 +287,7 @@ public class GuardarVentaCompletaCasoDeUso
                         else
                         {
                             // Actualizar existente
-                            var idDocumento = documentoRequest.IdDocumentos.Value;
+                            var idDocumento = documentoRequest.IdDocumentos!.Value;
                             documento = await _context.Documentos
                                 .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
@@ -388,7 +388,7 @@ public class GuardarVentaCompletaCasoDeUso
                         else
                         {
                             // Actualizar existente
-                            var idInmueble = inmuebleRequest.IdInmuebles.Value;
+                            var idInmueble = inmuebleRequest.IdInmuebles!.Value;
                             inmueble = await _context.Inmuebles
                                 .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
 

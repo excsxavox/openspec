@@ -203,10 +203,9 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", mensaje);
+                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
             }
             throw;
         }
@@ -356,10 +355,9 @@ public class TotalRepositorio : ITotalRepositorio
         }
         catch (Exception ex)
         {
-            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", mensaje);
+                _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", ex.Message);
             }
             throw;
         }

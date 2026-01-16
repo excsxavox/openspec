@@ -139,7 +139,8 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
 
         if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
         {
-            query = query.Where(p => p.Apellidos.Contains(filtros.Apellidos));
+            var apellidos = filtros.Apellidos!;
+            query = query.Where(p => p.Apellidos != null && p.Apellidos.Contains(apellidos));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoIdentificacion))
