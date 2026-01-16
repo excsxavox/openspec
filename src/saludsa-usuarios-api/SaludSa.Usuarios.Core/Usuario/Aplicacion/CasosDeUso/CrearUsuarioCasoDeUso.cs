@@ -34,7 +34,6 @@ public partial class CrearUsuarioCasoDeUso
     private readonly ILugarRepositorio _lugarRepositorio;
     private readonly IUsuarioZonaRepositorio _usuarioZonaRepositorio;
     private readonly IUsuarioLugarRepositorio _usuarioLugarRepositorio;
-    private readonly IServicioHash _servicioHash;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
     private readonly IServicioExternalEntraId _servicioExternalEntraId;
     private readonly IServicioInternalEntraId _servicioInternalEntraId;
@@ -51,7 +50,6 @@ public partial class CrearUsuarioCasoDeUso
         _lugarRepositorio = datos.LugarRepositorio;
         _usuarioZonaRepositorio = datos.UsuarioZonaRepositorio;
         _usuarioLugarRepositorio = datos.UsuarioLugarRepositorio;
-        _servicioHash = datos.ServicioHash;
         _servicioPerfilUsuario = datos.ServicioPerfilUsuario;
         _servicioExternalEntraId = datos.ServicioExternalEntraId;
         _servicioInternalEntraId = datos.ServicioInternalEntraId;
