@@ -12,6 +12,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class ClienteRepositorio : IClienteRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -58,7 +60,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -92,7 +94,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -115,7 +117,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -137,7 +139,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -160,7 +162,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -192,7 +194,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -216,7 +218,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }

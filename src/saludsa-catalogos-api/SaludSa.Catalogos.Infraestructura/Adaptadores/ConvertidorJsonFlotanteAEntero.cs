@@ -46,7 +46,7 @@ public class ConvertidorJsonFlotanteAEntero : JsonConverter<JsonElement>
             case JsonValueKind.Number:
                 if (elemento.TryGetDouble(out var valorDouble) && 
                     EsCampoId(nombrePropiedad) && 
-                    Math.Abs(valorDouble - Math.Floor(valorDouble)) < 0.0001)
+                    Math.Abs(valorDouble - Math.Floor(valorDouble)) < double.Epsilon)
                 {
                     writer.WriteNumberValue((long)valorDouble);
                 }

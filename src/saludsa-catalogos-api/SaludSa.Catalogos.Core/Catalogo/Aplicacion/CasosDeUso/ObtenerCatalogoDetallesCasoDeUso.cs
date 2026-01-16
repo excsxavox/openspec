@@ -84,7 +84,8 @@ public class ObtenerCatalogoDetallesCasoDeUso : IObtenerCatalogoDetallesCasoDeUs
                 TotalDetalles = detallesDto.Count
             };
 
-            _logger.LogInformation("Catálogo completo obtenido: {Codigo} con {Total} detalles", codigo, catalogoCompleto.TotalDetalles);
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("Catálogo completo obtenido: {Codigo} con {Total} detalles", codigo, catalogoCompleto.TotalDetalles);
 
             return Resultado<CatalogoCompletoDto>.Exito(catalogoCompleto);
         }

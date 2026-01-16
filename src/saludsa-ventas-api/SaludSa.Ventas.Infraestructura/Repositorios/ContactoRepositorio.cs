@@ -12,6 +12,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class ContactoRepositorio : IContactoRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -72,7 +74,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -120,7 +122,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -143,7 +145,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -165,7 +167,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -188,7 +190,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -212,7 +214,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }

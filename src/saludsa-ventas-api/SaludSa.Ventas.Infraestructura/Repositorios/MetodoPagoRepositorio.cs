@@ -13,6 +13,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
 public class MetodoPagoRepositorio : IMetodoPagoRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -51,7 +53,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 new Dictionary<string, string>
                 {
                     { "IdVentas", idVentas.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -74,7 +76,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -96,7 +98,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -126,7 +128,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -150,7 +152,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }

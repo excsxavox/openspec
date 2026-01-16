@@ -15,6 +15,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Cliente.v1;
 [Produces("application/json")]
 public class MetodosPagoControlador : ControllerBase
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
     private readonly IActualizarMetodoPagoClienteCasoDeUso _actualizarMetodoPagoClienteCasoDeUso;
@@ -77,7 +79,7 @@ public class MetodosPagoControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al crear método de pago para cliente");
         }
@@ -134,7 +136,7 @@ public class MetodosPagoControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar método de pago para cliente");
         }
@@ -181,7 +183,7 @@ public class MetodosPagoControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar métodos de pago de cliente");
         }
@@ -230,7 +232,7 @@ public class MetodosPagoControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener métodos de pago por cédula");
         }

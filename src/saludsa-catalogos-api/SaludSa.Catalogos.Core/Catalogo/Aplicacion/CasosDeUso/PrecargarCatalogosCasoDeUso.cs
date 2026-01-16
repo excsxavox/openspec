@@ -16,6 +16,8 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 /// </summary>
 public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 {
+    private const string ClaveCatalogo = "Catalogo";
+    
     private readonly IServicioAffinityCliente _affinityCliente;
     private readonly IServicioCache _cache;
     private readonly ILoggerPort _loggerEventGrid;
@@ -138,7 +140,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo }
+                    { ClaveCatalogo, nombreCatalogo }
                 });
         }
     }
@@ -216,7 +218,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 "Error al precargar catálogo con IDs",
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo },
+                    { ClaveCatalogo, nombreCatalogo },
                     { "Mensaje", ex.Message }
                 });
         }
@@ -274,7 +276,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo }
+                    { ClaveCatalogo, nombreCatalogo }
                 });
         }
 
@@ -375,7 +377,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo },
+                    { ClaveCatalogo, nombreCatalogo },
                     { "Parametro", config.EnviarComo ?? string.Empty },
                     { "Valor", valor.ToString() }
                 });
@@ -431,7 +433,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo }
+                    { ClaveCatalogo, nombreCatalogo }
                 });
         }
     }
@@ -577,7 +579,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Catalogo", nombreCatalogo },
+                    { ClaveCatalogo, nombreCatalogo },
                     { "Parametros", paramsInfo }
                 });
         }

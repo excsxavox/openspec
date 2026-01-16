@@ -15,6 +15,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 
 public class VentaRepositorio : IVentaRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -62,7 +64,7 @@ public class VentaRepositorio : IVentaRepositorio
                 new Dictionary<string, string>
                 {
                     { "VentaId", ventaId.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -111,7 +113,7 @@ public class VentaRepositorio : IVentaRepositorio
                 new Dictionary<string, string>
                 {
                     { "VentaId", ventaId.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -151,7 +153,7 @@ public class VentaRepositorio : IVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -184,7 +186,7 @@ public class VentaRepositorio : IVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -293,7 +295,7 @@ public class VentaRepositorio : IVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -315,7 +317,7 @@ public class VentaRepositorio : IVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -338,7 +340,7 @@ public class VentaRepositorio : IVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -360,7 +362,7 @@ public class VentaRepositorio : IVentaRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
