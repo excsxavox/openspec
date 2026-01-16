@@ -38,7 +38,6 @@ public class ExcelBulkLoadService
             }
 
             var filas = new List<FilaCargaMasivaDto>();
-            var numeroFila = 7; // Empezar desde la fila 7 (después de los headers en fila 6)
 
             // Buscar la fila de headers (debe contener "NOMBRES*")
             int filaHeader = 0;
@@ -59,7 +58,7 @@ public class ExcelBulkLoadService
                 throw new InvalidOperationException("No se encontró la fila de headers en el Excel");
             }
 
-            numeroFila = filaHeader + 1; // Empezar después de los headers
+            var numeroFila = filaHeader + 1; // Empezar después de los headers
 
             // Leer filas de datos
             var ultimaFila = worksheet.LastRowUsed()?.RowNumber() ?? filaHeader + 1;
@@ -189,7 +188,7 @@ public class ExcelBulkLoadService
         listaFilas.Add(fila.NumeroFila);
     }
 
-    private static IValidacionHandler ConstruirCadenaValidacion(
+    private static ValidacionDuplicadosHandler ConstruirCadenaValidacion(
         ValidacionDuplicadosHandler handlerDuplicados,
         HashSet<string>? tiposIdentificacionValidos,
         HashSet<string>? tiposZonaDisponibles,
