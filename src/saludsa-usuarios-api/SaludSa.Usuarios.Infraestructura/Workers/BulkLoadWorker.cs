@@ -186,24 +186,27 @@ public class BulkLoadWorker : BackgroundService
         return Task.CompletedTask;
     }
 
-    private async Task ActualizarProgresoAsync(
+    private record ActualizarProgresoRequest(
+        int Progreso,
+        string Mensaje,
+        List<ProgresoPasoDto> PasosProgreso,
+        int TotalFilas = 0,
+        int FilasExitosas = 0,
+        int FilasConErrores = 0);
+
+    private static async Task ActualizarProgresoAsync(
         BulkLoadJob job,
         IBulkLoadJobRepositorio jobRepositorio,
         BulkLoadServiceBusService serviceBusService,
-        int progreso,
-        string mensaje,
-        List<ProgresoPasoDto> pasosProgreso,
-        int totalFilas = 0,
-        int filasExitosas = 0,
-        int filasConErrores = 0,
+        ActualizarProgresoRequest request,
         CancellationToken cancellationToken = default)
     {
-        job.Progreso = progreso;
-        job.Mensaje = mensaje;
-        pasosProgreso.Add(new ProgresoPasoDto(progreso, mensaje, DateTime.UtcNow));
+        job.Progreso = request.Progreso;
+        job.Mensaje = request.Mensaje;
+        request.PasosProgreso.Add(new ProgresoPasoDto(request.Progreso, request.Mensaje, DateTime.UtcNow));
         await jobRepositorio.ActualizarAsync(job, cancellationToken);
         await serviceBusService.PublicarEventoProgresoAsync(
-            new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), progreso, totalFilas, filasExitosas, filasConErrores, mensaje, pasosProgreso), cancellationToken);
+            new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), request.Progreso, request.TotalFilas, request.FilasExitosas, request.FilasConErrores, request.Mensaje, request.PasosProgreso), cancellationToken);
     }
 
     private async Task<(HashSet<string> tiposZona, HashSet<string> nombresZona, Dictionary<string, int> nivelesPorTipo, Dictionary<string, int> nivelesPorNombre)> ObtenerZonasDisponiblesAsync(
@@ -408,7 +411,7 @@ public class BulkLoadWorker : BackgroundService
             // Actualizar estado a Procesando
             job.Estado = EstadoBulkLoadJob.Procesando;
             job.FechaInicio = DateTime.UtcNow;
-            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 5, "Iniciando procesamiento del archivo Excel...", pasosProgreso, cancellationToken: cancellationToken);
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(5, "Iniciando procesamiento del archivo Excel...", pasosProgreso), cancellationToken);
 
             if (_logger.IsEnabled(LogLevel.Information))
             {
@@ -416,7 +419,7 @@ public class BulkLoadWorker : BackgroundService
             }
 
             // Paso 1: Descargar Excel desde Blob Storage
-            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 10, "Descargando archivo Excel desde Blob Storage...", pasosProgreso, cancellationToken: cancellationToken);
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(10, "Descargando archivo Excel desde Blob Storage...", pasosProgreso), cancellationToken);
 
             Stream excelStream;
             try
@@ -429,7 +432,7 @@ public class BulkLoadWorker : BackgroundService
             }
 
             // Paso 2: Leer Excel (hoja 3)
-            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 20, "Leyendo archivo Excel...", pasosProgreso, cancellationToken: cancellationToken);
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(20, "Leyendo archivo Excel...", pasosProgreso), cancellationToken);
 
             List<FilaCargaMasivaDto> filas;
             try
@@ -448,13 +451,13 @@ public class BulkLoadWorker : BackgroundService
             }
 
             // Paso 4: Obtener zonas disponibles de la compañía para validación (opcional, continuar si falla)
-            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 25, "Obteniendo zonas disponibles de la compañía...", pasosProgreso, filas.Count, cancellationToken: cancellationToken);
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(25, "Obteniendo zonas disponibles de la compañía...", pasosProgreso, filas.Count), cancellationToken);
 
             var (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona) =
                 await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
 
             // Paso 5: Obtener lugares disponibles de la compañía para validación de zonificación (opcional)
-            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 26, "Obteniendo lugares disponibles de la compañía...", pasosProgreso, filas.Count, cancellationToken: cancellationToken);
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(26, "Obteniendo lugares disponibles de la compañía...", pasosProgreso, filas.Count), cancellationToken);
 
             var lugaresPorCodigo = await ObtenerLugaresDisponiblesAsync(job.IdCompania, cancellationToken);
 
@@ -462,7 +465,7 @@ public class BulkLoadWorker : BackgroundService
             var tiposIdentificacionValidos = await ObtenerTiposIdentificacionValidosAsync(cancellationToken);
 
             // Paso 6: Validar filas del Excel PRIMERO (antes de otras validaciones)
-            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 30, $"Validando {filas.Count} filas...", pasosProgreso, job.TotalFilas, cancellationToken: cancellationToken);
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(30, $"Validando {filas.Count} filas...", pasosProgreso, job.TotalFilas), cancellationToken);
 
             var resultadosValidacion = ExcelBulkLoadService.ValidarFilas(
                 filas,
@@ -509,7 +512,7 @@ public class BulkLoadWorker : BackgroundService
             }
 
             // Paso 3: Validar códigos de perfil contra el API de Perfiles (solo si no hay errores del Excel)
-            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 32, "Validando códigos de perfil contra el API de Perfiles...", pasosProgreso, filas.Count, cancellationToken: cancellationToken);
+            await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...", pasosProgreso, filas.Count), cancellationToken);
 
             using (var scopePerfil = _serviceProvider.CreateScope())
             {
@@ -553,7 +556,7 @@ public class BulkLoadWorker : BackgroundService
             var compania = await companiaRepositorio.ObtenerPorIdAsync(job.IdCompania, cancellationToken);
             if (compania != null && compania.TipoCompania == TipoUsuario.Interno)
             {
-                await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 32, "Validando usuarios contra Entra ID...", pasosProgreso, filas.Count, cancellationToken: cancellationToken);
+                await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...", pasosProgreso, filas.Count), cancellationToken);
 
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
@@ -653,7 +656,7 @@ public class BulkLoadWorker : BackgroundService
             // Paso 5: Procesar filas válidas
             if (filasValidadas.Count > 0)
             {
-                await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 50, $"Procesando {filasValidadas.Count} filas válidas...", pasosProgreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, cancellationToken);
+                await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(50, $"Procesando {filasValidadas.Count} filas válidas...", pasosProgreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores), cancellationToken);
 
                 // Procesar filas válidas creando usuarios
                 int usuariosCreados = 0;
@@ -723,7 +726,7 @@ public class BulkLoadWorker : BackgroundService
             {
                 _logger.LogWarning("Todas las filas tienen errores. JobId: {JobId}, Total errores: {Errores}",
                     job.Id, filasConErrores.Count);
-                await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, 45, $"Todas las filas tienen errores de validación. Total: {filasConErrores.Count} error(es)", pasosProgreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, cancellationToken);
+                await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(45, $"Todas las filas tienen errores de validación. Total: {filasConErrores.Count} error(es)", pasosProgreso, job.TotalFilas, job.FilasExitosas, job.FilasConErrores), cancellationToken);
             }
 
             // Paso 6: Completar job
