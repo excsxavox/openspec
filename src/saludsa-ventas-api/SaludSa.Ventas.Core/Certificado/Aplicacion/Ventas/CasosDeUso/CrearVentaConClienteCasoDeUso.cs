@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using ClienteEntidad = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
@@ -213,134 +214,211 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        // Validar campos obligatorios si es creación
-        if (clienteInfo.ClienteCreado)
+        var validacionResultado = ValidarCamposObligatoriosSiEsCreacion(clienteInfo, request);
+        if (validacionResultado.EsFallido)
+            return validacionResultado;
+
+        var intervinienteResultado = await ObtenerOCrearIntervinienteAsync(
+            request, clienteInfo, idCompania, usuarioAuditoria, cancellationToken);
+        if (intervinienteResultado.EsFallido)
+            return Resultado<ClienteInfo>.Fallo(intervinienteResultado.Errores);
+
+        var interviniente = intervinienteResultado.Valor!;
+        var cliente = await ObtenerOCrearClienteAsync(
+            request, interviniente, usuarioAuditoria, cancellationToken);
+        if (cliente.EsFallido)
+            return Resultado<ClienteInfo>.Fallo(cliente.Errores);
+
+        var clienteEntidad = cliente.Valor;
+        if (request.Cliente != null && clienteEntidad != null)
         {
-            var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosCliente(request);
-            if (camposFaltantes.Count > 0)
-            {
-                return Resultado<ClienteInfo>.Fallo(
-                    $"Para crear un nuevo cliente, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
-            }
+            var contactosResultado = await ProcesarContactosAsync(
+                request.Cliente.Contactos, clienteEntidad, usuarioAuditoria, cancellationToken);
+            if (contactosResultado.EsFallido)
+                return Resultado<ClienteInfo>.Fallo(contactosResultado.Errores);
         }
 
-        // Obtener o crear interviniente (solo crear, no actualizar)
+        return CrearClienteInfoExito(clienteEntidad, interviniente, clienteInfo);
+    }
+
+    private static Resultado<ClienteInfo> ValidarCamposObligatoriosSiEsCreacion(
+        ClienteInfo clienteInfo,
+        GuardarIntervinienteCompletaRequest request)
+    {
+        if (!clienteInfo.ClienteCreado)
+            return Resultado<ClienteInfo>.Exito(null!);
+
+        var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosCliente(request);
+        if (camposFaltantes.Count > 0)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                $"Para crear un nuevo cliente, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
+        }
+
+        return Resultado<ClienteInfo>.Exito(null!);
+    }
+
+    private async Task<Resultado<Interviniente>> ObtenerOCrearIntervinienteAsync(
+        GuardarIntervinienteCompletaRequest request,
+        ClienteInfo clienteInfo,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
         var interviniente = clienteInfo.IntervinienteExistente;
-        if (interviniente == null)
+        if (interviniente != null)
+            return Resultado<Interviniente>.Exito(interviniente);
+
+        if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
         {
-            // Verificación adicional: buscar por número de identificación y compañía antes de crear
-            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
-            {
-                var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                    request.NumeroIdentificacion, cancellationToken);
-                
-                if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
-                {
-                    // El interviniente ya existe, usar el existente
-                    interviniente = intervinienteExistente;
-                }
-            }
+            var intervinienteExistente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                request.NumeroIdentificacion, cancellationToken);
             
-            // Solo crear si realmente no existe
-            if (interviniente == null)
+            if (intervinienteExistente != null && intervinienteExistente.Activo && intervinienteExistente.IdCompania == idCompania)
             {
-                interviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
-                    request, idCompania, null, usuarioAuditoria);
-                interviniente = await _intervinienteRepositorio.CrearAsync(interviniente, cancellationToken);
+                return Resultado<Interviniente>.Exito(intervinienteExistente);
             }
         }
-        // Si interviniente existe, no actualizar, solo usar el existente
+        
+        interviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
+            request, idCompania, null, usuarioAuditoria);
+        interviniente = await _intervinienteRepositorio.CrearAsync(interviniente, cancellationToken);
+        
+        return Resultado<Interviniente>.Exito(interviniente);
+    }
 
-        // Obtener o crear cliente (solo si hay datos de cliente en el request)
+    private async Task<Resultado<ClienteEntidad?>> ObtenerOCrearClienteAsync(
+        GuardarIntervinienteCompletaRequest request,
+        Interviniente interviniente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
         var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
             interviniente.IdIntervinientes, cancellationToken);
 
-        if (request.Cliente != null)
+        if (request.Cliente != null && cliente == null)
         {
-            if (cliente == null)
-            {
-                // Solo crear si no existe
-                cliente = ConstructorEntidadesHelper.ConstruirCliente(
-                    request, interviniente.IdIntervinientes, null, usuarioAuditoria);
-                cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
-            }
-            // Si cliente existe, no actualizar, solo usar el existente
-
-            // Procesar contactos si vienen en el request
-            if (request.Cliente.Contactos != null && request.Cliente.Contactos.Count > 0 && cliente != null)
-            {
-                foreach (var contactoRequest in request.Cliente.Contactos)
-                {
-                    // Validar contacto
-                    var validacionContacto = ValidarContacto(contactoRequest);
-                    if (validacionContacto != null)
-                    {
-                        return Resultado<ClienteInfo>.Fallo(validacionContacto);
-                    }
-
-                    Contacto contacto;
-                    if (contactoRequest.IdContactos == null || contactoRequest.IdContactos == Guid.Empty)
-                    {
-                        // Crear nuevo contacto
-                        contacto = new Contacto(
-                            idClientes: cliente.IdClientes,
-                            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
-                            identificacion: contactoRequest.Identificacion,
-                            nombres: contactoRequest.Nombres,
-                            apellidos: contactoRequest.Apellidos,
-                            correo: contactoRequest.Correo,
-                            telefonos: contactoRequest.Telefonos,
-                            usuarioAuditoria: usuarioAuditoria,
-                            telefono2: contactoRequest.Telefono2,
-                            telefono3: contactoRequest.Telefono3);
-
-                        await _contactoRepositorio.CrearAsync(contacto, cancellationToken);
-                    }
-                    else
-                    {
-                        // Actualizar existente
-                        contacto = await _contactoRepositorio.ObtenerPorIdConTrackingAsync(
-                            contactoRequest.IdContactos.Value, cancellationToken);
-
-                        if (contacto == null)
-                        {
-                            return Resultado<ClienteInfo>.Fallo(
-                                $"No se encontró el contacto con ID {contactoRequest.IdContactos}");
-                        }
-
-                        // Validar que pertenece al cliente correcto
-                        if (contacto.IdClientes != cliente.IdClientes)
-                        {
-                            return Resultado<ClienteInfo>.Fallo(
-                                "El contacto no pertenece a este cliente");
-                        }
-
-                        // Actualizar usando método de dominio
-                        contacto.Actualizar(
-                            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
-                            identificacion: contactoRequest.Identificacion,
-                            nombres: contactoRequest.Nombres,
-                            apellidos: contactoRequest.Apellidos,
-                            correo: contactoRequest.Correo,
-                            telefonos: contactoRequest.Telefonos,
-                            usuarioAuditoria: usuarioAuditoria,
-                            telefono2: contactoRequest.Telefono2,
-                            telefono3: contactoRequest.Telefono3);
-
-                        await _contactoRepositorio.ActualizarAsync(contacto, cancellationToken);
-                    }
-                }
-            }
+            cliente = ConstructorEntidadesHelper.ConstruirCliente(
+                request, interviniente.IdIntervinientes, null, usuarioAuditoria);
+            cliente = await _clienteRepositorio.CrearAsync(cliente, cancellationToken);
         }
 
+        return Resultado<ClienteEntidad?>.Exito(cliente);
+    }
+
+    private async Task<Resultado> ProcesarContactosAsync(
+        List<ContactoCompletoRequest>? contactosRequest,
+        ClienteEntidad cliente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        if (contactosRequest == null || contactosRequest.Count == 0)
+            return Resultado.Exito();
+
+        foreach (var contactoRequest in contactosRequest)
+        {
+            var validacionContacto = ValidarContacto(contactoRequest);
+            if (validacionContacto != null)
+            {
+                return Resultado.Fallo(validacionContacto);
+            }
+
+            var contactoResultado = await ProcesarContactoAsync(
+                contactoRequest, cliente, usuarioAuditoria, cancellationToken);
+            if (contactoResultado.EsFallido)
+                return contactoResultado;
+        }
+
+        return Resultado.Exito();
+    }
+
+    private async Task<Resultado> ProcesarContactoAsync(
+        ContactoCompletoRequest contactoRequest,
+        ClienteEntidad cliente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var esCreacion = contactoRequest.IdContactos == null || contactoRequest.IdContactos == Guid.Empty;
+
+        if (esCreacion)
+        {
+            return await CrearContactoAsync(contactoRequest, cliente, usuarioAuditoria, cancellationToken);
+        }
+        else
+        {
+            return await ActualizarContactoAsync(contactoRequest, cliente, usuarioAuditoria, cancellationToken);
+        }
+    }
+
+    private async Task<Resultado> CrearContactoAsync(
+        ContactoCompletoRequest contactoRequest,
+        ClienteEntidad cliente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var contacto = new Contacto(
+            idClientes: cliente.IdClientes,
+            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
+            identificacion: contactoRequest.Identificacion,
+            nombres: contactoRequest.Nombres,
+            apellidos: contactoRequest.Apellidos,
+            correo: contactoRequest.Correo,
+            telefonos: contactoRequest.Telefonos,
+            usuarioAuditoria: usuarioAuditoria,
+            telefono2: contactoRequest.Telefono2,
+            telefono3: contactoRequest.Telefono3);
+
+        await _contactoRepositorio.CrearAsync(contacto, cancellationToken);
+        return Resultado.Exito();
+    }
+
+    private async Task<Resultado> ActualizarContactoAsync(
+        ContactoCompletoRequest contactoRequest,
+        ClienteEntidad cliente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var contacto = await _contactoRepositorio.ObtenerPorIdConTrackingAsync(
+            contactoRequest.IdContactos!.Value, cancellationToken);
+
+        if (contacto == null)
+        {
+            return Resultado.Fallo($"No se encontró el contacto con ID {contactoRequest.IdContactos}");
+        }
+
+        if (contacto.IdClientes != cliente.IdClientes)
+        {
+            return Resultado.Fallo("El contacto no pertenece a este cliente");
+        }
+
+        contacto.Actualizar(
+            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
+            identificacion: contactoRequest.Identificacion,
+            nombres: contactoRequest.Nombres,
+            apellidos: contactoRequest.Apellidos,
+            correo: contactoRequest.Correo,
+            telefonos: contactoRequest.Telefonos,
+            usuarioAuditoria: usuarioAuditoria,
+            telefono2: contactoRequest.Telefono2,
+            telefono3: contactoRequest.Telefono3);
+
+        await _contactoRepositorio.ActualizarAsync(contacto, cancellationToken);
+        return Resultado.Exito();
+    }
+
+    private static Resultado<ClienteInfo> CrearClienteInfoExito(
+        ClienteEntidad? cliente,
+        Interviniente interviniente,
+        ClienteInfo clienteInfoOriginal)
+    {
         return Resultado<ClienteInfo>.Exito(new ClienteInfo
         {
             IdCliente = cliente?.IdClientes ?? Guid.Empty,
             IdInterviniente = interviniente.IdIntervinientes,
-            ClienteCreado = clienteInfo.ClienteCreado,
-            EsActualizacion = false, // Nunca se actualiza, solo se crea o usa existente
+            ClienteCreado = clienteInfoOriginal.ClienteCreado,
+            EsActualizacion = false,
             IntervinienteExistente = interviniente,
-            Tipo = clienteInfo.Tipo
+            Tipo = clienteInfoOriginal.Tipo
         });
     }
 
