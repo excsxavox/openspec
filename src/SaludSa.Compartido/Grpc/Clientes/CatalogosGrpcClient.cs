@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Grpc.Catalogos;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
+using System.Globalization;
 using System.Text.Json;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
@@ -45,7 +46,7 @@ public class CatalogosGrpcClient : ICatalogosGrpcClient
                 Mensaje: respuesta.Mensaje,
                 CatalogosActualizados: respuesta.CatalogosActualizados,
                 Catalogos: respuesta.Catalogos.ToList(),
-                FechaPrecarga: DateTime.TryParse(respuesta.FechaPrecarga, out var fechaParseo) 
+                FechaPrecarga: DateTime.TryParse(respuesta.FechaPrecarga, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaParseo) 
                     ? fechaParseo 
                     : DateTime.UtcNow
             );

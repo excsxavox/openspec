@@ -8,9 +8,12 @@ namespace SaludSa.Compartido.Utilities;
 /// <summary>
 /// Utilidades para formateo de texto
 /// </summary>
-public static class FormatoTexto
+public static partial class FormatoTexto
 {
     private static readonly char[] SeparadorEspacios = { ' ' };
+
+    [GeneratedRegex(@"[^a-z0-9\s]", RegexOptions.None)]
+    private static partial Regex CaracteresEspecialesRegex();
 
     /// <summary>
     /// Convierte un texto a formato lowerCamelCase sin tildes, espacios ni caracteres especiales
@@ -42,7 +45,7 @@ public static class FormatoTexto
         textoLimpio = textoLimpio.ToLowerInvariant();
 
         // Remover caracteres especiales excepto letras, números y espacios
-        textoLimpio = Regex.Replace(textoLimpio, @"[^a-z0-9\s]", string.Empty);
+        textoLimpio = CaracteresEspecialesRegex().Replace(textoLimpio, string.Empty);
 
         // Dividir por espacios y convertir a camelCase
         var palabras = textoLimpio.Split(SeparadorEspacios, StringSplitOptions.RemoveEmptyEntries);
@@ -63,7 +66,7 @@ public static class FormatoTexto
                 resultado.Append(char.ToUpperInvariant(palabras[i][0]));
                 if (palabras[i].Length > 1)
                 {
-                    resultado.Append(palabras[i].Substring(1));
+                    resultado.Append(palabras[i].AsSpan(1));
                 }
             }
         }
@@ -136,64 +139,65 @@ public static class FormatoTexto
         }
         else if (elemento.ValueKind == JsonValueKind.Object)
         {
-            var diccionario = new Dictionary<string, object>();
-            bool campoOrigenEncontrado = false;
-            string? valorOrigen = null;
-
-            // Copiar todas las propiedades, insertando el campo destino justo después del origen
-            foreach (var propiedad in elemento.EnumerateObject())
-            {
-                object valor;
-                
-                // Procesar recursivamente arrays y objetos
-                if (propiedad.Value.ValueKind == JsonValueKind.Array)
-                {
-                    valor = AgregarCampoDerivadoCamelCase(propiedad.Value, campoOrigen, campoDestino);
-                    valor = JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(valor))!;
-                }
-                else if (propiedad.Value.ValueKind == JsonValueKind.Object)
-                {
-                    valor = AgregarCampoDerivadoCamelCase(propiedad.Value, campoOrigen, campoDestino);
-                    valor = JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(valor))!;
-                }
-                else
-                {
-                    // Copiar valores primitivos directamente
-                    valor = propiedad.Value.ValueKind switch
-                    {
-                        JsonValueKind.String => propiedad.Value.GetString() ?? string.Empty,
-                        JsonValueKind.Number => propiedad.Value.TryGetInt64(out var intVal) 
-                            ? (object)intVal 
-                            : propiedad.Value.GetDouble(),
-                        JsonValueKind.True => true,
-                        JsonValueKind.False => false,
-                        JsonValueKind.Null => null!,
-                        _ => propiedad.Value.GetRawText()
-                    };
-                }
-
-                diccionario[propiedad.Name] = valor;
-
-                // Si encontramos el campo origen, agregar el campo destino justo después
-                if (propiedad.Name == campoOrigen && valor is string textoOrigen && !string.IsNullOrEmpty(textoOrigen))
-                {
-                    campoOrigenEncontrado = true;
-                    valorOrigen = textoOrigen;
-                    var valorDestino = ConvertirACamelCase(textoOrigen);
-                    diccionario[campoDestino] = valorDestino;
-                }
-            }
-
-            // Si el campo origen existe pero no se agregó el destino (por alguna razón), agregarlo al final
-            if (campoOrigenEncontrado && !diccionario.ContainsKey(campoDestino) && !string.IsNullOrEmpty(valorOrigen))
-            {
-                diccionario[campoDestino] = ConvertirACamelCase(valorOrigen);
-            }
-
-            var jsonString = JsonSerializer.Serialize(diccionario);
-            return JsonSerializer.Deserialize<JsonElement>(jsonString);
+            return ProcesarObjetoJson(elemento, campoOrigen, campoDestino);
         }
 
         return elemento;
+    }
+
+    private static JsonElement ProcesarObjetoJson(JsonElement elemento, string campoOrigen, string campoDestino)
+    {
+        var diccionario = new Dictionary<string, object>();
+        bool campoOrigenEncontrado = false;
+        string? valorOrigen = null;
+
+        // Copiar todas las propiedades, insertando el campo destino justo después del origen
+        foreach (var propiedad in elemento.EnumerateObject())
+        {
+            var valor = ObtenerValorPropiedad(propiedad, campoOrigen, campoDestino);
+            diccionario[propiedad.Name] = valor;
+
+            // Si encontramos el campo origen, agregar el campo destino justo después
+            if (propiedad.Name == campoOrigen && valor is string textoOrigen && !string.IsNullOrEmpty(textoOrigen))
+            {
+                campoOrigenEncontrado = true;
+                valorOrigen = textoOrigen;
+                var valorDestino = ConvertirACamelCase(textoOrigen);
+                diccionario[campoDestino] = valorDestino;
+            }
+        }
+
+        // Si el campo origen existe pero no se agregó el destino (por alguna razón), agregarlo al final
+        if (campoOrigenEncontrado && !diccionario.TryGetValue(campoDestino, out _) && !string.IsNullOrEmpty(valorOrigen))
+        {
+            diccionario[campoDestino] = ConvertirACamelCase(valorOrigen);
+        }
+
+        var jsonString = JsonSerializer.Serialize(diccionario);
+        return JsonSerializer.Deserialize<JsonElement>(jsonString);
+    }
+
+    private static object ObtenerValorPropiedad(JsonProperty propiedad, string campoOrigen, string campoDestino)
+    {
+        // Procesar recursivamente arrays y objetos
+        if (propiedad.Value.ValueKind == JsonValueKind.Array || 
+            propiedad.Value.ValueKind == JsonValueKind.Object)
+        {
+            var valorRecursivo = AgregarCampoDerivadoCamelCase(propiedad.Value, campoOrigen, campoDestino);
+            return JsonSerializer.Deserialize<object>(JsonSerializer.Serialize(valorRecursivo))!;
+        }
+
+        // Copiar valores primitivos directamente
+        return propiedad.Value.ValueKind switch
+        {
+            JsonValueKind.String => propiedad.Value.GetString() ?? string.Empty,
+            JsonValueKind.Number => propiedad.Value.TryGetInt64(out var intVal) 
+                ? (object)intVal 
+                : propiedad.Value.GetDouble(),
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Null => null!,
+            _ => propiedad.Value.GetRawText()
+        };
     }
 }

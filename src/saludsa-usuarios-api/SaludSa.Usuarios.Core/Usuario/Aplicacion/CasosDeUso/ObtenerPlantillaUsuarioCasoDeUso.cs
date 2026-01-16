@@ -169,7 +169,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
     /// </summary>
     private static List<(string Codigo, string Descripcion)> ExtraerDetallesActivos(CatalogoCompletoDto catalogoCompleto)
     {
-        if (catalogoCompleto.Detalles == null || !catalogoCompleto.Detalles.Any())
+        if (catalogoCompleto.Detalles == null || catalogoCompleto.Detalles.Count == 0)
         {
             return new List<(string, string)>();
         }
@@ -425,7 +425,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
                 continue;
             }
 
-            if (!lugaresPorTipoZona.ContainsKey(zona.TipoZona))
+            if (!lugaresPorTipoZona.TryGetValue(zona.TipoZona, out _))
             {
                 lugaresPorTipoZona[zona.TipoZona] = (lugar.Codigo, lugar.Nombre);
             }

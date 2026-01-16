@@ -22,78 +22,107 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
         // Catálogo con múltiples parámetros configurados
         if (config.Parametros != null && config.Parametros.Count > 0)
         {
-            foreach (var param in parametrosOriginales)
-            {
-                var parametroConfig = config.Parametros
-                    .FirstOrDefault(p => p.EnviarComo == param.Key);
-
-                if (parametroConfig != null)
-                {
-                    parametrosParaAffinity[param.Key] = param.Value;
-                }
-                else
-                {
-                    var indiceParametro = int.TryParse(param.Key.Replace("param", ""), out var idx) ? idx - 1 : -1;
-
-                    if (indiceParametro >= 0 && indiceParametro < config.Parametros.Count)
-                    {
-                        var paramConfig = config.Parametros[indiceParametro];
-                        parametrosParaAffinity[paramConfig.EnviarComo] = param.Value;
-                    }
-                    else
-                    {
-                        parametrosParaAffinity[param.Key] = param.Value;
-                    }
-                }
-            }
-
-            return parametrosParaAffinity;
+            return TransformarParametrosMultiples(parametrosOriginales, config, parametrosParaAffinity);
         }
 
         // Catálogo con 1 parámetro (backward compatibility)
+        return TransformarParametroUnico(parametrosOriginales, config, parametrosParaAffinity);
+    }
+
+    private static Dictionary<string, string> TransformarParametrosMultiples(
+        Dictionary<string, string> parametrosOriginales,
+        CatalogoConfig config,
+        Dictionary<string, string> parametrosParaAffinity)
+    {
         foreach (var param in parametrosOriginales)
         {
-            if (!string.IsNullOrEmpty(config.EnviarComo))
+            var parametroConfig = config.Parametros!
+                .FirstOrDefault(p => p.EnviarComo == param.Key);
+
+            if (parametroConfig != null)
             {
-                // Si el parámetro viene con el nombre exacto que Affinity espera, usarlo directamente
-                if (param.Key.Equals(config.EnviarComo, StringComparison.OrdinalIgnoreCase))
-                {
-                    parametrosParaAffinity[config.EnviarComo] = param.Value;
-                }
-                // Si viene como "id" genérico, mapearlo al nombre que Affinity espera
-                else if (param.Key.Equals("id", StringComparison.OrdinalIgnoreCase))
-                {
-                    parametrosParaAffinity[config.EnviarComo] = param.Value;
-                }
-                // Generar nombre descriptivo dinámicamente basado en UsarDataDe y EnviarComo
-                else if (!string.IsNullOrEmpty(config.UsarDataDe))
-                {
-                    var nombreDescriptivoEsperado = GenerarNombreDescriptivo(config.UsarDataDe, config.EnviarComo);
-                    
-                    // Si el parámetro coincide con el nombre descriptivo generado, mapearlo
-                    if (param.Key.Equals(nombreDescriptivoEsperado, StringComparison.OrdinalIgnoreCase))
-                    {
-                        parametrosParaAffinity[config.EnviarComo] = param.Value;
-                    }
-                    else
-                    {
-                        // Si no coincide, pasarlo tal cual (puede ser un parámetro adicional válido)
-                        parametrosParaAffinity[param.Key] = param.Value;
-                    }
-                }
-                else
-                {
-                    // Si no hay UsarDataDe configurado, pasar el parámetro tal cual
-                    parametrosParaAffinity[param.Key] = param.Value;
-                }
+                parametrosParaAffinity[param.Key] = param.Value;
             }
             else
             {
-                parametrosParaAffinity[param.Key] = param.Value;
+                AgregarParametroPorIndiceOPorClave(param, config, parametrosParaAffinity);
             }
         }
 
         return parametrosParaAffinity;
+    }
+
+    private static void AgregarParametroPorIndiceOPorClave(
+        KeyValuePair<string, string> param,
+        CatalogoConfig config,
+        Dictionary<string, string> parametrosParaAffinity)
+    {
+        var indiceParametro = int.TryParse(param.Key.Replace("param", ""), out var idx) ? idx - 1 : -1;
+
+        if (indiceParametro >= 0 && indiceParametro < config.Parametros!.Count)
+        {
+            var paramConfig = config.Parametros[indiceParametro];
+            parametrosParaAffinity[paramConfig.EnviarComo] = param.Value;
+        }
+        else
+        {
+            parametrosParaAffinity[param.Key] = param.Value;
+        }
+    }
+
+    private static Dictionary<string, string> TransformarParametroUnico(
+        Dictionary<string, string> parametrosOriginales,
+        CatalogoConfig config,
+        Dictionary<string, string> parametrosParaAffinity)
+    {
+        foreach (var param in parametrosOriginales)
+        {
+            if (string.IsNullOrEmpty(config.EnviarComo))
+            {
+                parametrosParaAffinity[param.Key] = param.Value;
+                continue;
+            }
+
+            AgregarParametroUnico(param, config, parametrosParaAffinity);
+        }
+
+        return parametrosParaAffinity;
+    }
+
+    private static void AgregarParametroUnico(
+        KeyValuePair<string, string> param,
+        CatalogoConfig config,
+        Dictionary<string, string> parametrosParaAffinity)
+    {
+        // Si el parámetro viene con el nombre exacto que Affinity espera, usarlo directamente
+        if (param.Key.Equals(config.EnviarComo, StringComparison.OrdinalIgnoreCase))
+        {
+            parametrosParaAffinity[config.EnviarComo] = param.Value;
+            return;
+        }
+
+        // Si viene como "id" genérico, mapearlo al nombre que Affinity espera
+        if (param.Key.Equals("id", StringComparison.OrdinalIgnoreCase))
+        {
+            parametrosParaAffinity[config.EnviarComo] = param.Value;
+            return;
+        }
+
+        // Generar nombre descriptivo dinámicamente basado en UsarDataDe y EnviarComo
+        if (!string.IsNullOrEmpty(config.UsarDataDe))
+        {
+            var nombreDescriptivoEsperado = GenerarNombreDescriptivo(config.UsarDataDe, config.EnviarComo);
+            
+            // Si el parámetro coincide con el nombre descriptivo generado, mapearlo
+            if (param.Key.Equals(nombreDescriptivoEsperado, StringComparison.OrdinalIgnoreCase))
+            {
+                parametrosParaAffinity[config.EnviarComo] = param.Value;
+                return;
+            }
+        }
+
+        // Si no coincide con ninguna regla, pasarlo tal cual (puede ser un parámetro adicional válido)
+        parametrosParaAffinity[param.Key] = param.Value;
     }
 
     /// <summary>
@@ -103,7 +132,7 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
     /// - UsarDataDe: "empresas", EnviarComo: "sponsor_id" -> "idSponsor"
     /// - UsarDataDe: "empresas", EnviarComo: "company_id" -> "idSponsor" (para zonificación)
     /// </summary>
-    private string GenerarNombreDescriptivo(string usarDataDe, string enviarComo)
+    private static string GenerarNombreDescriptivo(string usarDataDe, string enviarComo)
     {
         // Si EnviarComo contiene información específica (como "sponsor_id" o "company_id"), usarla
         if (enviarComo.Contains("sponsor", StringComparison.OrdinalIgnoreCase))
@@ -141,13 +170,13 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
         plural = plural.ToLowerInvariant();
 
         // Reglas básicas de conversión
-        if (plural.EndsWith("es") && plural.Length > 2)
+        if (plural.Length > 2 && plural.EndsWith("es", StringComparison.Ordinal))
         {
             // provincias -> provincia, empresas -> empresa
             return plural.Substring(0, plural.Length - 2);
         }
         
-        if (plural.EndsWith('s') && plural.Length > 1)
+        if (plural.Length > 1 && plural.EndsWith('s'))
         {
             // generos -> genero
             return plural.Substring(0, plural.Length - 1);

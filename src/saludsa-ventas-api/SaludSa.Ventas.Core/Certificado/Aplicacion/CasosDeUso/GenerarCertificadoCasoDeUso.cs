@@ -12,7 +12,7 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para generar certificados con datos reales
 /// </summary>
-public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
+public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 {
     private readonly IServicioAffinityApi _servicioAffinityApi;
     private readonly IServicioCatalogos _servicioCatalogos;
@@ -218,22 +218,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             var valorVariable = ObtenerValorDeRequest(variable.CodigoVariable, datos);
             var valorFinal = ProcesarValorVariable(variable.CodigoVariable, valorVariable);
             
-            // Reemplazar variable en el formato que viene del catálogo
-            htmlProcesado = htmlProcesado.Replace(variable.CodigoVariable, valorFinal);
-            
-            // Compatibilidad bidireccional entre formatos con y sin corchetes
-            if (variable.CodigoVariable.StartsWith("[") && variable.CodigoVariable.EndsWith("]"))
-            {
-                // Si viene con corchetes, también buscar sin corchetes: [@prmX] → @prmX
-                var codigoSinCorchetes = variable.CodigoVariable.TrimStart('[').TrimEnd(']');
-                htmlProcesado = htmlProcesado.Replace(codigoSinCorchetes, valorFinal);
-            }
-            else
-            {
-                // Si viene sin corchetes, también buscar con corchetes: @prmX → [@prmX]
-                var codigoConCorchetes = $"[{variable.CodigoVariable}]";
-                htmlProcesado = htmlProcesado.Replace(codigoConCorchetes, valorFinal);
-            }
+            // Reemplazar variable con compatibilidad bidireccional entre formatos con y sin corchetes
+            htmlProcesado = AplicarReemplazoBidireccional(htmlProcesado, variable.CodigoVariable, valorFinal);
         }
 
         return htmlProcesado;
@@ -453,20 +439,17 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         var baseUrl = _servicioImagenes.ObtenerUrlBaseCdn();
         if (!string.IsNullOrWhiteSpace(baseUrl))
         {
-            html = html.Replace("[@directorio]", baseUrl, StringComparison.OrdinalIgnoreCase);
-            html = html.Replace("@directorio", baseUrl, StringComparison.OrdinalIgnoreCase);
+            html = AplicarReemplazoBidireccional(html, "[@directorio]", baseUrl);
         }
 
         // [@prmFecha] → Fecha actual automática (SIEMPRE se reemplaza)
         var fechaActual = DateTime.Now.ToString("dd/MM/yyyy");
-        html = html.Replace("[@prmFecha]", fechaActual, StringComparison.OrdinalIgnoreCase);
-        html = html.Replace("@prmFecha", fechaActual, StringComparison.OrdinalIgnoreCase);
+        html = AplicarReemplazoBidireccional(html, "[@prmFecha]", fechaActual);
 
         // [@prmTipoIdentificacion2] → Versión corta del tipo de identificación
         var tipoId2 = datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
-        // Usar Regex para capturar cualquier variante con o sin corchetes
-        html = Regex.Replace(html, @"\[@\s*prmTipoIdentificacion2\s*\]", tipoId2, RegexOptions.IgnoreCase);
-        html = Regex.Replace(html, @"@prmTipoIdentificacion2", tipoId2, RegexOptions.IgnoreCase);
+        // Usar método de reemplazo bidireccional para mantener consistencia
+        html = AplicarReemplazoBidireccional(html, "[@prmTipoIdentificacion2]", tipoId2);
 
         return html;
     }
@@ -484,9 +467,58 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             .Replace("\\\"", "\"")
             .Replace("\\'", "'");
 
-        htmlLimpio = Regex.Replace(htmlLimpio, @"\n{3,}", "\n\n", RegexOptions.Multiline);
+        htmlLimpio = LimpiarSaltosLineaRegex().Replace(htmlLimpio, "\n\n");
 
         return htmlLimpio.Trim();
+    }
+
+    [GeneratedRegex(@"\n{3,}", RegexOptions.Multiline)]
+    private static partial Regex LimpiarSaltosLineaRegex();
+
+    [GeneratedRegex(@"<thead[^>]*>.*?</thead>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    private static partial Regex EliminarTheadRegex();
+
+    [GeneratedRegex(@"width:\s*15px", RegexOptions.IgnoreCase)]
+    private static partial Regex Width15PxRegex();
+
+    [GeneratedRegex(@"width:\s*25px", RegexOptions.IgnoreCase)]
+    private static partial Regex Width25PxRegex();
+
+    [GeneratedRegex(@"width:\s*24px", RegexOptions.IgnoreCase)]
+    private static partial Regex Width24PxRegex();
+
+    [GeneratedRegex(@"width:\s*13px", RegexOptions.IgnoreCase)]
+    private static partial Regex Width13PxRegex();
+
+    [GeneratedRegex(@"<tbody[^>]*>(.*?)</tbody>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    private static partial Regex TbodyRegex();
+
+    [GeneratedRegex(@"<tr[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    private static partial Regex TrRegex();
+
+    [GeneratedRegex(@"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)", RegexOptions.IgnoreCase)]
+    private static partial Regex TablaFirmasRegex();
+
+    private static string AplicarReemplazoBidireccional(string html, string codigoVariable, string valorFinal)
+    {
+        // Reemplazar primero el formato exacto
+        html = html.Replace(codigoVariable, valorFinal, StringComparison.OrdinalIgnoreCase);
+        
+        // Compatibilidad bidireccional entre formatos con y sin corchetes
+        if (codigoVariable.StartsWith("[") && codigoVariable.EndsWith("]"))
+        {
+            // Si viene con corchetes, también buscar sin corchetes: [@prmX] → @prmX
+            var codigoSinCorchetes = codigoVariable.TrimStart('[').TrimEnd(']');
+            html = html.Replace(codigoSinCorchetes, valorFinal, StringComparison.OrdinalIgnoreCase);
+        }
+        else
+        {
+            // Si viene sin corchetes, también buscar con corchetes: @prmX → [@prmX]
+            var codigoConCorchetes = $"[{codigoVariable}]";
+            html = html.Replace(codigoConCorchetes, valorFinal, StringComparison.OrdinalIgnoreCase);
+        }
+        
+        return html;
     }
 
     #endregion
@@ -531,23 +563,19 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
     private static string EliminarThead(string html) =>
-        Regex.Replace(html, @"<thead[^>]*>.*?</thead>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        EliminarTheadRegex().Replace(html, "");
 
     private static string ExtraerFilasDelContenido(string html)
     {
         // Intentar extraer del tbody primero
-        var tbodyMatch = Regex.Match(html, @"<tbody[^>]*>(.*?)</tbody>",
-            RegexOptions.Singleline | RegexOptions.IgnoreCase);
-
+        var tbodyMatch = TbodyRegex().Match(html);
         var contenido = tbodyMatch.Success ? tbodyMatch.Groups[1].Value.Trim() : html;
-
         return ExtraerFilasSinHeaders(contenido);
     }
 
     private static string ExtraerFilasSinHeaders(string contenido)
     {
-        var filas = Regex.Matches(contenido, @"<tr[^>]*>.*?</tr>",
-            RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        var filas = TrRegex().Matches(contenido);
 
         if (filas.Count == 0)
             return contenido;
@@ -573,8 +601,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         if (!ContieneTablaFirmas(html))
             return html;
 
-        var patronTablaFirmas = @"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)";
-        var matchTabla = Regex.Match(html, patronTablaFirmas, RegexOptions.IgnoreCase);
+        var matchTabla = TablaFirmasRegex().Match(html);
 
         if (!matchTabla.Success)
             return html;
@@ -587,15 +614,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         html.Contains("Seguros Atlántida", StringComparison.OrdinalIgnoreCase) &&
         html.Contains("Asegurado", StringComparison.OrdinalIgnoreCase);
 
-    private static string CorregirAnchosTabla(string tabla)
-    {
-        var resultado = tabla;
-        resultado = Regex.Replace(resultado, @"width:\s*15px", "width: 5%", RegexOptions.IgnoreCase);
-        resultado = Regex.Replace(resultado, @"width:\s*25px", "width: 35%", RegexOptions.IgnoreCase);
-        resultado = Regex.Replace(resultado, @"width:\s*24px", "width: 35%", RegexOptions.IgnoreCase);
-        resultado = Regex.Replace(resultado, @"width:\s*13px", "width: 5%", RegexOptions.IgnoreCase);
-        return resultado;
-    }
+    private static string CorregirAnchosTabla(string tabla) =>
+        NormalizarAnchosColumnas(tabla);
 
     #endregion
 }

@@ -104,7 +104,11 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al crear DbContext: {Mensaje}", ex.Message);
+            if (_logger != null)
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al crear DbContext: {Mensaje}", mensaje);
+            }
             throw new InvalidOperationException($"Error al crear DbContext para Microsoft Fabric: {ex.Message}", ex);
         }
     }
@@ -141,7 +145,11 @@ public class FabricDbContextFactory<TContext> : IFabricDbContextFactory<TContext
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al crear DbContext: {Mensaje}", ex.Message);
+            if (_logger != null)
+            {
+                var mensaje = ex.Message;
+                _logger.LogError(ex, "Error al crear DbContext: {Mensaje}", mensaje);
+            }
             throw new InvalidOperationException($"Error al crear DbContext para Microsoft Fabric: {ex.Message}", ex);
         }
     }

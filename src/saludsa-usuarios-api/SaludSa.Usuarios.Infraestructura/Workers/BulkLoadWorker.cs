@@ -302,7 +302,7 @@ public class BulkLoadWorker : BackgroundService
                             var nombreNormalizado = zona.NombreZona.Trim();
                             nombresZonaDisponibles.Add(nombreNormalizado);
                             // Guardar el nivel asociado al nombre de zona
-                            if (!nivelesPorNombreZona.ContainsKey(nombreNormalizado))
+                            if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
                             {
                                 nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
                             }
@@ -356,7 +356,7 @@ public class BulkLoadWorker : BackgroundService
                         if (!string.IsNullOrWhiteSpace(lugar.CodigoLugar))
                         {
                             var codigo = lugar.CodigoLugar.Trim();
-                            if (!lugaresPorCodigo.ContainsKey(codigo))
+                            if (!lugaresPorCodigo.TryGetValue(codigo, out _))
                             {
                                 lugaresPorCodigo[codigo] = lugar;
                             }
@@ -402,8 +402,8 @@ public class BulkLoadWorker : BackgroundService
                         {
                             var codigosValidos = catalogoCompleto.Detalles
                                 .Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo))
-                                .Select(d => d.Codigo.Trim().ToUpperInvariant());
-                            
+                                .Select(d => d.Codigo.Trim().ToUpperInvariant())
+                                .ToList();
                             foreach (var codigo in codigosValidos)
                             {
                                 tiposIdentificacionValidos.Add(codigo);
@@ -445,7 +445,7 @@ public class BulkLoadWorker : BackgroundService
                 .ToList();
 
             // Si hay errores en el Excel, detener el proceso y devolver todos los errores
-            if (filasConErroresExcel.Any())
+            if (filasConErroresExcel.Count > 0)
             {
                 var erroresDto = filasConErroresExcel
                     .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación Excel", e)))
@@ -487,7 +487,7 @@ public class BulkLoadWorker : BackgroundService
                 var erroresPerfil = await perfilApiService.ValidarIdsPerfilAsync(filas, job.IdCompania, cancellationToken);
 
                 // Si hay errores de perfil, detener el proceso y reportar
-                if (erroresPerfil.Any())
+                if (erroresPerfil.Count > 0)
                 {
                     var erroresDto = erroresPerfil
                         .Select(e => new ErrorValidacionDto(e.Fila, "IdPerfil", e.Mensaje))
@@ -610,7 +610,7 @@ public class BulkLoadWorker : BackgroundService
             job.FilasExitosas = filasValidadas.Count;
 
             // Si hay errores después de las validaciones adicionales (Entra ID), también detener
-            if (filasConErrores.Any())
+            if (filasConErrores.Count > 0)
             {
                 var erroresDto = filasConErrores
                     .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
@@ -630,7 +630,7 @@ public class BulkLoadWorker : BackgroundService
             }
 
             // Paso 5: Procesar filas válidas
-            if (filasValidadas.Any())
+            if (filasValidadas.Count > 0)
             {
                 job.Progreso = 50;
                 job.Mensaje = $"Procesando {filasValidadas.Count} filas válidas...";
@@ -703,7 +703,7 @@ public class BulkLoadWorker : BackgroundService
 
                 job.FilasExitosas = usuariosCreados;
             }
-            else if (filasConErrores.Any())
+            else if (filasConErrores.Count > 0)
             {
                 // Si todas las filas tienen errores, actualizar progreso
                 _logger.LogWarning("Todas las filas tienen errores. JobId: {JobId}, Total errores: {Errores}",

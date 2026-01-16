@@ -61,10 +61,7 @@ public class ServicioPdf : IServicioPdf
 
             // 1. Verificar configuración en appsettings.json
             if (!string.IsNullOrWhiteSpace(opcionesPorDefecto.ChromiumPath) && File.Exists(opcionesPorDefecto.ChromiumPath))
-            {
-                SetBrowserPath(opcionesPorDefecto.ChromiumPath);
-                return _chromiumPath!;
-            }
+                return SetBrowserPath(opcionesPorDefecto.ChromiumPath);
 
             // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
             var envPath = Environment.GetEnvironmentVariable("PUPPETEER_EXECUTABLE_PATH");
@@ -110,8 +107,7 @@ public class ServicioPdf : IServicioPdf
             var rutaEncontrada = RutasChromiumComunes.FirstOrDefault(File.Exists);
             if (rutaEncontrada != null)
             {
-                SetBrowserPath(rutaEncontrada);
-                return _chromiumPath!;
+                return SetBrowserPath(rutaEncontrada);
             }
 
             // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
@@ -148,10 +144,11 @@ public class ServicioPdf : IServicioPdf
     /// <summary>
     /// Establece la ruta del navegador de forma estática (para evitar issue S2696)
     /// </summary>
-    private static void SetBrowserPath(string path)
+    private static string SetBrowserPath(string path)
     {
         _chromiumPath = path;
         _browserListo = true;
+        return path;
     }
 
     public async Task<byte[]> ConvertirHtmlAPdfAsync(

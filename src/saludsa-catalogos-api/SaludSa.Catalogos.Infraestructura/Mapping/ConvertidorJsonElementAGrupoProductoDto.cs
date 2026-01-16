@@ -44,7 +44,12 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
             if (origen.TryGetProperty("plan_product_type_code", out var typeCode))
             {
                 var code = typeCode.GetString();
-                tipoClientePermitido = code == "P" ? "NATURAL" : code == "B" ? "JURIDICO" : null;
+                tipoClientePermitido = code switch
+                {
+                    "P" => "NATURAL",
+                    "B" => "JURIDICO",
+                    _ => null
+                };
             }
 
             var metadata = new Dictionary<string, object>();
@@ -59,10 +64,8 @@ public class ConvertidorJsonElementAGrupoProductoDto : ITypeConverter<JsonElemen
             }
 
             if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit) &&
-                (requiresDigit.ValueKind == JsonValueKind.True || requiresDigit.ValueKind == JsonValueKind.False))
-            {
+                requiresDigit.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
-            }
 
             return new GrupoProductoDto(
                 Id: grupoId.Value,
