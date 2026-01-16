@@ -309,52 +309,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     }
 
 
-    /// <summary>
-    /// Extrae la zonificación del campo DESCRIPCION_JSON.
-    /// 
-    /// Estructura del JSON en sl_rp_metricas_ventas_ejecutivo.DESCRIPCION_JSON: {"zona": "ZONA 4", "sucursal": "MACHACHI", "agencia": "AG. MACHACHI - QUITO"}
-    /// Retorna: "ZONA 4 - MACHACHI - AG. MACHACHI - QUITO" (descripciones de zona, sucursal y agencia)
-    /// 
-    /// Maneja diferentes variaciones de nombres de campos y JSON inválido
-    /// </summary>
-    private string ExtraerZonificacion(string? descripcionJson)
-    {
-        if (string.IsNullOrWhiteSpace(descripcionJson))
-        {
-            return string.Empty;
-        }
-
-        // Verificar que sea JSON válido (debe empezar con {)
-        var trimmed = descripcionJson.Trim();
-        if (!trimmed.StartsWith('{'))
-        {
-            return "JSON_INVALIDO";
-        }
-
-        try
-        {
-            using var doc = JsonDocument.Parse(descripcionJson);
-            var root = doc.RootElement;
-
-            var partes = new List<string>();
-            AgregarParteSiExiste(root, partes, "zona", "Zona");
-            AgregarParteSiExiste(root, partes, "sucursal", "Sucursal");
-            AgregarParteSiExiste(root, partes, "agencia", "Agencia");
-
-            return partes.Count == 0 ? "SIN_ZONIFICACION" : string.Join(" - ", partes);
-        }
-        catch (JsonException)
-        {
-            // Si hay error al parsear el JSON, retornar indicador
-            return "JSON_INVALIDO";
-        }
-        catch (Exception)
-        {
-            // Cualquier otro error
-            return "JSON_INVALIDO";
-        }
-    }
-
     private static void AgregarParteSiExiste(JsonElement root, List<string> partes, string nombreMinuscula, string nombreMayuscula)
     {
         var valor = ObtenerValorJson(root, nombreMinuscula, nombreMayuscula);
@@ -387,14 +341,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         IQueryable<MetricaVentaEjecutivo> query,
         List<string>? productos)
     {
-        if (productos == null || productos.Count == 0)
-            return query;
-
-        var idsValidos = productos
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(productos);
         if (idsValidos.Count == 0)
             return query;
 
@@ -405,14 +352,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         IQueryable<MetricaVentaEjecutivo> query,
         List<string>? planes)
     {
-        if (planes == null || planes.Count == 0)
-            return query;
-
-        var idsValidos = planes
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(planes);
         if (idsValidos.Count == 0)
             return query;
 
@@ -423,14 +363,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         IQueryable<MetricaVentaEjecutivo> query,
         List<string>? sponsors)
     {
-        if (sponsors == null || sponsors.Count == 0)
-            return query;
-
-        var sponsorIds = sponsors
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
-
+        var sponsorIds = ParsearIdsInt(sponsors);
         if (sponsorIds.Count == 0)
             return query;
 
@@ -449,6 +382,16 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             return query;
 
         return query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
     }
 
     private static IQueryable<MetricaVentaEjecutivo> AplicarFiltrosDinamicosMetricas(
