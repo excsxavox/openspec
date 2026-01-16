@@ -448,8 +448,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         }
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroProductosMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroProductosMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? productos)
     {
         if (productos == null || productos.Count == 0)
@@ -466,8 +466,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroPlanesMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroPlanesMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? planes)
     {
         if (planes == null || planes.Count == 0)
@@ -484,8 +484,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroSponsorsMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroSponsorsMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? sponsors)
     {
         if (sponsors == null || sponsors.Count == 0)
@@ -502,8 +502,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroVendedoresMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroVendedoresMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? vendedores)
     {
         if (vendedores == null || vendedores.Count == 0)
@@ -516,8 +516,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltrosDinamicosMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltrosDinamicosMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)

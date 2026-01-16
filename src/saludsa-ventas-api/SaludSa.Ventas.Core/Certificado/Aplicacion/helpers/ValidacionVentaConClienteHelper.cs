@@ -109,34 +109,59 @@ public static class ValidacionVentaConClienteHelper
         // NO validar IdClienteTipoContratante, IdClienteTipoTitular, IdIntervinienteTipoFacturacion
         // porque se asignan automáticamente después de procesar los clientes
 
+        ValidarProductosYPlan(request, camposFaltantes);
+        ValidarPagoYMontos(request, camposFaltantes);
+        ValidarCatalogosVenta(request, camposFaltantes);
+        ValidarReferencias(request, camposFaltantes);
+        ValidarMetodosPago(request, camposFaltantes);
+        // Documentos e Inmuebles son opcionales - no se validan como obligatorios
+
+        return camposFaltantes;
+    }
+
+    private static void ValidarProductosYPlan(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
+    {
         if (request.IdGrupoProducto <= 0)
             camposFaltantes.Add("IdGrupoProducto");
         if (request.IdProducto <= 0)
             camposFaltantes.Add("IdProducto");
         if (request.IdPlan <= 0)
             camposFaltantes.Add("IdPlan");
+    }
+
+    private static void ValidarPagoYMontos(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
+    {
         if (string.IsNullOrWhiteSpace(request.IdCatPeriodicidadPago))
             camposFaltantes.Add("IdCatPeriodicidadPago");
         if (request.Monto <= 0)
             camposFaltantes.Add("Monto (debe ser mayor a cero)");
         if (string.IsNullOrWhiteSpace(request.IdCatFormaPago))
             camposFaltantes.Add("IdCatFormaPago");
+    }
+
+    private static void ValidarCatalogosVenta(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
+    {
         if (string.IsNullOrWhiteSpace(request.IdCatEtapa))
             camposFaltantes.Add("IdCatEtapa");
         // IdCatEstado es opcional: si no se envía, se establece "PENDIENTE" por defecto
         if (string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
             camposFaltantes.Add("IdCatTipoVenta");
+    }
+
+    private static void ValidarReferencias(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
+    {
         if (request.IdVendedor == Guid.Empty)
             camposFaltantes.Add("IdVendedor");
         if (request.IdJerarquiaZona == Guid.Empty)
             camposFaltantes.Add("IdJerarquiaZona");
         if (request.IdLugar == Guid.Empty)
             camposFaltantes.Add("IdLugar");
+    }
+
+    private static void ValidarMetodosPago(GuardarVentaCompletaRequest request, List<string> camposFaltantes)
+    {
         if (request.MetodosPago == null || request.MetodosPago.Count == 0)
             camposFaltantes.Add("MetodosPago (al menos uno es requerido)");
-        // Documentos e Inmuebles son opcionales - no se validan como obligatorios
-
-        return camposFaltantes;
     }
 
     public static bool IntentarCrearVenta(CrearVentaConClienteRequest request)

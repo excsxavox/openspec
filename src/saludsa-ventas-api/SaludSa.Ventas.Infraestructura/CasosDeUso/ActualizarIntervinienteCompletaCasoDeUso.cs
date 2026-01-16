@@ -329,9 +329,9 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
         var response = new GuardarIntervinienteCompletaResponse(
             Interviniente: intervinienteDto,
-            Cliente: clienteInfo.Cliente,
-            Contactos: clienteInfo.Contactos,
-            MetodosPago: clienteInfo.MetodosPago);
+            Cliente: clienteInfo.Cliente ?? null,
+            Contactos: clienteInfo.Contactos ?? new List<ContactoDto>(),
+            MetodosPago: clienteInfo.MetodosPago ?? new List<MetodoPagoClienteDto>());
 
         return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
     }
@@ -446,12 +446,14 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         string? NombreEmpresaTrabajo, string? IdCatProvinciaTrabajo, string? IdCatCiudadTrabajo, string? TelefonoTrabajo)
         CombinarValoresCliente(ActualizarClienteRequest request, Cliente cliente)
     {
+        DateTime? fechaNacimiento = request.FechaNacimiento.HasValue ? request.FechaNacimiento.Value : cliente.FechaNacimiento;
+        
         return (
             IdCatGenero: !string.IsNullOrWhiteSpace(request.IdCatGenero) ? request.IdCatGenero! : cliente.IdCatGenero,
             IdCatEstadoCivil: !string.IsNullOrWhiteSpace(request.IdCatEstadoCivil) ? request.IdCatEstadoCivil! : cliente.IdCatEstadoCivil,
             IdCatNacionalidad: !string.IsNullOrWhiteSpace(request.IdCatNacionalidad) ? request.IdCatNacionalidad! : cliente.IdCatNacionalidad,
             IdCatProvinciaNacimiento: !string.IsNullOrWhiteSpace(request.IdCatProvinciaNacimiento) ? request.IdCatProvinciaNacimiento! : cliente.IdCatProvinciaNacimiento,
-            FechaNacimiento: request.FechaNacimiento ?? cliente.FechaNacimiento,
+            FechaNacimiento: fechaNacimiento.GetValueOrDefault(),
             IdCatProvinciaResidencia: !string.IsNullOrWhiteSpace(request.IdCatProvinciaResidencia) ? request.IdCatProvinciaResidencia! : cliente.IdCatProvinciaResidencia,
             IdCatCiudadResidencia: !string.IsNullOrWhiteSpace(request.IdCatCiudadResidencia) ? request.IdCatCiudadResidencia! : cliente.IdCatCiudadResidencia,
             IdCatOcupacion: !string.IsNullOrWhiteSpace(request.IdCatOcupacion) ? request.IdCatOcupacion! : cliente.IdCatOcupacion,
@@ -659,12 +661,12 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
         var contacto = new Contacto(
             idClientes: idClientes,
-            idCatTipoContacto: request.IdCatTipoContacto!,
-            identificacion: request.Identificacion!,
-            nombres: request.Nombres!,
-            apellidos: request.Apellidos!,
-            correo: request.Correo!,
-            telefonos: request.Telefonos!,
+            idCatTipoContacto: request.IdCatTipoContacto ?? string.Empty,
+            identificacion: request.Identificacion ?? string.Empty,
+            nombres: request.Nombres ?? string.Empty,
+            apellidos: request.Apellidos ?? string.Empty,
+            correo: request.Correo ?? string.Empty,
+            telefonos: request.Telefonos ?? string.Empty,
             usuarioAuditoria: usuarioAuditoria,
             telefono2: request.Telefono2,
             telefono3: request.Telefono3);

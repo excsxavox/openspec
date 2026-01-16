@@ -81,11 +81,7 @@ public class ActualizarClienteCasoDeUso
             // Mapear a DTO
             var response = new ActualizarClienteResponse(
                 IdClientes: clienteActualizado.IdClientes,
-                FechaModificacion: clienteActualizado.FechaModificacion);
-
-            _logger.LogInformation(
-                "Cliente actualizado exitosamente. IdClientes: {IdClientes}",
-                clienteActualizado.IdClientes);
+                FechaModificacion: clienteActualizado.FechaModificacion            );
 
             return Resultado<ActualizarClienteResponse>.Exito(response);
         }

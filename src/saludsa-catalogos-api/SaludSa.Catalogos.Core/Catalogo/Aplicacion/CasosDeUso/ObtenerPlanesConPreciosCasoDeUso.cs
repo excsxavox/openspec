@@ -411,87 +411,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             {
                 try
                 {
-                    // Verificar que esté activo
-                    if (!EsPlanActivo(plan))
-                        continue;
-
-                    // Filtrar por tipo de identificación si se especificó
-                    if (!string.IsNullOrEmpty(tipoIdentificacionStr))
-                    {
-                        if (!plan.TryGetProperty("allowed_identification_types", out var allowedTypesProp))
-                            continue;
-
-                        var allowedTypes = allowedTypesProp.GetString();
-                        if (string.IsNullOrEmpty(allowedTypes))
-                            continue;
-
-                        var tiposPermitidos = allowedTypes.Split(',').Select(t => t.Trim()).ToList();
-                        if (!tiposPermitidos.Contains(tipoIdentificacionStr))
-                            continue;
-                    }
-
-                    // Filtrar por grupo de producto
-                    if (!plan.TryGetProperty("product_group_id", out var groupIdProp))
-                        continue;
-
-                    var grupoId = ObtenerValorLong(groupIdProp);
-                    if (!grupoId.HasValue || !idGruposProducto.Contains(grupoId.Value))
-                        continue;
-
-                    // Obtener periodicidad
-                    var periodicidad = ObtenerPropiedad(plan, "periodicity_name")?.ToUpperInvariant();
-                    if (string.IsNullOrEmpty(periodicidad))
-                        continue;
-
-                    // Filtrar por periodicidad si se especificó
-                    if (!string.IsNullOrEmpty(periodicidadFiltro) && 
-                        !periodicidad.Equals(periodicidadFiltro, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    // Extraer datos del plan
-                    var planInfo = ExtraerInformacionPlan(plan);
-                    if (planInfo == null)
-                        continue;
-
-                    // Determinar tipo de cobertura
-                    var tipoCobertura = DeterminarTipoCobertura(plan);
-
-                    // Crear clave de agrupación por producto + nombre comercial
-                    var claveAgrupacion = $"{planInfo.ProductoId}_{planInfo.NombreComercialProducto ?? planInfo.NombreProducto}";
-
-                    if (!planesAgrupados.TryGetValue(claveAgrupacion, out var builder))
-                    {
-                        builder = new PlanAgrupadoBuilder
-                        {
-                            ProductoId = planInfo.ProductoId,
-                            NombreProducto = planInfo.NombreProducto,
-                            NombreComercialProducto = planInfo.NombreComercialProducto,
-                            CodigoProducto = planInfo.CodigoProducto,
-                            GrupoProductoId = grupoId.Value,
-                            NombreGrupoProducto = ObtenerPropiedad(plan, "product_group_name"),
-                            TipoCliente = planInfo.TipoCliente,
-                            TipoProducto = planInfo.TipoProducto,
-                            Coverages = planInfo.Coverages,
-                            AssistanceServices = planInfo.AssistanceServices
-                        };
-                        planesAgrupados[claveAgrupacion] = builder;
-                    }
-
-                    // Agregar precio según tipo de cobertura y periodicidad
-                    var detallePrecio = new DetallePrecioPlanDto(
-                        PlanId: planInfo.PlanId,
-                        NombrePlan: planInfo.NombrePlan ?? "",
-                        CodigoPlan: planInfo.CodigoPlan,
-                        Precio: planInfo.Precio,
-                        PeriodicidadId: planInfo.PeriodicidadId,
-                        PeriodicidadNombre: periodicidad,
-                        Disponible: true,
-                        EdadMinimaIngreso: planInfo.EdadMinimaIngreso,
-                        EdadMaximaIngreso: planInfo.EdadMaximaIngreso,
-                        EdadMaximaPermanencia: planInfo.EdadMaximaPermanencia
-                    );
-
-                    builder.AgregarPrecio(tipoCobertura, periodicidad, detallePrecio);
+                    ProcesarPlanIndividual(plan, planesAgrupados, idGruposProducto, periodicidadFiltro, tipoIdentificacionStr);
                 }
                 catch (Exception ex)
                 {
@@ -514,6 +434,98 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 _logger.LogError(ex, "Error al procesar y agrupar planes");
             return new List<PlanAgrupadoDto>();
         }
+    }
+
+    private void ProcesarPlanIndividual(
+        JsonElement plan,
+        Dictionary<string, PlanAgrupadoBuilder> planesAgrupados,
+        List<long> idGruposProducto,
+        string? periodicidadFiltro,
+        string? tipoIdentificacionStr)
+    {
+        // Verificar que esté activo
+        if (!EsPlanActivo(plan))
+            return;
+
+        // Filtrar por tipo de identificación si se especificó
+        if (!string.IsNullOrEmpty(tipoIdentificacionStr) && !CumpleFiltroTipoIdentificacion(plan, tipoIdentificacionStr))
+            return;
+
+        // Filtrar por grupo de producto
+        if (!plan.TryGetProperty("product_group_id", out var groupIdProp))
+            return;
+
+        var grupoId = ObtenerValorLong(groupIdProp);
+        if (!grupoId.HasValue || !idGruposProducto.Contains(grupoId.Value))
+            return;
+
+        // Obtener periodicidad
+        var periodicidad = ObtenerPropiedad(plan, "periodicity_name")?.ToUpperInvariant();
+        if (string.IsNullOrEmpty(periodicidad))
+            return;
+
+        // Filtrar por periodicidad si se especificó
+        if (!string.IsNullOrEmpty(periodicidadFiltro) && 
+            !periodicidad.Equals(periodicidadFiltro, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        // Extraer datos del plan
+        var planInfo = ExtraerInformacionPlan(plan);
+        if (planInfo == null)
+            return;
+
+        // Determinar tipo de cobertura
+        var tipoCobertura = DeterminarTipoCobertura(plan);
+
+        // Crear clave de agrupación por producto + nombre comercial
+        var claveAgrupacion = $"{planInfo.ProductoId}_{planInfo.NombreComercialProducto ?? planInfo.NombreProducto}";
+
+        if (!planesAgrupados.TryGetValue(claveAgrupacion, out var builder))
+        {
+            builder = new PlanAgrupadoBuilder
+            {
+                ProductoId = planInfo.ProductoId,
+                NombreProducto = planInfo.NombreProducto,
+                NombreComercialProducto = planInfo.NombreComercialProducto,
+                CodigoProducto = planInfo.CodigoProducto,
+                GrupoProductoId = grupoId.Value,
+                NombreGrupoProducto = ObtenerPropiedad(plan, "product_group_name"),
+                TipoCliente = planInfo.TipoCliente,
+                TipoProducto = planInfo.TipoProducto,
+                Coverages = planInfo.Coverages,
+                AssistanceServices = planInfo.AssistanceServices
+            };
+            planesAgrupados[claveAgrupacion] = builder;
+        }
+
+        // Agregar precio según tipo de cobertura y periodicidad
+        var detallePrecio = new DetallePrecioPlanDto(
+            PlanId: planInfo.PlanId,
+            NombrePlan: planInfo.NombrePlan ?? "",
+            CodigoPlan: planInfo.CodigoPlan,
+            Precio: planInfo.Precio,
+            PeriodicidadId: planInfo.PeriodicidadId,
+            PeriodicidadNombre: periodicidad,
+            Disponible: true,
+            EdadMinimaIngreso: planInfo.EdadMinimaIngreso,
+            EdadMaximaIngreso: planInfo.EdadMaximaIngreso,
+            EdadMaximaPermanencia: planInfo.EdadMaximaPermanencia
+        );
+
+        builder.AgregarPrecio(tipoCobertura, periodicidad, detallePrecio);
+    }
+
+    private bool CumpleFiltroTipoIdentificacion(JsonElement plan, string tipoIdentificacionStr)
+    {
+        if (!plan.TryGetProperty("allowed_identification_types", out var allowedTypesProp))
+            return false;
+
+        var allowedTypes = allowedTypesProp.GetString();
+        if (string.IsNullOrEmpty(allowedTypes))
+            return false;
+
+        var tiposPermitidos = allowedTypes.Split(',').Select(t => t.Trim()).ToList();
+        return tiposPermitidos.Contains(tipoIdentificacionStr);
     }
 
     private PlanInfoInterno? ExtraerInformacionPlan(JsonElement plan)
