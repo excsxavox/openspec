@@ -48,7 +48,7 @@ public class ServicioPdf : IServicioPdf
     /// Obtiene la ruta del ejecutable de Chromium.
     /// Prioridad: 1) Configuración, 2) Variable de entorno, 3) Rutas comunes del sistema, 4) Descarga automática
     /// </summary>
-    private async Task<string?> ObtenerRutaChromiumAsync()
+    private static async Task<string?> ObtenerRutaChromiumAsync(OpcionesPdf opcionesPorDefecto)
     {
         if (_browserListo && _chromiumPath != null)
             return _chromiumPath;
@@ -60,13 +60,10 @@ public class ServicioPdf : IServicioPdf
                 return _chromiumPath;
 
             // 1. Verificar configuración en appsettings.json
-            if (!string.IsNullOrWhiteSpace(_opcionesPorDefecto.ChromiumPath))
+            if (!string.IsNullOrWhiteSpace(opcionesPorDefecto.ChromiumPath) && File.Exists(opcionesPorDefecto.ChromiumPath))
             {
-                if (File.Exists(_opcionesPorDefecto.ChromiumPath))
-                {
-                    SetBrowserPath(_opcionesPorDefecto.ChromiumPath);
-                    return _chromiumPath!;
-                }
+                SetBrowserPath(opcionesPorDefecto.ChromiumPath);
+                return _chromiumPath!;
             }
 
             // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
@@ -110,13 +107,11 @@ public class ServicioPdf : IServicioPdf
             }
 
             // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
-            foreach (var ruta in RutasChromiumComunes)
+            var rutaEncontrada = RutasChromiumComunes.FirstOrDefault(File.Exists);
+            if (rutaEncontrada != null)
             {
-                if (File.Exists(ruta))
-                {
-                    SetBrowserPath(ruta);
-                    return _chromiumPath!;
-                }
+                SetBrowserPath(rutaEncontrada);
+                return _chromiumPath!;
             }
 
             // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
@@ -167,7 +162,7 @@ public class ServicioPdf : IServicioPdf
         try
         {
             // Obtener ruta de Chromium (detecta automáticamente o descarga si es necesario)
-            var chromiumPath = await ObtenerRutaChromiumAsync();
+            var chromiumPath = await ObtenerRutaChromiumAsync(_opcionesPorDefecto);
 
             // Usar opciones personalizadas si se proporcionan, sino las del appsettings.json
             var opcionesFinales = opciones ?? _opcionesPorDefecto;

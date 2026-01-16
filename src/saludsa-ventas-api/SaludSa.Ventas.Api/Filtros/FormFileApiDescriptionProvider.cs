@@ -28,7 +28,7 @@ public class FormFileApiDescriptionProvider : IApiDescriptionProvider
                 .Where(p => p.ParameterType == typeof(IFormFile) || p.ParameterType == typeof(IFormFile[]))
                 .ToList();
 
-            if (formFileParams.Any())
+            if (formFileParams.Count > 0)
             {
                 // Remover parámetros IFormFile de la descripción
                 var paramsToRemove = apiDescription.ParameterDescriptions

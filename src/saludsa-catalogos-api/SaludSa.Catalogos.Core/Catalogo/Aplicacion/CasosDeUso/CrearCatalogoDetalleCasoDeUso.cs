@@ -1,9 +1,9 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 
@@ -14,16 +14,16 @@ public class CrearCatalogoDetalleCasoDeUso : ICrearCatalogoDetalleCasoDeUso
 {
     private readonly ICatalogoDetalleRepositorio _detalleRepository;
     private readonly ICatalogoRepositorio _catalogoRepository;
-    private readonly ILogger<CrearCatalogoDetalleCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public CrearCatalogoDetalleCasoDeUso(
         ICatalogoDetalleRepositorio detalleRepository,
         ICatalogoRepositorio catalogoRepository,
-        ILogger<CrearCatalogoDetalleCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _detalleRepository = detalleRepository;
         _catalogoRepository = catalogoRepository;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     public async Task<Resultado<CatalogoDetalleDto>> EjecutarAsync(
@@ -85,7 +85,10 @@ public class CrearCatalogoDetalleCasoDeUso : ICrearCatalogoDetalleCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear catálogo detalle: {Codigo}", dto.Codigo);
+            _loggerEventGrid.Error("Error al crear catálogo detalle", ex, new Dictionary<string, string>
+            {
+                { "Codigo", dto.Codigo ?? string.Empty }
+            });
             return Resultado<CatalogoDetalleDto>.Fallo($"Error al crear el catálogo detalle: {ex.Message}");
         }
     }

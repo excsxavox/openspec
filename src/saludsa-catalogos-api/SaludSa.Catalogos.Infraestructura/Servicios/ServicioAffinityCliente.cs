@@ -130,13 +130,12 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         var endpoint = config.Ruta;
 
         // Construir query string con todos los parámetros si existen
-        if (parametros != null && parametros.Any())
+        if (parametros != null && parametros.Count > 0)
         {
             // Mapeo especial: para zonificación, Affinity espera id_company pero Redis usa sponsor_id
             var parametrosParaAffinity = new Dictionary<string, string>(parametros);
-            if (nombreCatalogo == "zonificacion" && parametrosParaAffinity.ContainsKey("sponsor_id"))
+            if (nombreCatalogo == "zonificacion" && parametrosParaAffinity.TryGetValue("sponsor_id", out var valor))
             {
-                var valor = parametrosParaAffinity["sponsor_id"];
                 parametrosParaAffinity.Remove("sponsor_id");
                 parametrosParaAffinity["id_company"] = valor;
             }
@@ -277,17 +276,15 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// <summary>
     /// Respuesta dinámica de Affinity usando JsonElement para máxima flexibilidad
     /// </summary>
-    private class AffinityRespuestaDinamica
+    private sealed class AffinityRespuestaDinamica
     {
         public bool Status { get; set; }
         public System.Text.Json.JsonElement Data { get; set; }
-        public System.Text.Json.JsonElement? Error { get; set; }
         public string? Message { get; set; }
     }
 
-    private class TokenResponse
+    private sealed class TokenResponse
     {
         public string? Token { get; set; }
-        public int Expiration { get; set; }
     }
 }

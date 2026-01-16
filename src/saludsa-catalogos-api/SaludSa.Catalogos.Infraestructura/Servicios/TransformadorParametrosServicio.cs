@@ -14,13 +14,13 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
     {
         var parametrosParaAffinity = new Dictionary<string, string>();
 
-        if (!parametrosOriginales.Any())
+        if (parametrosOriginales.Count == 0)
         {
             return parametrosParaAffinity;
         }
 
         // Catálogo con múltiples parámetros configurados
-        if (config.Parametros != null && config.Parametros.Any())
+        if (config.Parametros != null && config.Parametros.Count > 0)
         {
             foreach (var param in parametrosOriginales)
             {
@@ -133,7 +133,7 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
     /// <summary>
     /// Convierte un nombre plural a singular de forma básica
     /// </summary>
-    private string ConvertirASingular(string plural)
+    private static string ConvertirASingular(string plural)
     {
         if (string.IsNullOrEmpty(plural))
             return plural;
@@ -147,7 +147,7 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
             return plural.Substring(0, plural.Length - 2);
         }
         
-        if (plural.EndsWith("s") && plural.Length > 1)
+        if (plural.EndsWith('s') && plural.Length > 1)
         {
             // generos -> genero
             return plural.Substring(0, plural.Length - 1);
@@ -159,7 +159,7 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
     /// <summary>
     /// Capitaliza la primera letra de una cadena
     /// </summary>
-    private string CapitalizarPrimeraLetra(string texto)
+    private static string CapitalizarPrimeraLetra(string texto)
     {
         if (string.IsNullOrEmpty(texto))
             return texto;

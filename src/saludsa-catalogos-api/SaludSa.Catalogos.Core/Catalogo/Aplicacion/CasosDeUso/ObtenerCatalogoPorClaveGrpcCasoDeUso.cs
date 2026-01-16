@@ -18,6 +18,11 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
     private readonly IConstruccionClaveCacheServicio _construccionClaveCache;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
     private readonly ILogger<ObtenerCatalogoPorClaveGrpcCasoDeUso> _logger;
+    private static readonly JsonSerializerOptions JsonSerializerOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false
+    };
 
     public ObtenerCatalogoPorClaveGrpcCasoDeUso(
         IServicioCache cache,
@@ -41,9 +46,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         try
         {
             // 1. Verificar si el catálogo está configurado en AffinityEndpointsOptions
-            var config = _catalogosConfig.ContainsKey(tipoCatalogo) 
-                ? _catalogosConfig[tipoCatalogo] 
-                : null;
+            _catalogosConfig.TryGetValue(tipoCatalogo, out var config);
 
             // 2. Si está configurado, validar dependencias y construir clave según configuración
             Dictionary<string, string> parametros;
@@ -53,7 +56,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             {
                 // Catálogo configurado en Affinity - validar dependencias
                 var requiereId = !string.IsNullOrEmpty(config.UsarDataDe) || 
-                                (config.Parametros != null && config.Parametros.Any());
+                                (config.Parametros != null && config.Parametros.Count > 0);
                 if (requiereId && id <= 0)
                 {
                     return new ObtenerCatalogoPorClaveGrpcResultado(
@@ -130,11 +133,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         try
         {
             var elemento = JsonSerializer.Deserialize<JsonElement>(datosRaw);
-            return JsonSerializer.Serialize(elemento, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = false
-            });
+            return JsonSerializer.Serialize(elemento, JsonSerializerOptions);
         }
         catch
         {

@@ -20,7 +20,7 @@ public sealed class ConsultarVentasRealizadasCasoDeUso
 
     public async Task<Resultado<ConsultarVentasRealizadasResponse>> EjecutarAsync(
         ConsultarVentasRealizadasRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var ventas = await _servicio.ObtenerAsync(
             request.UsuarioId,

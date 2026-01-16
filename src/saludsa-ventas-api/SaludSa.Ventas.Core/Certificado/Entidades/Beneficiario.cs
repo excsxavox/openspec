@@ -8,10 +8,10 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
     {
         public int Id { get; set; }
         public int VentaId { get; set; }
-        public string Nombre { get; set; }
+        public required string Nombre { get; set; }
         public decimal Porcentaje { get; set; }
 
-        public Venta Venta { get; set; }
+        public Venta? Venta { get; set; }
     }
 
 }

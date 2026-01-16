@@ -10,6 +10,8 @@ namespace SaludSa.Compartido.Utilities;
 /// </summary>
 public static class FormatoTexto
 {
+    private static readonly char[] SeparadorEspacios = { ' ' };
+
     /// <summary>
     /// Convierte un texto a formato lowerCamelCase sin tildes, espacios ni caracteres especiales
     /// Ejemplo: "REGIÓN 03 AUSTRO" → "region03Austro"
@@ -43,7 +45,7 @@ public static class FormatoTexto
         textoLimpio = Regex.Replace(textoLimpio, @"[^a-z0-9\s]", string.Empty);
 
         // Dividir por espacios y convertir a camelCase
-        var palabras = textoLimpio.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var palabras = textoLimpio.Split(SeparadorEspacios, StringSplitOptions.RemoveEmptyEntries);
         
         if (palabras.Length == 0)
             return string.Empty;
