@@ -21,6 +21,22 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
 
+    /// <summary>
+    /// Tipo intermedio para proyección de métricas agregadas
+    /// </summary>
+    private class MetricaAgregadaProyeccion
+    {
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+        public string? CargoVendedor { get; set; }
+        public string? DescripcionJson { get; set; }
+        public long Vendidos { get; set; }
+        public long Cobrados { get; set; }
+        public long NoCobrados { get; set; }
+        public long Anulados { get; set; }
+        public long CobrosPeriodosAnteriores { get; set; }
+    }
+
     public VentasDesempenoRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid)
@@ -235,25 +251,50 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         ReporteVentasDesempenoConsultaRequest request,
         CancellationToken cancellationToken)
     {
+        var (fechaDesde, fechaHastaExclusiva) = ObtenerFechasConsulta(request);
+        var query = ConstruirQueryBaseMetricas(context, fechaDesde, fechaHastaExclusiva);
+        query = AplicarTodosLosFiltrosMetricas(query, request);
+        var resultadosAgregados = await AgruparYOrdenarMetricas(query, cancellationToken);
+        return ProcesarResultadosMetricas(resultadosAgregados);
+    }
+
+    private static (DateTime fechaDesde, DateTime fechaHastaExclusiva) ObtenerFechasConsulta(
+        ReporteVentasDesempenoConsultaRequest request)
+    {
         var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
             ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
         var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
+        return (fechaDesde, fechaHastaExclusiva);
+    }
 
-        var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable()
+    private static IQueryable<MetricaVentaEjecutivo> ConstruirQueryBaseMetricas(
+        ReportesDbContext context,
+        DateTime fechaDesde,
+        DateTime fechaHastaExclusiva)
+    {
+        return context.MetricasVentasEjecutivo.AsNoTracking()
             .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
+    }
 
+    private static IQueryable<MetricaVentaEjecutivo> AplicarTodosLosFiltrosMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
+        ReporteVentasDesempenoConsultaRequest request)
+    {
         query = AplicarFiltroProductosMetricas(query, request.Productos);
         query = AplicarFiltroPlanesMetricas(query, request.Planes);
         query = AplicarFiltroSponsorsMetricas(query, request.Sponsors);
         query = AplicarFiltroVendedoresMetricas(query, request.Vendedores);
         query = AplicarFiltrosDinamicosMetricas(query, request.FiltrosDinamicos);
+        return query;
+    }
 
-        // OPTIMIZACIÓN: Agrupar y ordenar en SQL, traer todos los resultados de una vez
-        // Ordenar por NombreVendedor en SQL para mejor rendimiento
-        var resultadosAgregados = await query
+    private static async Task<List<MetricaAgregadaProyeccion>> AgruparYOrdenarMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
+        CancellationToken cancellationToken)
+    {
+        return await query
             .GroupBy(mv => new
             {
                 mv.IdentificacionVendedor,
@@ -262,50 +303,50 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 IdJson = mv.IdJson ?? string.Empty,
                 DescripcionJson = mv.DescripcionJson ?? string.Empty
             })
-            .Select(g => new
+            .Select(g => new MetricaAgregadaProyeccion
             {
-                g.Key.IdentificacionVendedor,
-                g.Key.NombreVendedor,
-                g.Key.CargoVendedor,
-                g.Key.DescripcionJson,
+                IdentificacionVendedor = g.Key.IdentificacionVendedor,
+                NombreVendedor = g.Key.NombreVendedor,
+                CargoVendedor = g.Key.CargoVendedor,
+                DescripcionJson = g.Key.DescripcionJson,
                 Vendidos = g.Sum(mv => mv.Vendidos ?? 0L),
                 Cobrados = g.Sum(mv => mv.Cobrados ?? 0L),
                 NoCobrados = g.Sum(mv => mv.NoCobrados ?? 0L),
                 Anulados = g.Sum(mv => mv.Anulados ?? 0L),
                 CobrosPeriodosAnteriores = g.Sum(mv => mv.CobrosPeriodosAnteriores ?? 0L)
             })
-            .OrderBy(r => r.NombreVendedor ?? string.Empty) // Ordenar en SQL
+            .OrderBy(r => r.NombreVendedor ?? string.Empty)
             .ToListAsync(cancellationToken);
+    }
 
-        // OPTIMIZACIÓN: Parsear DESCRIPCION_JSON y agregar campos dinámicos
-        // Ordenar por nombre de vendedor (ya no podemos ordenar por zonificación porque son campos dinámicos)
-        var resultados = resultadosAgregados
-            .Select(r =>
-            {
-                var dto = new ReporteVentasDesempenoItemDto
-                {
-                    IdentificacionVendedor = r.IdentificacionVendedor ?? string.Empty,
-                    NombreVendedor = r.NombreVendedor ?? string.Empty,
-                    CargoVendedor = r.CargoVendedor ?? string.Empty,
-                    Vendidos = (int)r.Vendidos,
-                    Cobrados = (int)r.Cobrados,
-                    NoCobrados = (int)r.NoCobrados,
-                    Anulados = (int)r.Anulados,
-                    CobrosPeriodosAnteriores = (int)r.CobrosPeriodosAnteriores
-                };
-
-                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
-                if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
-                {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
-                }
-
-                return dto;
-            })
+    private static List<ReporteVentasDesempenoItemDto> ProcesarResultadosMetricas(List<MetricaAgregadaProyeccion> resultadosAgregados)
+    {
+        return resultadosAgregados
+            .Select(r => CrearDtoVentasDesempeno(r))
             .OrderBy(r => r.NombreVendedor)
             .ToList();
+    }
 
-        return resultados;
+    private static ReporteVentasDesempenoItemDto CrearDtoVentasDesempeno(MetricaAgregadaProyeccion r)
+    {
+        var dto = new ReporteVentasDesempenoItemDto
+        {
+            IdentificacionVendedor = r.IdentificacionVendedor ?? string.Empty,
+            NombreVendedor = r.NombreVendedor ?? string.Empty,
+            CargoVendedor = r.CargoVendedor ?? string.Empty,
+            Vendidos = (int)r.Vendidos,
+            Cobrados = (int)r.Cobrados,
+            NoCobrados = (int)r.NoCobrados,
+            Anulados = (int)r.Anulados,
+            CobrosPeriodosAnteriores = (int)r.CobrosPeriodosAnteriores
+        };
+
+        if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
+        {
+            dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+        }
+
+        return dto;
     }
 
 
