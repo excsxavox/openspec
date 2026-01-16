@@ -22,7 +22,6 @@ public class AlertasRepositorio : IAlertasRepositorio
     
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IMapper _mapper;
 
     /// <summary>
     /// Tipo interno que representa el resultado del join para reventas
@@ -73,12 +72,10 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public AlertasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILoggerPort loggerEventGrid,
-        IMapper mapper)
+        ILoggerPort loggerEventGrid)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     #region Filtros

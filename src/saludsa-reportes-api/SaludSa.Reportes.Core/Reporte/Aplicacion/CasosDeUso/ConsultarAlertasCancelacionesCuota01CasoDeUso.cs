@@ -52,7 +52,7 @@ public class ConsultarAlertasCancelacionesCuota01CasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar Alertas Cancelaciones Cuota 0-1: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException("Error al consultar Alertas Cancelaciones Cuota 0-1", ex);
         }
     }
 
