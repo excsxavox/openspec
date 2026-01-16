@@ -636,26 +636,48 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (esPersonaNatural)
         {
-            if (string.IsNullOrWhiteSpace(request.Nombres))
-                return "Los nombres son requeridos para personas naturales";
+            var validacionNombres = ValidarNombresPersonaNatural(request.Nombres);
+            if (validacionNombres != null)
+                return validacionNombres;
 
-            if (request.Nombres.Length > 200)
-                return "Los nombres no pueden exceder 200 caracteres";
-
-            if (string.IsNullOrWhiteSpace(request.Apellidos))
-                return "Los apellidos son requeridos para personas naturales";
-
-            if (request.Apellidos.Length > 200)
-                return "Los apellidos no pueden exceder 200 caracteres";
+            var validacionApellidos = ValidarApellidosPersonaNatural(request.Apellidos);
+            if (validacionApellidos != null)
+                return validacionApellidos;
         }
         else
         {
-            if (!string.IsNullOrWhiteSpace(request.Nombres) && request.Nombres.Length > 200)
-                return "Los nombres no pueden exceder 200 caracteres";
+            var validacionNombres = ValidarLongitudCampo(request.Nombres, "nombres", 200);
+            if (validacionNombres != null)
+                return validacionNombres;
 
-            if (!string.IsNullOrWhiteSpace(request.Apellidos) && request.Apellidos.Length > 200)
-                return "Los apellidos no pueden exceder 200 caracteres";
+            var validacionApellidos = ValidarLongitudCampo(request.Apellidos, "apellidos", 200);
+            if (validacionApellidos != null)
+                return validacionApellidos;
         }
+
+        return null;
+    }
+
+    private static string? ValidarNombresPersonaNatural(string? nombres)
+    {
+        if (string.IsNullOrWhiteSpace(nombres))
+            return "Los nombres son requeridos para personas naturales";
+
+        return ValidarLongitudCampo(nombres, "nombres", 200);
+    }
+
+    private static string? ValidarApellidosPersonaNatural(string? apellidos)
+    {
+        if (string.IsNullOrWhiteSpace(apellidos))
+            return "Los apellidos son requeridos para personas naturales";
+
+        return ValidarLongitudCampo(apellidos, "apellidos", 200);
+    }
+
+    private static string? ValidarLongitudCampo(string? valor, string nombreCampo, int longitudMaxima)
+    {
+        if (!string.IsNullOrWhiteSpace(valor) && valor.Length > longitudMaxima)
+            return $"Los {nombreCampo} no pueden exceder {longitudMaxima} caracteres";
 
         return null;
     }
