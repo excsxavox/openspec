@@ -526,8 +526,13 @@ public class BulkLoadWorker : BackgroundService
                 await serviceBusService.PublicarEventoProgresoAsync(
                     new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), job.Progreso, filas.Count, 0, 0, job.Mensaje, pasosProgreso), cancellationToken);
 
-                _logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
-                    job.Id, filas.Count);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation(
+                        "Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
+                        job.Id,
+                        filas.Count);
+                }
 
                 // Validar cada fila válida contra Entra ID
                 var resultadosActualizados = new List<ResultadoValidacionFila>();
