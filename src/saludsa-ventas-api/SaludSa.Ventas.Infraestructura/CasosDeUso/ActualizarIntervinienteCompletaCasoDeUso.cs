@@ -60,242 +60,27 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         return await strategy.ExecuteAsync(async () =>
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-
             try
             {
-                // 1. Obtener interviniente existente con tracking
-                var interviniente = await _context.Intervinientes
-                    .FirstOrDefaultAsync(p => p.IdIntervinientes == request.IdIntervinientes && p.Activo, cancellationToken);
+                var interviniente = await ObtenerYValidarIntervinienteAsync(request, idCompania, cancellationToken);
+                if (interviniente.EsFallido)
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(interviniente.Errores);
 
-                if (interviniente == null)
-                {
-                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
-                        $"No se encontró el interviniente con ID {request.IdIntervinientes}");
-                }
+                var intervinienteEntidad = interviniente.Valor!;
+                await ActualizarIntervinienteAsync(intervinienteEntidad, request, idCompania, usuarioAuditoria, cancellationToken);
 
-                // Validar que pertenece a la compañía correcta
-                if (interviniente.IdCompania != request.IdCompania)
-                {
-                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
-                        "El interviniente no pertenece a la compañía especificada");
-                }
+                var clienteInfo = await ProcesarClienteYRelacionesAsync(request, intervinienteEntidad, usuarioAuditoria, cancellationToken);
+                if (clienteInfo.EsFallido)
+                    return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(clienteInfo.Errores);
 
-                // 2. Actualizar campos de Interviniente (solo los que vengan en el request)
-                var idCatTipoIdentificacion = request.IdCatTipoIdentificacion ?? interviniente.IdCatTipoIdentificacion;
-                var numeroIdentificacion = request.NumeroIdentificacion ?? interviniente.NumeroIdentificacion;
-                var nombres = request.Nombres ?? interviniente.Nombres;
-                var apellidos = request.Apellidos ?? interviniente.Apellidos;
-                var razonSocial = request.RazonSocial ?? interviniente.RazonSocial;
-                var nombreComercial = request.NombreComercial ?? interviniente.NombreComercial;
-                var giroNegocio = request.GiroNegocio ?? interviniente.GiroNegocio;
-                var idCatProvincia = request.IdCatProvincia ?? interviniente.IdCatProvincia;
-                var idCatCiudad = request.IdCatCiudad ?? interviniente.IdCatCiudad;
-                var direccion = request.Direccion ?? interviniente.Direccion;
-                var telefono = request.Telefono ?? interviniente.Telefono;
-                var celular = request.Celular ?? interviniente.Celular;
-                var correoElectronico = request.CorreoElectronico ?? interviniente.CorreoElectronico;
-
-                // Validar que no exista otro interviniente activo con el mismo número de identificación (si cambió)
-                if (numeroIdentificacion != interviniente.NumeroIdentificacion)
-                {
-                    var intervinienteConMismoNumero = await _context.Intervinientes
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(p => 
-                            p.NumeroIdentificacion == numeroIdentificacion && 
-                            p.IdCompania == idCompania && 
-                            p.IdIntervinientes != request.IdIntervinientes &&
-                            p.Activo, 
-                            cancellationToken);
-
-                    if (intervinienteConMismoNumero != null)
-                    {
-                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
-                            $"Ya existe otro interviniente activo con el número de identificación {numeroIdentificacion}");
-                    }
-                }
-
-                // Actualizar usando método de dominio
-                interviniente.Actualizar(
-                    idCompania: idCompania,
-                    idCatTipoIdentificacion: idCatTipoIdentificacion,
-                    numeroIdentificacion: numeroIdentificacion,
-                    nombres: nombres,
-                    apellidos: apellidos,
-                    idCatProvincia: idCatProvincia,
-                    idCatCiudad: idCatCiudad,
-                    direccion: direccion,
-                    usuarioAuditoria: usuarioAuditoria,
-                    razonSocial: razonSocial,
-                    nombreComercial: nombreComercial,
-                    giroNegocio: giroNegocio,
-                    telefono: telefono,
-                    correoElectronico: correoElectronico,
-                    celular: celular);
-
-                // 3. Actualizar/Crear Cliente (solo si viene)
-                ClienteDto? clienteDto = null;
-                List<ContactoDto> contactosDto = new List<ContactoDto>();
-                List<MetodoPagoClienteDto> metodosPagoDto = new List<MetodoPagoClienteDto>();
-
-                if (request.Cliente != null)
-                {
-                    var resultadoCliente = await ProcesarClienteAsync(
-                        request.Cliente,
-                        interviniente.IdIntervinientes,
-                        usuarioAuditoria,
-                        cancellationToken);
-
-                    if (resultadoCliente.EsFallido)
-                    {
-                        return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(resultadoCliente.Errores);
-                    }
-
-                    clienteDto = resultadoCliente.Valor;
-
-                    // Cargar contactos y métodos de pago del cliente procesado
-                    if (clienteDto != null)
-                    {
-                        var contactos = await _context.Contactos
-                            .AsNoTracking()
-                            .Where(c => c.IdClientes == clienteDto.IdClientes && c.Activo)
-                            .ToListAsync(cancellationToken);
-
-                        contactosDto = contactos.Select(c => new ContactoDto(
-                            IdContactos: c.IdContactos,
-                            IdClientes: c.IdClientes,
-                            IdCatTipoContacto: c.IdCatTipoContacto,
-                            Identificacion: c.Identificacion,
-                            Nombres: c.Nombres,
-                            Apellidos: c.Apellidos,
-                            Correo: c.Correo,
-                            Telefonos: c.Telefonos,
-                            Telefono2: c.Telefono2,
-                            Telefono3: c.Telefono3,
-                            Activo: c.Activo,
-                            FechaCreacion: c.FechaCreacion,
-                            FechaModificacion: c.FechaModificacion,
-                            FechaEliminacion: c.FechaEliminacion,
-                            UsuarioCreacion: c.UsuarioCreacion,
-                            UsuarioModificacion: c.UsuarioModificacion,
-                            UsuarioEliminacion: c.UsuarioEliminacion)).ToList();
-
-                        var metodosPago = await _context.MetodosPagoClientes
-                            .AsNoTracking()
-                            .Where(mp => mp.IdClientes == clienteDto.IdClientes && mp.Activo)
-                            .ToListAsync(cancellationToken);
-
-                        metodosPagoDto = metodosPago.Select(mp => MapearMetodoPagoClienteADto(mp)).ToList();
-                    }
-                }
-                else
-                {
-                    // Si no viene Cliente, cargar el existente para la respuesta
-                    var clienteExistente = await _context.Clientes
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(c => c.IdIntervinientes == interviniente.IdIntervinientes && c.Activo, cancellationToken);
-
-                    if (clienteExistente != null)
-                    {
-                        clienteDto = new ClienteDto(
-                            IdClientes: clienteExistente.IdClientes,
-                            IdIntervinientes: clienteExistente.IdIntervinientes,
-                            IdCatGenero: clienteExistente.IdCatGenero,
-                            IdCatEstadoCivil: clienteExistente.IdCatEstadoCivil,
-                            IdCatNacionalidad: clienteExistente.IdCatNacionalidad,
-                            IdCatProvinciaNacimiento: clienteExistente.IdCatProvinciaNacimiento,
-                            FechaNacimiento: clienteExistente.FechaNacimiento,
-                            IdCatProvinciaResidencia: clienteExistente.IdCatProvinciaResidencia,
-                            IdCatCiudadResidencia: clienteExistente.IdCatCiudadResidencia,
-                            IdCatOcupacion: clienteExistente.IdCatOcupacion,
-                            NombreEmpresaTrabajo: clienteExistente.NombreEmpresaTrabajo,
-                            IdCatProvinciaTrabajo: clienteExistente.IdCatProvinciaTrabajo,
-                            IdCatCiudadTrabajo: clienteExistente.IdCatCiudadTrabajo,
-                            TelefonoTrabajo: clienteExistente.TelefonoTrabajo,
-                            Activo: clienteExistente.Activo,
-                            FechaCreacion: clienteExistente.FechaCreacion,
-                            FechaModificacion: clienteExistente.FechaModificacion,
-                            FechaEliminacion: clienteExistente.FechaEliminacion,
-                            UsuarioCreacion: clienteExistente.UsuarioCreacion,
-                            UsuarioModificacion: clienteExistente.UsuarioModificacion,
-                            UsuarioEliminacion: clienteExistente.UsuarioEliminacion);
-
-                        // Cargar contactos y métodos de pago del cliente existente
-                        var contactos = await _context.Contactos
-                            .AsNoTracking()
-                            .Where(c => c.IdClientes == clienteDto.IdClientes && c.Activo)
-                            .ToListAsync(cancellationToken);
-
-                        contactosDto = contactos.Select(c => new ContactoDto(
-                            IdContactos: c.IdContactos,
-                            IdClientes: c.IdClientes,
-                            IdCatTipoContacto: c.IdCatTipoContacto,
-                            Identificacion: c.Identificacion,
-                            Nombres: c.Nombres,
-                            Apellidos: c.Apellidos,
-                            Correo: c.Correo,
-                            Telefonos: c.Telefonos,
-                            Telefono2: c.Telefono2,
-                            Telefono3: c.Telefono3,
-                            Activo: c.Activo,
-                            FechaCreacion: c.FechaCreacion,
-                            FechaModificacion: c.FechaModificacion,
-                            FechaEliminacion: c.FechaEliminacion,
-                            UsuarioCreacion: c.UsuarioCreacion,
-                            UsuarioModificacion: c.UsuarioModificacion,
-                            UsuarioEliminacion: c.UsuarioEliminacion)).ToList();
-
-                        var metodosPago = await _context.MetodosPagoClientes
-                            .AsNoTracking()
-                            .Where(mp => mp.IdClientes == clienteDto.IdClientes && mp.Activo)
-                            .ToListAsync(cancellationToken);
-
-                        metodosPagoDto = metodosPago.Select(mp => MapearMetodoPagoClienteADto(mp)).ToList();
-                    }
-                }
-
-                // 5. Guardar TODOS los cambios en una sola operación
                 await _context.SaveChangesAsync(cancellationToken);
-
-                // 6. Si llegamos aquí, TODO fue exitoso → Confirmar transacción
                 await transaction.CommitAsync(cancellationToken);
 
-                // 7. Mapear Interviniente a DTO para la respuesta
-                var intervinienteDto = new IntervinienteDto(
-                    IdIntervinientes: interviniente.IdIntervinientes,
-                    IdCompania: interviniente.IdCompania,
-                    IdCatTipoIdentificacion: interviniente.IdCatTipoIdentificacion,
-                    NumeroIdentificacion: interviniente.NumeroIdentificacion,
-                    Nombres: interviniente.Nombres,
-                    Apellidos: interviniente.Apellidos,
-                    RazonSocial: interviniente.RazonSocial,
-                    NombreComercial: interviniente.NombreComercial,
-                    GiroNegocio: interviniente.GiroNegocio,
-                    IdCatProvincia: interviniente.IdCatProvincia,
-                    IdCatCiudad: interviniente.IdCatCiudad,
-                    Direccion: interviniente.Direccion,
-                    Telefono: interviniente.Telefono,
-                    Celular: interviniente.Celular,
-                    CorreoElectronico: interviniente.CorreoElectronico,
-                    Activo: interviniente.Activo,
-                    FechaCreacion: interviniente.FechaCreacion,
-                    FechaModificacion: interviniente.FechaModificacion,
-                    UsuarioCreacion: interviniente.UsuarioCreacion,
-                    UsuarioModificacion: interviniente.UsuarioModificacion);
-
-                // 8. Retornar respuesta exitosa
-                var response = new GuardarIntervinienteCompletaResponse(
-                    Interviniente: intervinienteDto,
-                    Cliente: clienteDto,
-                    Contactos: contactosDto,
-                    MetodosPago: metodosPagoDto);
-
-                return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
+                return CrearRespuestaExito(intervinienteEntidad, clienteInfo.Valor!);
             }
             catch (Exception ex)
             {
-                // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
-
                 _loggerEventGrid.Error(
                     "Error en transacción de ActualizarIntervinienteCompleta",
                     ex,
@@ -306,16 +91,249 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                         { "StackTrace", ex.StackTrace ?? string.Empty }
                     });
 
-                var mensajeError = ex.Message;
-                if (ex.InnerException != null)
-                {
-                    mensajeError += $" | Inner: {ex.InnerException.Message}";
-                }
+                var mensajeError = ex.InnerException != null
+                    ? $"{ex.Message} | Inner: {ex.InnerException.Message}"
+                    : ex.Message;
 
                 return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(
                     $"Error al actualizar interviniente: {mensajeError}");
             }
         });
+    }
+
+    private async Task<Resultado<Interviniente>> ObtenerYValidarIntervinienteAsync(
+        ActualizarIntervinienteCompletaRequest request,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var interviniente = await _context.Intervinientes
+            .FirstOrDefaultAsync(p => p.IdIntervinientes == request.IdIntervinientes && p.Activo, cancellationToken);
+
+        if (interviniente == null)
+        {
+            return Resultado<Interviniente>.Fallo(
+                $"No se encontró el interviniente con ID {request.IdIntervinientes}");
+        }
+
+        if (interviniente.IdCompania != request.IdCompania)
+        {
+            return Resultado<Interviniente>.Fallo(
+                "El interviniente no pertenece a la compañía especificada");
+        }
+
+        return Resultado<Interviniente>.Exito(interviniente);
+    }
+
+    private async Task ActualizarIntervinienteAsync(
+        Interviniente interviniente,
+        ActualizarIntervinienteCompletaRequest request,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var valoresActualizados = CombinarValoresInterviniente(request, interviniente);
+
+        if (valoresActualizados.NumeroIdentificacion != interviniente.NumeroIdentificacion)
+        {
+            await ValidarNumeroIdentificacionUnicoAsync(
+                valoresActualizados.NumeroIdentificacion, idCompania, request.IdIntervinientes, cancellationToken);
+        }
+
+        interviniente.Actualizar(
+            idCompania: idCompania,
+            idCatTipoIdentificacion: valoresActualizados.IdCatTipoIdentificacion,
+            numeroIdentificacion: valoresActualizados.NumeroIdentificacion,
+            nombres: valoresActualizados.Nombres,
+            apellidos: valoresActualizados.Apellidos,
+            idCatProvincia: valoresActualizados.IdCatProvincia,
+            idCatCiudad: valoresActualizados.IdCatCiudad,
+            direccion: valoresActualizados.Direccion,
+            usuarioAuditoria: usuarioAuditoria,
+            razonSocial: valoresActualizados.RazonSocial,
+            nombreComercial: valoresActualizados.NombreComercial,
+            giroNegocio: valoresActualizados.GiroNegocio,
+            telefono: valoresActualizados.Telefono,
+            correoElectronico: valoresActualizados.CorreoElectronico,
+            celular: valoresActualizados.Celular);
+    }
+
+    private static (string IdCatTipoIdentificacion, string NumeroIdentificacion, string Nombres, string Apellidos,
+        string? RazonSocial, string? NombreComercial, string? GiroNegocio, string IdCatProvincia, string IdCatCiudad,
+        string Direccion, string? Telefono, string? Celular, string? CorreoElectronico)
+        CombinarValoresInterviniente(ActualizarIntervinienteCompletaRequest request, Interviniente interviniente)
+    {
+        return (
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion ?? interviniente.IdCatTipoIdentificacion,
+            NumeroIdentificacion: request.NumeroIdentificacion ?? interviniente.NumeroIdentificacion,
+            Nombres: request.Nombres ?? interviniente.Nombres,
+            Apellidos: request.Apellidos ?? interviniente.Apellidos,
+            RazonSocial: request.RazonSocial ?? interviniente.RazonSocial,
+            NombreComercial: request.NombreComercial ?? interviniente.NombreComercial,
+            GiroNegocio: request.GiroNegocio ?? interviniente.GiroNegocio,
+            IdCatProvincia: request.IdCatProvincia ?? interviniente.IdCatProvincia,
+            IdCatCiudad: request.IdCatCiudad ?? interviniente.IdCatCiudad,
+            Direccion: request.Direccion ?? interviniente.Direccion,
+            Telefono: request.Telefono ?? interviniente.Telefono,
+            Celular: request.Celular ?? interviniente.Celular,
+            CorreoElectronico: request.CorreoElectronico ?? interviniente.CorreoElectronico
+        );
+    }
+
+    private async Task ValidarNumeroIdentificacionUnicoAsync(
+        string numeroIdentificacion,
+        Guid idCompania,
+        Guid idIntervinienteActual,
+        CancellationToken cancellationToken)
+    {
+        var intervinienteConMismoNumero = await _context.Intervinientes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p =>
+                p.NumeroIdentificacion == numeroIdentificacion &&
+                p.IdCompania == idCompania &&
+                p.IdIntervinientes != idIntervinienteActual &&
+                p.Activo,
+                cancellationToken);
+
+        if (intervinienteConMismoNumero != null)
+        {
+            throw new InvalidOperationException(
+                $"Ya existe otro interviniente activo con el número de identificación {numeroIdentificacion}");
+        }
+    }
+
+    private async Task<Resultado<(ClienteDto? Cliente, List<ContactoDto> Contactos, List<MetodoPagoClienteDto> MetodosPago)>> ProcesarClienteYRelacionesAsync(
+        ActualizarIntervinienteCompletaRequest request,
+        Interviniente interviniente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        if (request.Cliente != null)
+        {
+            return await ProcesarClienteConRelacionesAsync(request.Cliente, interviniente, usuarioAuditoria, cancellationToken);
+        }
+        else
+        {
+            return await CargarClienteExistenteConRelacionesAsync(interviniente, cancellationToken);
+        }
+    }
+
+    private async Task<Resultado<(ClienteDto? Cliente, List<ContactoDto> Contactos, List<MetodoPagoClienteDto> MetodosPago)>> ProcesarClienteConRelacionesAsync(
+        ActualizarClienteRequest clienteRequest,
+        Interviniente interviniente,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var resultadoCliente = await ProcesarClienteAsync(
+            clienteRequest,
+            interviniente.IdIntervinientes,
+            usuarioAuditoria,
+            cancellationToken);
+
+        if (resultadoCliente.EsFallido)
+        {
+            return Resultado<(ClienteDto?, List<ContactoDto>, List<MetodoPagoClienteDto>)>.Fallo(resultadoCliente.Errores);
+        }
+
+        var clienteDto = resultadoCliente.Valor!;
+        var contactosDto = await CargarContactosAsync(clienteDto.IdClientes, cancellationToken);
+        var metodosPagoDto = await CargarMetodosPagoAsync(clienteDto.IdClientes, cancellationToken);
+
+        return Resultado<(ClienteDto?, List<ContactoDto>, List<MetodoPagoClienteDto>)>.Exito(
+            (clienteDto, contactosDto, metodosPagoDto));
+    }
+
+    private async Task<Resultado<(ClienteDto? Cliente, List<ContactoDto> Contactos, List<MetodoPagoClienteDto> MetodosPago)>> CargarClienteExistenteConRelacionesAsync(
+        Interviniente interviniente,
+        CancellationToken cancellationToken)
+    {
+        var clienteExistente = await _context.Clientes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.IdIntervinientes == interviniente.IdIntervinientes && c.Activo, cancellationToken);
+
+        if (clienteExistente == null)
+        {
+            return Resultado<(ClienteDto?, List<ContactoDto>, List<MetodoPagoClienteDto>)>.Exito(
+                (null, new List<ContactoDto>(), new List<MetodoPagoClienteDto>()));
+        }
+
+        var clienteDto = MapearClienteADto(clienteExistente).Valor!;
+        var contactosDto = await CargarContactosAsync(clienteDto.IdClientes, cancellationToken);
+        var metodosPagoDto = await CargarMetodosPagoAsync(clienteDto.IdClientes, cancellationToken);
+
+        return Resultado<(ClienteDto?, List<ContactoDto>, List<MetodoPagoClienteDto>)>.Exito(
+            (clienteDto, contactosDto, metodosPagoDto));
+    }
+
+    private async Task<List<ContactoDto>> CargarContactosAsync(Guid idCliente, CancellationToken cancellationToken)
+    {
+        var contactos = await _context.Contactos
+            .AsNoTracking()
+            .Where(c => c.IdClientes == idCliente && c.Activo)
+            .ToListAsync(cancellationToken);
+
+        return contactos.Select(c => new ContactoDto(
+            IdContactos: c.IdContactos,
+            IdClientes: c.IdClientes,
+            IdCatTipoContacto: c.IdCatTipoContacto,
+            Identificacion: c.Identificacion,
+            Nombres: c.Nombres,
+            Apellidos: c.Apellidos,
+            Correo: c.Correo,
+            Telefonos: c.Telefonos,
+            Telefono2: c.Telefono2,
+            Telefono3: c.Telefono3,
+            Activo: c.Activo,
+            FechaCreacion: c.FechaCreacion,
+            FechaModificacion: c.FechaModificacion,
+            FechaEliminacion: c.FechaEliminacion,
+            UsuarioCreacion: c.UsuarioCreacion,
+            UsuarioModificacion: c.UsuarioModificacion,
+            UsuarioEliminacion: c.UsuarioEliminacion)).ToList();
+    }
+
+    private async Task<List<MetodoPagoClienteDto>> CargarMetodosPagoAsync(Guid idCliente, CancellationToken cancellationToken)
+    {
+        var metodosPago = await _context.MetodosPagoClientes
+            .AsNoTracking()
+            .Where(mp => mp.IdClientes == idCliente && mp.Activo)
+            .ToListAsync(cancellationToken);
+
+        return metodosPago.Select(mp => MapearMetodoPagoClienteADto(mp)).ToList();
+    }
+
+    private static Resultado<GuardarIntervinienteCompletaResponse> CrearRespuestaExito(
+        Interviniente interviniente,
+        (ClienteDto? Cliente, List<ContactoDto> Contactos, List<MetodoPagoClienteDto> MetodosPago) clienteInfo)
+    {
+        var intervinienteDto = new IntervinienteDto(
+            IdIntervinientes: interviniente.IdIntervinientes,
+            IdCompania: interviniente.IdCompania,
+            IdCatTipoIdentificacion: interviniente.IdCatTipoIdentificacion,
+            NumeroIdentificacion: interviniente.NumeroIdentificacion,
+            Nombres: interviniente.Nombres,
+            Apellidos: interviniente.Apellidos,
+            RazonSocial: interviniente.RazonSocial,
+            NombreComercial: interviniente.NombreComercial,
+            GiroNegocio: interviniente.GiroNegocio,
+            IdCatProvincia: interviniente.IdCatProvincia,
+            IdCatCiudad: interviniente.IdCatCiudad,
+            Direccion: interviniente.Direccion,
+            Telefono: interviniente.Telefono,
+            Celular: interviniente.Celular,
+            CorreoElectronico: interviniente.CorreoElectronico,
+            Activo: interviniente.Activo,
+            FechaCreacion: interviniente.FechaCreacion,
+            FechaModificacion: interviniente.FechaModificacion,
+            UsuarioCreacion: interviniente.UsuarioCreacion,
+            UsuarioModificacion: interviniente.UsuarioModificacion);
+
+        var response = new GuardarIntervinienteCompletaResponse(
+            Interviniente: intervinienteDto,
+            Cliente: clienteInfo.Cliente,
+            Contactos: clienteInfo.Contactos,
+            MetodosPago: clienteInfo.MetodosPago);
+
+        return Resultado<GuardarIntervinienteCompletaResponse>.Exito(response);
     }
 
     /// <summary>
@@ -725,88 +743,114 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        MetodoPagoCliente metodoPago;
+        var esActualizacion = request.IdMetodosPago.HasValue && request.IdMetodosPago.Value != Guid.Empty;
 
-        if (request.IdMetodosPago.HasValue && request.IdMetodosPago.Value != Guid.Empty)
+        if (esActualizacion)
         {
-            // Actualizar existente
-            var idMetodoPago = request.IdMetodosPago!.Value;
-            metodoPago = await _context.MetodosPagoClientes
-                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
-
-            if (metodoPago == null)
-            {
-                return Resultado<MetodoPagoClienteDto>.Fallo(
-                    $"No se encontró el método de pago con ID {request.IdMetodosPago}");
-            }
-
-            // Validar que pertenece al cliente correcto
-            if (metodoPago.IdClientes != idClientes)
-            {
-                return Resultado<MetodoPagoClienteDto>.Fallo(
-                    "El método de pago no pertenece a este cliente");
-            }
-
-            // Obtener valores actuales y combinar con los del request
-            string idCatTipoMetodoPago = !string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) 
-                ? request.IdCatTipoMetodoPago! 
-                : metodoPago.IdCatTipoMetodoPago;
-            string? observaciones = request.Observaciones ?? metodoPago.Observaciones;
-
-            // Serializar información del método de pago
-            string informacionMetodoPagoJson;
-            if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
-            {
-                // Si viene nueva información, serializarla
-                informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
-                    request.TarjetaCredito,
-                    request.TransferenciaBancaria);
-            }
-            else
-            {
-                // Si no viene, mantener la actual
-                informacionMetodoPagoJson = metodoPago.InformacionMetodoPago;
-            }
-
-            // Actualizar propiedades
-            metodoPago.IdCatTipoMetodoPago = idCatTipoMetodoPago;
-            metodoPago.InformacionMetodoPago = informacionMetodoPagoJson;
-            metodoPago.Observaciones = observaciones;
-            metodoPago.FechaModificacion = DateTime.UtcNow;
-            metodoPago.UsuarioModificacion = usuarioAuditoria;
+            return await ActualizarMetodoPagoClienteExistenteAsync(request, idClientes, usuarioAuditoria, cancellationToken);
         }
         else
         {
-            // Crear nuevo - requiere campos obligatorios
-            if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
-                return Resultado<MetodoPagoClienteDto>.Fallo("El IdCatTipoMetodoPago es requerido para crear un nuevo método de pago");
+            return await CrearNuevoMetodoPagoClienteAsync(request, idClientes, usuarioAuditoria, cancellationToken);
+        }
+    }
 
-            // Validar que tenga información de método de pago
-            if (request.TarjetaCredito == null && request.TransferenciaBancaria == null)
-                return Resultado<MetodoPagoClienteDto>.Fallo("Debe proporcionar información de tarjeta de crédito o transferencia bancaria para crear un nuevo método de pago");
+    private async Task<Resultado<MetodoPagoClienteDto>> ActualizarMetodoPagoClienteExistenteAsync(
+        ActualizarMetodoPagoClienteIntervinienteRequest request,
+        Guid idClientes,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var metodoPago = await _context.MetodosPagoClientes
+            .FirstOrDefaultAsync(mp => mp.IdMetodosPago == request.IdMetodosPago!.Value, cancellationToken);
 
-            // Serializar información del método de pago
-            string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
-                request.TarjetaCredito,
-                request.TransferenciaBancaria);
-
-            metodoPago = new MetodoPagoCliente
-            {
-                IdMetodosPago = Guid.NewGuid(),
-                IdClientes = idClientes,
-                IdCatTipoMetodoPago = request.IdCatTipoMetodoPago!,
-                InformacionMetodoPago = informacionMetodoPagoJson,
-                Observaciones = request.Observaciones,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = usuarioAuditoria
-            };
-
-            await _context.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
+        if (metodoPago == null)
+        {
+            return Resultado<MetodoPagoClienteDto>.Fallo($"No se encontró el método de pago con ID {request.IdMetodosPago}");
         }
 
-        // Mapear a DTO
+        if (metodoPago.IdClientes != idClientes)
+        {
+            return Resultado<MetodoPagoClienteDto>.Fallo("El método de pago no pertenece a este cliente");
+        }
+
+        var valoresActualizados = CombinarValoresMetodoPago(request, metodoPago);
+        var informacionJson = ObtenerInformacionMetodoPagoJson(request, metodoPago);
+
+        metodoPago.IdCatTipoMetodoPago = valoresActualizados.IdCatTipoMetodoPago;
+        metodoPago.InformacionMetodoPago = informacionJson;
+        metodoPago.Observaciones = valoresActualizados.Observaciones;
+        metodoPago.FechaModificacion = DateTime.UtcNow;
+        metodoPago.UsuarioModificacion = usuarioAuditoria;
+
         return Resultado<MetodoPagoClienteDto>.Exito(MapearMetodoPagoClienteADto(metodoPago));
+    }
+
+    private async Task<Resultado<MetodoPagoClienteDto>> CrearNuevoMetodoPagoClienteAsync(
+        ActualizarMetodoPagoClienteIntervinienteRequest request,
+        Guid idClientes,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var validacion = ValidarCamposObligatoriosMetodoPago(request);
+        if (validacion != null)
+        {
+            return Resultado<MetodoPagoClienteDto>.Fallo(validacion);
+        }
+
+        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            request.TarjetaCredito,
+            request.TransferenciaBancaria);
+
+        var metodoPago = new MetodoPagoCliente
+        {
+            IdMetodosPago = Guid.NewGuid(),
+            IdClientes = idClientes,
+            IdCatTipoMetodoPago = request.IdCatTipoMetodoPago!,
+            InformacionMetodoPago = informacionJson,
+            Observaciones = request.Observaciones,
+            Activo = true,
+            FechaCreacion = DateTime.UtcNow,
+            UsuarioCreacion = usuarioAuditoria
+        };
+
+        await _context.MetodosPagoClientes.AddAsync(metodoPago, cancellationToken);
+        return Resultado<MetodoPagoClienteDto>.Exito(MapearMetodoPagoClienteADto(metodoPago));
+    }
+
+    private static (string IdCatTipoMetodoPago, string? Observaciones) CombinarValoresMetodoPago(
+        ActualizarMetodoPagoClienteIntervinienteRequest request,
+        MetodoPagoCliente metodoPago)
+    {
+        return (
+            IdCatTipoMetodoPago: !string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago) ? request.IdCatTipoMetodoPago! : metodoPago.IdCatTipoMetodoPago,
+            Observaciones: request.Observaciones ?? metodoPago.Observaciones
+        );
+    }
+
+    private static string ObtenerInformacionMetodoPagoJson(
+        ActualizarMetodoPagoClienteIntervinienteRequest request,
+        MetodoPagoCliente metodoPago)
+    {
+        if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
+        {
+            return MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+                request.TarjetaCredito,
+                request.TransferenciaBancaria);
+        }
+
+        return metodoPago.InformacionMetodoPago;
+    }
+
+    private static string? ValidarCamposObligatoriosMetodoPago(ActualizarMetodoPagoClienteIntervinienteRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
+            return "El IdCatTipoMetodoPago es requerido para crear un nuevo método de pago";
+
+        if (request.TarjetaCredito == null && request.TransferenciaBancaria == null)
+            return "Debe proporcionar información de tarjeta de crédito o transferencia bancaria para crear un nuevo método de pago";
+
+        return null;
     }
 
     private static MetodoPagoClienteDto MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPago)

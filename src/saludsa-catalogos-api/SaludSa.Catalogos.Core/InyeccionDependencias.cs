@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
+using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Servicios;
 
 namespace SaludSa.Catalogos.Nucleo;
 
@@ -38,6 +39,10 @@ public static class InyeccionDependencias
         // Casos de uso - Affinity/Ventas (escritura)
         services.AddScoped<IRegistrarPersonaCasoDeUso, RegistrarPersonaCasoDeUso>();
         services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
+
+        // Registrar servicios de agrupación (reduce parámetros del constructor)
+        services.AddScoped<CatalogoCasosDeUsoAgrupados>();
+        services.AddScoped<CatalogoServiciosInfraestructuraAgrupados>();
 
         return services;
     }

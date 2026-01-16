@@ -19,6 +19,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.ZonificacionVenta.v1;
 [Tags("Zonificación de Venta")]
 public class ZonificacionVentaControlador : ControllerBase
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarZonificacionVentaCasoDeUso _consultarCasoDeUso;
     private readonly ObtenerZonificacionVentaCasoDeUso _obtenerCasoDeUso;
@@ -95,7 +97,7 @@ public class ZonificacionVentaControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar zonificaciones");
         }
@@ -139,7 +141,7 @@ public class ZonificacionVentaControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { "Id", id.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener zonificación");
         }
@@ -203,7 +205,7 @@ public class ZonificacionVentaControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { "IdUsuario", idUsuario.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener zonificaciones del usuario");
         }
@@ -249,7 +251,7 @@ public class ZonificacionVentaControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al crear zonificación");
         }
@@ -301,7 +303,7 @@ public class ZonificacionVentaControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { "Id", id.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al actualizar zonificación");
         }
@@ -349,7 +351,7 @@ public class ZonificacionVentaControlador : ControllerBase
                 new Dictionary<string, string>
                 {
                     { "Id", id.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al eliminar zonificación");
         }

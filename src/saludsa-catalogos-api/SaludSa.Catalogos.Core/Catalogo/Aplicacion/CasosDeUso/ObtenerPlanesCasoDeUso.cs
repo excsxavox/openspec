@@ -59,9 +59,10 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
                 request.idSponsor,
                 request.idProductos);
 
-            _logger.LogInformation(
-                "Se encontraron {CantidadPlanes} planes para Sponsor {IdSponsor}",
-                planes.Count, request.idSponsor);
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation(
+                    "Se encontraron {CantidadPlanes} planes para Sponsor {IdSponsor}",
+                    planes.Count, request.idSponsor);
 
             // Validar si hay resultados
             if (planes == null || planes.Count == 0)
@@ -105,40 +106,20 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     {
         try
         {
-            var claveEmpresas = "affinity:catalogos:empresas";
-            var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
-
-            if (string.IsNullOrEmpty(jsonEmpresas))
-            {
-                _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            var empresasArray = await ObtenerEmpresasDesdeCacheAsync(cancellationToken);
+            if (empresasArray == null)
                 return (false, "Sistema temporalmente no disponible. Intente nuevamente.", null);
-            }
 
-            var empresasArray = JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
+            var empresa = BuscarEmpresaPorId(empresasArray, sponsorId);
+            if (empresa == null)
+                return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
 
-            foreach (var empresa in empresasArray.EnumerateArray())
-            {
-                if (!empresa.TryGetProperty("id", out var companyId))
-                    continue;
+            var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa.Value, sponsorId);
+            if (errorValidacion != null)
+                return (false, errorValidacion, null);
 
-                var id = ObtenerValorLong(companyId);
-                if (!id.HasValue || id.Value != sponsorId)
-                    continue;
-
-                // Validar estado y clasificación del sponsor
-                var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa, sponsorId);
-                if (errorValidacion != null)
-                    return (false, errorValidacion, null);
-
-                // Obtener nombre del sponsor
-                var nombreSponsor = empresa.TryGetProperty("name", out var nombre) 
-                    ? nombre.GetString() 
-                    : null;
-
-                return (true, "Sponsor válido", nombreSponsor);
-            }
-
-            return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
+            var nombreSponsor = ObtenerNombreEmpresa(empresa.Value);
+            return (true, "Sponsor válido", nombreSponsor);
         }
         catch (Exception ex)
         {
@@ -147,45 +128,91 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         }
     }
 
+    private async Task<JsonElement?> ObtenerEmpresasDesdeCacheAsync(CancellationToken cancellationToken)
+    {
+        var claveEmpresas = "affinity:catalogos:empresas";
+        var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
+
+        if (string.IsNullOrEmpty(jsonEmpresas))
+        {
+            _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            return null;
+        }
+
+        return JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
+    }
+
+    private static JsonElement? BuscarEmpresaPorId(JsonElement empresasArray, long sponsorId)
+    {
+        foreach (var empresa in empresasArray.EnumerateArray())
+        {
+            if (!empresa.TryGetProperty("id", out var companyId))
+                continue;
+
+            var id = ObtenerValorLong(companyId);
+            if (id.HasValue && id.Value == sponsorId)
+                return empresa;
+        }
+
+        return null;
+    }
+
+    private static string? ObtenerNombreEmpresa(JsonElement empresa)
+    {
+        return empresa.TryGetProperty("name", out var nombre) 
+            ? nombre.GetString() 
+            : null;
+    }
+
     private List<PlanDto> FiltrarPlanesAsync(
         string jsonPlanes,
         long sponsorId,
         List<long> idProductos)
     {
-        var planesDict = new Dictionary<long, PlanDto>();
-
         try
         {
             var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-
-            foreach (var plan in planesArray.EnumerateArray())
-            {
-                try
-                {
-                    var planDto = ProcesarPlanParaFiltrado(plan, sponsorId, idProductos);
-                    if (planDto != null && !planesDict.TryGetValue(planDto.Id, out _))
-                    {
-                        planesDict[planDto.Id] = planDto;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Error al procesar un plan individual");
-                }
-            }
-
-            return planesDict.Values
-                .OrderBy(p => p.GrupoProductoId)
-                .ThenBy(p => p.ProductoId)
-                .ThenBy(p => p.Orden)
-                .ThenBy(p => p.Nombre)
-                .ToList();
+            var planesDict = ProcesarPlanes(planesArray, sponsorId, idProductos);
+            return OrdenarPlanes(planesDict);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al filtrar planes");
             return new List<PlanDto>();
         }
+    }
+
+    private Dictionary<long, PlanDto> ProcesarPlanes(JsonElement planesArray, long sponsorId, List<long> idProductos)
+    {
+        var planesDict = new Dictionary<long, PlanDto>();
+
+        foreach (var plan in planesArray.EnumerateArray())
+        {
+            try
+            {
+                var planDto = ProcesarPlanParaFiltrado(plan, sponsorId, idProductos);
+                if (planDto != null && !planesDict.TryGetValue(planDto.Id, out _))
+                {
+                    planesDict[planDto.Id] = planDto;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error al procesar un plan individual");
+            }
+        }
+
+        return planesDict;
+    }
+
+    private static List<PlanDto> OrdenarPlanes(Dictionary<long, PlanDto> planesDict)
+    {
+        return planesDict.Values
+            .OrderBy(p => p.GrupoProductoId)
+            .ThenBy(p => p.ProductoId)
+            .ThenBy(p => p.Orden)
+            .ThenBy(p => p.Nombre)
+            .ToList();
     }
 
     private static bool EsPlanActivo(JsonElement plan)
