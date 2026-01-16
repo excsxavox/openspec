@@ -466,6 +466,145 @@ public class GuardarVentaCompletaCasoDeUso
             UsuarioEliminacion: venta.UsuarioEliminacion);
     }
 
+    private static Resultado<GuardarVentaCompletaResponse>? ValidarRequestInicial(
+        GuardarVentaCompletaRequest request,
+        Guid idCompania,
+        bool esCreacion)
+    {
+        if (idCompania == Guid.Empty)
+        {
+            return Resultado<GuardarVentaCompletaResponse>.Fallo("El IdCompania es requerido");
+        }
+
+        if (esCreacion)
+        {
+            return ValidarCreacionRequest(request);
+        }
+
+        return null;
+    }
+
+    private async Task<Resultado<Venta>> ObtenerOCrearVentaAsync(
+        GuardarVentaCompletaRequest request,
+        Guid idCompania,
+        string usuarioAuditoria,
+        bool esCreacion,
+        CancellationToken cancellationToken)
+    {
+        if (esCreacion)
+        {
+            var venta = await CrearVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
+            return Resultado<Venta>.Exito(venta);
+        }
+
+        return await ActualizarVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
+    }
+
+    private async Task<Resultado<(List<MetodoPagoDto> metodosPago, List<DocumentoDto> documentos, List<InmuebleDto> inmuebles)>> ProcesarRelacionesAsync(
+        GuardarVentaCompletaRequest request,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var resultadoMetodosPago = await ProcesarMetodosPagoAsync(request.MetodosPago, venta, usuarioAuditoria, cancellationToken);
+        if (!resultadoMetodosPago.EsExitoso)
+        {
+            return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(resultadoMetodosPago.Error);
+        }
+
+        var resultadoDocumentos = await ProcesarDocumentosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);
+        if (!resultadoDocumentos.EsExitoso)
+        {
+            return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(resultadoDocumentos.Error);
+        }
+
+        var resultadoInmuebles = await ProcesarInmueblesAsync(request.Inmuebles, venta, usuarioAuditoria, cancellationToken);
+        if (!resultadoInmuebles.EsExitoso)
+        {
+            return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(resultadoInmuebles.Error);
+        }
+
+        return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Exito(
+            (resultadoMetodosPago.Valor!, resultadoDocumentos.Valor!, resultadoInmuebles.Valor!));
+    }
+
+    private static GuardarVentaCompletaResponse ConstruirResponse(
+        Venta venta,
+        List<MetodoPagoDto> metodosPago,
+        List<DocumentoDto> documentos,
+        List<InmuebleDto> inmuebles)
+    {
+        var ventaDto = CrearVentaDto(venta);
+        return new GuardarVentaCompletaResponse(
+            Venta: ventaDto,
+            MetodosPago: metodosPago,
+            Documentos: documentos,
+            Inmuebles: inmuebles);
+    }
+
+    private async Task<Resultado<GuardarVentaCompletaResponse>> EjecutarTransaccionAsync(
+        GuardarVentaCompletaRequest request,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var esCreacion = !request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty;
+
+            var validacionInicial = ValidarRequestInicial(request, idCompania, esCreacion);
+            if (validacionInicial != null)
+            {
+                return validacionInicial;
+            }
+
+            var validacionVenta = ValidarVenta(request);
+            if (validacionVenta != null)
+            {
+                return Resultado<GuardarVentaCompletaResponse>.Fallo(validacionVenta);
+            }
+
+            var resultadoVenta = await ObtenerOCrearVentaAsync(request, idCompania, usuarioAuditoria, esCreacion, cancellationToken);
+            if (!resultadoVenta.EsExitoso)
+            {
+                return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoVenta.Error);
+            }
+
+            var venta = resultadoVenta.Valor!;
+            var resultadoRelaciones = await ProcesarRelacionesAsync(request, venta, usuarioAuditoria, cancellationToken);
+            if (!resultadoRelaciones.EsExitoso)
+            {
+                return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoRelaciones.Error);
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            var (metodosPago, documentos, inmuebles) = resultadoRelaciones.Valor!;
+            var response = ConstruirResponse(venta, metodosPago, documentos, inmuebles);
+
+            return Resultado<GuardarVentaCompletaResponse>.Exito(response);
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+
+            _loggerEventGrid.Error(
+                "Error en transacción de GuardarVentaCompleta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message },
+                    { "InnerException", ex.InnerException?.Message ?? string.Empty }
+                });
+
+            return Resultado<GuardarVentaCompletaResponse>.Fallo(
+                $"Error al guardar venta completa: {ex.Message}");
+        }
+    }
+
     #endregion
 
     /// <summary>
@@ -477,102 +616,8 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        // Validar IdCompania
-        if (idCompania == Guid.Empty)
-        {
-            return Resultado<GuardarVentaCompletaResponse>.Fallo("El IdCompania es requerido");
-        }
-
-        // Usar ExecutionStrategy para manejar errores transitorios y reintentos
         var strategy = _context.Database.CreateExecutionStrategy();
-
-        return await strategy.ExecuteAsync(async () =>
-        {
-            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-
-            try
-            {
-                var esCreacion = !request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty;
-
-                if (esCreacion)
-                {
-                    var validacionCreacion = ValidarCreacionRequest(request);
-                    if (validacionCreacion != null)
-                    {
-                        return validacionCreacion;
-                    }
-                }
-
-                var validacionVenta = ValidarVenta(request);
-                if (validacionVenta != null)
-                {
-                    return Resultado<GuardarVentaCompletaResponse>.Fallo(validacionVenta);
-                }
-
-                Venta venta;
-                if (esCreacion)
-                {
-                    venta = await CrearVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
-                }
-                else
-                {
-                    var resultadoActualizacion = await ActualizarVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
-                    if (!resultadoActualizacion.EsExitoso)
-                    {
-                        return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoActualizacion.Error);
-                    }
-                    venta = resultadoActualizacion.Valor!;
-                }
-
-                var resultadoMetodosPago = await ProcesarMetodosPagoAsync(request.MetodosPago, venta, usuarioAuditoria, cancellationToken);
-                if (!resultadoMetodosPago.EsExitoso)
-                {
-                    return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoMetodosPago.Error);
-                }
-
-                var resultadoDocumentos = await ProcesarDocumentosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);
-                if (!resultadoDocumentos.EsExitoso)
-                {
-                    return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoDocumentos.Error);
-                }
-
-                var resultadoInmuebles = await ProcesarInmueblesAsync(request.Inmuebles, venta, usuarioAuditoria, cancellationToken);
-                if (!resultadoInmuebles.EsExitoso)
-                {
-                    return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoInmuebles.Error);
-                }
-
-                await _context.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-
-                var ventaDto = CrearVentaDto(venta);
-                var response = new GuardarVentaCompletaResponse(
-                    Venta: ventaDto,
-                    MetodosPago: resultadoMetodosPago.Valor!,
-                    Documentos: resultadoDocumentos.Valor!,
-                    Inmuebles: resultadoInmuebles.Valor!);
-
-                return Resultado<GuardarVentaCompletaResponse>.Exito(response);
-            }
-            catch (Exception ex)
-            {
-                // Si CUALQUIER operación falla, hacer rollback automático
-                await transaction.RollbackAsync(cancellationToken);
-
-                _loggerEventGrid.Error(
-                    "Error en transacción de GuardarVentaCompleta",
-                    ex,
-                    new Dictionary<string, string>
-                    {
-                        { "Mensaje", ex.Message },
-                        { "InnerException", ex.InnerException?.Message ?? string.Empty }
-                    });
-
-                return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                    $"Error al guardar venta completa: {ex.Message}");
-            }
-            // El 'await using' garantiza que si no se hace commit, se hace rollback automáticamente
-        });
+        return await strategy.ExecuteAsync(() => EjecutarTransaccionAsync(request, idCompania, usuarioAuditoria, cancellationToken));
     }
 
     #region Métodos Privados de Validación
