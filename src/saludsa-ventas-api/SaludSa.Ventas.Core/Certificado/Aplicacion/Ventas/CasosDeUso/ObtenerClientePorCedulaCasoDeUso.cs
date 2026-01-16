@@ -48,7 +48,7 @@ public class ObtenerClientePorCedulaCasoDeUso
                 null,
                 cancellationToken);
 
-            if (respuesta.Datos == null || !respuesta.Datos.Any())
+            if (respuesta.Datos == null || respuesta.Datos.Count == 0)
             {
                 return Resultado<ObtenerClientePorCedulaResponse>.Fallo(
                     $"No se encontró un cliente con la cédula {numeroIdentificacion}");
