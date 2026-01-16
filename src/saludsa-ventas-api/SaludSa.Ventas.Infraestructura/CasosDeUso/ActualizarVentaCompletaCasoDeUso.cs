@@ -59,220 +59,27 @@ public class ActualizarVentaCompletaCasoDeUso
         return await strategy.ExecuteAsync(async () =>
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-
             try
             {
-                // 1. Obtener venta existente con tracking
-                var venta = await _context.Ventas
-                    .FirstOrDefaultAsync(v => v.IdVentas == request.IdVentas && v.Activo, cancellationToken);
+                var venta = await ObtenerYValidarVentaAsync(request, cancellationToken);
+                if (venta.EsFallido)
+                    return Resultado<GuardarVentaCompletaResponse>.Fallo(venta.Errores);
 
-                if (venta == null)
-                {
-                    return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                        $"No se encontró la venta con ID {request.IdVentas}");
-                }
+                var ventaEntidad = venta.Valor!;
+                ActualizarCamposVenta(ventaEntidad, request, usuarioAuditoria);
 
-                // Validar que pertenece a la compañía correcta
-                if (venta.IdCompania != request.IdCompania)
-                {
-                    return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                        "La venta no pertenece a la compañía especificada");
-                }
+                var relacionesDto = await ProcesarRelacionesVentaAsync(request, ventaEntidad, usuarioAuditoria, cancellationToken);
+                if (relacionesDto.EsFallido)
+                    return Resultado<GuardarVentaCompletaResponse>.Fallo(relacionesDto.Errores);
 
-                // 2. Actualizar campos de Venta (solo los que vengan en el request)
-                ActualizarCamposVenta(venta, request, usuarioAuditoria);
-
-                // 3. Actualizar/Crear MétodosPago (solo si viene la lista)
-                var metodosPagoDto = new List<MetodoPagoDto>();
-                if (request.MetodosPago != null && request.MetodosPago.Count > 0)
-                {
-                    foreach (var metodoPagoRequest in request.MetodosPago)
-                    {
-                        var resultadoMetodoPago = await ProcesarMetodoPagoAsync(
-                            metodoPagoRequest,
-                            venta.IdVentas,
-                            usuarioAuditoria,
-                            cancellationToken);
-
-                        if (resultadoMetodoPago.EsFallido)
-                        {
-                            return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoMetodoPago.Errores);
-                        }
-
-                        metodosPagoDto.Add(resultadoMetodoPago.Valor!);
-                    }
-                }
-                else
-                {
-                    // Si no viene la lista, cargar los existentes para la respuesta
-                    var metodosPagoExistentes = await _context.MetodosPago
-                        .Where(mp => mp.IdVentas == venta.IdVentas && mp.Activo)
-                        .ToListAsync(cancellationToken);
-
-                    metodosPagoDto = metodosPagoExistentes.Select(mp => new MetodoPagoDto
-                    {
-                        IdMetodosPago = mp.IdMetodosPago,
-                        IdVentas = mp.IdVentas,
-                        IdCatTipoMetodoPago = mp.IdCatTipoMetodoPago,
-                        InformacionMetodoPago = mp.InformacionMetodoPago,
-                        Observaciones = mp.Observaciones,
-                        Activo = mp.Activo,
-                        FechaCreacion = mp.FechaCreacion
-                    }).ToList();
-                }
-
-                // 4. Actualizar/Crear Documentos (solo si viene la lista)
-                var documentosDto = new List<DocumentoDto>();
-                if (request.Documentos != null && request.Documentos.Count > 0)
-                {
-                    foreach (var documentoRequest in request.Documentos)
-                    {
-                        var resultadoDocumento = await ProcesarDocumentoAsync(
-                            documentoRequest,
-                            venta.IdVentas,
-                            usuarioAuditoria,
-                            cancellationToken);
-
-                        if (resultadoDocumento.EsFallido)
-                        {
-                            return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoDocumento.Errores);
-                        }
-
-                        documentosDto.Add(resultadoDocumento.Valor!);
-                    }
-                }
-                else
-                {
-                    // Si no viene la lista, cargar los existentes para la respuesta
-                    var documentosExistentes = await _context.Documentos
-                        .Where(d => d.IdVentas == venta.IdVentas && d.Activo)
-                        .ToListAsync(cancellationToken);
-
-                    documentosDto = documentosExistentes.Select(d => new DocumentoDto(
-                        IdDocumentos: d.IdDocumentos,
-                        IdVentas: d.IdVentas,
-                        IdCatTipoDocumento: d.IdCatTipoDocumento,
-                        NumeroCertificado: d.NumeroCertificado,
-                        Repositorio: d.Repositorio,
-                        NombreArchivo: d.NombreArchivo,
-                        Extension: d.Extension,
-                        Tamanio: d.Tamanio,
-                        IdCatEstadoDocumento: d.IdCatEstadoDocumento,
-                        IdGeneradoPorUsuario: d.IdGeneradoPorUsuario,
-                        FechaGeneracion: d.FechaGeneracion,
-                        ReferenciaExterna: d.ReferenciaExterna,
-                        Activo: d.Activo,
-                        FechaCreacion: d.FechaCreacion,
-                        FechaModificacion: d.FechaModificacion,
-                        FechaEliminacion: d.FechaEliminacion,
-                        UsuarioCreacion: d.UsuarioCreacion,
-                        UsuarioModificacion: d.UsuarioModificacion,
-                        UsuarioEliminacion: d.UsuarioEliminacion)).ToList();
-                }
-
-                // 5. Actualizar/Crear Inmuebles (solo si viene la lista)
-                var inmueblesDto = new List<InmuebleDto>();
-                if (request.Inmuebles != null && request.Inmuebles.Count > 0)
-                {
-                    foreach (var inmuebleRequest in request.Inmuebles)
-                    {
-                        var resultadoInmueble = await ProcesarInmuebleAsync(
-                            inmuebleRequest,
-                            venta.IdVentas,
-                            usuarioAuditoria,
-                            cancellationToken);
-
-                        if (resultadoInmueble.EsFallido)
-                        {
-                            return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoInmueble.Errores);
-                        }
-
-                        inmueblesDto.Add(resultadoInmueble.Valor!);
-                    }
-                }
-                else
-                {
-                    // Si no viene la lista, cargar los existentes para la respuesta
-                    var inmueblesExistentes = await _context.Inmuebles
-                        .Where(i => i.IdVentas == venta.IdVentas && i.Activo)
-                        .ToListAsync(cancellationToken);
-
-                    inmueblesDto = inmueblesExistentes.Select(i => new InmuebleDto(
-                        IdInmuebles: i.IdInmuebles,
-                        IdVentas: i.IdVentas,
-                        IdCatTipoBien: i.IdCatTipoBien,
-                        IdCatProvincia: i.IdCatProvincia,
-                        IdCatCiudad: i.IdCatCiudad,
-                        CallePrincipal: i.CallePrincipal,
-                        CalleSecundaria: i.CalleSecundaria,
-                        Sector: i.Sector,
-                        NombreConjunto: i.NombreConjunto,
-                        NumeroManzana: i.NumeroManzana,
-                        NumeroCasa: i.NumeroCasa,
-                        AnioConstruccion: i.AnioConstruccion,
-                        NumeroPisos: i.NumeroPisos,
-                        DistanciaMarMetros: i.DistanciaMarMetros,
-                        EsRegionInsular: i.EsRegionInsular,
-                        EsZonaUrbana: i.EsZonaUrbana,
-                        CumpleValidaciones: i.CumpleValidaciones,
-                        Observaciones: i.Observaciones,
-                        Activo: i.Activo,
-                        FechaCreacion: i.FechaCreacion,
-                        FechaModificacion: i.FechaModificacion,
-                        FechaEliminacion: i.FechaEliminacion,
-                        UsuarioCreacion: i.UsuarioCreacion,
-                        UsuarioModificacion: i.UsuarioModificacion,
-                        UsuarioEliminacion: i.UsuarioEliminacion)).ToList();
-                }
-
-                // 6. Guardar TODOS los cambios en una sola operación
                 await _context.SaveChangesAsync(cancellationToken);
-
-                // 7. Si llegamos aquí, TODO fue exitoso → Confirmar transacción
                 await transaction.CommitAsync(cancellationToken);
 
-                // 8. Mapear Venta a DTO para la respuesta
-                var ventaDto = new VentaDto(
-                    IdVentas: venta.IdVentas,
-                    IdVentasPadre: venta.IdVentasPadre,
-                    IdCompania: venta.IdCompania,
-                    IdClienteTipoContratante: venta.IdClienteTipoContratante,
-                    IdClienteTipoTitular: venta.IdClienteTipoTitular,
-                    IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
-                    IdGrupoProducto: venta.IdGrupoProducto,
-                    IdProducto: venta.IdProducto,
-                    IdPlan: venta.IdPlan,
-                    IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
-                    Monto: venta.Monto,
-                    IdCatFormaPago: venta.IdCatFormaPago,
-                    IdCatEtapa: venta.IdCatEtapa,
-                    IdCatEstado: venta.IdCatEstado,
-                    IdCatTipoVenta: venta.IdCatTipoVenta,
-                    IdVendedor: venta.IdVendedor,
-                    IdJerarquiaZona: venta.IdJerarquiaZona,
-                    IdLugar: venta.IdLugar,
-                    Activo: venta.Activo,
-                    FechaCreacion: venta.FechaCreacion,
-                    FechaModificacion: venta.FechaModificacion,
-                    FechaEliminacion: venta.FechaEliminacion,
-                    UsuarioCreacion: venta.UsuarioCreacion,
-                    UsuarioModificacion: venta.UsuarioModificacion,
-                    UsuarioEliminacion: venta.UsuarioEliminacion);
-
-                // 9. Retornar respuesta exitosa
-                var response = new GuardarVentaCompletaResponse(
-                    Venta: ventaDto,
-                    MetodosPago: metodosPagoDto,
-                    Documentos: documentosDto,
-                    Inmuebles: inmueblesDto);
-
-                return Resultado<GuardarVentaCompletaResponse>.Exito(response);
+                return CrearRespuestaExito(ventaEntidad, relacionesDto.Valor!);
             }
             catch (Exception ex)
             {
-                // Si CUALQUIER operación falla, hacer rollback automático
                 await transaction.RollbackAsync(cancellationToken);
-
                 _loggerEventGrid.Error(
                     "Error en transacción de ActualizarVentaCompleta",
                     ex,
@@ -283,14 +90,285 @@ public class ActualizarVentaCompletaCasoDeUso
                         { "StackTrace", ex.StackTrace ?? string.Empty }
                     });
 
-                var mensajeError = ex.InnerException != null 
+                var mensajeError = ex.InnerException != null
                     ? $"{ex.Message} | Inner: {ex.InnerException.Message}"
                     : ex.Message;
 
-                return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                    $"Error al actualizar venta: {mensajeError}");
+                return Resultado<GuardarVentaCompletaResponse>.Fallo($"Error al actualizar venta: {mensajeError}");
             }
         });
+    }
+
+    private async Task<Resultado<Venta>> ObtenerYValidarVentaAsync(
+        ActualizarVentaCompletaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var venta = await _context.Ventas
+            .FirstOrDefaultAsync(v => v.IdVentas == request.IdVentas && v.Activo, cancellationToken);
+
+        if (venta == null)
+        {
+            return Resultado<Venta>.Fallo(
+                $"No se encontró la venta con ID {request.IdVentas}");
+        }
+
+        if (venta.IdCompania != request.IdCompania)
+        {
+            return Resultado<Venta>.Fallo(
+                "La venta no pertenece a la compañía especificada");
+        }
+
+        return Resultado<Venta>.Exito(venta);
+    }
+
+    private async Task<Resultado<(List<MetodoPagoDto> MetodosPago, List<DocumentoDto> Documentos, List<InmuebleDto> Inmuebles)>> ProcesarRelacionesVentaAsync(
+        ActualizarVentaCompletaRequest request,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var metodosPagoDto = await ProcesarMetodosPagoAsync(request, venta, usuarioAuditoria, cancellationToken);
+        if (metodosPagoDto.EsFallido)
+            return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(metodosPagoDto.Errores);
+
+        var documentosDto = await ProcesarDocumentosAsync(request, venta, usuarioAuditoria, cancellationToken);
+        if (documentosDto.EsFallido)
+            return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(documentosDto.Errores);
+
+        var inmueblesDto = await ProcesarInmueblesAsync(request, venta, usuarioAuditoria, cancellationToken);
+        if (inmueblesDto.EsFallido)
+            return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Fallo(inmueblesDto.Errores);
+
+        return Resultado<(List<MetodoPagoDto>, List<DocumentoDto>, List<InmuebleDto>)>.Exito(
+            (metodosPagoDto.Valor!, documentosDto.Valor!, inmueblesDto.Valor!));
+    }
+
+    private async Task<Resultado<List<MetodoPagoDto>>> ProcesarMetodosPagoAsync(
+        ActualizarVentaCompletaRequest request,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        if (request.MetodosPago != null && request.MetodosPago.Count > 0)
+        {
+            return await ProcesarMetodosPagoNuevosAsync(request.MetodosPago, venta, usuarioAuditoria, cancellationToken);
+        }
+        else
+        {
+            return Resultado<List<MetodoPagoDto>>.Exito(await CargarMetodosPagoExistentesAsync(venta.IdVentas, cancellationToken));
+        }
+    }
+
+    private async Task<Resultado<List<MetodoPagoDto>>> ProcesarMetodosPagoNuevosAsync(
+        List<ActualizarMetodoPagoRequest> metodosPagoRequest,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var metodosPagoDto = new List<MetodoPagoDto>();
+
+        foreach (var metodoPagoRequest in metodosPagoRequest)
+        {
+            var resultado = await ProcesarMetodoPagoAsync(metodoPagoRequest, venta.IdVentas, usuarioAuditoria, cancellationToken);
+            if (resultado.EsFallido)
+                return Resultado<List<MetodoPagoDto>>.Fallo(resultado.Errores);
+
+            metodosPagoDto.Add(resultado.Valor!);
+        }
+
+        return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
+    }
+
+    private async Task<List<MetodoPagoDto>> CargarMetodosPagoExistentesAsync(Guid idVentas, CancellationToken cancellationToken)
+    {
+        var metodosPagoExistentes = await _context.MetodosPago
+            .Where(mp => mp.IdVentas == idVentas && mp.Activo)
+            .ToListAsync(cancellationToken);
+
+        return metodosPagoExistentes.Select(mp => new MetodoPagoDto
+        {
+            IdMetodosPago = mp.IdMetodosPago,
+            IdVentas = mp.IdVentas,
+            IdCatTipoMetodoPago = mp.IdCatTipoMetodoPago,
+            InformacionMetodoPago = mp.InformacionMetodoPago,
+            Observaciones = mp.Observaciones,
+            Activo = mp.Activo,
+            FechaCreacion = mp.FechaCreacion
+        }).ToList();
+    }
+
+    private async Task<Resultado<List<DocumentoDto>>> ProcesarDocumentosAsync(
+        ActualizarVentaCompletaRequest request,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        if (request.Documentos != null && request.Documentos.Count > 0)
+        {
+            return await ProcesarDocumentosNuevosAsync(request.Documentos, venta, usuarioAuditoria, cancellationToken);
+        }
+        else
+        {
+            return Resultado<List<DocumentoDto>>.Exito(await CargarDocumentosExistentesAsync(venta.IdVentas, cancellationToken));
+        }
+    }
+
+    private async Task<Resultado<List<DocumentoDto>>> ProcesarDocumentosNuevosAsync(
+        List<ActualizarDocumentoRequest> documentosRequest,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var documentosDto = new List<DocumentoDto>();
+
+        foreach (var documentoRequest in documentosRequest)
+        {
+            var resultado = await ProcesarDocumentoAsync(documentoRequest, venta.IdVentas, usuarioAuditoria, cancellationToken);
+            if (resultado.EsFallido)
+                return Resultado<List<DocumentoDto>>.Fallo(resultado.Errores);
+
+            documentosDto.Add(resultado.Valor!);
+        }
+
+        return Resultado<List<DocumentoDto>>.Exito(documentosDto);
+    }
+
+    private async Task<List<DocumentoDto>> CargarDocumentosExistentesAsync(Guid idVentas, CancellationToken cancellationToken)
+    {
+        var documentosExistentes = await _context.Documentos
+            .Where(d => d.IdVentas == idVentas && d.Activo)
+            .ToListAsync(cancellationToken);
+
+        return documentosExistentes.Select(d => new DocumentoDto(
+            IdDocumentos: d.IdDocumentos,
+            IdVentas: d.IdVentas,
+            IdCatTipoDocumento: d.IdCatTipoDocumento,
+            NumeroCertificado: d.NumeroCertificado,
+            Repositorio: d.Repositorio,
+            NombreArchivo: d.NombreArchivo,
+            Extension: d.Extension,
+            Tamanio: d.Tamanio,
+            IdCatEstadoDocumento: d.IdCatEstadoDocumento,
+            IdGeneradoPorUsuario: d.IdGeneradoPorUsuario,
+            FechaGeneracion: d.FechaGeneracion,
+            ReferenciaExterna: d.ReferenciaExterna,
+            Activo: d.Activo,
+            FechaCreacion: d.FechaCreacion,
+            FechaModificacion: d.FechaModificacion,
+            FechaEliminacion: d.FechaEliminacion,
+            UsuarioCreacion: d.UsuarioCreacion,
+            UsuarioModificacion: d.UsuarioModificacion,
+            UsuarioEliminacion: d.UsuarioEliminacion)).ToList();
+    }
+
+    private async Task<Resultado<List<InmuebleDto>>> ProcesarInmueblesAsync(
+        ActualizarVentaCompletaRequest request,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        if (request.Inmuebles != null && request.Inmuebles.Count > 0)
+        {
+            return await ProcesarInmueblesNuevosAsync(request.Inmuebles, venta, usuarioAuditoria, cancellationToken);
+        }
+        else
+        {
+            return Resultado<List<InmuebleDto>>.Exito(await CargarInmueblesExistentesAsync(venta.IdVentas, cancellationToken));
+        }
+    }
+
+    private async Task<Resultado<List<InmuebleDto>>> ProcesarInmueblesNuevosAsync(
+        List<ActualizarInmuebleRequest> inmueblesRequest,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var inmueblesDto = new List<InmuebleDto>();
+
+        foreach (var inmuebleRequest in inmueblesRequest)
+        {
+            var resultado = await ProcesarInmuebleAsync(inmuebleRequest, venta.IdVentas, usuarioAuditoria, cancellationToken);
+            if (resultado.EsFallido)
+                return Resultado<List<InmuebleDto>>.Fallo(resultado.Errores);
+
+            inmueblesDto.Add(resultado.Valor!);
+        }
+
+        return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);
+    }
+
+    private async Task<List<InmuebleDto>> CargarInmueblesExistentesAsync(Guid idVentas, CancellationToken cancellationToken)
+    {
+        var inmueblesExistentes = await _context.Inmuebles
+            .Where(i => i.IdVentas == idVentas && i.Activo)
+            .ToListAsync(cancellationToken);
+
+        return inmueblesExistentes.Select(i => new InmuebleDto(
+            IdInmuebles: i.IdInmuebles,
+            IdVentas: i.IdVentas,
+            IdCatTipoBien: i.IdCatTipoBien,
+            IdCatProvincia: i.IdCatProvincia,
+            IdCatCiudad: i.IdCatCiudad,
+            CallePrincipal: i.CallePrincipal,
+            CalleSecundaria: i.CalleSecundaria,
+            Sector: i.Sector,
+            NombreConjunto: i.NombreConjunto,
+            NumeroManzana: i.NumeroManzana,
+            NumeroCasa: i.NumeroCasa,
+            AnioConstruccion: i.AnioConstruccion,
+            NumeroPisos: i.NumeroPisos,
+            DistanciaMarMetros: i.DistanciaMarMetros,
+            EsRegionInsular: i.EsRegionInsular,
+            EsZonaUrbana: i.EsZonaUrbana,
+            CumpleValidaciones: i.CumpleValidaciones,
+            Observaciones: i.Observaciones,
+            Activo: i.Activo,
+            FechaCreacion: i.FechaCreacion,
+            FechaModificacion: i.FechaModificacion,
+            FechaEliminacion: i.FechaEliminacion,
+            UsuarioCreacion: i.UsuarioCreacion,
+            UsuarioModificacion: i.UsuarioModificacion,
+            UsuarioEliminacion: i.UsuarioEliminacion)).ToList();
+    }
+
+    private static Resultado<GuardarVentaCompletaResponse> CrearRespuestaExito(
+        Venta venta,
+        (List<MetodoPagoDto> MetodosPago, List<DocumentoDto> Documentos, List<InmuebleDto> Inmuebles) relacionesDto)
+    {
+        var ventaDto = new VentaDto(
+            IdVentas: venta.IdVentas,
+            IdVentasPadre: venta.IdVentasPadre,
+            IdCompania: venta.IdCompania,
+            IdClienteTipoContratante: venta.IdClienteTipoContratante,
+            IdClienteTipoTitular: venta.IdClienteTipoTitular,
+            IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
+            IdGrupoProducto: venta.IdGrupoProducto,
+            IdProducto: venta.IdProducto,
+            IdPlan: venta.IdPlan,
+            IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
+            Monto: venta.Monto,
+            IdCatFormaPago: venta.IdCatFormaPago,
+            IdCatEtapa: venta.IdCatEtapa,
+            IdCatEstado: venta.IdCatEstado,
+            IdCatTipoVenta: venta.IdCatTipoVenta,
+            IdVendedor: venta.IdVendedor,
+            IdJerarquiaZona: venta.IdJerarquiaZona,
+            IdLugar: venta.IdLugar,
+            Activo: venta.Activo,
+            FechaCreacion: venta.FechaCreacion,
+            FechaModificacion: venta.FechaModificacion,
+            FechaEliminacion: venta.FechaEliminacion,
+            UsuarioCreacion: venta.UsuarioCreacion,
+            UsuarioModificacion: venta.UsuarioModificacion,
+            UsuarioEliminacion: venta.UsuarioEliminacion);
+
+        var response = new GuardarVentaCompletaResponse(
+            Venta: ventaDto,
+            MetodosPago: relacionesDto.MetodosPago,
+            Documentos: relacionesDto.Documentos,
+            Inmuebles: relacionesDto.Inmuebles);
+
+        return Resultado<GuardarVentaCompletaResponse>.Exito(response);
     }
 
     /// <summary>
@@ -379,90 +457,121 @@ public class ActualizarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        MetodoPago metodoPago;
+        var esActualizacion = request.IdMetodosPago.HasValue && request.IdMetodosPago.Value != Guid.Empty;
 
-        if (request.IdMetodosPago.HasValue && request.IdMetodosPago.Value != Guid.Empty)
+        if (esActualizacion)
         {
-            // Actualizar existente
-            metodoPago = await _context.MetodosPago
-                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == request.IdMetodosPago.Value, cancellationToken);
-
-            if (metodoPago == null)
-            {
-                var idMetodoPago = request.IdMetodosPago!.Value;
-                return Resultado<MetodoPagoDto>.Fallo(
-                    $"No se encontró el método de pago con ID {idMetodoPago}");
-            }
-
-            // Validar que pertenece a la venta correcta
-            if (metodoPago.IdVentas != idVentas)
-            {
-                return Resultado<MetodoPagoDto>.Fallo(
-                    "El método de pago no pertenece a esta venta");
-            }
-
-            // Actualizar solo campos presentes
-            if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
-                metodoPago.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;
-
-            if (!string.IsNullOrWhiteSpace(request.InformacionMetodoPago))
-            {
-                // Si viene InformacionMetodoPago directamente, usarlo
-                metodoPago.InformacionMetodoPago = request.InformacionMetodoPago;
-            }
-            else if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
-            {
-                // Si viene TarjetaCredito o TransferenciaBancaria, serializarlos
-                var informacionJson = SerializarInformacionMetodoPago(request);
-                metodoPago.InformacionMetodoPago = informacionJson;
-            }
-
-            if (request.Observaciones != null)
-                metodoPago.Observaciones = request.Observaciones;
-
-            metodoPago.FechaModificacion = DateTime.UtcNow;
-            metodoPago.UsuarioModificacion = usuarioAuditoria;
+            return await ActualizarMetodoPagoExistenteAsync(request, idVentas, usuarioAuditoria, cancellationToken);
         }
         else
         {
-            // Crear nuevo - requiere campos obligatorios
-            if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
-            {
-                return Resultado<MetodoPagoDto>.Fallo(
-                    "El IdCatTipoMetodoPago es requerido para crear un nuevo método de pago");
-            }
+            return await CrearNuevoMetodoPagoAsync(request, idVentas, usuarioAuditoria, cancellationToken);
+        }
+    }
 
-            string informacionJson;
-            if (!string.IsNullOrWhiteSpace(request.InformacionMetodoPago))
-            {
-                informacionJson = request.InformacionMetodoPago;
-            }
-            else if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
-            {
-                informacionJson = SerializarInformacionMetodoPago(request);
-            }
-            else
-            {
-                return Resultado<MetodoPagoDto>.Fallo(
-                    "Debe proporcionar InformacionMetodoPago, TarjetaCredito o TransferenciaBancaria para crear un nuevo método de pago");
-            }
+    private async Task<Resultado<MetodoPagoDto>> ActualizarMetodoPagoExistenteAsync(
+        ActualizarMetodoPagoRequest request,
+        Guid idVentas,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var metodoPago = await _context.MetodosPago
+            .FirstOrDefaultAsync(mp => mp.IdMetodosPago == request.IdMetodosPago!.Value, cancellationToken);
 
-            metodoPago = new MetodoPago
-            {
-                IdMetodosPago = Guid.NewGuid(),
-                IdVentas = idVentas,
-                IdCatTipoMetodoPago = request.IdCatTipoMetodoPago!,
-                InformacionMetodoPago = informacionJson,
-                Observaciones = request.Observaciones,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = usuarioAuditoria
-            };
-
-            await _context.MetodosPago.AddAsync(metodoPago, cancellationToken);
+        if (metodoPago == null)
+        {
+            return Resultado<MetodoPagoDto>.Fallo($"No se encontró el método de pago con ID {request.IdMetodosPago}");
         }
 
-        // Mapear a DTO
+        if (metodoPago.IdVentas != idVentas)
+        {
+            return Resultado<MetodoPagoDto>.Fallo("El método de pago no pertenece a esta venta");
+        }
+
+        AplicarActualizacionesMetodoPago(metodoPago, request, usuarioAuditoria);
+        return MapearMetodoPagoADto(metodoPago);
+    }
+
+    private async Task<Resultado<MetodoPagoDto>> CrearNuevoMetodoPagoAsync(
+        ActualizarMetodoPagoRequest request,
+        Guid idVentas,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var validacion = ValidarCamposObligatoriosMetodoPago(request);
+        if (validacion != null)
+        {
+            return Resultado<MetodoPagoDto>.Fallo(validacion);
+        }
+
+        var informacionJson = ObtenerInformacionMetodoPagoJson(request);
+        var metodoPago = new MetodoPago
+        {
+            IdMetodosPago = Guid.NewGuid(),
+            IdVentas = idVentas,
+            IdCatTipoMetodoPago = request.IdCatTipoMetodoPago!,
+            InformacionMetodoPago = informacionJson,
+            Observaciones = request.Observaciones,
+            Activo = true,
+            FechaCreacion = DateTime.UtcNow,
+            UsuarioCreacion = usuarioAuditoria
+        };
+
+        await _context.MetodosPago.AddAsync(metodoPago, cancellationToken);
+        return MapearMetodoPagoADto(metodoPago);
+    }
+
+    private static void AplicarActualizacionesMetodoPago(
+        MetodoPago metodoPago,
+        ActualizarMetodoPagoRequest request,
+        string usuarioAuditoria)
+    {
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
+            metodoPago.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;
+
+        if (!string.IsNullOrWhiteSpace(request.InformacionMetodoPago))
+        {
+            metodoPago.InformacionMetodoPago = request.InformacionMetodoPago;
+        }
+        else if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
+        {
+            metodoPago.InformacionMetodoPago = SerializarInformacionMetodoPago(request);
+        }
+
+        if (request.Observaciones != null)
+            metodoPago.Observaciones = request.Observaciones;
+
+        metodoPago.FechaModificacion = DateTime.UtcNow;
+        metodoPago.UsuarioModificacion = usuarioAuditoria;
+    }
+
+    private static string? ValidarCamposObligatoriosMetodoPago(ActualizarMetodoPagoRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
+            return "El IdCatTipoMetodoPago es requerido para crear un nuevo método de pago";
+
+        if (string.IsNullOrWhiteSpace(request.InformacionMetodoPago) &&
+            request.TarjetaCredito == null && request.TransferenciaBancaria == null)
+        {
+            return "Debe proporcionar InformacionMetodoPago, TarjetaCredito o TransferenciaBancaria para crear un nuevo método de pago";
+        }
+
+        return null;
+    }
+
+    private static string ObtenerInformacionMetodoPagoJson(ActualizarMetodoPagoRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.InformacionMetodoPago))
+            return request.InformacionMetodoPago;
+
+        if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
+            return SerializarInformacionMetodoPago(request);
+
+        return string.Empty;
+    }
+
+    private static Resultado<MetodoPagoDto> MapearMetodoPagoADto(MetodoPago metodoPago)
+    {
         return Resultado<MetodoPagoDto>.Exito(new MetodoPagoDto
         {
             IdMetodosPago = metodoPago.IdMetodosPago,
