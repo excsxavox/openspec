@@ -61,7 +61,7 @@ public class ConsultarCuotasCobradasCasoDeUso
 
     // Métodos privados para reducir complejidad ciclomática
 
-    private void ValidarRequest(ReporteCuotasCobradasConsultaRequest request)
+    private static void ValidarRequest(ReporteCuotasCobradasConsultaRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.FechaDesde))
             throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
@@ -85,7 +85,7 @@ public class ConsultarCuotasCobradasCasoDeUso
         return (fechaDesde, fechaHasta);
     }
 
-    private DateTime ConvertirFecha(string fecha, string nombreCampo)
+    private static DateTime ConvertirFecha(string fecha, string nombreCampo)
     {
         try
         {

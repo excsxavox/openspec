@@ -14,7 +14,6 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ServicioImagenes : IServicioImagenes
 {
-    private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly string _urlBaseCdn;
 
@@ -22,7 +21,6 @@ public class ServicioImagenes : IServicioImagenes
         IConfiguration configuration,
         ILoggerPort loggerEventGrid)
     {
-        _configuration = configuration;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
     }
@@ -83,7 +81,7 @@ public class ServicioImagenes : IServicioImagenes
         if (string.IsNullOrWhiteSpace(baseUrl))
             return string.Empty;
 
-        return baseUrl.EndsWith("/") ? baseUrl : baseUrl + "/";
+        return baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/";
     }
 
     private async Task<string> ProcesarEtiquetasImgAsync(

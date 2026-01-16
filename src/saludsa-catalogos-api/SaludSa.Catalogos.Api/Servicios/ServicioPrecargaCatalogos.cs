@@ -114,11 +114,9 @@ public class ServicioPrecargaCatalogos : BackgroundService
             }
 
             // 3. Ejecutar precarga (la autenticación ya está hecha, se reutiliza el token)
-            var precargaCasoDeUso = scope.ServiceProvider
-                .GetRequiredService<IPrecargarCatalogosCasoDeUso>() 
-                ?? throw new InvalidOperationException("No se pudo obtener el servicio IPrecargarCatalogosCasoDeUso");
-
-            await precargaCasoDeUso.EjecutarAsync(new object(), stoppingToken);
+            var precargaCasoDeUso = scope.ServiceProvider.GetRequiredService<IPrecargarCatalogosCasoDeUso>();
+            object solicitudPrecarga = new();
+            await precargaCasoDeUso.EjecutarAsync(solicitudPrecarga, stoppingToken);
         }
         catch (Exception ex)
         {
@@ -189,7 +187,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
                 "Error al limpiar cache. Continuando con precarga",
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
         }
     }

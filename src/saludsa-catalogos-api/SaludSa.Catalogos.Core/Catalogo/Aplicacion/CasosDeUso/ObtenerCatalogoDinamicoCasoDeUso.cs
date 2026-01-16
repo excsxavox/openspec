@@ -161,7 +161,7 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
 
         return new ObtenerCatalogoDinamicoResultado(
             Exitoso: true,
-            Datos: datosFiltrados!,
+            Datos: datosFiltrados!, // Null-forgiving: ya verificamos que no es null arriba
             Mensaje: $"{tipoCatalogo} obtenidos exitosamente"
         );
     }
@@ -291,15 +291,14 @@ public class ObtenerCatalogoDinamicoCasoDeUso : IObtenerCatalogoDinamicoCasoDeUs
     private static bool TieneClassificationIdCoincidente(JsonElement elemento, long classificationIdBuscado)
     {
         // Buscar classification_id en diferentes formatos (snake_case y camelCase)
-        JsonElement classificationIdProp;
-        if (!elemento.TryGetProperty("classification_id", out classificationIdProp) &&
-            !elemento.TryGetProperty("classificationId", out classificationIdProp))
+        if (elemento.TryGetProperty("classification_id", out var classificationIdProp) ||
+            elemento.TryGetProperty("classificationId", out classificationIdProp))
         {
-            return false;
+            long? classId = ObtenerClassificationIdComoLong(classificationIdProp);
+            return classId.HasValue && classId.Value == classificationIdBuscado;
         }
         
-        long? classId = ObtenerClassificationIdComoLong(classificationIdProp);
-        return classId.HasValue && classId.Value == classificationIdBuscado;
+        return false;
     }
 
     private static long? ObtenerClassificationIdComoLong(JsonElement classificationIdProp)

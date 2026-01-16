@@ -165,17 +165,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         IQueryable<HechoCancelacion> query,
         List<string>? gruposProducto)
     {
-        if (gruposProducto == null || gruposProducto.Count == 0)
-            return query;
-
-        var idsValidos = gruposProducto
-            .Where(g => !string.IsNullOrWhiteSpace(g) && short.TryParse(g, out _))
-            .Select(g => short.Parse(g))
-            .ToList();
-
+        var idsValidos = ParsearIdsShort(gruposProducto);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(c => c.IdGrupoProducto != null && idsValidos.Contains(c.IdGrupoProducto.Value));
     }
 
@@ -183,17 +175,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         IQueryable<HechoCancelacion> query,
         List<string>? productos)
     {
-        if (productos == null || productos.Count == 0)
-            return query;
-
-        var idsValidos = productos
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(productos);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(c => c.IdProducto != null && idsValidos.Contains(c.IdProducto.Value));
     }
 
@@ -201,17 +185,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         IQueryable<HechoCancelacion> query,
         List<string>? planes)
     {
-        if (planes == null || planes.Count == 0)
-            return query;
-
-        var idsValidos = planes
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(planes);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(c => c.IdPlanProducto != null && idsValidos.Contains(c.IdPlanProducto.Value));
     }
 
@@ -219,17 +195,9 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         IQueryable<HechoCancelacion> query,
         List<string>? sponsors)
     {
-        if (sponsors == null || sponsors.Count == 0)
-            return query;
-
-        var idsValidos = sponsors
-            .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
-            .Select(s => short.Parse(s))
-            .ToList();
-
+        var idsValidos = ParsearIdsShort(sponsors);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(c => c.IdSponsor != null && idsValidos.Contains(c.IdSponsor.Value));
     }
 
@@ -237,18 +205,30 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         IQueryable<HechoCancelacion> query,
         List<string>? vendedores)
     {
-        if (vendedores == null || vendedores.Count == 0)
-            return query;
-
-        var idsValidos = vendedores
-            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
-            .Select(v => short.Parse(v))
-            .ToList();
-
+        var idsValidos = ParsearIdsShort(vendedores);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(c => c.IdVendedor != null && idsValidos.Contains(c.IdVendedor.Value));
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
     }
 
     private static IQueryable<HechoCancelacion> AplicarFiltrosDinamicos(
