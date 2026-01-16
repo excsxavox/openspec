@@ -12,6 +12,10 @@ public class ServicioCacheRedis : IServicioCache
 {
     private readonly IDatabase _database;
     private readonly ILoggerPort _loggerEventGrid;
+    private static readonly JsonSerializerOptions JsonSerializerOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     public ServicioCacheRedis(
         IConnectionMultiplexer redis,
@@ -33,12 +37,7 @@ public class ServicioCacheRedis : IServicioCache
             }
 
             // Deserializar con case-insensitive para compatibilidad con JSON de Affinity
-            var opciones = new JsonSerializerOptions 
-            { 
-                PropertyNameCaseInsensitive = true 
-            };
-            
-            var resultado = JsonSerializer.Deserialize<T>(valor.ToString(), opciones);
+            var resultado = JsonSerializer.Deserialize<T>(valor.ToString(), JsonSerializerOptions);
             
             return resultado;
         }
@@ -174,7 +173,7 @@ public class ServicioCacheRedis : IServicioCache
                     return 0
                 end";
             
-            var resultado = await _database.ScriptEvaluateAsync(
+            await _database.ScriptEvaluateAsync(
                 script, 
                 new RedisKey[] { clave }, 
                 new RedisValue[] { valor });

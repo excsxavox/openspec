@@ -55,9 +55,10 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, 
-                "Error al almacenar archivo. Nombre original: {NombreOriginal}, IdCertificado: {IdCertificado}",
-                nombreArchivoOriginal, idCertificado);
+            if (_logger.IsEnabled(LogLevel.Error))
+                _logger.LogError(ex, 
+                    "Error al almacenar archivo. Nombre original: {NombreOriginal}, IdCertificado: {IdCertificado}",
+                    nombreArchivoOriginal, idCertificado);
             return (false, string.Empty, string.Empty, $"Error al almacenar el archivo: {ex.Message}");
         }
     }
@@ -84,21 +85,14 @@ public class ServicioAlmacenamientoArchivo : IServicioAlmacenamientoArchivo
         var cdnBaseUrl = _configuration["CDN:BaseUrl"];
         if (!string.IsNullOrWhiteSpace(cdnBaseUrl))
         {
-            if (Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out var uri))
+            if (Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out var uri) && uri.Scheme == "file")
             {
-                // Si es una ruta de archivo (file://), extraer la ruta local
-                if (uri.Scheme == "file")
-                {
-                    return uri.LocalPath;
-                }
-                
-                // Si es una URL HTTP/HTTPS, no podemos usar la URL directamente como ruta de archivo
-                // Continuar al siguiente paso
+                return uri.LocalPath;
             }
             
-            // Si no es una URI válida pero es una ruta de archivo absoluta, usarla
             if (!Uri.TryCreate(cdnBaseUrl, UriKind.Absolute, out _) && Path.IsPathRooted(cdnBaseUrl))
             {
+                // Si no es una URI válida pero es una ruta de archivo absoluta, usarla
                 return cdnBaseUrl;
             }
         }

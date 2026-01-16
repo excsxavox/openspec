@@ -140,42 +140,24 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             // Buscar el sponsor específico
             foreach (var empresa in empresasArray.EnumerateArray())
             {
-                if (empresa.TryGetProperty("id", out var companyId))
-                {
-                    var id = ObtenerValorLong(companyId);
-                    
-                    if (id.HasValue && id.Value == sponsorId)
-                    {
-                        // Verificar que esté activo
-                        if (empresa.TryGetProperty("status", out var status))
-                        {
-                            var estadoStr = status.GetString();
-                            if (estadoStr != null && !estadoStr.Equals(Constantes.Affinity.StatusActivo, StringComparison.OrdinalIgnoreCase))
-                            {
-                                return (false, $"El sponsor {sponsorId} no está activo", null);
-                            }
-                        }
+                if (!empresa.TryGetProperty("id", out var companyId))
+                    continue;
 
-                        // Verificar que sea sponsor
-                        if (empresa.TryGetProperty("classification_id", out var classification))
-                        {
-                            var classId = ObtenerValorLong(classification);
-                            if (!classId.HasValue || classId.Value != Constantes.Affinity.ClassificationIdSponsor)
-                            {
-                                return (false, $"La empresa {sponsorId} no es un sponsor válido", null);
-                            }
-                        }
+                var id = ObtenerValorLong(companyId);
+                if (!id.HasValue || id.Value != sponsorId)
+                    continue;
 
-                        // Obtener nombre del sponsor
-                        string? nombreSponsor = null;
-                        if (empresa.TryGetProperty("name", out var nombre))
-                        {
-                            nombreSponsor = nombre.GetString();
-                        }
+                // Validar estado y clasificación del sponsor
+                var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa, sponsorId);
+                if (errorValidacion != null)
+                    return (false, errorValidacion, null);
 
-                        return (true, "Sponsor válido", nombreSponsor);
-                    }
-                }
+                // Obtener nombre del sponsor
+                var nombreSponsor = empresa.TryGetProperty("name", out var nombre) 
+                    ? nombre.GetString() 
+                    : null;
+
+                return (true, "Sponsor válido", nombreSponsor);
             }
 
             return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
@@ -204,54 +186,15 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
         {
             try
             {
-                // Validar que el plan esté activo
-                if (!EsPlanActivo(plan))
+                var grupo = ProcesarPlanParaGrupo(plan, tipoCliente);
+                if (grupo != null)
                 {
-                    continue;
-                }
-
-                // Extraer información del grupo de producto usando AutoMapper
-                GrupoProductoDto? grupo = null;
-                try
-                {
-                    grupo = _mapper.Map<GrupoProductoDto>(plan);
-                }
-                catch (AutoMapper.AutoMapperMappingException)
-                {
-                    continue;
-                }
-                
-                if (grupo == null)
-                {
-                    continue;
-                }
-
-                // Filtrar por tipoCliente si se especificó
-                if (!string.IsNullOrWhiteSpace(tipoCliente))
-                {
-                    // Si el grupo no tiene tipoCliente definido o no coincide con el filtro, omitirlo
-                    if (string.IsNullOrWhiteSpace(grupo.TipoCliente) ||
-                        !grupo.TipoCliente.Equals(tipoCliente, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-                }
-
-                // Agregar o actualizar el grupo (agregar productos del mismo grupo)
-                if (gruposDict.TryGetValue(grupo.Id, out var grupoExistente))
-                {
-                    gruposDict[grupo.Id] = grupoExistente with { CantidadProductos = grupoExistente.CantidadProductos + 1 };
-                }
-                else
-                {
-                    gruposDict[grupo.Id] = grupo with { CantidadProductos = 1 };
+                    AgregarOActualizarGrupo(gruposDict, grupo);
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Error al procesar un plan individual");
-                // Continuar con los demás planes
-                continue;
             }
         }
 
@@ -260,6 +203,53 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             .OrderBy(g => g.Orden)
             .ThenBy(g => g.Nombre)
             .ToList();
+    }
+
+    private GrupoProductoDto? ProcesarPlanParaGrupo(JsonElement plan, string? tipoCliente)
+    {
+        // Validar que el plan esté activo
+        if (!EsPlanActivo(plan))
+            return null;
+
+        // Extraer información del grupo de producto usando AutoMapper
+        GrupoProductoDto? grupo;
+        try
+        {
+            grupo = _mapper.Map<GrupoProductoDto>(plan);
+        }
+        catch (AutoMapper.AutoMapperMappingException)
+        {
+            return null;
+        }
+        
+        if (grupo == null)
+            return null;
+
+        // Filtrar por tipoCliente si se especificó
+        if (!string.IsNullOrWhiteSpace(tipoCliente))
+        {
+            if (string.IsNullOrWhiteSpace(grupo.TipoCliente) ||
+                !grupo.TipoCliente.Equals(tipoCliente, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+        }
+
+        return grupo;
+    }
+
+    private static void AgregarOActualizarGrupo(
+        Dictionary<long, GrupoProductoDto> gruposDict,
+        GrupoProductoDto grupo)
+    {
+        if (gruposDict.TryGetValue(grupo.Id, out var grupoExistente))
+        {
+            gruposDict[grupo.Id] = grupoExistente with { CantidadProductos = grupoExistente.CantidadProductos + 1 };
+        }
+        else
+        {
+            gruposDict[grupo.Id] = grupo with { CantidadProductos = 1 };
+        }
     }
 
     /// <summary>
@@ -286,6 +276,31 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// <summary>
     /// Obtiene un valor entero de un JsonElement que puede ser int o double
     /// </summary>
+    private static string? ValidarEstadoYClasificacionSponsor(JsonElement empresa, long sponsorId)
+    {
+        // Verificar que esté activo
+        if (empresa.TryGetProperty("status", out var status))
+        {
+            var estadoStr = status.GetString();
+            if (estadoStr != null && !estadoStr.Equals(Constantes.Affinity.StatusActivo, StringComparison.OrdinalIgnoreCase))
+            {
+                return $"El sponsor {sponsorId} no está activo";
+            }
+        }
+
+        // Verificar que sea sponsor
+        if (empresa.TryGetProperty("classification_id", out var classification))
+        {
+            var classId = ObtenerValorLong(classification);
+            if (!classId.HasValue || classId.Value != Constantes.Affinity.ClassificationIdSponsor)
+            {
+                return $"La empresa {sponsorId} no es un sponsor válido";
+            }
+        }
+
+        return null;
+    }
+
     private static long? ObtenerValorLong(JsonElement elemento)
     {
         if (elemento.ValueKind == JsonValueKind.Number)

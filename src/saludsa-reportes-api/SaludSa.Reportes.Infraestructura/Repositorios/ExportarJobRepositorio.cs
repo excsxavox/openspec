@@ -46,7 +46,7 @@ public class ExportJobRepositorio : IExportJobRepositorio
     {
         lock (_lock)
         {
-            if (_jobs.ContainsKey(job.Id))
+            if (_jobs.TryGetValue(job.Id, out _))
             {
                 _jobs[job.Id] = job;
                 if (_logger.IsEnabled(LogLevel.Information))

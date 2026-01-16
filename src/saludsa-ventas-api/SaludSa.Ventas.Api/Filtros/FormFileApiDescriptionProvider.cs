@@ -31,8 +31,9 @@ public class FormFileApiDescriptionProvider : IApiDescriptionProvider
             if (formFileParams.Count > 0)
             {
                 // Remover parámetros IFormFile de la descripción
+                var formFileParamNames = formFileParams.Select(fp => fp.Name).ToHashSet();
                 var paramsToRemove = apiDescription.ParameterDescriptions
-                    .Where(p => formFileParams.Any(fp => fp.Name == p.Name))
+                    .Where(p => formFileParamNames.Contains(p.Name))
                     .ToList();
 
                 foreach (var param in paramsToRemove)

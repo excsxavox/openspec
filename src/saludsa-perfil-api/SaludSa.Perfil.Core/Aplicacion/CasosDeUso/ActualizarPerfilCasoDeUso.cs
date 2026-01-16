@@ -102,7 +102,7 @@ public class ActualizarPerfilCasoDeUso
             // Validar que todos existen
             var componentesDict = componentesMenu.ToDictionary(c => c.Id);
             var componentesNoEncontrados = idsComponentes
-                .Where(id => !componentesDict.ContainsKey(id))
+                .Where(id => !componentesDict.TryGetValue(id, out _))
                 .ToList();
 
             if (componentesNoEncontrados.Count > 0)
@@ -185,9 +185,9 @@ public class ActualizarPerfilCasoDeUso
 
         var componentesActivosDespues = perfilActualizado?.PerfilComponentesUI.Count(pc => pc.Activo) ?? 0;
         var componentesCreados = solicitud.ComponentesUI
-            .Count(c => !componentesExistentesDict.ContainsKey(c.IdComponenteUI));
+            .Count(c => !componentesExistentesDict.TryGetValue(c.IdComponenteUI, out _));
         var componentesActualizados = solicitud.ComponentesUI
-            .Count(c => componentesExistentesDict.ContainsKey(c.IdComponenteUI));
+            .Count(c => componentesExistentesDict.TryGetValue(c.IdComponenteUI, out _));
 
         // 10. Retornar respuesta
         return new PerfilActualizadoDto(

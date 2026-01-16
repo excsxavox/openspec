@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Entidades = SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Entidades;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Repositorios;
 using SaludSa.Catalogos.Infraestructura.Persistencia;
@@ -12,14 +11,10 @@ namespace SaludSa.Catalogos.Infraestructura.Repositorios;
 public class CatalogoRepositorio : ICatalogoRepositorio
 {
     private readonly CatalogosDbContext _context;
-    private readonly ILogger<CatalogoRepositorio> _logger;
 
-    public CatalogoRepositorio(
-        CatalogosDbContext context,
-        ILogger<CatalogoRepositorio> logger)
+    public CatalogoRepositorio(CatalogosDbContext context)
     {
         _context = context;
-        _logger = logger;
     }
 
     public async Task<Entidades.Catalogo?> ObtenerPorIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -96,9 +91,7 @@ public class CatalogoRepositorio : ICatalogoRepositorio
         var catalogo = await _context.Catalogos.FindAsync(new object[] { id }, cancellationToken);
 
         if (catalogo == null)
-        {
             return false;
-        }
 
         // Eliminación lógica usando método de la clase base
         catalogo.Desactivar("Sistema");

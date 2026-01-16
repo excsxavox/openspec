@@ -93,7 +93,7 @@ public class CreadorVentaCompletaHelper
             var ventaGuardada = await _ventaRepositorio.CrearAsync(venta, cancellationToken);
 
             // 2. Crear métodos de pago
-            if (request.MetodosPago != null && request.MetodosPago.Any())
+            if (request.MetodosPago != null && request.MetodosPago.Count > 0)
             {
                 foreach (var metodoPagoRequest in request.MetodosPago)
                 {
