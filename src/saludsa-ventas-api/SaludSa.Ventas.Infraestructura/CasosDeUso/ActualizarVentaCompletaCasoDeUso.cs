@@ -412,7 +412,7 @@ public class ActualizarVentaCompletaCasoDeUso
             venta.IdPlan = request.IdPlan.Value;
 
         if (!string.IsNullOrWhiteSpace(request.IdCatPeriodicidadPago))
-            venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
+            venta.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago!;
     }
 
     private static void ActualizarCamposVentaBasicos(Venta venta, ActualizarVentaCompletaRequest request)
@@ -421,16 +421,16 @@ public class ActualizarVentaCompletaCasoDeUso
             venta.Monto = request.Monto.Value;
 
         if (!string.IsNullOrWhiteSpace(request.IdCatFormaPago))
-            venta.IdCatFormaPago = request.IdCatFormaPago;
+            venta.IdCatFormaPago = request.IdCatFormaPago!;
 
         if (!string.IsNullOrWhiteSpace(request.IdCatEtapa))
-            venta.IdCatEtapa = request.IdCatEtapa;
+            venta.IdCatEtapa = request.IdCatEtapa!;
 
         if (!string.IsNullOrWhiteSpace(request.IdCatEstado))
-            venta.IdCatEstado = request.IdCatEstado;
+            venta.IdCatEstado = request.IdCatEstado!;
 
         if (!string.IsNullOrWhiteSpace(request.IdCatTipoVenta))
-            venta.IdCatTipoVenta = request.IdCatTipoVenta;
+            venta.IdCatTipoVenta = request.IdCatTipoVenta!;
 
         if (request.IdVendedor.HasValue)
             venta.IdVendedor = request.IdVendedor.Value;
@@ -475,8 +475,9 @@ public class ActualizarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        var idMetodoPago = request.IdMetodosPago!.Value;
         var metodoPago = await _context.MetodosPago
-            .FirstOrDefaultAsync(mp => mp.IdMetodosPago == request.IdMetodosPago!.Value, cancellationToken);
+            .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
 
         if (metodoPago == null)
         {
@@ -611,8 +612,9 @@ public class ActualizarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        var idDocumento = request.IdDocumentos!.Value;
         var documento = await _context.Documentos
-            .FirstOrDefaultAsync(d => d.IdDocumentos == request.IdDocumentos!.Value, cancellationToken);
+            .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
         if (documento == null)
         {

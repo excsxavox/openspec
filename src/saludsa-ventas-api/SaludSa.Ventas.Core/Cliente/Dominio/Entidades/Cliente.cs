@@ -13,7 +13,7 @@ public class Cliente : EntidadAuditable
     public string IdCatEstadoCivil { get; private set; } = string.Empty;
     public string IdCatNacionalidad { get; private set; } = string.Empty;
     public string IdCatProvinciaNacimiento { get; private set; } = string.Empty;
-    public DateTime FechaNacimiento { get; private set; }
+    public DateTime? FechaNacimiento { get; private set; }
     public string IdCatProvinciaResidencia { get; private set; } = string.Empty;
     public string IdCatCiudadResidencia { get; private set; } = string.Empty;
     public string IdCatOcupacion { get; private set; } = string.Empty;
@@ -71,7 +71,7 @@ public class Cliente : EntidadAuditable
         string idCatEstadoCivil,
         string idCatNacionalidad,
         string idCatProvinciaNacimiento,
-        DateTime fechaNacimiento,
+        DateTime? fechaNacimiento,
         string idCatProvinciaResidencia,
         string idCatCiudadResidencia,
         string idCatOcupacion,
@@ -172,7 +172,7 @@ public class Cliente : EntidadAuditable
         string idCatEstadoCivil,
         string idCatNacionalidad,
         string idCatProvinciaNacimiento,
-        DateTime fechaNacimiento,
+        DateTime? fechaNacimiento,
         string idCatProvinciaResidencia,
         string idCatCiudadResidencia,
         string idCatOcupacion,
@@ -219,7 +219,7 @@ public class Cliente : EntidadAuditable
         public string IdCatEstadoCivil { get; set; } = string.Empty;
         public string IdCatNacionalidad { get; set; } = string.Empty;
         public string IdCatProvinciaNacimiento { get; set; } = string.Empty;
-        public DateTime FechaNacimiento { get; set; }
+        public DateTime? FechaNacimiento { get; set; }
         public string IdCatProvinciaResidencia { get; set; } = string.Empty;
         public string IdCatCiudadResidencia { get; set; } = string.Empty;
         public string IdCatOcupacion { get; set; } = string.Empty;
