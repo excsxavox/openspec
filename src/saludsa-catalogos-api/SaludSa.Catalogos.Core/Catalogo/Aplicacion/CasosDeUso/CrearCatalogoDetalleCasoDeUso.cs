@@ -35,21 +35,15 @@ public class CrearCatalogoDetalleCasoDeUso : ICrearCatalogoDetalleCasoDeUso
         {
             // Validaciones
             if (string.IsNullOrWhiteSpace(dto.Codigo))
-            {
-                return Resultado<CatalogoDetalleDto>.Fallo("El código del detalle es requerido");
-            }
+                return Resultado<CatalogoDetalleDto>.Fallo("El codigo del detalle es requerido");
 
             if (string.IsNullOrWhiteSpace(dto.Valor))
-            {
                 return Resultado<CatalogoDetalleDto>.Fallo("El valor del detalle es requerido");
-            }
 
-            // Verificar que el catálogo existe
+            // Verificar que el catalogo existe
             var catalogo = await _catalogoRepository.ObtenerPorIdAsync(dto.IdCatalogos, cancellationToken);
             if (catalogo == null)
-            {
-                return Resultado<CatalogoDetalleDto>.Fallo($"El catálogo con ID {dto.IdCatalogos} no existe");
-            }
+                return Resultado<CatalogoDetalleDto>.Fallo($"El catalogo con ID {dto.IdCatalogos} no existe");
 
             // Crear entidad usando el constructor
             var detalle = new Entidades.CatalogoDetalle(
@@ -78,18 +72,19 @@ public class CrearCatalogoDetalleCasoDeUso : ICrearCatalogoDetalleCasoDeUso
                 UsuarioCreacion = detalle.UsuarioCreacion,
                 UsuarioModificacion = detalle.UsuarioModificacion,
                 UsuarioEliminacion = detalle.UsuarioEliminacion,
-                CodigoCatalogo = catalogo.Codigo
+                CodigoCatalogo = catalogo?.Codigo ?? string.Empty
             };
 
             return Resultado<CatalogoDetalleDto>.Exito(resultado);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al crear catálogo detalle", ex, new Dictionary<string, string>
+            var codigo = dto?.Codigo ?? string.Empty;
+            _loggerEventGrid.Error("Error al crear catalogo detalle", ex, new Dictionary<string, string>
             {
-                { "Codigo", dto.Codigo ?? string.Empty }
+                { "Codigo", codigo }
             });
-            return Resultado<CatalogoDetalleDto>.Fallo($"Error al crear el catálogo detalle: {ex.Message}");
+            return Resultado<CatalogoDetalleDto>.Fallo($"Error al crear el catalogo detalle: {ex.Message}");
         }
     }
 }

@@ -79,7 +79,7 @@ public class DocumentosGrpcClient : IDocumentosGrpcClient
         catch (RpcException ex)
         {
             _logger.LogError(ex, "Error gRPC al convertir HTML a PDF: {Status}", ex.StatusCode);
-            throw new InvalidOperationException($"Error gRPC al convertir HTML a PDF: {ex.StatusCode}", ex);
+            throw;
         }
     }
 }

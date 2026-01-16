@@ -59,7 +59,7 @@ public static class DescripcionJsonHelper
                 }
             }
 
-            return camposDinamicos.Any() ? camposDinamicos : null;
+            return camposDinamicos.Count > 0 ? camposDinamicos : null;
         }
         catch (JsonException ex)
         {

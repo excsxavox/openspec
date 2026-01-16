@@ -418,7 +418,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
 
     // Clase interna para resultado de query
-    private class CuotasCobradasQueryResult
+    private sealed class CuotasCobradasQueryResult
     {
         public DateTime? FechaVenta { get; set; }
         public string? IdentificacionTitular { get; set; }

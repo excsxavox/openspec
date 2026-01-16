@@ -171,7 +171,7 @@ public class AffinityApiCliente : IAffinityApiCliente
 
     private sealed class TokenResponse
     {
-        public string? Token { get; set; }
+        public string? Token { get; init; }
     }
 
     private sealed class AffinityResponse
@@ -271,7 +271,7 @@ public class AffinityApiCliente : IAffinityApiCliente
         }
     }
 
-    private class AffinityPostResponse
+    private sealed class AffinityPostResponse
     {
         [JsonPropertyName("status")]
         public bool Status { get; set; }

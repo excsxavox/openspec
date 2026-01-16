@@ -66,14 +66,14 @@ public class ServicioMapeoPerfilComponente
 
         // Filtrar relaciones que tienen componente correspondiente y mapear
         var resultado = relaciones
-            .Where(r => componentesDict.ContainsKey(r.IdComponenteUI))
+            .Where(r => componentesDict.TryGetValue(r.IdComponenteUI, out var componente) && componente != null)
             .Select(r => Mapear(componentesDict[r.IdComponenteUI], r))
             .OrderBy(c => c.Orden)
             .ToList();
 
         // Log de componentes sin relación (para debugging)
         var componentesSinRelacion = componentes
-            .Where(c => !relacionesDict.ContainsKey(c.Id))
+            .Where(c => !relacionesDict.TryGetValue(c.Id, out _))
             .ToList();
         if (componentesSinRelacion.Count > 0)
         {

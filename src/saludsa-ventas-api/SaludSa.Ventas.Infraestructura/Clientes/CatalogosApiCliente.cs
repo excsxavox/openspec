@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-
 namespace SaludSa.Ventas.Infraestructura.Clientes;
 
 /// <summary>
@@ -7,7 +5,6 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// </summary>
 public class CatalogosApiCliente : ICatalogosApiCliente
 {
-    private readonly ILogger<CatalogosApiCliente> _logger;
 
     // Datos simulados para desarrollo
     private static readonly List<CatalogoResponse> _catalogos = new()
@@ -79,9 +76,8 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         }
     };
 
-    public CatalogosApiCliente(ILogger<CatalogosApiCliente> logger)
+    public CatalogosApiCliente()
     {
-        _logger = logger;
     }
 
     public Task<List<CatalogoResponse>> ObtenerCatalogosAsync(Guid idCompania)
@@ -99,9 +95,7 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         var catalogo = _catalogos.FirstOrDefault(c => c.Codigo == codigo);
         
         if (catalogo == null)
-        {
             return Task.FromResult<CatalogoCompletoResponse?>(null);
-        }
         
         var detalles = _catalogosDetalles
             .Where(d => d.IdCatalogos == catalogo.IdCatalogos)

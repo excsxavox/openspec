@@ -286,9 +286,9 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string ObtenerNombreColumna(string nombrePropiedad, Dictionary<string, string>? columnMappings)
     {
         // Si hay mapeo personalizado, usarlo
-        if (columnMappings != null && columnMappings.ContainsKey(nombrePropiedad))
+        if (columnMappings != null && columnMappings.TryGetValue(nombrePropiedad, out var mappedName))
         {
-            return columnMappings[nombrePropiedad];
+            return mappedName;
         }
 
         // Mapeo específico solo para campos que requieren tratamiento especial
