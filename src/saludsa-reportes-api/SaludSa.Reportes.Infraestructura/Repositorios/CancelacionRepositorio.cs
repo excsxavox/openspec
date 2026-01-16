@@ -147,7 +147,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     /// 
     /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
-    private IQueryable<HechoCancelacion> AplicarFiltrosCancelaciones(
+    private static IQueryable<HechoCancelacion> AplicarFiltrosCancelaciones(
         ReportesDbContext context,
         FiltrosCancelacionesConfig filtros)
     {

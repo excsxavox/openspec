@@ -309,52 +309,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     }
 
 
-    /// <summary>
-    /// Extrae la zonificación del campo DESCRIPCION_JSON.
-    /// 
-    /// Estructura del JSON en sl_rp_metricas_ventas_ejecutivo.DESCRIPCION_JSON: {"zona": "ZONA 4", "sucursal": "MACHACHI", "agencia": "AG. MACHACHI - QUITO"}
-    /// Retorna: "ZONA 4 - MACHACHI - AG. MACHACHI - QUITO" (descripciones de zona, sucursal y agencia)
-    /// 
-    /// Maneja diferentes variaciones de nombres de campos y JSON inválido
-    /// </summary>
-    private string ExtraerZonificacion(string? descripcionJson)
-    {
-        if (string.IsNullOrWhiteSpace(descripcionJson))
-        {
-            return string.Empty;
-        }
-
-        // Verificar que sea JSON válido (debe empezar con {)
-        var trimmed = descripcionJson.Trim();
-        if (!trimmed.StartsWith('{'))
-        {
-            return "JSON_INVALIDO";
-        }
-
-        try
-        {
-            using var doc = JsonDocument.Parse(descripcionJson);
-            var root = doc.RootElement;
-
-            var partes = new List<string>();
-            AgregarParteSiExiste(root, partes, "zona", "Zona");
-            AgregarParteSiExiste(root, partes, "sucursal", "Sucursal");
-            AgregarParteSiExiste(root, partes, "agencia", "Agencia");
-
-            return partes.Count == 0 ? "SIN_ZONIFICACION" : string.Join(" - ", partes);
-        }
-        catch (JsonException)
-        {
-            // Si hay error al parsear el JSON, retornar indicador
-            return "JSON_INVALIDO";
-        }
-        catch (Exception)
-        {
-            // Cualquier otro error
-            return "JSON_INVALIDO";
-        }
-    }
-
     private static void AgregarParteSiExiste(JsonElement root, List<string> partes, string nombreMinuscula, string nombreMayuscula)
     {
         var valor = ObtenerValorJson(root, nombreMinuscula, nombreMayuscula);
