@@ -475,8 +475,8 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // [@prmTipoIdentificacion2] → Versión corta del tipo de identificación
         var tipoId2 = datos.TipoIdentificacion2 ?? datos.TipoIdentificacion ?? string.Empty;
         // Usar Regex para capturar cualquier variante con o sin corchetes
-        html = Regex.Replace(html, @"\[@\s*prmTipoIdentificacion2\s*\]", tipoId2, RegexOptions.IgnoreCase);
-        html = Regex.Replace(html, @"@prmTipoIdentificacion2", tipoId2, RegexOptions.IgnoreCase);
+        html = Regex.Replace(html, @"\[@\s*prmTipoIdentificacion2\s*\]", tipoId2, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        html = Regex.Replace(html, @"@prmTipoIdentificacion2", tipoId2, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
         return html;
     }
@@ -494,7 +494,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             .Replace("\\\"", "\"")
             .Replace("\\'", "'");
 
-        htmlLimpio = Regex.Replace(htmlLimpio, @"\n{3,}", "\n\n", RegexOptions.Multiline);
+        htmlLimpio = Regex.Replace(htmlLimpio, @"\n{3,}", "\n\n", RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
         return htmlLimpio.Trim();
     }
@@ -541,13 +541,13 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
     private static string EliminarThead(string html) =>
-        Regex.Replace(html, @"<thead[^>]*>.*?</thead>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        Regex.Replace(html, @"<thead[^>]*>.*?</thead>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
     private static string ExtraerFilasDelContenido(string html)
     {
         // Intentar extraer del tbody primero
         var tbodyMatch = Regex.Match(html, @"<tbody[^>]*>(.*?)</tbody>",
-            RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            RegexOptions.Singleline | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
         var contenido = tbodyMatch.Success ? tbodyMatch.Groups[1].Value.Trim() : html;
 
@@ -557,7 +557,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     private static string ExtraerFilasSinHeaders(string contenido)
     {
         var filas = Regex.Matches(contenido, @"<tr[^>]*>.*?</tr>",
-            RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            RegexOptions.Singleline | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
         if (filas.Count == 0)
             return contenido;
@@ -584,7 +584,7 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             return html;
 
         var patronTablaFirmas = @"(<table[^>]*>[\s\S]*?Seguros\s+Atlántida[\s\S]*?Asegurado[\s\S]*?</table>)";
-        var matchTabla = Regex.Match(html, patronTablaFirmas, RegexOptions.IgnoreCase);
+        var matchTabla = Regex.Match(html, patronTablaFirmas, RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
         if (!matchTabla.Success)
             return html;
@@ -600,10 +600,10 @@ public class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     private static string CorregirAnchosTabla(string tabla)
     {
         var resultado = tabla;
-        resultado = Regex.Replace(resultado, @"width:\s*15px", "width: 5%", RegexOptions.IgnoreCase);
-        resultado = Regex.Replace(resultado, @"width:\s*25px", "width: 35%", RegexOptions.IgnoreCase);
-        resultado = Regex.Replace(resultado, @"width:\s*24px", "width: 35%", RegexOptions.IgnoreCase);
-        resultado = Regex.Replace(resultado, @"width:\s*13px", "width: 5%", RegexOptions.IgnoreCase);
+        resultado = Regex.Replace(resultado, @"width:\s*15px", "width: 5%", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        resultado = Regex.Replace(resultado, @"width:\s*25px", "width: 35%", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        resultado = Regex.Replace(resultado, @"width:\s*24px", "width: 35%", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+        resultado = Regex.Replace(resultado, @"width:\s*13px", "width: 5%", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
         return resultado;
     }
 

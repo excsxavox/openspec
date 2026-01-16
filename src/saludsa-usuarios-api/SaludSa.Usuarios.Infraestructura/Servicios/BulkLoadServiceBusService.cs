@@ -46,7 +46,10 @@ public class BulkLoadServiceBusService
             };
 
             await _bulkLoadJobsSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogInformation("Job de carga masiva enviado: {JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Job de carga masiva enviado: {JobId}", jobId);
+            }
         }
         catch (Exception ex)
         {
@@ -138,7 +141,10 @@ public class BulkLoadServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogInformation("Evento de completado publicado: JobId={JobId}", jobId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Evento de completado publicado: JobId={JobId}", jobId);
+            }
         }
         catch (Exception ex)
         {
@@ -179,7 +185,10 @@ public class BulkLoadServiceBusService
             };
 
             await _eventsTopicSender.SendMessageAsync(message, cancellationToken);
-            _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Evento de fallo publicado: JobId={JobId}, Error={Error}", jobId, mensajeError);
+            }
         }
         catch (Exception ex)
         {
