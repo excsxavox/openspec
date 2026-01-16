@@ -93,11 +93,7 @@ public class ActualizarInmuebleCasoDeUso
             // Mapear a DTO
             var response = new ActualizarInmuebleResponse(
                 IdInmuebles: inmuebleActualizado.IdInmuebles,
-                FechaModificacion: inmuebleActualizado.FechaModificacion!.Value);
-
-            _logger.LogInformation(
-                "Inmueble actualizado exitosamente. IdInmuebles: {IdInmuebles}",
-                inmuebleActualizado.IdInmuebles);
+                FechaModificacion: inmuebleActualizado.FechaModificacion!.Value            );
 
             return Resultado<ActualizarInmuebleResponse>.Exito(response);
         }

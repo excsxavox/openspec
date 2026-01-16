@@ -16,7 +16,7 @@ public class ConvertidorJsonElementAProductoDto : ITypeConverter<JsonElement, Pr
             var productId = ValidarYObtenerProductId(origen);
             var nombreProducto = ObtenerNombreProducto(origen, productId);
             var (grupoProductoId, nombreGrupo) = ObtenerDatosGrupoProducto(origen);
-            var metadata = ObtenerMetadata(origen);
+            var metadata = ConvertidorJsonElementBase.ObtenerMetadata(origen);
 
             return new ProductoDto(
                 Id: productId,
@@ -46,7 +46,7 @@ public class ConvertidorJsonElementAProductoDto : ITypeConverter<JsonElement, Pr
             throw new AutoMapperMappingException("No se encontró product_id en el JsonElement");
         }
 
-        var productId = ObtenerValorLong(productIdProp);
+        var productId = ConvertidorJsonElementBase.ObtenerValorLong(productIdProp);
         if (!productId.HasValue || productId.Value <= 0)
         {
             throw new AutoMapperMappingException($"product_id inválido: {productIdProp}");
@@ -72,62 +72,6 @@ public class ConvertidorJsonElementAProductoDto : ITypeConverter<JsonElement, Pr
 
     private static (long grupoProductoId, string? nombreGrupo) ObtenerDatosGrupoProducto(JsonElement origen)
     {
-        long grupoProductoId = 0;
-        if (origen.TryGetProperty("product_group_id", out var groupIdProp))
-        {
-            var grpId = ObtenerValorLong(groupIdProp);
-            if (grpId.HasValue)
-            {
-                grupoProductoId = grpId.Value;
-            }
-        }
-
-        string? nombreGrupo = null;
-        if (origen.TryGetProperty("product_group_name", out var groupName))
-        {
-            nombreGrupo = groupName.GetString();
-        }
-
-        return (grupoProductoId, nombreGrupo);
-    }
-
-    private static Dictionary<string, object> ObtenerMetadata(JsonElement origen)
-    {
-        var metadata = new Dictionary<string, object>();
-
-        if (origen.TryGetProperty("plan_product_type_name", out var typeName))
-        {
-            var typeNameStr = typeName.GetString();
-            if (!string.IsNullOrEmpty(typeNameStr))
-            {
-                metadata["tipoProducto"] = typeNameStr;
-            }
-        }
-
-        if (origen.TryGetProperty("is_digitalization_required", out var requiresDigit) &&
-            requiresDigit.ValueKind is JsonValueKind.True or JsonValueKind.False)
-        {
-            metadata["requiereDigitalizacion"] = requiresDigit.GetBoolean();
-        }
-
-        return metadata;
-    }
-
-    private static long? ObtenerValorLong(JsonElement elemento)
-    {
-        if (elemento.ValueKind == JsonValueKind.Number)
-        {
-            if (elemento.TryGetInt64(out var longValue))
-            {
-                return longValue;
-            }
-
-            if (elemento.TryGetDouble(out var doubleValue))
-            {
-                return (long)doubleValue;
-            }
-        }
-
-        return null;
+        return ConvertidorJsonElementBase.ObtenerDatosRelacionados(origen, "product_group_id", "product_group_name");
     }
 }

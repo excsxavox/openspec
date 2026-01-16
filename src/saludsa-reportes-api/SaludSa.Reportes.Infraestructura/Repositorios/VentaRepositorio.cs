@@ -150,17 +150,9 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<DetalleVenta> query,
         List<string>? productos)
     {
-        if (productos == null || productos.Count == 0)
-            return query;
-
-        var idsValidos = productos
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(productos);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
     }
 
@@ -168,17 +160,9 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<DetalleVenta> query,
         List<string>? planes)
     {
-        if (planes == null || planes.Count == 0)
-            return query;
-
-        var idsValidos = planes
-            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-            .Select(p => int.Parse(p))
-            .ToList();
-
+        var idsValidos = ParsearIdsInt(planes);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(dv => dv.IdPlan != null && idsValidos.Contains(dv.IdPlan.Value));
     }
 
@@ -186,18 +170,30 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<DetalleVenta> query,
         List<string>? sponsors)
     {
-        if (sponsors == null || sponsors.Count == 0)
-            return query;
-
-        var idsValidos = sponsors
-            .Where(s => !string.IsNullOrWhiteSpace(s) && short.TryParse(s, out _))
-            .Select(s => short.Parse(s))
-            .ToList();
-
+        var idsValidos = ParsearIdsShort(sponsors);
         if (idsValidos.Count == 0)
             return query;
-
         return query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
     }
 
     private static IQueryable<DetalleVenta> AplicarFiltroVendedoresVentas(

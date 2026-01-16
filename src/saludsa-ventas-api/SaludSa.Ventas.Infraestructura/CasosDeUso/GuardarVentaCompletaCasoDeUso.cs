@@ -56,7 +56,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var estadoVenta = string.IsNullOrWhiteSpace(request.IdCatEstado) ? "PENDIENTE" : request.IdCatEstado;
-        
+
         var venta = new Venta
         {
             IdVentas = Guid.NewGuid(),
@@ -84,7 +84,7 @@ public class GuardarVentaCompletaCasoDeUso
 
         await _context.Ventas.AddAsync(venta, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
-        
+
         return venta;
     }
 
@@ -99,7 +99,7 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<Venta>.Fallo(
                 "El IdVentas es requerido para actualizar una venta");
         }
-        
+
         var idVenta = request.IdVentas!.Value;
         var venta = await _context.Ventas
             .FirstOrDefaultAsync(v => v.IdVentas == idVenta && v.Activo, cancellationToken);
@@ -145,7 +145,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var metodosPagoDto = new List<MetodoPagoDto>();
-        
+
         if (metodosPagoRequest == null || metodosPagoRequest.Count == 0)
         {
             return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
@@ -223,7 +223,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var documentosDto = new List<DocumentoDto>();
-        
+
         if (documentosRequest == null || documentosRequest.Count == 0)
         {
             return Resultado<List<DocumentoDto>>.Exito(documentosDto);
@@ -324,7 +324,7 @@ public class GuardarVentaCompletaCasoDeUso
         CancellationToken cancellationToken)
     {
         var inmueblesDto = new List<InmuebleDto>();
-        
+
         if (inmueblesRequest == null || inmueblesRequest.Count == 0)
         {
             return Resultado<List<InmuebleDto>>.Exito(inmueblesDto);

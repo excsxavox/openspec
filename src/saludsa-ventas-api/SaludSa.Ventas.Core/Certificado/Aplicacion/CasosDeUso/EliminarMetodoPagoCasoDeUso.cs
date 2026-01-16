@@ -73,10 +73,6 @@ public class EliminarMetodoPagoCasoDeUso : IEliminarMetodoPagoCasoDeUso
                 FechaEliminacion = metodoPago.FechaEliminacion!.Value
             };
 
-            _logger.LogInformation(
-                "Método de pago eliminado exitosamente. IdMetodosPago: {IdMetodosPago}",
-                metodoPago.IdMetodosPago);
-
             return Resultado<EliminarMetodoPagoResponse>.Exito(response);
         }
         catch (Exception ex)

@@ -122,6 +122,22 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 $"Ya existe un interviniente activo con el número de identificación {request.NumeroIdentificacion}");
         }
 
+        var interviniente = new Interviniente(
+            idCompania: idCompania,
+            idCatTipoIdentificacion: request.IdCatTipoIdentificacion ?? string.Empty,
+            numeroIdentificacion: request.NumeroIdentificacion,
+            nombres: request.Nombres,
+            apellidos: request.Apellidos,
+            idCatProvincia: request.IdCatProvincia ?? string.Empty,
+            idCatCiudad: request.IdCatCiudad ?? string.Empty,
+            direccion: request.Direccion ?? string.Empty,
+            usuarioAuditoria: usuarioAuditoria,
+            razonSocial: request.RazonSocial,
+            nombreComercial: request.NombreComercial,
+            giroNegocio: request.GiroNegocio,
+            telefono: request.Telefono,
+            correoElectronico: request.CorreoElectronico ?? string.Empty,
+            celular: request.Celular);
         var datosInterviniente = new DatosInterviniente(
             IdCompania: idCompania,
             IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
@@ -280,14 +296,14 @@ public class GuardarIntervinienteCompletaCasoDeUso
         {
             var cliente = new Cliente(
                 idIntervinientes: interviniente.IdIntervinientes,
-                idCatGenero: request.IdCatGenero,
-                idCatEstadoCivil: request.IdCatEstadoCivil,
-                idCatNacionalidad: request.IdCatNacionalidad,
-                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento,
+                idCatGenero: request.IdCatGenero ?? string.Empty,
+                idCatEstadoCivil: request.IdCatEstadoCivil ?? string.Empty,
+                idCatNacionalidad: request.IdCatNacionalidad ?? string.Empty,
+                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento ?? string.Empty,
                 fechaNacimiento: request.FechaNacimiento,
-                idCatProvinciaResidencia: request.IdCatProvinciaResidencia,
-                idCatCiudadResidencia: request.IdCatCiudadResidencia,
-                idCatOcupacion: request.IdCatOcupacion,
+                idCatProvinciaResidencia: request.IdCatProvinciaResidencia ?? string.Empty,
+                idCatCiudadResidencia: request.IdCatCiudadResidencia ?? string.Empty,
+                idCatOcupacion: request.IdCatOcupacion ?? string.Empty,
                 nombreEmpresaTrabajo: request.NombreEmpresaTrabajo,
                 idCatProvinciaTrabajo: request.IdCatProvinciaTrabajo,
                 idCatCiudadTrabajo: request.IdCatCiudadTrabajo,
@@ -376,12 +392,12 @@ public class GuardarIntervinienteCompletaCasoDeUso
         {
             var contacto = new Contacto(
                 idClientes: cliente.IdClientes,
-                idCatTipoContacto: request.IdCatTipoContacto,
-                identificacion: request.Identificacion,
-                nombres: request.Nombres,
-                apellidos: request.Apellidos,
-                correo: request.Correo,
-                telefonos: request.Telefonos,
+                idCatTipoContacto: request.IdCatTipoContacto ?? string.Empty,
+                identificacion: request.Identificacion ?? string.Empty,
+                nombres: request.Nombres ?? string.Empty,
+                apellidos: request.Apellidos ?? string.Empty,
+                correo: request.Correo ?? string.Empty,
+                telefonos: request.Telefonos ?? string.Empty,
                 usuarioAuditoria: usuarioAuditoria,
                 telefono2: request.Telefono2,
                 telefono3: request.Telefono3);

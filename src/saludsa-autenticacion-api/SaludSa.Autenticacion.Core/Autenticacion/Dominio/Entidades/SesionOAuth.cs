@@ -103,12 +103,12 @@ public class DatosSesionOAuth
     public void Validar()
     {
         if (string.IsNullOrWhiteSpace(State))
-            throw new ArgumentException("El state es requerido", nameof(State));
+            throw new ArgumentException("El state es requerido");
 
         if (string.IsNullOrWhiteSpace(Nonce))
-            throw new ArgumentException("El nonce es requerido", nameof(Nonce));
+            throw new ArgumentException("El nonce es requerido");
 
         if (string.IsNullOrWhiteSpace(RedirectUri))
-            throw new ArgumentException("La URI de redirección es requerida", nameof(RedirectUri));
+            throw new ArgumentException("La URI de redirección es requerida");
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
@@ -549,118 +550,27 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-
             var usuarioAuditoria = perfil.UsuarioModificacion;
-
-            // Obtener IDs de componentes que deben estar activos según la solicitud
-            var idsComponentesEnMemoria = perfil.PerfilComponentesUI
-                .Select(pc => pc.IdComponenteUI)
-                .ToHashSet();
-
-            // Obtener todas las relaciones existentes desde la BD (sin tracking para comparar)
-            var relacionesExistentesEnBd = await _contexto.Set<PerfilComponenteUI>()
-                .AsNoTracking()
-                .Where(pc => pc.IdPerfil == perfil.IdPerfil)
-                .ToListAsync(cancellationToken);
-
-            var relacionesExistentesDict = relacionesExistentesEnBd
-                .ToDictionary(pc => pc.IdComponenteUI);
-
+            var idsComponentesEnMemoria = ObtenerIdsComponentesEnMemoria(perfil);
+            var relacionesExistentesEnBd = await ObtenerRelacionesExistentesAsync(perfil.IdPerfil, cancellationToken);
+            var relacionesExistentesDict = relacionesExistentesEnBd.ToDictionary(pc => pc.IdComponenteUI);
             var idsRelacionesExistentes = relacionesExistentesEnBd
                 .Select(pc => pc.IdComponenteUI)
                 .ToHashSet();
 
-            // Procesar cada componente en memoria (ya sincronizado por SincronizarComponentes)
-            // Los cambios ya están aplicados en las instancias después de SincronizarComponentes
-            var relacionesActualizadas = 0;
-            var relacionesAgregadas = 0;
-            var relacionesModificadas = 0;
-            
-            foreach (var componenteEnMemoria in perfil.PerfilComponentesUI)
-            {
-                var entry = _contexto.Entry(componenteEnMemoria);
-                
-                if (entry.State == EntityState.Detached)
-                {
-                    // La relación no está siendo rastreada
-                    if (idsRelacionesExistentes.Contains(componenteEnMemoria.IdComponenteUI))
-                    {
-                        // Existe en la BD, cargarla con tracking y aplicar los cambios desde componenteEnMemoria
-                        var relacionExistente = relacionesExistentesDict[componenteEnMemoria.IdComponenteUI];
-                        
-                        var relacionTracked = await _contexto.Set<PerfilComponenteUI>()
-                            .FirstOrDefaultAsync(pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente, cancellationToken);
-                        
-                        if (relacionTracked != null)
-                        {
-                            // Aplicar todos los cambios desde componenteEnMemoria
-                            relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
-                            
-                            if (!componenteEnMemoria.Activo && relacionTracked.Activo)
-                            {
-                                relacionTracked.Eliminar(usuarioAuditoria);
-                            }
-                            else if (componenteEnMemoria.Activo && !relacionTracked.Activo)
-                            {
-                                relacionTracked.Reactivar(usuarioAuditoria);
-                                relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
-                            }
-                            
-                            relacionesActualizadas++;
-                        }
-                    }
-                    else
-                    {
-                        // Es una nueva relación, agregarla al contexto
-                        _contexto.Set<PerfilComponenteUI>().Add(componenteEnMemoria);
-                        relacionesAgregadas++;
-                    }
-                }
-                else if (entry.State == EntityState.Unchanged)
-                {
-                    // La relación está siendo rastreada pero fue marcada como Unchanged en ActualizarSoloPerfilAsync
-                    // Los valores ya están correctos en componenteEnMemoria (aplicados por SincronizarComponentes)
-                    // Comparar con los valores en la BD para detectar cambios y cambiar el estado a Modified
-                    if (relacionesExistentesDict.TryGetValue(componenteEnMemoria.IdComponenteUI, out var relacionExistenteEnBd))
-                    {
-                        // Verificar si hay cambios comparando con la BD
-                        bool hayCambios = relacionExistenteEnBd.EsVisible != componenteEnMemoria.EsVisible ||
-                                         relacionExistenteEnBd.Activo != componenteEnMemoria.Activo;
-                        
-                        if (hayCambios)
-                        {
-                            // Cambiar el estado de la entidad completa a Modified para que EF Core detecte todos los cambios
-                            // Los valores ya están correctos en componenteEnMemoria, solo necesitamos que EF Core los persista
-                            entry.State = EntityState.Modified;
-                            relacionesModificadas++;
-                        }
-                    }
-                }
-                else if (entry.State == EntityState.Modified || entry.State == EntityState.Added)
-                {
-                    // La relación ya tiene cambios detectados, no hacer nada adicional
-                    relacionesModificadas++;
-                }
-            }
+            await ProcesarRelacionesEnMemoriaAsync(
+                perfil,
+                usuarioAuditoria,
+                relacionesExistentesDict,
+                idsRelacionesExistentes,
+                cancellationToken);
 
-            // Eliminar (soft delete) relaciones que ya no están en la lista nueva
-            var relacionesEliminadas = 0;
-            foreach (var relacionExistente in relacionesExistentesEnBd)
-            {
-                if (!idsComponentesEnMemoria.Contains(relacionExistente.IdComponenteUI) && relacionExistente.Activo)
-                {
-                    // Cargar con tracking para poder modificarla
-                    var relacionParaEliminar = await _contexto.Set<PerfilComponenteUI>()
-                        .FirstOrDefaultAsync(pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente, cancellationToken);
-                    
-                    if (relacionParaEliminar != null)
-                    {
-                        relacionParaEliminar.Eliminar(usuarioAuditoria);
-                        relacionesEliminadas++;
-                    }
-                }
-            }
-            
+            await EliminarRelacionesNoIncluidasAsync(
+                relacionesExistentesEnBd,
+                idsComponentesEnMemoria,
+                usuarioAuditoria,
+                cancellationToken);
+
             // Forzar detección de cambios antes de guardar
             _contexto.ChangeTracker.DetectChanges();
 
@@ -679,6 +589,135 @@ public class RepositorioPerfil : IRepositorioPerfil
                     { ClaveExceptionMessage, ex.Message }
                 });
             throw new InvalidOperationException("Error al guardar relaciones de componentes", ex);
+        }
+    }
+
+    private static HashSet<Guid> ObtenerIdsComponentesEnMemoria(PerfilEntidad perfil)
+    {
+        return perfil.PerfilComponentesUI
+            .Select(pc => pc.IdComponenteUI)
+            .ToHashSet();
+    }
+
+    private async Task<List<PerfilComponenteUI>> ObtenerRelacionesExistentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        return await _contexto.Set<PerfilComponenteUI>()
+            .AsNoTracking()
+            .Where(pc => pc.IdPerfil == idPerfil)
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task ProcesarRelacionesEnMemoriaAsync(
+        PerfilEntidad perfil,
+        string usuarioAuditoria,
+        Dictionary<Guid, PerfilComponenteUI> relacionesExistentesDict,
+        HashSet<Guid> idsRelacionesExistentes,
+        CancellationToken cancellationToken)
+    {
+        foreach (var componenteEnMemoria in perfil.PerfilComponentesUI)
+        {
+            var entry = _contexto.Entry(componenteEnMemoria);
+
+            if (entry.State == EntityState.Detached)
+            {
+                await ProcesarRelacionDetacheadaAsync(
+                    componenteEnMemoria,
+                    usuarioAuditoria,
+                    relacionesExistentesDict,
+                    idsRelacionesExistentes,
+                    cancellationToken);
+                continue;
+            }
+
+            if (entry.State == EntityState.Unchanged)
+            {
+                ProcesarRelacionSinCambios(componenteEnMemoria, entry, relacionesExistentesDict);
+            }
+        }
+    }
+
+    private async Task ProcesarRelacionDetacheadaAsync(
+        PerfilComponenteUI componenteEnMemoria,
+        string usuarioAuditoria,
+        Dictionary<Guid, PerfilComponenteUI> relacionesExistentesDict,
+        HashSet<Guid> idsRelacionesExistentes,
+        CancellationToken cancellationToken)
+    {
+        if (!idsRelacionesExistentes.Contains(componenteEnMemoria.IdComponenteUI))
+        {
+            _contexto.Set<PerfilComponenteUI>().Add(componenteEnMemoria);
+            return;
+        }
+
+        var relacionExistente = relacionesExistentesDict[componenteEnMemoria.IdComponenteUI];
+        var relacionTracked = await _contexto.Set<PerfilComponenteUI>()
+            .FirstOrDefaultAsync(
+                pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente,
+                cancellationToken);
+
+        if (relacionTracked == null)
+        {
+            return;
+        }
+
+        relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
+
+        if (!componenteEnMemoria.Activo && relacionTracked.Activo)
+        {
+            relacionTracked.Eliminar(usuarioAuditoria);
+            return;
+        }
+
+        if (componenteEnMemoria.Activo && !relacionTracked.Activo)
+        {
+            relacionTracked.Reactivar(usuarioAuditoria);
+            relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
+        }
+    }
+
+    private static void ProcesarRelacionSinCambios(
+        PerfilComponenteUI componenteEnMemoria,
+        EntityEntry entry,
+        Dictionary<Guid, PerfilComponenteUI> relacionesExistentesDict)
+    {
+        if (!relacionesExistentesDict.TryGetValue(componenteEnMemoria.IdComponenteUI, out var relacionExistenteEnBd))
+        {
+            return;
+        }
+
+        var hayCambios = relacionExistenteEnBd.EsVisible != componenteEnMemoria.EsVisible
+            || relacionExistenteEnBd.Activo != componenteEnMemoria.Activo;
+
+        if (hayCambios)
+        {
+            entry.State = EntityState.Modified;
+        }
+    }
+
+    private async Task EliminarRelacionesNoIncluidasAsync(
+        List<PerfilComponenteUI> relacionesExistentesEnBd,
+        HashSet<Guid> idsComponentesEnMemoria,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        foreach (var relacionExistente in relacionesExistentesEnBd)
+        {
+            if (idsComponentesEnMemoria.Contains(relacionExistente.IdComponenteUI) || !relacionExistente.Activo)
+            {
+                continue;
+            }
+
+            var relacionParaEliminar = await _contexto.Set<PerfilComponenteUI>()
+                .FirstOrDefaultAsync(
+                    pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente,
+                    cancellationToken);
+
+            if (relacionParaEliminar != null)
+            {
+                relacionParaEliminar.Eliminar(usuarioAuditoria);
+            }
         }
     }
 

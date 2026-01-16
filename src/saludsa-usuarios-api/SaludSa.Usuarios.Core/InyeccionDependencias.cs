@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
@@ -34,7 +34,7 @@ public static class InyeccionDependencias
             sp.GetRequiredService<IServicioPerfilUsuario>(),
             sp.GetRequiredService<IServicioExternalEntraId>(),
             sp.GetRequiredService<IServicioInternalEntraId>(),
-            sp.GetRequiredService<ILogger<CrearUsuarioCasoDeUso>>()));
+            sp.GetRequiredService<ILoggerPort>()));
         services.AddScoped(sp => FabricaCrearUsuarioCasoDeUso.Crear(
             sp.GetRequiredService<DatosCrearUsuarioCasoDeUso>()));
         services.AddScoped<ObtenerUsuarioCasoDeUso>();

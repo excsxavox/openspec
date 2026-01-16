@@ -127,13 +127,14 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
 
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
-            var numeroIdentificacion = filtros.NumeroIdentificacion;
-            query = query.Where(p => p.NumeroIdentificacion.Contains(numeroIdentificacion));
+            var numeroIdentificacion = filtros.NumeroIdentificacion!;
+            query = query.Where(p => p.NumeroIdentificacion != null && p.NumeroIdentificacion.Contains(numeroIdentificacion));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.Nombres))
         {
-            query = query.Where(p => p.Nombres.Contains(filtros.Nombres));
+            var nombres = filtros.Nombres!;
+            query = query.Where(p => p.Nombres != null && p.Nombres.Contains(nombres));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.Apellidos))

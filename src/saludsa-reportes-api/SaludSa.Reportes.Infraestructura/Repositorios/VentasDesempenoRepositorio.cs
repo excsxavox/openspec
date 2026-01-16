@@ -337,104 +337,11 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             var root = doc.RootElement;
 
             var partes = new List<string>();
+            AgregarParteSiExiste(root, partes, "zona", "Zona");
+            AgregarParteSiExiste(root, partes, "sucursal", "Sucursal");
+            AgregarParteSiExiste(root, partes, "agencia", "Agencia");
 
-            // Buscar zona (estructura real: {"zona": "14", "sucursal": "38", "agencia": "108"})
-            string? zona = null;
-            if (root.TryGetProperty("zona", out var z1))
-            {
-                if (z1.ValueKind == JsonValueKind.String)
-                {
-                    zona = z1.GetString();
-                }
-                else if (z1.ValueKind == JsonValueKind.Number)
-                {
-                    zona = z1.GetInt32().ToString();
-                }
-            }
-            else if (root.TryGetProperty("Zona", out var z2))
-            {
-                if (z2.ValueKind == JsonValueKind.String)
-                {
-                    zona = z2.GetString();
-                }
-                else if (z2.ValueKind == JsonValueKind.Number)
-                {
-                    zona = z2.GetInt32().ToString();
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(zona))
-            {
-                partes.Add(zona);
-            }
-
-            // Buscar sucursal
-            string? sucursal = null;
-            if (root.TryGetProperty("sucursal", out var s1))
-            {
-                if (s1.ValueKind == JsonValueKind.String)
-                {
-                    sucursal = s1.GetString();
-                }
-                else if (s1.ValueKind == JsonValueKind.Number)
-                {
-                    sucursal = s1.GetInt32().ToString();
-                }
-            }
-            else if (root.TryGetProperty("Sucursal", out var s2))
-            {
-                if (s2.ValueKind == JsonValueKind.String)
-                {
-                    sucursal = s2.GetString();
-                }
-                else if (s2.ValueKind == JsonValueKind.Number)
-                {
-                    sucursal = s2.GetInt32().ToString();
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(sucursal))
-            {
-                partes.Add(sucursal);
-            }
-
-            // Buscar agencia
-            string? agencia = null;
-            if (root.TryGetProperty("agencia", out var a1))
-            {
-                if (a1.ValueKind == JsonValueKind.String)
-                {
-                    agencia = a1.GetString();
-                }
-                else if (a1.ValueKind == JsonValueKind.Number)
-                {
-                    agencia = a1.GetInt32().ToString();
-                }
-            }
-            else if (root.TryGetProperty("Agencia", out var a2))
-            {
-                if (a2.ValueKind == JsonValueKind.String)
-                {
-                    agencia = a2.GetString();
-                }
-                else if (a2.ValueKind == JsonValueKind.Number)
-                {
-                    agencia = a2.GetInt32().ToString();
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(agencia))
-            {
-                partes.Add(agencia);
-            }
-
-            // Si no se encontró ninguna parte, retornar indicador
-            if (partes.Count == 0)
-            {
-                return "SIN_ZONIFICACION";
-            }
-
-            return string.Join(" - ", partes);
+            return partes.Count == 0 ? "SIN_ZONIFICACION" : string.Join(" - ", partes);
         }
         catch (JsonException)
         {
@@ -448,8 +355,36 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         }
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroProductosMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static void AgregarParteSiExiste(JsonElement root, List<string> partes, string nombreMinuscula, string nombreMayuscula)
+    {
+        var valor = ObtenerValorJson(root, nombreMinuscula, nombreMayuscula);
+        if (!string.IsNullOrWhiteSpace(valor))
+            partes.Add(valor);
+    }
+
+    private static string? ObtenerValorJson(JsonElement root, string nombreMinuscula, string nombreMayuscula)
+    {
+        if (root.TryGetProperty(nombreMinuscula, out var prop1))
+            return ObtenerValorDesdeJsonElement(prop1);
+        
+        if (root.TryGetProperty(nombreMayuscula, out var prop2))
+            return ObtenerValorDesdeJsonElement(prop2);
+        
+        return null;
+    }
+
+    private static string? ObtenerValorDesdeJsonElement(JsonElement elemento)
+    {
+        return elemento.ValueKind switch
+        {
+            JsonValueKind.String => elemento.GetString(),
+            JsonValueKind.Number => elemento.GetInt32().ToString(),
+            _ => null
+        };
+    }
+
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroProductosMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? productos)
     {
         if (productos == null || productos.Count == 0)
@@ -466,8 +401,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroPlanesMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroPlanesMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? planes)
     {
         if (planes == null || planes.Count == 0)
@@ -484,8 +419,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroSponsorsMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroSponsorsMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? sponsors)
     {
         if (sponsors == null || sponsors.Count == 0)
@@ -502,8 +437,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroVendedoresMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroVendedoresMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         List<string>? vendedores)
     {
         if (vendedores == null || vendedores.Count == 0)
@@ -516,8 +451,8 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
     }
 
-    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltrosDinamicosMetricas(
-        IQueryable<MetricasVentasEjecutivo> query,
+    private static IQueryable<MetricaVentaEjecutivo> AplicarFiltrosDinamicosMetricas(
+        IQueryable<MetricaVentaEjecutivo> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)

@@ -59,33 +59,9 @@ public class ServicioPdf : IServicioPdf
             if (_browserListo && _chromiumPath != null)
                 return _chromiumPath;
 
-            // 1. Verificar configuración en appsettings.json
-            var rutaConfig = ObtenerRutaDesdeConfiguracion(opcionesPorDefecto);
-            if (rutaConfig != null)
-                return rutaConfig;
-
-            // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
-            var rutaEnv = ObtenerRutaDesdeVariableEntorno();
-            if (rutaEnv != null)
-                return rutaEnv;
-
-            // 3. En Linux (Azure App Service/Functions), usar BrowserFetcher con ruta específica
-            if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux))
-            {
-                var rutaLinux = await ObtenerRutaDesdeLinuxAsync();
-                if (rutaLinux != null)
-                    return rutaLinux;
-            }
-
-            // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
-            var rutaComun = ObtenerRutaDesdeRutasComunes();
-            if (rutaComun != null)
-                return rutaComun;
-
-            // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
-            var rutaFallback = await ObtenerRutaDesdeBrowserFetcherFallbackAsync();
-            if (rutaFallback != null)
-                return rutaFallback;
+            var ruta = await BuscarRutaChromiumAsync(opcionesPorDefecto);
+            if (ruta != null)
+                return ruta;
 
             throw new InvalidOperationException("No se pudo encontrar ni descargar Chrome/Chromium");
         }
@@ -93,6 +69,35 @@ public class ServicioPdf : IServicioPdf
         {
             _semaphore.Release();
         }
+    }
+
+    private static async Task<string?> BuscarRutaChromiumAsync(OpcionesPdf opcionesPorDefecto)
+    {
+        // 1. Verificar configuración en appsettings.json
+        var rutaConfig = ObtenerRutaDesdeConfiguracion(opcionesPorDefecto);
+        if (rutaConfig != null)
+            return rutaConfig;
+
+        // 2. Verificar variable de entorno PUPPETEER_EXECUTABLE_PATH
+        var rutaEnv = ObtenerRutaDesdeVariableEntorno();
+        if (rutaEnv != null)
+            return rutaEnv;
+
+        // 3. En Linux (Azure App Service/Functions), usar BrowserFetcher con ruta específica
+        if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux))
+        {
+            var rutaLinux = await ObtenerRutaDesdeLinuxAsync();
+            if (rutaLinux != null)
+                return rutaLinux;
+        }
+
+        // 4. Buscar en rutas comunes del sistema (Windows/macOS/Docker con Chromium instalado)
+        var rutaComun = ObtenerRutaDesdeRutasComunes();
+        if (rutaComun != null)
+            return rutaComun;
+
+        // 5. Usar BrowserFetcher como último recurso (Windows/macOS)
+        return await ObtenerRutaDesdeBrowserFetcherFallbackAsync();
     }
 
     private static string? ObtenerRutaDesdeConfiguracion(OpcionesPdf opcionesPorDefecto)
@@ -252,7 +257,7 @@ public class ServicioPdf : IServicioPdf
                 Format = ServicioPdf.ObtenerTamanoPapel(opcionesFinales.TamanoPapel),
                 Landscape = opcionesFinales.Orientacion?.Equals("Landscape", StringComparison.OrdinalIgnoreCase) == true,
                 PrintBackground = true,
-                Scale = (decimal)opcionesFinales.Escala,
+                Scale = opcionesFinales.Escala,
                 MarginOptions = new MarginOptions
                 {
                     Top = $"{opcionesFinales.MargenSuperior}mm",

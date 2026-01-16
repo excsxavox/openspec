@@ -45,7 +45,7 @@ public class ObtenerFiltrosAlertasCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al obtener filtros de Alertas: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException("Error al obtener filtros de Alertas", ex);
         }
     }
 }
