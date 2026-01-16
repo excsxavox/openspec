@@ -40,32 +40,30 @@ public partial class CrearUsuarioCasoDeUso
     private readonly IServicioInternalEntraId _servicioInternalEntraId;
     private readonly ILogger<CrearUsuarioCasoDeUso> _logger;
 
-    public CrearUsuarioCasoDeUso(
-        IUsuarioRepositorio usuarioRepositorio,
-        ICompaniaRepositorio companiaRepositorio,
-        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
-        ILugarRepositorio lugarRepositorio,
-        IUsuarioZonaRepositorio usuarioZonaRepositorio,
-        IUsuarioLugarRepositorio usuarioLugarRepositorio,
-        IServicioHash servicioHash,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        IServicioExternalEntraId servicioExternalEntraId,
-        IServicioInternalEntraId servicioInternalEntraId,
-        ILogger<CrearUsuarioCasoDeUso> logger)
+    public CrearUsuarioCasoDeUso(DatosCrearUsuarioCasoDeUso datos)
     {
-        _usuarioRepositorio = usuarioRepositorio;
-        _companiaRepositorio = companiaRepositorio;
-        _companiaNegocioRepositorio = companiaNegocioRepositorio;
-        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
-        _lugarRepositorio = lugarRepositorio;
-        _usuarioZonaRepositorio = usuarioZonaRepositorio;
-        _usuarioLugarRepositorio = usuarioLugarRepositorio;
-        _servicioHash = servicioHash;
-        _servicioPerfilUsuario = servicioPerfilUsuario;
-        _servicioExternalEntraId = servicioExternalEntraId;
-        _servicioInternalEntraId = servicioInternalEntraId;
-        _logger = logger;
+        ArgumentNullException.ThrowIfNull(datos);
+
+        _usuarioRepositorio = datos.UsuarioRepositorio;
+        _companiaRepositorio = datos.CompaniaRepositorio;
+        _companiaNegocioRepositorio = datos.CompaniaNegocioRepositorio;
+        _jerarquiaZonaRepositorio = datos.JerarquiaZonaRepositorio;
+        _lugarRepositorio = datos.LugarRepositorio;
+        _usuarioZonaRepositorio = datos.UsuarioZonaRepositorio;
+        _usuarioLugarRepositorio = datos.UsuarioLugarRepositorio;
+        _servicioHash = datos.ServicioHash;
+        _servicioPerfilUsuario = datos.ServicioPerfilUsuario;
+        _servicioExternalEntraId = datos.ServicioExternalEntraId;
+        _servicioInternalEntraId = datos.ServicioInternalEntraId;
+        _logger = datos.Logger;
+    }
+
+    public Task<UsuarioRespuesta> EjecutarAsync(
+        CrearUsuarioComando comando,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        return EjecutarAsync(comando.Solicitud, cancellationToken);
     }
 
     public async Task<UsuarioRespuesta> EjecutarAsync(
@@ -581,5 +579,30 @@ public partial class CrearUsuarioCasoDeUso
         }
 
         return raiz;
+    }
+}
+
+public sealed record DatosCrearUsuarioCasoDeUso(
+    IUsuarioRepositorio UsuarioRepositorio,
+    ICompaniaRepositorio CompaniaRepositorio,
+    ICompaniaNegocioRepositorio CompaniaNegocioRepositorio,
+    IJerarquiaZonaRepositorio JerarquiaZonaRepositorio,
+    ILugarRepositorio LugarRepositorio,
+    IUsuarioZonaRepositorio UsuarioZonaRepositorio,
+    IUsuarioLugarRepositorio UsuarioLugarRepositorio,
+    IServicioHash ServicioHash,
+    IServicioPerfilUsuario ServicioPerfilUsuario,
+    IServicioExternalEntraId ServicioExternalEntraId,
+    IServicioInternalEntraId ServicioInternalEntraId,
+    ILogger<CrearUsuarioCasoDeUso> Logger);
+
+public sealed record CrearUsuarioComando(CrearUsuarioSolicitud Solicitud);
+
+public static class FabricaCrearUsuarioCasoDeUso
+{
+    public static CrearUsuarioCasoDeUso Crear(DatosCrearUsuarioCasoDeUso datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        return new CrearUsuarioCasoDeUso(datos);
     }
 }
