@@ -339,7 +339,7 @@ public class ObtenerPlantillaUsuarioCasoDeUso
         List<string> tiposZonaPorNivel,
         List<(string Codigo, string Nombre, Guid IdZona)> lugaresPorNivel)
     {
-        if (!diccionarioZonas.TryGetValue(componenteLugar.IdZona, out var zona))
+        if (!diccionarioZonas.TryGetValue(componenteLugar.IdZona, out _))
         {
             return;
         }

@@ -215,3 +215,17 @@ public record BulkLoadProgresoDto(
     [property: JsonPropertyName("mensaje")]
     string? Mensaje = null
 );
+
+/// <summary>
+/// DTO para los parámetros de publicación de evento de progreso
+/// </summary>
+public record PublicarEventoProgresoRequest(
+    string JobId,
+    string Estado,
+    int Progreso,
+    int TotalFilas,
+    int FilasExitosas,
+    int FilasConErrores,
+    string? Mensaje = null,
+    List<ProgresoPasoDto>? PasosProgreso = null
+);

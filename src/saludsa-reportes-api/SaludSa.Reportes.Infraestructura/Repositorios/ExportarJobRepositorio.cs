@@ -88,13 +88,10 @@ public class ExportJobRepositorio : IExportJobRepositorio
                 _jobs.Remove(jobId);
             }
 
-            if (cantidadEliminados > 0)
+            if (cantidadEliminados > 0 && _logger.IsEnabled(LogLevel.Information))
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Eliminados {Cantidad} jobs antiguos (más de {Dias} días)", 
-                        cantidadEliminados, diasRetencion);
-                }
+                _logger.LogInformation("Eliminados {Cantidad} jobs antiguos (más de {Dias} días)", 
+                    cantidadEliminados, diasRetencion);
             }
         }
         return Task.CompletedTask;
