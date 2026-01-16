@@ -24,9 +24,12 @@ public class VentasPendientesApiCliente : IVentasPendientesApiCliente
         int usuarioId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Obteniendo ventas pendientes para usuario {UsuarioId} desde repositorio",
-            usuarioId);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Obteniendo ventas pendientes para usuario {UsuarioId} desde repositorio",
+                usuarioId);
+        }
 
         return _repositorio.ObtenerPendientesAsync(usuarioId, cancellationToken);
     }
@@ -36,10 +39,13 @@ public class VentasPendientesApiCliente : IVentasPendientesApiCliente
         int usuarioId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Reabriendo venta {VentaId} para usuario {UsuarioId} desde repositorio",
-            ventaId,
-            usuarioId);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Reabriendo venta {VentaId} para usuario {UsuarioId} desde repositorio",
+                ventaId,
+                usuarioId);
+        }
 
         return _repositorio.ReabrirAsync(ventaId, usuarioId, cancellationToken);
     }

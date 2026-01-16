@@ -23,9 +23,12 @@ public class VentasApiCliente : IVentasApiCliente
         Guid ventaId,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Obteniendo estado de venta {VentaId} desde repositorio",
-            ventaId);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Obteniendo estado de venta {VentaId} desde repositorio",
+                ventaId);
+        }
 
         return _repositorio.ObtenerEstadoActualAsync(ventaId, cancellationToken);
     }
@@ -37,10 +40,13 @@ public class VentasApiCliente : IVentasApiCliente
         string? observacion,
         CancellationToken cancellationToken)
     {
-        _logger.LogInformation(
-            "Actualizando estado de venta {VentaId} a {NuevoEstado} desde repositorio",
-            ventaId,
-            nuevoEstado);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Actualizando estado de venta {VentaId} a {NuevoEstado} desde repositorio",
+                ventaId,
+                nuevoEstado);
+        }
 
         return _repositorio.ActualizarEstadoAsync(
             ventaId,

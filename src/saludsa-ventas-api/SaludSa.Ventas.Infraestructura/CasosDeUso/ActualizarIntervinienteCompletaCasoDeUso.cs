@@ -139,22 +139,23 @@ public class ActualizarIntervinienteCompletaCasoDeUso
                 valoresActualizados.NumeroIdentificacion, idCompania, request.IdIntervinientes, cancellationToken);
         }
 
-        interviniente.Actualizar(
-            idCompania: idCompania,
-            idCatTipoIdentificacion: valoresActualizados.IdCatTipoIdentificacion,
-            numeroIdentificacion: valoresActualizados.NumeroIdentificacion,
-            nombres: valoresActualizados.Nombres,
-            apellidos: valoresActualizados.Apellidos,
-            idCatProvincia: valoresActualizados.IdCatProvincia,
-            idCatCiudad: valoresActualizados.IdCatCiudad,
-            direccion: valoresActualizados.Direccion,
-            usuarioAuditoria: usuarioAuditoria,
-            razonSocial: valoresActualizados.RazonSocial,
-            nombreComercial: valoresActualizados.NombreComercial,
-            giroNegocio: valoresActualizados.GiroNegocio,
-            telefono: valoresActualizados.Telefono,
-            correoElectronico: valoresActualizados.CorreoElectronico,
-            celular: valoresActualizados.Celular);
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: valoresActualizados.IdCatTipoIdentificacion,
+            NumeroIdentificacion: valoresActualizados.NumeroIdentificacion,
+            Nombres: valoresActualizados.Nombres,
+            Apellidos: valoresActualizados.Apellidos,
+            IdCatProvincia: valoresActualizados.IdCatProvincia,
+            IdCatCiudad: valoresActualizados.IdCatCiudad,
+            Direccion: valoresActualizados.Direccion,
+            RazonSocial: valoresActualizados.RazonSocial,
+            NombreComercial: valoresActualizados.NombreComercial,
+            GiroNegocio: valoresActualizados.GiroNegocio,
+            Telefono: valoresActualizados.Telefono,
+            CorreoElectronico: valoresActualizados.CorreoElectronico,
+            Celular: valoresActualizados.Celular);
+
+        interviniente.Actualizar(datosInterviniente, usuarioAuditoria);
     }
 
     private static (string IdCatTipoIdentificacion, string NumeroIdentificacion, string Nombres, string Apellidos,

@@ -122,22 +122,23 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 $"Ya existe un interviniente activo con el número de identificación {request.NumeroIdentificacion}");
         }
 
-        var interviniente = new Interviniente(
-            idCompania: idCompania,
-            idCatTipoIdentificacion: request.IdCatTipoIdentificacion,
-            numeroIdentificacion: request.NumeroIdentificacion,
-            nombres: request.Nombres,
-            apellidos: request.Apellidos,
-            idCatProvincia: request.IdCatProvincia,
-            idCatCiudad: request.IdCatCiudad,
-            direccion: request.Direccion,
-            usuarioAuditoria: usuarioAuditoria,
-            razonSocial: request.RazonSocial,
-            nombreComercial: request.NombreComercial,
-            giroNegocio: request.GiroNegocio,
-            telefono: request.Telefono,
-            correoElectronico: request.CorreoElectronico,
-            celular: request.Celular);
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
+            NumeroIdentificacion: request.NumeroIdentificacion,
+            Nombres: request.Nombres,
+            Apellidos: request.Apellidos,
+            IdCatProvincia: request.IdCatProvincia,
+            IdCatCiudad: request.IdCatCiudad,
+            Direccion: request.Direccion,
+            RazonSocial: request.RazonSocial,
+            NombreComercial: request.NombreComercial,
+            GiroNegocio: request.GiroNegocio,
+            Telefono: request.Telefono,
+            CorreoElectronico: request.CorreoElectronico,
+            Celular: request.Celular);
+
+        var interviniente = new Interviniente(datosInterviniente, usuarioAuditoria);
 
         await _context.Intervinientes.AddAsync(interviniente, cancellationToken);
         return Resultado<Interviniente>.Exito(interviniente);
@@ -181,22 +182,23 @@ public class GuardarIntervinienteCompletaCasoDeUso
             }
         }
 
-        interviniente.Actualizar(
-            idCompania: idCompania,
-            idCatTipoIdentificacion: request.IdCatTipoIdentificacion,
-            numeroIdentificacion: request.NumeroIdentificacion,
-            nombres: request.Nombres,
-            apellidos: request.Apellidos,
-            idCatProvincia: request.IdCatProvincia,
-            idCatCiudad: request.IdCatCiudad,
-            direccion: request.Direccion,
-            usuarioAuditoria: usuarioAuditoria,
-            razonSocial: request.RazonSocial,
-            nombreComercial: request.NombreComercial,
-            giroNegocio: request.GiroNegocio,
-            telefono: request.Telefono,
-            correoElectronico: request.CorreoElectronico,
-            celular: request.Celular);
+        var datosInterviniente = new DatosInterviniente(
+            IdCompania: idCompania,
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
+            NumeroIdentificacion: request.NumeroIdentificacion,
+            Nombres: request.Nombres,
+            Apellidos: request.Apellidos,
+            IdCatProvincia: request.IdCatProvincia,
+            IdCatCiudad: request.IdCatCiudad,
+            Direccion: request.Direccion,
+            RazonSocial: request.RazonSocial,
+            NombreComercial: request.NombreComercial,
+            GiroNegocio: request.GiroNegocio,
+            Telefono: request.Telefono,
+            CorreoElectronico: request.CorreoElectronico,
+            Celular: request.Celular);
+
+        interviniente.Actualizar(datosInterviniente, usuarioAuditoria);
 
         return Resultado<Interviniente>.Exito(interviniente);
     }
