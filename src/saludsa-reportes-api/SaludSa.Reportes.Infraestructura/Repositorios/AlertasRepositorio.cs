@@ -17,6 +17,8 @@ namespace Reportes.Infraestructura.Repositorios;
 /// </summary>
 public class AlertasRepositorio : IAlertasRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
@@ -144,7 +146,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -185,7 +187,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -224,7 +226,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -380,7 +382,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -419,7 +421,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -543,7 +545,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -583,7 +585,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -731,7 +733,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }
@@ -769,7 +771,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveMensaje, ex.Message }
                 });
             throw;
         }

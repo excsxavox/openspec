@@ -106,72 +106,14 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
 
-        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
-        // Usar FECHA_VIGENCIA como campo de filtro (según el query del usuario)
         var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable()
             .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
 
-        // Aplicar filtros
-        if (request.Productos != null && request.Productos.Count > 0)
-        {
-            var idsValidos = request.Productos
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
-            }
-        }
-
-        if (request.Planes != null && request.Planes.Count > 0)
-        {
-            var idsValidos = request.Planes
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
-            }
-        }
-
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => int.TryParse(s, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (sponsorIds.Count > 0)
-            {
-                query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
-            }
-        }
-
-        if (request.Vendedores != null && request.Vendedores.Count > 0)
-        {
-            var itemsValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-            if (itemsValidos.Count > 0)
-            {
-                query = query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
-            }
-        }
-
-        // Aplicar filtros dinámicos (zonificación)
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    query = query.Where(mv => mv.IdJson != null && EF.Functions.Like(mv.IdJson, pattern));
-                }
-            }
-        }
+        query = AplicarFiltroProductosMetricas(query, request.Productos);
+        query = AplicarFiltroPlanesMetricas(query, request.Planes);
+        query = AplicarFiltroSponsorsMetricas(query, request.Sponsors);
+        query = AplicarFiltroVendedoresMetricas(query, request.Vendedores);
+        query = AplicarFiltrosDinamicosMetricas(query, request.FiltrosDinamicos);
 
         // OPTIMIZACIÓN: Contar total usando helper centralizado
         var queryParaContar = query
@@ -300,72 +242,14 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
 
-        // Optimización: AsNoTracking() para consultas de solo lectura (mejora performance)
-        // Usar FECHA_VIGENCIA como campo de filtro
         var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable()
             .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
 
-        // Aplicar filtros (misma lógica que el método paginado)
-        if (request.Productos != null && request.Productos.Count > 0)
-        {
-            var idsValidos = request.Productos
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
-            }
-        }
-
-        if (request.Planes != null && request.Planes.Count > 0)
-        {
-            var idsValidos = request.Planes
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Count > 0)
-            {
-                query = query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
-            }
-        }
-
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => int.TryParse(s, out _))
-                .Select(int.Parse)
-                .ToList();
-
-            if (sponsorIds.Count > 0)
-            {
-                query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
-            }
-        }
-
-        if (request.Vendedores != null && request.Vendedores.Count > 0)
-        {
-            var itemsValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-            if (itemsValidos.Count > 0)
-            {
-                query = query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
-            }
-        }
-
-        // Aplicar filtros dinámicos (zonificación)
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    query = query.Where(mv => mv.IdJson != null && EF.Functions.Like(mv.IdJson, pattern));
-                }
-            }
-        }
+        query = AplicarFiltroProductosMetricas(query, request.Productos);
+        query = AplicarFiltroPlanesMetricas(query, request.Planes);
+        query = AplicarFiltroSponsorsMetricas(query, request.Sponsors);
+        query = AplicarFiltroVendedoresMetricas(query, request.Vendedores);
+        query = AplicarFiltrosDinamicosMetricas(query, request.FiltrosDinamicos);
 
         // OPTIMIZACIÓN: Agrupar y ordenar en SQL, traer todos los resultados de una vez
         // Ordenar por NombreVendedor en SQL para mejor rendimiento
@@ -422,6 +306,233 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .ToList();
 
         return resultados;
+    }
+
+
+    /// <summary>
+    /// Extrae la zonificación del campo DESCRIPCION_JSON.
+    /// 
+    /// Estructura del JSON en sl_rp_metricas_ventas_ejecutivo.DESCRIPCION_JSON: {"zona": "ZONA 4", "sucursal": "MACHACHI", "agencia": "AG. MACHACHI - QUITO"}
+    /// Retorna: "ZONA 4 - MACHACHI - AG. MACHACHI - QUITO" (descripciones de zona, sucursal y agencia)
+    /// 
+    /// Maneja diferentes variaciones de nombres de campos y JSON inválido
+    /// </summary>
+    private string ExtraerZonificacion(string? descripcionJson)
+    {
+        if (string.IsNullOrWhiteSpace(descripcionJson))
+        {
+            return string.Empty;
+        }
+
+        // Verificar que sea JSON válido (debe empezar con {)
+        var trimmed = descripcionJson.Trim();
+        if (!trimmed.StartsWith('{'))
+        {
+            return "JSON_INVALIDO";
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(descripcionJson);
+            var root = doc.RootElement;
+
+            var partes = new List<string>();
+
+            // Buscar zona (estructura real: {"zona": "14", "sucursal": "38", "agencia": "108"})
+            string? zona = null;
+            if (root.TryGetProperty("zona", out var z1))
+            {
+                if (z1.ValueKind == JsonValueKind.String)
+                {
+                    zona = z1.GetString();
+                }
+                else if (z1.ValueKind == JsonValueKind.Number)
+                {
+                    zona = z1.GetInt32().ToString();
+                }
+            }
+            else if (root.TryGetProperty("Zona", out var z2))
+            {
+                if (z2.ValueKind == JsonValueKind.String)
+                {
+                    zona = z2.GetString();
+                }
+                else if (z2.ValueKind == JsonValueKind.Number)
+                {
+                    zona = z2.GetInt32().ToString();
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(zona))
+            {
+                partes.Add(zona);
+            }
+
+            // Buscar sucursal
+            string? sucursal = null;
+            if (root.TryGetProperty("sucursal", out var s1))
+            {
+                if (s1.ValueKind == JsonValueKind.String)
+                {
+                    sucursal = s1.GetString();
+                }
+                else if (s1.ValueKind == JsonValueKind.Number)
+                {
+                    sucursal = s1.GetInt32().ToString();
+                }
+            }
+            else if (root.TryGetProperty("Sucursal", out var s2))
+            {
+                if (s2.ValueKind == JsonValueKind.String)
+                {
+                    sucursal = s2.GetString();
+                }
+                else if (s2.ValueKind == JsonValueKind.Number)
+                {
+                    sucursal = s2.GetInt32().ToString();
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(sucursal))
+            {
+                partes.Add(sucursal);
+            }
+
+            // Buscar agencia
+            string? agencia = null;
+            if (root.TryGetProperty("agencia", out var a1))
+            {
+                if (a1.ValueKind == JsonValueKind.String)
+                {
+                    agencia = a1.GetString();
+                }
+                else if (a1.ValueKind == JsonValueKind.Number)
+                {
+                    agencia = a1.GetInt32().ToString();
+                }
+            }
+            else if (root.TryGetProperty("Agencia", out var a2))
+            {
+                if (a2.ValueKind == JsonValueKind.String)
+                {
+                    agencia = a2.GetString();
+                }
+                else if (a2.ValueKind == JsonValueKind.Number)
+                {
+                    agencia = a2.GetInt32().ToString();
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(agencia))
+            {
+                partes.Add(agencia);
+            }
+
+            // Si no se encontró ninguna parte, retornar indicador
+            if (partes.Count == 0)
+            {
+                return "SIN_ZONIFICACION";
+            }
+
+            return string.Join(" - ", partes);
+        }
+        catch (JsonException)
+        {
+            // Si hay error al parsear el JSON, retornar indicador
+            return "JSON_INVALIDO";
+        }
+        catch (Exception)
+        {
+            // Cualquier otro error
+            return "JSON_INVALIDO";
+        }
+    }
+
+    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroProductosMetricas(
+        IQueryable<MetricasVentasEjecutivo> query,
+        List<string>? productos)
+    {
+        if (productos == null || productos.Count == 0)
+            return query;
+
+        var idsValidos = productos
+            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
+            .Select(p => int.Parse(p))
+            .ToList();
+
+        if (idsValidos.Count == 0)
+            return query;
+
+        return query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
+    }
+
+    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroPlanesMetricas(
+        IQueryable<MetricasVentasEjecutivo> query,
+        List<string>? planes)
+    {
+        if (planes == null || planes.Count == 0)
+            return query;
+
+        var idsValidos = planes
+            .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
+            .Select(p => int.Parse(p))
+            .ToList();
+
+        if (idsValidos.Count == 0)
+            return query;
+
+        return query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
+    }
+
+    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroSponsorsMetricas(
+        IQueryable<MetricasVentasEjecutivo> query,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return query;
+
+        var sponsorIds = sponsors
+            .Where(s => int.TryParse(s, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (sponsorIds.Count == 0)
+            return query;
+
+        return query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
+    }
+
+    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltroVendedoresMetricas(
+        IQueryable<MetricasVentasEjecutivo> query,
+        List<string>? vendedores)
+    {
+        if (vendedores == null || vendedores.Count == 0)
+            return query;
+
+        var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+        if (itemsValidos.Count == 0)
+            return query;
+
+        return query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
+    }
+
+    private static IQueryable<MetricasVentasEjecutivo> AplicarFiltrosDinamicosMetricas(
+        IQueryable<MetricasVentasEjecutivo> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                query = query.Where(mv => mv.IdJson != null && EF.Functions.Like(mv.IdJson, pattern));
+            }
+        }
+
+        return query;
     }
 }
 

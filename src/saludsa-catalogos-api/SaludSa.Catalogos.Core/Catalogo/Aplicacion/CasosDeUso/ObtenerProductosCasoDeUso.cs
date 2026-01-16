@@ -100,40 +100,20 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
     {
         try
         {
-            var claveEmpresas = "affinity:catalogos:empresas";
-            var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
-
-            if (string.IsNullOrEmpty(jsonEmpresas))
-            {
-                _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            var empresasArray = await ObtenerEmpresasDesdeCacheAsync(cancellationToken);
+            if (empresasArray == null)
                 return (false, "Sistema temporalmente no disponible. Intente nuevamente.", null);
-            }
 
-            var empresasArray = JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
+            var empresa = BuscarEmpresaPorId(empresasArray, sponsorId);
+            if (empresa == null)
+                return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
 
-            foreach (var empresa in empresasArray.EnumerateArray())
-            {
-                if (!empresa.TryGetProperty("id", out var companyId))
-                    continue;
+            var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa.Value, sponsorId);
+            if (errorValidacion != null)
+                return (false, errorValidacion, null);
 
-                var id = ObtenerValorLong(companyId);
-                if (!id.HasValue || id.Value != sponsorId)
-                    continue;
-
-                // Validar estado y clasificación del sponsor
-                var errorValidacion = ValidarEstadoYClasificacionSponsor(empresa, sponsorId);
-                if (errorValidacion != null)
-                    return (false, errorValidacion, null);
-
-                // Obtener nombre del sponsor
-                var nombreSponsor = empresa.TryGetProperty("name", out var nombre) 
-                    ? nombre.GetString() 
-                    : null;
-
-                return (true, "Sponsor válido", nombreSponsor);
-            }
-
-            return (false, $"El sponsor {sponsorId} no existe en el sistema", null);
+            var nombreSponsor = ObtenerNombreEmpresa(empresa.Value);
+            return (true, "Sponsor válido", nombreSponsor);
         }
         catch (Exception ex)
         {
@@ -142,44 +122,90 @@ public class ObtenerProductosCasoDeUso : IObtenerProductosCasoDeUso
         }
     }
 
+    private async Task<JsonElement?> ObtenerEmpresasDesdeCacheAsync(CancellationToken cancellationToken)
+    {
+        var claveEmpresas = "affinity:catalogos:empresas";
+        var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
+
+        if (string.IsNullOrEmpty(jsonEmpresas))
+        {
+            _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            return null;
+        }
+
+        return JsonSerializer.Deserialize<JsonElement>(jsonEmpresas);
+    }
+
+    private static JsonElement? BuscarEmpresaPorId(JsonElement empresasArray, long sponsorId)
+    {
+        foreach (var empresa in empresasArray.EnumerateArray())
+        {
+            if (!empresa.TryGetProperty("id", out var companyId))
+                continue;
+
+            var id = ObtenerValorLong(companyId);
+            if (id.HasValue && id.Value == sponsorId)
+                return empresa;
+        }
+
+        return null;
+    }
+
+    private static string? ObtenerNombreEmpresa(JsonElement empresa)
+    {
+        return empresa.TryGetProperty("name", out var nombre) 
+            ? nombre.GetString() 
+            : null;
+    }
+
     private List<ProductoDto> FiltrarProductosAsync(
         string jsonPlanes,
         long sponsorId,
         List<long> idGruposProducto)
     {
-        var productosDict = new Dictionary<long, ProductoDto>();
-
         try
         {
             var planesArray = JsonSerializer.Deserialize<JsonElement>(jsonPlanes);
-
-            foreach (var plan in planesArray.EnumerateArray())
-            {
-                try
-                {
-                    var producto = ProcesarPlanParaFiltradoProductos(plan, sponsorId, idGruposProducto, productosDict);
-                    if (producto != null)
-                    {
-                        productosDict[producto.Id] = producto;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Error al procesar un plan individual");
-                }
-            }
-
-            return productosDict.Values
-                .OrderBy(p => p.GrupoProductoId)
-                .ThenBy(p => p.Orden)
-                .ThenBy(p => p.Nombre)
-                .ToList();
+            var productosDict = ProcesarProductos(planesArray, sponsorId, idGruposProducto);
+            return OrdenarProductos(productosDict);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al filtrar productos");
             return new List<ProductoDto>();
         }
+    }
+
+    private Dictionary<long, ProductoDto> ProcesarProductos(JsonElement planesArray, long sponsorId, List<long> idGruposProducto)
+    {
+        var productosDict = new Dictionary<long, ProductoDto>();
+
+        foreach (var plan in planesArray.EnumerateArray())
+        {
+            try
+            {
+                var producto = ProcesarPlanParaFiltradoProductos(plan, sponsorId, idGruposProducto, productosDict);
+                if (producto != null)
+                {
+                    productosDict[producto.Id] = producto;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error al procesar un plan individual");
+            }
+        }
+
+        return productosDict;
+    }
+
+    private static List<ProductoDto> OrdenarProductos(Dictionary<long, ProductoDto> productosDict)
+    {
+        return productosDict.Values
+            .OrderBy(p => p.GrupoProductoId)
+            .ThenBy(p => p.Orden)
+            .ThenBy(p => p.Nombre)
+            .ToList();
     }
 
     private ProductoDto? ProcesarPlanParaFiltradoProductos(

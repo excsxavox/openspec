@@ -12,6 +12,8 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class ContactoRepositorio : IContactoRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 

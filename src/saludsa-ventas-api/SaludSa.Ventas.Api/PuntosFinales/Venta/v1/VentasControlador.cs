@@ -23,6 +23,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [Produces("application/json")]
 public class VentasControlador : ControllerBase
 {
+    private const string ClaveLogMensaje = "Mensaje";
     private const string MensajeErrorGuardarVentaCompleta = "Error al guardar venta completa";
     private const string MensajeErrorActualizarVentaCompleta = "Error al actualizar venta completa";
     private const string MensajeErrorConsultarVentasCompletas = "Error al consultar ventas completas";
@@ -255,7 +256,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al procesar solicitud");
         }
@@ -307,7 +308,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener cliente");
         }
@@ -357,7 +358,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
@@ -368,7 +369,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al guardar venta completa");
         }
@@ -425,7 +426,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
@@ -436,7 +437,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, MensajeErrorActualizarVentaCompleta);
         }
@@ -495,7 +496,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
@@ -506,7 +507,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al renovar venta");
         }
@@ -595,7 +596,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
         }
@@ -606,7 +607,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, MensajeErrorConsultarVentasCompletas);
         }
@@ -664,7 +665,7 @@ public class VentasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, "Error al agregar método de pago");
         }

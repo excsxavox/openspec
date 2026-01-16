@@ -136,7 +136,7 @@ public class ServicioValidacionArchivo : IServicioValidacionArchivo
                 }
 
                 // Verificar que no sea todo ceros (archivo vacío o corrupto)
-                var todosCeros = buffer.Take(bytesLeidos).All(static b => b == 0);
+                var todosCeros = buffer.AsSpan(0, bytesLeidos).ToArray().All(static b => b == 0);
                 if (todosCeros)
                 {
                     return (false, "El archivo parece estar corrupto o vacío");
