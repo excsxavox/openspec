@@ -104,7 +104,10 @@ public class CrearDocumentoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear documento: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear documento: {Mensaje}", ex.Message);
+            }
             return Resultado<CrearDocumentoResponse>.Fallo(
                 $"Error al crear documento: {ex.Message}");
         }

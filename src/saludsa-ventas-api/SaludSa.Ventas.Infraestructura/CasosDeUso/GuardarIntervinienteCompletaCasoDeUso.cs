@@ -225,7 +225,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
         var cliente = clienteResultado.Valor!;
         var clienteDto = MapearClienteADto(cliente);
 
-        var contactosDto = await ProcesarContactosAsync(request.Cliente.Contactos, cliente, usuarioAuditoria, cancellationToken);
+        var contactosDto = await ProcesarContactosAsync(request.Cliente!.Contactos, cliente, usuarioAuditoria, cancellationToken);
         if (contactosDto.EsFallido)
         {
             return Resultado<GuardarIntervinienteCompletaResponse>.Fallo(contactosDto.Errores);

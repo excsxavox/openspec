@@ -89,7 +89,10 @@ public class EliminarClienteCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar cliente: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar cliente: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarClienteResponse>.Fallo(
                 $"Error al eliminar cliente: {ex.Message}");
         }

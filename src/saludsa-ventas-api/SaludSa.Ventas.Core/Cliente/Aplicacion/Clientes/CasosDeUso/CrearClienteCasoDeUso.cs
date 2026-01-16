@@ -93,7 +93,10 @@ public class CrearClienteCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al crear cliente: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear cliente: {Mensaje}", ex.Message);
+            }
             return Resultado<CrearClienteResponse>.Fallo(
                 $"Error al crear cliente: {ex.Message}");
         }

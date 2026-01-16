@@ -4,6 +4,7 @@ using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 
@@ -307,8 +308,24 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
         public string Nonce { get; set; } = string.Empty;
         public Guid IdUsuario { get; set; }
         public int Tipo { get; set; }
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al reconstruir la sesión desde Redis.")]
+        [SuppressMessage(
+            "Major Code Smell",
+            "S3459:Unassigned members should be removed",
+            Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public Guid IdCompania { get; set; }
         public string RedirectUri { get; set; } = string.Empty;
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al reconstruir la sesión desde Redis.")]
+        [SuppressMessage(
+            "Major Code Smell",
+            "S3459:Unassigned members should be removed",
+            Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public string? CodeVerifier { get; set; }
         public long Timestamp { get; set; }
         public int TtlSegundos { get; set; }

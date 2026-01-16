@@ -77,7 +77,10 @@ public class EliminarMetodoPagoCasoDeUso : IEliminarMetodoPagoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al eliminar método de pago: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al eliminar método de pago: {Mensaje}", ex.Message);
+            }
             return Resultado<EliminarMetodoPagoResponse>.Fallo(
                 $"Error al eliminar método de pago: {ex.Message}");
         }
