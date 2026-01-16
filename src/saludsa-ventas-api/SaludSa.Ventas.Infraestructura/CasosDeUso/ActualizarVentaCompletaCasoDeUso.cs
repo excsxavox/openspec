@@ -303,7 +303,12 @@ public class ActualizarVentaCompletaCasoDeUso
             .Where(i => i.IdVentas == idVentas && i.Activo)
             .ToListAsync(cancellationToken);
 
-        return inmueblesExistentes.Select(i => new InmuebleDto(
+        return inmueblesExistentes.Select(i => ConvertirInmuebleADto(i)).ToList();
+    }
+
+    private static InmuebleDto ConvertirInmuebleADto(Inmueble i)
+    {
+        return new InmuebleDto(
             IdInmuebles: i.IdInmuebles,
             IdVentas: i.IdVentas,
             IdCatTipoBien: i.IdCatTipoBien,
@@ -328,7 +333,7 @@ public class ActualizarVentaCompletaCasoDeUso
             FechaEliminacion: i.FechaEliminacion,
             UsuarioCreacion: i.UsuarioCreacion,
             UsuarioModificacion: i.UsuarioModificacion,
-            UsuarioEliminacion: i.UsuarioEliminacion)).ToList();
+            UsuarioEliminacion: i.UsuarioEliminacion);
     }
 
     private static Resultado<GuardarVentaCompletaResponse> CrearRespuestaExito(

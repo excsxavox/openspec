@@ -49,7 +49,7 @@ public class ServicioCatalogos : IServicioCatalogos
                     null,
                     new Dictionary<string, string>
                     {
-                        { ClaveCodigo, codigo },
+                        { ClaveLogCodigo, codigo },
                         { "Exito", respuestaRaw.Exito.ToString() },
                         { ClaveLogMensaje, respuestaRaw.Mensaje ?? string.Empty }
                     });
@@ -76,7 +76,7 @@ public class ServicioCatalogos : IServicioCatalogos
                         ex,
                         new Dictionary<string, string>
                         {
-                            { ClaveCodigo, codigo },
+                            { ClaveLogCodigo, codigo },
                             { "JsonPreview", jsonPreview }
                         });
                     return null;
@@ -93,7 +93,7 @@ public class ServicioCatalogos : IServicioCatalogos
                     null,
                     new Dictionary<string, string>
                     {
-                        { ClaveCodigo, codigo },
+                        { ClaveLogCodigo, codigo },
                         { ClaveLogMensaje, respuestaRaw.Mensaje ?? string.Empty },
                         { "JsonPreview", jsonPreview }
                     });

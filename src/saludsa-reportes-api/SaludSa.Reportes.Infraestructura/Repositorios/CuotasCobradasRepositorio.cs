@@ -4,6 +4,7 @@ using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
 using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
@@ -20,6 +21,19 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
+
+    /// <summary>
+    /// Tipo interno que representa el resultado del join de todas las tablas
+    /// </summary>
+    private class JoinResultCuotas
+    {
+        public HechoContrato hecho { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimTitular? tit { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public DimProducto? pro { get; set; }
+        public MetricaPago? pag { get; set; }
+    }
 
     public CuotasCobradasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
@@ -305,7 +319,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     where hecho.CmpFechaVenta >= fechaDesde
                        && hecho.CmpFechaVenta <= fechaHasta
 
-                    select new { hecho, cli, tit, eje, pro, pag };
+                    select new JoinResultCuotas { hecho = hecho, cli = cli, tit = tit, eje = eje, pro = pro, pag = pag };
 
         queryBase = AplicarFiltroSponsorsCuotas(queryBase, request.Sponsors);
         queryBase = AplicarFiltroGruposProductoCuotas(queryBase, request.GruposProducto);
@@ -367,8 +381,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         public int PlanId { get; set; }
     }
 
-    private static IQueryable<dynamic> AplicarFiltroSponsorsCuotas(
-        IQueryable<dynamic> queryBase,
+    private static IQueryable<JoinResultCuotas> AplicarFiltroSponsorsCuotas(
+        IQueryable<JoinResultCuotas> queryBase,
         List<string>? sponsors)
     {
         if (sponsors == null || sponsors.Count == 0)
@@ -385,8 +399,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
     }
 
-    private static IQueryable<dynamic> AplicarFiltroGruposProductoCuotas(
-        IQueryable<dynamic> queryBase,
+    private static IQueryable<JoinResultCuotas> AplicarFiltroGruposProductoCuotas(
+        IQueryable<JoinResultCuotas> queryBase,
         List<string>? gruposProducto)
     {
         if (gruposProducto == null || gruposProducto.Count == 0)
@@ -403,8 +417,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         return queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && grupoIds.Contains(x.pro.IdGrupoProducto.Value));
     }
 
-    private static IQueryable<dynamic> AplicarFiltroProductosCuotas(
-        IQueryable<dynamic> queryBase,
+    private static IQueryable<JoinResultCuotas> AplicarFiltroProductosCuotas(
+        IQueryable<JoinResultCuotas> queryBase,
         List<string>? productos)
     {
         if (productos == null || productos.Count == 0)
@@ -421,8 +435,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         return queryBase.Where(x => x.hecho.IdProducto != null && productoIds.Contains(x.hecho.IdProducto.Value));
     }
 
-    private static IQueryable<dynamic> AplicarFiltroPlanesCuotas(
-        IQueryable<dynamic> queryBase,
+    private static IQueryable<JoinResultCuotas> AplicarFiltroPlanesCuotas(
+        IQueryable<JoinResultCuotas> queryBase,
         List<string>? planes)
     {
         if (planes == null || planes.Count == 0)
@@ -439,8 +453,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         return queryBase.Where(x => x.hecho.IdPlanProducto != null && planIds.Contains(x.hecho.IdPlanProducto.Value));
     }
 
-    private static IQueryable<dynamic> AplicarFiltrosDinamicosCuotas(
-        IQueryable<dynamic> queryBase,
+    private static IQueryable<JoinResultCuotas> AplicarFiltrosDinamicosCuotas(
+        IQueryable<JoinResultCuotas> queryBase,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
@@ -451,7 +465,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
             if (pattern != null)
             {
-                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+                var patternValue = pattern; // Capturar en variable local para evitar problema con dynamic
+                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
             }
         }
 

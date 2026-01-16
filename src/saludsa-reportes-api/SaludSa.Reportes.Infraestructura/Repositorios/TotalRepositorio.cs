@@ -22,6 +22,21 @@ public class TotalRepositorio : ITotalRepositorio
     private readonly ILogger<TotalRepositorio> _logger;
     private readonly IMapper _mapper;
 
+    /// <summary>
+    /// Tipo interno que representa el resultado del join de todas las tablas
+    /// </summary>
+    private class JoinResult
+    {
+        public HechoContrato hechos { get; set; } = null!;
+        public DimCliente? cli { get; set; }
+        public DimEjecutivo? eje { get; set; }
+        public DimProducto? pro { get; set; }
+        public DimTitular? tit { get; set; }
+        public MetricaPago? pag { get; set; }
+        public MetricaServicio? serv { get; set; }
+        public MetricaDevolucion? dev { get; set; }
+    }
+
     public TotalRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILogger<TotalRepositorio> logger,
@@ -217,7 +232,7 @@ public class TotalRepositorio : ITotalRepositorio
         }
     }
 
-    private static IQueryable<dynamic> ConstruirQueryBaseCompleto(ReportesDbContext context)
+    private static IQueryable<JoinResult> ConstruirQueryBaseCompleto(ReportesDbContext context)
     {
         return from hechos in context.HechosContratos.AsNoTracking()
                join cliente in context.DimClientes 
@@ -243,11 +258,11 @@ public class TotalRepositorio : ITotalRepositorio
                join devolucion in context.MetricasDevolucion 
                    on hechos.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGroup
                from dev in devolucionGroup.DefaultIfEmpty()
-               select new { hechos, cli, eje, pro, tit, pag, serv, dev };
+               select new JoinResult { hechos = hechos, cli = cli, eje = eje, pro = pro, tit = tit, pag = pag, serv = serv, dev = dev };
     }
 
-    private static IQueryable<dynamic> AplicarFiltroFecha(
-        IQueryable<dynamic> queryBase,
+    private static IQueryable<JoinResult> AplicarFiltroFecha(
+        IQueryable<JoinResult> queryBase,
         TipoFecha tipoFecha,
         DateTime fechaDesde,
         DateTime fechaHastaExclusiva)
@@ -258,12 +273,12 @@ public class TotalRepositorio : ITotalRepositorio
         }
         else if (tipoFecha == TipoFecha.FechaCobro)
         {
-            return queryBase.Where(x => x.pag.FechaRealPrimerPago >= fechaDesde && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+            return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago >= fechaDesde && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
         }
         return queryBase;
     }
 
-    private static IQueryable<dynamic> AplicarFiltroProductos(IQueryable<dynamic> queryBase, List<string>? productos)
+    private static IQueryable<JoinResult> AplicarFiltroProductos(IQueryable<JoinResult> queryBase, List<string>? productos)
     {
         var idsValidos = ParsearIdsInt(productos);
         if (idsValidos.Count == 0)
@@ -272,7 +287,7 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase.Where(x => x.hechos.IdProducto != null && idsValidos.Contains(x.hechos.IdProducto.Value));
     }
 
-    private static IQueryable<dynamic> AplicarFiltroPlanes(IQueryable<dynamic> queryBase, List<string>? planes)
+    private static IQueryable<JoinResult> AplicarFiltroPlanes(IQueryable<JoinResult> queryBase, List<string>? planes)
     {
         var idsValidos = ParsearIdsInt(planes);
         if (idsValidos.Count == 0)
@@ -281,7 +296,7 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase.Where(x => x.hechos.IdPlanProducto != null && idsValidos.Contains(x.hechos.IdPlanProducto.Value));
     }
 
-    private static IQueryable<dynamic> AplicarFiltroSponsors(IQueryable<dynamic> queryBase, List<string>? sponsors)
+    private static IQueryable<JoinResult> AplicarFiltroSponsors(IQueryable<JoinResult> queryBase, List<string>? sponsors)
     {
         var idsValidos = ParsearIdsInt(sponsors);
         if (idsValidos.Count == 0)
@@ -290,7 +305,7 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase.Where(x => x.hechos.IdSponsor != null && idsValidos.Contains(x.hechos.IdSponsor.Value));
     }
 
-    private static IQueryable<dynamic> AplicarFiltroVendedores(IQueryable<dynamic> queryBase, List<string>? vendedores)
+    private static IQueryable<JoinResult> AplicarFiltroVendedores(IQueryable<JoinResult> queryBase, List<string>? vendedores)
     {
         var idsValidos = ParsearIdsShort(vendedores);
         if (idsValidos.Count == 0)
@@ -299,7 +314,7 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase.Where(x => x.hechos.IdVendedor != null && idsValidos.Contains(x.hechos.IdVendedor.Value));
     }
 
-    private IQueryable<dynamic> AplicarFiltrosDinamicos(IQueryable<dynamic> queryBase, Dictionary<string, JsonElement>? filtrosDinamicos)
+    private IQueryable<JoinResult> AplicarFiltrosDinamicos(IQueryable<JoinResult> queryBase, Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
             return queryBase;
@@ -309,7 +324,8 @@ public class TotalRepositorio : ITotalRepositorio
             var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
             if (pattern != null)
             {
-                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
+                var patternValue = pattern; // Capturar en variable local para evitar problema con dynamic
+                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, patternValue));
             }
         }
 
