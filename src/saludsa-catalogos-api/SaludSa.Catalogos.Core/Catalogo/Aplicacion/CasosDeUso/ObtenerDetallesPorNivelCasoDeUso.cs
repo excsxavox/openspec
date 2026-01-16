@@ -33,20 +33,12 @@ public class ObtenerDetallesPorNivelCasoDeUso : IObtenerDetallesPorNivelCasoDeUs
     {
         try
         {
-            _logger.LogInformation(
-                "Obteniendo detalles para catálogo: {IdCatalogos}, padre: {IdPadre}",
-                idCatalogos, idCatalogoDetallePadre?.ToString() ?? "raíz");
-
             var detalles = await _repositorio.ObtenerPorPadreAsync(idCatalogoDetallePadre, cancellationToken);
             
             // Filtrar solo los que pertenecen al catálogo especificado
             detalles = detalles.Where(d => d.IdCatalogos == idCatalogos).ToList();
             
             var detallesDto = _mapper.Map<List<CatalogoDetalleDto>>(detalles);
-
-            _logger.LogInformation(
-                "Se encontraron {Cantidad} detalles",
-                detallesDto.Count);
 
             return Resultado<List<CatalogoDetalleDto>>.Exito(detallesDto);
         }

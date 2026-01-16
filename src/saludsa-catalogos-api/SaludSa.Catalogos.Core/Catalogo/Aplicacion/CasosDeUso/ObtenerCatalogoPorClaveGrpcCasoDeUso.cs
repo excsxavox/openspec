@@ -79,18 +79,12 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             {
                 // Catálogo NO configurado en Affinity (ej: CERTIFICADOS desde BD)
                 // Intentar buscar directamente en Redis con clave simple
-                _logger.LogInformation(
-                    "Catálogo '{TipoCatalogo}' no está en configuración de Affinity. Buscando directamente en Redis...",
-                    tipoCatalogo);
-                
                 parametros = id > 0 
                     ? new Dictionary<string, string> { ["id"] = id.ToString() }
                     : new Dictionary<string, string>();
 
                 clave = _construccionClaveCache.Construir(tipoCatalogo, parametros);
             }
-
-            _logger.LogInformation("Consultando catálogo gRPC: {TipoCatalogo} con clave: {Clave}", tipoCatalogo, clave);
 
             // 4. Obtener desde caché
             var datos = await _cache.ObtenerRawAsync(clave, cancellationToken);
@@ -99,10 +93,6 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             {
                 // Si no está en Redis, retornar error
                 // Nota: Para catálogos desde BD se requiere idCompania, que debería venir en el request gRPC
-                _logger.LogWarning(
-                    "Catálogo '{TipoCatalogo}' no encontrado en Redis con clave: {Clave}",
-                    tipoCatalogo, clave);
-
                 return new ObtenerCatalogoPorClaveGrpcResultado(
                     Exitoso: false,
                     Mensaje: null,
@@ -112,12 +102,10 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
             }
 
             // 5. Serializar a JSON con opciones específicas
-            var datosJson = SerializarJson(datos);
+            var datosJson = ObtenerCatalogoPorClaveGrpcCasoDeUso.SerializarJson(datos);
 
             // 6. Contar registros
-            var totalRegistros = ContarRegistros(datos);
-
-            _logger.LogInformation("Catálogo gRPC obtenido: {Tipo}, registros: {Total}", tipoCatalogo, totalRegistros);
+            var totalRegistros = ObtenerCatalogoPorClaveGrpcCasoDeUso.ContarRegistros(datos);
 
             return new ObtenerCatalogoPorClaveGrpcResultado(
                 Exitoso: true,
@@ -137,7 +125,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         }
     }
 
-    private string SerializarJson(string datosRaw)
+    private static string SerializarJson(string datosRaw)
     {
         try
         {
@@ -154,7 +142,7 @@ public class ObtenerCatalogoPorClaveGrpcCasoDeUso : IObtenerCatalogoPorClaveGrpc
         }
     }
 
-    private int ContarRegistros(string datosJson)
+    private static int ContarRegistros(string datosJson)
     {
         try
         {

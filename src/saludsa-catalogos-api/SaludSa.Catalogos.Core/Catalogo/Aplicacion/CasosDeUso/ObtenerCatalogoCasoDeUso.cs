@@ -26,13 +26,10 @@ public class ObtenerCatalogoCasoDeUso : IObtenerCatalogoCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Obteniendo catálogo con ID: {Id}", id);
-
             var catalogo = await _repository.ObtenerPorIdAsync(id, cancellationToken);
 
             if (catalogo == null)
             {
-                _logger.LogWarning("Catálogo con ID {Id} no encontrado", id);
                 return Resultado<CatalogoDto>.Fallo($"Catálogo con ID {id} no encontrado");
             }
 

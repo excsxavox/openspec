@@ -112,56 +112,56 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
 
         // Aplicar filtros
-        if (request.Productos != null && request.Productos.Any())
+        if (request.Productos != null && request.Productos.Count > 0)
         {
             var idsValidos = request.Productos
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
                 .ToList();
             
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
             }
         }
 
-        if (request.Planes != null && request.Planes.Any())
+        if (request.Planes != null && request.Planes.Count > 0)
         {
             var idsValidos = request.Planes
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
                 .ToList();
             
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
             }
         }
 
-        if (request.Sponsors != null && request.Sponsors.Any())
+        if (request.Sponsors != null && request.Sponsors.Count > 0)
         {
             var sponsorIds = request.Sponsors
                 .Where(s => int.TryParse(s, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (sponsorIds.Any())
+            if (sponsorIds.Count > 0)
             {
                 query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
             }
         }
 
-        if (request.Vendedores != null && request.Vendedores.Any())
+        if (request.Vendedores != null && request.Vendedores.Count > 0)
         {
             var itemsValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-            if (itemsValidos.Any())
+            if (itemsValidos.Count > 0)
             {
                 query = query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
             }
         }
 
         // Aplicar filtros dinámicos (zonificación)
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
@@ -306,56 +306,56 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
 
         // Aplicar filtros (misma lógica que el método paginado)
-        if (request.Productos != null && request.Productos.Any())
+        if (request.Productos != null && request.Productos.Count > 0)
         {
             var idsValidos = request.Productos
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
                 .ToList();
             
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(mv => mv.IdProducto != null && idsValidos.Contains(mv.IdProducto.Value));
             }
         }
 
-        if (request.Planes != null && request.Planes.Any())
+        if (request.Planes != null && request.Planes.Count > 0)
         {
             var idsValidos = request.Planes
                 .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
                 .Select(p => int.Parse(p))
                 .ToList();
             
-            if (idsValidos.Any())
+            if (idsValidos.Count > 0)
             {
                 query = query.Where(mv => mv.IdPlanProducto != null && idsValidos.Contains(mv.IdPlanProducto.Value));
             }
         }
 
-        if (request.Sponsors != null && request.Sponsors.Any())
+        if (request.Sponsors != null && request.Sponsors.Count > 0)
         {
             var sponsorIds = request.Sponsors
                 .Where(s => int.TryParse(s, out _))
                 .Select(int.Parse)
                 .ToList();
 
-            if (sponsorIds.Any())
+            if (sponsorIds.Count > 0)
             {
                 query = query.Where(mv => mv.IdSponsor != null && sponsorIds.Contains(mv.IdSponsor.Value));
             }
         }
 
-        if (request.Vendedores != null && request.Vendedores.Any())
+        if (request.Vendedores != null && request.Vendedores.Count > 0)
         {
             var itemsValidos = request.Vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-            if (itemsValidos.Any())
+            if (itemsValidos.Count > 0)
             {
                 query = query.Where(mv => mv.IdentificacionVendedor != null && itemsValidos.Contains(mv.IdentificacionVendedor));
             }
         }
 
         // Aplicar filtros dinámicos (zonificación)
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Any())
+        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
         {
             foreach (var filtro in request.FiltrosDinamicos)
             {
@@ -545,7 +545,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
             }
 
             // Si no se encontró ninguna parte, retornar indicador
-            if (!partes.Any())
+            if (partes.Count == 0)
             {
                 return "SIN_ZONIFICACION";
             }

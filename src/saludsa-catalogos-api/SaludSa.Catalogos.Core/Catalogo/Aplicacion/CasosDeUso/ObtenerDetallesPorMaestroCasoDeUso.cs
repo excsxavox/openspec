@@ -32,8 +32,6 @@ public class ObtenerDetallesPorMaestroCasoDeUso : IObtenerDetallesPorMaestroCaso
     {
         try
         {
-            _logger.LogInformation("Obteniendo detalles activos para catálogo: {IdCatalogos}", idCatalogos);
-
             var detalles = await _repositorio.ObtenerActivosPorCatalogoAsync(idCatalogos, cancellationToken);
             var detallesDto = _mapper.Map<List<CatalogoDetalleDto>>(detalles);
 
