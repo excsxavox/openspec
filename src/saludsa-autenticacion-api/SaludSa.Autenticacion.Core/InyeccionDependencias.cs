@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline;
+using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Servicios;
 using SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.Pipeline.Handlers;
 
 namespace SaludSa.Autenticacion.Core;
@@ -27,6 +28,7 @@ public static class InyeccionDependencias
         services.AddScoped<AlmacenarSesionHandler>();
         services.AddScoped<RegistrarAuditoriaHandler>();
         services.AddScoped<IFabricaCadenaCallback, FabricaCadenaCallback>();
+        services.AddScoped<IServiciosRefrescoToken, ServiciosRefrescoToken>();
 
         return services;
     }
