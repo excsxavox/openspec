@@ -316,12 +316,9 @@ public class BulkLoadJobService
             }
         }
 
-        if (reintentados > 0)
+        if (reintentados > 0 && _logger.IsEnabled(LogLevel.Information))
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Reintentados {Count} jobs atascados en cola", reintentados);
-            }
+            _logger.LogInformation("Reintentados {Count} jobs atascados en cola", reintentados);
         }
 
         return reintentados;
