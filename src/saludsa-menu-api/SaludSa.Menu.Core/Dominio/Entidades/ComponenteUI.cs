@@ -24,26 +24,20 @@ public class ComponenteUI : EntidadAuditable
     // Constructor para EF Core
     private ComponenteUI() { }
 
-    public ComponenteUI(
-        string codigoComponente,
-        string nombreComponente,
-        string? ruta,
-        string? icono,
-        int orden,
-        bool esVisible,
-        Guid? idComponentePadre,
-        string usuarioAuditoria)
+    public ComponenteUI(DatosComponenteUI datos)
     {
-        IdComponenteUI = Guid.NewGuid();
-        CodigoComponente = codigoComponente;
-        NombreComponente = nombreComponente;
-        Ruta = ruta;
-        Icono = icono;
-        Orden = orden;
-        EsVisible = esVisible;
-        IdComponentePadre = idComponentePadre;
+        ArgumentNullException.ThrowIfNull(datos);
 
-        MarcarCreacion(usuarioAuditoria);
+        IdComponenteUI = Guid.NewGuid();
+        CodigoComponente = datos.CodigoComponente;
+        NombreComponente = datos.NombreComponente;
+        Ruta = datos.Ruta;
+        Icono = datos.Icono;
+        Orden = datos.Orden;
+        EsVisible = datos.EsVisible;
+        IdComponentePadre = datos.IdComponentePadre;
+
+        MarcarCreacion(datos.UsuarioAuditoria);
     }
 
     public void Actualizar(
@@ -79,6 +73,25 @@ public class ComponenteUI : EntidadAuditable
     public void Reactivar(string usuarioAuditoria)
     {
         MarcarReactivacion(usuarioAuditoria);
+    }
+}
+
+public sealed record DatosComponenteUI(
+    string CodigoComponente,
+    string NombreComponente,
+    string? Ruta,
+    string? Icono,
+    int Orden,
+    bool EsVisible,
+    Guid? IdComponentePadre,
+    string UsuarioAuditoria);
+
+public static class FabricaComponenteUI
+{
+    public static ComponenteUI Crear(DatosComponenteUI datos)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        return new ComponenteUI(datos);
     }
 }
 

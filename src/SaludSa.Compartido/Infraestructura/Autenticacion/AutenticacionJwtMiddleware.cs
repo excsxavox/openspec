@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Aplicacion.Abstracciones;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Compartido.Infraestructura.Autenticacion;
 
@@ -15,14 +15,14 @@ namespace SaludSa.Compartido.Infraestructura.Autenticacion;
 public class AutenticacionJwtMiddleware
 {
     private readonly RequestDelegate _next;
-    private readonly ILogger<AutenticacionJwtMiddleware> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public AutenticacionJwtMiddleware(
         RequestDelegate next,
-        ILogger<AutenticacionJwtMiddleware> logger)
+        ILoggerPort loggerEventGrid)
     {
         _next = next;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     public async Task InvokeAsync(HttpContext context, IServicioValidacionToken servicioValidacion)
@@ -36,21 +36,13 @@ public class AutenticacionJwtMiddleware
             return;
         }
 
-        // Extraer token del header Authorization
-        var token = ExtraerToken(context);
-
-        if (string.IsNullOrEmpty(token))
+        if (!TryExtraerToken(context, out var token))
         {
-            var pathWarning = path;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Token no proporcionado en la petición a: {Path}", pathWarning);
-            }
             context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
-                401,
+            await ResponderNoAutorizadoAsync(
+                context,
                 "Token de autenticación requerido",
-                new List<string> { "TOKEN_REQUERIDO", context.TraceIdentifier }));
+                "TOKEN_REQUERIDO");
             return;
         }
         
@@ -59,69 +51,19 @@ public class AutenticacionJwtMiddleware
 
         if (principal == null)
         {
-            var pathWarning = path;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Token inválido o expirado en petición a: {Path}", pathWarning);
-            }
             context.Response.StatusCode = 401;
-            await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
-                401,
+            await ResponderNoAutorizadoAsync(
+                context,
                 "Token inválido o expirado. Verifique que el token sea válido, no esté expirado y tenga el formato correcto (Bearer <token>).",
-                new List<string> { "TOKEN_INVALIDO", context.TraceIdentifier }));
+                "TOKEN_INVALIDO");
             return;
         }
 
         // NUEVA VALIDACIÓN: Verificar si el usuario tiene sesión activa
-        var servicioValidacionSesion = context.RequestServices.GetService<IServicioValidacionSesion>();
-        if (servicioValidacionSesion != null)
+        var resultadoSesion = await ValidarSesionActivaAsync(context, principal, path);
+        if (!resultadoSesion)
         {
-            try
-            {
-                var idUsuario = principal.ObtenerIdUsuario();
-                var idSesion = principal.ObtenerIdSesion(); // Obtener IdSesion del token
-                var tieneSesionActiva = await servicioValidacionSesion.TieneSesionActivaAsync(idUsuario, idSesion);
-                
-                if (!tieneSesionActiva)
-                {
-                    if (_logger.IsEnabled(LogLevel.Warning))
-                    {
-                        var pathWarning = path;
-                        _logger.LogWarning("Usuario {IdUsuario} con sesión {IdSesion} no tiene sesión activa en petición a: {Path}", idUsuario, idSesion, pathWarning);
-                    }
-                    context.Response.StatusCode = 401;
-                    await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
-                        401,
-                        "Sesión cerrada o inválida. Por favor, inicie sesión nuevamente.",
-                        new List<string> { "SESION_INACTIVA", context.TraceIdentifier }));
-                    return;
-                }
-                
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    var pathWarning = path;
-                    _logger.LogWarning(ex, "Error al extraer ID de usuario del token en petición a: {Path}", pathWarning);
-                }
-                context.Response.StatusCode = 401;
-                await context.Response.WriteAsJsonAsync(RespuestaApi.Error(
-                    401,
-                    "Token inválido",
-                    new List<string> { "TOKEN_INVALIDO", context.TraceIdentifier }));
-                return;
-            }
-            catch (Exception ex)
-            {
-                if (_logger.IsEnabled(LogLevel.Error))
-                {
-                    var pathError = path;
-                    _logger.LogError(ex, "Error al validar sesión activa para petición a: {Path}", pathError);
-                }
-                // En caso de error, permitimos continuar para no bloquear la aplicación
-                // pero logueamos el error para investigación
-            }
+            return;
         }
 
         // Asignar el usuario autenticado al contexto
@@ -147,6 +89,66 @@ public class AutenticacionJwtMiddleware
         }
 
         return null;
+    }
+
+    private static bool TryExtraerToken(HttpContext context, out string token)
+    {
+        token = ExtraerToken(context) ?? string.Empty;
+        return !string.IsNullOrWhiteSpace(token);
+    }
+
+    private static Task ResponderNoAutorizadoAsync(
+        HttpContext context,
+        string mensaje,
+        string codigo)
+    {
+        return context.Response.WriteAsJsonAsync(RespuestaApi.Error(
+            401,
+            mensaje,
+            new List<string> { codigo, context.TraceIdentifier }));
+    }
+
+    private async Task<bool> ValidarSesionActivaAsync(HttpContext context, System.Security.Claims.ClaimsPrincipal principal, string path)
+    {
+        var servicioValidacionSesion = context.RequestServices.GetService<IServicioValidacionSesion>();
+        if (servicioValidacionSesion == null)
+        {
+            return true;
+        }
+
+        try
+        {
+            var idUsuario = principal.ObtenerIdUsuario();
+            var idSesion = principal.ObtenerIdSesion();
+            var tieneSesionActiva = await servicioValidacionSesion.TieneSesionActivaAsync(idUsuario, idSesion);
+
+            if (tieneSesionActiva)
+            {
+                return true;
+            }
+
+            context.Response.StatusCode = 401;
+            await ResponderNoAutorizadoAsync(
+                context,
+                "Sesión cerrada o inválida. Por favor, inicie sesión nuevamente.",
+                "SESION_INACTIVA");
+            return false;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Warning(
+                $"Error al extraer ID de usuario del token en petición a: {path}",
+                new Dictionary<string, string> { { "Excepcion", ex.Message } });
+            context.Response.StatusCode = 401;
+            await ResponderNoAutorizadoAsync(context, "Token inválido", "TOKEN_INVALIDO");
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error($"Error al validar sesión activa para petición a: {path}", ex);
+            // En caso de error, permitimos continuar para no bloquear la aplicación
+            return true;
+        }
     }
 
     private static bool EsRutaPublica(string path)

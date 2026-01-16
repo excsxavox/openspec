@@ -1,5 +1,5 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Menu.Api.Grpc;
 using SaludSa.Perfil.Core.Puertos;
 
@@ -11,26 +11,20 @@ namespace SaludSa.Perfil.Infraestructura.Servicios;
 public class ClienteGrpcPermiso : IServicioPermisoExterno
 {
     private readonly MenuGrpc.MenuGrpcClient _cliente;
-    private readonly ILogger<ClienteGrpcPermiso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ClienteGrpcPermiso(
         MenuGrpc.MenuGrpcClient cliente,
-        ILogger<ClienteGrpcPermiso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cliente = cliente;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     public async Task<List<PermisoExternoVO>> ObtenerPermisosPorIdsAsync(
         List<Guid> idsPermisos,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var count = idsPermisos.Count;
-            _logger.LogInformation("Solicitando {Count} permisos vía gRPC", count);
-        }
-
         try
         {
             var request = new ObtenerPermisosPorIdsSolicitud();
@@ -53,28 +47,17 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
                 ))
                 .ToList();
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var count = permisos.Count;
-                _logger.LogInformation("Recibidos {Count} permisos desde menu-api", count);
-            }
-
             return permisos;
         }
         catch (RpcException ex)
         {
-            var status = ex.Status;
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error gRPC al obtener permisos: {Status}", status);
-            }
-            throw new InvalidOperationException($"Error al obtener permisos desde Menu API: {mensaje}", ex);
+            _loggerEventGrid.Error($"Error gRPC al obtener permisos: {ex.Status}", ex);
+            return new List<PermisoExternoVO>();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error inesperado al obtener permisos");
-            throw;
+            _loggerEventGrid.Error("Error inesperado al obtener permisos", ex);
+            return new List<PermisoExternoVO>();
         }
     }
 
@@ -82,11 +65,6 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
         Guid idComponenteUI,
         CancellationToken cancellationToken = default)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Solicitando permisos del componente UI {IdComponenteUI} vía gRPC", idComponenteUI);
-        }
-
         try
         {
             var request = new ObtenerPermisosPorComponenteSolicitud
@@ -130,28 +108,17 @@ public class ClienteGrpcPermiso : IServicioPermisoExterno
                 })
                 .ToList();
 
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var count = permisos.Count;
-                _logger.LogInformation("Recibidos {Count} permisos del componente desde menu-api", count);
-            }
-
             return permisos;
         }
         catch (RpcException ex)
         {
-            var status = ex.Status;
-            var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error gRPC al obtener permisos del componente: {Status}", status);
-            }
-            throw new InvalidOperationException($"Error al obtener permisos del componente desde Menu API: {mensaje}", ex);
+            _loggerEventGrid.Error($"Error gRPC al obtener permisos del componente: {ex.Status}", ex);
+            return new List<ComponenteUiPermisoExternoVO>();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error inesperado al obtener permisos del componente");
-            throw;
+            _loggerEventGrid.Error("Error inesperado al obtener permisos del componente", ex);
+            return new List<ComponenteUiPermisoExternoVO>();
         }
     }
 }

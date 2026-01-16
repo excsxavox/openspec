@@ -64,8 +64,7 @@ public class SesionOAuth
 
     public SesionOAuth(DatosSesionOAuth datos)
     {
-        if (datos == null)
-            throw new ArgumentNullException(nameof(datos));
+        ArgumentNullException.ThrowIfNull(datos);
 
         datos.Validar();
 
