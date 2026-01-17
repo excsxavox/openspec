@@ -23,6 +23,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     private const string PERIODICIDAD_MENSUAL = "MENSUAL";
     private const string PERIODICIDAD_ANUAL = "ANUAL";
+    private const string PLAN_PRODUCT_TYPE_NAME = "plan_product_type_name";
 
     public ObtenerPlanesConPreciosCasoDeUso(
         IServicioCache cache,
@@ -131,10 +132,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         var clavePlanes = $"affinity:catalogos:planes:sponsor_id={sponsorId}";
         var jsonPlanes = await _cache.ObtenerRawAsync(clavePlanes, cancellationToken);
 
-        if (string.IsNullOrEmpty(jsonPlanes))
+        if (string.IsNullOrEmpty(jsonPlanes) && _logger.IsEnabled(LogLevel.Warning))
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-                _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {IdSponsor}", sponsorId);
+            _logger.LogWarning("Catálogo de planes no disponible en caché para Sponsor {IdSponsor}", sponsorId);
         }
 
         return jsonPlanes;
@@ -358,7 +358,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 return null;
 
             var metadata = ExtraerMetadataGrupo(grupo);
-            return CrearGrupoProductoDto(grupo, id.Value, metadata);
+            return CrearGrupoProductoDto(grupo, id!.Value, metadata);
         }
         catch (Exception ex)
         {
@@ -425,7 +425,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 if (!ValidarPlanParaExtraccionGrupo(plan, idGrupos, out var grupoId))
                     continue;
 
-                if (gruposDict.TryGetValue(grupoId.Value, out var existing))
+                if (gruposDict.TryGetValue(grupoId!.Value, out var existing))
                 {
                     gruposDict[grupoId.Value] = existing with { CantidadProductos = existing.CantidadProductos + 1 };
                     continue;
@@ -478,7 +478,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     private static GrupoProductoMetadataDto ExtraerMetadataDesdePlan(JsonElement plan)
     {
-        string? tipoProducto = ObtenerPropiedad(plan, "plan_product_type_name");
+        string? tipoProducto = ObtenerPropiedad(plan, PLAN_PRODUCT_TYPE_NAME);
         bool? requiereDigitalizacion = null;
         
         if (plan.TryGetProperty("is_digitalization_required", out var digitProp))
@@ -489,7 +489,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     private static string DeterminarTipoClienteDesdePlan(JsonElement plan)
     {
-        var tipoProducto = ObtenerPropiedad(plan, "plan_product_type_name");
+        var tipoProducto = ObtenerPropiedad(plan, PLAN_PRODUCT_TYPE_NAME);
         return tipoProducto?.Equals("PERSONA", StringComparison.OrdinalIgnoreCase) == true
             ? "NATURAL"
             : "JURIDICO";
@@ -573,7 +573,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             return;
 
         var tipoCobertura = DeterminarTipoCobertura(plan);
-        var builder = ObtenerOCrearBuilder(plan, planesAgrupados, planInfo, grupoId.Value);
+        var builder = ObtenerOCrearBuilder(plan, planesAgrupados, planInfo, grupoId!.Value);
         
         if (periodicidad != null)
         {
@@ -726,7 +726,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             Precio: ObtenerDecimal(plan, "price") ?? 0,
             PeriodicidadId: (int)(ObtenerValorLong(plan, "periodicity_id") ?? 0),
             TipoCliente: DeterminarTipoCliente(plan),
-            TipoProducto: ObtenerPropiedad(plan, "plan_product_type_name")
+            TipoProducto: ObtenerPropiedad(plan, PLAN_PRODUCT_TYPE_NAME)
         );
     }
 
@@ -827,7 +827,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     private static string? DeterminarTipoCliente(JsonElement plan)
     {
-        var tipoProducto = ObtenerPropiedad(plan, "plan_product_type_name");
+        var tipoProducto = ObtenerPropiedad(plan, PLAN_PRODUCT_TYPE_NAME);
         if (string.IsNullOrEmpty(tipoProducto))
             return null;
 
@@ -899,10 +899,9 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         var claveEmpresas = "affinity:catalogos:empresas";
         var jsonEmpresas = await _cache.ObtenerRawAsync(claveEmpresas, cancellationToken);
 
-        if (string.IsNullOrEmpty(jsonEmpresas))
+        if (string.IsNullOrEmpty(jsonEmpresas) && _logger.IsEnabled(LogLevel.Warning))
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-                _logger.LogWarning("Catálogo de empresas no disponible en caché");
+            _logger.LogWarning("Catálogo de empresas no disponible en caché");
         }
 
         return jsonEmpresas;

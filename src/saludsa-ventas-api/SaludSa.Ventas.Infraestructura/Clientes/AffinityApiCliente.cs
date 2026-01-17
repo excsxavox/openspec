@@ -185,7 +185,7 @@ public class AffinityApiCliente : IAffinityApiCliente
     /// </summary>
     private sealed class TokenResponse
     {
-        public string? Token { get; init; }
+        public string? Token { get; set; }
     }
 
     private sealed class AffinityResponse

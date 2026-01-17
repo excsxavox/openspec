@@ -872,7 +872,7 @@ public class BulkLoadWorker : BackgroundService
         return true;
     }
 
-    private async Task<List<ResultadoValidacionFila>> ValidarEntraIdSiEsNecesarioAsync(
+    private static async Task<List<ResultadoValidacionFila>> ValidarEntraIdSiEsNecesarioAsync(
         List<ResultadoValidacionFila> resultadosValidacion,
         List<FilaCargaMasivaDto> filas,
         ValidarYProcesarFilasContext context,
