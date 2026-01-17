@@ -101,7 +101,7 @@ public class ClienteRepositorio : IClienteRepositorio
                     { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" },
                     { "IdCatGenero", filtros.IdCatGenero ?? "N/A" }
                 });
-            throw new InvalidOperationException($"Error al consultar todos los clientes. IdInterviniente: {filtros.IdInterviniente}", ex);
+            throw new InvalidOperationException($"Error al consultar todos los clientes. {ClaveLogIdInterviniente}: {filtros.IdInterviniente}", ex);
         }
     }
 
@@ -202,7 +202,7 @@ public class ClienteRepositorio : IClienteRepositorio
                     { ClaveLogIdCliente, cliente.IdClientes.ToString() },
                     { ClaveLogIdInterviniente, cliente.IdIntervinientes.ToString() }
                 });
-            throw new InvalidOperationException($"Error al crear cliente. ID Interviniente: {cliente.IdIntervinientes}", ex);
+            throw new InvalidOperationException($"Error al crear cliente. {ClaveLogIdInterviniente}: {cliente.IdIntervinientes}", ex);
         }
     }
 
