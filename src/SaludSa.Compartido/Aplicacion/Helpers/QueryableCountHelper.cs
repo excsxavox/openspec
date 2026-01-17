@@ -25,8 +25,7 @@ public static class QueryableCountHelper
         this IQueryable<T> query,
         CancellationToken cancellationToken = default)
     {
-        if (query == null)
-            throw new ArgumentNullException(nameof(query));
+        ArgumentNullException.ThrowIfNull(query);
 
         // Asegurar AsNoTracking si es posible (para queries de DbSet)
         // Nota: No podemos forzar AsNoTracking en IQueryable genérico,
@@ -57,10 +56,8 @@ public static class QueryableCountHelper
         Expression<Func<TSource, TKey>> keySelector,
         CancellationToken cancellationToken = default)
     {
-        if (query == null)
-            throw new ArgumentNullException(nameof(query));
-        if (keySelector == null)
-            throw new ArgumentNullException(nameof(keySelector));
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(keySelector);
 
         // Proyectar solo la clave única y hacer COUNT
         // Esto evita traer todos los campos de todas las tablas en los JOINs

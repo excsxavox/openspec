@@ -13,6 +13,11 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class IntervinienteRepositorio : IIntervinienteRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogIdCompania = "IdCompania";
+    private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
+    private const string ClaveLogIdInterviniente = "IdInterviniente";
+    
     private readonly VentasDbContext _contexto;
     private readonly ILoggerPort _loggerEventGrid;
 
@@ -61,8 +66,8 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 {
                     { "Pagina", pagina.ToString() },
                     { "TamanoPagina", tamanoPagina.ToString() },
-                    { "IdCompania", filtros.IdCompania?.ToString() ?? "N/A" },
-                    { "NumeroIdentificacion", filtros.NumeroIdentificacion ?? "N/A" }
+                    { ClaveLogIdCompania, filtros.IdCompania?.ToString() ?? "N/A" },
+                    { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" }
                 });
             throw new Exception($"Error al consultar intervinientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
         }
@@ -96,8 +101,8 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCompania", filtros.IdCompania?.ToString() ?? "N/A" },
-                    { "NumeroIdentificacion", filtros.NumeroIdentificacion ?? "N/A" },
+                    { ClaveLogIdCompania, filtros.IdCompania?.ToString() ?? "N/A" },
+                    { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" },
                     { "IdIntervinientes", filtros.IdIntervinientes?.ToString() ?? "N/A" }
                 });
             throw new Exception($"Error al consultar todos los intervinientes. IdCompania: {filtros.IdCompania}", ex);
@@ -177,7 +182,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdInterviniente", idInterviniente.ToString() }
+                    { ClaveLogIdInterviniente, idInterviniente.ToString() }
                 });
             throw new Exception($"Error al obtener interviniente por ID: {idInterviniente}", ex);
         }
@@ -203,7 +208,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdInterviniente", idInterviniente.ToString() }
+                    { ClaveLogIdInterviniente, idInterviniente.ToString() }
                 });
             throw new Exception($"Error al obtener interviniente por ID con tracking: {idInterviniente}", ex);
         }
@@ -228,7 +233,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "NumeroIdentificacion", numeroIdentificacion ?? "N/A" }
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "N/A" }
                 });
             throw new Exception($"Error al obtener interviniente por número de identificación: {numeroIdentificacion}", ex);
         }
@@ -251,9 +256,9 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdInterviniente", interviniente.IdIntervinientes.ToString() },
-                    { "IdCompania", interviniente.IdCompania.ToString() },
-                    { "NumeroIdentificacion", interviniente.NumeroIdentificacion ?? "N/A" }
+                    { ClaveLogIdInterviniente, interviniente.IdIntervinientes.ToString() },
+                    { ClaveLogIdCompania, interviniente.IdCompania.ToString() },
+                    { ClaveLogNumeroIdentificacion, interviniente.NumeroIdentificacion ?? "N/A" }
                 });
             throw new Exception($"Error al crear interviniente. ID: {interviniente.IdIntervinientes}", ex);
         }
@@ -277,8 +282,8 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdInterviniente", interviniente.IdIntervinientes.ToString() },
-                    { "IdCompania", interviniente.IdCompania.ToString() }
+                    { ClaveLogIdInterviniente, interviniente.IdIntervinientes.ToString() },
+                    { ClaveLogIdCompania, interviniente.IdCompania.ToString() }
                 });
             throw new Exception($"Error al actualizar interviniente. ID: {interviniente.IdIntervinientes}", ex);
         }
