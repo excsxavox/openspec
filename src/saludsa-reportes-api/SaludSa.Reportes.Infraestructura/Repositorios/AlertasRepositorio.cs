@@ -26,7 +26,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para reventas
     /// </summary>
-    private class JoinResultReventas
+    private sealed class JoinResultReventas
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -39,7 +39,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones cuota 01
     /// </summary>
-    private class JoinResultCancelacionesCuota01
+    private sealed class JoinResultCancelacionesCuota01
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -51,7 +51,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones vendedor
     /// </summary>
-    private class JoinResultCancelacionesVendedor
+    private sealed class JoinResultCancelacionesVendedor
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimProducto? pro { get; set; }
@@ -62,7 +62,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para devoluciones
     /// </summary>
-    private class JoinResultDevoluciones
+    private sealed class JoinResultDevoluciones
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -73,7 +73,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo intermedio para proyección de devoluciones
     /// </summary>
-    private class DevolucionProyeccion
+    private sealed class DevolucionProyeccion
     {
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
@@ -523,7 +523,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
                 FechaVenta = x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
                 FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
-                CuotasCobradas = (int)(x.pag.CuotasCobradas ?? 0),
+                CuotasCobradas = (int)(x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0),
                 IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
                 NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
                 Estado = x.hecho.Estado
@@ -833,7 +833,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             {
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
                 NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-                ValoresDevueltos = x.dev.ValoresDevueltos ?? 0m,
+                ValoresDevueltos = x.dev != null ? (x.dev.ValoresDevueltos ?? 0m) : 0m,
                 Estado = x.hecho.Estado,
                 FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
                 IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,

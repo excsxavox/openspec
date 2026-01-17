@@ -66,7 +66,7 @@ public class ClienteRepositorio : IClienteRepositorio
                     { "TamanoPagina", tamanoPagina.ToString() },
                     { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" }
                 });
-            throw new Exception($"Error al consultar clientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
+            throw new InvalidOperationException($"Error al consultar clientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
         }
     }
 
@@ -98,10 +98,10 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdInterviniente", filtros.IdInterviniente?.ToString() ?? "N/A" },
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" },
                     { "IdCatGenero", filtros.IdCatGenero ?? "N/A" }
                 });
-            throw new Exception($"Error al consultar todos los clientes. IdInterviniente: {filtros.IdInterviniente}", ex);
+            throw new InvalidOperationException($"Error al consultar todos los clientes. IdInterviniente: {filtros.IdInterviniente}", ex);
         }
     }
 
@@ -124,7 +124,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 {
                     { ClaveLogIdCliente, idCliente.ToString() }
                 });
-            throw new Exception($"Error al obtener cliente por ID: {idCliente}", ex);
+            throw new InvalidOperationException($"Error al obtener cliente por ID: {idCliente}", ex);
         }
     }
 
@@ -167,9 +167,9 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdInterviniente", idInterviniente.ToString() }
+                    { ClaveLogIdInterviniente, idInterviniente.ToString() }
                 });
-            throw new Exception($"Error al obtener cliente por ID de interviniente: {idInterviniente}", ex);
+            throw new InvalidOperationException($"Error al obtener cliente por ID de interviniente: {idInterviniente}", ex);
         }
     }
 
@@ -199,10 +199,10 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCliente", cliente.IdClientes.ToString() },
-                    { "IdInterviniente", cliente.IdIntervinientes.ToString() }
+                    { ClaveLogIdCliente, cliente.IdClientes.ToString() },
+                    { ClaveLogIdInterviniente, cliente.IdIntervinientes.ToString() }
                 });
-            throw new Exception($"Error al crear cliente. ID Interviniente: {cliente.IdIntervinientes}", ex);
+            throw new InvalidOperationException($"Error al crear cliente. ID Interviniente: {cliente.IdIntervinientes}", ex);
         }
     }
 
@@ -224,10 +224,10 @@ public class ClienteRepositorio : IClienteRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdCliente", cliente.IdClientes.ToString() },
-                    { "IdInterviniente", cliente.IdIntervinientes.ToString() }
+                    { ClaveLogIdCliente, cliente.IdClientes.ToString() },
+                    { ClaveLogIdInterviniente, cliente.IdIntervinientes.ToString() }
                 });
-            throw new Exception($"Error al actualizar cliente. ID: {cliente.IdClientes}", ex);
+            throw new InvalidOperationException($"Error al actualizar cliente. ID: {cliente.IdClientes}", ex);
         }
     }
 

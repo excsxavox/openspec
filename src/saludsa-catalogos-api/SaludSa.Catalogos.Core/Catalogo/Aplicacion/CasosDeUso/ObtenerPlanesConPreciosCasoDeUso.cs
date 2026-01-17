@@ -515,7 +515,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         builder.AgregarPrecio(tipoCobertura, periodicidad, detallePrecio);
     }
 
-    private bool CumpleFiltroTipoIdentificacion(JsonElement plan, string tipoIdentificacionStr)
+    private static bool CumpleFiltroTipoIdentificacion(JsonElement plan, string tipoIdentificacionStr)
     {
         if (!plan.TryGetProperty("allowed_identification_types", out var allowedTypesProp))
             return false;

@@ -22,12 +22,12 @@ internal class BootstrapLoggerAdapter : ILoggerPort
         _logger?.LogInformation(message);
     }
 
-    public void Info(string message, Dictionary<string, string>? propiedades = null)
+    public void Info(string message, Dictionary<string, string>? propiedades)
     {
         _logger?.LogInformation(message);
     }
 
-    public void Error(string message, Exception? ex = null)
+    public void Error(string message, Exception? ex)
     {
         if (ex != null)
         {
@@ -39,7 +39,7 @@ internal class BootstrapLoggerAdapter : ILoggerPort
         }
     }
 
-    public void Error(string message, Exception? ex = null, Dictionary<string, string>? propiedades = null)
+    public void Error(string message, Exception? ex, Dictionary<string, string>? propiedades)
     {
         if (ex != null)
         {

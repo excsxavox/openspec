@@ -24,7 +24,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join de todas las tablas
     /// </summary>
-    private class JoinResultCuotas
+    private sealed class JoinResultCuotas
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
