@@ -70,7 +70,7 @@ public class ConsultarCuotasCobradasCasoDeUso
             throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
     }
 
-    private (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
+    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
         ReporteCuotasCobradasConsultaRequest request)
     {
         var fechaDesde = ConvertirFecha(request.FechaDesde, "FechaDesde");
