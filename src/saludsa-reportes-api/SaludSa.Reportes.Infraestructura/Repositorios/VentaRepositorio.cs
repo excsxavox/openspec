@@ -1,7 +1,5 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Dynamic.Core;
-using System.Linq.Dynamic.Core.CustomTypeProviders;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
@@ -227,19 +225,6 @@ public class VentaRepositorio : IVentaRepositorio
         }
 
         return query;
-    }
-
-    /// <summary>
-    /// Proveedor de tipos personalizado para Dynamic LINQ (mantenido para otros posibles usos dinámicos)
-    /// </summary>
-    private sealed class EfDynamicLinqCustomTypeProvider : DefaultDynamicLinqCustomTypeProvider
-    {
-        public override HashSet<Type> GetCustomTypes()
-        {
-            var types = base.GetCustomTypes();
-            types.Add(typeof(EF));
-            return types;
-        }
     }
 
 }

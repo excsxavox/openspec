@@ -31,6 +31,7 @@ public class ReporteControlador : ControllerBase
     private const string MensajeErrorValidacionConsulta = "Error de validación en consulta: {Mensaje}";
     private const string MensajeErrorValidacion = "Error de validación";
     private const string MensajeErrorValidacionExportacion = "Error de validación en exportación: {Mensaje}";
+    private const string MensajeErrorValidacionExportacionTexto = "Error de validación en exportación";
     private const string MensajeTipoExportacionNoSoportado = "Solo se soporta exportación a Excel por el momento";
     private const string MensajeNombreArchivoRequerido = "El nombre del archivo es requerido";
     private const string ExtensionXlsx = ".xlsx";
@@ -164,7 +165,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -319,7 +320,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -443,7 +444,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -595,7 +596,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -748,7 +749,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -890,7 +891,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -999,7 +1000,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -1108,7 +1109,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -1217,7 +1218,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });

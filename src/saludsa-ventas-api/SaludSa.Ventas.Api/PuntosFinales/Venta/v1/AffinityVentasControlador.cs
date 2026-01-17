@@ -144,7 +144,10 @@ public class AffinityVentasControlador : ControllerBase
         [FromBody] RegistrarPropiedadAffinityRequest request,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("POST /api/ventas/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("POST /api/ventas/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
+        }
 
         var resultado = await _registrarPropiedadCasoDeUso.EjecutarAsync(request, cancellationToken);
 

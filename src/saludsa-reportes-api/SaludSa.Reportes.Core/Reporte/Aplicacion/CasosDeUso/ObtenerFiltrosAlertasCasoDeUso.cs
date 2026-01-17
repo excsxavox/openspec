@@ -28,23 +28,32 @@ public class ObtenerFiltrosAlertasCasoDeUso
     {
         try
         {
-            _logger.LogInformation("Obteniendo filtros para Reporte de Alertas");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Obteniendo filtros para Reporte de Alertas");
+            }
 
             var filtros = await _repositorio.ObtenerFiltrosAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Filtros obtenidos: {Sponsors} sponsors, {GruposProducto} grupos, {Productos} productos, {Planes} planes, {Vendedores} vendedores",
-                filtros.Sponsors.Count,
-                filtros.GruposProducto.Count,
-                filtros.Productos.Count,
-                filtros.Planes.Count,
-                filtros.Vendedores.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Filtros obtenidos: {Sponsors} sponsors, {GruposProducto} grupos, {Productos} productos, {Planes} planes, {Vendedores} vendedores",
+                    filtros.Sponsors.Count,
+                    filtros.GruposProducto.Count,
+                    filtros.Productos.Count,
+                    filtros.Planes.Count,
+                    filtros.Vendedores.Count);
+            }
 
             return filtros;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener filtros de Alertas: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener filtros de Alertas: {Mensaje}", ex.Message);
+            }
             throw new InvalidOperationException("Error al obtener filtros de Alertas", ex);
         }
     }

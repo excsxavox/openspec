@@ -179,20 +179,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private sealed class CampoFormularioJson
-    {
-        public string? Tipo { get; set; }
-        public bool Show { get; set; }
-        public string? Label { get; set; }
-        public string? Placeholder { get; set; }
-        public bool Required { get; set; }
-        public string? InputType { get; set; }
-        public string? LabelColor { get; set; }
-        public string? LabelSize { get; set; }
-        public Dictionary<string, object>? Validators { get; set; }
-        public List<OpcionSelectJson>? Options { get; set; }
-    }
-
     private sealed class OpcionSelectJson
     {
         public string? Value { get; set; }
