@@ -165,6 +165,7 @@ public class Contacto : EntidadAuditable
     /// <summary>
     /// Actualiza los datos del contacto (sobrecarga para compatibilidad con código existente)
     /// </summary>
+    [Obsolete("Use el método Actualizar que acepta ContactoConfiguracion en su lugar. Este método será removido en una versión futura.")]
     public void Actualizar(
         string idCatTipoContacto,
         string identificacion,
@@ -176,7 +177,7 @@ public class Contacto : EntidadAuditable
         string? telefono2 = null,
         string? telefono3 = null)
     {
-        var datos = new DatosActualizacionContacto
+        var configuracion = new ContactoConfiguracion
         {
             IdCatTipoContacto = idCatTipoContacto,
             Identificacion = identificacion,
@@ -188,7 +189,7 @@ public class Contacto : EntidadAuditable
             Telefono3 = telefono3
         };
 
-        Actualizar(datos, usuarioAuditoria);
+        Actualizar(configuracion, usuarioAuditoria);
     }
 
     /// <summary>
