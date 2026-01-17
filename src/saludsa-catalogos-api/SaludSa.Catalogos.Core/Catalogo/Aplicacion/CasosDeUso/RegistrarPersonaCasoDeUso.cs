@@ -40,9 +40,12 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
     {
         try
         {
-            _logger.LogInformation(
-                "Registrando persona en Affinity - Identificación: {Identificacion}",
-                request.Identificacion);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Registrando persona en Affinity - Identificación: {Identificacion}",
+                    request.Identificacion);
+            }
 
             // Transformar request frontend -> Affinity usando AutoMapper
             var affinityRequest = _mapper.Map<AffinityPersonaRequest>(request);
@@ -58,9 +61,12 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
 
             if (!exitoso)
             {
-                _logger.LogWarning(
-                    "Error al registrar persona en Affinity: {Error}",
-                    mensajeError);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(
+                        "Error al registrar persona en Affinity: {Error}",
+                        mensajeError);
+                }
 
                 return new RegistrarPersonaResultado(
                     Exitoso: false,
@@ -73,9 +79,12 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
                 ? JsonSerializer.Deserialize<RegistrarPersonaResponse>(jsonRespuesta, _jsonOptions)
                 : null;
 
-            _logger.LogInformation(
-                "Persona registrada exitosamente - VentaId: {VentaId}, Certificado: {Certificado}",
-                response?.VentaId, response?.NumeroCertificado);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Persona registrada exitosamente - VentaId: {VentaId}, Certificado: {Certificado}",
+                    response?.VentaId, response?.NumeroCertificado);
+            }
 
             return new RegistrarPersonaResultado(
                 Exitoso: true,
@@ -84,9 +93,12 @@ public class RegistrarPersonaCasoDeUso : IRegistrarPersonaCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al registrar persona en Affinity para identificación: {Identificacion}",
-                request.Identificacion);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex,
+                    "Error al registrar persona en Affinity para identificación: {Identificacion}",
+                    request.Identificacion);
+            }
 
             return new RegistrarPersonaResultado(
                 Exitoso: false,

@@ -51,60 +51,77 @@ public static class FiltrosDinamicosHelper
         KeyValuePair<string, JsonElement> filtro,
         ILogger? logger = null)
     {
-        var key = filtro.Key;
-        var jsonElement = filtro.Value;
+        if (!ValidarFiltroBasico(filtro, logger))
+            return null;
 
-        if (string.IsNullOrWhiteSpace(key)) return null;
+        var key = filtro.Key.Trim();
+        var value = ExtraerValorFiltro(filtro.Value, key, logger);
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
 
-        if (jsonElement.ValueKind == JsonValueKind.Null) return null;
+        var keyMapeado = MapearNombreFiltro(key);
+        if (string.IsNullOrWhiteSpace(keyMapeado))
+        {
+            LogWarningFiltroNoAplica(logger, key);
+            return null;
+        }
 
-        string? value = null;
+        return ConstruirPatronLike(keyMapeado, value, logger, key);
+    }
+
+    private static bool ValidarFiltroBasico(KeyValuePair<string, JsonElement> filtro, ILogger? logger)
+    {
+        return !string.IsNullOrWhiteSpace(filtro.Key) && filtro.Value.ValueKind != JsonValueKind.Null;
+    }
+
+    private static string? ExtraerValorFiltro(JsonElement jsonElement, string key, ILogger? logger)
+    {
         try
         {
-            if (jsonElement.ValueKind == JsonValueKind.String)
+            return jsonElement.ValueKind switch
             {
-                value = jsonElement.GetString();
-            }
-            else if (jsonElement.ValueKind == JsonValueKind.Number)
-            {
-                value = jsonElement.GetInt32().ToString();
-            }
-            else
-            {
-                logger?.LogWarning("Tipo de valor no soportado para filtro dinámico '{Key}': {ValueKind}", key, jsonElement.ValueKind);
-                return null;
-            }
+                JsonValueKind.String => jsonElement.GetString(),
+                JsonValueKind.Number => jsonElement.GetInt32().ToString(),
+                _ => null
+            };
         }
         catch (Exception ex)
         {
-            logger?.LogError(ex, "Error al procesar filtro dinámico {Key}: {Error}", key, ex.Message);
+            if (logger != null && logger.IsEnabled(LogLevel.Error))
+            {
+                logger.LogError(ex, "Error al procesar filtro dinámico {Key}: {Error}", key, ex.Message);
+            }
             return null;
         }
+    }
 
-        if (string.IsNullOrWhiteSpace(value)) return null;
-
-        // Mapear nombres del frontend a nombres del JSON de Fabric
-        var keyMapeado = MapearNombreFiltro(key.Trim());
-
-        // Si el mapeo retorna null o vacío, significa que este filtro no aplica para el JSON de Fabric
-        if (string.IsNullOrWhiteSpace(keyMapeado))
+    private static void LogWarningTipoNoSoportado(ILogger? logger, string key, JsonValueKind valueKind)
+    {
+        if (logger != null && logger.IsEnabled(LogLevel.Warning))
         {
-            logger?.LogWarning("Filtro '{Key}' no se aplicará porque no existe en el JSON de Fabric", key);
-            return null;
+            logger.LogWarning("Tipo de valor no soportado para filtro dinámico '{Key}': {ValueKind}", key, valueKind);
         }
+    }
 
-        // Limpiar el valor: remover comillas si las tiene y espacios
+    private static void LogWarningFiltroNoAplica(ILogger? logger, string key)
+    {
+        if (logger != null && logger.IsEnabled(LogLevel.Warning))
+        {
+            logger.LogWarning("Filtro '{Key}' no se aplicará porque no existe en el JSON de Fabric", key);
+        }
+    }
+
+    private static string? ConstruirPatronLike(string keyMapeado, string value, ILogger? logger, string originalKey)
+    {
         var valorLimpio = value.Trim().Trim('"').Trim();
-
-        // Escapar caracteres especiales para el patrón LIKE de SQL Server
         var valorEscapado = EscaparParaLike(valorLimpio);
-
-        // Construir patrón para LIKE: busca "key":"value" en el JSON
-        // El patrón correcto es: %"key":"value"%
         var pattern = $"%\"{keyMapeado}\":\"{valorEscapado}\"%";
 
-        logger?.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
-            key, keyMapeado, valorLimpio, pattern);
+        if (logger != null && logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
+                originalKey, keyMapeado, valorLimpio, pattern);
+        }
 
         return pattern;
     }

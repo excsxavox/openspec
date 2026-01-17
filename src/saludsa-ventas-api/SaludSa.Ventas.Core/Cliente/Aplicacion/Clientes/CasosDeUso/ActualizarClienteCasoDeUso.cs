@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using Entidades = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
 
@@ -60,20 +62,23 @@ public class ActualizarClienteCasoDeUso
             }
 
             // Actualizar propiedades usando método de dominio
-            clienteParaActualizar.Actualizar(
-                idCatGenero: request.IdCatGenero,
-                idCatEstadoCivil: request.IdCatEstadoCivil,
-                idCatNacionalidad: request.IdCatNacionalidad,
-                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento,
-                fechaNacimiento: request.FechaNacimiento,
-                idCatProvinciaResidencia: request.IdCatProvinciaResidencia,
-                idCatCiudadResidencia: request.IdCatCiudadResidencia,
-                idCatOcupacion: request.IdCatOcupacion,
-                nombreEmpresaTrabajo: request.NombreEmpresaTrabajo,
-                idCatProvinciaTrabajo: request.IdCatProvinciaTrabajo,
-                idCatCiudadTrabajo: request.IdCatCiudadTrabajo,
-                telefonoTrabajo: request.TelefonoTrabajo,
-                usuarioAuditoria: usuarioAuditoria);
+            var configuracion = new Entidades.Cliente.ClienteConfiguracion
+            {
+                IdCatGenero = request.IdCatGenero,
+                IdCatEstadoCivil = request.IdCatEstadoCivil,
+                IdCatNacionalidad = request.IdCatNacionalidad,
+                IdCatProvinciaNacimiento = request.IdCatProvinciaNacimiento,
+                FechaNacimiento = request.FechaNacimiento,
+                IdCatProvinciaResidencia = request.IdCatProvinciaResidencia,
+                IdCatCiudadResidencia = request.IdCatCiudadResidencia,
+                IdCatOcupacion = request.IdCatOcupacion,
+                NombreEmpresaTrabajo = request.NombreEmpresaTrabajo,
+                IdCatProvinciaTrabajo = request.IdCatProvinciaTrabajo,
+                IdCatCiudadTrabajo = request.IdCatCiudadTrabajo,
+                TelefonoTrabajo = request.TelefonoTrabajo
+            };
+            
+            clienteParaActualizar.Actualizar(configuracion, usuarioAuditoria);
 
             // Guardar cambios
             var clienteActualizado = await _repositorio.ActualizarAsync(clienteParaActualizar, cancellationToken);

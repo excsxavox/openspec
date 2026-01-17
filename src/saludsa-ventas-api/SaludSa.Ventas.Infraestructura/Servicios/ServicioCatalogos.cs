@@ -227,7 +227,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
                 cancellationToken);
 
-            if (!respuesta.Exito || respuesta.Datos?.Count == 0)
+            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
             {
                 return null;
             }
@@ -340,6 +340,10 @@ public class ServicioCatalogos : IServicioCatalogos
         public System.Text.Json.JsonElement? Coverages { get; set; }
     }
 
+    /// <summary>
+    /// DTO para deserialización de coberturas de Affinity
+    /// Las propiedades se asignan durante la deserialización JSON y se usan después
+    /// </summary>
     private sealed class CoberturaAffinityDto
     {
         public string? Name { get; init; }

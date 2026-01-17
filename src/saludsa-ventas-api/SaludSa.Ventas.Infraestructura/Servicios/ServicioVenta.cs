@@ -21,8 +21,7 @@ public class ServicioVenta : IServicioVenta
         Guid ventaId,
         CancellationToken cancellationToken)
     {
-        // Convertir Guid a int para la API externa (si es necesario)
-        // TODO: Actualizar la API externa para usar Guid
+        // Nota: La API externa ya acepta Guid directamente
         return await _ventasApiCliente.ObtenerEstadoVentaAsync(
             ventaId,
             cancellationToken);

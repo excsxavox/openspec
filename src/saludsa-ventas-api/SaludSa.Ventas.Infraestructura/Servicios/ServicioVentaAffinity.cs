@@ -31,7 +31,10 @@ public class ServicioVentaAffinity : IServicioVentaAffinity
         string jsonBody,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Llamando a Affinity para registrar persona: {Endpoint}", EndpointRegistrarPersona);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Llamando a Affinity para registrar persona: {Endpoint}", EndpointRegistrarPersona);
+        }
         
         return await _affinityCliente.EnviarPostAsync(
             EndpointRegistrarPersona,
@@ -46,7 +49,10 @@ public class ServicioVentaAffinity : IServicioVentaAffinity
         string jsonBody,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Llamando a Affinity para registrar propiedad: {Endpoint}", EndpointRegistrarPropiedad);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Llamando a Affinity para registrar propiedad: {Endpoint}", EndpointRegistrarPropiedad);
+        }
         
         return await _affinityCliente.EnviarPostAsync(
             EndpointRegistrarPropiedad,

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
@@ -97,14 +98,19 @@ public class ActualizarContactoCasoDeUso
             }
 
             // Actualizar propiedades usando método de dominio
-            contactoParaActualizar.Actualizar(
-                idCatTipoContacto: request.IdCatTipoContacto,
-                identificacion: request.Identificacion,
-                nombres: request.Nombres,
-                apellidos: request.Apellidos,
-                correo: request.Correo,
-                telefonos: request.Telefonos,
-                usuarioAuditoria: usuarioAuditoria);
+            var configuracionContacto = new Contacto.ContactoConfiguracion
+            {
+                IdCatTipoContacto = request.IdCatTipoContacto,
+                Identificacion = request.Identificacion,
+                Nombres = request.Nombres,
+                Apellidos = request.Apellidos,
+                Correo = request.Correo,
+                Telefonos = request.Telefonos,
+                Telefono2 = null,
+                Telefono3 = null
+            };
+
+            contactoParaActualizar.Actualizar(configuracionContacto, usuarioAuditoria);
 
             // Guardar cambios
             var contactoActualizado = await _repositorio.ActualizarAsync(contactoParaActualizar, cancellationToken);
