@@ -349,14 +349,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return dto;
     }
 
-
-    private static void AgregarParteSiExiste(JsonElement root, List<string> partes, string nombreMinuscula, string nombreMayuscula)
-    {
-        var valor = ObtenerValorJson(root, nombreMinuscula, nombreMayuscula);
-        if (!string.IsNullOrWhiteSpace(valor))
-            partes.Add(valor);
-    }
-
     private static string? ObtenerValorJson(JsonElement root, string nombreMinuscula, string nombreMayuscula)
     {
         if (root.TryGetProperty(nombreMinuscula, out var prop1))

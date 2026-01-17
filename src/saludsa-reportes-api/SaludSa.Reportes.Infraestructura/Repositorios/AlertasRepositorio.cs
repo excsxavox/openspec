@@ -352,14 +352,14 @@ public class AlertasRepositorio : IAlertasRepositorio
                 x.hecho.CmpFechaVenta,
                 x.hecho.Estado,
                 x.hecho.IdJson,
-                x.prev.FechaCancelacion,
+                FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : null,
                 GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
                 Producto = x.pro != null ? x.pro.Producto : null,
                 Plan = x.pro != null ? x.pro.PlanProducto : null,
                 Identificacion = x.cli != null ? x.cli.Identificacion : null,
                 NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
                 Ciudad = x.cli != null ? x.cli.Ciudad : null,
-                CuotasCobradas = x.pag.CuotasCobradas ?? 0,
+                CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
                 CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
                 EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null
             })
@@ -661,8 +661,8 @@ public class AlertasRepositorio : IAlertasRepositorio
                 GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
                 Producto = x.pro != null ? x.pro.Producto : null,
                 Plan = x.pro != null ? x.pro.PlanProducto : null,
-                IdentificacionVendedor = x.eje.CedulaEjecutivo ?? string.Empty,
-                NombreVendedor = x.eje.EjecutivoSponsor ?? string.Empty,
+                IdentificacionVendedor = x.eje != null ? (x.eje.CedulaEjecutivo ?? string.Empty) : string.Empty,
+                NombreVendedor = x.eje != null ? (x.eje.EjecutivoSponsor ?? string.Empty) : string.Empty,
                 Sucursal = x.hecho.IdJson ?? string.Empty
             })
             .Select(g => new
@@ -675,9 +675,9 @@ public class AlertasRepositorio : IAlertasRepositorio
                 g.Key.Sucursal,
                 NumVentas = g.Count(),
                 Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                               (x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
+                                               (x.pag == null || x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
                 Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                 x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
+                                                 x.pag != null && x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
             })
             .OrderByDescending(x => x.NumVentas);
 

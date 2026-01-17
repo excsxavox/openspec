@@ -5,15 +5,18 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// </summary>
 public class CatalogosApiCliente : ICatalogosApiCliente
 {
+    private static readonly Guid IdCatalogosTipoDocumento = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid IdCompaniaDefault = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private const string CodigoTipoDocumento = "TIPO_DOCUMENTO";
 
     // Datos simulados para desarrollo
     private static readonly List<CatalogoResponse> _catalogos = new()
     {
         new CatalogoResponse
         {
-            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
-            Codigo = "TIPO_DOCUMENTO",
+            IdCatalogos = IdCatalogosTipoDocumento,
+            IdCompania = IdCompaniaDefault,
+            Codigo = CodigoTipoDocumento,
             Valor = "Tipos de Documento",
             Orden = 1,
             Activo = true,
@@ -23,7 +26,7 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         new CatalogoResponse
         {
             IdCatalogos = Guid.Parse("22222222-2222-2222-2222-222222222222"),
-            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            IdCompania = IdCompaniaDefault,
             Codigo = "ESTADO_CIVIL",
             Valor = "Estados Civiles",
             Orden = 2,
@@ -38,41 +41,41 @@ public class CatalogosApiCliente : ICatalogosApiCliente
         new CatalogoDetalleResponse
         {
             IdCatalogoDetalles = Guid.NewGuid(),
-            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            IdCatalogos = IdCatalogosTipoDocumento,
+            IdCompania = IdCompaniaDefault,
             Codigo = "CED",
             Valor = "Cédula",
             Orden = 1,
             Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
             FechaModificacion = DateTime.UtcNow,
-            CodigoCatalogo = "TIPO_DOCUMENTO"
+            CodigoCatalogo = CodigoTipoDocumento
         },
         new CatalogoDetalleResponse
         {
             IdCatalogoDetalles = Guid.NewGuid(),
-            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            IdCatalogos = IdCatalogosTipoDocumento,
+            IdCompania = IdCompaniaDefault,
             Codigo = "RUC",
             Valor = "RUC",
             Orden = 2,
             Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
             FechaModificacion = DateTime.UtcNow,
-            CodigoCatalogo = "TIPO_DOCUMENTO"
+            CodigoCatalogo = CodigoTipoDocumento
         },
         new CatalogoDetalleResponse
         {
             IdCatalogoDetalles = Guid.NewGuid(),
-            IdCatalogos = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-            IdCompania = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+            IdCatalogos = IdCatalogosTipoDocumento,
+            IdCompania = IdCompaniaDefault,
             Codigo = "PAS",
             Valor = "Pasaporte",
             Orden = 3,
             Activo = true,
             FechaCreacion = DateTime.UtcNow.AddMonths(-6),
             FechaModificacion = DateTime.UtcNow,
-            CodigoCatalogo = "TIPO_DOCUMENTO"
+            CodigoCatalogo = CodigoTipoDocumento
         }
     };
 

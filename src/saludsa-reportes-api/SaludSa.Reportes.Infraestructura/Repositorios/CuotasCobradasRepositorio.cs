@@ -285,7 +285,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     // Métodos privados auxiliares
 
-    private IQueryable<CuotasCobradasQueryResult> ConstruirQueryCuotasCobradas(
+    private static IQueryable<CuotasCobradasQueryResult> ConstruirQueryCuotasCobradas(
         ReportesDbContext context,
         ReporteCuotasCobradasConsultaRequest request,
         DateTime fechaDesde,
@@ -341,22 +341,22 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         {
             // Datos del reporte
             FechaVenta = x.hecho.CmpFechaVenta,
-            IdentificacionTitular = x.tit.CedulaTitularPagador, // Contratante
-            NombreTitular = x.tit.TitularPagador, // Contratante
+            IdentificacionTitular = x.tit != null ? x.tit.CedulaTitularPagador : null, // Contratante
+            NombreTitular = x.tit != null ? x.tit.TitularPagador : null, // Contratante
             Zonificacion = x.hecho.DescripcionJson, // Usar DESCRIPCION_JSON para visualización
-            IdentificacionVendedor = x.eje.CedulaEjecutivo,
-            NombreVendedor = x.eje.EjecutivoSponsor,
-            CuotasCobradas = x.pag.CuotasCobradas ?? 0,
+            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
             FechaCoberturaDesde = x.hecho.FechaCoberturaDesde,
-            FechaRealUltimoPago = x.pag.FechaRealUltimoPago,
+            FechaRealUltimoPago = x.pag != null ? x.pag.FechaRealUltimoPago : null,
             Estado = x.hecho.Estado,
             MotivoCancelacion = x.hecho.MotivoCancelacion,
-            IdentificacionContratante = x.cli.Identificacion, // Titular
-            NombreContratante = x.cli.NombresApellidos, // Titular
+            IdentificacionContratante = x.cli != null ? x.cli.Identificacion : null, // Titular
+            NombreContratante = x.cli != null ? x.cli.NombresApellidos : null, // Titular
 
             // Campos para filtros (ya no necesarios para filtrar, pero se mantienen para compatibilidad)
             SponsorId = x.hecho.IdSponsor ?? 0,
-            GrupoProductoId = x.pro.IdGrupoProducto ?? 0,
+            GrupoProductoId = x.pro != null ? (x.pro.IdGrupoProducto ?? 0) : 0,
             ProductoId = x.hecho.IdProducto ?? 0,
             PlanId = x.hecho.IdPlanProducto ?? 0
         });

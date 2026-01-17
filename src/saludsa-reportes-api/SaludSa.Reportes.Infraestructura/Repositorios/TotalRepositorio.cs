@@ -96,6 +96,7 @@ public class TotalRepositorio : ITotalRepositorio
         catch (Exception ex)
         {
             var mensaje = ex.Message;
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
                 _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", mensaje);

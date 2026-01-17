@@ -17,6 +17,9 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// </summary>
 public class AffinityApiCliente : IAffinityApiCliente
 {
+    private const string EsquemaAutenticacionBearer = "Bearer";
+    private const string NombreApiExterna = "Affinity";
+    
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
@@ -24,7 +27,6 @@ public class AffinityApiCliente : IAffinityApiCliente
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly JsonSerializerOptions _jsonOptions;
     private string? _token;
-    private const string NombreApiExterna = "Affinity";
 
     public AffinityApiCliente(
         HttpClient httpClient,
@@ -122,7 +124,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 }
             }
 
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
 
             var queryParams = new Dictionary<string, string>
             {
@@ -144,7 +146,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 {
                     return null;
                 }
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
                 response = await _httpClient.GetAsync(url, cancellationToken);
             }
 
@@ -179,7 +181,7 @@ public class AffinityApiCliente : IAffinityApiCliente
 
     private sealed class TokenResponse
     {
-        public string? Token { get; init; }
+        public string? Token { get; set; }
     }
 
     private sealed class AffinityResponse
@@ -228,7 +230,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 }
             }
 
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
 
             var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
             var endpointTrimmed = endpoint.TrimStart('/');
@@ -244,7 +246,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 {
                     return (false, null, "No se pudo reautenticar en Affinity");
                 }
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
                 response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
                 statusCode = response.StatusCode;
             }

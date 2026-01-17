@@ -95,28 +95,28 @@ public class TransformadorParametrosServicio : ITransformadorParametrosServicio
         Dictionary<string, string> parametrosParaAffinity)
     {
         // Si el parámetro viene con el nombre exacto que Affinity espera, usarlo directamente
-        if (param.Key.Equals(config.EnviarComo, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(config.EnviarComo) && param.Key.Equals(config.EnviarComo, StringComparison.OrdinalIgnoreCase))
         {
-            parametrosParaAffinity[config.EnviarComo] = param.Value;
+            parametrosParaAffinity[config.EnviarComo] = param.Value ?? string.Empty;
             return;
         }
 
         // Si viene como "id" genérico, mapearlo al nombre que Affinity espera
-        if (param.Key.Equals("id", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(config.EnviarComo) && param.Key.Equals("id", StringComparison.OrdinalIgnoreCase))
         {
-            parametrosParaAffinity[config.EnviarComo] = param.Value;
+            parametrosParaAffinity[config.EnviarComo] = param.Value ?? string.Empty;
             return;
         }
 
         // Generar nombre descriptivo dinámicamente basado en UsarDataDe y EnviarComo
-        if (!string.IsNullOrEmpty(config.UsarDataDe))
+        if (!string.IsNullOrEmpty(config.UsarDataDe) && !string.IsNullOrEmpty(config.EnviarComo))
         {
             var nombreDescriptivoEsperado = GenerarNombreDescriptivo(config.UsarDataDe, config.EnviarComo);
             
             // Si el parámetro coincide con el nombre descriptivo generado, mapearlo
             if (param.Key.Equals(nombreDescriptivoEsperado, StringComparison.OrdinalIgnoreCase))
             {
-                parametrosParaAffinity[config.EnviarComo] = param.Value;
+                parametrosParaAffinity[config.EnviarComo] = param.Value ?? string.Empty;
                 return;
             }
         }

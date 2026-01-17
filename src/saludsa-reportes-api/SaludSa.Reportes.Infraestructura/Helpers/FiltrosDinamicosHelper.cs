@@ -71,13 +71,19 @@ public static class FiltrosDinamicosHelper
             }
             else
             {
-                logger?.LogWarning("Tipo de valor no soportado para filtro dinámico '{Key}': {ValueKind}", key, jsonElement.ValueKind);
+                if (logger != null && logger.IsEnabled(LogLevel.Warning))
+                {
+                    logger.LogWarning("Tipo de valor no soportado para filtro dinámico '{Key}': {ValueKind}", key, jsonElement.ValueKind);
+                }
                 return null;
             }
         }
         catch (Exception ex)
         {
-            logger?.LogError(ex, "Error al procesar filtro dinámico {Key}: {Error}", key, ex.Message);
+            if (logger != null && logger.IsEnabled(LogLevel.Error))
+            {
+                logger.LogError(ex, "Error al procesar filtro dinámico {Key}: {Error}", key, ex.Message);
+            }
             return null;
         }
 
@@ -89,7 +95,10 @@ public static class FiltrosDinamicosHelper
         // Si el mapeo retorna null o vacío, significa que este filtro no aplica para el JSON de Fabric
         if (string.IsNullOrWhiteSpace(keyMapeado))
         {
-            logger?.LogWarning("Filtro '{Key}' no se aplicará porque no existe en el JSON de Fabric", key);
+            if (logger != null && logger.IsEnabled(LogLevel.Warning))
+            {
+                logger.LogWarning("Filtro '{Key}' no se aplicará porque no existe en el JSON de Fabric", key);
+            }
             return null;
         }
 
@@ -103,8 +112,11 @@ public static class FiltrosDinamicosHelper
         // El patrón correcto es: %"key":"value"%
         var pattern = $"%\"{keyMapeado}\":\"{valorEscapado}\"%";
 
-        logger?.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
-            key, keyMapeado, valorLimpio, pattern);
+        if (logger != null && logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Aplicando filtro dinámico: Key='{OriginalKey}' (Mapeado='{MapeadoKey}'), Value='{Value}', Pattern='{Pattern}'",
+                key, keyMapeado, valorLimpio, pattern);
+        }
 
         return pattern;
     }
