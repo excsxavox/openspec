@@ -41,6 +41,8 @@ public static class InyeccionDependencias
         services.AddScoped<IRegistrarPropiedadCasoDeUso, RegistrarPropiedadCasoDeUso>();
 
         // Registrar servicios de agrupación (reduce parámetros del constructor)
+        services.AddScoped<CatalogoCasosDeUsoConsultas>();
+        services.AddScoped<CatalogoCasosDeUsoRegistros>();
         services.AddScoped<CatalogoCasosDeUsoAgrupados>();
         services.AddScoped<CatalogoServiciosInfraestructuraAgrupados>();
 
