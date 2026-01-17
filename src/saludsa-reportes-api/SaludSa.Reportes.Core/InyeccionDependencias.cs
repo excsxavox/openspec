@@ -25,7 +25,11 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarAlertasCancelacionesVendedorCasoDeUso>();
         services.AddScoped<ConsultarAlertasDevolucionesCasoDeUso>();
         
-        // Registrar servicio de agrupación de casos de uso (reduce parámetros del constructor)
+        // Registrar servicios de agrupación de casos de uso (reduce parámetros del constructor)
+        services.AddScoped<ReporteCasosDeUsoVentas>();
+        services.AddScoped<ReporteCasosDeUsoDesempeno>();
+        services.AddScoped<ReporteCasosDeUsoCuotasCobradas>();
+        services.AddScoped<ReporteCasosDeUsoAlertas>();
         services.AddScoped<ReporteCasosDeUsoAgrupados>();
         
         // Registrar servicios de exportación

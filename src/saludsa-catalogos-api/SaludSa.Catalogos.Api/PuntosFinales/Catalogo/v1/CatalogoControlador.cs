@@ -53,7 +53,7 @@ public class CatalogoControlador : ControllerBase
 
         _loggerEventGrid.Info($"Consultando catálogo: {tipoCatalogo} con classificationId: {classificationId?.ToString() ?? "sin filtro"}");
 
-        var resultado = await _casosDeUso.ObtenerCatalogo.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.Consultas.ObtenerCatalogo.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -88,7 +88,7 @@ public class CatalogoControlador : ControllerBase
         var classificationIdStr = requestFinal.ClassificationId?.ToString() ?? "sin filtro";
         _loggerEventGrid.Info($"Consultando empresas con classification_id: {classificationIdStr}");
 
-        var resultado = await _casosDeUso.ObtenerEmpresas.EjecutarAsync(requestFinal, cancellationToken);
+        var resultado = await _casosDeUso.Consultas.ObtenerEmpresas.EjecutarAsync(requestFinal, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -124,7 +124,7 @@ public class CatalogoControlador : ControllerBase
         _loggerEventGrid.Info($"Solicitud grupos de producto. idSponsor: {idSponsor}, tipoCliente: {tipoCliente ?? "todos"}");
 
         var request = new ObtenerGruposProductoRequest(idSponsor, tipoCliente);
-        var resultado = await _casosDeUso.ObtenerGruposProducto.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.Consultas.ObtenerGruposProducto.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -160,7 +160,7 @@ public class CatalogoControlador : ControllerBase
     {
         _loggerEventGrid.Info($"Solicitud productos. idSponsor: {request.idSponsor}, idGruposProducto: {string.Join(",", request.idGruposProducto)}");
 
-        var resultado = await _casosDeUso.ObtenerProductos.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.Consultas.ObtenerProductos.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -196,7 +196,7 @@ public class CatalogoControlador : ControllerBase
     {
         _loggerEventGrid.Info($"Solicitud planes. idSponsor: {request.idSponsor}, idProductos: {string.Join(",", request.idProductos)}");
 
-        var resultado = await _casosDeUso.ObtenerPlanes.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.Consultas.ObtenerPlanes.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -246,7 +246,7 @@ public class CatalogoControlador : ControllerBase
     {
         _loggerEventGrid.Info($"Solicitud planes con precios. IdSponsor: {request.IdSponsor}, IdGruposProducto: {(request.IdGruposProducto != null ? string.Join(",", request.IdGruposProducto) : "AUTO")}, Periodicidad: {request.Periodicidad ?? "TODAS"}, TipoIdentificacion: {request.TipoIdentificacion?.ToString() ?? "SIN_FILTRO"}");
 
-        var resultado = await _casosDeUso.ObtenerPlanesConPrecios.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.Consultas.ObtenerPlanesConPrecios.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -286,7 +286,7 @@ public class CatalogoControlador : ControllerBase
             _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
         }
 
-        var resultado = await _casosDeUso.RegistrarPersona.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.Registros.RegistrarPersona.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {
@@ -330,7 +330,7 @@ public class CatalogoControlador : ControllerBase
             _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
         }
 
-        var resultado = await _casosDeUso.RegistrarPropiedad.EjecutarAsync(request, cancellationToken);
+        var resultado = await _casosDeUso.Registros.RegistrarPropiedad.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.Exitoso)
         {

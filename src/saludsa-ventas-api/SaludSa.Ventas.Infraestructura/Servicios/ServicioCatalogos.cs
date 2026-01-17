@@ -340,11 +340,15 @@ public class ServicioCatalogos : IServicioCatalogos
         public System.Text.Json.JsonElement? Coverages { get; set; }
     }
 
+    /// <summary>
+    /// DTO para deserialización de coberturas de Affinity
+    /// Las propiedades se asignan durante la deserialización JSON y se usan después
+    /// </summary>
     private sealed class CoberturaAffinityDto
     {
-        public string? Name { get; set; }
-        public string? Limit { get; set; }
-        public string? InsuredCovered { get; set; }
+        public string? Name { get; init; }
+        public string? Limit { get; init; }
+        public string? InsuredCovered { get; init; }
     }
 }
 

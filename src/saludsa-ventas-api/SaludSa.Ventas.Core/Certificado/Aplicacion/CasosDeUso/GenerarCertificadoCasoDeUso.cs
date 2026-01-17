@@ -329,7 +329,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
 
-    private string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
+    private static string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
     {
         try
         {

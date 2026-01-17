@@ -150,26 +150,26 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 
             if (!response.IsSuccessStatusCode)
             {
-                RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", payloadRequest, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(tokenEndpoint, "POST", payloadRequest, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 throw new InvalidOperationException($"Error al intercambiar código: {response.StatusCode}");
             }
 
             var tokenResponse = JsonSerializer.Deserialize<TokenResponseDto>(responseContent);
             if (tokenResponse == null)
             {
-                RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", payloadRequest, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(tokenEndpoint, "POST", payloadRequest, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 throw new InvalidOperationException("Respuesta de token inválida");
             }
 
             // Ocultar tokens sensibles en la auditoría
             var responseContentAudit = OcultarTokensEnRespuesta(responseContent);
-            RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", OcultarSecretsEnRequest(payloadRequest), responseContentAudit, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true);
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(tokenEndpoint, "POST", OcultarSecretsEnRequest(payloadRequest), responseContentAudit, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
             return tokenResponse;
         }
         catch (Exception ex)
         {
             var fechaHoraResponse = DateTime.UtcNow;
-            RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", OcultarSecretsEnRequest(payloadRequest), responseContent ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(tokenEndpoint, "POST", OcultarSecretsEnRequest(payloadRequest), responseContent ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
             throw;
         }
     }
@@ -215,24 +215,24 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 
             if (!response.IsSuccessStatusCode)
             {
-                RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 throw new InvalidOperationException($"Error al obtener info de usuario: {response.StatusCode}");
             }
 
             var userInfo = JsonSerializer.Deserialize<UserInfoResponseDto>(responseContent);
             if (userInfo == null)
             {
-                RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 throw new InvalidOperationException("Respuesta de usuario inválida");
             }
 
-            RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true);
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true));
             return userInfo;
         }
         catch (Exception ex)
         {
             var fechaHoraResponse = DateTime.UtcNow;
-            RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+            RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(userInfoEndpoint, "GET", null, responseContent ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
             throw;
         }
     }
@@ -268,15 +268,17 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         string? TokenEndpoint,
         string? UserInfoEndpoint);
 
-    private void RegistrarAuditoriaApiExterna(
-        string urlRequest,
-        string metodoHttp,
-        string? payloadRequest,
-        string? payloadResponse,
-        int resultadoHttp,
-        DateTime fechaHoraRequest,
-        DateTime fechaHoraResponse,
-        bool exito)
+    private sealed record AuditoriaApiExternaParametros(
+        string UrlRequest,
+        string MetodoHttp,
+        string? PayloadRequest,
+        string? PayloadResponse,
+        int ResultadoHttp,
+        DateTime FechaHoraRequest,
+        DateTime FechaHoraResponse,
+        bool Exito);
+
+    private void RegistrarAuditoriaApiExterna(AuditoriaApiExternaParametros parametros)
     {
         if (_auditoria == null)
             return;
@@ -286,14 +288,14 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
             var evento = new ApiExternaEvento
             {
                 NombreApiExterna = NombreApiExterna,
-                UrlRequest = urlRequest,
-                MetodoHttp = metodoHttp,
-                PayloadRequest = ObtenerPayloadLimitado(payloadRequest),
-                PayloadResponse = ObtenerPayloadLimitado(payloadResponse),
-                ResultadoHttp = resultadoHttp,
-                FechaHoraRequest = fechaHoraRequest,
-                FechaHoraResponse = fechaHoraResponse,
-                Exito = exito
+                UrlRequest = parametros.UrlRequest,
+                MetodoHttp = parametros.MetodoHttp,
+                PayloadRequest = ObtenerPayloadLimitado(parametros.PayloadRequest),
+                PayloadResponse = ObtenerPayloadLimitado(parametros.PayloadResponse),
+                ResultadoHttp = parametros.ResultadoHttp,
+                FechaHoraRequest = parametros.FechaHoraRequest,
+                FechaHoraResponse = parametros.FechaHoraResponse,
+                Exito = parametros.Exito
             };
 
             // Obtener correlacionId y usuario desde HttpContext si está disponible
@@ -329,7 +331,7 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 
         // Limitar tamaño del payload para evitar problemas con Table Storage (máx 1MB por entidad)
         const int maxLength = 50000; // ~50KB para dejar espacio para otros campos
-        return payload.Length > maxLength ? payload.Substring(0, maxLength) + "... [TRUNCADO]" : payload;
+        return payload.Length > maxLength ? string.Concat(payload.AsSpan(0, maxLength), "... [TRUNCADO]") : payload;
     }
 
     private static string? OcultarSecretsEnRequest(string? payload)

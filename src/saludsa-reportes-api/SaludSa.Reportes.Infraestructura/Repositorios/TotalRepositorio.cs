@@ -297,44 +297,65 @@ public class TotalRepositorio : ITotalRepositorio
     {
         return query.Select(x => new ReporteTotalItemDto(
             // Datos Identificación
-            x.cli != null ? x.cli.TipoIdentificacion : null,
-            x.cli != null ? x.cli.Identificacion : null,
-            x.cli != null ? x.cli.NombresApellidos : null,
+            ObtenerTipoIdentificacion(x),
+            ObtenerIdentificacion(x),
+            ObtenerNombresApellidos(x),
             x.hechos.NumeroCertificado,
-            x.cli != null ? x.cli.Nacionalidad : null,
+            ObtenerNacionalidad(x),
             
             // Datos Comerciales
-            x.eje != null ? x.eje.CedulaEjecutivo : null,
-            x.eje != null ? x.eje.EjecutivoSponsor : null,
-            x.eje != null ? x.eje.CargoEjecutivo : null,
+            ObtenerCedulaEjecutivo(x),
+            ObtenerEjecutivoSponsor(x),
+            ObtenerCargoEjecutivo(x),
             
             // Métricas Financieras
-            x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-            x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
+            ObtenerCuotasCobradas(x),
+            ObtenerCuotasDevueltas(x),
             Formato.DateToString(x.hechos.FechaCoberturaDesde),
-            x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null,
-            x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null,
+            ObtenerFechaRealPrimerPago(x),
+            ObtenerFechaRealUltimoPago(x),
             
             // Estados y Fechas
             x.hechos.Estado,
-            x.serv != null ? (x.serv.Citas ?? 0) : 0,
-            x.serv != null ? (x.serv.Quejas ?? 0) : 0,
+            ObtenerCitas(x),
+            ObtenerQuejas(x),
             Formato.DateToString(x.hechos.FechaCoberturaHasta),
             Formato.DateToString(x.hechos.FechaCancelacion),
             x.hechos.MotivoCancelacion,
             
             // Información Adicional
             x.hechos.TipoVenta,
-            x.tit != null ? x.tit.CedulaTitularPagador : null,
-            x.tit != null ? x.tit.TitularPagador : null,
-            x.pro != null ? x.pro.Producto : null,
-            x.pro != null ? x.pro.PlanProducto : null,
-            x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null,
+            ObtenerCedulaTitularPagador(x),
+            ObtenerTitularPagador(x),
+            ObtenerProducto(x),
+            ObtenerPlanProducto(x),
+            ObtenerFechaActivacionPlan(x),
             
             // Otros
             Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
-            x.dev != null ? x.dev.ValoresDevueltos : null,
-            x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null
+            ObtenerValoresDevueltos(x),
+            ObtenerUltimaFechaDevolucion(x)
         ));
     }
+
+    private static string? ObtenerTipoIdentificacion(JoinResult x) => x.cli?.TipoIdentificacion;
+    private static string? ObtenerIdentificacion(JoinResult x) => x.cli?.Identificacion;
+    private static string? ObtenerNombresApellidos(JoinResult x) => x.cli?.NombresApellidos;
+    private static string? ObtenerNacionalidad(JoinResult x) => x.cli?.Nacionalidad;
+    private static string? ObtenerCedulaEjecutivo(JoinResult x) => x.eje?.CedulaEjecutivo;
+    private static string? ObtenerEjecutivoSponsor(JoinResult x) => x.eje?.EjecutivoSponsor;
+    private static string? ObtenerCargoEjecutivo(JoinResult x) => x.eje?.CargoEjecutivo;
+    private static long? ObtenerCuotasCobradas(JoinResult x) => x.pag?.CuotasCobradas;
+    private static long? ObtenerCuotasDevueltas(JoinResult x) => x.pag?.CuotasDevueltas;
+    private static string? ObtenerFechaRealPrimerPago(JoinResult x) => x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null;
+    private static string? ObtenerFechaRealUltimoPago(JoinResult x) => x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null;
+    private static long? ObtenerCitas(JoinResult x) => x.serv?.Citas;
+    private static long? ObtenerQuejas(JoinResult x) => x.serv?.Quejas;
+    private static string? ObtenerCedulaTitularPagador(JoinResult x) => x.tit?.CedulaTitularPagador;
+    private static string? ObtenerTitularPagador(JoinResult x) => x.tit?.TitularPagador;
+    private static string? ObtenerProducto(JoinResult x) => x.pro?.Producto;
+    private static string? ObtenerPlanProducto(JoinResult x) => x.pro?.PlanProducto;
+    private static string? ObtenerFechaActivacionPlan(JoinResult x) => x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null;
+    private static decimal? ObtenerValoresDevueltos(JoinResult x) => x.dev?.ValoresDevueltos;
+    private static string? ObtenerUltimaFechaDevolucion(JoinResult x) => x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null;
 }
