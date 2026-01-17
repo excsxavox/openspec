@@ -7,6 +7,7 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Servicios;
+using SaludSa.Catalogos.Api.Configuracion;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -315,10 +316,4 @@ static void ValidarCredencialesAffinity(AffinityCredencialesOptions affinityCred
             "Affinity:Password no esta configurado. " +
             "Verifica que el Key Vault este configurado correctamente y contenga la clave 'Affinity--Password'");
     }
-}
-
-static class MensajesConfiguracion
-{
-    public const string VerificarSeccionPrecarga = "Verifica la seccion 'Precarga' en appsettings.json o Key Vault";
-    public const string VerificarSeccionCache = "Verifica la seccion 'Cache' en appsettings.json o Key Vault";
 }

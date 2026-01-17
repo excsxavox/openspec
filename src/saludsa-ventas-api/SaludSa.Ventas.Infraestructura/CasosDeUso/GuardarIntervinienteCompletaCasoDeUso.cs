@@ -411,16 +411,19 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 return Resultado<Contacto>.Fallo("El contacto no pertenece a este cliente");
             }
 
-            contacto.Actualizar(
-                idCatTipoContacto: request.IdCatTipoContacto,
-                identificacion: request.Identificacion,
-                nombres: request.Nombres,
-                apellidos: request.Apellidos,
-                correo: request.Correo,
-                telefonos: request.Telefonos,
-                usuarioAuditoria: usuarioAuditoria,
-                telefono2: request.Telefono2,
-                telefono3: request.Telefono3);
+            var configuracionContacto = new Contacto.ContactoConfiguracion
+            {
+                IdCatTipoContacto = request.IdCatTipoContacto,
+                Identificacion = request.Identificacion,
+                Nombres = request.Nombres,
+                Apellidos = request.Apellidos,
+                Correo = request.Correo,
+                Telefonos = request.Telefonos,
+                Telefono2 = request.Telefono2,
+                Telefono3 = request.Telefono3
+            };
+
+            contacto.Actualizar(configuracionContacto, usuarioAuditoria);
 
             return Resultado<Contacto>.Exito(contacto);
         }

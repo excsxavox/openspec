@@ -800,7 +800,7 @@ public class BulkLoadWorker : BackgroundService
         return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona, lugaresPorCodigo, tiposIdentificacionValidos);
     }
 
-    private async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
+    private static async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
         List<FilaCargaMasivaDto> filas,
         ValidarFilasExcelContext context,
         CancellationToken cancellationToken)
@@ -839,11 +839,29 @@ public class BulkLoadWorker : BackgroundService
         ValidarYProcesarFilasContext context,
         CancellationToken cancellationToken)
     {
-        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...", context.PasosProgreso, filas.Count), cancellationToken);
+        if (!await ValidarPerfilesYActualizarProgresoAsync(context, filas, cancellationToken))
+        {
+            return (new List<FilaCargaMasivaDto>(), new List<ResultadoValidacionFila>());
+        }
+
+        resultadosValidacion = await ValidarEntraIdSiEsNecesarioAsync(
+            resultadosValidacion, filas, context, cancellationToken);
+
+        return SepararFilasValidadasYConErrores(filas, resultadosValidacion);
+    }
+
+    private async Task<bool> ValidarPerfilesYActualizarProgresoAsync(
+        ValidarYProcesarFilasContext context,
+        List<FilaCargaMasivaDto> filas,
+        CancellationToken cancellationToken)
+    {
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
+            new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...", 
+                context.PasosProgreso, filas.Count), cancellationToken);
 
         if (!await ValidarPerfilesAsync(context.Job, context.JobRepositorio, context.ServiceBusService, filas, context.Logger, cancellationToken))
         {
-            return (new List<FilaCargaMasivaDto>(), new List<ResultadoValidacionFila>());
+            return false;
         }
 
         if (context.Logger.IsEnabled(LogLevel.Information))
@@ -851,21 +869,40 @@ public class BulkLoadWorker : BackgroundService
             context.Logger.LogInformation("Validación de perfiles exitosa. JobId: {JobId}", context.Job.Id);
         }
 
+        return true;
+    }
+
+    private async Task<List<ResultadoValidacionFila>> ValidarEntraIdSiEsNecesarioAsync(
+        List<ResultadoValidacionFila> resultadosValidacion,
+        List<FilaCargaMasivaDto> filas,
+        ValidarYProcesarFilasContext context,
+        CancellationToken cancellationToken)
+    {
         var compania = await context.CompaniaRepositorio.ObtenerPorIdAsync(context.Job.IdCompania, cancellationToken);
-        if (compania != null && compania.TipoCompania == TipoUsuario.Interno)
+        
+        if (compania == null || compania.TipoCompania != TipoUsuario.Interno)
         {
-            await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...", context.PasosProgreso, filas.Count), cancellationToken);
-
-            if (context.Logger.IsEnabled(LogLevel.Information))
-            {
-                context.Logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
-                    context.Job.Id, filas.Count);
-            }
-
-            resultadosValidacion = await ValidarUsuariosEntraIdAsync(
-                resultadosValidacion, filas, context.ServicioInternalEntraId, context.Logger, cancellationToken);
+            return resultadosValidacion;
         }
 
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
+            new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...", 
+                context.PasosProgreso, filas.Count), cancellationToken);
+
+        if (context.Logger.IsEnabled(LogLevel.Information))
+        {
+            context.Logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
+                context.Job.Id, filas.Count);
+        }
+
+        return await ValidarUsuariosEntraIdAsync(
+            resultadosValidacion, filas, context.ServicioInternalEntraId, context.Logger, cancellationToken);
+    }
+
+    private static (List<FilaCargaMasivaDto> filasValidadas, List<ResultadoValidacionFila> filasConErrores) SepararFilasValidadasYConErrores(
+        List<FilaCargaMasivaDto> filas,
+        List<ResultadoValidacionFila> resultadosValidacion)
+    {
         var filasValidadas = resultadosValidacion
             .Where(r => r.EsValida)
             .Select(r => filas.First(f => f.NumeroFila == r.NumeroFila))
@@ -898,7 +935,7 @@ public class BulkLoadWorker : BackgroundService
         return true;
     }
 
-    private async Task ProcesarFilasValidadasOManejarErroresAsync(
+    private static async Task ProcesarFilasValidadasOManejarErroresAsync(
         List<FilaCargaMasivaDto> filasValidadas,
         List<ResultadoValidacionFila> filasConErrores,
         ProcesarFilasValidadasContext context,

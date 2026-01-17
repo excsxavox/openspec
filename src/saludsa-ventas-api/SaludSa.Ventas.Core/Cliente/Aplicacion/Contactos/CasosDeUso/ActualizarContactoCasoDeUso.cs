@@ -97,14 +97,19 @@ public class ActualizarContactoCasoDeUso
             }
 
             // Actualizar propiedades usando método de dominio
-            contactoParaActualizar.Actualizar(
-                idCatTipoContacto: request.IdCatTipoContacto,
-                identificacion: request.Identificacion,
-                nombres: request.Nombres,
-                apellidos: request.Apellidos,
-                correo: request.Correo,
-                telefonos: request.Telefonos,
-                usuarioAuditoria: usuarioAuditoria);
+            var configuracionContacto = new Contacto.ContactoConfiguracion
+            {
+                IdCatTipoContacto = request.IdCatTipoContacto,
+                Identificacion = request.Identificacion,
+                Nombres = request.Nombres,
+                Apellidos = request.Apellidos,
+                Correo = request.Correo,
+                Telefonos = request.Telefonos,
+                Telefono2 = request.Telefono2,
+                Telefono3 = request.Telefono3
+            };
+
+            contactoParaActualizar.Actualizar(configuracionContacto, usuarioAuditoria);
 
             // Guardar cambios
             var contactoActualizado = await _repositorio.ActualizarAsync(contactoParaActualizar, cancellationToken);

@@ -349,17 +349,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return dto;
     }
 
-    private static string? ObtenerValorJson(JsonElement root, string nombreMinuscula, string nombreMayuscula)
-    {
-        if (root.TryGetProperty(nombreMinuscula, out var prop1))
-            return ObtenerValorDesdeJsonElement(prop1);
-        
-        if (root.TryGetProperty(nombreMayuscula, out var prop2))
-            return ObtenerValorDesdeJsonElement(prop2);
-        
-        return null;
-    }
-
     private static string? ObtenerValorDesdeJsonElement(JsonElement elemento)
     {
         return elemento.ValueKind switch

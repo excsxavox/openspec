@@ -317,8 +317,8 @@ public class TotalRepositorio : ITotalRepositorio
             
             // Estados y Fechas
             x.hechos.Estado,
-            x.serv != null ? (x.serv.Citas ?? 0) : 0,
-            x.serv != null ? (x.serv.Quejas ?? 0) : 0,
+            x.serv != null ? x.serv.Citas : null,
+            x.serv != null ? x.serv.Quejas : null,
             Formato.DateToString(x.hechos.FechaCoberturaHasta),
             Formato.DateToString(x.hechos.FechaCancelacion),
             x.hechos.MotivoCancelacion,

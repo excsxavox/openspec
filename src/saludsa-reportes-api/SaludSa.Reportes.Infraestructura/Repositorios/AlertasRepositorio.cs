@@ -708,14 +708,15 @@ public class AlertasRepositorio : IAlertasRepositorio
             NombreVendedor = x.NombreVendedor,
             NumVentas = x.NumVentas,
             CancelacionesCuota02 = x.Cancelaciones02,
-            PorcentajeCancelacionesCuota02 = x.NumVentas > 0 
-                ? Math.Round((decimal)x.Cancelaciones02 / x.NumVentas * 100, 2)
-                : 0,
+            PorcentajeCancelacionesCuota02 = CalcularPorcentaje(x.NumVentas, x.Cancelaciones02),
             CancelacionesCuota3Mas = x.Cancelaciones3Mas,
-            PorcentajeCancelacionesCuota3Mas = x.NumVentas > 0
-                ? Math.Round((decimal)x.Cancelaciones3Mas / x.NumVentas * 100, 2)
-                : 0
+            PorcentajeCancelacionesCuota3Mas = CalcularPorcentaje(x.NumVentas, x.Cancelaciones3Mas)
         });
+    }
+
+    private static decimal CalcularPorcentaje(int total, int cantidad)
+    {
+        return total > 0 ? Math.Round((decimal)cantidad / total * 100, 2) : 0;
     }
 
     #endregion

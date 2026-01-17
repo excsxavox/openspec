@@ -135,8 +135,9 @@ public class ConsultarVentasDesempenoCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas y desempeno: {Mensaje}", ex.Message);
-            throw;
+            _logger.LogError(ex, "Error al consultar ventas y desempeno. Request: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}, Paginado={Paginado}. Mensaje: {Mensaje}", 
+                request.FechaDesde, request.FechaHasta, pagina.HasValue, ex.Message);
+            throw new InvalidOperationException($"Error al consultar ventas y desempeno: {ex.Message}", ex);
         }
     }
 }

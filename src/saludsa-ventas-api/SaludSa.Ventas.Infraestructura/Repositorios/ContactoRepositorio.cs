@@ -12,7 +12,6 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class ContactoRepositorio : IContactoRepositorio
 {
-    private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogIdCliente = "IdCliente";
     private const string ClaveLogIdContacto = "IdContacto";
     
