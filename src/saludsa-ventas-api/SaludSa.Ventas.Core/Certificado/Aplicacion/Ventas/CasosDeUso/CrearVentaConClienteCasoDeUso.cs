@@ -313,17 +313,19 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var contacto = new Contacto(
-            idClientes: cliente.IdClientes,
-            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
-            identificacion: contactoRequest.Identificacion,
-            nombres: contactoRequest.Nombres,
-            apellidos: contactoRequest.Apellidos,
-            correo: contactoRequest.Correo,
-            telefonos: contactoRequest.Telefonos,
-            usuarioAuditoria: usuarioAuditoria,
-            telefono2: contactoRequest.Telefono2,
-            telefono3: contactoRequest.Telefono3);
+        var configuracion = new Contacto.ContactoConfiguracion
+        {
+            IdCatTipoContacto = contactoRequest.IdCatTipoContacto,
+            Identificacion = contactoRequest.Identificacion,
+            Nombres = contactoRequest.Nombres,
+            Apellidos = contactoRequest.Apellidos,
+            Correo = contactoRequest.Correo,
+            Telefonos = contactoRequest.Telefonos,
+            Telefono2 = contactoRequest.Telefono2,
+            Telefono3 = contactoRequest.Telefono3
+        };
+
+        var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
 
         await _contactoRepositorio.CrearAsync(contacto, cancellationToken);
     }
@@ -348,16 +350,19 @@ public class CrearVentaConClienteCasoDeUso
             return Resultado<ClienteInfo>.Fallo("El contacto no pertenece a este cliente");
         }
 
-        contacto.Actualizar(
-            idCatTipoContacto: contactoRequest.IdCatTipoContacto,
-            identificacion: contactoRequest.Identificacion,
-            nombres: contactoRequest.Nombres,
-            apellidos: contactoRequest.Apellidos,
-            correo: contactoRequest.Correo,
-            telefonos: contactoRequest.Telefonos,
-            usuarioAuditoria: usuarioAuditoria,
-            telefono2: contactoRequest.Telefono2,
-            telefono3: contactoRequest.Telefono3);
+        var configuracion = new Contacto.ContactoConfiguracion
+        {
+            IdCatTipoContacto = contactoRequest.IdCatTipoContacto,
+            Identificacion = contactoRequest.Identificacion,
+            Nombres = contactoRequest.Nombres,
+            Apellidos = contactoRequest.Apellidos,
+            Correo = contactoRequest.Correo,
+            Telefonos = contactoRequest.Telefonos,
+            Telefono2 = contactoRequest.Telefono2,
+            Telefono3 = contactoRequest.Telefono3
+        };
+
+        contacto.Actualizar(configuracion, usuarioAuditoria);
 
         await _contactoRepositorio.ActualizarAsync(contacto, cancellationToken);
         return null;

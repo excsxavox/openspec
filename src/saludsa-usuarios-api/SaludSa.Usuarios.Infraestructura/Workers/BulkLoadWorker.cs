@@ -759,7 +759,7 @@ public class BulkLoadWorker : BackgroundService
         return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona, lugaresPorCodigo, tiposIdentificacionValidos);
     }
 
-    private async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
+    private static async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
         List<FilaCargaMasivaDto> filas,
         ValidarFilasExcelContext context,
         CancellationToken cancellationToken)
@@ -857,7 +857,7 @@ public class BulkLoadWorker : BackgroundService
         return true;
     }
 
-    private async Task ProcesarFilasValidadasOManejarErroresAsync(
+    private static async Task ProcesarFilasValidadasOManejarErroresAsync(
         List<FilaCargaMasivaDto> filasValidadas,
         List<ResultadoValidacionFila> filasConErrores,
         ProcesarFilasValidadasContext context,

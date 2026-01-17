@@ -634,16 +634,19 @@ public class ActualizarIntervinienteCompletaCasoDeUso
         }
 
         var valoresActualizados = CombinarValoresContacto(request, contacto);
-        contacto.Actualizar(
-            idCatTipoContacto: valoresActualizados.IdCatTipoContacto,
-            identificacion: valoresActualizados.Identificacion,
-            nombres: valoresActualizados.Nombres,
-            apellidos: valoresActualizados.Apellidos,
-            correo: valoresActualizados.Correo,
-            telefonos: valoresActualizados.Telefonos,
-            usuarioAuditoria: usuarioAuditoria,
-            telefono2: valoresActualizados.Telefono2,
-            telefono3: valoresActualizados.Telefono3);
+        var configuracionContacto = new Contacto.ContactoConfiguracion
+        {
+            IdCatTipoContacto = valoresActualizados.IdCatTipoContacto,
+            Identificacion = valoresActualizados.Identificacion,
+            Nombres = valoresActualizados.Nombres,
+            Apellidos = valoresActualizados.Apellidos,
+            Correo = valoresActualizados.Correo,
+            Telefonos = valoresActualizados.Telefonos,
+            Telefono2 = valoresActualizados.Telefono2,
+            Telefono3 = valoresActualizados.Telefono3
+        };
+
+        contacto.Actualizar(configuracionContacto, usuarioAuditoria);
 
         return MapearContactoADto(contacto);
     }
