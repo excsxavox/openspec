@@ -227,7 +227,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
                 cancellationToken);
 
-            if (!respuesta.Exito || respuesta.Datos?.Count == 0)
+            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
             {
                 return null;
             }
@@ -342,9 +342,9 @@ public class ServicioCatalogos : IServicioCatalogos
 
     private sealed class CoberturaAffinityDto
     {
-        public string? Name { get; init; }
-        public string? Limit { get; init; }
-        public string? InsuredCovered { get; init; }
+        public string? Name { get; set; }
+        public string? Limit { get; set; }
+        public string? InsuredCovered { get; set; }
     }
 }
 

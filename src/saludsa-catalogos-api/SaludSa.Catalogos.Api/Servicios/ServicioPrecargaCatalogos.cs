@@ -115,7 +115,7 @@ public class ServicioPrecargaCatalogos : BackgroundService
 
             // 3. Ejecutar precarga (la autenticación ya está hecha, se reutiliza el token)
             var precargaCasoDeUso = scope.ServiceProvider.GetRequiredService<IPrecargarCatalogosCasoDeUso>();
-            object solicitudPrecarga = new();
+            var solicitudPrecarga = new object();
             await precargaCasoDeUso.EjecutarAsync(solicitudPrecarga, stoppingToken);
         }
         catch (Exception ex)

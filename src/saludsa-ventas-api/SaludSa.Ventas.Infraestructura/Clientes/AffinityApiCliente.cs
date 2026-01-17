@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Utilities;
@@ -16,20 +17,29 @@ namespace SaludSa.Ventas.Infraestructura.Clientes;
 /// </summary>
 public class AffinityApiCliente : IAffinityApiCliente
 {
+    private const string EsquemaAutenticacionBearer = "Bearer";
+    private const string NombreApiExterna = "Affinity";
+    
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IAuditoriaPort? _auditoria;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly JsonSerializerOptions _jsonOptions;
     private string? _token;
 
     public AffinityApiCliente(
         HttpClient httpClient,
         IConfiguration configuration,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IAuditoriaPort? auditoria = null,
+        IHttpContextAccessor? httpContextAccessor = null)
     {
         _httpClient = httpClient;
         _configuration = configuration;
         _loggerEventGrid = loggerEventGrid;
+        _auditoria = auditoria;
+        _httpContextAccessor = httpContextAccessor;
         _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
@@ -114,7 +124,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 }
             }
 
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
 
             var queryParams = new Dictionary<string, string>
             {
@@ -136,7 +146,7 @@ public class AffinityApiCliente : IAffinityApiCliente
                 {
                     return null;
                 }
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
                 response = await _httpClient.GetAsync(url, cancellationToken);
             }
 
@@ -171,7 +181,7 @@ public class AffinityApiCliente : IAffinityApiCliente
 
     private sealed class TokenResponse
     {
-        public string? Token { get; init; }
+        public string? Token { get; set; }
     }
 
     private sealed class AffinityResponse
@@ -203,6 +213,11 @@ public class AffinityApiCliente : IAffinityApiCliente
         string jsonBody,
         CancellationToken cancellationToken = default)
     {
+        var fechaHoraRequest = DateTime.UtcNow;
+        var urlRequest = $"{_httpClient.BaseAddress}{endpoint.TrimStart('/')}";
+        string? responseContent = null;
+        System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.InternalServerError;
+
         try
         {
             // Asegurar autenticación
@@ -215,12 +230,13 @@ public class AffinityApiCliente : IAffinityApiCliente
                 }
             }
 
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
 
             var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
             var endpointTrimmed = endpoint.TrimStart('/');
             
             var response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
+            statusCode = response.StatusCode;
 
             // Si falla por autenticación, reintentar
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -230,15 +246,17 @@ public class AffinityApiCliente : IAffinityApiCliente
                 {
                     return (false, null, "No se pudo reautenticar en Affinity");
                 }
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
                 response = await _httpClient.PostAsync(endpointTrimmed, content, cancellationToken);
+                statusCode = response.StatusCode;
             }
 
-            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-            
+            responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            var fechaHoraResponse = DateTime.UtcNow;
 
             if (!response.IsSuccessStatusCode)
             {
+                RegistrarAuditoriaApiExterna(urlRequest, "POST", jsonBody, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
                 return (false, responseContent, $"Error HTTP {(int)response.StatusCode}: {response.StatusCode}");
             }
 
@@ -248,6 +266,7 @@ public class AffinityApiCliente : IAffinityApiCliente
             if (resultado?.Status != true)
             {
                 var errorMessage = resultado?.Message ?? "Error desconocido de Affinity";
+                RegistrarAuditoriaApiExterna(urlRequest, "POST", jsonBody, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
                 return (false, responseContent, errorMessage);
             }
 
@@ -257,10 +276,13 @@ public class AffinityApiCliente : IAffinityApiCliente
                 ? resultado.Data.GetRawText()
                 : responseContent;
 
+            RegistrarAuditoriaApiExterna(urlRequest, "POST", jsonBody, jsonData, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true);
             return (true, jsonData, null);
         }
         catch (Exception ex)
         {
+            var fechaHoraResponse = DateTime.UtcNow;
+            RegistrarAuditoriaApiExterna(urlRequest, "POST", jsonBody, responseContent ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
             _loggerEventGrid.Error("Error al enviar POST a Affinity", ex, new Dictionary<string, string>
             {
                 { "ExceptionType", ex.GetType().Name },
@@ -269,6 +291,76 @@ public class AffinityApiCliente : IAffinityApiCliente
             });
             return (false, null, ex.Message);
         }
+    }
+
+    private void RegistrarAuditoriaApiExterna(
+        string urlRequest,
+        string metodoHttp,
+        string? payloadRequest,
+        string? payloadResponse,
+        int resultadoHttp,
+        DateTime fechaHoraRequest,
+        DateTime fechaHoraResponse,
+        bool exito)
+    {
+        if (_auditoria == null)
+            return;
+
+        try
+        {
+            var evento = new ApiExternaEvento
+            {
+                NombreApiExterna = NombreApiExterna,
+                UrlRequest = urlRequest,
+                MetodoHttp = metodoHttp,
+                PayloadRequest = ObtenerPayloadLimitado(payloadRequest),
+                PayloadResponse = ObtenerPayloadLimitado(payloadResponse),
+                ResultadoHttp = resultadoHttp,
+                FechaHoraRequest = fechaHoraRequest,
+                FechaHoraResponse = fechaHoraResponse,
+                Exito = exito
+            };
+
+            // Obtener correlacionId y usuario desde HttpContext si está disponible
+            if (_httpContextAccessor?.HttpContext != null)
+            {
+                evento.CorrelacionId = _httpContextAccessor.HttpContext.Request.Headers["X-Correlation-Id"].FirstOrDefault() ?? Guid.NewGuid().ToString();
+                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name;
+                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+            }
+            else
+            {
+                evento.CorrelacionId = Guid.NewGuid().ToString();
+            }
+
+            _ = _auditoria.RegistrarEventoAsync(evento).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                {
+                    _loggerEventGrid.Error("Error al registrar auditoría de API externa", t.Exception, new Dictionary<string, string>
+                    {
+                        { "UrlRequest", urlRequest }
+                    });
+                }
+            }, TaskContinuationOptions.OnlyOnFaulted);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al crear evento de auditoría de API externa", ex, new Dictionary<string, string>
+            {
+                { "UrlRequest", urlRequest }
+            });
+        }
+    }
+
+    private static string? ObtenerPayloadLimitado(string? payload)
+    {
+        if (string.IsNullOrEmpty(payload))
+            return null;
+
+        // Limitar tamaño del payload para evitar problemas con Table Storage (máx 1MB por entidad)
+        const int maxLength = 50000; // ~50KB para dejar espacio para otros campos
+        return payload.Length > maxLength ? payload.Substring(0, maxLength) + "... [TRUNCADO]" : payload;
     }
 
     private sealed class AffinityPostResponse

@@ -281,7 +281,10 @@ public class CatalogoControlador : ControllerBase
         CancellationToken cancellationToken = default)
     {
         _loggerEventGrid.Info($"Registrando persona en Affinity - Identificación: {request.Identificacion}");
-        _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("POST /api/catalogos/v1/registrar-persona - Identificación: {Identificacion}", request.Identificacion);
+        }
 
         var resultado = await _casosDeUso.RegistrarPersona.EjecutarAsync(request, cancellationToken);
 
@@ -322,7 +325,10 @@ public class CatalogoControlador : ControllerBase
         CancellationToken cancellationToken = default)
     {
         _loggerEventGrid.Info($"Registrando propiedad en Affinity - Identificación: {request.Identificacion}");
-        _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("POST /api/catalogos/v1/registrar-propiedad - Identificación: {Identificacion}", request.Identificacion);
+        }
 
         var resultado = await _casosDeUso.RegistrarPropiedad.EjecutarAsync(request, cancellationToken);
 

@@ -1,7 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Http;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 
@@ -12,13 +14,20 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
 {
     private readonly IProveedorConfiguracionOAuth _proveedorConfig;
     private readonly HttpClient _httpClient;
+    private readonly IAuditoriaPort? _auditoria;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+    private const string NombreApiExterna = "MicrosoftOAuth";
 
     public ServicioIntercambioTokenMicrosoft(
         IProveedorConfiguracionOAuth proveedorConfig,
-        IHttpClientFactory httpClientFactory)
+        IHttpClientFactory httpClientFactory,
+        IAuditoriaPort? auditoria = null,
+        IHttpContextAccessor? httpContextAccessor = null)
     {
         _proveedorConfig = proveedorConfig;
         _httpClient = httpClientFactory.CreateClient("MicrosoftOAuth");
+        _auditoria = auditoria;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task<TokenMicrosoftRespuesta> IntercambiarCodigoPorTokenAsync(
@@ -127,21 +136,42 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         string tokenEndpoint,
         FormUrlEncodedContent content)
     {
-        var response = await _httpClient.PostAsync(tokenEndpoint, content);
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var fechaHoraRequest = DateTime.UtcNow;
+        var payloadRequest = await content.ReadAsStringAsync();
+        string? responseContent = null;
+        System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.InternalServerError;
 
-        if (!response.IsSuccessStatusCode)
+        try
         {
-            throw new InvalidOperationException($"Error al intercambiar código: {response.StatusCode}");
-        }
+            var response = await _httpClient.PostAsync(tokenEndpoint, content);
+            statusCode = response.StatusCode;
+            responseContent = await response.Content.ReadAsStringAsync();
+            var fechaHoraResponse = DateTime.UtcNow;
 
-        var tokenResponse = JsonSerializer.Deserialize<TokenResponseDto>(responseContent);
-        if (tokenResponse == null)
+            if (!response.IsSuccessStatusCode)
+            {
+                RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", payloadRequest, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                throw new InvalidOperationException($"Error al intercambiar código: {response.StatusCode}");
+            }
+
+            var tokenResponse = JsonSerializer.Deserialize<TokenResponseDto>(responseContent);
+            if (tokenResponse == null)
+            {
+                RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", payloadRequest, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                throw new InvalidOperationException("Respuesta de token inválida");
+            }
+
+            // Ocultar tokens sensibles en la auditoría
+            var responseContentAudit = OcultarTokensEnRespuesta(responseContent);
+            RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", OcultarSecretsEnRequest(payloadRequest), responseContentAudit, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true);
+            return tokenResponse;
+        }
+        catch (Exception ex)
         {
-            throw new InvalidOperationException("Respuesta de token inválida");
+            var fechaHoraResponse = DateTime.UtcNow;
+            RegistrarAuditoriaApiExterna(tokenEndpoint, "POST", OcultarSecretsEnRequest(payloadRequest), responseContent ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+            throw;
         }
-
-        return tokenResponse;
     }
 
     private static TokenMicrosoftRespuesta MapearTokenRespuesta(TokenResponseDto tokenResponse)
@@ -169,24 +199,42 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         string accessToken,
         string userInfoEndpoint)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, userInfoEndpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        var fechaHoraRequest = DateTime.UtcNow;
+        string? responseContent = null;
+        System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.InternalServerError;
 
-        var response = await _httpClient.SendAsync(request);
-        var responseContent = await response.Content.ReadAsStringAsync();
-
-        if (!response.IsSuccessStatusCode)
+        try
         {
-            throw new InvalidOperationException($"Error al obtener info de usuario: {response.StatusCode}");
-        }
+            var request = new HttpRequestMessage(HttpMethod.Get, userInfoEndpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
-        var userInfo = JsonSerializer.Deserialize<UserInfoResponseDto>(responseContent);
-        if (userInfo == null)
+            var response = await _httpClient.SendAsync(request);
+            statusCode = response.StatusCode;
+            responseContent = await response.Content.ReadAsStringAsync();
+            var fechaHoraResponse = DateTime.UtcNow;
+
+            if (!response.IsSuccessStatusCode)
+            {
+                RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                throw new InvalidOperationException($"Error al obtener info de usuario: {response.StatusCode}");
+            }
+
+            var userInfo = JsonSerializer.Deserialize<UserInfoResponseDto>(responseContent);
+            if (userInfo == null)
+            {
+                RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+                throw new InvalidOperationException("Respuesta de usuario inválida");
+            }
+
+            RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, true);
+            return userInfo;
+        }
+        catch (Exception ex)
         {
-            throw new InvalidOperationException("Respuesta de usuario inválida");
+            var fechaHoraResponse = DateTime.UtcNow;
+            RegistrarAuditoriaApiExterna(userInfoEndpoint, "GET", null, responseContent ?? ex.Message, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false);
+            throw;
         }
-
-        return userInfo;
     }
 
     private static InfoUsuarioMicrosoftRespuesta MapearInfoUsuario(UserInfoResponseDto userInfo)
@@ -219,4 +267,110 @@ public class ServicioIntercambioTokenMicrosoft : IServicioIntercambioToken
         string? ClientSecret,
         string? TokenEndpoint,
         string? UserInfoEndpoint);
+
+    private void RegistrarAuditoriaApiExterna(
+        string urlRequest,
+        string metodoHttp,
+        string? payloadRequest,
+        string? payloadResponse,
+        int resultadoHttp,
+        DateTime fechaHoraRequest,
+        DateTime fechaHoraResponse,
+        bool exito)
+    {
+        if (_auditoria == null)
+            return;
+
+        try
+        {
+            var evento = new ApiExternaEvento
+            {
+                NombreApiExterna = NombreApiExterna,
+                UrlRequest = urlRequest,
+                MetodoHttp = metodoHttp,
+                PayloadRequest = ObtenerPayloadLimitado(payloadRequest),
+                PayloadResponse = ObtenerPayloadLimitado(payloadResponse),
+                ResultadoHttp = resultadoHttp,
+                FechaHoraRequest = fechaHoraRequest,
+                FechaHoraResponse = fechaHoraResponse,
+                Exito = exito
+            };
+
+            // Obtener correlacionId y usuario desde HttpContext si está disponible
+            if (_httpContextAccessor?.HttpContext != null)
+            {
+                evento.CorrelacionId = _httpContextAccessor.HttpContext.Request.Headers["X-Correlation-Id"].FirstOrDefault() ?? Guid.NewGuid().ToString();
+                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name;
+                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+            }
+            else
+            {
+                evento.CorrelacionId = Guid.NewGuid().ToString();
+            }
+
+            _ = _auditoria.RegistrarEventoAsync(evento).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                {
+                    // Log silencioso - no queremos que la auditoría afecte el flujo principal
+                }
+            }, TaskContinuationOptions.OnlyOnFaulted);
+        }
+        catch
+        {
+            // Fallo silencioso - no queremos que la auditoría afecte el flujo principal
+        }
+    }
+
+    private static string? ObtenerPayloadLimitado(string? payload)
+    {
+        if (string.IsNullOrEmpty(payload))
+            return null;
+
+        // Limitar tamaño del payload para evitar problemas con Table Storage (máx 1MB por entidad)
+        const int maxLength = 50000; // ~50KB para dejar espacio para otros campos
+        return payload.Length > maxLength ? payload.Substring(0, maxLength) + "... [TRUNCADO]" : payload;
+    }
+
+    private static string? OcultarSecretsEnRequest(string? payload)
+    {
+        if (string.IsNullOrEmpty(payload))
+            return null;
+
+        // Ocultar client_secret en el request para seguridad
+        return payload.Replace("client_secret=", "client_secret=***", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? OcultarTokensEnRespuesta(string? payload)
+    {
+        if (string.IsNullOrEmpty(payload))
+            return null;
+
+        try
+        {
+            var jsonDoc = JsonDocument.Parse(payload);
+            var root = jsonDoc.RootElement;
+            var dict = new Dictionary<string, object?>();
+
+            foreach (var prop in root.EnumerateObject())
+            {
+                // Ocultar tokens sensibles pero mantener estructura
+                if (prop.Name.Contains("token", StringComparison.OrdinalIgnoreCase))
+                {
+                    dict[prop.Name] = "***OCULTO***";
+                }
+                else
+                {
+                    dict[prop.Name] = prop.Value.GetRawText();
+                }
+            }
+
+            return JsonSerializer.Serialize(dict);
+        }
+        catch
+        {
+            // Si falla el parsing, retornar payload original limitado
+            return ObtenerPayloadLimitado(payload);
+        }
+    }
 }

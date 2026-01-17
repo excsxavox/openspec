@@ -36,22 +36,31 @@ public class ConsultarAlertasCancelacionesCuota01CasoDeUso
 
         try
         {
-            _logger.LogInformation(
-                "Consultando Alertas Cancelaciones Cuota 0-1: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}, Paginado={Paginado}",
-                request.FechaDesde, request.FechaHasta, pagina.HasValue);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Consultando Alertas Cancelaciones Cuota 0-1: FechaDesde={FechaDesde}, FechaHasta={FechaHasta}, Paginado={Paginado}",
+                    request.FechaDesde, request.FechaHasta, pagina.HasValue);
+            }
 
             var respuesta = await EjecutarConsultaSegunPaginacion(
                 request, fechaDesde, fechaHasta, pagina, tamanoPagina, cancellationToken);
 
-            _logger.LogInformation(
-                "Consulta completada: {TotalRegistros} registros encontrados",
-                respuesta.TotalRegistros);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Consulta completada: {TotalRegistros} registros encontrados",
+                    respuesta.TotalRegistros);
+            }
 
             return respuesta;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Alertas Cancelaciones Cuota 0-1: {Mensaje}", ex.Message);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al consultar Alertas Cancelaciones Cuota 0-1: {Mensaje}", ex.Message);
+            }
             throw new InvalidOperationException("Error al consultar Alertas Cancelaciones Cuota 0-1", ex);
         }
     }

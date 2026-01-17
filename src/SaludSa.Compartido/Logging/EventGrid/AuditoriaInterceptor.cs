@@ -65,15 +65,9 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
                 {
                     Entidad = entry.Entity.GetType().Name,
                     IdEntidad = ObtenerIdEntidad(entry),
-                    Accion = entry.State switch
-                    {
-                        EntityState.Added => "CREATE",
-                        EntityState.Modified => "UPDATE",
-                        EntityState.Deleted => "DELETE",
-                        _ => "UNKNOWN"
-                    },
-                    ValoresAntes = entry.State is EntityState.Modified or EntityState.Deleted ? SerializarValores(entry.OriginalValues) : null,
-                    ValoresDespues = entry.State is EntityState.Added or EntityState.Modified ? SerializarValores(entry.CurrentValues) : null
+                    Accion = ObtenerAccionAuditoria(entry.State),
+                    ValoresAntes = ObtenerValoresAntes(entry),
+                    ValoresDespues = ObtenerValoresDespues(entry)
                 };
 
             evento.CorrelacionId = correlacionId;
@@ -87,29 +81,80 @@ public class AuditoriaInterceptor : SaveChangesInterceptor
         }
     }
 
-    private string ObtenerIdEntidad(EntityEntry entry) =>
+    private static string ObtenerIdEntidad(EntityEntry entry) =>
         entry.Entity.GetType().GetProperty("Id")?.GetValue(entry.Entity)?.ToString() ?? Guid.NewGuid().ToString();
 
-    private string? SerializarValores(PropertyValues values)
+    private static string ObtenerAccionAuditoria(EntityState state) => state switch
+    {
+        EntityState.Added => "CREATE",
+        EntityState.Modified => "UPDATE",
+        EntityState.Deleted => "DELETE",
+        _ => "UNKNOWN"
+    };
+
+    private static string? ObtenerValoresAntes(EntityEntry entry)
+    {
+        if (entry.State is not (EntityState.Modified or EntityState.Deleted))
+            return null;
+        return SerializarValores(entry.OriginalValues);
+    }
+
+    private static string? ObtenerValoresDespues(EntityEntry entry)
+    {
+        if (entry.State is not (EntityState.Added or EntityState.Modified))
+            return null;
+        return SerializarValores(entry.CurrentValues);
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
+
+    private static string? SerializarValores(PropertyValues values)
     {
         try
         {
             var dict = new Dictionary<string, object?>();
             foreach (var property in values.Properties)
                 dict[property.Name] = values[property];
-            return JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = false });
+            return JsonSerializer.Serialize(dict, JsonOptions);
         }
         catch { return null; }
     }
 
-    private string ObtenerCorrelacionId() =>
-        _httpContextAccessor?.HttpContext?.Request.Headers["X-Correlation-Id"].FirstOrDefault() ?? Guid.NewGuid().ToString();
+    private string ObtenerCorrelacionId()
+    {
+        var httpContext = _httpContextAccessor?.HttpContext;
+        if (httpContext == null)
+            return Guid.NewGuid().ToString();
 
-    private string? ObtenerUsuario() =>
-        _httpContextAccessor?.HttpContext?.User?.Identity?.Name;
+        var correlationId = httpContext.Request.Headers["X-Correlation-Id"].FirstOrDefault();
+        return correlationId ?? Guid.NewGuid().ToString();
+    }
 
-    private string? ObtenerIpCliente() =>
-        _httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
+    private string? ObtenerUsuario()
+    {
+        var httpContext = _httpContextAccessor?.HttpContext;
+        if (httpContext == null)
+            return null;
+
+        var user = httpContext.User;
+        if (user == null)
+            return null;
+
+        return user.Identity?.Name;
+    }
+
+    private string? ObtenerIpCliente()
+    {
+        var httpContext = _httpContextAccessor?.HttpContext;
+        if (httpContext == null)
+            return null;
+
+        var connection = httpContext.Connection;
+        if (connection == null)
+            return null;
+
+        return connection.RemoteIpAddress?.ToString();
+    }
 
     private sealed class CambioCriticoEventoGenerico : AuditoriaEventoBase
     {
