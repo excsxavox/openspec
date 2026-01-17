@@ -26,7 +26,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para reventas
     /// </summary>
-    private class JoinResultReventas
+    private sealed class JoinResultReventas
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -39,7 +39,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones cuota 01
     /// </summary>
-    private class JoinResultCancelacionesCuota01
+    private sealed class JoinResultCancelacionesCuota01
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -51,7 +51,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para cancelaciones vendedor
     /// </summary>
-    private class JoinResultCancelacionesVendedor
+    private sealed class JoinResultCancelacionesVendedor
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimProducto? pro { get; set; }
@@ -62,7 +62,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join para devoluciones
     /// </summary>
-    private class JoinResultDevoluciones
+    private sealed class JoinResultDevoluciones
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -73,7 +73,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     /// <summary>
     /// Tipo intermedio para proyección de devoluciones
     /// </summary>
-    private class DevolucionProyeccion
+    private sealed class DevolucionProyeccion
     {
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
@@ -374,14 +374,16 @@ public class AlertasRepositorio : IAlertasRepositorio
             IdentificacionTitular = x.Identificacion,
             NombreTitular = x.NombresApellidos,
             DireccionInmueble = x.Ciudad,
-            FechaVenta = x.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.CmpFechaVenta.Value) : null,
-            FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
+            FechaVenta = FormatearFecha(x.CmpFechaVenta),
+            FechaCancelacion = FormatearFecha(x.FechaCancelacion),
             CuotasCobradas = (int)x.CuotasCobradas,
             IdentificacionVendedor = x.CedulaEjecutivo,
             NombreVendedor = x.EjecutivoSponsor,
             Estado = x.Estado
         });
     }
+
+    private static string? FormatearFecha(DateTime? fecha) => fecha.HasValue ? Formato.DateTimeToString(fecha.Value) : null;
 
     #endregion
 
@@ -511,9 +513,9 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarYOrdenarCancelacionesCuota01(
         IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        return queryBaseTyped
+        var queryOrdenada = queryBaseTyped
             .OrderByDescending(x => x.hecho.FechaCancelacion)
-            .Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
+            .Select(x => new
             {
                 GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
                 Producto = x.pro != null ? x.pro.Producto : null,
@@ -521,13 +523,29 @@ public class AlertasRepositorio : IAlertasRepositorio
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
                 NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
                 DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
-                FechaVenta = x.hecho.CmpFechaVenta.HasValue ? Formato.DateTimeToString(x.hecho.CmpFechaVenta.Value) : null,
-                FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
-                CuotasCobradas = (int)(x.pag.CuotasCobradas ?? 0),
+                FechaVenta = x.hecho.CmpFechaVenta,
+                FechaCancelacion = x.hecho.FechaCancelacion,
+                CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
                 IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
                 NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
                 Estado = x.hecho.Estado
             });
+
+        return queryOrdenada.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
+        {
+            GrupoProducto = x.GrupoProducto,
+            Producto = x.Producto,
+            Plan = x.Plan,
+            IdentificacionTitular = x.IdentificacionTitular,
+            NombreTitular = x.NombreTitular,
+            DireccionInmueble = x.DireccionInmueble,
+            FechaVenta = FormatearFecha(x.FechaVenta),
+            FechaCancelacion = FormatearFecha(x.FechaCancelacion),
+            CuotasCobradas = (int)x.CuotasCobradas,
+            IdentificacionVendedor = x.IdentificacionVendedor,
+            NombreVendedor = x.NombreVendedor,
+            Estado = x.Estado
+        });
     }
 
     #endregion
@@ -834,7 +852,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             {
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
                 NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-                ValoresDevueltos = x.dev.ValoresDevueltos ?? 0m,
+                ValoresDevueltos = x.dev != null ? (x.dev.ValoresDevueltos ?? 0m) : 0m,
                 Estado = x.hecho.Estado,
                 FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
                 IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,

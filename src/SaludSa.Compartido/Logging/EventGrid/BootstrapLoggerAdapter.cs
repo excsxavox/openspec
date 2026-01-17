@@ -19,55 +19,55 @@ internal class BootstrapLoggerAdapter : ILoggerPort
 
     public void Info(string message)
     {
-        _logger?.LogInformation(message);
+        _logger?.LogInformation("{Message}", message);
     }
 
-    public void Info(string message, Dictionary<string, string>? propiedades = null)
+    public void Info(string message, Dictionary<string, string>? propiedades)
     {
-        _logger?.LogInformation(message);
+        _logger?.LogInformation("{Message}", message);
     }
 
-    public void Error(string message, Exception? ex = null)
-    {
-        if (ex != null)
-        {
-            _logger?.LogError(ex, message);
-        }
-        else
-        {
-            _logger?.LogError(message);
-        }
-    }
-
-    public void Error(string message, Exception? ex = null, Dictionary<string, string>? propiedades = null)
+    public void Error(string message, Exception? ex)
     {
         if (ex != null)
         {
-            _logger?.LogError(ex, message);
+            _logger?.LogError(ex, "{Message}", message);
         }
         else
         {
-            _logger?.LogError(message);
+            _logger?.LogError("{Message}", message);
+        }
+    }
+
+    public void Error(string message, Exception? ex, Dictionary<string, string>? propiedades)
+    {
+        if (ex != null)
+        {
+            _logger?.LogError(ex, "{Message}", message);
+        }
+        else
+        {
+            _logger?.LogError("{Message}", message);
         }
     }
 
     public void Warning(string message)
     {
-        _logger?.LogWarning(message);
+        _logger?.LogWarning("{Message}", message);
     }
     
     public void Warning(string message, Dictionary<string, string> propiedades)
     {
-        _logger?.LogWarning(message);
+        _logger?.LogWarning("{Message}", message);
     }
 
     public void Debug(string message)
     {
-        _logger?.LogDebug(message);
+        _logger?.LogDebug("{Message}", message);
     }
     
     public void Debug(string message, Dictionary<string, string> propiedades)
     {
-        _logger?.LogDebug(message);
+        _logger?.LogDebug("{Message}", message);
     }
 }

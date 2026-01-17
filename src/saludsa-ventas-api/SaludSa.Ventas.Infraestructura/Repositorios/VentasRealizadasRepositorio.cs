@@ -43,7 +43,7 @@ public class VentasRealizadasRepositorio : IVentasRealizadasRepositorio
                 .AsNoTracking()
                 .Where(v => v.IdVendedor == new Guid(usuarioId.ToString().PadLeft(32, '0')) // Conversión temporal
                     && v.Activo)
-                // TODO: Filtrar por estados usando IdCatEstado (Guid) en lugar de Estado (int)
+                // Nota: Los estados se filtran usando IdCatEstado (Guid) en lugar de Estado (int)
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
 

@@ -71,20 +71,22 @@ public static class ConstructorEntidadesHelper
         }
 
         // Creación nueva
-        return new ClienteEntity(
-            idIntervinientes: idIntervinientes,
-            idCatGenero: clienteRequest.IdCatGenero,
-            idCatEstadoCivil: clienteRequest.IdCatEstadoCivil,
-            idCatNacionalidad: clienteRequest.IdCatNacionalidad,
-            idCatProvinciaNacimiento: clienteRequest.IdCatProvinciaNacimiento,
-            fechaNacimiento: clienteRequest.FechaNacimiento,
-            idCatProvinciaResidencia: clienteRequest.IdCatProvinciaResidencia,
-            idCatCiudadResidencia: clienteRequest.IdCatCiudadResidencia,
-            idCatOcupacion: clienteRequest.IdCatOcupacion,
-            nombreEmpresaTrabajo: clienteRequest.NombreEmpresaTrabajo,
-            idCatProvinciaTrabajo: clienteRequest.IdCatProvinciaTrabajo,
-            idCatCiudadTrabajo: clienteRequest.IdCatCiudadTrabajo,
-            telefonoTrabajo: clienteRequest.TelefonoTrabajo,
-            usuarioAuditoria: usuarioAuditoria);
+        var configuracion = new ClienteEntity.ClienteConfiguracion
+        {
+            IdCatGenero = clienteRequest.IdCatGenero,
+            IdCatEstadoCivil = clienteRequest.IdCatEstadoCivil,
+            IdCatNacionalidad = clienteRequest.IdCatNacionalidad,
+            IdCatProvinciaNacimiento = clienteRequest.IdCatProvinciaNacimiento,
+            FechaNacimiento = clienteRequest.FechaNacimiento,
+            IdCatProvinciaResidencia = clienteRequest.IdCatProvinciaResidencia,
+            IdCatCiudadResidencia = clienteRequest.IdCatCiudadResidencia,
+            IdCatOcupacion = clienteRequest.IdCatOcupacion,
+            NombreEmpresaTrabajo = clienteRequest.NombreEmpresaTrabajo,
+            IdCatProvinciaTrabajo = clienteRequest.IdCatProvinciaTrabajo,
+            IdCatCiudadTrabajo = clienteRequest.IdCatCiudadTrabajo,
+            TelefonoTrabajo = clienteRequest.TelefonoTrabajo
+        };
+        
+        return new ClienteEntity(idIntervinientes, configuracion, usuarioAuditoria);
     }
 }

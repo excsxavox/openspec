@@ -24,7 +24,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     /// <summary>
     /// Tipo intermedio para proyección de métricas agregadas
     /// </summary>
-    private class MetricaAgregadaProyeccion
+    private sealed class MetricaAgregadaProyeccion
     {
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }

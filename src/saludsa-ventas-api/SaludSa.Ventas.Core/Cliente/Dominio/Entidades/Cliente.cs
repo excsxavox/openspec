@@ -61,65 +61,6 @@ public class Cliente : EntidadAuditable
         MarcarCreacion(usuarioAuditoria);
     }
 
-    /// <summary>
-    /// Constructor para crear un nuevo cliente (mantener compatibilidad)
-    /// </summary>
-    [Obsolete("Use el constructor que acepta ClienteConfiguracion en su lugar. Este constructor será removido en una versión futura.")]
-    public Cliente(
-        Guid idIntervinientes,
-        string idCatGenero,
-        string idCatEstadoCivil,
-        string idCatNacionalidad,
-        string idCatProvinciaNacimiento,
-        DateTime? fechaNacimiento,
-        string idCatProvinciaResidencia,
-        string idCatCiudadResidencia,
-        string idCatOcupacion,
-        string? nombreEmpresaTrabajo,
-        string? idCatProvinciaTrabajo,
-        string? idCatCiudadTrabajo,
-        string? telefonoTrabajo,
-        string usuarioAuditoria)
-    {
-        var configuracion = new ClienteConfiguracion
-        {
-            IdCatGenero = idCatGenero,
-            IdCatEstadoCivil = idCatEstadoCivil,
-            IdCatNacionalidad = idCatNacionalidad,
-            IdCatProvinciaNacimiento = idCatProvinciaNacimiento,
-            FechaNacimiento = fechaNacimiento,
-            IdCatProvinciaResidencia = idCatProvinciaResidencia,
-            IdCatCiudadResidencia = idCatCiudadResidencia,
-            IdCatOcupacion = idCatOcupacion,
-            NombreEmpresaTrabajo = nombreEmpresaTrabajo,
-            IdCatProvinciaTrabajo = idCatProvinciaTrabajo,
-            IdCatCiudadTrabajo = idCatCiudadTrabajo,
-            TelefonoTrabajo = telefonoTrabajo
-        };
-
-        if (idIntervinientes == Guid.Empty)
-            throw new ArgumentException("El IdIntervinientes no puede ser vacío", nameof(idIntervinientes));
-
-        ValidarConfiguracionCliente(configuracion);
-
-        IdClientes = Guid.NewGuid();
-        IdIntervinientes = idIntervinientes;
-        IdCatGenero = configuracion.IdCatGenero;
-        IdCatEstadoCivil = configuracion.IdCatEstadoCivil;
-        IdCatNacionalidad = configuracion.IdCatNacionalidad;
-        IdCatProvinciaNacimiento = configuracion.IdCatProvinciaNacimiento;
-        FechaNacimiento = configuracion.FechaNacimiento;
-        IdCatProvinciaResidencia = configuracion.IdCatProvinciaResidencia;
-        IdCatCiudadResidencia = configuracion.IdCatCiudadResidencia;
-        IdCatOcupacion = configuracion.IdCatOcupacion;
-        NombreEmpresaTrabajo = configuracion.NombreEmpresaTrabajo?.Trim();
-        IdCatProvinciaTrabajo = configuracion.IdCatProvinciaTrabajo;
-        IdCatCiudadTrabajo = configuracion.IdCatCiudadTrabajo;
-        TelefonoTrabajo = configuracion.TelefonoTrabajo?.Trim();
-
-        MarcarCreacion(usuarioAuditoria);
-    }
-
     private static void ValidarConfiguracionCliente(ClienteConfiguracion configuracion)
     {
         if (string.IsNullOrWhiteSpace(configuracion.IdCatGenero))
@@ -161,44 +102,6 @@ public class Cliente : EntidadAuditable
         TelefonoTrabajo = configuracion.TelefonoTrabajo?.Trim();
 
         MarcarModificacion(usuarioAuditoria);
-    }
-
-    /// <summary>
-    /// Actualiza los datos del cliente (mantener compatibilidad)
-    /// </summary>
-    [Obsolete("Use el método Actualizar que acepta ClienteConfiguracion en su lugar. Este método será removido en una versión futura.")]
-    public void Actualizar(
-        string idCatGenero,
-        string idCatEstadoCivil,
-        string idCatNacionalidad,
-        string idCatProvinciaNacimiento,
-        DateTime? fechaNacimiento,
-        string idCatProvinciaResidencia,
-        string idCatCiudadResidencia,
-        string idCatOcupacion,
-        string? nombreEmpresaTrabajo,
-        string? idCatProvinciaTrabajo,
-        string? idCatCiudadTrabajo,
-        string? telefonoTrabajo,
-        string usuarioAuditoria)
-    {
-        var configuracion = new ClienteConfiguracion
-        {
-            IdCatGenero = idCatGenero,
-            IdCatEstadoCivil = idCatEstadoCivil,
-            IdCatNacionalidad = idCatNacionalidad,
-            IdCatProvinciaNacimiento = idCatProvinciaNacimiento,
-            FechaNacimiento = fechaNacimiento,
-            IdCatProvinciaResidencia = idCatProvinciaResidencia,
-            IdCatCiudadResidencia = idCatCiudadResidencia,
-            IdCatOcupacion = idCatOcupacion,
-            NombreEmpresaTrabajo = nombreEmpresaTrabajo,
-            IdCatProvinciaTrabajo = idCatProvinciaTrabajo,
-            IdCatCiudadTrabajo = idCatCiudadTrabajo,
-            TelefonoTrabajo = telefonoTrabajo
-        };
-
-        Actualizar(configuracion, usuarioAuditoria);
     }
 
     /// <summary>

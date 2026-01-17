@@ -90,15 +90,19 @@ public class CrearContactoCasoDeUso
             }
 
             // Crear entidad
-            var contacto = new Contacto(
-                idClientes: request.IdClientes,
-                idCatTipoContacto: request.IdCatTipoContacto,
-                identificacion: request.Identificacion,
-                nombres: request.Nombres,
-                apellidos: request.Apellidos,
-                correo: request.Correo,
-                telefonos: request.Telefonos,
-                usuarioAuditoria: usuarioAuditoria);
+            var configuracion = new Contacto.ContactoConfiguracion
+            {
+                IdCatTipoContacto = request.IdCatTipoContacto,
+                Identificacion = request.Identificacion,
+                Nombres = request.Nombres,
+                Apellidos = request.Apellidos,
+                Correo = request.Correo,
+                Telefonos = request.Telefonos,
+                Telefono2 = null,
+                Telefono3 = null
+            };
+            
+            var contacto = new Contacto(request.IdClientes, configuracion, usuarioAuditoria);
 
             // Guardar en repositorio
             var contactoGuardado = await _repositorio.CrearAsync(contacto, cancellationToken);

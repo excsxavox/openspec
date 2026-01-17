@@ -79,7 +79,7 @@ public class ContactoRepositorio : IContactoRepositorio
                     { "Pagina", pagina.ToString() },
                     { "TamanoPagina", tamanoPagina.ToString() }
                 });
-            throw new Exception($"Error al consultar contactos. IdCliente: {idCliente}, Página: {pagina}", ex);
+            throw new InvalidOperationException($"Error al consultar contactos. IdCliente: {idCliente}, Página: {pagina}", ex);
         }
     }
 
@@ -128,7 +128,7 @@ public class ContactoRepositorio : IContactoRepositorio
                     { ClaveLogIdCliente, idCliente.ToString() },
                     { "Identificacion", filtros.Identificacion ?? "N/A" }
                 });
-            throw new Exception($"Error al consultar todos los contactos. IdCliente: {idCliente}", ex);
+            throw new InvalidOperationException($"Error al consultar todos los contactos. IdCliente: {idCliente}", ex);
         }
     }
 
@@ -151,7 +151,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 {
                     { ClaveLogIdContacto, idContacto.ToString() }
                 });
-            throw new Exception($"Error al obtener contacto por ID: {idContacto}", ex);
+            throw new InvalidOperationException($"Error al obtener contacto por ID: {idContacto}", ex);
         }
     }
 
@@ -173,7 +173,7 @@ public class ContactoRepositorio : IContactoRepositorio
                 {
                     { ClaveLogIdContacto, idContacto.ToString() }
                 });
-            throw new Exception($"Error al obtener contacto por ID con tracking: {idContacto}", ex);
+            throw new InvalidOperationException($"Error al obtener contacto por ID con tracking: {idContacto}", ex);
         }
     }
 
@@ -197,7 +197,7 @@ public class ContactoRepositorio : IContactoRepositorio
                     { ClaveLogIdContacto, contacto.IdContactos.ToString() },
                     { ClaveLogIdCliente, contacto.IdClientes.ToString() }
                 });
-            throw new Exception($"Error al crear contacto. ID Cliente: {contacto.IdClientes}", ex);
+            throw new InvalidOperationException($"Error al crear contacto. ID Cliente: {contacto.IdClientes}", ex);
         }
     }
 
@@ -222,7 +222,7 @@ public class ContactoRepositorio : IContactoRepositorio
                     { ClaveLogIdContacto, contacto.IdContactos.ToString() },
                     { ClaveLogIdCliente, contacto.IdClientes.ToString() }
                 });
-            throw new Exception($"Error al actualizar contacto. ID: {contacto.IdContactos}", ex);
+            throw new InvalidOperationException($"Error al actualizar contacto. ID: {contacto.IdContactos}", ex);
         }
     }
 }

@@ -178,14 +178,16 @@ public class GuardarVentaCompletaCasoDeUso
             }
             else
             {
-                metodoPago = await _context.MetodosPago
+                var metodoPagoEncontrado = await _context.MetodosPago
                     .FirstOrDefaultAsync(mp => mp.IdMetodosPago == metodoPagoRequest.IdMetodosPago.Value, cancellationToken);
 
-                if (metodoPago == null)
+                if (metodoPagoEncontrado == null)
                 {
                     return Resultado<List<MetodoPagoDto>>.Fallo(
                         $"No se encontró el método de pago con ID {metodoPagoRequest.IdMetodosPago}");
                 }
+
+                metodoPago = metodoPagoEncontrado;
 
                 if (metodoPago.IdVentas != venta.IdVentas)
                 {
@@ -263,14 +265,16 @@ public class GuardarVentaCompletaCasoDeUso
             else
             {
                 var idDocumento = documentoRequest.IdDocumentos!.Value;
-                documento = await _context.Documentos
+                var documentoEncontrado = await _context.Documentos
                     .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
-                if (documento == null)
+                if (documentoEncontrado == null)
                 {
                     return Resultado<List<DocumentoDto>>.Fallo(
                         $"No se encontró el documento con ID {idDocumento}");
                 }
+
+                documento = documentoEncontrado;
 
                 if (documento.IdVentas != venta.IdVentas)
                 {
@@ -370,14 +374,16 @@ public class GuardarVentaCompletaCasoDeUso
             else
             {
                 var idInmueble = inmuebleRequest.IdInmuebles!.Value;
-                inmueble = await _context.Inmuebles
+                var inmuebleEncontrado = await _context.Inmuebles
                     .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
 
-                if (inmueble == null)
+                if (inmuebleEncontrado == null)
                 {
                     return Resultado<List<InmuebleDto>>.Fallo(
                         $"No se encontró el inmueble con ID {idInmueble}");
                 }
+
+                inmueble = inmuebleEncontrado;
 
                 if (inmueble.IdVentas != venta.IdVentas)
                 {

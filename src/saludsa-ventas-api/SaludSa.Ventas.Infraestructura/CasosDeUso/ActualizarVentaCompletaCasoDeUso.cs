@@ -852,6 +852,17 @@ public class ActualizarVentaCompletaCasoDeUso
         ActualizarInmuebleRequest request,
         string usuarioAuditoria)
     {
+        AplicarActualizacionesUbicacionInmueble(inmueble, request);
+        AplicarActualizacionesDireccionInmueble(inmueble, request);
+        AplicarActualizacionesCaracteristicasInmueble(inmueble, request);
+        AplicarActualizacionesValidacionesInmueble(inmueble, request);
+        
+        inmueble.FechaModificacion = DateTime.UtcNow;
+        inmueble.UsuarioModificacion = usuarioAuditoria;
+    }
+
+    private static void AplicarActualizacionesUbicacionInmueble(Inmueble inmueble, ActualizarInmuebleRequest request)
+    {
         if (!string.IsNullOrWhiteSpace(request.IdCatTipoBien))
             inmueble.IdCatTipoBien = request.IdCatTipoBien;
 
@@ -860,7 +871,10 @@ public class ActualizarVentaCompletaCasoDeUso
 
         if (!string.IsNullOrWhiteSpace(request.IdCatCiudad))
             inmueble.IdCatCiudad = request.IdCatCiudad;
+    }
 
+    private static void AplicarActualizacionesDireccionInmueble(Inmueble inmueble, ActualizarInmuebleRequest request)
+    {
         if (!string.IsNullOrWhiteSpace(request.CallePrincipal))
             inmueble.CallePrincipal = request.CallePrincipal;
 
@@ -878,7 +892,10 @@ public class ActualizarVentaCompletaCasoDeUso
 
         if (!string.IsNullOrWhiteSpace(request.NumeroCasa))
             inmueble.NumeroCasa = request.NumeroCasa;
+    }
 
+    private static void AplicarActualizacionesCaracteristicasInmueble(Inmueble inmueble, ActualizarInmuebleRequest request)
+    {
         if (request.AnioConstruccion.HasValue)
             inmueble.AnioConstruccion = request.AnioConstruccion.Value;
 
@@ -888,6 +905,12 @@ public class ActualizarVentaCompletaCasoDeUso
         if (request.DistanciaMarMetros.HasValue)
             inmueble.DistanciaMarMetros = request.DistanciaMarMetros.Value;
 
+        if (request.Observaciones != null)
+            inmueble.Observaciones = request.Observaciones;
+    }
+
+    private static void AplicarActualizacionesValidacionesInmueble(Inmueble inmueble, ActualizarInmuebleRequest request)
+    {
         if (request.EsRegionInsular.HasValue)
             inmueble.EsRegionInsular = request.EsRegionInsular.Value;
 
@@ -896,12 +919,6 @@ public class ActualizarVentaCompletaCasoDeUso
 
         if (request.CumpleValidaciones.HasValue)
             inmueble.CumpleValidaciones = request.CumpleValidaciones.Value;
-
-        if (request.Observaciones != null)
-            inmueble.Observaciones = request.Observaciones;
-
-        inmueble.FechaModificacion = DateTime.UtcNow;
-        inmueble.UsuarioModificacion = usuarioAuditoria;
     }
 
     private static string? ValidarCamposObligatoriosInmueble(ActualizarInmuebleRequest request)

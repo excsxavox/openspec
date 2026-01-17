@@ -99,7 +99,7 @@ public class RenovarVentaCasoDeUso
     /// <summary>
     /// Mapea VentaCompletaDto a GuardarVentaCompletaRequest para crear la renovación
     /// </summary>
-    private GuardarVentaCompletaRequest MapearVentaCompletaDtoARequest(
+    private static GuardarVentaCompletaRequest MapearVentaCompletaDtoARequest(
         VentaCompletaDto ventaPadre,
         Guid idVentasPadre)
     {
