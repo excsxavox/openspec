@@ -10,6 +10,8 @@ namespace SaludSa.Compartido.Logging.EventGrid;
 /// </summary>
 internal class BootstrapLoggerAdapter : ILoggerPort
 {
+    private const string MessageTemplate = "{Message}";
+    
     private readonly ILogger<BootstrapLoggerAdapter>? _logger;
 
     public BootstrapLoggerAdapter(ILogger<BootstrapLoggerAdapter>? logger)
@@ -19,55 +21,79 @@ internal class BootstrapLoggerAdapter : ILoggerPort
 
     public void Info(string message)
     {
-        _logger?.LogInformation("{Message}", message);
+        if (_logger != null && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(MessageTemplate, message);
+        }
     }
 
     public void Info(string message, Dictionary<string, string>? propiedades)
     {
-        _logger?.LogInformation("{Message}", message);
+        if (_logger != null && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(MessageTemplate, message);
+        }
     }
 
     public void Error(string message, Exception? ex)
     {
-        if (ex != null)
+        if (_logger != null && _logger.IsEnabled(LogLevel.Error))
         {
-            _logger?.LogError(ex, "{Message}", message);
-        }
-        else
-        {
-            _logger?.LogError("{Message}", message);
+            if (ex != null)
+            {
+                _logger.LogError(ex, MessageTemplate, message);
+            }
+            else
+            {
+                _logger.LogError(MessageTemplate, message);
+            }
         }
     }
 
     public void Error(string message, Exception? ex, Dictionary<string, string>? propiedades)
     {
-        if (ex != null)
+        if (_logger != null && _logger.IsEnabled(LogLevel.Error))
         {
-            _logger?.LogError(ex, "{Message}", message);
-        }
-        else
-        {
-            _logger?.LogError("{Message}", message);
+            if (ex != null)
+            {
+                _logger.LogError(ex, MessageTemplate, message);
+            }
+            else
+            {
+                _logger.LogError(MessageTemplate, message);
+            }
         }
     }
 
     public void Warning(string message)
     {
-        _logger?.LogWarning("{Message}", message);
+        if (_logger != null && _logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning(MessageTemplate, message);
+        }
     }
     
     public void Warning(string message, Dictionary<string, string> propiedades)
     {
-        _logger?.LogWarning("{Message}", message);
+        if (_logger != null && _logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning(MessageTemplate, message);
+        }
     }
 
     public void Debug(string message)
     {
-        _logger?.LogDebug("{Message}", message);
+        if (_logger != null && _logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug(MessageTemplate, message);
+        }
     }
     
     public void Debug(string message, Dictionary<string, string> propiedades)
     {
-        _logger?.LogDebug("{Message}", message);
+        if (_logger != null && _logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug(MessageTemplate, message);
+        }
     }
 }

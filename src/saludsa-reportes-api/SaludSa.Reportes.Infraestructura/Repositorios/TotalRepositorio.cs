@@ -309,11 +309,11 @@ public class TotalRepositorio : ITotalRepositorio
             x.eje != null ? x.eje.CargoEjecutivo : null,
             
             // Métricas Financieras
-            ObtenerCuotasCobradas(x),
-            ObtenerCuotasDevueltas(x),
+            x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
+            x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
             Formato.DateToString(x.hechos.FechaCoberturaDesde),
-            ObtenerFechaPrimerPago(x),
-            ObtenerFechaUltimoPago(x),
+            x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null,
+            x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null,
             
             // Estados y Fechas
             x.hechos.Estado,
@@ -329,53 +329,15 @@ public class TotalRepositorio : ITotalRepositorio
             x.tit != null ? x.tit.TitularPagador : null,
             x.pro != null ? x.pro.Producto : null,
             x.pro != null ? x.pro.PlanProducto : null,
-            ObtenerFechaActivacionPlan(x),
+            x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null,
             
             // Otros
             Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
             x.dev != null ? x.dev.ValoresDevueltos : null,
-            ObtenerUltimaFechaDevolucion(x)
+            x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null
         ));
     }
 
-    private static long? ObtenerCuotasCobradas(JoinResult x) => x.pag?.CuotasCobradas ?? 0;
-    private static long? ObtenerCuotasDevueltas(JoinResult x) => x.pag?.CuotasDevueltas ?? 0;
-    private static string? ObtenerFechaPrimerPago(JoinResult x) => x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null;
-    private static string? ObtenerFechaUltimoPago(JoinResult x) => x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null;
-    private static string? ObtenerFechaActivacionPlan(JoinResult x) => x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null;
-    private static string? ObtenerUltimaFechaDevolucion(JoinResult x) => x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null;
-
-    private IQueryable<JoinResult> AplicarFiltrosTotales(
-        IQueryable<JoinResult> queryBase,
-        ReporteTotalConsultaRequest request,
-        DateTime fechaDesde,
-        DateTime fechaHastaExclusiva)
-    {
-        queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
-        queryBase = AplicarFiltroProductos(queryBase, request.Productos);
-        queryBase = AplicarFiltroPlanes(queryBase, request.Planes);
-        queryBase = AplicarFiltroSponsors(queryBase, request.Sponsors);
-        queryBase = AplicarFiltroVendedores(queryBase, request.Vendedores);
-        queryBase = AplicarFiltrosDinamicosTotales(queryBase, request.FiltrosDinamicos);
-
-        return queryBase;
-    }
-
-    private IQueryable<JoinResult> AplicarFiltrosTotales(
-        IQueryable<JoinResult> queryBase,
-        ReporteTotalExportarRequest request,
-        DateTime fechaDesde,
-        DateTime fechaHastaExclusiva)
-    {
-        queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
-        queryBase = AplicarFiltroProductos(queryBase, request.Productos);
-        queryBase = AplicarFiltroPlanes(queryBase, request.Planes);
-        queryBase = AplicarFiltroSponsors(queryBase, request.Sponsors);
-        queryBase = AplicarFiltroVendedores(queryBase, request.Vendedores);
-        queryBase = AplicarFiltrosDinamicosTotales(queryBase, request.FiltrosDinamicos);
-
-        return queryBase;
-    }
 
     private IQueryable<JoinResult> AplicarFiltrosDinamicosTotales(
         IQueryable<JoinResult> queryBase,
