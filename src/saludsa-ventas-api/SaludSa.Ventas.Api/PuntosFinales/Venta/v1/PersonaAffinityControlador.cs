@@ -16,14 +16,11 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 public class PersonaAffinityControlador : ControllerBase
 {
     private readonly IRegistrarPersonaAffinityCasoDeUso _registrarPersonaCasoDeUso;
-    private readonly ILogger<PersonaAffinityControlador> _logger;
 
     public PersonaAffinityControlador(
-        IRegistrarPersonaAffinityCasoDeUso registrarPersonaCasoDeUso,
-        ILogger<PersonaAffinityControlador> logger)
+        IRegistrarPersonaAffinityCasoDeUso registrarPersonaCasoDeUso)
     {
         _registrarPersonaCasoDeUso = registrarPersonaCasoDeUso;
-        _logger = logger;
     }
 
     /// <summary>

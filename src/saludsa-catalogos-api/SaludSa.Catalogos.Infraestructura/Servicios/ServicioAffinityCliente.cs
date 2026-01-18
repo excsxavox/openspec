@@ -385,9 +385,9 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// </summary>
     private sealed class AffinityRespuestaDinamica
     {
-        public bool Status { get; init; }
-        public System.Text.Json.JsonElement Data { get; init; }
-        public string? Message { get; init; }
+        public bool Status { get; set; }
+        public System.Text.Json.JsonElement Data { get; set; }
+        public string? Message { get; set; }
     }
 
     /// <summary>
@@ -396,6 +396,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// </summary>
     private sealed class TokenResponse
     {
-        public string? Token { get; init; }
+        public string? Token { get; set; }
     }
 }
