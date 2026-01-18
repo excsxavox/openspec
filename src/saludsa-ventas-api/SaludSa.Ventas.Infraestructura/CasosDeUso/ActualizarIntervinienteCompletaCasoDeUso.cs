@@ -134,8 +134,11 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
         if (valoresActualizados.NumeroIdentificacion != interviniente.NumeroIdentificacion)
         {
-            await ValidarNumeroIdentificacionUnicoAsync(
-                valoresActualizados.NumeroIdentificacion, idCompania, request.IdIntervinientes, cancellationToken);
+            if (valoresActualizados.NumeroIdentificacion != null)
+            {
+                await ValidarNumeroIdentificacionUnicoAsync(
+                    valoresActualizados.NumeroIdentificacion, idCompania, request.IdIntervinientes, cancellationToken);
+            }
         }
 
         var datosInterviniente = new DatosInterviniente(

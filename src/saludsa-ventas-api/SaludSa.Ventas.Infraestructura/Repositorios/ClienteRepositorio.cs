@@ -145,7 +145,7 @@ public class ClienteRepositorio : IClienteRepositorio
                 {
                     { ClaveLogIdCliente, idCliente.ToString() }
                 });
-            throw new Exception($"Error al obtener cliente por ID con tracking: {idCliente}", ex);
+            throw new InvalidOperationException($"Error al obtener cliente por ID con tracking: {idCliente}", ex);
         }
     }
 

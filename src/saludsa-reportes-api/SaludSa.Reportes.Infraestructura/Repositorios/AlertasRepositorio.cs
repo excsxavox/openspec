@@ -345,7 +345,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<ReporteAlertasReventasItemDto> ProyectarYOrdenarReventas(IQueryable<JoinResultReventas> queryBaseTyped)
     {
-        var queryDistinct = queryBaseTyped
+        var queryIntermedia = queryBaseTyped
             .Select(x => new
             {
                 x.hecho.IdClientePlanProducto,
@@ -366,7 +366,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             .Distinct()
             .OrderByDescending(x => x.CmpFechaVenta);
 
-        return queryDistinct.Select(x => new ReporteAlertasReventasItemDto
+        return queryIntermedia.Select(x => new ReporteAlertasReventasItemDto
         {
             GrupoProducto = x.GrupoProducto,
             Producto = x.Producto,
@@ -513,8 +513,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarYOrdenarCancelacionesCuota01(
         IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        var queryOrdenada = queryBaseTyped
-            .OrderByDescending(x => x.hecho.FechaCancelacion)
+        var queryIntermedia = queryBaseTyped
             .Select(x => new
             {
                 GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
@@ -529,9 +528,10 @@ public class AlertasRepositorio : IAlertasRepositorio
                 IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
                 NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
                 Estado = x.hecho.Estado
-            });
+            })
+            .OrderByDescending(x => x.FechaCancelacion);
 
-        return queryOrdenada.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
+        return queryIntermedia.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
         {
             GrupoProducto = x.GrupoProducto,
             Producto = x.Producto,
@@ -858,7 +858,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
                 NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
                 DescripcionJson = x.hecho.DescripcionJson,
-                FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
+                FechaUltimaDevolucion = x.dev != null && x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
             })
             .ToListAsync(cancellationToken);
     }
