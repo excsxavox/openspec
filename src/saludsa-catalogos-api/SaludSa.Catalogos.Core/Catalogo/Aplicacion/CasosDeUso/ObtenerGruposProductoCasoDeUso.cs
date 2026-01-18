@@ -78,7 +78,7 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             }
 
             // 4. Extraer grupos de productos (con filtro opcional por tipoCliente)
-            var grupos = ExtraerGruposDeProductos(planesArray, validacionSponsor.nombreSponsor, request.tipoCliente);
+            var grupos = ExtraerGruposDeProductos(planesArray, request.tipoCliente);
 
             // Validar si hay resultados
             if (grupos == null || grupos.Count == 0)
@@ -188,11 +188,9 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
     /// Extrae y agrupa los productos desde los planes
     /// </summary>
     /// <param name="planesArray">Array de planes desde el caché</param>
-    /// <param name="nombreSponsor">Nombre del sponsor</param>
     /// <param name="tipoCliente">Filtro opcional: NATURAL, JURIDICO o null para todos</param>
     private List<GrupoProductoDto> ExtraerGruposDeProductos(
         JsonElement planesArray,
-        string? nombreSponsor,
         string? tipoCliente = null)
     {
         var gruposDict = new Dictionary<long, GrupoProductoDto>();
@@ -241,13 +239,11 @@ public class ObtenerGruposProductoCasoDeUso : IObtenerGruposProductoCasoDeUso
             return null;
 
         // Filtrar por tipoCliente si se especificó
-        if (!string.IsNullOrWhiteSpace(tipoCliente))
+        if (!string.IsNullOrWhiteSpace(tipoCliente) &&
+            (string.IsNullOrWhiteSpace(grupo.TipoCliente) ||
+             !grupo.TipoCliente.Equals(tipoCliente, StringComparison.OrdinalIgnoreCase)))
         {
-            if (string.IsNullOrWhiteSpace(grupo.TipoCliente) ||
-                !grupo.TipoCliente.Equals(tipoCliente, StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
+            return null;
         }
 
         return grupo;

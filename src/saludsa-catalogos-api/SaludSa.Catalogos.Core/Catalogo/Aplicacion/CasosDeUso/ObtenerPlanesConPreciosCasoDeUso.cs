@@ -69,7 +69,6 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
         var planesAgrupados = ProcesarYAgruparPlanes(
             jsonPlanes,
-            request.IdSponsor,
             idGruposProducto,
             request.Periodicidad,
             request.TipoIdentificacion);
@@ -497,7 +496,6 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     private List<PlanAgrupadoDto> ProcesarYAgruparPlanes(
         string jsonPlanes,
-        long sponsorId,
         List<long> idGruposProducto,
         string? periodicidadFiltro,
         int? tipoIdentificacion = null)
@@ -535,7 +533,6 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                     _logger.LogWarning(ex, "Error al procesar un plan individual");
-                continue;
             }
         }
 
@@ -794,7 +791,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         return null;
     }
 
-    private TipoCobertura DeterminarTipoCobertura(JsonElement plan)
+    private static TipoCobertura DeterminarTipoCobertura(JsonElement plan)
     {
         var contenido = false;
         var estructura = false;
@@ -1011,13 +1008,11 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
 
     private static decimal? ObtenerDecimal(JsonElement elemento, string propiedad)
     {
-        if (elemento.TryGetProperty(propiedad, out var prop))
+        if (elemento.TryGetProperty(propiedad, out var prop) &&
+            prop.ValueKind == JsonValueKind.Number &&
+            prop.TryGetDecimal(out var decimalValue))
         {
-            if (prop.ValueKind == JsonValueKind.Number)
-            {
-                if (prop.TryGetDecimal(out var decimalValue))
-                    return decimalValue;
-            }
+            return decimalValue;
         }
         return null;
     }
