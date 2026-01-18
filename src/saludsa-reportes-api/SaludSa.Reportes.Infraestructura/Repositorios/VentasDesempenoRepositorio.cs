@@ -349,16 +349,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return dto;
     }
 
-    private static string? ObtenerValorDesdeJsonElement(JsonElement elemento)
-    {
-        return elemento.ValueKind switch
-        {
-            JsonValueKind.String => elemento.GetString(),
-            JsonValueKind.Number => elemento.GetInt32().ToString(),
-            _ => null
-        };
-    }
-
     private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroProductosMetricas(
         IQueryable<MetricaVentaEjecutivo> query,
         List<string>? productos)
