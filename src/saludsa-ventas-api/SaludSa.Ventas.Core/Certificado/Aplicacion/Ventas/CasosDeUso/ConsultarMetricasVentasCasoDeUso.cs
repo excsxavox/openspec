@@ -43,7 +43,7 @@ public class ConsultarMetricasVentasCasoDeUso
             var finSemana = inicioSemana.AddDays(7).AddTicks(-1);
             
             // Inicio del mes
-            var inicioMes = new DateTime(ahora.Year, ahora.Month, 1);
+            var inicioMes = new DateTime(ahora.Year, ahora.Month, 1, 0, 0, 0, DateTimeKind.Utc);
             var finMes = inicioMes.AddMonths(1).AddTicks(-1);
 
             // Consultar conteos secuencialmente (DbContext no es thread-safe)
