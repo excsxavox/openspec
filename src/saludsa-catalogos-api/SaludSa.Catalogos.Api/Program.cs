@@ -71,6 +71,10 @@ builder.Services.Configure<CacheOptions>(
 builder.Services.Configure<PrecargaOptions>(
     builder.Configuration.GetSection(PrecargaOptions.SectionName));
 
+// Configurar opciones de CORS
+builder.Services.Configure<CorsOptions>(
+    builder.Configuration.GetSection(CorsOptions.SectionName));
+
 // Configurar opciones de catálogos de Affinity (Dictionary dinámico con CatalogoConfig)
 builder.Services.Configure<AffinityEndpointsOptions>(options =>
 {
@@ -106,15 +110,44 @@ builder.Services.AddSingleton<IServicioEstadoPrecarga, ServicioEstadoPrecarga>()
 // Servicio de precarga automática en background (renovación cada 24h)
 builder.Services.AddHostedService<ServicioPrecargaCatalogos>();
 
-// CORS (para desarrollo y gRPC)
+// CORS (configurado desde appsettings)
 builder.Services.AddCors(options =>
 {
+    var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
+    
     options.AddPolicy("PermitirTodo", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader()
-              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
+        if (corsOptions.AllowAnyOrigin || corsOptions.AllowedOrigins == null || corsOptions.AllowedOrigins.Length == 0)
+        {
+            policy.AllowAnyOrigin();
+        }
+        else
+        {
+            policy.WithOrigins(corsOptions.AllowedOrigins);
+        }
+
+        if (corsOptions.AllowAnyMethod || corsOptions.AllowedMethods == null || corsOptions.AllowedMethods.Length == 0)
+        {
+            policy.AllowAnyMethod();
+        }
+        else
+        {
+            policy.WithMethods(corsOptions.AllowedMethods);
+        }
+
+        if (corsOptions.AllowAnyHeader || corsOptions.AllowedHeaders == null || corsOptions.AllowedHeaders.Length == 0)
+        {
+            policy.AllowAnyHeader();
+        }
+        else
+        {
+            policy.WithHeaders(corsOptions.AllowedHeaders);
+        }
+
+        if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+        {
+            policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+        }
     });
 });
 

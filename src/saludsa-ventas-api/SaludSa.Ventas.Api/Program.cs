@@ -51,6 +51,10 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
 });
 
+// Configurar opciones de CORS
+builder.Services.Configure<CorsOptions>(
+    builder.Configuration.GetSection(CorsOptions.SectionName));
+
 builder.Services.AddDbContext<VentasDbContext>((sp, options) =>
 {
     var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
@@ -91,14 +95,44 @@ builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
-// CORS (para desarrollo)
+// CORS (configurado desde appsettings)
 builder.Services.AddCors(options =>
 {
+    var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
+    
     options.AddPolicy("PermitirTodo", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
+        if (corsOptions.AllowAnyOrigin || corsOptions.AllowedOrigins == null || corsOptions.AllowedOrigins.Length == 0)
+        {
+            policy.AllowAnyOrigin();
+        }
+        else
+        {
+            policy.WithOrigins(corsOptions.AllowedOrigins);
+        }
+
+        if (corsOptions.AllowAnyMethod || corsOptions.AllowedMethods == null || corsOptions.AllowedMethods.Length == 0)
+        {
+            policy.AllowAnyMethod();
+        }
+        else
+        {
+            policy.WithMethods(corsOptions.AllowedMethods);
+        }
+
+        if (corsOptions.AllowAnyHeader || corsOptions.AllowedHeaders == null || corsOptions.AllowedHeaders.Length == 0)
+        {
+            policy.AllowAnyHeader();
+        }
+        else
+        {
+            policy.WithHeaders(corsOptions.AllowedHeaders);
+        }
+
+        if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+        {
+            policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+        }
     });
 });
 
