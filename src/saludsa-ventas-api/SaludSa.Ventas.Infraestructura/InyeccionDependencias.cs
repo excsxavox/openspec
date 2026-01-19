@@ -90,13 +90,6 @@ public static class InyeccionDependencias
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
         services.AddScoped<ICatalogosApiCliente, CatalogosApiCliente>();
 
-
-        //services.AddHttpClient<IVentasApiCliente, VentasApiCliente>(client =>
-        //{
-        //    client.BaseAddress = new Uri(configuration["Servicios:VentasApi"]);
-        //});
-
-
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();

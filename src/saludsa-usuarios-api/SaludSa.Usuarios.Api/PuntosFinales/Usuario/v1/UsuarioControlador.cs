@@ -66,29 +66,23 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     [ProducesResponseType(typeof(RespuestaApi<UsuariosPaginadosRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Listar(
-        [FromQuery] Guid idCompania,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10,
-        [FromQuery] List<Guid>? idPerfiles = null,
-        [FromQuery] string? estado = null,
-        [FromQuery] string? identificacion = null,
-        [FromQuery] string? correo = null,
+        [FromQuery] ListarUsuariosSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            if (page < 1)
+            if (solicitud.Page < 1)
             {
                 return this.BadRequest("El número de página debe ser mayor a 0", "Parámetro 'page' inválido");
             }
 
-            if (pageSize < 1 || pageSize > 100)
+            if (solicitud.PageSize < 1 || solicitud.PageSize > 100)
             {
                 return this.BadRequest("El tamaño de página debe estar entre 1 y 100", "Parámetro 'pageSize' inválido");
             }
 
             // Validate idCompania (mandatory)
-            if (idCompania == Guid.Empty)
+            if (solicitud.IdCompania == Guid.Empty)
             {
                 return this.BadRequest(
                     "El IdCompania es requerido y debe ser un GUID válido", 
@@ -96,9 +90,9 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
             }
 
             // Validate idPerfiles (optional but if provided must be valid GUIDs)
-            if (idPerfiles != null && idPerfiles.Count > 0)
+            if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
             {
-                if (idPerfiles.Any(id => id == Guid.Empty))
+                if (solicitud.IdPerfiles.Any(id => id == Guid.Empty))
                 {
                     return this.BadRequest("Los IDs de perfiles deben ser GUIDs válidos", "Parámetro 'idPerfiles' inválido");
                 }
@@ -106,9 +100,9 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
                 _loggerEventGrid.Info("Listando usuarios con filtro de perfiles", new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionListarUsuarios },
-                    { ClaveIdCompania, idCompania.ToString() },
-                    { "CantidadPerfiles", idPerfiles.Count.ToString() },
-                    { "Perfiles", string.Join(", ", idPerfiles) }
+                    { ClaveIdCompania, solicitud.IdCompania.ToString() },
+                    { "CantidadPerfiles", solicitud.IdPerfiles.Count.ToString() },
+                    { "Perfiles", string.Join(", ", solicitud.IdPerfiles) }
                 });
             }
             else
@@ -116,19 +110,9 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
                 _loggerEventGrid.Info("Listando usuarios por compañía", new Dictionary<string, string>
                 {
                     { ClaveAccion, AccionListarUsuarios },
-                    { ClaveIdCompania, idCompania.ToString() }
+                    { ClaveIdCompania, solicitud.IdCompania.ToString() }
                 });
             }
-
-            var solicitud = new ListarUsuariosSolicitud(
-                IdCompania: idCompania,
-                Page: page,
-                PageSize: pageSize,
-                IdPerfiles: idPerfiles,
-                Estado: estado,
-                Identificacion: identificacion,
-                Correo: correo
-            );
 
             var resultado = await _listarUsuariosCasoDeUso.EjecutarAsync(solicitud, cancellationToken);
 
