@@ -60,42 +60,47 @@ static void ConfigurarDbContext(WebApplicationBuilder builder)
     });
 }
 
-static void ValidarOpcionesCors(CorsOptions corsOptions)
-{
-    if (corsOptions.AllowedOrigins == null || corsOptions.AllowedOrigins.Length == 0)
-    {
-        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedOrigins' debe estar configurado con al menos un origen permitido");
-    }
-
-    if (corsOptions.AllowedMethods == null || corsOptions.AllowedMethods.Length == 0)
-    {
-        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedMethods' debe estar configurado con al menos un método permitido");
-    }
-
-    if (corsOptions.AllowedHeaders == null || corsOptions.AllowedHeaders.Length == 0)
-    {
-        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedHeaders' debe estar configurado con al menos una cabecera permitida");
-    }
-}
-
 static void ConfigurarCors(WebApplicationBuilder builder)
 {
     builder.Services.AddCors(options =>
     {
-        var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() 
-            ?? throw new InvalidOperationException($"La sección '{CorsOptions.SectionName}' no está configurada en appsettings.json");
-        
-        ValidarOpcionesCors(corsOptions);
+        var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>();
         
         options.AddPolicy("PermitirTodo", policy =>
         {
-            policy.WithOrigins(corsOptions.AllowedOrigins)
-                  .WithMethods(corsOptions.AllowedMethods)
-                  .WithHeaders(corsOptions.AllowedHeaders);
-
-            if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+            // Si hay configuración válida, usarla
+            if (corsOptions != null && 
+                corsOptions.AllowedOrigins != null && corsOptions.AllowedOrigins.Length > 0 &&
+                corsOptions.AllowedMethods != null && corsOptions.AllowedMethods.Length > 0 &&
+                corsOptions.AllowedHeaders != null && corsOptions.AllowedHeaders.Length > 0)
             {
-                policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+                policy.WithOrigins(corsOptions.AllowedOrigins)
+                      .WithMethods(corsOptions.AllowedMethods)
+                      .WithHeaders(corsOptions.AllowedHeaders);
+
+                if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+                {
+                    policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+                }
+            }
+            // En desarrollo sin configuración: permitir localhost
+            else if (builder.Environment.IsDevelopment())
+            {
+                policy.SetIsOriginAllowed(origin =>
+                    {
+                        var uri = new Uri(origin);
+                        return uri.Host == "localhost" || uri.Host == "127.0.0.1";
+                    })
+                    .AllowAnyMethod()
+                    .AllowAnyHeader()
+                    .AllowCredentials();
+            }
+            // En producción sin configuración: lanzar excepción
+            else
+            {
+                throw new InvalidOperationException(
+                    $"La sección '{CorsOptions.SectionName}' debe estar configurada en appsettings.json con " +
+                    "AllowedOrigins, AllowedMethods y AllowedHeaders para entornos de producción.");
             }
         });
     });
@@ -129,10 +134,6 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
 });
-
-// Configurar opciones de CORS
-builder.Services.Configure<CorsOptions>(
-    builder.Configuration.GetSection(CorsOptions.SectionName));
 
 ConfigurarDbContext(builder);
 
