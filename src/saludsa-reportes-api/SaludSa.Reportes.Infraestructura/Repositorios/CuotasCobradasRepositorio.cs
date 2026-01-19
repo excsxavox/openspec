@@ -270,7 +270,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             NombreTitular = r.NombreTitular,
             IdentificacionVendedor = r.IdentificacionVendedor,
             NombreVendedor = r.NombreVendedor,
-            CuotasCobradas = r.CuotasCobradas ?? 0,
+            CuotasCobradas = r.CuotasCobradas,
             FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
             // Usar FechaUltimoPago como FechaRealUltimoPago
             FechaRealUltimoPago = Formato.DateTimeToString(r.FechaUltimoPago),
@@ -327,6 +327,24 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     }
 
     /// <summary>
+    /// Parsea una lista de strings a una lista de longs, filtrando valores inválidos
+    /// </summary>
+    /// <param name="valores">Lista de strings a parsear</param>
+    /// <returns>Lista de longs parseados, lista vacía si no hay valores válidos</returns>
+    private static List<long> ParsearIdsLong(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+        {
+            return new List<long>();
+        }
+
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && long.TryParse(v, out _))
+            .Select(long.Parse)
+            .ToList();
+    }
+
+    /// <summary>
     /// Aplica el filtro de sponsors a la query
     /// </summary>
     /// <param name="query">Query base</param>
@@ -336,7 +354,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         IQueryable<CuotaCobrada> query,
         List<string>? sponsors)
     {
-        var idsSponsors = ParsearIdsInt(sponsors);
+        var idsSponsors = ParsearIdsShort(sponsors);
         if (idsSponsors.Count > 0)
         {
             query = query.Where(c => c.IdSponsor != null && idsSponsors.Contains(c.IdSponsor.Value));
