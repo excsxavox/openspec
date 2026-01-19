@@ -112,7 +112,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// El filtro de fechas usa solape (overlap) con FECHA_DESDE y FECHA_HASTA de la tabla.
     /// </summary>
-    private IQueryable<MovimientoAgencia> AplicarFiltrosMovimientoAgencias(
+    private static IQueryable<MovimientoAgencia> AplicarFiltrosMovimientoAgencias(
         ReportesDbContext context,
         string fechaDesdeStr,
         string fechaHastaStr,
