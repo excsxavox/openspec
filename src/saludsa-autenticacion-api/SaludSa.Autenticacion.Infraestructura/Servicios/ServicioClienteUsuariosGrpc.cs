@@ -52,7 +52,8 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
                 IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null, // IdTenant de CompaniaNegocio
-                Activo: respuesta.EsActivo
+                Activo: respuesta.EsActivo,
+                IdAffinity: respuesta.IdAffinity > 0 ? respuesta.IdAffinity : null // Si es 0, se convierte a null
             );
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
@@ -106,7 +107,8 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
                     : null,
                 TipoUsuario: respuesta.Tipo == 1 ? "INTERNO" : "EXTERNO",
                 IdCompania: !string.IsNullOrEmpty(respuesta.IdCompania) ? Guid.Parse(respuesta.IdCompania) : null, // IdTenant de CompaniaNegocio
-                Activo: respuesta.EsActivo
+                Activo: respuesta.EsActivo,
+                IdAffinity: respuesta.IdAffinity > 0 ? respuesta.IdAffinity : null // Si es 0, se convierte a null
             );
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)

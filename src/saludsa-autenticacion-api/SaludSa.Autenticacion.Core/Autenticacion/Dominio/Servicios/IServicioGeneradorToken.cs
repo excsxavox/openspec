@@ -14,6 +14,7 @@ public interface IServicioGeneradorToken
     /// <param name="idCompania">ID del tenant (IdTenant de CompaniaNegocio) que se incluirá en el claim id_compania (opcional)</param>
     /// <param name="nombreCompleto">Nombre completo del usuario (opcional)</param>
     /// <param name="idSesion">ID de la sesión (opcional)</param>
+    /// <param name="idAffinity">IdAffinity del usuario que se incluirá en el claim id_affinity (opcional)</param>
     /// <returns>Access token JWT firmado</returns>
     string GenerarAccessToken(
         Guid idUsuario,
@@ -21,7 +22,8 @@ public interface IServicioGeneradorToken
         string tipoUsuario,
         Guid? idCompania = null,
         string? nombreCompleto = null,
-        Guid? idSesion = null);
+        Guid? idSesion = null,
+        int? idAffinity = null);
 
     /// <summary>
     /// Genera un refresh token único para renovar el access token.
