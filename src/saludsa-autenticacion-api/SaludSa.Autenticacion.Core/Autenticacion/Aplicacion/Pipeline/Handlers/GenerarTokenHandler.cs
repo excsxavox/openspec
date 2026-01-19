@@ -52,7 +52,9 @@ public class GenerarTokenHandler : CallbackHandler
                 contexto.Usuario.Correo,
                 contexto.Usuario.TipoUsuario,
                 contexto.Usuario.IdCompania,
-                contexto.InfoUsuarioMicrosoft.NombreCompleto ?? contexto.Usuario.NombreCompleto);
+                contexto.InfoUsuarioMicrosoft.NombreCompleto ?? contexto.Usuario.NombreCompleto,
+                idSesion: null,
+                contexto.Usuario.IdAffinity);
 
             contexto.AccessToken = accessToken;
 

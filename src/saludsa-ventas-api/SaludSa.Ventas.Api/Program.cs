@@ -9,6 +9,98 @@ using SaludSa.Ventas.Core;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Métodos auxiliares para reducir complejidad cognitiva
+static void ConfigurarKeyVault(WebApplicationBuilder builder)
+{
+    builder.Services.AddMemoryCache();
+    builder.Services.Configure<OpcionesKeyVault>(
+        builder.Configuration.GetSection("KeyVault"));
+    
+    builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+    {
+        if (string.IsNullOrEmpty(options.UrlKeyVault))
+        {
+            options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+        }
+    });
+
+    builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+}
+
+static void ConfigurarDbContext(WebApplicationBuilder builder)
+{
+    builder.Services.AddDbContext<VentasDbContext>((sp, options) =>
+    {
+        var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
+        if (string.IsNullOrEmpty(nombreSecreto))
+        {
+            throw new InvalidOperationException(
+                "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.json");
+        }
+
+        var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+        var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+            .GetAwaiter()
+            .GetResult();
+
+        if (string.IsNullOrEmpty(cadenaConexion))
+        {
+            throw new InvalidOperationException(
+                $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
+        }
+
+        options.UseSqlServer(cadenaConexion, sqlOptions =>
+        {
+            sqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(30),
+                errorNumbersToAdd: null);
+            sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
+        });
+    });
+}
+
+static void ValidarOpcionesCors(CorsOptions corsOptions)
+{
+    if (corsOptions.AllowedOrigins == null || corsOptions.AllowedOrigins.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedOrigins' debe estar configurado con al menos un origen permitido");
+    }
+
+    if (corsOptions.AllowedMethods == null || corsOptions.AllowedMethods.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedMethods' debe estar configurado con al menos un método permitido");
+    }
+
+    if (corsOptions.AllowedHeaders == null || corsOptions.AllowedHeaders.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedHeaders' debe estar configurado con al menos una cabecera permitida");
+    }
+}
+
+static void ConfigurarCors(WebApplicationBuilder builder)
+{
+    builder.Services.AddCors(options =>
+    {
+        var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() 
+            ?? throw new InvalidOperationException($"La sección '{CorsOptions.SectionName}' no está configurada en appsettings.json");
+        
+        ValidarOpcionesCors(corsOptions);
+        
+        options.AddPolicy("PermitirTodo", policy =>
+        {
+            policy.WithOrigins(corsOptions.AllowedOrigins)
+                  .WithMethods(corsOptions.AllowedMethods)
+                  .WithHeaders(corsOptions.AllowedHeaders);
+
+            if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+            {
+                policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+            }
+        });
+    });
+}
+
 // ============================================
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
@@ -21,20 +113,7 @@ builder.Configuration.AddKeyVaultIfConfigured();
 // ============================================
 // REGISTRAR SERVICIO DE KEY VAULT
 // ============================================
-builder.Services.AddMemoryCache();
-builder.Services.Configure<OpcionesKeyVault>(
-    builder.Configuration.GetSection("KeyVault"));
-    
-// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
-builder.Services.PostConfigure<OpcionesKeyVault>(options =>
-{
-    if (string.IsNullOrEmpty(options.UrlKeyVault))
-    {
-        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
-    }
-});
-
-builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+ConfigurarKeyVault(builder);
 
 // Configurar servicios
 builder.Services.AddControllers()
@@ -51,35 +130,11 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new() { Title = "SaludSa Ventas API", Version = "v1" });
 });
 
-builder.Services.AddDbContext<VentasDbContext>((sp, options) =>
-{
-    var nombreSecreto = builder.Configuration["KeyVault:VentasConnectionSecret"];
-    if (string.IsNullOrEmpty(nombreSecreto))
-    {
-        throw new InvalidOperationException(
-            "No se encontró la configuración de KeyVault:VentasConnectionSecret en appsettings.json");
-    }
+// Configurar opciones de CORS
+builder.Services.Configure<CorsOptions>(
+    builder.Configuration.GetSection(CorsOptions.SectionName));
 
-    var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-    var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
-        .GetAwaiter()
-        .GetResult();
-
-    if (string.IsNullOrEmpty(cadenaConexion))
-    {
-        throw new InvalidOperationException(
-            $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
-    }
-
-    options.UseSqlServer(cadenaConexion, sqlOptions =>
-    {
-        sqlOptions.EnableRetryOnFailure(
-            maxRetryCount: 5,
-            maxRetryDelay: TimeSpan.FromSeconds(30),
-            errorNumbersToAdd: null);
-        sqlOptions.MigrationsAssembly(typeof(VentasDbContext).Assembly.FullName);
-    });
-});
+ConfigurarDbContext(builder);
 
 
 // Capas de la aplicación
@@ -91,16 +146,8 @@ builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
 
-// CORS (para desarrollo)
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("PermitirTodo", policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
-});
+// CORS (configurado desde appsettings)
+ConfigurarCors(builder);
 
 // HttpClient para proxy
 builder.Services.AddHttpClient();

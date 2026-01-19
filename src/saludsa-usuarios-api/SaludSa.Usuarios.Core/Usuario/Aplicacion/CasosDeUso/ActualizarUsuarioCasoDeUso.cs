@@ -92,18 +92,8 @@ public partial class ActualizarUsuarioCasoDeUso
             solicitud.CodigoIdentificacion,
             UsuarioSistema);
 
-        // Actualizar estado
-        if (solicitud.Estado != usuario.Activo)
-        {
-            if (solicitud.Estado)
-            {
-                usuario.Activar(UsuarioSistema);
-            }
-            else
-            {
-                usuario.Desactivar(UsuarioSistema);
-            }
-        }
+        // Actualizar estado si cambió
+        ActualizarEstadoSiCambio(usuario, solicitud.Estado);
 
         // Persistir cambios del usuario
         await _usuarioRepositorio.ActualizarAsync(usuario, cancellationToken);
@@ -131,25 +121,13 @@ public partial class ActualizarUsuarioCasoDeUso
             // No lanzar excepción para no afectar la actualización del usuario, pero registrar el error
         }
 
-        // Manejar actualización de zona jerárquica
-        if (solicitud.IdZonaJerarquia.HasValue)
-        {
-            await ActualizarZonaJerarquicaAsync(
-                usuario.IdUsuario,
-                usuario.IdCompania,
-                solicitud.IdZonaJerarquia.Value,
-                cancellationToken);
-        }
+        // Manejar actualización de zona jerárquica si se proporcionó
+        await ActualizarZonaJerarquicaSiExisteAsync(
+            usuario.IdUsuario, usuario.IdCompania, solicitud.IdZonaJerarquia, cancellationToken);
 
-        // Manejar actualización de lugares
-        if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
-        {
-            await ActualizarLugaresAsync(
-                usuario.IdUsuario,
-                usuario.IdCompania,
-                solicitud.Lugares,
-                cancellationToken);
-        }
+        // Manejar actualización de lugares si se proporcionaron
+        await ActualizarLugaresSiExistenAsync(
+            usuario.IdUsuario, usuario.IdCompania, solicitud.Lugares, cancellationToken);
 
         // Construir jerarquías de zona y lugares actualizadas
         ZonaJerarquiaDto? zonaJerarquia = null;
@@ -189,7 +167,8 @@ public partial class ActualizarUsuarioCasoDeUso
             zonaJerarquia,
             lugaresJerarquia,
             usuario.TipoIdentificacion,
-            usuario.CodigoIdentificacion
+            usuario.CodigoIdentificacion,
+            usuario.IdAffinity
         );
     }
 
@@ -318,6 +297,51 @@ public partial class ActualizarUsuarioCasoDeUso
         }
 
         return raiz;
+    }
+
+    /// <summary>
+    /// Actualiza el estado del usuario si ha cambiado
+    /// </summary>
+    private static void ActualizarEstadoSiCambio(UsuarioEntidad usuario, bool nuevoEstado)
+    {
+        if (nuevoEstado == usuario.Activo) return;
+        
+        if (nuevoEstado)
+        {
+            usuario.Activar(UsuarioSistema);
+        }
+        else
+        {
+            usuario.Desactivar(UsuarioSistema);
+        }
+    }
+
+    /// <summary>
+    /// Actualiza la zona jerárquica si se proporcionó en la solicitud
+    /// </summary>
+    private async Task ActualizarZonaJerarquicaSiExisteAsync(
+        Guid idUsuario,
+        Guid idCompania,
+        Guid? idZonaJerarquia,
+        CancellationToken cancellationToken)
+    {
+        if (!idZonaJerarquia.HasValue) return;
+        
+        await ActualizarZonaJerarquicaAsync(idUsuario, idCompania, idZonaJerarquia.Value, cancellationToken);
+    }
+
+    /// <summary>
+    /// Actualiza los lugares si se proporcionaron en la solicitud
+    /// </summary>
+    private async Task ActualizarLugaresSiExistenAsync(
+        Guid idUsuario,
+        Guid idCompania,
+        List<LugarActualizacionSolicitud>? lugares,
+        CancellationToken cancellationToken)
+    {
+        if (lugares is not { Count: > 0 }) return;
+        
+        await ActualizarLugaresAsync(idUsuario, idCompania, lugares, cancellationToken);
     }
 
     /// <summary>
@@ -561,41 +585,47 @@ public partial class ActualizarUsuarioCasoDeUso
         switch (codigoNormalizado)
         {
             case "CED":
-                // Validar que sean solo números y longitud 10
-                if (!SoloDigitosRegex().IsMatch(identificacion))
-                {
-                    throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
-                }
-                if (identificacion.Length != 10)
-                {
-                    throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
-                }
+                ValidarCedula(identificacion);
                 break;
-
             case "PAS":
-                // Validar que tenga longitud 13 exactamente
-                if (identificacion.Length != 13)
-                {
-                    throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
-                }
+                ValidarPasaporte(identificacion);
                 break;
-
             case "RUC":
-                // Validar que sean solo números y longitud 13
-                if (!SoloDigitosRegex().IsMatch(identificacion))
-                {
-                    throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
-                }
-                if (identificacion.Length != 13)
-                {
-                    throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
-                }
+                ValidarRuc(identificacion);
                 break;
+            // Si el código no es reconocido, no validamos formato específico
+        }
+    }
 
-            default:
-                // Si el código no es reconocido, no validamos formato específico
-                // pero permitimos que continúe
-                break;
+    private static void ValidarCedula(string identificacion)
+    {
+        if (!SoloDigitosRegex().IsMatch(identificacion))
+        {
+            throw new ValidacionDominioExcepcion("La cédula debe contener solo números");
+        }
+        if (identificacion.Length != 10)
+        {
+            throw new ValidacionDominioExcepcion("La cédula debe tener exactamente 10 dígitos");
+        }
+    }
+
+    private static void ValidarPasaporte(string identificacion)
+    {
+        if (identificacion.Length != 13)
+        {
+            throw new ValidacionDominioExcepcion("El pasaporte debe tener exactamente 13 caracteres");
+        }
+    }
+
+    private static void ValidarRuc(string identificacion)
+    {
+        if (!SoloDigitosRegex().IsMatch(identificacion))
+        {
+            throw new ValidacionDominioExcepcion("El RUC debe contener solo números");
+        }
+        if (identificacion.Length != 13)
+        {
+            throw new ValidacionDominioExcepcion("El RUC debe tener exactamente 13 dígitos");
         }
     }
 }
