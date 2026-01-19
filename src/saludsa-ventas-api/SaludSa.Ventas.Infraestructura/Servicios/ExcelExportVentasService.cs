@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
@@ -151,11 +152,16 @@ public class ExcelExportVentasService
         if (primerDocumento == null) return;
 
         worksheet.Cell(rowNumber, 19).Value = primerDocumento.NumeroCertificado ?? string.Empty;
-        if (primerDocumento.FechaGeneracion.HasValue)
-        {
-            worksheet.Cell(rowNumber, 20).Value = primerDocumento.FechaGeneracion.Value;
-            worksheet.Cell(rowNumber, 20).Style.DateFormat.Format = "dd/MM/yyyy HH:mm:ss";
-        }
+        EscribirFechaGeneracionCertificado(worksheet, primerDocumento, rowNumber);
+    }
+
+    private static void EscribirFechaGeneracionCertificado(IXLWorksheet worksheet, DocumentoDto documento, int rowNumber)
+    {
+        if (!documento.FechaGeneracion.HasValue) return;
+
+        var fechaCell = worksheet.Cell(rowNumber, 20);
+        fechaCell.Value = documento.FechaGeneracion.Value;
+        fechaCell.Style.DateFormat.Format = "dd/MM/yyyy HH:mm:ss";
     }
 
     private static void EscribirMetodosPago(IXLWorksheet worksheet, VentaCompletaDto venta, int rowNumber)
@@ -200,11 +206,16 @@ public class ExcelExportVentasService
     private static void EscribirDatosAuditoria(IXLWorksheet worksheet, VentaCompletaDto venta, int rowNumber)
     {
         worksheet.Cell(rowNumber, 24).Value = venta.Venta.UsuarioCreacion ?? string.Empty;
-        if (venta.Venta.FechaModificacion.HasValue)
-        {
-            worksheet.Cell(rowNumber, 25).Value = venta.Venta.FechaModificacion.Value;
-            worksheet.Cell(rowNumber, 25).Style.DateFormat.Format = "dd/MM/yyyy HH:mm:ss";
-        }
+        EscribirFechaModificacion(worksheet, venta.Venta, rowNumber);
+    }
+
+    private static void EscribirFechaModificacion(IXLWorksheet worksheet, VentaDto venta, int rowNumber)
+    {
+        if (!venta.FechaModificacion.HasValue) return;
+
+        var fechaCell = worksheet.Cell(rowNumber, 25);
+        fechaCell.Value = venta.FechaModificacion.Value;
+        fechaCell.Style.DateFormat.Format = "dd/MM/yyyy HH:mm:ss";
     }
 
     private static void AplicarBordesFila(IXLWorksheet worksheet, int rowNumber, int totalColumnas)
