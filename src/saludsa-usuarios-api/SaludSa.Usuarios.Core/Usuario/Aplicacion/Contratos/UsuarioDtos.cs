@@ -84,7 +84,8 @@ public record UsuarioRespuesta(
     ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
     List<LugarJerarquiaDto> Lugares, // Lista de lugares con sus jerarquías hacia arriba
     Guid? TipoIdentificacion, // Tipo de identificación del usuario
-    string? CodigoIdentificacion // Código de identificación (CED, PAS, RUC, etc.)
+    string? CodigoIdentificacion, // Código de identificación (CED, PAS, RUC, etc.)
+    int? IdAffinity // IdAffinity del usuario (opcional)
 );
 
 /// <summary>

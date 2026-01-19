@@ -1,7 +1,7 @@
 trigger:
   branches:
     include:
-      - feat/initial_version
+      - develop
   paths:
     include:
       - src/saludsa-autenticacion-api/**

@@ -12,6 +12,8 @@ trigger:
       - src/saludsa-menu-api/**
       - src/saludsa-reportes-api/**
       - src/SaludSa.Compartido/**
+      - src/saludsa-seguridad-api/**
+        
       # Functions (opcionales)
       - tools/SaludSaLoggingFunction/**
       - tools/SaludSaNotifyExportJobFunction/**
@@ -82,6 +84,11 @@ stages:
           projectSearchRoot: "src/saludsa-reportes-api"
           projectPattern: "*.Api.csproj"
           appServiceName: "app-reportes-nexsa-test"
+        seguridad:
+          serviceName: "seguridad"
+          projectSearchRoot: "src/SaludSa.Seguridad.Api"
+          projectPattern: "*.Api.csproj"
+          appServiceName: "app-seguridad-nexsa-test"
 
     steps:
     - checkout: self
