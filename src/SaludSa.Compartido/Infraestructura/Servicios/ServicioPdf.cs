@@ -164,7 +164,7 @@ public class ServicioPdf : IServicioPdf
             
             if (process.ExitCode != 0)
             {
-                var errorOutput = process.StandardError.ReadToEnd();
+                var errorOutput = await process.StandardError.ReadToEndAsync();
                 var mensaje = $"No se pudieron establecer permisos 700 en '{directorio}'. " +
                              $"Código de salida: {process.ExitCode}. Error: {errorOutput}";
                 
@@ -207,9 +207,7 @@ public class ServicioPdf : IServicioPdf
 
         if (installedBrowser != null)
         {
-            _chromiumPath = installedBrowser.GetExecutablePath();
-            _browserListo = true;
-            return _chromiumPath;
+            return SetBrowserPath(installedBrowser.GetExecutablePath());
         }
 
         return null;
