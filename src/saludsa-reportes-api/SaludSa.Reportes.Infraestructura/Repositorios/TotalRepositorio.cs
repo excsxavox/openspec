@@ -338,25 +338,4 @@ public class TotalRepositorio : ITotalRepositorio
         ));
     }
 
-
-    private IQueryable<JoinResult> AplicarFiltrosDinamicosTotales(
-        IQueryable<JoinResult> queryBase,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return queryBase;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
-            if (pattern != null)
-            {
-                var patternValue = pattern;
-                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, patternValue));
-            }
-        }
-
-        return queryBase;
-    }
-
 }
