@@ -324,7 +324,7 @@ public class CrearVentaConClienteCasoDeUso
             Telefono2 = contactoRequest.Telefono2,
             Telefono3 = contactoRequest.Telefono3
         };
-
+        
         var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
 
         await _contactoRepositorio.CrearAsync(contacto, cancellationToken);

@@ -13,15 +13,13 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Configuracion.v1;
 [Produces("application/json")]
 public class ConfiguracionControlador : ControllerBase
 {
+    private const string TipoClienteIndividual = "individual";
     private readonly IConfiguracionNuevaVentaServicio _configuracionServicio;
-    private readonly ILogger<ConfiguracionControlador> _logger;
 
     public ConfiguracionControlador(
-        IConfiguracionNuevaVentaServicio configuracionServicio,
-        ILogger<ConfiguracionControlador> logger)
+        IConfiguracionNuevaVentaServicio configuracionServicio)
     {
         _configuracionServicio = configuracionServicio;
-        _logger = logger;
     }
 
     /// <summary>
@@ -32,14 +30,13 @@ public class ConfiguracionControlador : ControllerBase
     [HttpGet("grupos-productos")]
     [ProducesResponseType(typeof(Resultado<GruposProductosConfigRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ObtenerGruposProductos([FromQuery] string tipoCliente = "individual")
+    public async Task<IActionResult> ObtenerGruposProductos([FromQuery] string tipoCliente = TipoClienteIndividual)
     {
-
         try
         {
             // Validar tipo de cliente
             var tipoClienteNormalizado = tipoCliente.ToLowerInvariant();
-            if (tipoClienteNormalizado != "individual" && tipoClienteNormalizado != "vip" && tipoClienteNormalizado != "empresas")
+            if (tipoClienteNormalizado != TipoClienteIndividual && tipoClienteNormalizado != "vip" && tipoClienteNormalizado != "empresas")
             {
                 return BadRequest(Resultado<string>.Fallo($"Tipo de cliente '{tipoCliente}' no es válido. Tipos válidos: individual, vip, empresas"));
             }
@@ -47,7 +44,7 @@ public class ConfiguracionControlador : ControllerBase
             var config = await _configuracionServicio.ObtenerGruposProductosAsync(tipoClienteNormalizado);
             return Ok(Resultado<GruposProductosConfigRespuesta>.Exito(config));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener grupos de productos"));
         }
@@ -63,7 +60,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerConfigFormularioDatosContratante([FromQuery] string tipoCliente = "NATURAL")
     {
-
         try
         {
             var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosContratante", tipoCliente);
@@ -73,7 +69,7 @@ public class ConfiguracionControlador : ControllerBase
         {
             return BadRequest(Resultado<string>.Fallo(ex.Message));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
@@ -88,7 +84,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerConfigFormularioDatosBien()
     {
-
         try
         {
             var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosBien");
@@ -98,7 +93,7 @@ public class ConfiguracionControlador : ControllerBase
         {
             return BadRequest(Resultado<string>.Fallo(ex.Message));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
@@ -113,7 +108,6 @@ public class ConfiguracionControlador : ControllerBase
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ObtenerConfigFormularioDatosFacturacion()
     {
-
         try
         {
             var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosFacturacion");
@@ -123,7 +117,7 @@ public class ConfiguracionControlador : ControllerBase
         {
             return BadRequest(Resultado<string>.Fallo(ex.Message));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener configuración del formulario"));
         }
@@ -137,14 +131,13 @@ public class ConfiguracionControlador : ControllerBase
     [HttpGet("planes-disponibles")]
     [ProducesResponseType(typeof(Resultado<List<PlanDisponibleRespuesta>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ObtenerPlanesDisponibles([FromQuery] string tipoCliente = "individual")
+    public async Task<IActionResult> ObtenerPlanesDisponibles([FromQuery] string tipoCliente = TipoClienteIndividual)
     {
-
         try
         {
             // Validar tipo de cliente
             var tipoClienteNormalizado = tipoCliente.ToLowerInvariant();
-            if (tipoClienteNormalizado != "individual" && tipoClienteNormalizado != "vip" && tipoClienteNormalizado != "empresas")
+            if (tipoClienteNormalizado != TipoClienteIndividual && tipoClienteNormalizado != "vip" && tipoClienteNormalizado != "empresas")
             {
                 return BadRequest(Resultado<string>.Fallo($"Tipo de cliente '{tipoCliente}' no es válido. Tipos válidos: individual, vip, empresas"));
             }
@@ -152,7 +145,7 @@ public class ConfiguracionControlador : ControllerBase
             var planes = await _configuracionServicio.ObtenerPlanesDisponiblesAsync(tipoClienteNormalizado);
             return Ok(Resultado<List<PlanDisponibleRespuesta>>.Exito(planes));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener planes disponibles"));
         }
@@ -166,14 +159,13 @@ public class ConfiguracionControlador : ControllerBase
     [HttpGet("planes-hogar")]
     [ProducesResponseType(typeof(Resultado<List<PlanHogarRespuesta>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ObtenerPlanesHogar([FromQuery] string tipoCliente = "individual")
+    public async Task<IActionResult> ObtenerPlanesHogar([FromQuery] string tipoCliente = TipoClienteIndividual)
     {
-
         try
         {
             // Validar tipo de cliente
             var tipoClienteNormalizado = tipoCliente.ToLowerInvariant();
-            if (tipoClienteNormalizado != "individual" && tipoClienteNormalizado != "empresas")
+            if (tipoClienteNormalizado != TipoClienteIndividual && tipoClienteNormalizado != "empresas")
             {
                 return BadRequest(Resultado<string>.Fallo($"Tipo de cliente '{tipoCliente}' no es válido. Tipos válidos: individual, empresas"));
             }
@@ -181,7 +173,7 @@ public class ConfiguracionControlador : ControllerBase
             var planes = await _configuracionServicio.ObtenerPlanesHogarAsync(tipoClienteNormalizado);
             return Ok(Resultado<List<PlanHogarRespuesta>>.Exito(planes));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             return StatusCode(500, Resultado<string>.Fallo("Error al obtener planes de hogar"));
         }

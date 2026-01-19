@@ -13,7 +13,6 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 /// </summary>
 public class IntervinienteRepositorio : IIntervinienteRepositorio
 {
-    private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogIdCompania = "IdCompania";
     private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
     private const string ClaveLogIdInterviniente = "IdInterviniente";
@@ -69,7 +68,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                     { ClaveLogIdCompania, filtros.IdCompania?.ToString() ?? "N/A" },
                     { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" }
                 });
-            throw new Exception($"Error al consultar intervinientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
+            throw new InvalidOperationException($"Error al consultar intervinientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
         }
     }
 
@@ -105,7 +104,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                     { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" },
                     { "IdIntervinientes", filtros.IdIntervinientes?.ToString() ?? "N/A" }
                 });
-            throw new Exception($"Error al consultar todos los intervinientes. IdCompania: {filtros.IdCompania}", ex);
+            throw new InvalidOperationException($"Error al consultar todos los intervinientes. IdCompania: {filtros.IdCompania}", ex);
         }
     }
 
@@ -184,7 +183,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 {
                     { ClaveLogIdInterviniente, idInterviniente.ToString() }
                 });
-            throw new Exception($"Error al obtener interviniente por ID: {idInterviniente}", ex);
+            throw new InvalidOperationException($"Error al obtener interviniente por ID: {idInterviniente}", ex);
         }
     }
 
@@ -210,7 +209,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 {
                     { ClaveLogIdInterviniente, idInterviniente.ToString() }
                 });
-            throw new Exception($"Error al obtener interviniente por ID con tracking: {idInterviniente}", ex);
+            throw new InvalidOperationException($"Error al obtener interviniente por ID con tracking: {idInterviniente}", ex);
         }
     }
 
@@ -235,7 +234,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                 {
                     { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "N/A" }
                 });
-            throw new Exception($"Error al obtener interviniente por número de identificación: {numeroIdentificacion}", ex);
+            throw new InvalidOperationException($"Error al obtener interviniente por número de identificación: {numeroIdentificacion}", ex);
         }
     }
 
@@ -260,7 +259,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                     { ClaveLogIdCompania, interviniente.IdCompania.ToString() },
                     { ClaveLogNumeroIdentificacion, interviniente.NumeroIdentificacion ?? "N/A" }
                 });
-            throw new Exception($"Error al crear interviniente. ID: {interviniente.IdIntervinientes}", ex);
+            throw new InvalidOperationException($"Error al crear interviniente. ID: {interviniente.IdIntervinientes}", ex);
         }
     }
 
@@ -285,7 +284,7 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                     { ClaveLogIdInterviniente, interviniente.IdIntervinientes.ToString() },
                     { ClaveLogIdCompania, interviniente.IdCompania.ToString() }
                 });
-            throw new Exception($"Error al actualizar interviniente. ID: {interviniente.IdIntervinientes}", ex);
+            throw new InvalidOperationException($"Error al actualizar interviniente. ID: {interviniente.IdIntervinientes}", ex);
         }
     }
 }

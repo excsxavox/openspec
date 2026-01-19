@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
@@ -105,8 +106,8 @@ public class ActualizarContactoCasoDeUso
                 Apellidos = request.Apellidos,
                 Correo = request.Correo,
                 Telefonos = request.Telefonos,
-                Telefono2 = request.Telefono2,
-                Telefono3 = request.Telefono3
+                Telefono2 = null,
+                Telefono3 = null
             };
 
             contactoParaActualizar.Actualizar(configuracionContacto, usuarioAuditoria);

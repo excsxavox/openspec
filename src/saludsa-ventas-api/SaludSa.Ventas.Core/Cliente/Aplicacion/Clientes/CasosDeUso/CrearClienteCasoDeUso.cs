@@ -64,21 +64,23 @@ public class CrearClienteCasoDeUso
             }
 
             // Crear entidad
-            var cliente = new Entidades.Cliente(
-                idIntervinientes: request.IdIntervinientes,
-                idCatGenero: request.IdCatGenero,
-                idCatEstadoCivil: request.IdCatEstadoCivil,
-                idCatNacionalidad: request.IdCatNacionalidad,
-                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento,
-                fechaNacimiento: request.FechaNacimiento,
-                idCatProvinciaResidencia: request.IdCatProvinciaResidencia,
-                idCatCiudadResidencia: request.IdCatCiudadResidencia,
-                idCatOcupacion: request.IdCatOcupacion,
-                nombreEmpresaTrabajo: request.NombreEmpresaTrabajo,
-                idCatProvinciaTrabajo: request.IdCatProvinciaTrabajo,
-                idCatCiudadTrabajo: request.IdCatCiudadTrabajo,
-                telefonoTrabajo: request.TelefonoTrabajo,
-                usuarioAuditoria: usuarioAuditoria);
+            var configuracion = new Entidades.Cliente.ClienteConfiguracion
+            {
+                IdCatGenero = request.IdCatGenero,
+                IdCatEstadoCivil = request.IdCatEstadoCivil,
+                IdCatNacionalidad = request.IdCatNacionalidad,
+                IdCatProvinciaNacimiento = request.IdCatProvinciaNacimiento,
+                FechaNacimiento = request.FechaNacimiento,
+                IdCatProvinciaResidencia = request.IdCatProvinciaResidencia,
+                IdCatCiudadResidencia = request.IdCatCiudadResidencia,
+                IdCatOcupacion = request.IdCatOcupacion,
+                NombreEmpresaTrabajo = request.NombreEmpresaTrabajo,
+                IdCatProvinciaTrabajo = request.IdCatProvinciaTrabajo,
+                IdCatCiudadTrabajo = request.IdCatCiudadTrabajo,
+                TelefonoTrabajo = request.TelefonoTrabajo
+            };
+            
+            var cliente = new Entidades.Cliente(request.IdIntervinientes, configuracion, usuarioAuditoria);
 
             // Guardar en repositorio
             var clienteGuardado = await _repositorio.CrearAsync(cliente, cancellationToken);

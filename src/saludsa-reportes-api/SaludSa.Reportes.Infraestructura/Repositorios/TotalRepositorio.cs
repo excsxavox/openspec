@@ -24,7 +24,7 @@ public class TotalRepositorio : ITotalRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join de todas las tablas
     /// </summary>
-    private class JoinResult
+    private sealed class JoinResult
     {
         public HechoContrato hechos { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -317,8 +317,8 @@ public class TotalRepositorio : ITotalRepositorio
             
             // Estados y Fechas
             x.hechos.Estado,
-            x.serv != null ? (x.serv.Citas ?? 0) : 0,
-            x.serv != null ? (x.serv.Quejas ?? 0) : 0,
+            x.serv != null ? x.serv.Citas : null,
+            x.serv != null ? x.serv.Quejas : null,
             Formato.DateToString(x.hechos.FechaCoberturaHasta),
             Formato.DateToString(x.hechos.FechaCancelacion),
             x.hechos.MotivoCancelacion,
@@ -337,4 +337,26 @@ public class TotalRepositorio : ITotalRepositorio
             x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null
         ));
     }
+
+
+    private IQueryable<JoinResult> AplicarFiltrosDinamicosTotales(
+        IQueryable<JoinResult> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return queryBase;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+            if (pattern != null)
+            {
+                var patternValue = pattern;
+                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, patternValue));
+            }
+        }
+
+        return queryBase;
+    }
+
 }

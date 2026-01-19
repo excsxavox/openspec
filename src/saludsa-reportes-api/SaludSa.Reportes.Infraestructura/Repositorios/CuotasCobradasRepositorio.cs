@@ -24,7 +24,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     /// <summary>
     /// Tipo interno que representa el resultado del join de todas las tablas
     /// </summary>
-    private class JoinResultCuotas
+    private sealed class JoinResultCuotas
     {
         public HechoContrato hecho { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -341,26 +341,36 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         {
             // Datos del reporte
             FechaVenta = x.hecho.CmpFechaVenta,
-            IdentificacionTitular = x.tit != null ? x.tit.CedulaTitularPagador : null, // Contratante
-            NombreTitular = x.tit != null ? x.tit.TitularPagador : null, // Contratante
-            Zonificacion = x.hecho.DescripcionJson, // Usar DESCRIPCION_JSON para visualización
-            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
-            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
-            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
+            IdentificacionTitular = ObtenerCedulaTitularPagador(x),
+            NombreTitular = ObtenerTitularPagador(x),
+            Zonificacion = x.hecho.DescripcionJson,
+            IdentificacionVendedor = ObtenerCedulaEjecutivo(x),
+            NombreVendedor = ObtenerEjecutivoSponsor(x),
+            CuotasCobradas = ObtenerCuotasCobradas(x),
             FechaCoberturaDesde = x.hecho.FechaCoberturaDesde,
-            FechaRealUltimoPago = x.pag != null ? x.pag.FechaRealUltimoPago : null,
+            FechaRealUltimoPago = ObtenerFechaRealUltimoPago(x),
             Estado = x.hecho.Estado,
             MotivoCancelacion = x.hecho.MotivoCancelacion,
-            IdentificacionContratante = x.cli != null ? x.cli.Identificacion : null, // Titular
-            NombreContratante = x.cli != null ? x.cli.NombresApellidos : null, // Titular
+            IdentificacionContratante = ObtenerIdentificacionContratante(x),
+            NombreContratante = ObtenerNombreContratante(x),
 
-            // Campos para filtros (ya no necesarios para filtrar, pero se mantienen para compatibilidad)
+            // Campos para filtros
             SponsorId = x.hecho.IdSponsor ?? 0,
-            GrupoProductoId = x.pro != null ? (x.pro.IdGrupoProducto ?? 0) : 0,
+            GrupoProductoId = ObtenerGrupoProductoId(x),
             ProductoId = x.hecho.IdProducto ?? 0,
             PlanId = x.hecho.IdPlanProducto ?? 0
         });
     }
+
+    private static string? ObtenerCedulaTitularPagador(JoinResultCuotas x) => x.tit?.CedulaTitularPagador;
+    private static string? ObtenerTitularPagador(JoinResultCuotas x) => x.tit?.TitularPagador;
+    private static string? ObtenerCedulaEjecutivo(JoinResultCuotas x) => x.eje?.CedulaEjecutivo;
+    private static string? ObtenerEjecutivoSponsor(JoinResultCuotas x) => x.eje?.EjecutivoSponsor;
+    private static long ObtenerCuotasCobradas(JoinResultCuotas x) => x.pag?.CuotasCobradas ?? 0;
+    private static DateTime? ObtenerFechaRealUltimoPago(JoinResultCuotas x) => x.pag?.FechaRealUltimoPago;
+    private static string? ObtenerIdentificacionContratante(JoinResultCuotas x) => x.cli?.Identificacion;
+    private static string? ObtenerNombreContratante(JoinResultCuotas x) => x.cli?.NombresApellidos;
+    private static int ObtenerGrupoProductoId(JoinResultCuotas x) => x.pro?.IdGrupoProducto ?? 0;
 
 
     // Clase interna para resultado de query
@@ -427,7 +437,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         var idsGruposProducto = ParsearIdsShort(gruposProducto);
         if (idsGruposProducto.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && idsGruposProducto.Contains((short)x.pro.IdGrupoProducto.Value));
+            queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && idsGruposProducto.Contains(x.pro.IdGrupoProducto.Value));
         }
         return queryBase;
     }
