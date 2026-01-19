@@ -13,7 +13,7 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para guardar un interviniente completo con todas sus relaciones (crear o actualizar)
-/// Maneja transacciones atómicas: si falla cualquier operación, se revierte todo
+/// Maneja transacciones atómicas: si falla cualquier operación, se revierte la transacción completa
 /// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
 public class GuardarIntervinienteCompletaCasoDeUso

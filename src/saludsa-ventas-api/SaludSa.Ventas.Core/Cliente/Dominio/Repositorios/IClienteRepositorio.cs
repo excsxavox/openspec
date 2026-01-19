@@ -45,13 +45,6 @@ public interface IClienteRepositorio
         Guid idInterviniente,
         CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Obtiene un cliente por ID de persona (obsoleto, usar ObtenerPorIdIntervinienteAsync)
-    /// </summary>
-    [Obsolete("Usar ObtenerPorIdIntervinienteAsync")]
-    Task<Entidades.Cliente?> ObtenerPorIdPersonaAsync(
-        Guid idPersona,
-        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Crea un nuevo cliente
