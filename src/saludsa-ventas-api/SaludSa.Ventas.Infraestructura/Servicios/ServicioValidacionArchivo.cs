@@ -135,7 +135,6 @@ public class ServicioValidacionArchivo : IServicioValidacionArchivo
                     return (false, "No se pudo leer el archivo");
                 }
 
-                // Verificar que no sea todo ceros (archivo vacío o corrupto)
                 var todosCeros = buffer.AsSpan(0, bytesLeidos).ToArray().All(static b => b == 0);
                 if (todosCeros)
                 {
