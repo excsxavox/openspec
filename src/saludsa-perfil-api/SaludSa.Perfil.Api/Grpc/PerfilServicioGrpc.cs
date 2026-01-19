@@ -687,7 +687,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToListAsync(cancellationToken);
     }
 
-    private PerfilesActivosRespuesta MapearUsuariosAPerfiles(
+    private static PerfilesActivosRespuesta MapearUsuariosAPerfiles(
         List<Guid> userIds,
         List<PerfilUsuario> perfilesUsuarios)
     {
