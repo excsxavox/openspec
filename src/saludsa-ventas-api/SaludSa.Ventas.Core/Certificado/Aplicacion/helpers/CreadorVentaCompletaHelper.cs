@@ -16,6 +16,20 @@ using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
 /// <summary>
+/// Contexto que encapsula las dependencias de CreadorVentaCompletaHelper
+/// para reducir el número de parámetros del constructor
+/// </summary>
+public sealed record CreadorVentaCompletaContext(
+    IVentaRepositorio VentaRepositorio,
+    IMetodoPagoRepositorio MetodoPagoRepositorio,
+    IDocumentoRepositorio DocumentoRepositorio,
+    IInmuebleRepositorio InmuebleRepositorio,
+    IMetodoPagoClienteRepositorio MetodoPagoClienteRepositorio,
+    IAgregarMetodoPagoClienteCasoDeUso AgregarMetodoPagoClienteCasoDeUso,
+    ISeguridadGrpcClient SeguridadGrpcClient,
+    ILogger<CreadorVentaCompletaHelper> Logger);
+
+/// <summary>
 /// Helper para crear una venta completa con todas sus relaciones
 /// Reutiliza GuardarVentaCompletaRequest para mantener consistencia
 /// </summary>
@@ -32,24 +46,26 @@ public class CreadorVentaCompletaHelper
 
     private const string PROPOSITO_DATOS_FINANCIEROS = "SaludSa.DatosFinancieros";
 
-    public CreadorVentaCompletaHelper(
-        IVentaRepositorio ventaRepositorio,
-        IMetodoPagoRepositorio metodoPagoRepositorio,
-        IDocumentoRepositorio documentoRepositorio,
-        IInmuebleRepositorio inmuebleRepositorio,
-        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
-        IAgregarMetodoPagoClienteCasoDeUso agregarMetodoPagoClienteCasoDeUso,
-        ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger<CreadorVentaCompletaHelper> logger)
+    public CreadorVentaCompletaHelper(CreadorVentaCompletaContext context)
     {
-        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _metodoPagoRepositorio = metodoPagoRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoRepositorio));
-        _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
-        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
-        _agregarMetodoPagoClienteCasoDeUso = agregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoClienteCasoDeUso));
-        _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.VentaRepositorio);
+        ArgumentNullException.ThrowIfNull(context.MetodoPagoRepositorio);
+        ArgumentNullException.ThrowIfNull(context.DocumentoRepositorio);
+        ArgumentNullException.ThrowIfNull(context.InmuebleRepositorio);
+        ArgumentNullException.ThrowIfNull(context.MetodoPagoClienteRepositorio);
+        ArgumentNullException.ThrowIfNull(context.AgregarMetodoPagoClienteCasoDeUso);
+        ArgumentNullException.ThrowIfNull(context.SeguridadGrpcClient);
+        ArgumentNullException.ThrowIfNull(context.Logger);
+
+        _ventaRepositorio = context.VentaRepositorio;
+        _metodoPagoRepositorio = context.MetodoPagoRepositorio;
+        _documentoRepositorio = context.DocumentoRepositorio;
+        _inmuebleRepositorio = context.InmuebleRepositorio;
+        _metodoPagoClienteRepositorio = context.MetodoPagoClienteRepositorio;
+        _agregarMetodoPagoClienteCasoDeUso = context.AgregarMetodoPagoClienteCasoDeUso;
+        _seguridadGrpcClient = context.SeguridadGrpcClient;
+        _logger = context.Logger;
     }
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
@@ -62,7 +78,7 @@ public class CreadorVentaCompletaHelper
         try
         {
             var ventaGuardada = await CrearVentaAsync(request, idCompania, usuarioAuditoria, cancellationToken);
-            
+
             var errorMetodosPago = await CrearMetodosPagoAsync(
                 request, ventaGuardada.IdVentas, usuarioAuditoria, cancellationToken);
             if (!string.IsNullOrEmpty(errorMetodosPago))
@@ -142,7 +158,7 @@ public class CreadorVentaCompletaHelper
         {
             var informacionJsonResultado = await ObtenerInformacionMetodoPagoAsync(
                 metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
-            
+
             if (informacionJsonResultado.EsFallido)
                 return informacionJsonResultado.Error;
 
@@ -219,7 +235,7 @@ public class CreadorVentaCompletaHelper
     {
         var (tarjetaCreditoProcesada, errorTarjeta) = await ProcesarTarjetaCreditoAsync(
             metodoPagoRequest, cancellationToken);
-        
+
         if (!string.IsNullOrEmpty(errorTarjeta))
             return Resultado<string>.Fallo(errorTarjeta);
 
