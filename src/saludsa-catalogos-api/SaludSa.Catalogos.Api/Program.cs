@@ -343,7 +343,7 @@ static void ConfigurarCors(WebApplicationBuilder builder)
         {
             if (TieneConfiguracionCorsValida(corsOptions))
             {
-                ConfigurarCorsConOpciones(policy, corsOptions);
+                ConfigurarCorsConOpciones(policy, corsOptions!);
             }
             else if (builder.Environment.IsDevelopment())
             {
@@ -367,10 +367,7 @@ static bool TieneConfiguracionCorsValida(CorsConfigOptions? corsOptions)
 
 static void ConfigurarCorsConOpciones(CorsPolicyBuilder policy, CorsConfigOptions corsOptions)
 {
-    if (corsOptions == null)
-    {
-        throw new ArgumentNullException(nameof(corsOptions));
-    }
+    ArgumentNullException.ThrowIfNull(corsOptions);
     
     policy.WithOrigins(corsOptions.AllowedOrigins)
           .WithMethods(corsOptions.AllowedMethods)

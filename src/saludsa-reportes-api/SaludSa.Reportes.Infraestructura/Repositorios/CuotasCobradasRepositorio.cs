@@ -242,7 +242,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             .AsNoTracking()
             .AsQueryable();
 
-        // Filtro por rango de fechas: incluir registros donde TODO el rango de cobertura esté dentro del rango solicitado
+        // Filtro por rango de fechas: incluir registros donde el rango completo de cobertura esté dentro del rango solicitado
         // Un registro se incluye si:
         // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango)
         // - FechaCoberturaHasta <= fechaHasta (el fin de la cobertura está dentro o antes del fin del rango)
