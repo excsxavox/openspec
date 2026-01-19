@@ -67,7 +67,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     g.IdGrupoProducto!.Value.ToString(),
                     g.IdGrupoProducto.Value.ToString(),
                     g.CmpNombreGrupoProducto!,
-                    g.IdSponsor != null ? g.IdSponsor.ToString() : ValorIdPorDefecto
+                    g.IdSponsor != null ? g.IdSponsor.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -87,7 +87,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     p.IdProducto!.Value.ToString(),
                     p.IdProducto.Value.ToString(),
                     p.CmpProducto!,
-                    p.IdGrupoProducto != null ? p.IdGrupoProducto.ToString() : ValorIdPorDefecto
+                    p.IdGrupoProducto != null ? p.IdGrupoProducto.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -106,7 +106,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     p.IdPlanProducto!.Value.ToString(),
                     p.IdPlanProducto.Value.ToString(),
                     p.Plan!,
-                    p.IdProducto != null ? p.IdProducto.ToString() : ValorIdPorDefecto
+                    p.IdProducto != null ? p.IdProducto.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -242,8 +242,16 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             .AsNoTracking()
             .AsQueryable();
 
-        // Filtro por rango de fechas usando FECHA_COBERTURA_DESDE
-        query = query.Where(c => c.FechaCoberturaDesde >= fechaDesde && c.FechaCoberturaDesde <= fechaHasta);
+        // Filtro por rango de fechas: incluir registros donde TODO el rango de cobertura esté dentro del rango solicitado
+        // Un registro se incluye si:
+        // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango)
+        // - FechaCoberturaHasta <= fechaHasta (el fin de la cobertura está dentro o antes del fin del rango)
+        // Esta lógica coincide con la consulta SQL: WHERE FECHA_COBERTURA_DESDE >= fechaDesde AND FECHA_COBERTURA_HASTA <= fechaHasta
+        query = query.Where(c => 
+            c.FechaCoberturaDesde != null &&
+            c.FechaCoberturaDesde.Value >= fechaDesde &&
+            c.FechaCoberturaHasta != null &&
+            c.FechaCoberturaHasta.Value <= fechaHasta);
 
         // Aplicar filtros
         query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);
@@ -270,7 +278,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             NombreTitular = r.NombreTitular,
             IdentificacionVendedor = r.IdentificacionVendedor,
             NombreVendedor = r.NombreVendedor,
-            CuotasCobradas = r.CuotasCobradas,
+            CuotasCobradas = r.CuotasCobradas ?? 0,
             FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
             // Usar FechaUltimoPago como FechaRealUltimoPago
             FechaRealUltimoPago = Formato.DateTimeToString(r.FechaUltimoPago),
@@ -326,23 +334,6 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             .ToList();
     }
 
-    /// <summary>
-    /// Parsea una lista de strings a una lista de longs, filtrando valores inválidos
-    /// </summary>
-    /// <param name="valores">Lista de strings a parsear</param>
-    /// <returns>Lista de longs parseados, lista vacía si no hay valores válidos</returns>
-    private static List<long> ParsearIdsLong(List<string>? valores)
-    {
-        if (valores == null || valores.Count == 0)
-        {
-            return new List<long>();
-        }
-
-        return valores
-            .Where(v => !string.IsNullOrWhiteSpace(v) && long.TryParse(v, out _))
-            .Select(long.Parse)
-            .ToList();
-    }
 
     /// <summary>
     /// Aplica el filtro de sponsors a la query
