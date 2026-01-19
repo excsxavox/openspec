@@ -109,11 +109,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private sealed class OpcionSelectJson
-    {
-        public required string Value { get; init; }
-        public required string Label { get; init; }
-    }
+    private sealed record OpcionSelectJson(string Value, string Label);
 
     public Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync()
     {
@@ -222,24 +218,17 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private sealed class GruposProductosTipoCliente
-    {
-        public Dictionary<string, List<AccordionItemJson>>? AccordionItemsByTipoProducto { get; set; }
-        public Dictionary<string, string>? DescripcionesPorTipoProducto { get; set; }
-    }
+    private sealed record GruposProductosTipoCliente(
+        Dictionary<string, List<AccordionItemJson>>? AccordionItemsByTipoProducto,
+        Dictionary<string, string>? DescripcionesPorTipoProducto);
 
-    private sealed class AccordionItemJson
-    {
-        public required string Id { get; init; }
-        public required string Title { get; init; }
-        public required string Icon { get; init; }
-    }
+    private sealed record AccordionItemJson(string Id, string Title, string Icon);
 
     public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL")
     {
         try
         {
-            var esJuridico = tipoCliente.ToUpperInvariant() == "JURIDICO";
+            var esJuridico = string.Equals(tipoCliente, "JURIDICO", StringComparison.OrdinalIgnoreCase);
             
             var nombreArchivo = tipo.ToLowerInvariant() switch
             {
@@ -343,13 +332,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private sealed class PlanDisponibleJson
-    {
-        public required string Id { get; init; }
-        public required string Nombre { get; init; }
-        public required string FormaPago { get; init; }
-        public decimal Valor { get; init; }
-    }
+    private sealed record PlanDisponibleJson(string Id, string Nombre, string FormaPago, decimal Valor);
 
     public Task<List<PlanHogarRespuesta>> ObtenerPlanesHogarAsync(string tipoCliente)
     {
@@ -405,12 +388,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private sealed class PlanHogarJson
-    {
-        public required string Id { get; init; }
-        public required string Nombre { get; init; }
-        public decimal ContenidoEstructura { get; init; }
-    }
+    private sealed record PlanHogarJson(string Id, string Nombre, decimal ContenidoEstructura);
 
     /// <summary>
     /// Procesa las validaciones por tipo desde el JSON

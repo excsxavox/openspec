@@ -34,6 +34,10 @@
     <PackageReference Include="Azure.Messaging.ServiceBus" Version="7.18.0" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.1.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
+    <!-- Referencias explícitas para corregir vulnerabilidades en dependencias transitivas -->
+    <PackageReference Include="System.IO.Packaging" Version="8.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.WebSockets" Version="2.2.1" />
+    <PackageReference Include="System.Net.WebSockets.WebSocketProtocol" Version="4.5.3" />
   </ItemGroup>
 
   <ItemGroup>

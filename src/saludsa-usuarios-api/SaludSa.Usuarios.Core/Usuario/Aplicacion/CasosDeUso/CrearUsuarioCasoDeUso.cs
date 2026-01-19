@@ -494,7 +494,8 @@ public partial class CrearUsuarioCasoDeUso
             zonaJerarquia,
             lugaresJerarquia,
             usuario.TipoIdentificacion,
-            usuario.CodigoIdentificacion
+            usuario.CodigoIdentificacion,
+            usuario.IdAffinity
         );
     }
 

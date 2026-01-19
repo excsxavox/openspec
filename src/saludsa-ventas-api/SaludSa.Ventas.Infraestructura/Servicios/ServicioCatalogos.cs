@@ -346,9 +346,9 @@ public class ServicioCatalogos : IServicioCatalogos
     /// </summary>
     private sealed class CoberturaAffinityDto
     {
-        public string? Name { get; set; }
-        public string? Limit { get; set; }
-        public string? InsuredCovered { get; set; }
+        public string? Name { get; init; }
+        public string? Limit { get; init; }
+        public string? InsuredCovered { get; init; }
     }
 }
 
