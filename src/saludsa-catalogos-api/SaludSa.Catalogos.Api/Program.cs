@@ -71,6 +71,10 @@ builder.Services.Configure<CacheOptions>(
 builder.Services.Configure<PrecargaOptions>(
     builder.Configuration.GetSection(PrecargaOptions.SectionName));
 
+// Configurar opciones de CORS
+builder.Services.Configure<CorsOptions>(
+    builder.Configuration.GetSection(CorsOptions.SectionName));
+
 // Configurar opciones de catálogos de Affinity (Dictionary dinámico con CatalogoConfig)
 builder.Services.Configure<AffinityEndpointsOptions>(options =>
 {
@@ -106,15 +110,37 @@ builder.Services.AddSingleton<IServicioEstadoPrecarga, ServicioEstadoPrecarga>()
 // Servicio de precarga automática en background (renovación cada 24h)
 builder.Services.AddHostedService<ServicioPrecargaCatalogos>();
 
-// CORS (para desarrollo y gRPC)
+// CORS (configurado desde appsettings)
 builder.Services.AddCors(options =>
 {
+    var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() 
+        ?? throw new InvalidOperationException($"La sección '{CorsOptions.SectionName}' no está configurada en appsettings.json");
+    
+    if (corsOptions.AllowedOrigins == null || corsOptions.AllowedOrigins.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedOrigins' debe estar configurado con al menos un origen permitido");
+    }
+
+    if (corsOptions.AllowedMethods == null || corsOptions.AllowedMethods.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedMethods' debe estar configurado con al menos un método permitido");
+    }
+
+    if (corsOptions.AllowedHeaders == null || corsOptions.AllowedHeaders.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedHeaders' debe estar configurado con al menos una cabecera permitida");
+    }
+    
     options.AddPolicy("PermitirTodo", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader()
-              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
+        policy.WithOrigins(corsOptions.AllowedOrigins)
+              .WithMethods(corsOptions.AllowedMethods)
+              .WithHeaders(corsOptions.AllowedHeaders);
+
+        if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+        {
+            policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+        }
     });
 });
 

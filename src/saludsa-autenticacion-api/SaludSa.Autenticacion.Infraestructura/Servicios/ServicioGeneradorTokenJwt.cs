@@ -32,7 +32,8 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
         string tipoUsuario,
         Guid? idCompania = null,
         string? nombreCompleto = null,
-        Guid? idSesion = null)
+        Guid? idSesion = null,
+        int? idAffinity = null)
     {
         var claims = new List<Claim>
         {
@@ -55,6 +56,11 @@ public class ServicioGeneradorTokenJwt : IServicioGeneradorToken
         if (idSesion.HasValue)
         {
             claims.Add(new Claim("id_sesion", idSesion.Value.ToString()));
+        }
+
+        if (idAffinity.HasValue)
+        {
+            claims.Add(new Claim("id_affinity", idAffinity.Value.ToString()));
         }
 
         var secretKey = _proveedorJwt.ObtenerSecretKeyAsync().GetAwaiter().GetResult();
