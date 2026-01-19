@@ -172,14 +172,6 @@ public class ClienteRepositorio : IClienteRepositorio
         }
     }
 
-    [Obsolete("Usar ObtenerPorIdIntervinienteAsync")]
-    public async Task<Entidades.Cliente?> ObtenerPorIdPersonaAsync(
-        Guid idPersona,
-        CancellationToken cancellationToken = default)
-    {
-        // Mantener compatibilidad hacia atrás
-        return await ObtenerPorIdIntervinienteAsync(idPersona, cancellationToken);
-    }
 
     public async Task<Entidades.Cliente> CrearAsync(
         Entidades.Cliente cliente,

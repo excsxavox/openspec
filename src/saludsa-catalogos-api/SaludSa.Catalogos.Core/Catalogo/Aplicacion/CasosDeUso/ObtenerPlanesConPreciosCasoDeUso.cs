@@ -549,7 +549,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
             .ToList();
     }
 
-    private void ProcesarPlanIndividual(
+    private static void ProcesarPlanIndividual(
         JsonElement plan,
         Dictionary<string, PlanAgrupadoBuilder> planesAgrupados,
         List<long> idGruposProducto,

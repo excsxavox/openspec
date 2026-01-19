@@ -15,7 +15,7 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para guardar una venta completa con todas sus relaciones (crear o actualizar)
-/// Maneja transacciones atómicas: si falla cualquier operación, se revierte todo
+/// Maneja transacciones atómicas: si falla cualquier operación, se revierte la transacción completa
 /// </summary>
 public class GuardarVentaCompletaCasoDeUso
 {
