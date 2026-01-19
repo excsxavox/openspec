@@ -24,12 +24,14 @@ public static class InyeccionDependencias
         services.AddScoped<ConsultarAlertasCancelacionesCuota01CasoDeUso>();
         services.AddScoped<ConsultarAlertasCancelacionesVendedorCasoDeUso>();
         services.AddScoped<ConsultarAlertasDevolucionesCasoDeUso>();
+        services.AddScoped<ConsultarMovimientoAgenciasCasoDeUso>();
         
         // Registrar servicios de agrupación de casos de uso (reduce parámetros del constructor)
         services.AddScoped<ReporteCasosDeUsoVentas>();
         services.AddScoped<ReporteCasosDeUsoDesempeno>();
         services.AddScoped<ReporteCasosDeUsoCuotasCobradas>();
         services.AddScoped<ReporteCasosDeUsoAlertas>();
+        services.AddScoped<ReporteCasosDeUsoMovimientoAgencias>();
         services.AddScoped<ReporteCasosDeUsoAgrupados>();
         
         // Registrar servicios de exportación
@@ -47,6 +49,7 @@ public static class InyeccionDependencias
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>, AlertasCancelacionesCuota01DataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorItemDto>, AlertasCancelacionesVendedorDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>, AlertasDevolucionesDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasExportarRequest, Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>, MovimientoAgenciasDataProvider>();
         
         return services;
     }

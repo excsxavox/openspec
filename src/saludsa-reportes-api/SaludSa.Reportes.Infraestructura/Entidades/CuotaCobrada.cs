@@ -1,15 +1,26 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
 /// Entidad que representa la tabla sl_rp_cuotas_cobradas
+/// Nota: Las propiedades se asignan automáticamente por Entity Framework Core al deserializar desde la base de datos.
+/// SonarQube puede marcar estas propiedades como "no usadas" pero son requeridas para el mapeo de datos.
 /// </summary>
 [Table("sl_rp_cuotas_cobradas")]
+[SuppressMessage(
+    "Major Code Smell",
+    "S1144:Unused private types or members should be removed",
+    Justification = "Las propiedades son usadas por Entity Framework Core para deserialización desde la base de datos.")]
+[SuppressMessage(
+    "Major Code Smell",
+    "S3459:Unassigned members should be removed",
+    Justification = "Las propiedades se asignan mediante Entity Framework Core al leer datos desde la base de datos.")]
 public class CuotaCobrada
 {
     [Column("ID_SPONSOR")]
-    public int? IdSponsor { get; set; }
+    public short? IdSponsor { get; set; }
 
     [Column("SPONSOR")]
     public string? Sponsor { get; set; }
@@ -48,7 +59,7 @@ public class CuotaCobrada
     public DateTime? FechaUltimoPago { get; set; }
 
     [Column("NUM_CITAS")]
-    public int? NumCitas { get; set; }
+    public long? NumCitas { get; set; }
 
     [Column("MOTIVO_CANCELACION")]
     public string? MotivoCancelacion { get; set; }
