@@ -216,7 +216,7 @@ public class ActualizarPerfilCasoDeUso
         }
     }
 
-    private void ActualizarDatosBasicos(
+    private static void ActualizarDatosBasicos(
         PerfilEntidad perfil,
         ActualizarPerfilSolicitud solicitud,
         Guid idCompania,
@@ -229,7 +229,7 @@ public class ActualizarPerfilCasoDeUso
             usuarioAuditoria);
     }
 
-    private void ActualizarEstadoPerfil(
+    private static void ActualizarEstadoPerfil(
         PerfilEntidad perfil,
         ActualizarPerfilSolicitud solicitud,
         string usuarioAuditoria)

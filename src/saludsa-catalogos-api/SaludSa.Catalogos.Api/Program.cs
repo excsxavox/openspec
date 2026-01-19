@@ -339,47 +339,64 @@ static void ConfigurarCors(WebApplicationBuilder builder)
         
         options.AddPolicy("PermitirTodo", policy =>
         {
-            // Si hay configuración válida, usarla
-            if (corsOptions != null && 
-                corsOptions.AllowedOrigins != null && corsOptions.AllowedOrigins.Length > 0 &&
-                corsOptions.AllowedMethods != null && corsOptions.AllowedMethods.Length > 0 &&
-                corsOptions.AllowedHeaders != null && corsOptions.AllowedHeaders.Length > 0)
+            if (TieneConfiguracionCorsValida(corsOptions))
             {
-                policy.WithOrigins(corsOptions.AllowedOrigins)
-                      .WithMethods(corsOptions.AllowedMethods)
-                      .WithHeaders(corsOptions.AllowedHeaders);
-
-                if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
-                {
-                    policy.WithExposedHeaders(corsOptions.ExposedHeaders);
-                }
+                ConfigurarCorsConOpciones(policy, corsOptions);
             }
-            // En desarrollo sin configuración: permitir localhost
             else if (builder.Environment.IsDevelopment())
             {
-                policy.SetIsOriginAllowed(origin =>
-                    {
-                        var uri = new Uri(origin);
-                        return uri.Host == "localhost" || uri.Host == "127.0.0.1";
-                    })
-                    .AllowAnyMethod()
-                    .AllowAnyHeader()
-                    .AllowCredentials();
-                
-                if (corsOptions?.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
-                {
-                    policy.WithExposedHeaders(corsOptions.ExposedHeaders);
-                }
+                ConfigurarCorsDesarrollo(policy, corsOptions);
             }
-            // En producción sin configuración: lanzar excepción
             else
             {
-                throw new InvalidOperationException(
-                    $"La sección '{CorsOptions.SectionName}' debe estar configurada en appsettings.json con " +
-                    "AllowedOrigins, AllowedMethods y AllowedHeaders para entornos de producción.");
+                LanzarExcepcionCorsProduccion();
             }
         });
     });
+}
+
+static bool TieneConfiguracionCorsValida(CorsOptions? corsOptions)
+{
+    return corsOptions != null && 
+           corsOptions.AllowedOrigins != null && corsOptions.AllowedOrigins.Length > 0 &&
+           corsOptions.AllowedMethods != null && corsOptions.AllowedMethods.Length > 0 &&
+           corsOptions.AllowedHeaders != null && corsOptions.AllowedHeaders.Length > 0;
+}
+
+static void ConfigurarCorsConOpciones(CorsPolicyBuilder policy, CorsOptions corsOptions)
+{
+    policy.WithOrigins(corsOptions.AllowedOrigins)
+          .WithMethods(corsOptions.AllowedMethods)
+          .WithHeaders(corsOptions.AllowedHeaders);
+
+    if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+    {
+        policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+    }
+}
+
+static void ConfigurarCorsDesarrollo(CorsPolicyBuilder policy, CorsOptions? corsOptions)
+{
+    policy.SetIsOriginAllowed(origin =>
+        {
+            var uri = new Uri(origin);
+            return uri.Host == "localhost" || uri.Host == "127.0.0.1";
+        })
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials();
+    
+    if (corsOptions?.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+    {
+        policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+    }
+}
+
+static void LanzarExcepcionCorsProduccion()
+{
+    throw new InvalidOperationException(
+        $"La sección '{CorsOptions.SectionName}' debe estar configurada en appsettings.json con " +
+        "AllowedOrigins, AllowedMethods y AllowedHeaders para entornos de producción.");
 }
 
 static void ValidarCredencialesAffinity(AffinityCredencialesOptions affinityCredenciales)
