@@ -271,10 +271,11 @@ public class ExcelBulkLoadService
     /// 4. El overhead de virtual dispatch en C# es mínimo y no afecta significativamente el rendimiento
     /// 5. Facilita futuras refactorizaciones si cambia la estructura de la cadena
     /// </remarks>
-    // SonarQube: Mantener IValidacionHandler es la decisión arquitectónica correcta para el patrón Chain of Responsibility
+#pragma warning disable CA1859 // Use concrete types when possible for improved performance
     private static List<ResultadoValidacionFila> ValidarTodasLasFilas(
         List<FilaCargaMasivaDto> filas,
-        IValidacionHandler handlerPrincipal) // NOSONAR: Mantener interfaz para flexibilidad del patrón Chain of Responsibility
+        IValidacionHandler handlerPrincipal)
+#pragma warning restore CA1859 // Use concrete types when possible for improved performance
     {
         var resultados = new List<ResultadoValidacionFila>();
 
