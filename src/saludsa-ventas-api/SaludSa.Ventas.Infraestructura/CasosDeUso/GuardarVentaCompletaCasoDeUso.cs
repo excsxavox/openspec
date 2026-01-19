@@ -153,8 +153,9 @@ public class GuardarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
+        // Solo agregar al contexto, NO guardar aún.
+        // El SaveChangesAsync se hará al final de la transacción para garantizar atomicidad.
         await _context.Ventas.AddAsync(venta, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
 
         return venta;
     }
@@ -693,6 +694,7 @@ public class GuardarVentaCompletaCasoDeUso
         {
             var esCreacion = !request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty;
 
+            // Validaciones ANTES de crear cualquier entidad (no necesitan rollback)
             var validacionInicial = ValidarRequestInicial(request, idCompania, esCreacion);
             if (validacionInicial != null)
             {
@@ -715,9 +717,12 @@ public class GuardarVentaCompletaCasoDeUso
                 }
             }
 
+            // A partir de aquí se crean entidades en el contexto, por lo que cualquier fallo
+            // requiere rollback para descartar los cambios pendientes
             var resultadoVenta = await ObtenerOCrearVentaAsync(request, idCompania, usuarioAuditoria, esCreacion, cancellationToken);
             if (!resultadoVenta.EsExitoso)
             {
+                await transaction.RollbackAsync(cancellationToken);
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoVenta.Error);
             }
 
@@ -725,6 +730,7 @@ public class GuardarVentaCompletaCasoDeUso
             var resultadoRelaciones = await ProcesarRelacionesAsync(request, venta, usuarioAuditoria, cancellationToken);
             if (!resultadoRelaciones.EsExitoso)
             {
+                await transaction.RollbackAsync(cancellationToken);
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoRelaciones.Error);
             }
 
@@ -738,10 +744,12 @@ public class GuardarVentaCompletaCasoDeUso
                 
                 if (!resultadoDesactivacion.EsExitoso)
                 {
+                    await transaction.RollbackAsync(cancellationToken);
                     return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoDesactivacion.Error);
                 }
             }
 
+            // Solo aquí se persisten todos los cambios de forma atómica
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
