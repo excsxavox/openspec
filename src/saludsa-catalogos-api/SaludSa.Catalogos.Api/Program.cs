@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Infraestructura.Adaptadores;
 using SaludSa.Catalogos.Nucleo;
@@ -8,6 +9,7 @@ using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Servicios;
 using SaludSa.Catalogos.Api.Configuracion;
+using CorsConfigOptions = SaludSa.Compartido.Infraestructura.CorsOptions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -283,8 +285,8 @@ static void ConfigurarOpciones(WebApplicationBuilder builder)
         builder.Configuration.GetSection(PrecargaOptions.SectionName));
 
     // Configurar opciones de CORS
-    builder.Services.Configure<CorsOptions>(
-        builder.Configuration.GetSection(CorsOptions.SectionName));
+    builder.Services.Configure<CorsConfigOptions>(
+        builder.Configuration.GetSection(CorsConfigOptions.SectionName));
 
     // Configurar opciones de catálogos de Affinity (Dictionary dinámico con CatalogoConfig)
     builder.Services.Configure<AffinityEndpointsOptions>(options =>
@@ -335,7 +337,7 @@ static void ConfigurarCors(WebApplicationBuilder builder)
 {
     builder.Services.AddCors(options =>
     {
-        var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>();
+        var corsOptions = builder.Configuration.GetSection(CorsConfigOptions.SectionName).Get<CorsConfigOptions>();
         
         options.AddPolicy("PermitirTodo", policy =>
         {
@@ -355,7 +357,7 @@ static void ConfigurarCors(WebApplicationBuilder builder)
     });
 }
 
-static bool TieneConfiguracionCorsValida(CorsOptions? corsOptions)
+static bool TieneConfiguracionCorsValida(CorsConfigOptions? corsOptions)
 {
     return corsOptions != null && 
            corsOptions.AllowedOrigins != null && corsOptions.AllowedOrigins.Length > 0 &&
@@ -363,8 +365,13 @@ static bool TieneConfiguracionCorsValida(CorsOptions? corsOptions)
            corsOptions.AllowedHeaders != null && corsOptions.AllowedHeaders.Length > 0;
 }
 
-static void ConfigurarCorsConOpciones(CorsPolicyBuilder policy, CorsOptions corsOptions)
+static void ConfigurarCorsConOpciones(CorsPolicyBuilder policy, CorsConfigOptions corsOptions)
 {
+    if (corsOptions == null)
+    {
+        throw new ArgumentNullException(nameof(corsOptions));
+    }
+    
     policy.WithOrigins(corsOptions.AllowedOrigins)
           .WithMethods(corsOptions.AllowedMethods)
           .WithHeaders(corsOptions.AllowedHeaders);
@@ -375,7 +382,7 @@ static void ConfigurarCorsConOpciones(CorsPolicyBuilder policy, CorsOptions cors
     }
 }
 
-static void ConfigurarCorsDesarrollo(CorsPolicyBuilder policy, CorsOptions? corsOptions)
+static void ConfigurarCorsDesarrollo(CorsPolicyBuilder policy, CorsConfigOptions? corsOptions)
 {
     policy.SetIsOriginAllowed(origin =>
         {
@@ -395,7 +402,7 @@ static void ConfigurarCorsDesarrollo(CorsPolicyBuilder policy, CorsOptions? cors
 static void LanzarExcepcionCorsProduccion()
 {
     throw new InvalidOperationException(
-        $"La sección '{CorsOptions.SectionName}' debe estar configurada en appsettings.json con " +
+        $"La sección '{CorsConfigOptions.SectionName}' debe estar configurada en appsettings.json con " +
         "AllowedOrigins, AllowedMethods y AllowedHeaders para entornos de producción.");
 }
 

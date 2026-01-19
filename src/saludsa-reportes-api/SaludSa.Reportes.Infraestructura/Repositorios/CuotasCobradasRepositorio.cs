@@ -67,7 +67,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     g.IdGrupoProducto!.Value.ToString(),
                     g.IdGrupoProducto.Value.ToString(),
                     g.CmpNombreGrupoProducto!,
-                    g.IdSponsor?.ToString() ?? ValorIdPorDefecto
+                    g.IdSponsor != null ? g.IdSponsor.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -87,7 +87,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     p.IdProducto!.Value.ToString(),
                     p.IdProducto.Value.ToString(),
                     p.CmpProducto!,
-                    p.IdGrupoProducto?.ToString() ?? ValorIdPorDefecto
+                    p.IdGrupoProducto != null ? p.IdGrupoProducto.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -106,7 +106,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     p.IdPlanProducto!.Value.ToString(),
                     p.IdPlanProducto.Value.ToString(),
                     p.Plan!,
-                    p.IdProducto?.ToString() ?? ValorIdPorDefecto
+                    p.IdProducto != null ? p.IdProducto.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
