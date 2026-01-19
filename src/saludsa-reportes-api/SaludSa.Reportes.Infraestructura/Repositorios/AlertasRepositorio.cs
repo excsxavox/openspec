@@ -401,18 +401,29 @@ public class AlertasRepositorio : IAlertasRepositorio
             CmpFechaVenta = x.hecho.CmpFechaVenta,
             Estado = x.hecho.Estado,
             IdJson = x.hecho.IdJson,
-            FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : (DateTime?)null,
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : (string?)null,
-            Producto = x.pro != null ? x.pro.Producto : (string?)null,
-            Plan = x.pro != null ? x.pro.PlanProducto : (string?)null,
-            Identificacion = x.cli != null ? x.cli.Identificacion : (string?)null,
-            NombresApellidos = x.cli != null ? x.cli.NombresApellidos : (string?)null,
-            Ciudad = x.cli != null ? x.cli.Ciudad : (string?)null,
-            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-            CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : (string?)null,
-            EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : (string?)null
+            FechaCancelacion = ObtenerFechaCancelacionPrevia(x.prev),
+            GrupoProducto = ObtenerGrupoProducto(x.pro),
+            Producto = ObtenerProducto(x.pro),
+            Plan = ObtenerPlan(x.pro),
+            Identificacion = ObtenerIdentificacionCliente(x.cli),
+            NombresApellidos = ObtenerNombresApellidosCliente(x.cli),
+            Ciudad = ObtenerCiudadCliente(x.cli),
+            CuotasCobradas = ObtenerCuotasCobradas(x.pag),
+            CedulaEjecutivo = ObtenerCedulaEjecutivo(x.eje),
+            EjecutivoSponsor = ObtenerEjecutivoSponsor(x.eje)
         });
     }
+
+    private static DateTime? ObtenerFechaCancelacionPrevia(HechoContrato? prev) => prev?.FechaCancelacion;
+    private static string? ObtenerGrupoProducto(DimProducto? pro) => pro?.CmpNombreGrupoProducto;
+    private static string? ObtenerProducto(DimProducto? pro) => pro?.Producto;
+    private static string? ObtenerPlan(DimProducto? pro) => pro?.PlanProducto;
+    private static string? ObtenerIdentificacionCliente(DimCliente? cli) => cli?.Identificacion;
+    private static string? ObtenerNombresApellidosCliente(DimCliente? cli) => cli?.NombresApellidos;
+    private static string? ObtenerCiudadCliente(DimCliente? cli) => cli?.Ciudad;
+    private static decimal ObtenerCuotasCobradas(MetricaPago? pag) => pag?.CuotasCobradas ?? 0;
+    private static string? ObtenerCedulaEjecutivo(DimEjecutivo? eje) => eje?.CedulaEjecutivo;
+    private static string? ObtenerEjecutivoSponsor(DimEjecutivo? eje) => eje?.EjecutivoSponsor;
 
     private static IQueryable<ReporteAlertasReventasItemDto> ProyectarReventasFinal(IQueryable<ReventasProyeccionIntermedia> queryIntermedia)
     {
@@ -573,17 +584,17 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
         {
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : (string?)null,
-            Producto = x.pro != null ? x.pro.Producto : (string?)null,
-            Plan = x.pro != null ? x.pro.PlanProducto : (string?)null,
-            IdentificacionTitular = x.cli != null ? x.cli.Identificacion : (string?)null,
-            NombreTitular = x.cli != null ? x.cli.NombresApellidos : (string?)null,
-            DireccionInmueble = x.cli != null ? x.cli.Ciudad : (string?)null,
+            GrupoProducto = ObtenerGrupoProducto(x.pro),
+            Producto = ObtenerProducto(x.pro),
+            Plan = ObtenerPlan(x.pro),
+            IdentificacionTitular = ObtenerIdentificacionCliente(x.cli),
+            NombreTitular = ObtenerNombresApellidosCliente(x.cli),
+            DireccionInmueble = ObtenerCiudadCliente(x.cli),
             FechaVenta = x.hecho.CmpFechaVenta,
             FechaCancelacion = x.hecho.FechaCancelacion,
-            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : (string?)null,
-            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : (string?)null,
+            CuotasCobradas = ObtenerCuotasCobradas(x.pag),
+            IdentificacionVendedor = ObtenerCedulaEjecutivo(x.eje),
+            NombreVendedor = ObtenerEjecutivoSponsor(x.eje),
             Estado = x.hecho.Estado
         });
     }
