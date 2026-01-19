@@ -395,7 +395,12 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<ReventasProyeccionIntermedia> ProyectarReventasIntermedia(IQueryable<JoinResultReventas> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => new ReventasProyeccionIntermedia
+        return queryBaseTyped.Select(x => CrearReventasProyeccionIntermedia(x));
+    }
+
+    private static ReventasProyeccionIntermedia CrearReventasProyeccionIntermedia(JoinResultReventas x)
+    {
+        return new ReventasProyeccionIntermedia
         {
             IdClientePlanProducto = x.hecho.IdClientePlanProducto,
             CmpFechaVenta = x.hecho.CmpFechaVenta,
@@ -411,7 +416,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             CuotasCobradas = ObtenerCuotasCobradas(x.pag),
             CedulaEjecutivo = ObtenerCedulaEjecutivo(x.eje),
             EjecutivoSponsor = ObtenerEjecutivoSponsor(x.eje)
-        });
+        };
     }
 
     private static DateTime? ObtenerFechaCancelacionPrevia(HechoContrato? prev) => prev?.FechaCancelacion;
@@ -582,7 +587,12 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<CancelacionesCuota01ProyeccionIntermedia> ProyectarCancelacionesCuota01Intermedia(IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
+        return queryBaseTyped.Select(x => CrearCancelacionesCuota01ProyeccionIntermedia(x));
+    }
+
+    private static CancelacionesCuota01ProyeccionIntermedia CrearCancelacionesCuota01ProyeccionIntermedia(JoinResultCancelacionesCuota01 x)
+    {
+        return new CancelacionesCuota01ProyeccionIntermedia
         {
             GrupoProducto = ObtenerGrupoProducto(x.pro),
             Producto = ObtenerProducto(x.pro),
@@ -596,7 +606,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             IdentificacionVendedor = ObtenerCedulaEjecutivo(x.eje),
             NombreVendedor = ObtenerEjecutivoSponsor(x.eje),
             Estado = x.hecho.Estado
-        });
+        };
     }
 
     private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarCancelacionesCuota01Final(IQueryable<CancelacionesCuota01ProyeccionIntermedia> queryIntermedia)
