@@ -3,6 +3,7 @@ namespace SaludSa.Compartido.Infraestructura;
 /// <summary>
 /// Opciones de configuración para CORS (Cross-Origin Resource Sharing)
 /// Configurado en appsettings.json en la sección "Cors"
+/// REQUERIDO: Debe configurarse explícitamente con listas de orígenes, métodos y cabeceras permitidos
 /// </summary>
 public class CorsOptions
 {
@@ -10,39 +11,24 @@ public class CorsOptions
 
     /// <summary>
     /// Lista de orígenes permitidos para CORS
-    /// Si está vacío o null, se permite cualquier origen (solo para desarrollo)
+    /// REQUERIDO: Debe configurarse explícitamente en appsettings.json
     /// </summary>
-    public string[]? AllowedOrigins { get; set; }
+    public string[] AllowedOrigins { get; set; } = Array.Empty<string>();
 
     /// <summary>
     /// Lista de métodos HTTP permitidos
-    /// Si está vacío o null, se permiten todos los métodos
+    /// REQUERIDO: Debe configurarse explícitamente en appsettings.json
     /// </summary>
-    public string[]? AllowedMethods { get; set; }
+    public string[] AllowedMethods { get; set; } = Array.Empty<string>();
 
     /// <summary>
     /// Lista de cabeceras permitidas
-    /// Si está vacío o null, se permiten todas las cabeceras
+    /// REQUERIDO: Debe configurarse explícitamente en appsettings.json
     /// </summary>
-    public string[]? AllowedHeaders { get; set; }
+    public string[] AllowedHeaders { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Lista de cabeceras expuestas al cliente
+    /// Lista de cabeceras expuestas al cliente (opcional)
     /// </summary>
     public string[]? ExposedHeaders { get; set; }
-
-    /// <summary>
-    /// Indica si se permite cualquier origen (solo para desarrollo)
-    /// </summary>
-    public bool AllowAnyOrigin { get; set; } = false;
-
-    /// <summary>
-    /// Indica si se permite cualquier método HTTP
-    /// </summary>
-    public bool AllowAnyMethod { get; set; } = false;
-
-    /// <summary>
-    /// Indica si se permite cualquier cabecera
-    /// </summary>
-    public bool AllowAnyHeader { get; set; } = false;
 }

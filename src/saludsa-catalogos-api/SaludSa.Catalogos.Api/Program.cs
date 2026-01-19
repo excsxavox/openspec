@@ -113,36 +113,29 @@ builder.Services.AddHostedService<ServicioPrecargaCatalogos>();
 // CORS (configurado desde appsettings)
 builder.Services.AddCors(options =>
 {
-    var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new CorsOptions();
+    var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() 
+        ?? throw new InvalidOperationException($"La sección '{CorsOptions.SectionName}' no está configurada en appsettings.json");
+    
+    if (corsOptions.AllowedOrigins == null || corsOptions.AllowedOrigins.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedOrigins' debe estar configurado con al menos un origen permitido");
+    }
+
+    if (corsOptions.AllowedMethods == null || corsOptions.AllowedMethods.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedMethods' debe estar configurado con al menos un método permitido");
+    }
+
+    if (corsOptions.AllowedHeaders == null || corsOptions.AllowedHeaders.Length == 0)
+    {
+        throw new InvalidOperationException($"'{CorsOptions.SectionName}:AllowedHeaders' debe estar configurado con al menos una cabecera permitida");
+    }
     
     options.AddPolicy("PermitirTodo", policy =>
     {
-        if (corsOptions.AllowAnyOrigin || corsOptions.AllowedOrigins == null || corsOptions.AllowedOrigins.Length == 0)
-        {
-            policy.AllowAnyOrigin();
-        }
-        else
-        {
-            policy.WithOrigins(corsOptions.AllowedOrigins);
-        }
-
-        if (corsOptions.AllowAnyMethod || corsOptions.AllowedMethods == null || corsOptions.AllowedMethods.Length == 0)
-        {
-            policy.AllowAnyMethod();
-        }
-        else
-        {
-            policy.WithMethods(corsOptions.AllowedMethods);
-        }
-
-        if (corsOptions.AllowAnyHeader || corsOptions.AllowedHeaders == null || corsOptions.AllowedHeaders.Length == 0)
-        {
-            policy.AllowAnyHeader();
-        }
-        else
-        {
-            policy.WithHeaders(corsOptions.AllowedHeaders);
-        }
+        policy.WithOrigins(corsOptions.AllowedOrigins)
+              .WithMethods(corsOptions.AllowedMethods)
+              .WithHeaders(corsOptions.AllowedHeaders);
 
         if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
         {

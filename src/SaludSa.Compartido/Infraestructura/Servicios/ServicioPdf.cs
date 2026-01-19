@@ -48,7 +48,7 @@ public class ServicioPdf : IServicioPdf
     /// Obtiene la ruta del ejecutable de Chromium.
     /// Prioridad: 1) Configuración, 2) Variable de entorno, 3) Rutas comunes del sistema, 4) Descarga automática
     /// </summary>
-    private static async Task<string?> ObtenerRutaChromiumAsync(OpcionesPdf opcionesPorDefecto)
+    private async Task<string?> ObtenerRutaChromiumAsync(OpcionesPdf opcionesPorDefecto)
     {
         if (_browserListo && _chromiumPath != null)
             return _chromiumPath;
@@ -71,7 +71,7 @@ public class ServicioPdf : IServicioPdf
         }
     }
 
-    private static async Task<string?> BuscarRutaChromiumAsync(OpcionesPdf opcionesPorDefecto)
+    private async Task<string?> BuscarRutaChromiumAsync(OpcionesPdf opcionesPorDefecto)
     {
         // 1. Verificar configuración en appsettings.json
         var rutaConfig = ObtenerRutaDesdeConfiguracion(opcionesPorDefecto);
@@ -120,11 +120,81 @@ public class ServicioPdf : IServicioPdf
         return null;
     }
 
-    private static async Task<string?> ObtenerRutaDesdeLinuxAsync()
+    /// <summary>
+    /// Crea un directorio temporal específico de la aplicación con permisos restringidos
+    /// </summary>
+    private async Task<string> CrearDirectorioTemporalSeguroAsync()
     {
+        var directorioTemporalAplicacion = Path.Combine(Path.GetTempPath(), "saludsa-chromium");
+        
+        if (!Directory.Exists(directorioTemporalAplicacion))
+        {
+            Directory.CreateDirectory(directorioTemporalAplicacion);
+            await EstablecerPermisosRestringidosAsync(directorioTemporalAplicacion);
+        }
+
+        return directorioTemporalAplicacion;
+    }
+
+    /// <summary>
+    /// Establece permisos restringidos (700) en Linux para el directorio especificado
+    /// </summary>
+    private async Task EstablecerPermisosRestringidosAsync(string directorio)
+    {
+        if (!System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux))
+            return;
+
+        try
+        {
+            var processInfo = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "/bin/chmod",
+                Arguments = $"700 \"{directorio}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            
+            using var process = System.Diagnostics.Process.Start(processInfo);
+            if (process == null)
+                return;
+
+            await process.WaitForExitAsync();
+            
+            if (process.ExitCode != 0)
+            {
+                var errorOutput = process.StandardError.ReadToEnd();
+                var mensaje = $"No se pudieron establecer permisos 700 en '{directorio}'. " +
+                             $"Código de salida: {process.ExitCode}. Error: {errorOutput}";
+                
+                _loggerEventGrid.Warning(mensaje, new Dictionary<string, string>
+                {
+                    { "Directorio", directorio },
+                    { "CodigoSalida", process.ExitCode.ToString() },
+                    { "Error", errorOutput }
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            var mensaje = $"Error al establecer permisos en '{directorio}': {ex.Message}";
+            _loggerEventGrid.Warning(mensaje, new Dictionary<string, string>
+            {
+                { "Directorio", directorio },
+                { "TipoExcepcion", ex.GetType().Name },
+                { "StackTrace", ex.StackTrace ?? string.Empty }
+            });
+        }
+    }
+
+    private async Task<string?> ObtenerRutaDesdeLinuxAsync()
+    {
+        var directorioTemporalAplicacion = await CrearDirectorioTemporalSeguroAsync();
+
         var browserFetcher = new BrowserFetcher(new BrowserFetcherOptions
         {
-            Path = "/tmp" // Ruta donde se guarda Chromium
+            Path = directorioTemporalAplicacion
         });
 
         var installedBrowser = browserFetcher.GetInstalledBrowsers().FirstOrDefault();
@@ -155,11 +225,13 @@ public class ServicioPdf : IServicioPdf
         return null;
     }
 
-    private static async Task<string?> ObtenerRutaDesdeBrowserFetcherFallbackAsync()
+    private async Task<string?> ObtenerRutaDesdeBrowserFetcherFallbackAsync()
     {
+        var directorioTemporalAplicacion = await CrearDirectorioTemporalSeguroAsync();
+
         var browserFetcherFallback = new BrowserFetcher(new BrowserFetcherOptions
         {
-            Path = Path.GetTempPath() // Usar directorio temporal del sistema
+            Path = directorioTemporalAplicacion
         });
 
         var installedBrowserFallback = browserFetcherFallback.GetInstalledBrowsers().FirstOrDefault();
