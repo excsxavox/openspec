@@ -41,6 +41,9 @@ Thumbs.db
 .env.local
 .env.*.local
 
+## Archivos de configuración de desarrollo
+**/appsettings.Development.json
+
 ## Logs
 logs/
 *.log
