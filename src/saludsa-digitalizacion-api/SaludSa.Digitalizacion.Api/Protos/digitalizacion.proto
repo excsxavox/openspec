@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Digitalizacion.Api.Grpc";
+
+package digitalizacion;
+
+// Servicio gRPC para operaciones de digitalización
+service DigitalizacionGrpc {
+  rpc ProcesarDocumento (ProcesarDocumentoSolicitud) returns (ProcesarDocumentoRespuesta);
+  rpc ObtenerEstadoProcesamiento (ObtenerEstadoProcesamientoSolicitud) returns (ObtenerEstadoProcesamientoRespuesta);
+}
+
+message ProcesarDocumentoSolicitud {
+  string id_documento = 1;
+  string tipo_documento = 2;
+  bytes contenido = 3;
+  map<string, string> metadatos = 4;
+}
+
+message ProcesarDocumentoRespuesta {
+  string id_procesamiento = 1;
+  string estado = 2;
+  string mensaje = 3;
+  int64 fecha_procesamiento = 4;
+}
+
+message ObtenerEstadoProcesamientoSolicitud {
+  string id_procesamiento = 1;
+}
+
+message ObtenerEstadoProcesamientoRespuesta {
+  string id_procesamiento = 1;
+  string estado = 2;
+  string mensaje = 3;
+  int64 fecha_inicio = 4;
+  int64 fecha_fin = 5;
+  map<string, string> resultado = 6;
+}

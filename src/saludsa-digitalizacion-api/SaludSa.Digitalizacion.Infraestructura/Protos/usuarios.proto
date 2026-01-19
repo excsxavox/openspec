@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Usuarios.Api.Grpc";
+
+package usuarios;
+
+// Servicio gRPC de Usuarios
+service UsuariosGrpc {
+  // Obtiene un usuario por su correo electrónico
+  rpc ObtenerPorCorreo (ObtenerPorCorreoSolicitud) returns (UsuarioRespuestaGrpc);
+  
+  // Obtiene un usuario por su ID
+  rpc ObtenerPorId (ObtenerPorIdSolicitud) returns (UsuarioRespuestaGrpc);
+}
+
+// Solicitud para obtener usuario por correo
+message ObtenerPorCorreoSolicitud {
+  string correo = 1;
+}
+
+// Solicitud para obtener usuario por ID
+message ObtenerPorIdSolicitud {
+  string id_usuario = 1;
+}
+
+// Respuesta con datos de usuario
+message UsuarioRespuestaGrpc {
+  string id_usuario = 1;
+  string correo = 2;
+  string nombre = 3;
+  string apellido = 4;
+  int32 tipo = 5; // 1=INTERNO, 2=EXTERNO
+  string id_compania = 6; // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+  bool es_activo = 7;
+  string fecha_creacion = 8;
+  string fecha_modificacion = 9;
+}

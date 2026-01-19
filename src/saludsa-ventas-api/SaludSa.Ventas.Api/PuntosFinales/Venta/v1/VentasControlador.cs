@@ -8,6 +8,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Infraestructura.CasosDeUso;
+using SaludSa.Ventas.Infraestructura.Servicios;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -44,6 +45,7 @@ public class VentasControlador : ControllerBase
     private readonly CrearVentaConClienteCasoDeUso _crearVentaConClienteCasoDeUso;
     private readonly ObtenerClientePorCedulaCasoDeUso _obtenerClientePorCedulaCasoDeUso;
     private readonly IAgregarMetodoPagoCasoDeUso _agregarMetodoPagoCasoDeUso;
+    private readonly ExcelExportVentasService _excelExportService;
 
     public VentasControlador(
         ILoggerPort loggerEventGrid,
@@ -57,7 +59,8 @@ public class VentasControlador : ControllerBase
         RenovarVentaCasoDeUso renovarVentaCasoDeUso,
         CrearVentaConClienteCasoDeUso crearVentaConClienteCasoDeUso,
         ObtenerClientePorCedulaCasoDeUso obtenerClientePorCedulaCasoDeUso,
-        IAgregarMetodoPagoCasoDeUso agregarMetodoPagoCasoDeUso)
+        IAgregarMetodoPagoCasoDeUso agregarMetodoPagoCasoDeUso,
+        ExcelExportVentasService excelExportService)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _cambiarEstadoCasoDeUso = cambiarEstadoCasoDeUso ?? throw new ArgumentNullException(nameof(cambiarEstadoCasoDeUso));
@@ -71,6 +74,7 @@ public class VentasControlador : ControllerBase
         _crearVentaConClienteCasoDeUso = crearVentaConClienteCasoDeUso ?? throw new ArgumentNullException(nameof(crearVentaConClienteCasoDeUso));
         _obtenerClientePorCedulaCasoDeUso = obtenerClientePorCedulaCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerClientePorCedulaCasoDeUso));
         _agregarMetodoPagoCasoDeUso = agregarMetodoPagoCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoCasoDeUso));
+        _excelExportService = excelExportService ?? throw new ArgumentNullException(nameof(excelExportService));
     }
 
     /// <summary>
@@ -612,6 +616,130 @@ public class VentasControlador : ControllerBase
                     { ClaveLogMensaje, ex.Message }
                 });
             return this.ErrorDesdeExcepcion(ex, MensajeErrorConsultarVentasCompletas);
+        }
+    }
+
+    /// <summary>
+    /// Exporta ventas a Excel con filtros aplicados
+    /// </summary>
+    /// <param name="request">Filtros de búsqueda (mismos que ConsultarVentas)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Archivo Excel con las ventas filtradas</returns>
+    [HttpPost("ventas/exportar")]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarVentas(
+        [FromBody] ConsultarVentasCompletasRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Exportación de ventas a Excel", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ExportarVentas" }
+            });
+
+            // Obtener IdCompania del token JWT (temporalmente permite valor por defecto en desarrollo)
+            var idCompania = User.ObtenerIdCompania() 
+                ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
+
+            // Si el request es null o no tiene IdCompania válido, crear/actualizar uno con el IdCompania del token
+            if (request == null)
+            {
+                request = new ConsultarVentasCompletasRequest(
+                    IdCompania: idCompania);
+            }
+            else if (request.IdCompania == Guid.Empty)
+            {
+                // Si el request viene pero sin IdCompania válido, usar el del token manteniendo los demás filtros
+                request = new ConsultarVentasCompletasRequest(
+                    IdCompania: idCompania,
+                    IdVentas: request.IdVentas,
+                    IdInterviniente: request.IdInterviniente,
+                    NumeroIdentificacion: request.NumeroIdentificacion,
+                    IdClienteTipoContratante: request.IdClienteTipoContratante,
+                    IdClienteTipoTitular: request.IdClienteTipoTitular,
+                    IdCatEtapa: request.IdCatEtapa,
+                    IdCatEstado: request.IdCatEstado,
+                    IdCatTipoVenta: request.IdCatTipoVenta,
+                    IdVendedor: request.IdVendedor,
+                    IdGrupoProducto: request.IdGrupoProducto,
+                    IdProducto: request.IdProducto,
+                    IdPlan: request.IdPlan,
+                    MontoMinimo: request.MontoMinimo,
+                    MontoMaximo: request.MontoMaximo,
+                    FechaCreacionDesde: request.FechaCreacionDesde,
+                    FechaCreacionHasta: request.FechaCreacionHasta,
+                    IdCatTipoMetodoPago: request.IdCatTipoMetodoPago,
+                    IdCatTipoDocumento: request.IdCatTipoDocumento,
+                    IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+                    NumeroCertificado: request.NumeroCertificado,
+                    IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
+                    FechaGeneracionDesde: request.FechaGeneracionDesde,
+                    FechaGeneracionHasta: request.FechaGeneracionHasta,
+                    IdCatTipoBien: request.IdCatTipoBien,
+                    IdCatProvincia: request.IdCatProvincia,
+                    IdCatCiudad: request.IdCatCiudad,
+                    Sector: request.Sector,
+                    CumpleValidaciones: request.CumpleValidaciones);
+            }
+
+            // Consultar todas las ventas sin paginación para exportar
+            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
+                request,
+                pagina: null,
+                tamanoPagina: null,
+                cancellationToken);
+
+            var ventas = respuestaRepositorio.Datos ?? new List<VentaCompletaDto>();
+
+            if (ventas.Count == 0)
+            {
+                _loggerEventGrid.Info("No se encontraron ventas para exportar", new Dictionary<string, string>
+                {
+                    { ClaveLogAccion, "ExportarVentas" },
+                    { "Error", "No hay datos" }
+                });
+                return this.BadRequest("No se encontraron ventas para exportar", "No hay datos");
+            }
+
+            // Generar archivo Excel
+            var excelBytes = _excelExportService.ExportarVentas(ventas);
+
+            // Generar nombre de archivo con fecha y hora
+            var nombreArchivo = $"Ventas_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+
+            _loggerEventGrid.Info("Exportación completada", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ExportarVentas" },
+                { "CantidadVentas", ventas.Count.ToString() }
+            });
+
+            return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error(
+                $"{MensajeErrorAutorizacion} al exportar ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al exportar ventas a Excel",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar ventas a Excel");
         }
     }
 
