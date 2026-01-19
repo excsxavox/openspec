@@ -1,0 +1,228 @@
+using Microsoft.AspNetCore.Mvc;
+using SaludSa.Compartido.Aplicacion.Contratos;
+using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Aplicacion.Filtros;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
+using SaludSa.Ventas.Infraestructura.CasosDeUso;
+
+namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
+
+/// <summary>
+/// Controlador para operaciones CRUD de ventas completas
+/// </summary>
+[ApiController]
+[ValidarPaginacion]
+[Route("api/ventas/v1")]
+[Produces("application/json")]
+public class VentasCompletasControlador : ControllerBase
+{
+    private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogAccion = "Accion";
+    private const string UsuarioSistema = "sistema";
+    private const string MensajeErrorAutorizacion = "Error de autorización";
+    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
+
+    private readonly ILoggerPort _loggerEventGrid;
+    private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
+    private readonly ActualizarVentaCompletaCasoDeUso _actualizarVentaCompletaCasoDeUso;
+    private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+
+    public VentasCompletasControlador(
+        ILoggerPort loggerEventGrid,
+        GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
+        ActualizarVentaCompletaCasoDeUso actualizarVentaCompletaCasoDeUso,
+        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
+    {
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
+        _actualizarVentaCompletaCasoDeUso = actualizarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarVentaCompletaCasoDeUso));
+        _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+    }
+
+    /// <summary>
+    /// Crea una venta completa con todas sus relaciones
+    /// </summary>
+    [HttpPost("ventas")]
+    [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CrearVentaCompleta(
+        [FromBody] GuardarVentaCompletaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Creación de venta completa", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "CrearVentaCompleta" }
+            });
+
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
+
+            var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
+                request, idCompania, usuarioAuditoria, cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("Error al guardar venta completa", resultado.Errores);
+            }
+
+            return this.Created(resultado.Valor, "Venta completa creada exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al guardar venta completa", ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al guardar venta completa", ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            return this.ErrorDesdeExcepcion(ex, "Error al guardar venta completa");
+        }
+    }
+
+    /// <summary>
+    /// Actualiza una venta completa con actualización parcial
+    /// </summary>
+    [HttpPut("ventas/{idVenta}")]
+    [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ActualizarVentaCompleta(
+        Guid idVenta,
+        [FromBody] ActualizarVentaCompletaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Actualización parcial de venta completa", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ActualizarVentaCompleta" },
+                { "IdVentas", idVenta.ToString() }
+            });
+
+            request.IdVentas = idVenta;
+
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
+
+            var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
+                request, idCompania, usuarioAuditoria, cancellationToken);
+
+            if (resultado.EsFallido)
+            {
+                return this.BadRequest("Error al actualizar venta completa", resultado.Errores);
+            }
+
+            return this.Ok(resultado.Valor, "Venta completa actualizada exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al actualizar venta completa", ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al actualizar venta completa", ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            return this.ErrorDesdeExcepcion(ex, "Error al actualizar venta completa");
+        }
+    }
+
+    /// <summary>
+    /// Consulta ventas completas con todas sus relaciones
+    /// </summary>
+    [HttpPost("ventas/consultar")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<VentaCompletaDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<VentaCompletaDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarVentas(
+        [FromBody] ConsultarVentasCompletasRequest? request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Consulta de ventas completas", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ConsultarVentas" },
+                { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() }
+            });
+
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+
+            request = NormalizarRequest(request, idCompania);
+
+            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
+                request, pagina, tamanoPagina, cancellationToken);
+
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio, "Consulta completada exitosamente");
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al consultar ventas completas", ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al consultar ventas completas", ex,
+                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
+            return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
+        }
+    }
+
+    private static ConsultarVentasCompletasRequest NormalizarRequest(
+        ConsultarVentasCompletasRequest? request,
+        Guid idCompania)
+    {
+        if (request == null)
+        {
+            return new ConsultarVentasCompletasRequest(IdCompania: idCompania);
+        }
+
+        if (request.IdCompania == Guid.Empty)
+        {
+            return new ConsultarVentasCompletasRequest(
+                IdCompania: idCompania,
+                IdVentas: request.IdVentas,
+                IdInterviniente: request.IdInterviniente,
+                NumeroIdentificacion: request.NumeroIdentificacion,
+                IdClienteTipoContratante: request.IdClienteTipoContratante,
+                IdClienteTipoTitular: request.IdClienteTipoTitular,
+                IdCatEtapa: request.IdCatEtapa,
+                IdCatEstado: request.IdCatEstado,
+                IdCatTipoVenta: request.IdCatTipoVenta,
+                IdVendedor: request.IdVendedor,
+                IdGrupoProducto: request.IdGrupoProducto,
+                IdProducto: request.IdProducto,
+                IdPlan: request.IdPlan,
+                MontoMinimo: request.MontoMinimo,
+                MontoMaximo: request.MontoMaximo,
+                FechaCreacionDesde: request.FechaCreacionDesde,
+                FechaCreacionHasta: request.FechaCreacionHasta,
+                IdCatTipoMetodoPago: request.IdCatTipoMetodoPago,
+                IdCatTipoDocumento: request.IdCatTipoDocumento,
+                IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+                NumeroCertificado: request.NumeroCertificado,
+                IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
+                FechaGeneracionDesde: request.FechaGeneracionDesde,
+                FechaGeneracionHasta: request.FechaGeneracionHasta,
+                IdCatTipoBien: request.IdCatTipoBien,
+                IdCatProvincia: request.IdCatProvincia,
+                IdCatCiudad: request.IdCatCiudad,
+                Sector: request.Sector,
+                CumpleValidaciones: request.CumpleValidaciones);
+        }
+
+        return request;
+    }
+}
