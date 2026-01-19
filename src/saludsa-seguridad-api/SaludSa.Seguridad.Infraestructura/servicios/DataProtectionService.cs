@@ -55,7 +55,10 @@ public static class DataProtectionService
         var keyName = configuration["DataProtection:KeyName"] ?? "DataProtection-MasterKey";
 
         // Intentar obtener connection string desde Key Vault si está configurado
-        if (string.IsNullOrEmpty(blobStorageConnectionString) && !string.IsNullOrEmpty(blobStorageConnectionStringSecretName))
+        // Solo intentar si hay un Key Vault URI configurado Y un secret name
+        if (string.IsNullOrEmpty(blobStorageConnectionString) && 
+            !string.IsNullOrEmpty(blobStorageConnectionStringSecretName) &&
+            !string.IsNullOrEmpty(keyVaultUri))
         {
             try
             {

@@ -76,7 +76,7 @@ public static partial class FormatoTexto
 
     /// <summary>
     /// Convierte un nombre de propiedad en PascalCase a formato de encabezado con espacios y mayúsculas.
-    /// Detecta letras mayúsculas y antepone un espacio antes de cada una (excepto la primera), luego convierte todo a mayúsculas.
+    /// Detecta letras mayúsculas y antepone un espacio antes de cada una (excepto la primera), luego convierte el resultado completo a mayúsculas.
     /// </summary>
     /// <param name="nombrePropiedad">Nombre de la propiedad en PascalCase (ej: "NumeroCertificado")</param>
     /// <returns>Nombre formateado para encabezado (ej: "NUMERO CERTIFICADO")</returns>
@@ -105,7 +105,7 @@ public static partial class FormatoTexto
             resultado.Append(caracter);
         }
         
-        // Convertir todo a mayúsculas
+        // Convertir el resultado completo a mayúsculas
         return resultado.ToString().ToUpperInvariant();
     }
 
