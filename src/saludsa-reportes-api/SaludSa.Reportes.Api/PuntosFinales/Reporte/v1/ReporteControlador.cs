@@ -1236,4 +1236,128 @@ public class ReporteControlador : ControllerBase
     }
 
     #endregion
+
+    #region Endpoints - Reporte de Movimiento de Agencias
+
+    /// <summary>
+    /// Consulta el Reporte de Movimiento de Agencias con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("movimiento-agencias/consultar")]
+    [Tags("Reporte Movimiento Agencias")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteMovimientoAgenciasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteMovimientoAgenciasItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteMovimientoAgencias(
+        [FromBody] ReporteMovimientoAgenciasConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuestaRepositorio = await _casosDeUso.MovimientoAgencias.Consultar.EjecutarAsync(
+                request,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning("Validación fallida en consulta de movimiento de agencias", new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al consultar movimiento de agencias", ex);
+            _logger.LogError(ex, "Error al consultar movimiento de agencias: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Movimiento de Agencias");
+        }
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Movimiento de Agencias a Excel
+    /// </summary>
+    [HttpPost("movimiento-agencias/exportar")]
+    [Tags("Reporte Movimiento Agencias")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteMovimientoAgencias(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Exportación de reporte de movimiento de agencias iniciada", new Dictionary<string, string>
+            {
+                { ClaveReporte, "MovimientoAgencias" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
+            });
+
+            // Validar que el tipo de exportación sea Excel (por ahora)
+            if (request.TipoExportacion != ExportType.Excel)
+            {
+                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
+                {
+                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
+                });
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
+            }
+
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+            {
+                return this.BadRequest(MensajeNombreArchivoRequerido);
+            }
+
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+            {
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
+            }
+
+            var tipoReporte = TipoReporte.MovimientoAgencias;
+
+            var archivoBytes = await _exportService.ExportAsync<ReporteMovimientoAgenciasExportarRequest, ReporteMovimientoAgenciasItemDto>(
+                tipoReporte,
+                request,
+                cancellationToken);
+
+            _loggerEventGrid.Info("Exportación de reporte de movimiento de agencias completada", new Dictionary<string, string>
+            {
+                { ClaveReporte, "MovimientoAgencias" },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
+            });
+
+            return File(
+                archivoBytes,
+                ContentTypeExcel,
+                request.NombreArchivo);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al exportar reporte de movimiento de agencias", ex);
+            _logger.LogError(ex, "Error al exportar reporte de movimiento de agencias: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Movimiento de Agencias");
+        }
+    }
+
+    #endregion
 }
