@@ -194,7 +194,18 @@ public class BulkLoadWorker : BackgroundService
                 return;
             }
 
-            await ProcesarJobAsync(job, jobRepositorio, excelService, blobStorageService, serviceBusService, crearUsuarioCasoDeUso, mapperService, companiaRepositorio, servicioInternalEntraId, args.CancellationToken);
+            var context = new ProcesarJobContext(
+                jobRepositorio,
+                excelService,
+                blobStorageService,
+                serviceBusService,
+                crearUsuarioCasoDeUso,
+                mapperService,
+                companiaRepositorio,
+                servicioInternalEntraId,
+                _logger);
+
+            await ProcesarJobAsync(job, context, args.CancellationToken);
 
             await args.CompleteMessageAsync(args.Message, args.CancellationToken);
         }
@@ -260,6 +271,17 @@ public class BulkLoadWorker : BackgroundService
         ICompaniaRepositorio CompaniaRepositorio,
         IServicioInternalEntraId ServicioInternalEntraId,
         List<ProgresoPasoDto> PasosProgreso,
+        ILogger<BulkLoadWorker> Logger);
+
+    private sealed record ProcesarJobContext(
+        IBulkLoadJobRepositorio JobRepositorio,
+        ExcelBulkLoadService ExcelService,
+        IBlobStorageService BlobStorageService,
+        BulkLoadServiceBusService ServiceBusService,
+        CrearUsuarioCasoDeUso CrearUsuarioCasoDeUso,
+        BulkLoadMapperService MapperService,
+        ICompaniaRepositorio CompaniaRepositorio,
+        IServicioInternalEntraId ServicioInternalEntraId,
         ILogger<BulkLoadWorker> Logger);
 
     private static async Task ActualizarProgresoAsync(
@@ -976,29 +998,22 @@ public class BulkLoadWorker : BackgroundService
 
     private async Task ProcesarJobAsync(
         BulkLoadJob job,
-        IBulkLoadJobRepositorio jobRepositorio,
-        ExcelBulkLoadService excelService,
-        IBlobStorageService blobStorageService,
-        BulkLoadServiceBusService serviceBusService,
-        CrearUsuarioCasoDeUso crearUsuarioCasoDeUso,
-        BulkLoadMapperService mapperService,
-        ICompaniaRepositorio companiaRepositorio,
-        IServicioInternalEntraId servicioInternalEntraId,
+        ProcesarJobContext context,
         CancellationToken cancellationToken)
     {
         try
         {
-            var pasosProgreso = await InicializarProcesamientoAsync(job, jobRepositorio, serviceBusService, cancellationToken);
+            var pasosProgreso = await InicializarProcesamientoAsync(job, context.JobRepositorio, context.ServiceBusService, cancellationToken);
 
-            var filas = await DescargarYLeerExcelAsync(job, jobRepositorio, excelService, blobStorageService, serviceBusService, pasosProgreso, cancellationToken);
+            var filas = await DescargarYLeerExcelAsync(job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, cancellationToken);
 
             var (tiposZona, nombresZona, nivelesPorTipo, nivelesPorNombre, lugares, tiposIdentificacion) =
-                await ObtenerDatosValidacionAsync(job, jobRepositorio, serviceBusService, pasosProgreso, filas.Count, cancellationToken);
+                await ObtenerDatosValidacionAsync(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, filas.Count, cancellationToken);
 
             var contextValidacion = new ValidarFilasExcelContext(
                 job,
-                jobRepositorio,
-                serviceBusService,
+                context.JobRepositorio,
+                context.ServiceBusService,
                 tiposZona,
                 nombresZona,
                 lugares,
@@ -1006,7 +1021,7 @@ public class BulkLoadWorker : BackgroundService
                 nivelesPorNombre,
                 tiposIdentificacion,
                 pasosProgreso,
-                _logger);
+                context.Logger);
 
             var resultadosValidacion = await ValidarFilasExcelAsync(filas, contextValidacion, cancellationToken);
 
@@ -1017,12 +1032,12 @@ public class BulkLoadWorker : BackgroundService
 
             var contextValidarYProcesar = new ValidarYProcesarFilasContext(
                 job,
-                jobRepositorio,
-                serviceBusService,
-                companiaRepositorio,
-                servicioInternalEntraId,
+                context.JobRepositorio,
+                context.ServiceBusService,
+                context.CompaniaRepositorio,
+                context.ServicioInternalEntraId,
                 pasosProgreso,
-                _logger);
+                context.Logger);
 
             var (filasValidadas, filasConErrores) = await ValidarYProcesarFilasAsync(
                 filas, resultadosValidacion, contextValidarYProcesar, cancellationToken);
@@ -1030,28 +1045,28 @@ public class BulkLoadWorker : BackgroundService
             job.FilasConErrores = filasConErrores.Count;
             job.FilasExitosas = filasValidadas.Count;
 
-            if (await ManejarErroresValidacionYRetornarAsync(job, jobRepositorio, serviceBusService, filasConErrores, filas.Count, cancellationToken))
+            if (await ManejarErroresValidacionYRetornarAsync(job, context.JobRepositorio, context.ServiceBusService, filasConErrores, filas.Count, cancellationToken))
             {
                 return;
             }
 
             var contextProcesar = new ProcesarFilasValidadasContext(
                 job,
-                jobRepositorio,
-                serviceBusService,
-                mapperService,
-                crearUsuarioCasoDeUso,
+                context.JobRepositorio,
+                context.ServiceBusService,
+                context.MapperService,
+                context.CrearUsuarioCasoDeUso,
                 pasosProgreso,
-                _logger);
+                context.Logger);
 
             await ProcesarFilasValidadasOManejarErroresAsync(
                 filasValidadas, filasConErrores, contextProcesar, cancellationToken);
 
-            await FinalizarJobAsync(job, jobRepositorio, serviceBusService, _logger, cancellationToken);
+            await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, cancellationToken);
         }
         catch (Exception ex)
         {
-            await ManejarExcepcionProcesamientoAsync(job, jobRepositorio, serviceBusService, ex);
+            await ManejarExcepcionProcesamientoAsync(job, context.JobRepositorio, context.ServiceBusService, ex);
             throw;
         }
     }

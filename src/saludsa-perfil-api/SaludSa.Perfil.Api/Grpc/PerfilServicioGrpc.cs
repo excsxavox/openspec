@@ -486,7 +486,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
-    private List<Guid> ParsearYValidarIdPerfiles(IEnumerable<string> idPerfiles)
+    private static List<Guid> ParsearYValidarIdPerfiles(IEnumerable<string> idPerfiles)
     {
         return idPerfiles
             .Where(id => Guid.TryParse(id, out _))
@@ -539,7 +539,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToListAsync(cancellationToken);
     }
 
-    private List<UsuarioAgrupadoDto> AgruparUsuariosDistintos(List<UsuarioConPerfilDto> usuariosConPerfiles)
+    private static List<UsuarioAgrupadoDto> AgruparUsuariosDistintos(List<UsuarioConPerfilDto> usuariosConPerfiles)
     {
         return usuariosConPerfiles
             .GroupBy(x => x.IdUsuario)
@@ -551,7 +551,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToList();
     }
 
-    private UsuariosPorPerfilesRespuesta ConstruirRespuestaUsuariosPorPerfiles(List<UsuarioAgrupadoDto> usuariosDistintos)
+    private static UsuariosPorPerfilesRespuesta ConstruirRespuestaUsuariosPorPerfiles(List<UsuarioAgrupadoDto> usuariosDistintos)
     {
         var respuesta = new UsuariosPorPerfilesRespuesta
         {
@@ -629,7 +629,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
-    private List<Guid> ParsearYValidarUserIds(IEnumerable<string> idUsuarios)
+    private static List<Guid> ParsearYValidarUserIds(IEnumerable<string> idUsuarios)
     {
         return idUsuarios
             .Where(id => Guid.TryParse(id, out _))
@@ -655,7 +655,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         }
     }
 
-    private Guid ValidarYParsearIdCompania(string? idCompania)
+    private static Guid ValidarYParsearIdCompania(string? idCompania)
     {
         if (string.IsNullOrWhiteSpace(idCompania) || 
             !Guid.TryParse(idCompania, out var idCompaniaParsed))
@@ -687,7 +687,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .ToListAsync(cancellationToken);
     }
 
-    private PerfilesActivosRespuesta MapearUsuariosAPerfiles(
+    private static PerfilesActivosRespuesta MapearUsuariosAPerfiles(
         List<Guid> userIds,
         List<PerfilUsuario> perfilesUsuarios)
     {
@@ -714,7 +714,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         return respuesta;
     }
 
-    private PerfilUsuario? ObtenerPerfilMasReciente(
+    private static PerfilUsuario? ObtenerPerfilMasReciente(
         List<PerfilUsuario> perfilesUsuarios,
         Guid userId)
     {
@@ -724,7 +724,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
             .FirstOrDefault();
     }
 
-    private PerfilActivoInfo CrearPerfilActivoInfo(PerfilUsuario perfilUsuario)
+    private static PerfilActivoInfo CrearPerfilActivoInfo(PerfilUsuario perfilUsuario)
     {
         return new PerfilActivoInfo
         {
@@ -735,7 +735,7 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
         };
     }
 
-    private PerfilActivoInfo CrearPerfilActivoInfoVacio()
+    private static PerfilActivoInfo CrearPerfilActivoInfoVacio()
     {
         return new PerfilActivoInfo
         {
