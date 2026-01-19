@@ -19,36 +19,18 @@ namespace SaludSa.Perfil.Api.PuntosFinales.Perfil.v1;
 [Produces("application/json")]
 public class PerfilControlador : ControllerBase
 {
-    private readonly ObtenerMenuUsuarioCasoDeUso _obtenerMenuCasoDeUso;
-    private readonly ListarPerfilesCasoDeUso _listarPerfilesCasoDeUso;
-    private readonly BuscarPerfilesCasoDeUso _buscarPerfilesCasoDeUso;
-    private readonly ObtenerPerfilPorIdCasoDeUso _obtenerPerfilPorIdCasoDeUso;
-    private readonly CrearPerfilCasoDeUso _crearPerfilCasoDeUso;
-    private readonly ActualizarPerfilCasoDeUso _actualizarPerfilCasoDeUso;
-    private readonly CambiarEstadoPerfilCasoDeUso _cambiarEstadoPerfilCasoDeUso;
+    private readonly CasosDeUsoPerfilOpciones _casosDeUso;
     private readonly ILogger<PerfilControlador> _logger;
 
     // Constantes para literales repetidos (S1192)
     private const string MensajeErrorValidacion = "Error de validación";
 
     public PerfilControlador(
-        ObtenerMenuUsuarioCasoDeUso obtenerMenuCasoDeUso,
-        ListarPerfilesCasoDeUso listarPerfilesCasoDeUso,
-        BuscarPerfilesCasoDeUso buscarPerfilesCasoDeUso,
-        ObtenerPerfilPorIdCasoDeUso obtenerPerfilPorIdCasoDeUso,
-        CrearPerfilCasoDeUso crearPerfilCasoDeUso,
-        ActualizarPerfilCasoDeUso actualizarPerfilCasoDeUso,
-        CambiarEstadoPerfilCasoDeUso cambiarEstadoPerfilCasoDeUso,
+        CasosDeUsoPerfilOpciones casosDeUso,
         ILogger<PerfilControlador> logger)
     {
-        _obtenerMenuCasoDeUso = obtenerMenuCasoDeUso;
-        _listarPerfilesCasoDeUso = listarPerfilesCasoDeUso;
-        _buscarPerfilesCasoDeUso = buscarPerfilesCasoDeUso;
-        _obtenerPerfilPorIdCasoDeUso = obtenerPerfilPorIdCasoDeUso;
-        _crearPerfilCasoDeUso = crearPerfilCasoDeUso;
-        _actualizarPerfilCasoDeUso = actualizarPerfilCasoDeUso;
-        _cambiarEstadoPerfilCasoDeUso = cambiarEstadoPerfilCasoDeUso;
-        _logger = logger;
+        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <summary>
@@ -73,7 +55,7 @@ public class PerfilControlador : ControllerBase
             // Obtener ID del usuario desde el token JWT
             var idUsuario = User.ObtenerIdUsuario();
 
-            var resultado = await _obtenerMenuCasoDeUso.EjecutarAsync(idUsuario, cancellationToken);
+            var resultado = await _casosDeUso.ObtenerMenuUsuario.EjecutarAsync(idUsuario, cancellationToken);
 
             return this.Ok(resultado, "Menú obtenido exitosamente");
         }
@@ -122,7 +104,7 @@ public class PerfilControlador : ControllerBase
         try
         {
             // Un solo método que determina automáticamente si debe paginar o no
-            var respuestaRepositorio = await _listarPerfilesCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ListarPerfiles.EjecutarAsync(
                 idCompania,
                 pagina,
                 tamanoPagina,
@@ -182,7 +164,7 @@ public class PerfilControlador : ControllerBase
         try
         {
             // Un solo método que determina automáticamente si debe paginar o no
-            var respuestaRepositorio = await _buscarPerfilesCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.BuscarPerfiles.EjecutarAsync(
                 idCompania,
                 nombre,
                 esActivo,
@@ -232,7 +214,7 @@ public class PerfilControlador : ControllerBase
     {
         try
         {
-            var resultado = await _obtenerPerfilPorIdCasoDeUso.EjecutarAsync(idPerfil, cancellationToken);
+            var resultado = await _casosDeUso.ObtenerPerfilPorId.EjecutarAsync(idPerfil, cancellationToken);
 
             return this.Ok(resultado, "Perfil obtenido exitosamente");
         }
@@ -280,7 +262,7 @@ public class PerfilControlador : ControllerBase
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
             var idCompaniaDelToken = User.ObtenerIdCompania();
             
-            var resultado = await _crearPerfilCasoDeUso.EjecutarAsync(
+            var resultado = await _casosDeUso.CrearPerfil.EjecutarAsync(
                 solicitud,
                 idCompaniaDelToken,
                 usuarioAuditoria,
@@ -365,7 +347,7 @@ public class PerfilControlador : ControllerBase
             var idCompaniaDelToken = User.ObtenerIdCompania();
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            var resultado = await _actualizarPerfilCasoDeUso.EjecutarAsync(
+            var resultado = await _casosDeUso.ActualizarPerfil.EjecutarAsync(
                 solicitud,
                 idCompaniaDelToken,
                 usuarioAuditoria,
@@ -440,7 +422,7 @@ public class PerfilControlador : ControllerBase
             // Obtener usuario desde token JWT
             var usuarioAuditoria = User.Identity?.Name ?? "sistema";
 
-            var resultado = await _cambiarEstadoPerfilCasoDeUso.EjecutarAsync(
+            var resultado = await _casosDeUso.CambiarEstadoPerfil.EjecutarAsync(
                 idPerfil,
                 solicitud.Activo,
                 usuarioAuditoria,
