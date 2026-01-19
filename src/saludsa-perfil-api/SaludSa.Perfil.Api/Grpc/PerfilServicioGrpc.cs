@@ -10,6 +10,25 @@ using SaludSa.Perfil.Infraestructura.Persistencia;
 namespace SaludSa.Perfil.Api.Grpc;
 
 /// <summary>
+/// DTO auxiliar para usuarios con perfiles
+/// </summary>
+internal class UsuarioConPerfilDto
+{
+    public Guid IdUsuario { get; set; }
+    public Guid IdPerfil { get; set; }
+    public string NombrePerfil { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// DTO auxiliar para usuarios agrupados
+/// </summary>
+internal class UsuarioAgrupadoDto
+{
+    public Guid IdUsuario { get; set; }
+    public string NombrePerfil { get; set; } = string.Empty;
+}
+
+/// <summary>
 /// Implementación del servicio gRPC de Perfiles
 /// </summary>
 public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
@@ -421,116 +440,152 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
     {
         try
         {
-            // Validate input
             if (request.IdPerfiles == null || request.IdPerfiles.Count == 0)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("ObtenerUsuariosPorPerfiles llamado sin IDs de perfiles");
-                }
+                LogSinIdPerfiles();
                 return new UsuariosPorPerfilesRespuesta { Total = 0 };
             }
             
-            // Parse profile IDs
-            var idPerfiles = request.IdPerfiles
-                .Where(id => Guid.TryParse(id, out _))
-                .Select(id => Guid.Parse(id))
-                .ToList();
+            var idPerfiles = ParsearYValidarIdPerfiles(request.IdPerfiles);
             
             if (idPerfiles.Count == 0)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("ObtenerUsuariosPorPerfiles: Ningún ID de perfil válido proporcionado");
-                }
+                LogIdPerfilesInvalidos();
                 return new UsuariosPorPerfilesRespuesta { Total = 0 };
             }
             
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Buscando usuarios con perfiles: {Perfiles}", 
-                    string.Join(", ", idPerfiles));
-            }
+            LogInicioBuscarUsuarios(idPerfiles);
             
-            var ahora = DateTime.UtcNow;
+            var idCompania = ValidarYParsearIdCompania(request.IdCompania);
             
-            // Parse and VALIDATE idCompania (MANDATORY)
-            if (string.IsNullOrWhiteSpace(request.IdCompania) || 
-                !Guid.TryParse(request.IdCompania, out var idCompania))
-            {
-                throw new RpcException(new Status(
-                    StatusCode.InvalidArgument, 
-                    "IdCompania es obligatorio y debe ser un GUID válido"));
-            }
+            var usuariosConPerfiles = await ObtenerUsuariosConPerfilesAsync(
+                idPerfiles, 
+                idCompania, 
+                context.CancellationToken);
             
-            // Build query with MANDATORY company filters
-            // Filter by:
-            // 1. PerfilUsuario.IdCompania (relationship table)
-            // 2. Perfil.IdCompania (profile table)
-            var query = _contexto.UsuarioPerfiles
-                .Include(up => up.Perfil)
-                .Where(up => idPerfiles.Contains(up.IdPerfil)  // Filter by requested profiles
-                    && up.Activo                               // Only active relationships
-                    && up.Perfil.Activo                        // Only active profiles
-                    && up.IdCompania == idCompania             // ✅ MANDATORY: Filter PerfilUsuario table by company
-                    && up.Perfil.IdCompania == idCompania      // ✅ MANDATORY: Filter Perfil table by company
-                    && up.VigenteDesde <= ahora
-                    && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora));
+            var usuariosDistintos = AgruparUsuariosDistintos(usuariosConPerfiles);
             
-            // Execute query and get distinct user IDs
-            var usuariosConPerfiles = await query
-                .Select(up => new 
-                { 
-                    up.IdUsuario, 
-                    up.IdPerfil,
-                    up.Perfil.NombrePerfil 
-                })
-                .ToListAsync(context.CancellationToken);
+            var respuesta = ConstruirRespuestaUsuariosPorPerfiles(usuariosDistintos);
             
-            // Group by user to get distinct users (a user might have multiple of the requested profiles)
-            var usuariosDistintos = usuariosConPerfiles
-                .GroupBy(x => x.IdUsuario)
-                .Select(g => new
-                {
-                    IdUsuario = g.Key,
-                    // Take the most recent profile assignment
-                    NombrePerfil = g.First().NombrePerfil
-                })
-                .ToList();
-            
-            var respuesta = new UsuariosPorPerfilesRespuesta
-            {
-                Total = usuariosDistintos.Count
-            };
-            
-            respuesta.IdUsuarios.AddRange(
-                usuariosDistintos.Select(u => u.IdUsuario.ToString()));
-            
-            // Optional: Include profile names in response for efficiency
-            foreach (var usuario in usuariosDistintos)
-            {
-                respuesta.PerfilesPorUsuario.Add(
-                    usuario.IdUsuario.ToString(), 
-                    usuario.NombrePerfil);
-            }
-            
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "ObtenerUsuariosPorPerfiles: {Count} usuarios encontrados con perfiles solicitados", 
-                    usuariosDistintos.Count);
-            }
+            LogResultadoBuscarUsuarios(usuariosDistintos.Count);
             
             return respuesta;
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener usuarios por perfiles");
-            }
+            LogErrorObtenerUsuariosPorPerfiles(ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener usuarios por perfiles"));
+        }
+    }
+
+    private void LogSinIdPerfiles()
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("ObtenerUsuariosPorPerfiles llamado sin IDs de perfiles");
+        }
+    }
+
+    private List<Guid> ParsearYValidarIdPerfiles(IEnumerable<string> idPerfiles)
+    {
+        return idPerfiles
+            .Where(id => Guid.TryParse(id, out _))
+            .Select(id => Guid.Parse(id))
+            .ToList();
+    }
+
+    private void LogIdPerfilesInvalidos()
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("ObtenerUsuariosPorPerfiles: Ningún ID de perfil válido proporcionado");
+        }
+    }
+
+    private void LogInicioBuscarUsuarios(List<Guid> idPerfiles)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Buscando usuarios con perfiles: {Perfiles}", 
+                string.Join(", ", idPerfiles));
+        }
+    }
+
+    private async Task<List<UsuarioConPerfilDto>> ObtenerUsuariosConPerfilesAsync(
+        List<Guid> idPerfiles,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var ahora = DateTime.UtcNow;
+        
+        var query = _contexto.UsuarioPerfiles
+            .Include(up => up.Perfil)
+            .Where(up => idPerfiles.Contains(up.IdPerfil)
+                && up.Activo
+                && up.Perfil.Activo
+                && up.IdCompania == idCompania
+                && up.Perfil.IdCompania == idCompania
+                && up.VigenteDesde <= ahora
+                && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora));
+        
+        return await query
+            .Select(up => new UsuarioConPerfilDto
+            { 
+                IdUsuario = up.IdUsuario, 
+                IdPerfil = up.IdPerfil,
+                NombrePerfil = up.Perfil.NombrePerfil 
+            })
+            .ToListAsync(cancellationToken);
+    }
+
+    private List<UsuarioAgrupadoDto> AgruparUsuariosDistintos(List<UsuarioConPerfilDto> usuariosConPerfiles)
+    {
+        return usuariosConPerfiles
+            .GroupBy(x => x.IdUsuario)
+            .Select(g => new UsuarioAgrupadoDto
+            {
+                IdUsuario = g.Key,
+                NombrePerfil = g.First().NombrePerfil
+            })
+            .ToList();
+    }
+
+    private UsuariosPorPerfilesRespuesta ConstruirRespuestaUsuariosPorPerfiles(List<UsuarioAgrupadoDto> usuariosDistintos)
+    {
+        var respuesta = new UsuariosPorPerfilesRespuesta
+        {
+            Total = usuariosDistintos.Count
+        };
+        
+        respuesta.IdUsuarios.AddRange(
+            usuariosDistintos.Select(u => u.IdUsuario.ToString()));
+        
+        foreach (var usuario in usuariosDistintos)
+        {
+            respuesta.PerfilesPorUsuario.Add(
+                usuario.IdUsuario.ToString(), 
+                usuario.NombrePerfil);
+        }
+        
+        return respuesta;
+    }
+
+    private void LogResultadoBuscarUsuarios(int count)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "ObtenerUsuariosPorPerfiles: {Count} usuarios encontrados con perfiles solicitados", 
+                count);
+        }
+    }
+
+    private void LogErrorObtenerUsuariosPorPerfiles(Exception ex)
+    {
+        if (_logger.IsEnabled(LogLevel.Error))
+        {
+            _logger.LogError(ex, "Error al obtener usuarios por perfiles");
         }
     }
 
@@ -544,102 +599,172 @@ public class PerfilServicioGrpc : PerfilGrpc.PerfilGrpcBase
     {
         try
         {
-            var userIds = request.IdUsuarios
-                .Where(id => Guid.TryParse(id, out _))
-                .Select(id => Guid.Parse(id))
-                .ToList();
+            var userIds = ParsearYValidarUserIds(request.IdUsuarios);
             
             if (userIds.Count == 0)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("ObtenerPerfilesActivosPorUsuarios llamado sin IDs de usuarios");
-                }
+                LogSinUserIds();
                 return new PerfilesActivosRespuesta();
             }
             
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Obteniendo perfiles activos para {Count} usuarios", 
-                    userIds.Count);
-            }
+            LogInicioObtenerPerfiles(userIds.Count);
             
-            // Parse and VALIDATE idCompania (MANDATORY)
-            if (string.IsNullOrWhiteSpace(request.IdCompania) || 
-                !Guid.TryParse(request.IdCompania, out var idCompania))
-            {
-                throw new RpcException(new Status(
-                    StatusCode.InvalidArgument, 
-                    "IdCompania es obligatorio para filtrar tabla PerfilUsuario"));
-            }
+            var idCompania = ValidarYParsearIdCompania(request.IdCompania);
             
-            var ahora = DateTime.UtcNow;
+            var perfilesUsuarios = await ObtenerPerfilesUsuariosAsync(
+                userIds, 
+                idCompania, 
+                context.CancellationToken);
             
-            // Query PerfilUsuario with MANDATORY company filters
-            // Filter by:
-            // 1. PerfilUsuario.IdCompania (relationship table)
-            // 2. Perfil.IdCompania (profile table)
-            var perfilesUsuarios = await _contexto.UsuarioPerfiles
-                .Include(up => up.Perfil)
-                .Where(up => userIds.Contains(up.IdUsuario)        // Filter by requested users
-                    && up.Activo                                    // Only active relationships
-                    && up.Perfil.Activo                             // Only active profiles
-                    && up.IdCompania == idCompania                  // ✅ MANDATORY: Filter PerfilUsuario by company
-                    && up.Perfil.IdCompania == idCompania           // ✅ MANDATORY: Filter Perfil by company
-                    && up.VigenteDesde <= ahora
-                    && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora))
-                .ToListAsync(context.CancellationToken);
+            var respuesta = MapearUsuariosAPerfiles(userIds, perfilesUsuarios);
             
-            var respuesta = new PerfilesActivosRespuesta();
-            
-            // Map each user to their profile (or mark as no profile)
-            foreach (var userId in userIds)
-            {
-                var perfilUsuario = perfilesUsuarios
-                    .Where(pu => pu.IdUsuario == userId)
-                    .OrderByDescending(pu => pu.FechaAsignacion)
-                    .FirstOrDefault();
-                
-                if (perfilUsuario != null)
-                {
-                    respuesta.PerfilesPorUsuario.Add(userId.ToString(), new PerfilActivoInfo
-                    {
-                        IdPerfil = perfilUsuario.IdPerfil.ToString(),
-                        CodigoPerfil = perfilUsuario.Perfil.CodigoPerfil,
-                        NombrePerfil = perfilUsuario.Perfil.NombrePerfil,
-                        TienePerfil = true
-                    });
-                }
-                else
-                {
-                    respuesta.PerfilesPorUsuario.Add(userId.ToString(), new PerfilActivoInfo
-                    {
-                        TienePerfil = false,
-                        NombrePerfil = string.Empty,
-                        CodigoPerfil = string.Empty,
-                        IdPerfil = string.Empty
-                    });
-                }
-            }
-            
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "ObtenerPerfilesActivosPorUsuarios: {ConPerfiles} de {Total} usuarios tienen perfiles activos", 
-                    respuesta.PerfilesPorUsuario.Count(kvp => kvp.Value.TienePerfil),
-                    userIds.Count);
-            }
+            LogResultadoObtenerPerfiles(respuesta, userIds.Count);
             
             return respuesta;
         }
         catch (Exception ex)
         {
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al obtener perfiles activos por usuarios");
-            }
+            LogErrorObtenerPerfiles(ex);
             throw new RpcException(new Status(StatusCode.Internal, "Error al obtener perfiles de usuarios"));
+        }
+    }
+
+    private List<Guid> ParsearYValidarUserIds(IEnumerable<string> idUsuarios)
+    {
+        return idUsuarios
+            .Where(id => Guid.TryParse(id, out _))
+            .Select(id => Guid.Parse(id))
+            .ToList();
+    }
+
+    private void LogSinUserIds()
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("ObtenerPerfilesActivosPorUsuarios llamado sin IDs de usuarios");
+        }
+    }
+
+    private void LogInicioObtenerPerfiles(int count)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Obteniendo perfiles activos para {Count} usuarios", 
+                count);
+        }
+    }
+
+    private Guid ValidarYParsearIdCompania(string? idCompania)
+    {
+        if (string.IsNullOrWhiteSpace(idCompania) || 
+            !Guid.TryParse(idCompania, out var idCompaniaParsed))
+        {
+            throw new RpcException(new Status(
+                StatusCode.InvalidArgument, 
+                "IdCompania es obligatorio para filtrar tabla PerfilUsuario"));
+        }
+
+        return idCompaniaParsed;
+    }
+
+    private async Task<List<PerfilUsuario>> ObtenerPerfilesUsuariosAsync(
+        List<Guid> userIds,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var ahora = DateTime.UtcNow;
+        
+        return await _contexto.UsuarioPerfiles
+            .Include(up => up.Perfil)
+            .Where(up => userIds.Contains(up.IdUsuario)
+                && up.Activo
+                && up.Perfil.Activo
+                && up.IdCompania == idCompania
+                && up.Perfil.IdCompania == idCompania
+                && up.VigenteDesde <= ahora
+                && (!up.VigenteHasta.HasValue || up.VigenteHasta.Value >= ahora))
+            .ToListAsync(cancellationToken);
+    }
+
+    private PerfilesActivosRespuesta MapearUsuariosAPerfiles(
+        List<Guid> userIds,
+        List<PerfilUsuario> perfilesUsuarios)
+    {
+        var respuesta = new PerfilesActivosRespuesta();
+        
+        foreach (var userId in userIds)
+        {
+            var perfilUsuario = ObtenerPerfilMasReciente(perfilesUsuarios, userId);
+            
+            if (perfilUsuario != null)
+            {
+                respuesta.PerfilesPorUsuario.Add(
+                    userId.ToString(), 
+                    CrearPerfilActivoInfo(perfilUsuario));
+            }
+            else
+            {
+                respuesta.PerfilesPorUsuario.Add(
+                    userId.ToString(), 
+                    CrearPerfilActivoInfoVacio());
+            }
+        }
+        
+        return respuesta;
+    }
+
+    private PerfilUsuario? ObtenerPerfilMasReciente(
+        List<PerfilUsuario> perfilesUsuarios,
+        Guid userId)
+    {
+        return perfilesUsuarios
+            .Where(pu => pu.IdUsuario == userId)
+            .OrderByDescending(pu => pu.FechaAsignacion)
+            .FirstOrDefault();
+    }
+
+    private PerfilActivoInfo CrearPerfilActivoInfo(PerfilUsuario perfilUsuario)
+    {
+        return new PerfilActivoInfo
+        {
+            IdPerfil = perfilUsuario.IdPerfil.ToString(),
+            CodigoPerfil = perfilUsuario.Perfil.CodigoPerfil,
+            NombrePerfil = perfilUsuario.Perfil.NombrePerfil,
+            TienePerfil = true
+        };
+    }
+
+    private PerfilActivoInfo CrearPerfilActivoInfoVacio()
+    {
+        return new PerfilActivoInfo
+        {
+            TienePerfil = false,
+            NombrePerfil = string.Empty,
+            CodigoPerfil = string.Empty,
+            IdPerfil = string.Empty
+        };
+    }
+
+    private void LogResultadoObtenerPerfiles(
+        PerfilesActivosRespuesta respuesta,
+        int totalUsuarios)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var conPerfiles = respuesta.PerfilesPorUsuario.Count(kvp => kvp.Value.TienePerfil);
+            _logger.LogInformation(
+                "ObtenerPerfilesActivosPorUsuarios: {ConPerfiles} de {Total} usuarios tienen perfiles activos", 
+                conPerfiles,
+                totalUsuarios);
+        }
+    }
+
+    private void LogErrorObtenerPerfiles(Exception ex)
+    {
+        if (_logger.IsEnabled(LogLevel.Error))
+        {
+            _logger.LogError(ex, "Error al obtener perfiles activos por usuarios");
         }
     }
 }
