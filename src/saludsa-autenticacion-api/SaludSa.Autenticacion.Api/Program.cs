@@ -45,7 +45,7 @@ builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Aute
 // El microservicio de autenticación valida sesiones en BD
 builder.Services.AgregarAutenticacionJwt(builder.Configuration, validarSesionesActivas: true);
 
-builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowAngular");
+builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowAngular", "Cors");
 
 builder.Services.ConfigurarHealthChecks();
 

@@ -76,7 +76,7 @@ builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Perf
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
-builder.Services.ConfigurarCorsPermitirTodo("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
+builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowAngular", "Cors");
 
 var app = builder.Build();
 
@@ -94,7 +94,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
-app.UseCors("PermitirTodo");
+app.UseCors("AllowAngular");
 app.UseAutenticacionJwt();
 app.UseAuthorization();
 app.MapGrpcService<SaludSa.Perfil.Api.Grpc.PerfilServicioGrpc>();

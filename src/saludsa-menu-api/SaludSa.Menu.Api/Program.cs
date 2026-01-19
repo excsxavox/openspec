@@ -46,7 +46,7 @@ builder.Services.AgregarAplicacionMenu();
 // LOGGING Y CORS
 // ============================================
 builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Menu.Api");
-builder.Services.ConfigurarCorsPermitirTodo();
+builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowAngular", "Cors");
 
 var app = builder.Build();
 
@@ -63,7 +63,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseCors("PermitirTodo");
+app.UseCors("AllowAngular");
 app.UseAuthorization();
 app.MapGrpcService<MenuServicioGrpc>();
 app.MapControllers();

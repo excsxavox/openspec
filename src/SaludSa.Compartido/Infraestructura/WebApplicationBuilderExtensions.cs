@@ -47,55 +47,38 @@ public static class WebApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Configura CORS con la política "PermitirTodo" permitiendo cualquier origen, método y header
-    /// </summary>
-    public static IServiceCollection ConfigurarCorsPermitirTodo(
-        this IServiceCollection services,
-        params string[] exposedHeaders)
-    {
-        services.AddCors(options =>
-        {
-            options.AddPolicy("PermitirTodo", policy =>
-            {
-                var corsPolicy = policy.AllowAnyOrigin()
-                      .AllowAnyMethod()
-                      .AllowAnyHeader();
-
-                if (exposedHeaders != null && exposedHeaders.Length > 0)
-                {
-                    corsPolicy.WithExposedHeaders(exposedHeaders);
-                }
-            });
-        });
-        return services;
-    }
-
-    /// <summary>
     /// Configura CORS con la política especificada desde la configuración
     /// </summary>
     public static IServiceCollection ConfigurarCorsDesdeConfiguracion(
         this IServiceCollection services,
         IConfiguration configuration,
         string nombrePolitica = "AllowAngular",
-        string nombreSeccionConfig = "Cors:OrigenesPermitidos")
+        string nombreSeccionConfig = "Cors")
     {
         services.AddCors(options =>
         {
             options.AddPolicy(nombrePolitica, policy =>
             {
-                var origenes = configuration.GetSection(nombreSeccionConfig).Get<string[]>();
+                var origenes = configuration.GetSection($"{nombreSeccionConfig}:AllowedOrigins").Get<string[]>();
 
                 if (origenes == null || origenes.Length == 0)
                 {
                     throw new InvalidOperationException(
-                        $"La configuración '{nombreSeccionConfig}' no está definida o está vacía. " +
+                        $"La configuración '{nombreSeccionConfig}:AllowedOrigins' no está definida o está vacía. " +
                         "Debe especificar al menos un origen permitido para CORS.");
                 }
 
-                policy.WithOrigins(origenes)
+                var exposedHeaders = configuration.GetSection($"{nombreSeccionConfig}:ExposedHeaders").Get<string[]>();
+
+                var corsPolicy = policy.WithOrigins(origenes)
                       .AllowAnyMethod()
                       .AllowAnyHeader()
                       .AllowCredentials();
+
+                if (exposedHeaders != null && exposedHeaders.Length > 0)
+                {
+                    corsPolicy.WithExposedHeaders(exposedHeaders);
+                }
             });
         });
         return services;
