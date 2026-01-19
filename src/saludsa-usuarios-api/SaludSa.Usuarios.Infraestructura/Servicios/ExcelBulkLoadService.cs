@@ -257,6 +257,15 @@ public class ExcelBulkLoadService
         ultimoHandler.SetNext(handlerZonificacion);
     }
 
+    /// <summary>
+    /// Valida todas las filas usando el handler principal de la cadena de responsabilidad.
+    /// Usa IValidacionHandler para mantener la flexibilidad del patrón Chain of Responsibility.
+    /// </summary>
+    /// <remarks>
+    /// SonarQube puede sugerir cambiar a ValidacionDuplicadosHandler, pero esto rompería
+    /// el principio de inversión de dependencias y reduciría la flexibilidad del código.
+    /// El rendimiento no se ve afectado significativamente al usar la interfaz.
+    /// </remarks>
     private static List<ResultadoValidacionFila> ValidarTodasLasFilas(
         List<FilaCargaMasivaDto> filas,
         IValidacionHandler handlerPrincipal)
