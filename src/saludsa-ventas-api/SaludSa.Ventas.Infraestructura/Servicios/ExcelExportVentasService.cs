@@ -166,19 +166,29 @@ public class ExcelExportVentasService
 
     private static List<string> FormatearMetodosPago(List<MetodoPagoDto> metodosPago)
     {
-        return metodosPago.Select(mp =>
+        return metodosPago.Select(FormatearMetodoPago).ToList();
+    }
+
+    private static string FormatearMetodoPago(MetodoPagoDto metodoPago)
+    {
+        var info = metodoPago.IdCatTipoMetodoPago ?? string.Empty;
+        var detalle = ObtenerDetalleMetodoPago(metodoPago);
+        return string.IsNullOrEmpty(detalle) ? info : $"{info} - {detalle}";
+    }
+
+    private static string ObtenerDetalleMetodoPago(MetodoPagoDto metodoPago)
+    {
+        if (metodoPago.TarjetaCredito != null)
         {
-            var info = mp.IdCatTipoMetodoPago ?? string.Empty;
-            if (mp.TarjetaCredito != null)
-            {
-                info += $" - Tarjeta: {mp.TarjetaCredito.NumeroTarjeta}";
-            }
-            else if (mp.TransferenciaBancaria != null)
-            {
-                info += $" - Cuenta: {mp.TransferenciaBancaria.NumeroCuenta}";
-            }
-            return info;
-        }).ToList();
+            return $"Tarjeta: {metodoPago.TarjetaCredito.NumeroTarjeta}";
+        }
+
+        if (metodoPago.TransferenciaBancaria != null)
+        {
+            return $"Cuenta: {metodoPago.TransferenciaBancaria.NumeroCuenta}";
+        }
+
+        return string.Empty;
     }
 
     private static void EscribirCantidades(IXLWorksheet worksheet, VentaCompletaDto venta, int rowNumber)

@@ -1,11 +1,16 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Clientes.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Contactos.CasosDeUso;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
+using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles.CasosDeUso;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
@@ -91,7 +96,19 @@ public static class InyeccionDependencias
         services.AddScoped<CrearVentaConClienteCasoDeUso>();
         services.AddScoped<ObtenerClientePorCedulaCasoDeUso>();
         services.AddScoped<ProcesadorClienteHelper>();
-        services.AddScoped<CreadorVentaCompletaHelper>();
+        services.AddScoped<CreadorVentaCompletaHelper>(sp =>
+        {
+            var context = new CreadorVentaCompletaContext(
+                sp.GetRequiredService<IVentaRepositorio>(),
+                sp.GetRequiredService<IMetodoPagoRepositorio>(),
+                sp.GetRequiredService<IDocumentoRepositorio>(),
+                sp.GetRequiredService<IInmuebleRepositorio>(),
+                sp.GetRequiredService<IMetodoPagoClienteRepositorio>(),
+                sp.GetRequiredService<IAgregarMetodoPagoClienteCasoDeUso>(),
+                sp.GetRequiredService<ISeguridadGrpcClient>(),
+                sp.GetRequiredService<ILogger<CreadorVentaCompletaHelper>>());
+            return new CreadorVentaCompletaHelper(context);
+        });
         
         // Casos de uso de Certificados
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
