@@ -30,6 +30,9 @@ public class ReportesDbContext : DbContext
     // Entidades para Reporte de Cuotas Cobradas
     public DbSet<CuotaCobrada> CuotasCobradas { get; set; }
 
+    // Entidades para Reporte de Movimiento de Agencias
+    public DbSet<MovimientoAgencia> MovimientosAgencias { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -233,6 +236,23 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_metricas_ventas_ejecutivo");
             entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        // Configurar la entidad MovimientoAgencia (Reporte de Movimiento de Agencias)
+        modelBuilder.Entity<MovimientoAgencia>(entity =>
+        {
+            entity.ToTable("sl_rp_movimiento_agencias");
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
