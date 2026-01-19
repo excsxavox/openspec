@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -185,22 +186,30 @@ public class AffinityApiCliente : IAffinityApiCliente
     /// </summary>
     private sealed class TokenResponse
     {
-        public string? Token { get; init; }
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? Token { get; private set; }
     }
 
     private sealed class AffinityResponse
     {
         [JsonPropertyName("status")]
-        public bool Status { get; set; }
+        public bool Status { get; private set; }
 
         [JsonPropertyName("data")]
-        public AffinityData? Data { get; set; }
+        public AffinityData? Data { get; private set; }
 
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         [JsonPropertyName("error")]
-        public object? Error { get; set; }
+        public object? Error { get; private set; }
 
         [JsonPropertyName("message")]
-        public string? Message { get; set; }
+        public string? Message { get; private set; }
     }
 
     private sealed class AffinityData
@@ -372,15 +381,19 @@ public class AffinityApiCliente : IAffinityApiCliente
     private sealed class AffinityPostResponse
     {
         [JsonPropertyName("status")]
-        public bool Status { get; set; }
+        public bool Status { get; private set; }
 
         [JsonPropertyName("data")]
-        public JsonElement Data { get; set; }
+        public JsonElement Data { get; private set; }
 
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         [JsonPropertyName("error")]
-        public JsonElement? Error { get; set; }
+        public JsonElement? Error { get; private set; }
 
         [JsonPropertyName("message")]
-        public string? Message { get; set; }
+        public string? Message { get; private set; }
     }
 }

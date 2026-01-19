@@ -267,10 +267,13 @@ public class CreadorVentaCompletaHelper
         var numeroTarjetaPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
             numeroTarjetaCifradoRSA, cancellationToken);
 
-        var numeroParaLog = numeroTarjetaPlano?.Length > 4
-            ? $"****{numeroTarjetaPlano.Substring(numeroTarjetaPlano.Length - 4)}"
-            : "****";
-        _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var numeroParaLog = numeroTarjetaPlano?.Length > 4
+                ? $"****{numeroTarjetaPlano.Substring(numeroTarjetaPlano.Length - 4)}"
+                : "****";
+            _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
+        }
 
         if (string.IsNullOrWhiteSpace(numeroTarjetaPlano))
         {
