@@ -18,7 +18,7 @@ public interface ICuotasCobradasRepositorio
     /// </summary>
     Task<(List<ReporteCuotasCobradasItemDto> Datos, int TotalRegistros)> ConsultarCuotasCobradasAsync(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -29,7 +29,7 @@ public interface ICuotasCobradasRepositorio
     /// </summary>
     Task<List<ReporteCuotasCobradasItemDto>> ConsultarCuotasCobradasParaExportarAsync(
         ReporteCuotasCobradasExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
 }

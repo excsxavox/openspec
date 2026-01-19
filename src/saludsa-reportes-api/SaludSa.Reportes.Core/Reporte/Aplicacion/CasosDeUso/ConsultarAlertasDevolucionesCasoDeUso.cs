@@ -67,21 +67,24 @@ public class ConsultarAlertasDevolucionesCasoDeUso
 
     private static void ValidarRequest(ReporteAlertasDevolucionesConsultaRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
-
+        // FechaDesde es opcional, solo validar FechaHasta
         if (string.IsNullOrWhiteSpace(request.FechaHasta))
             throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
     }
 
-    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
+    private static (DateTime? fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string? fechaDesdeStr, string fechaHastaStr)
     {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
-            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
+        {
+            fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
+                ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
+        }
+
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaHasta"));
 
-        if (fechaDesde > fechaHasta)
+        if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
         {
             throw new ArgumentException(
                 $"La fecha 'Desde' ({fechaDesdeStr}) no puede ser mayor que 'Hasta' ({fechaHastaStr})");
@@ -92,7 +95,7 @@ public class ConsultarAlertasDevolucionesCasoDeUso
 
     private async Task<RespuestaConsultaRepositorio<ReporteAlertasDevolucionesItemDto>> EjecutarConsultaSegunPaginacion(
         ReporteAlertasDevolucionesConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int? pagina,
         int? tamanoPagina,
@@ -108,12 +111,12 @@ public class ConsultarAlertasDevolucionesCasoDeUso
         }
 
         var exportRequest = new ReporteAlertasDevolucionesExportarRequest(
-            request.FechaDesde,
-            request.FechaHasta,
-            request.Sponsors,
-            request.GruposProducto,
-            request.Productos,
-            request.Planes)
+            FechaHasta: request.FechaHasta,
+            FechaDesde: request.FechaDesde,  // Puede ser null
+            Sponsors: request.Sponsors,
+            GruposProducto: request.GruposProducto,
+            Productos: request.Productos,
+            Planes: request.Planes)
         {
             FiltrosDinamicos = request.FiltrosDinamicos
         };

@@ -40,12 +40,7 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validar y convertir fechas obligatorias
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-        {
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorioYNoVacio, nameof(request));
-        }
-
+        // Validar FechaHasta (obligatoria)
         if (string.IsNullOrWhiteSpace(request.FechaHasta))
         {
             throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
@@ -58,21 +53,25 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         }
 
         // Convertir strings a DateTime (valida formato, rango y fechas inválidas)
-        DateTime fechaDesde;
+        DateTime? fechaDesde = null;
         DateTime fechaHasta;
 
-        try
+        // Convertir FechaDesde solo si viene (es opcional)
+        if (!string.IsNullOrWhiteSpace(request.FechaDesde))
         {
-            var fechaDesdeNullable = Formato.StringToDateTime(request.FechaDesde);
-            if (!fechaDesdeNullable.HasValue)
+            try
             {
-                throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
+                var fechaDesdeNullable = Formato.StringToDateTime(request.FechaDesde);
+                if (!fechaDesdeNullable.HasValue)
+                {
+                    throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
+                }
+                fechaDesde = fechaDesdeNullable.Value;
             }
-            fechaDesde = fechaDesdeNullable.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo 'FechaDesde': {ex.Message}", nameof(request), ex);
+            catch (ArgumentException ex)
+            {
+                throw new ArgumentException($"Error en el campo 'FechaDesde': {ex.Message}", nameof(request), ex);
+            }
         }
 
         try
@@ -89,8 +88,8 @@ public class ConsultarMovimientoAgenciasCasoDeUso
             throw new ArgumentException($"Error en el campo 'FechaHasta': {ex.Message}", nameof(request), ex);
         }
 
-        // Validar lógica de negocio: FechaDesde no puede ser mayor que FechaHasta
-        if (fechaDesde > fechaHasta)
+        // Validar lógica de negocio: Si FechaDesde viene, no puede ser mayor que FechaHasta
+        if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
         {
             throw new ArgumentException(
                 $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que la fecha 'Hasta' ({request.FechaHasta}).",
@@ -119,9 +118,9 @@ public class ConsultarMovimientoAgenciasCasoDeUso
             else
             {
                 var requestExportar = new ReporteMovimientoAgenciasExportarRequest(
-                    FechaDesde: request.FechaDesde,
                     FechaHasta: request.FechaHasta,
                     Sponsors: request.Sponsors,
+                    FechaDesde: request.FechaDesde,  // Puede ser null
                     Perfiles: request.Perfiles,
                     NombreUsuario: request.NombreUsuario
                 )

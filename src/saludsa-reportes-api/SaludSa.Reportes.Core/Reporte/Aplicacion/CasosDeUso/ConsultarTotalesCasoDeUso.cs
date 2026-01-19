@@ -33,25 +33,25 @@ public class ConsultarTotalesCasoDeUso
                 "Consultando Reporte Total - Página: {Pagina}, Tamaño: {TamanoPagina}",
                 pagina, tamanoPagina);
 
-            // Validar fechas obligatorias
-            if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            {
-                throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorioYNoVacio, nameof(request));
-            }
-
+            // Validar FechaHasta (obligatoria)
             if (string.IsNullOrWhiteSpace(request.FechaHasta))
             {
                 throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
             }
 
             // Validar formato y rango de fechas
-            var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
+            DateTime? fechaDesde = null;
+            if (!string.IsNullOrWhiteSpace(request.FechaDesde))
+            {
+                fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
+                    ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
+            }
+
             var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
                 ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.", nameof(request));
 
-            // Validar que FechaDesde <= FechaHasta
-            if (fechaDesde > fechaHasta)
+            // Validar que FechaDesde <= FechaHasta (solo si FechaDesde viene)
+            if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
             {
                 throw new ArgumentException(
                     $"La fecha 'FechaDesde' ({request.FechaDesde}) debe ser menor o igual a 'FechaHasta' ({request.FechaHasta}).",

@@ -25,9 +25,9 @@ public class MovimientoAgenciasDataProvider : IReporteDataProvider<ReporteMovimi
         CancellationToken cancellationToken = default)
     {
         var consultaRequest = new ReporteMovimientoAgenciasConsultaRequest(
-            FechaDesde: request.FechaDesde,
             FechaHasta: request.FechaHasta,
             Sponsors: request.Sponsors,
+            FechaDesde: request.FechaDesde,  // Puede ser null
             Perfiles: request.Perfiles,
             NombreUsuario: request.NombreUsuario
         )
