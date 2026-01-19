@@ -141,8 +141,9 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar movimientos de agencias: {Mensaje}", ex.Message);
-            throw;
+            _logger.LogError(ex, "Error al consultar movimientos de agencias. FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}, Sponsors: {Sponsors}", 
+                request.FechaDesde, request.FechaHasta, string.Join(", ", request.Sponsors ?? new List<string>()));
+            throw new InvalidOperationException($"Error al consultar movimientos de agencias. FechaDesde: {request.FechaDesde}, FechaHasta: {request.FechaHasta}", ex);
         }
     }
 }
