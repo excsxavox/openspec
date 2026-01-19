@@ -1867,6 +1867,163 @@
 				}
 			],
 			"description": "Endpoints relacionados con el Reporte de Alertas.\n\n**Propósito:**\nCentralizar información crítica relacionada con reventas, cancelaciones tempranas (cuota 0 o 1), cancelaciones por vendedor y devoluciones.\n\n**4 Sub-reportes disponibles:**\n1. **Re-ventas:** Identificar ventas canceladas y nuevamente vendidas al mismo cliente\n2. **Cancelaciones Cuota 0 y 1:** Ventas canceladas en cuota inicial o primera cuota\n3. **Cancelaciones por Vendedor:** Porcentaje de cancelaciones por vendedor\n4. **Devoluciones:** Información de devoluciones a clientes\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada exportación\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/alertas/filtros`)\n2. Seleccionar sub-reporte\n3. Consultar con paginación para vista previa\n4. Exportar a Excel"
+		},
+		{
+			"name": "Reporte de Movimiento de Agencias",
+			"item": [
+				{
+					"name": "Consultar Movimiento de Agencias - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"perfiles\": null,\n  \"nombreUsuario\": null,\n  \"region\": \"1\",\n  \"zona\": \"14\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/movimiento-agencias/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"movimiento-agencias",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Movimiento de Agencias con paginación.\n\n**Propósito:**\nVisualizar movimientos históricos de personal (perfiles que realicen ventas) entre agencias/sucursales, indicando desde cuándo y hasta cuándo una persona estuvo asignada a una oficina y bajo qué perfil.\n\n**Filtros obligatorios:**\n- `fechaDesde`: Fecha inicial del rango (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha final del rango (formato: dd/MM/yyyy)\n- `sponsors`: Lista de IDs de sponsors (al menos uno)\n\n**Filtros opcionales:**\n- `perfiles`: Lista de IDs de perfiles (null = \"Todos\")\n- `nombreUsuario`: Búsqueda de texto en nombre o identificación del vendedor\n- `region`, `zona`, `agencia`: Filtros dinámicos de zonificación (según jerarquía del usuario)\n\n**6 Campos del reporte:**\n1. PERFIL\n2. IDENTIFICACIÓN VENDEDOR\n3. NOMBRE VENDEDOR\n4. SUCURSAL\n5. DÍAS EN SUCURSAL (formato: \"20 DÍAS\")\n6. FECHAS EN SUCURSAL (formato: \"Del: 01/12/2025 al: 20/12/2025\")\n\n**Reglas de negocio:**\n- El filtro de fechas usa solape (overlap) con FECHA_DESDE y FECHA_HASTA de la tabla\n- Si un usuario estuvo en múltiples agencias, aparece una línea por cada agencia\n- Los campos DIAS_EN_SUCURSAL y FECHAS_EN_SUCURSAL vienen calculados desde la BD\n\n**Control de permisos:**\n- **TPA:** Sponsor editable\n- **Sponsor Admin:** Sponsor bloqueado (autocargado)\n- **Gerencia/Jefatura:** Sponsor bloqueado, zonificación según jerarquía\n- **Asesor Comercial:** Sponsor bloqueado, zonificación bloqueada, solo ve sus propios movimientos\n- **Aseguradora:** Sponsor editable (solo sponsors con negocio)"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Movimiento de Agencias - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"perfiles\": null,\n  \"nombreUsuario\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/movimiento-agencias/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"movimiento-agencias",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Movimiento de Agencias sin paginación (retorna todos los registros).\n\n**Uso:**\nCuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que coincidan con los filtros aplicados.\n\n**Nota:**\nPara exportaciones grandes, es recomendable usar el endpoint de exportación directamente."
+					},
+					"response": []
+				},
+				{
+					"name": "Exportar Movimiento de Agencias",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE MOVIMIENTO DE AGENCIAS\",\n  \"nombreArchivo\": \"RptMovimientoAgencias_BancoInternacional_aleon_19122025_001.xlsx\",\n  \"sponsorId\": \"9\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"perfiles\": null,\n    \"nombreUsuario\": null,\n    \"region\": \"1\",\n    \"zona\": \"14\",\n    \"agencia\": \"108\"\n  },\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/movimiento-agencias/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"movimiento-agencias",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Movimiento de Agencias a Excel.\n\n**Nomenclatura del archivo:**\n`RptMovimientoAgencias_[NombreSponsor]_[usuario]_[fechadeconsulta]_[numsecuencial].xlsx`\n\nEjemplo: `RptMovimientoAgencias_BancoInternacional_aleon_19122025_001.xlsx`\n\n**Estructura del Excel exportado:**\n- Encabezado con logo Nexsa y logo Sponsor (si está configurado)\n- Título del reporte\n- Texto de filtros aplicados:\n  - Periodo seleccionado\n  - Perfil\n  - Zonificación\n- Tabla con las 6 columnas del reporte\n\n**Campos exportados:**\n1. PERFIL\n2. IDENTIFICACIÓN VENDEDOR\n3. NOMBRE VENDEDOR\n4. SUCURSAL\n5. DÍAS EN SUCURSAL\n6. FECHAS EN SUCURSAL\n\n**Nota:**\nEl nombre del archivo debe ser generado por el frontend y enviado en el campo `nombreArchivo`."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints relacionados con el Reporte de Movimiento de Agencias.\n\n**Propósito:**\nPermitir a los sponsor y áreas de control visualizar y auditar los movimientos históricos de personal (perfiles que realicen ventas) entre agencias/sucursales, indicando desde cuándo y hasta cuándo una persona estuvo asignada a una oficina y bajo qué perfil.\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada consulta y exportación\n- ✅ Búsqueda por nombre de usuario\n\n**Perfiles soportados:**\n1. **TPA:** Sponsor editable, acceso total\n2. **Sponsor Administrador:** Sponsor bloqueado (autocargado)\n3. **Gerencia/Jefatura:** Sponsor bloqueado, zonificación según jerarquía\n4. **Asesor Comercial:** Sponsor bloqueado, zonificación bloqueada, solo ve sus propios movimientos\n5. **Aseguradora:** Sponsor editable (solo sponsors con negocio)\n\n**Flujo recomendado:**\n1. Consultar con paginación para vista previa\n2. Exportar a Excel para análisis completo"
 		}
 	],
 	"event": [

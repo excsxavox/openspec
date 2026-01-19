@@ -895,6 +895,68 @@ public record ReporteAlertasDevolucionesExportarRequest(
 
 #endregion
 
+#region Reporte de Movimiento de Agencias - DTOs
+
+/// <summary>
+/// Request para consultar Reporte de Movimiento de Agencias (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteMovimientoAgenciasConsultaRequest(
+    string FechaDesde,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string> Sponsors,          // Obligatorio (al menos uno)
+    List<string>? Perfiles = null,  // Opcional (default "Todos")
+    string? NombreUsuario = null    // Opcional (búsqueda de texto)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Movimiento de Agencias
+/// Contiene los campos obligatorios del reporte
+/// </summary>
+public class ReporteMovimientoAgenciasItemDto
+{
+    public string? Perfil { get; set; }
+    public string? IdentificacionVendedor { get; set; }
+    public string? NombreVendedor { get; set; }
+    public string? Sucursal { get; set; }
+    public string? DiasEnSucursal { get; set; }  // Formato: "20 DÍAS"
+    public string? FechasEnSucursal { get; set; } // Formato: "Del: 01/12/2025 al: 20/12/2025"
+
+    /// <summary>
+    /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
+    /// (region, zona, agencia, sucursal, provincia, ciudad, etc.)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, object>? CamposDinamicos { get; set; }
+}
+
+/// <summary>
+/// Request para exportar Reporte de Movimiento de Agencias
+/// </summary>
+public record ReporteMovimientoAgenciasExportarRequest(
+    string FechaDesde,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    List<string> Sponsors,          // Obligatorio (al menos uno)
+    List<string>? Perfiles = null,  // Opcional (default "Todos")
+    string? NombreUsuario = null    // Opcional (búsqueda de texto)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
 #endregion
 
 #region DTOs de Respuesta Común
