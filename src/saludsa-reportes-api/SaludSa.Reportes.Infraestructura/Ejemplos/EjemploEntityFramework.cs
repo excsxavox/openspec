@@ -58,14 +58,14 @@ public class EjemploEntityFramework
         //     .ToListAsync();
 
         // Ejemplo de consulta SQL directa desde EF
-        var sql = @"
-            SELECT 
-                ID_CLIENTE_PLAN_PRODUCTO,
-                CMP_N_CERTIFICADO,
-                CMP_FECHA_VENTA
-            FROM sl_rp_hechos_contratos
-            WHERE CMP_FECHA_VENTA >= {0}
-            ORDER BY CMP_FECHA_VENTA DESC";
+        // var sql = @"
+        //     SELECT 
+        //         ID_CLIENTE_PLAN_PRODUCTO,
+        //         CMP_N_CERTIFICADO,
+        //         CMP_FECHA_VENTA
+        //     FROM sl_rp_hechos_contratos
+        //     WHERE CMP_FECHA_VENTA >= {0}
+        //     ORDER BY CMP_FECHA_VENTA DESC";
 
         // var resultados = await context.Database
         //     .SqlQueryRaw<object>(sql, DateTime.Now.AddMonths(-6))

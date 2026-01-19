@@ -15,7 +15,7 @@ public class RespuestaConsultaRepositorio<T>
     /// <summary>
     /// Total de registros encontrados (solo relevante cuando hay paginación)
     /// </summary>
-    public int TotalRegistros { get; set; }
+    public int? TotalRegistros { get; set; }
 
     /// <summary>
     /// Página solicitada (null si no hay paginación)

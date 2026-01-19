@@ -1,0 +1,23 @@
+using System;
+
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+
+/// <summary>
+/// Request para consultar ventas con filtros y paginación opcional
+/// </summary>
+public record ConsultarVentasRequest(
+    Guid? IdCompania = null,
+    Guid? IdVentas = null,
+    Guid? IdCliente = null,
+    Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
+    string? IdCatEtapa = null,
+    string? IdCatEstado = null,
+    string? IdCatTipoVenta = null,
+    Guid? IdVendedor = null,
+    int? IdGrupoProducto = null,
+    int? IdProducto = null,
+    int? IdPlan = null,
+    decimal? MontoMinimo = null,
+    decimal? MontoMaximo = null,
+    DateTime? FechaCreacionDesde = null,
+    DateTime? FechaCreacionHasta = null);

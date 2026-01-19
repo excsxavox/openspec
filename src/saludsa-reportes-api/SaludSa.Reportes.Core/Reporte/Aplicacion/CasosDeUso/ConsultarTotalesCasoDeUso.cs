@@ -36,12 +36,12 @@ public class ConsultarTotalesCasoDeUso
             // Validar fechas obligatorias
             if (string.IsNullOrWhiteSpace(request.FechaDesde))
             {
-                throw new ArgumentException("El campo 'FechaDesde' es obligatorio y no puede estar vacío.", nameof(request));
+                throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorioYNoVacio, nameof(request));
             }
 
             if (string.IsNullOrWhiteSpace(request.FechaHasta))
             {
-                throw new ArgumentException("El campo 'FechaHasta' es obligatorio y no puede estar vacío.", nameof(request));
+                throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
             }
 
             // Validar formato y rango de fechas
@@ -87,8 +87,8 @@ public class ConsultarTotalesCasoDeUso
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar Reporte Total: {Mensaje}", ex.Message);
-            throw;
+            _logger.LogError(ex, "Error al consultar Reporte Total");
+            throw new InvalidOperationException($"Error al consultar Reporte Total. FechaDesde: {request?.FechaDesde}, FechaHasta: {request?.FechaHasta}, Página: {pagina}, TamañoPágina: {tamanoPagina}. Ver excepción interna para más detalles.", ex);
         }
     }
 }

@@ -1,0 +1,111 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Infraestructura;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Servicios;
+using SaludSa.Ventas.Infraestructura.Repositorios;
+using SaludSa.Ventas.Infraestructura.Servicios;
+using SaludSa.Ventas.Infraestructura.Clientes;
+using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
+using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+
+namespace SaludSa.Ventas.Infraestructura;
+
+public static class InyeccionDependencias
+{
+    /// <summary>
+    /// Registra servicios de la capa de Infraestructura
+    /// </summary>
+    public static IServiceCollection AgregarInfraestructuraVentas(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // Cliente gRPC para consumir el microservicio de Catalogos (Redis/Affinity y BD)
+        // Usa la configuración compartida: gRPC:CatalogosUrl (Key Vault: gRPC--CatalogosUrl)
+        services.AgregarClienteGrpcCatalogos(configuration);
+
+        // Cliente gRPC para consumir el microservicio de Seguridad (encriptación/desencriptación)
+        // Usa la configuración compartida: gRPC:SeguridadUrl
+        services.AgregarClienteGrpcSeguridad(configuration);
+
+        // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
+        // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
+        var affinityBaseUrl = configuration["Affinity:BaseUrl"];
+        
+        if (!string.IsNullOrEmpty(affinityBaseUrl))
+        {
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                // IMPORTANTE: BaseAddress DEBE terminar con '/' para que las rutas relativas funcionen correctamente
+                var baseUri = affinityBaseUrl.EndsWith('/') ? affinityBaseUrl : affinityBaseUrl + "/";
+                client.BaseAddress = new Uri(baseUri);
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            });
+        }
+        else
+        {
+            // En desarrollo, si Affinity no está configurado, registrar sin BaseAddress
+            // Esto permitirá que la aplicación inicie, pero los endpoints que usen Affinity fallarán
+            services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(60);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            });
+        }
+
+        // Registrar servicios (Servicios -> Implementaciones)
+        services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
+        services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioImagenes, ServicioImagenes>();
+        services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
+        
+        // Servicio para ventas en Affinity (registro de personas y propiedades)
+        services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
+
+        services.AddScoped<IServicioVentasRealizadas, ServicioVentasRealizadas>();
+
+        services.AddScoped<IServicioVenta, ServicioVenta>();
+        services.AddScoped<IServicioVentasPendientes, ServicioVentasPendientes>();        
+                // Registrar repositorios
+        services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+        services.AddScoped<IVentasRealizadasRepositorio, VentasRealizadasRepositorio>();
+        services.AddScoped<IVentasPendientesRepositorio, VentasPendientesRepositorio>();
+        services.AddScoped<IMetodoPagoRepositorio, MetodoPagoRepositorio>();
+        services.AddScoped<IDocumentoRepositorio, DocumentoRepositorio>();
+        services.AddScoped<IInmuebleRepositorio, InmuebleRepositorio>();
+
+        // Repositorios de Cliente
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio, Repositorios.IntervinienteRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio, Repositorios.ClienteRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio, Repositorios.ContactoRepositorio>();
+        services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio, Repositorios.MetodoPagoClienteRepositorio>();
+
+        // Repositorio de Zonificación de Venta
+        services.AddScoped<IZonificacionVentaRepositorio, ZonificacionVentaRepositorio>();
+
+        services.AddScoped<IVentasApiCliente, VentasApiCliente>();
+        services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
+        services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
+        services.AddScoped<ICatalogosApiCliente, CatalogosApiCliente>();
+
+        // Registrar servicios de Digitalización
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
+        services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
+
+        // Casos de uso orquestados (requieren DbContext directamente)
+        services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.ActualizarVentaCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
+        services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
+
+        // Servicio de exportación a Excel
+        services.AddScoped<ExcelExportVentasService>();
+
+        return services;
+    }
+}

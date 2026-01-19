@@ -1,6 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using UsuarioEntidad = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Usuario;
-using Empresa = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Empresa;
+using Compania = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania;
+using CompaniaNegocio = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio;
+using JerarquiaZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona;
+using UsuarioZona = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioZona;
+using Lugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Lugar;
+using UsuarioLugar = SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.UsuarioLugar;
 
 namespace SaludSa.Usuarios.Infraestructura.Persistencia;
 
@@ -19,9 +24,34 @@ public class UsuarioContextoDb : DbContext
     public DbSet<UsuarioEntidad> Usuarios => Set<UsuarioEntidad>();
 
     /// <summary>
-    /// Tabla de Empresas
+    /// Tabla de Companias
     /// </summary>
-    public DbSet<Empresa> Empresas => Set<Empresa>();
+    public DbSet<Compania> Companias => Set<Compania>();
+
+    /// <summary>
+    /// Tabla de CompaniaNegocios
+    /// </summary>
+    public DbSet<CompaniaNegocio> CompaniaNegocios => Set<CompaniaNegocio>();
+
+    /// <summary>
+    /// Tabla de JerarquiaZonas
+    /// </summary>
+    public DbSet<JerarquiaZona> JerarquiaZonas => Set<JerarquiaZona>();
+
+    /// <summary>
+    /// Tabla de UsuarioZonas
+    /// </summary>
+    public DbSet<UsuarioZona> UsuarioZonas => Set<UsuarioZona>();
+
+    /// <summary>
+    /// Tabla de Lugares
+    /// </summary>
+    public DbSet<Lugar> Lugares => Set<Lugar>();
+
+    /// <summary>
+    /// Tabla de UsuarioLugares
+    /// </summary>
+    public DbSet<UsuarioLugar> UsuarioLugares => Set<UsuarioLugar>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

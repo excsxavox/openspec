@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>saludsa-ventas-api</UserSecretsId>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SaludSa.Ventas.Core\SaludSa.Ventas.Core.csproj" />
+    <ProjectReference Include="..\SaludSa.Ventas.Infraestructura\SaludSa.Ventas.Infraestructura.csproj" />
+    <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
+  </ItemGroup>
+
+  <!-- Copiar librer�a nativa de wkhtmltopdf al directorio de salida -->
+  <!-- El DLL est� incluido en el repositorio Git y se copia autom�ticamente al compilar -->
+  <ItemGroup>
+    <None Include="libs\libwkhtmltox.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>libwkhtmltox.dll</Link>
+    </None>
+  </ItemGroup>
+
+  <!-- Copiar archivos JSON de configuración de nueva venta al directorio de salida -->
+  <ItemGroup>
+    <None Include="Configuraciones\NuevaVenta\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Configuraciones\NuevaVenta\%(Filename)%(Extension)</Link>
+    </None>
+    <None Include="Configuraciones\NuevaVenta\formularios\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Configuraciones\NuevaVenta\formularios\%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
+
+  <!-- Target para asegurar que el DLL se copie incluso si EnableDefaultNoneItems est� deshabilitado -->
+  <Target Name="CopyWkhtmltoxDll" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\libs\libwkhtmltox.dll" 
+          DestinationFolder="$(OutDir)" 
+          SkipUnchangedFiles="true" 
+          Condition="Exists('$(MSBuildProjectDirectory)\libs\libwkhtmltox.dll')" />
+  </Target>
+
+</Project>
+
+
+
+
+
+
+

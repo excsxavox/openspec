@@ -6,11 +6,24 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 /// DTO para crear un nuevo usuario
 /// </summary>
 public record CrearUsuarioSolicitud(
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
     string Correo,
-    string Nombre,
-    string Apellido,
-    TipoUsuario Tipo,
-    Guid IdEmpresa
+    bool? Estado, // Opcional, por defecto ACTIVO
+    Guid IdPerfil,
+    Guid? IdCompania, // Opcional, si no viene se toma del token del usuario autenticado. NOTA: Debe ser IdTenant de CompaniaNegocio
+    Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
+    List<LugarSolicitud>? Lugares, // Opcional, lista de lugares a asignar al usuario
+    Guid TipoIdentificacion, // Requerido, tipo de identificación
+    string CodigoIdentificacion // Requerido, código de identificación (CED, PAS, RUC)
+);
+
+/// <summary>
+/// DTO para solicitud de lugar
+/// </summary>
+public record LugarSolicitud(
+    Guid IdLugar
 );
 
 /// <summary>
@@ -18,54 +31,143 @@ public record CrearUsuarioSolicitud(
 /// </summary>
 public record ActualizarUsuarioSolicitud(
     Guid IdUsuario,
-    string Nombre,
-    string Apellido,
-    Guid IdEmpresa
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
+    bool Estado,
+    Guid IdPerfil,
+    Guid? IdZonaJerarquia, // Opcional, zona jerárquica a asignar al usuario
+    List<LugarActualizacionSolicitud>? Lugares, // Opcional, lista de lugares con su estado de operación
+    Guid TipoIdentificacion, // Requerido, tipo de identificación
+    string CodigoIdentificacion // Requerido, código de identificación (CED, PAS, RUC)
 );
 
 /// <summary>
-/// DTO de respuesta de usuario
+/// DTO para solicitud de actualización de lugar
+/// </summary>
+public record LugarActualizacionSolicitud(
+    Guid IdLugar,
+    string Estado // "CREAR" | "ELIMINAR"
+);
+
+/// <summary>
+/// DTO de respuesta de usuario para listado
+/// </summary>
+public record UsuarioListadoRespuesta(
+    Guid IdUsuario,
+    int SecuencialUsuario,
+    string Nombres,
+    string Apellidos,
+    string Identificacion,
+    string Correo,
+    string Estado,
+    string? Perfil // Null si el usuario no tiene perfil asignado
+);
+
+/// <summary>
+/// DTO de respuesta completa de usuario
 /// </summary>
 public record UsuarioRespuesta(
     Guid IdUsuario,
     string Correo,
-    string HashCorreo,
     string Nombre,
     string Apellido,
     string NombreCompleto,
+    string Identificacion, // Documento de identificación
     TipoUsuario Tipo,
     string TipoDescripcion,
-    Guid IdEmpresa,
-    bool EsActivo,
+    Guid IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+    Guid? IdPerfil, // ID del perfil activo del usuario (null si no tiene perfil)
+    bool Activo,
     DateTime FechaCreacion,
-    DateTime FechaModificacion
+    DateTime FechaModificacion,
+    ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
+    List<LugarJerarquiaDto> Lugares, // Lista de lugares con sus jerarquías hacia arriba
+    Guid? TipoIdentificacion, // Tipo de identificación del usuario
+    string? CodigoIdentificacion, // Código de identificación (CED, PAS, RUC, etc.)
+    int? IdAffinity // IdAffinity del usuario (opcional)
 );
 
 /// <summary>
-/// DTO para consultar usuario por hash de correo (usado por autenticación)
+/// DTO de jerarquía de zona construida hacia arriba desde la hoja
 /// </summary>
-public record ObtenerPorHashCorreoSolicitud(
-    string HashCorreo
+public record ZonaJerarquiaDto(
+    Guid IdZona,
+    string TipoZona,
+    string NombreZona,
+    string RutaZona,
+    int Nivel,
+    ZonaJerarquiaDto? ZonaPadre // null si es raíz
+);
+
+/// <summary>
+/// DTO de jerarquía de lugar construida hacia arriba desde la hoja
+/// </summary>
+public record LugarJerarquiaDto(
+    Guid IdLugar,
+    Guid IdZona,
+    string CodigoLugar,
+    string NombreLugar,
+    LugarJerarquiaDto? LugarPadre // null si es raíz
+);
+
+/// <summary>
+/// DTO para consultar usuario por correo electrónico (usado por autenticación)
+/// </summary>
+public record ObtenerPorCorreoSolicitud(
+    string Correo
 );
 
 /// <summary>
 /// DTO para listar usuarios con paginación
 /// </summary>
+/// <summary>
+/// DTO para solicitud de listado de usuarios
+/// </summary>
+/// <param name="IdCompania">ID de compañía (obligatorio) - filtra usuarios y sus relaciones con perfiles</param>
 public record ListarUsuariosSolicitud(
-    int NumeroPagina = 1,
-    int TamanoPagina = 10,
-    string? TerminoBusqueda = null,
-    TipoUsuario? Tipo = null,
-    bool? SoloActivos = true
+    Guid IdCompania,  // MANDATORY - Required for Perfil table and PerfilUsuario table filtering (must be first)
+    int Page = 1,
+    int PageSize = 10,
+    List<Guid>? IdPerfiles = null,  // Lista de IDs de perfiles para filtrar (opcional)
+    string? Estado = null,
+    string? Identificacion = null,
+    string? Correo = null
 );
 
 /// <summary>
 /// DTO de respuesta paginada de usuarios
 /// </summary>
 public record UsuariosPaginadosRespuesta(
-    List<UsuarioRespuesta> Usuarios,
+    List<UsuarioListadoRespuesta> Usuarios,
     int TotalRegistros,
     int NumeroPagina,
     int TamanoPagina,
     int TotalPaginas
+);
+
+/// <summary>
+/// DTO para cambiar el estado de un usuario
+/// </summary>
+public record CambiarEstadoUsuarioSolicitud(
+    Guid IdUsuario,
+    bool Activo // true para activar, false para inactivar
+);
+
+/// <summary>
+/// DTO para obtener usuarios por jerarquía
+/// </summary>
+public record ObtenerUsuariosPorJerarquiaSolicitud(
+    Guid? IdCompania, // Opcional, si no viene se toma del token
+    int? IdAffinity // IdAffinity del lugar para obtener su jerarquía
+);
+
+/// <summary>
+/// DTO de respuesta de usuario por jerarquía (solo campos básicos)
+/// </summary>
+public record UsuarioJerarquiaRespuesta(
+    Guid IdUsuario,
+    int? IdAffinity,
+    string Nombres,
+    string Apellidos
 );

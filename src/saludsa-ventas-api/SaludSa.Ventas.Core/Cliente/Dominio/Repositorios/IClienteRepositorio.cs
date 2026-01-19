@@ -1,0 +1,72 @@
+using Entidades = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+
+namespace SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+
+/// <summary>
+/// Repositorio para operaciones de Cliente
+/// </summary>
+public interface IClienteRepositorio
+{
+    /// <summary>
+    /// Consulta clientes con filtros y paginación
+    /// </summary>
+    Task<(List<Entidades.Cliente> Datos, int TotalRegistros)> ConsultarAsync(
+        ConsultarClientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Consulta todos los clientes con filtros (sin paginación)
+    /// </summary>
+    Task<List<Entidades.Cliente>> ConsultarTodosAsync(
+        ConsultarClientesFiltros filtros,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un cliente por su ID (sin tracking, para consultas)
+    /// </summary>
+    Task<Entidades.Cliente?> ObtenerPorIdAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un cliente por su ID con tracking (para actualizaciones)
+    /// </summary>
+    Task<Entidades.Cliente?> ObtenerPorIdConTrackingAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un cliente por ID de interviniente
+    /// (Renombrado de Persona para mejor entendimiento de negocio)
+    /// </summary>
+    Task<Entidades.Cliente?> ObtenerPorIdIntervinienteAsync(
+        Guid idInterviniente,
+        CancellationToken cancellationToken = default);
+
+
+    /// <summary>
+    /// Crea un nuevo cliente
+    /// </summary>
+    Task<Entidades.Cliente> CrearAsync(
+        Entidades.Cliente cliente,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza un cliente existente
+    /// </summary>
+    Task<Entidades.Cliente> ActualizarAsync(
+        Entidades.Cliente cliente,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Filtros para consultar clientes
+/// </summary>
+public record ConsultarClientesFiltros(
+    Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
+    string? IdCatGenero = null,
+    string? IdCatEstadoCivil = null,
+    string? IdCatProvinciaResidencia = null,
+    string? IdCatCiudadResidencia = null);

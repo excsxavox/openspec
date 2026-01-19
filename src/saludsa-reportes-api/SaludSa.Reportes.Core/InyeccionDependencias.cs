@@ -3,6 +3,7 @@ using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosDeUso.Providers;
 using Reportes.Aplicacion.Puertos;
+using Reportes.Aplicacion.Servicios;
 
 namespace Reportes.Aplicacion;
 
@@ -11,17 +12,44 @@ public static class InyeccionDependencias
     public static IServiceCollection AgregarAplicacion(this IServiceCollection services)
     {
         // Registrar casos de uso
-        services.AddScoped<ObtenerFiltrosVentasCasoDeUso>();
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ConsultarTotalesCasoDeUso>();
+        services.AddScoped<ConsultarCancelacionesCasoDeUso>();
+        services.AddScoped<ObtenerFiltrosVentasDesempenoCasoDeUso>();
+        services.AddScoped<ConsultarVentasDesempenoCasoDeUso>();
+        services.AddScoped<ObtenerFiltrosCuotasCobradasCasoDeUso>();
+        services.AddScoped<ConsultarCuotasCobradasCasoDeUso>();
+        services.AddScoped<ObtenerFiltrosAlertasCasoDeUso>();
+        services.AddScoped<ConsultarAlertasReventasCasoDeUso>();
+        services.AddScoped<ConsultarAlertasCancelacionesCuota01CasoDeUso>();
+        services.AddScoped<ConsultarAlertasCancelacionesVendedorCasoDeUso>();
+        services.AddScoped<ConsultarAlertasDevolucionesCasoDeUso>();
+        services.AddScoped<ConsultarMovimientoAgenciasCasoDeUso>();
+        
+        // Registrar servicios de agrupación de casos de uso (reduce parámetros del constructor)
+        services.AddScoped<ReporteCasosDeUsoVentas>();
+        services.AddScoped<ReporteCasosDeUsoDesempeno>();
+        services.AddScoped<ReporteCasosDeUsoCuotasCobradas>();
+        services.AddScoped<ReporteCasosDeUsoAlertas>();
+        services.AddScoped<ReporteCasosDeUsoMovimientoAgencias>();
+        services.AddScoped<ReporteCasosDeUsoAgrupados>();
         
         // Registrar servicios de exportación
         services.AddScoped<ExportService>();
         services.AddScoped<ExportStrategyFactory>();
+        services.AddScoped<ExportJobService>();
         
         // Registrar providers de datos
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasItemDto>, ReporteVentasDataProvider>();
         services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteTotalExportarRequest, Reportes.Aplicacion.DTOs.ReporteTotalItemDto>, ReporteTotalDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCancelacionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteCancelacionesItemDto>, ReporteCancelacionesDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteVentasDesempenoExportarRequest, Reportes.Aplicacion.DTOs.ReporteVentasDesempenoItemDto>, VentasDesempenoDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteCuotasCobradasExportarRequest, Reportes.Aplicacion.DTOs.ReporteCuotasCobradasItemDto>, CuotasCobradasDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasReventasExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasReventasItemDto>, AlertasReventasDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesCuota01ItemDto>, AlertasCancelacionesCuota01DataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasCancelacionesVendedorItemDto>, AlertasCancelacionesVendedorDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesExportarRequest, Reportes.Aplicacion.DTOs.ReporteAlertasDevolucionesItemDto>, AlertasDevolucionesDataProvider>();
+        services.AddScoped<IReporteDataProvider<Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasExportarRequest, Reportes.Aplicacion.DTOs.ReporteMovimientoAgenciasItemDto>, MovimientoAgenciasDataProvider>();
         
         return services;
     }

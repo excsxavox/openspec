@@ -23,13 +23,6 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger;
         
-        // Logging de diagnóstico para ver qué valores se recibieron
-        _logger?.LogInformation(
-            "FabricSqlConnectionFactory inicializado - Server: '{Server}', Database: '{Database}', UseManagedIdentity: {UseManagedIdentity}",
-            _options.Server ?? "NULL", 
-            _options.Database ?? "NULL", 
-            _options.UseManagedIdentity);
-        
         // Validar opciones requeridas
         if (string.IsNullOrWhiteSpace(_options.Server))
         {
@@ -54,25 +47,34 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
         // Configurar TokenCredential según el tipo de autenticación
         if (_options.UseManagedIdentity)
         {
-            _tokenCredential = new DefaultAzureCredential();
-            _logger?.LogInformation("Configurado FabricSqlConnectionFactory con Managed Identity para {Database}", _options.Database);
+            // Producción: Usar Managed Identity
+            _tokenCredential = new ManagedIdentityCredential();
         }
         else
         {
-            if (string.IsNullOrWhiteSpace(_options.TenantId))
-                throw new ArgumentException("TenantId es requerido cuando no se usa Managed Identity", nameof(options));
-            
-            if (string.IsNullOrWhiteSpace(_options.ClientId))
-                throw new ArgumentException("ClientId es requerido cuando no se usa Managed Identity", nameof(options));
-            
-            if (string.IsNullOrWhiteSpace(_options.ClientSecret))
-                throw new ArgumentException("ClientSecret es requerido cuando no se usa Managed Identity", nameof(options));
+            // Desarrollo local: Si hay ClientSecret, usar Service Principal; si no, usar DefaultAzureCredential (Azure CLI)
+            if (!string.IsNullOrWhiteSpace(_options.ClientSecret))
+            {
+                // Service Principal con ClientSecret
+                if (string.IsNullOrWhiteSpace(_options.TenantId))
+                    throw new ArgumentException("TenantId es requerido cuando se usa Service Principal", nameof(options));
+                
+                if (string.IsNullOrWhiteSpace(_options.ClientId))
+                    throw new ArgumentException("ClientId es requerido cuando se usa Service Principal", nameof(options));
 
-            _tokenCredential = new ClientSecretCredential(
-                _options.TenantId,
-                _options.ClientId,
-                _options.ClientSecret);
-            _logger?.LogInformation("Configurado FabricSqlConnectionFactory con Service Principal para {Database}", _options.Database);
+                _tokenCredential = new ClientSecretCredential(
+                    _options.TenantId,
+                    _options.ClientId,
+                    _options.ClientSecret);
+            }
+            else
+            {
+                // DefaultAzureCredential: Intenta Azure CLI, Visual Studio, etc. (desarrollo local)
+                _tokenCredential = new DefaultAzureCredential(new DefaultAzureCredentialOptions
+                {
+                    ExcludeInteractiveBrowserCredential = true
+                });
+            }
         }
 
         // Construir connection string base
@@ -87,14 +89,10 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
 
         try
         {
-            _logger?.LogDebug("Obteniendo token de Azure AD para conexión SQL (async)");
-
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
             var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = await _tokenCredential.GetTokenAsync(tokenRequestContext, cancellationToken);
-
-            _logger?.LogDebug("Token obtenido exitosamente. Creando conexión SQL...");
 
             // Crear conexión SQL
             var connection = new SqlConnection(_connectionString);
@@ -104,13 +102,16 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
 
             await connection.OpenAsync(cancellationToken);
             
-            _logger?.LogDebug("Conexión SQL abierta exitosamente");
             return connection;
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al crear conexión SQL: {Mensaje}", ex.Message);
-            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {ex.Message}", ex);
+            var mensaje = ex.Message;
+            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear conexión SQL: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {mensaje}", ex);
         }
     }
 
@@ -122,14 +123,10 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
 
         try
         {
-            _logger?.LogDebug("Obteniendo token de Azure AD para conexión SQL (síncrono)");
-
             // Obtener token de Azure AD con el scope correcto para Fabric/SQL
             // IMPORTANTE: El scope debe ser "https://database.windows.net/.default" (con punto antes de default)
             var tokenRequestContext = new TokenRequestContext(new[] { "https://database.windows.net/.default" });
             var token = _tokenCredential.GetToken(tokenRequestContext, CancellationToken.None);
-
-            _logger?.LogDebug("Token obtenido exitosamente. Creando conexión SQL...");
 
             // Crear conexión SQL
             var connection = new SqlConnection(_connectionString);
@@ -139,13 +136,16 @@ public class FabricSqlConnectionFactory : IFabricSqlConnectionFactory
 
             connection.Open();
             
-            _logger?.LogDebug("Conexión SQL abierta exitosamente");
             return connection;
         }
         catch (Exception ex)
         {
-            _logger?.LogError(ex, "Error al crear conexión SQL: {Mensaje}", ex.Message);
-            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {ex.Message}", ex);
+            var mensaje = ex.Message;
+            if (_logger != null && _logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al crear conexión SQL: {Mensaje}", mensaje);
+            }
+            throw new InvalidOperationException($"Error al crear conexión a Microsoft Fabric: {mensaje}", ex);
         }
     }
 }

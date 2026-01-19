@@ -3,8 +3,6 @@ using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Entidades;
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Configuration;
 
 namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 
@@ -19,8 +17,7 @@ public class ValidarCorreoCasoDeUso
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
     private readonly IServicioEstadoOAuth _servicioEstadoOAuth;
     private readonly IConstruitorUrlOAuthServicio _construitorUrlOAuth;
-    private readonly IConfiguration _configuration;
-    private readonly ILogger<ValidarCorreoCasoDeUso> _logger;
+    private readonly IProveedorConfiguracionOAuth _proveedorConfig;
 
     public ValidarCorreoCasoDeUso(
         IValidadorCorreoServicio validadorCorreo,
@@ -28,89 +25,102 @@ public class ValidarCorreoCasoDeUso
         IServicioClienteUsuarios servicioClienteUsuarios,
         IServicioEstadoOAuth servicioEstadoOAuth,
         IConstruitorUrlOAuthServicio construitorUrlOAuth,
-        IConfiguration configuration,
-        ILogger<ValidarCorreoCasoDeUso> logger)
+        IProveedorConfiguracionOAuth proveedorConfig)
     {
         _validadorCorreo = validadorCorreo;
         _servicioHash = servicioHash;
         _servicioClienteUsuarios = servicioClienteUsuarios;
         _servicioEstadoOAuth = servicioEstadoOAuth;
         _construitorUrlOAuth = construitorUrlOAuth;
-        _configuration = configuration;
-        _logger = logger;
+        _proveedorConfig = proveedorConfig;
     }
 
     public async Task<ValidarCorreoRespuesta> EjecutarAsync(
         ValidarCorreoSolicitud solicitud,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Iniciando validación de correo: {Correo}", solicitud.Correo);
+        ValidarFormatoCorreo(solicitud.Correo);
 
-        // PASO 1: Validar formato del correo
-        if (!_validadorCorreo.ValidarFormato(solicitud.Correo))
+        var correoLimpio = solicitud.Correo.Trim();
+        var usuario = await ObtenerUsuarioActivoAsync(correoLimpio, cancellationToken);
+        var tipoNumerico = ObtenerTipoNumerico(usuario.TipoUsuario);
+
+        var (state, nonce, codeVerifier, codeChallenge) = _servicioEstadoOAuth.GenerarParametrosOAuth();
+        var redirectUri = await ObtenerRedirectUriAsync(tipoNumerico);
+
+        var sesion = CrearSesionOAuth(usuario, tipoNumerico, state, nonce, redirectUri, codeVerifier);
+        await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
+
+        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce, codeChallenge);
+        return CrearRespuesta(urlAutenticacion, usuario.TipoUsuario, solicitud.Correo);
+    }
+
+    private void ValidarFormatoCorreo(string correo)
+    {
+        if (!_validadorCorreo.ValidarFormato(correo))
         {
-            _logger.LogWarning("Formato de correo inválido: {Correo}", solicitud.Correo);
             throw new ValidacionDominioExcepcion("El formato del correo electrónico es inválido");
         }
+    }
 
-        var correoNormalizado = solicitud.Correo.ToLowerInvariant().Trim();
-
-        // PASO 2: Calcular hash SHA-256 del correo
-        var hashCorreo = _servicioHash.GenerarSha256(correoNormalizado);
-        _logger.LogDebug("Hash de correo generado para búsqueda");
-
-        // PASO 3: Consultar usuario mediante gRPC a Usuarios.Service
-        _logger.LogInformation("Consultando usuario en Usuarios.Service por hash de correo");
-        var usuario = await _servicioClienteUsuarios.ObtenerPorHashCorreoAsync(hashCorreo, cancellationToken);
-
+    private async Task<UsuarioDto> ObtenerUsuarioActivoAsync(
+        string correoLimpio,
+        CancellationToken cancellationToken)
+    {
+        var usuario = await _servicioClienteUsuarios.ObtenerPorCorreoAsync(correoLimpio, cancellationToken);
         if (usuario == null)
         {
-            _logger.LogWarning("Usuario no encontrado con correo: {Correo}", solicitud.Correo);
-            throw new UsuarioNoEncontradoExcepcion(solicitud.Correo);
+            throw new UsuarioNoEncontradoExcepcion(correoLimpio);
         }
 
         if (!usuario.Activo)
         {
-            _logger.LogWarning("Usuario inactivo intenta autenticarse: {IdUsuario}", usuario.IdUsuario);
             throw new ValidacionDominioExcepcion("El usuario no está activo en el sistema");
         }
 
-        var tipoNumerico = usuario.TipoUsuario == "INTERNO" ? 1 : 2;
-        _logger.LogInformation("Usuario encontrado: {IdUsuario}, Tipo: {Tipo}", usuario.IdUsuario, usuario.TipoUsuario);
+        return usuario;
+    }
 
-        // PASO 4: Generar state y nonce únicos
-        var (state, nonce) = _servicioEstadoOAuth.GenerarStateYNonce();
-        _logger.LogDebug("State y Nonce generados para la sesión");
+    private static int ObtenerTipoNumerico(string tipoUsuario)
+        => tipoUsuario == "INTERNO" ? 1 : 2;
 
-        // PASO 5: Obtener redirectUri según tipo de usuario
-        var configPrefix = tipoNumerico == 1 ? "OAuth:Interno" : "OAuth:Externo";
-        var redirectUri = _configuration[$"{configPrefix}:RedirectUri"] 
-            ?? "http://localhost:4200/auth/callback"; // Fallback para desarrollo
+    private async Task<string> ObtenerRedirectUriAsync(int tipoNumerico)
+    {
+        return tipoNumerico == 1
+            ? (await _proveedorConfig.ObtenerConfiguracionInternaAsync()).RedirectUri
+            : (await _proveedorConfig.ObtenerConfiguracionExternaAsync()).RedirectUri;
+    }
 
-        // PASO 6: Crear y guardar sesión OAuth en Redis
-        var sesion = new SesionOAuth(
-            state,
-            nonce,
-            hashCorreo,
-            usuario.IdUsuario,
-            tipoNumerico,
-            usuario.IdEmpresa ?? Guid.Empty,
-            redirectUri,
-            ttlSegundos: 300); // 5 minutos
+    private static SesionOAuth CrearSesionOAuth(
+        UsuarioDto usuario,
+        int tipoNumerico,
+        string state,
+        string nonce,
+        string redirectUri,
+        string codeVerifier)
+    {
+        return new SesionOAuth(new DatosSesionOAuth
+        {
+            State = state,
+            Nonce = nonce,
+            IdUsuario = usuario.IdUsuario,
+            Tipo = tipoNumerico,
+            IdCompania = usuario.IdCompania ?? Guid.Empty,
+            RedirectUri = redirectUri,
+            TtlSegundos = 600, // 10 minutos
+            CodeVerifier = codeVerifier
+        });
+    }
 
-        await _servicioEstadoOAuth.GuardarSesionAsync(sesion, cancellationToken);
-        _logger.LogInformation("Sesión OAuth guardada en Redis con TTL de 300 segundos");
-
-        // PASO 7: Construir URL OAuth según tipo de usuario
-        var urlAutenticacion = _construitorUrlOAuth.ConstruirUrl(tipoNumerico, state, nonce);
-        _logger.LogInformation("URL OAuth construida para tipo de usuario: {Tipo}", usuario.TipoUsuario);
-
-        // PASO 8: Retornar respuesta
+    private static ValidarCorreoRespuesta CrearRespuesta(
+        string urlAutenticacion,
+        string tipoUsuario,
+        string correo)
+    {
         return new ValidarCorreoRespuesta(
             UrlAutenticacion: urlAutenticacion,
-            Tipo: usuario.TipoUsuario,
-            Correo: solicitud.Correo,
-            ExpiraEn: 300
-        );
+            Tipo: tipoUsuario,
+            Correo: correo,
+            ExpiraEn: 600);
     }
 }

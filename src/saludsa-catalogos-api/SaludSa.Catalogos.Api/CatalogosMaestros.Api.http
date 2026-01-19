@@ -1,0 +1,116 @@
+### API de Catálogos Maestros SaludSa - Testing de Endpoints
+### Base URL (HTTPS)
+@baseUrl = https://localhost:7006
+@contentType = application/json
+
+### Variables
+@idCompania = 00000000-0000-0000-0000-000000000001
+@codigoCatalogo = CERTIFICADOS
+@idCatalogos = 00000000-0000-0000-0000-000000000001
+@idCatalogoDetallePadre = 00000000-0000-0000-0000-000000000002
+
+###
+
+#######################################
+# CATÁLOGOS (CatalogoControlador)
+# Ruta base: api/catalogos/v1
+#######################################
+
+### Obtener todos los catálogos de una compañía
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/compania?idCompania={{idCompania}}
+Accept: application/json
+
+###
+
+### Obtener catálogo por ID
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/{{idCatalogos}}
+Accept: application/json
+
+###
+
+### Obtener catálogo con detalles por código
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/codigo/{{codigoCatalogo}}/detalles?idCompania={{idCompania}}
+Accept: application/json
+
+###
+
+### Crear catálogo
+POST {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1
+Content-Type: application/json
+
+{
+  "idCompania": "{{idCompania}}",
+  "codigo": "TIPO_DOCUMENTO",
+  "valor": "Tipos de Documento de Identidad"
+}
+
+###
+
+### Actualizar catálogo
+PUT {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/{{idCatalogos}}
+Content-Type: application/json
+
+{
+  "idCatalogos": "{{idCatalogos}}",
+  "valor": "Tipos de Documento de Identidad (Actualizado)",
+  "codigo": null,
+  "activo": true
+}
+
+###
+
+### Eliminar catálogo (lógico)
+DELETE {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/{{idCatalogos}}
+
+###
+
+#######################################
+# CATÁLOGO DETALLES (CatalogoDetalleControlador)
+# Ruta base: api/catalogos/v1/detalles
+#######################################
+
+### Obtener detalles por catálogo
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles/{{idCatalogos}}
+Accept: application/json
+
+###
+
+### Obtener detalles raíz (sin padre - primer nivel de jerarquía)
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles/{{idCatalogos}}/hijos
+Accept: application/json
+
+###
+
+### Obtener detalles hijos (con padre específico - navegación jerárquica)
+GET {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles/{{idCatalogos}}/hijos?idCatalogoDetallePadre={{idCatalogoDetallePadre}}
+Accept: application/json
+
+###
+
+### Crear catálogo detalle (raíz - sin padre)
+POST {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles
+Content-Type: application/json
+
+{
+  "idCatalogos": "{{idCatalogos}}",
+  "codigo": "CI",
+  "valor": "Cédula de Identidad",
+  "orden": 1,
+  "idCatalogoDetallePadre": null
+}
+
+###
+
+### Crear catálogo detalle (hijo - con padre)
+POST {{SaludSa.Catalogos.Api_HostAddress}}/api/catalogos/v1/detalles
+Content-Type: application/json
+
+{
+  "idCatalogos": "{{idCatalogos}}",
+  "codigo": "CI_NUEVO",
+  "valor": "Nueva Cédula",
+  "orden": 2,
+  "idCatalogoDetallePadre": "{{idCatalogoDetallePadre}}"
+}
+
+###

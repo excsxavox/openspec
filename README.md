@@ -33,3 +33,4 @@ DEFINICION DE DOMINIOS  GRPC            HTTP
 4. MENU:                5004            7004
 5. REPORTES:            5005            7005
 6. CATALOGOS:           5006            7006
+7. SEGURIDAD:           5009            7009

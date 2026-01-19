@@ -1,0 +1,290 @@
+using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Infraestructura.DbContext;
+
+namespace SaludSa.Ventas.Infraestructura.Repositorios;
+
+/// <summary>
+/// Implementación del repositorio de Interviniente
+/// (Renombrado de Persona para mejor entendimiento de negocio)
+/// </summary>
+public class IntervinienteRepositorio : IIntervinienteRepositorio
+{
+    private const string ClaveLogIdCompania = "IdCompania";
+    private const string ClaveLogNumeroIdentificacion = "NumeroIdentificacion";
+    private const string ClaveLogIdInterviniente = "IdInterviniente";
+    
+    private readonly VentasDbContext _contexto;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    public IntervinienteRepositorio(
+        VentasDbContext contexto,
+        ILoggerPort loggerEventGrid)
+    {
+        _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    public async Task<(List<Interviniente> Datos, int TotalRegistros)> ConsultarAsync(
+        ConsultarIntervinientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Construir query base
+            var query = _contexto.Intervinientes
+                .AsNoTracking()
+                .Where(p => p.Activo);
+
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
+
+            // Contar total (optimizado)
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación
+            var resultados = await query
+                .OrderByDescending(p => p.FechaCreacion)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar intervinientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() },
+                    { ClaveLogIdCompania, filtros.IdCompania?.ToString() ?? "N/A" },
+                    { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar intervinientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
+        }
+    }
+
+    public async Task<List<Interviniente>> ConsultarTodosAsync(
+        ConsultarIntervinientesFiltros filtros,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Construir query base
+            var query = _contexto.Intervinientes
+                .AsNoTracking()
+                .Where(p => p.Activo);
+
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
+
+            // Aplicar ordenamiento
+            var resultados = await query
+                .OrderByDescending(p => p.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar todos los intervinientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCompania, filtros.IdCompania?.ToString() ?? "N/A" },
+                    { ClaveLogNumeroIdentificacion, filtros.NumeroIdentificacion ?? "N/A" },
+                    { "IdIntervinientes", filtros.IdIntervinientes?.ToString() ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar todos los intervinientes. IdCompania: {filtros.IdCompania}", ex);
+        }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de intervinientes
+    /// </summary>
+    private static IQueryable<Interviniente> AplicarFiltros(
+        IQueryable<Interviniente> query,
+        ConsultarIntervinientesFiltros filtros)
+    {
+        if (filtros.IdCompania.HasValue)
+        {
+            var idCompania = filtros.IdCompania.Value;
+            query = query.Where(p => p.IdCompania == idCompania);
+        }
+
+        if (filtros.IdIntervinientes.HasValue)
+        {
+            var idInterviniente = filtros.IdIntervinientes.Value;
+            query = query.Where(p => p.IdIntervinientes == idInterviniente);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
+        {
+            var numeroIdentificacion = filtros.NumeroIdentificacion!;
+            query = query.Where(p => p.NumeroIdentificacion != null && p.NumeroIdentificacion.Contains(numeroIdentificacion));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.Nombres))
+        {
+            var nombres = filtros.Nombres!;
+            query = query.Where(p => p.Nombres != null && p.Nombres.Contains(nombres));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
+        {
+            var apellidos = filtros.Apellidos!;
+            query = query.Where(p => p.Apellidos != null && p.Apellidos.Contains(apellidos));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoIdentificacion))
+        {
+            query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatProvincia))
+        {
+            query = query.Where(p => p.IdCatProvincia == filtros.IdCatProvincia);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatCiudad))
+        {
+            query = query.Where(p => p.IdCatCiudad == filtros.IdCatCiudad);
+        }
+
+        return query;
+    }
+
+    public async Task<Interviniente?> ObtenerPorIdAsync(
+        Guid idInterviniente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Sin tracking para consultas de solo lectura
+            return await _contexto.Intervinientes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente && p.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener interviniente por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, idInterviniente.ToString() }
+                });
+            throw new InvalidOperationException($"Error al obtener interviniente por ID: {idInterviniente}", ex);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un interviniente por ID con tracking (para actualizaciones)
+    /// </summary>
+    public async Task<Interviniente?> ObtenerPorIdConTrackingAsync(
+        Guid idInterviniente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Con tracking para poder actualizar después
+            return await _contexto.Intervinientes
+                .FirstOrDefaultAsync(p => p.IdIntervinientes == idInterviniente && p.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener interviniente por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, idInterviniente.ToString() }
+                });
+            throw new InvalidOperationException($"Error al obtener interviniente por ID con tracking: {idInterviniente}", ex);
+        }
+    }
+
+    public async Task<Interviniente?> ObtenerPorNumeroIdentificacionAsync(
+        string numeroIdentificacion,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Intervinientes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    p => p.NumeroIdentificacion == numeroIdentificacion && p.Activo,
+                    cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener interviniente por número de identificación",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogNumeroIdentificacion, numeroIdentificacion ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al obtener interviniente por número de identificación: {numeroIdentificacion}", ex);
+        }
+    }
+
+    public async Task<Interviniente> CrearAsync(
+        Interviniente interviniente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _contexto.Intervinientes.AddAsync(interviniente, cancellationToken);
+            await _contexto.SaveChangesAsync(cancellationToken);
+            return interviniente;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al crear interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, interviniente.IdIntervinientes.ToString() },
+                    { ClaveLogIdCompania, interviniente.IdCompania.ToString() },
+                    { ClaveLogNumeroIdentificacion, interviniente.NumeroIdentificacion ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al crear interviniente. ID: {interviniente.IdIntervinientes}", ex);
+        }
+    }
+
+    public async Task<Interviniente> ActualizarAsync(
+        Interviniente interviniente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // La entidad ya debe estar siendo trackeada cuando llega aquí
+            // Solo guardar cambios
+            await _contexto.SaveChangesAsync(cancellationToken);
+            return interviniente;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, interviniente.IdIntervinientes.ToString() },
+                    { ClaveLogIdCompania, interviniente.IdCompania.ToString() }
+                });
+            throw new InvalidOperationException($"Error al actualizar interviniente. ID: {interviniente.IdIntervinientes}", ex);
+        }
+    }
+}

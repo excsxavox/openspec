@@ -46,7 +46,7 @@ public record UsuarioInfoRespuesta(
     string? Apellido,
     string? NombreCompleto,
     string TipoUsuario,
-    Guid? IdEmpresa
+    Guid? IdCompania // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
 );
 
 /// <summary>
@@ -64,9 +64,3 @@ public record TramaAutenticacionSolicitud(
     long Timestamp
 );
 
-/// <summary>
-/// Solicitud para cerrar sesión
-/// </summary>
-public record CerrarSesionSolicitud(
-    string AccessToken
-);

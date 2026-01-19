@@ -14,22 +14,21 @@ public class SaludControlador : ControllerBase
 {
     private readonly ILogger<SaludControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
-        ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria)
+        ILoggerPort loggerEventGrid)
     {
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
     }
 
     /// <summary>
     /// Endpoint de salud para verificar que el servicio está funcionando
     /// </summary>
     [HttpGet("salud")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Verificando salud del servicio de autenticación");

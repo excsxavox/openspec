@@ -12,10 +12,10 @@ public class DimTitular
     public int? IdClientePlanProducto { get; set; }
 
     [Column("TITULAR_IDENTIFICACION")]
-    public string? TitularIdentificacion { get; set; }
+    public string? CedulaTitularPagador { get; set; }
 
     [Column("TITULAR_NOMBRE")]
-    public string? TitularNombre { get; set; }
+    public string? TitularPagador { get; set; }
 
     [Column("TITULAR_TIPO_IDENTIFICACION")]
     public short? TitularTipoIdentificacion { get; set; }

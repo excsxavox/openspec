@@ -11,6 +11,10 @@ public class ReportesDbContext : DbContext
 {
     // Entidades para Reporte de Ventas
     public DbSet<DetalleVenta> DetalleVentas { get; set; }
+    public DbSet<MetricaVentaEjecutivo> MetricasVentasEjecutivo { get; set; }
+
+    // Entidades para Reporte de Cancelaciones
+    public DbSet<HechoCancelacion> HechosCancelaciones { get; set; }
 
     // Entidades para Reporte Total
     public DbSet<HechoContrato> HechosContratos { get; set; }
@@ -22,6 +26,28 @@ public class ReportesDbContext : DbContext
     public DbSet<MetricaPago> MetricasPagos { get; set; }
     public DbSet<MetricaServicio> MetricasServicio { get; set; }
     public DbSet<MetricaDevolucion> MetricasDevolucion { get; set; }
+
+    // Entidades para Reporte de Cuotas Cobradas
+    public DbSet<CuotaCobrada> CuotasCobradas { get; set; }
+
+    // Entidades para Reporte de Movimiento de Agencias
+    public DbSet<MovimientoAgencia> MovimientosAgencias { get; set; }
+
+    private const string ColumnaIdJson = "ID_JSON";
+    private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
+    private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
+    private const string ColumnaIdSponsor = "ID_SPONSOR";
+    private const string ColumnaIdSucursal = "ID_SUCURSAL";
+    private const string ColumnaIdProducto = "ID_PRODUCTO";
+    private const string ColumnaIdPlanProducto = "ID_PLAN_PRODUCTO";
+    private const string ColumnaIdGrupoProducto = "ID_GRUPO_PRODUCTO";
+    private const string ColumnaNumCitas = "NUM_CITAS";
+    private const string TipoNvarcharMax = "nvarchar(max)";
+    private const string TipoBigint = "bigint";
+    private const string TipoSmallint = "smallint";
+    private const string TipoInt = "int";
+    private const string TipoDatetime2 = "datetime2";
+    private const string TipoDate = "date";
 
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
@@ -38,10 +64,32 @@ public class ReportesDbContext : DbContext
             entity.ToTable("sl_rp_detalle_ventas");
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
-            // Configuración del campo JSON dinámico
+            // Configuración del campo JSON dinámico (códigos para filtrado)
             entity.Property(e => e.IdJson)
-                .HasColumnName("ID_JSON")
-                .HasColumnType("nvarchar(max)");
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        // Configurar la entidad HechoCancelacion (Reporte de Cancelaciones)
+        modelBuilder.Entity<HechoCancelacion>(entity =>
+        {
+            entity.ToTable("sl_rp_hechos_cancelaciones");
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         // Configurar entidades para Reporte Total (todas sin clave primaria)
@@ -49,6 +97,16 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_hechos_contratos");
             entity.HasNoKey();
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         modelBuilder.Entity<DimCliente>(entity =>
@@ -97,6 +155,114 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_metricas_devolucion");
             entity.HasNoKey();
+        });
+
+        // Configurar la entidad CuotaCobrada (Reporte de Cuotas Cobradas)
+        modelBuilder.Entity<CuotaCobrada>(entity =>
+        {
+            entity.ToTable("sl_rp_cuotas_cobradas");
+            entity.HasNoKey();
+
+            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
+            entity.Property(e => e.IdSponsor)
+                .HasColumnName(ColumnaIdSponsor)
+                .HasColumnType(TipoSmallint);
+
+            // Configuración explícita del tipo de columna ID_SUCURSAL como smallint
+            entity.Property(e => e.IdSucursal)
+                .HasColumnName(ColumnaIdSucursal)
+                .HasColumnType(TipoSmallint);
+
+            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
+            entity.Property(e => e.IdGrupoProducto)
+                .HasColumnName(ColumnaIdGrupoProducto)
+                .HasColumnType(TipoSmallint);
+
+            // Configuración explícita del tipo de columna NUM_CITAS como bigint
+            entity.Property(e => e.NumCitas)
+                .HasColumnName(ColumnaNumCitas)
+                .HasColumnType(TipoBigint);
+
+            // Configuración explícita del tipo de columna CUOTAS_COBRADAS como bigint
+            entity.Property(e => e.CuotasCobradas)
+                .HasColumnName(ColumnaCuotasCobradas)
+                .HasColumnType(TipoBigint);
+
+            // Configuración explícita del tipo de columna ID_PRODUCTO como int
+            entity.Property(e => e.IdProducto)
+                .HasColumnName(ColumnaIdProducto)
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita del tipo de columna ID_PLAN_PRODUCTO como int
+            entity.Property(e => e.IdPlanProducto)
+                .HasColumnName(ColumnaIdPlanProducto)
+                .HasColumnType(TipoInt);
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración explícita del tipo de columna FECHA_CARGA como datetime2
+            entity.Property(e => e.FechaCarga)
+                .HasColumnName("FECHA_CARGA")
+                .HasColumnType(TipoDatetime2);
+
+            // Configuración explícita de los campos date
+            entity.Property(e => e.FechaCoberturaDesde)
+                .HasColumnName("FECHA_COBERTURA_DESDE")
+                .HasColumnType(TipoDate);
+
+            entity.Property(e => e.FechaCoberturaHasta)
+                .HasColumnName("FECHA_COBERTURA_HASTA")
+                .HasColumnType(TipoDate);
+
+            entity.Property(e => e.FechaPrimerPago)
+                .HasColumnName("FECHA_PRIMER_PAGO")
+                .HasColumnType(TipoDate);
+
+            entity.Property(e => e.FechaUltimoPago)
+                .HasColumnName("FECHA_ULTIMO_PAGO")
+                .HasColumnType(TipoDate);
+        });
+
+        // Configurar la entidad MetricaVentaEjecutivo (vista/tabla pre-agregada)
+        modelBuilder.Entity<MetricaVentaEjecutivo>(entity =>
+        {
+            entity.ToTable("sl_rp_metricas_ventas_ejecutivo");
+            entity.HasNoKey(); // La tabla/vista no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+        });
+
+        // Configurar la entidad MovimientoAgencia (Reporte de Movimiento de Agencias)
+        modelBuilder.Entity<MovimientoAgencia>(entity =>
+        {
+            entity.ToTable("sl_rp_movimiento_agencias");
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
     }
 }

@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Autenticacion.Api.Grpc";
+
+package autenticacion;
+
+// Servicio gRPC de Autenticación
+service AutenticacionGrpc {
+  // Valida si un usuario tiene una sesión activa
+  rpc ValidarSesionActiva (ValidarSesionSolicitud) returns (ValidarSesionRespuesta);
+}
+
+// Solicitud para validar sesión activa
+message ValidarSesionSolicitud {
+  string id_usuario = 1; // GUID del usuario
+  string id_sesion = 2;  // GUID de la sesión específica
+}
+
+// Respuesta de validación de sesión
+message ValidarSesionRespuesta {
+  bool tiene_sesion_activa = 1;
+  string mensaje = 2; // Mensaje opcional
+}
+

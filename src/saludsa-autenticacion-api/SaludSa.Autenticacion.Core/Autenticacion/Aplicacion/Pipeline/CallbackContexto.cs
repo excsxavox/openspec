@@ -35,11 +35,6 @@ public class CallbackContexto
 
     // ==================== DATOS DE USUARIO ====================
     /// <summary>
-    /// Hash del correo calculado desde Microsoft
-    /// </summary>
-    public string? HashCorreoCalculado { get; set; }
-
-    /// <summary>
     /// Usuario obtenido de la base de datos vía gRPC
     /// </summary>
     public UsuarioDto? Usuario { get; set; }
@@ -60,11 +55,38 @@ public class CallbackContexto
     /// </summary>
     public List<string> Errores { get; init; } = new();
 
+    // ==================== DATOS HTTP ====================
+    /// <summary>
+    /// IP de origen de la petición HTTP
+    /// </summary>
+    public string? IpOrigen { get; set; }
+
+    /// <summary>
+    /// User-Agent del navegador/cliente
+    /// </summary>
+    public string? UserAgent { get; set; }
+
+    /// <summary>
+    /// ID de correlación para trazabilidad (TraceIdentifier de ASP.NET)
+    /// </summary>
+    public string? CorrelationId { get; set; }
+
+    // ==================== DATOS DE PERSISTENCIA ====================
+    /// <summary>
+    /// ID de la sesión creada en BD (para vincular RefreshToken)
+    /// </summary>
+    public Guid? IdSesion { get; set; }
+
+    /// <summary>
+    /// ID del RefreshToken creado en BD (para vincularlo con sesión)
+    /// </summary>
+    public Guid? IdRefreshToken { get; set; }
+
     // ==================== HELPERS ====================
     /// <summary>
     /// Indica si el contexto tiene errores
     /// </summary>
-    public bool TieneErrores => Errores.Any();
+    public bool TieneErrores => Errores.Count > 0;
 
     /// <summary>
     /// Agrega un error al contexto

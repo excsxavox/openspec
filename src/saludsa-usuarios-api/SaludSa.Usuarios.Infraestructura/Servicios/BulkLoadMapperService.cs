@@ -1,0 +1,236 @@
+using Microsoft.Extensions.Logging;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+using SaludSa.Compartido.Grpc.Clientes;
+using GrpcContratos = SaludSa.Compartido.Grpc.Contratos;
+using System.Text.Json;
+
+namespace SaludSa.Usuarios.Infraestructura.Servicios;
+
+/// <summary>
+/// Servicio para mapear FilaCargaMasivaDto a CrearUsuarioSolicitud
+/// </summary>
+public class BulkLoadMapperService
+{
+    private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
+    private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
+    private readonly ILugarRepositorio _lugarRepositorio;
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
+    private readonly ILogger<BulkLoadMapperService> _logger;
+
+    public BulkLoadMapperService(
+        IServicioPerfilUsuario servicioPerfilUsuario,
+        IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
+        ILugarRepositorio lugarRepositorio,
+        ICatalogosGrpcClient catalogosGrpcClient,
+        ILogger<BulkLoadMapperService> logger)
+    {
+        _servicioPerfilUsuario = servicioPerfilUsuario ?? throw new ArgumentNullException(nameof(servicioPerfilUsuario));
+        _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio ?? throw new ArgumentNullException(nameof(jerarquiaZonaRepositorio));
+        _lugarRepositorio = lugarRepositorio ?? throw new ArgumentNullException(nameof(lugarRepositorio));
+        _catalogosGrpcClient = catalogosGrpcClient ?? throw new ArgumentNullException(nameof(catalogosGrpcClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <summary>
+    /// Mapea una fila del Excel a CrearUsuarioSolicitud
+    /// </summary>
+    public async Task<CrearUsuarioSolicitud?> MapearFilaAUsuarioAsync(
+        FilaCargaMasivaDto fila,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var idPerfil = await ValidarYObtenerPerfilAsync(fila, cancellationToken);
+            if (!idPerfil.HasValue)
+                return null;
+
+            var idZonaJerarquia = await ObtenerZonaJerarquicaAsync(fila, idCompania, cancellationToken);
+            var lugares = await MapearLugaresAsync(fila, idCompania, cancellationToken);
+            var (tipoIdentificacion, codigoIdentificacion) = await MapearTipoIdentificacionAsync(fila, cancellationToken);
+
+            return new CrearUsuarioSolicitud(
+                Nombres: fila.Nombres ?? string.Empty,
+                Apellidos: fila.Apellidos ?? string.Empty,
+                Identificacion: fila.Identificacion ?? string.Empty,
+                Correo: fila.Email ?? string.Empty,
+                Estado: true, // Por defecto activo
+                IdPerfil: idPerfil.Value,
+                IdCompania: idCompania,
+                IdZonaJerarquia: idZonaJerarquia,
+                Lugares: lugares.Count > 0 ? lugares : null,
+                TipoIdentificacion: tipoIdentificacion,
+                CodigoIdentificacion: codigoIdentificacion
+            );
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al mapear fila {Fila} a CrearUsuarioSolicitud", fila.NumeroFila);
+            return null;
+        }
+    }
+
+    private async Task<Guid?> ValidarYObtenerPerfilAsync(FilaCargaMasivaDto fila, CancellationToken cancellationToken)
+    {
+        if (!fila.IdPerfil.HasValue)
+        {
+            _logger.LogWarning("El campo IdPerfil es requerido para la fila {Fila}", fila.NumeroFila);
+            return null;
+        }
+
+        var perfilExiste = await _servicioPerfilUsuario.VerificarPerfilActivoAsync(fila.IdPerfil.Value, cancellationToken);
+        if (!perfilExiste)
+        {
+            _logger.LogWarning("No se encontró perfil activo con ID '{IdPerfil}' para la fila {Fila}", 
+                fila.IdPerfil.Value, fila.NumeroFila);
+            return null;
+        }
+
+        return fila.IdPerfil.Value;
+    }
+
+    private async Task<Guid?> ObtenerZonaJerarquicaAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(fila.Jerarquia))
+            return await ObtenerIdZonaPorCodigoAsync(fila.Jerarquia, idCompania, cancellationToken);
+        
+        if (!string.IsNullOrWhiteSpace(fila.CodZonificacionNivel1))
+            return await ObtenerIdZonaPorCodigoAsync(fila.CodZonificacionNivel1, idCompania, cancellationToken);
+        
+        return null;
+    }
+
+    private async Task<List<LugarSolicitud>> MapearLugaresAsync(FilaCargaMasivaDto fila, Guid idCompania, CancellationToken cancellationToken)
+    {
+        var lugares = new List<LugarSolicitud>();
+        var codigosZonificacion = new[]
+        {
+            fila.CodZonificacionNivel1,
+            fila.CodZonificacionNivel2,
+            fila.CodZonificacionNivel3,
+            fila.CodZonificacionNivel4
+        };
+
+        foreach (var codigo in codigosZonificacion)
+        {
+            if (string.IsNullOrWhiteSpace(codigo))
+                continue;
+
+            var idLugar = await ObtenerIdLugarPorCodigoAsync(codigo, idCompania, cancellationToken);
+            if (idLugar.HasValue)
+            {
+                lugares.Add(new LugarSolicitud(idLugar.Value));
+            }
+        }
+
+        return lugares;
+    }
+
+    private async Task<(Guid tipoIdentificacion, string codigoIdentificacion)> MapearTipoIdentificacionAsync(
+        FilaCargaMasivaDto fila, 
+        CancellationToken cancellationToken)
+    {
+        const string codigoPorDefecto = "CED";
+        
+        if (string.IsNullOrWhiteSpace(fila.TipoIdentificacion))
+            return (Guid.Empty, codigoPorDefecto);
+
+        var tipoNormalizado = fila.TipoIdentificacion.Trim().ToUpperInvariant();
+        var codigoIdentificacion = tipoNormalizado switch
+        {
+            "CEDULA" or "CÉDULA" or "CED" => "CED",
+            "PASAPORTE" or "PAS" => "PAS",
+            "RUC" => "RUC",
+            _ => codigoPorDefecto
+        };
+        
+        var tipoIdentificacion = await ObtenerTipoIdentificacionPorCodigoAsync(codigoIdentificacion, cancellationToken);
+        
+        if (tipoIdentificacion == Guid.Empty)
+        {
+            _logger.LogWarning("No se encontró TipoIdentificacion con código '{Codigo}' para la fila {Fila}", 
+                codigoIdentificacion, fila.NumeroFila);
+        }
+
+        return (tipoIdentificacion, codigoIdentificacion);
+    }
+
+
+    private async Task<Guid?> ObtenerIdZonaPorCodigoAsync(string codigoZona, Guid idCompania, CancellationToken cancellationToken)
+    {
+        // Buscar zona por nombre en la compañía (JerarquiaZona no tiene CodigoZona, solo NombreZona)
+        var zonas = await _jerarquiaZonaRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+        var zona = zonas.FirstOrDefault(z => 
+            z.NombreZona?.Equals(codigoZona, StringComparison.OrdinalIgnoreCase) == true ||
+            z.TipoZona?.Equals(codigoZona, StringComparison.OrdinalIgnoreCase) == true);
+        
+        return zona?.IdZona;
+    }
+
+    private async Task<Guid?> ObtenerIdLugarPorCodigoAsync(string codigoLugar, Guid idCompania, CancellationToken cancellationToken)
+    {
+        // Buscar lugar por código en la compañía
+        var lugares = await _lugarRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
+        var lugar = lugares.FirstOrDefault(l => 
+            l.CodigoLugar?.Equals(codigoLugar, StringComparison.OrdinalIgnoreCase) == true);
+        
+        return lugar?.IdLugar;
+    }
+
+    /// <summary>
+    /// Obtiene el GUID del tipo de identificación desde el catálogo vía gRPC
+    /// </summary>
+    private async Task<Guid> ObtenerTipoIdentificacionPorCodigoAsync(string codigoIdentificacion, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Obtener catálogo de tipos de identificación vía gRPC
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrEmpty(respuesta.DatosJson))
+            {
+                _logger.LogWarning("No se pudo obtener el catálogo TIPOS_IDENTIFICACION vía gRPC. Mensaje: {Mensaje}", 
+                    respuesta.Mensaje);
+                return Guid.Empty;
+            }
+
+            // Deserializar el catálogo completo
+            var catalogoCompleto = JsonSerializer.Deserialize<SaludSa.Compartido.Grpc.Contratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
+
+            if (catalogoCompleto?.Detalles == null || catalogoCompleto.Detalles.Count == 0)
+            {
+                _logger.LogWarning("El catálogo TIPOS_IDENTIFICACION no contiene detalles");
+                return Guid.Empty;
+            }
+
+            // Buscar el detalle que coincida con el código (case-insensitive)
+            var codigoNormalizado = codigoIdentificacion.Trim().ToUpperInvariant();
+            var detalle = catalogoCompleto.Detalles.FirstOrDefault(d => 
+                d.Codigo?.Trim().Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase) == true &&
+                d.Activo);
+
+            if (detalle != null)
+            {
+                return detalle.IdCatalogoDetalles;
+            }
+
+            _logger.LogWarning("No se encontró tipo de identificación activo con código '{Codigo}' en el catálogo", 
+                codigoIdentificacion);
+            return Guid.Empty;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener tipo de identificación por código '{Codigo}' desde catálogo gRPC", 
+                codigoIdentificacion);
+            return Guid.Empty;
+        }
+    }
+}
+

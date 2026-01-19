@@ -1,22 +1,55 @@
 using Microsoft.Extensions.DependencyInjection;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Servicios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
 
 namespace SaludSa.Usuarios.Nucleo;
 
 public static class InyeccionDependencias
 {
     /// <summary>
-    /// Registra servicios de la capa Core (Casos de Uso)
+    /// Registra servicios de la capa Core (Casos de Uso y Servicios de Dominio)
     /// </summary>
     public static IServiceCollection AgregarNucleoUsuarios(this IServiceCollection services)
     {
+        // Servicios de dominio
+        services.AddScoped<IServicioJerarquiaCompania, ServicioJerarquiaCompania>();
+        services.AddScoped<IServicioJerarquiaZona, ServicioJerarquiaZona>();
+        services.AddScoped<IServicioJerarquiaLugar, ServicioJerarquiaLugar>();
+
         // Casos de uso
-        services.AddScoped<CrearUsuarioCasoDeUso>();
+        services.AddScoped(sp => new DatosCrearUsuarioCasoDeUso(
+            sp.GetRequiredService<IUsuarioRepositorio>(),
+            sp.GetRequiredService<ICompaniaRepositorio>(),
+            sp.GetRequiredService<ICompaniaNegocioRepositorio>(),
+            sp.GetRequiredService<IJerarquiaZonaRepositorio>(),
+            sp.GetRequiredService<ILugarRepositorio>(),
+            sp.GetRequiredService<IUsuarioZonaRepositorio>(),
+            sp.GetRequiredService<IUsuarioLugarRepositorio>(),
+            sp.GetRequiredService<IServicioHash>(),
+            sp.GetRequiredService<IServicioPerfilUsuario>(),
+            sp.GetRequiredService<IServicioExternalEntraId>(),
+            sp.GetRequiredService<IServicioInternalEntraId>(),
+            sp.GetRequiredService<ILoggerPort>()));
+        services.AddScoped(sp => FabricaCrearUsuarioCasoDeUso.Crear(
+            sp.GetRequiredService<DatosCrearUsuarioCasoDeUso>()));
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
-        services.AddScoped<ObtenerPorHashCorreoCasoDeUso>();
+        services.AddScoped<ObtenerPorCorreoCasoDeUso>();
         services.AddScoped<ActualizarUsuarioCasoDeUso>();
-        services.AddScoped<EliminarUsuarioCasoDeUso>();
+        services.AddScoped<CambiarEstadoUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();
+        services.AddScoped<ExportarUsuariosCasoDeUso>();
+        services.AddScoped<ObtenerCompaniasJerarquicasCasoDeUso>();
+        services.AddScoped<ObtenerJerarquiaZonasCasoDeUso>();
+        services.AddScoped<ObtenerJerarquiaLugaresCasoDeUso>();
+        services.AddScoped<ObtenerPlantillaUsuarioCasoDeUso>();
+        services.AddScoped<ObtenerUsuariosPorJerarquiaCasoDeUso>();
+        services.AddScoped<IProveedorDatosPlantillaUsuario, ProveedorDatosPlantillaUsuario>();
+        services.AddScoped<IGeneradorPlantillaUsuario, GeneradorPlantillaUsuario>();
 
         return services;
     }

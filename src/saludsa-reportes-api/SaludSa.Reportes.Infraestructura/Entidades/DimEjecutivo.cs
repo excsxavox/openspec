@@ -12,16 +12,16 @@ public class DimEjecutivo
     public short? IdVendedor { get; set; }
 
     [Column("CMP_IDENTIFICACION_USUARIO")]
-    public string? CmpIdentificacionUsuario { get; set; }
+    public string? CedulaEjecutivo { get; set; }
 
     [Column("CMP_NICK_USUARIO")]
-    public string? CmpNickUsuario { get; set; }
+    public string? EjecutivoSponsor { get; set; }
 
     [Column("CMP_NOMBRE_USUARIO")]
     public string? CmpNombreUsuario { get; set; }
 
     [Column("CMP_PERFIL")]
-    public string? CmpPerfil { get; set; }
+    public string? CargoEjecutivo { get; set; }
 
     [Column("ID_AGENCIA")]
     public short? IdAgencia { get; set; }
@@ -35,4 +35,3 @@ public class DimEjecutivo
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }
 }
-
