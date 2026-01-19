@@ -78,12 +78,12 @@ builder.Services.AgregarInfraestructuraSeguridad(builder.Configuration);
 // Servicio de cifrado RSA
 builder.Services.AgregarServicioCifradoRSA(builder.Configuration);
 
-// Configurar ASP.NET Core Data Protection
-builder.Services.AgregarDataProtection(builder.Configuration);
-
-// Logging y Auditoría con Event Grid
+// Logging y Auditoría con Event Grid (DEBE ir ANTES de DataProtection porque ILoggerPort es requerido)
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Seguridad.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+
+// Configurar ASP.NET Core Data Protection (requiere ILoggerPort ya registrado)
+builder.Services.AgregarDataProtection(builder.Configuration);
 
 // CORS - Configuración Segura
 var origenesPermitidos = builder.Configuration.GetSection("Cors:OrigenesPermitidos").Get<string[]>() ?? Array.Empty<string>();
