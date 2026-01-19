@@ -336,12 +336,12 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
-            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
+            // Comparación case-insensitive usando ToLower() (traducible por EF Core)
+            var nombreNormalizado = nombrePerfil?.Trim() ?? string.Empty;
             
             var existe = await _contexto.Perfiles
                 .AnyAsync(p => p.NombrePerfil != null && 
-                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
+                              p.NombrePerfil.Trim() == nombreNormalizado && 
                               p.IdCompania == idCompania, 
                           cancellationToken);
             
@@ -371,13 +371,13 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
-            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
+            // Comparación case-insensitive usando ToLower() (traducible por EF Core)
+            var nombreNormalizado = nombrePerfil?.Trim().ToLower() ?? string.Empty;
             
             var existe = await _contexto.Perfiles
                 .AnyAsync(p => p.NombrePerfil != null && 
-                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
-                              p.IdCompania == idCompania &&
+                              p.NombrePerfil.Trim().ToLower() == nombreNormalizado && 
+                              p.IdCompania == idCompania && 
                               p.IdPerfil != idPerfilExcluir, 
                           cancellationToken);
             
