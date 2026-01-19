@@ -104,8 +104,8 @@ public record VendedorFiltroDto(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteVentasConsultaRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
@@ -162,8 +162,8 @@ public record ReporteVentasConsultaResponse(
 /// Request para exportar Reporte de Ventas
 /// </summary>
 public record ReporteVentasExportarRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors

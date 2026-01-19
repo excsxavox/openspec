@@ -111,7 +111,7 @@ public class VentaRepositorio : IVentaRepositorio
     /// </summary>
     private IQueryable<DetalleVenta> AplicarFiltrosVentas(
         ReportesDbContext context,
-        string fechaDesdeStr,
+        string? fechaDesdeStr,
         string fechaHastaStr,
         List<string>? productos,
         List<string>? planes,
@@ -119,8 +119,13 @@ public class VentaRepositorio : IVentaRepositorio
         List<string>? vendedores,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
+        {
+            fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        }
+
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
@@ -137,11 +142,20 @@ public class VentaRepositorio : IVentaRepositorio
 
     private static IQueryable<DetalleVenta> AplicarFiltroFechaVentas(
         IQueryable<DetalleVenta> query,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        return query.Where(dv => dv.FechaVenta >= fechaDesde && dv.FechaVenta < fechaHastaExclusiva);
+        
+        // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
+        if (fechaDesde.HasValue)
+        {
+            return query.Where(dv => dv.FechaVenta >= fechaDesde.Value && dv.FechaVenta < fechaHastaExclusiva);
+        }
+        else
+        {
+            return query.Where(dv => dv.FechaVenta < fechaHastaExclusiva);
+        }
     }
 
     private static IQueryable<DetalleVenta> AplicarFiltroProductosVentas(
