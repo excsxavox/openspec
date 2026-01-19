@@ -134,139 +134,21 @@ public partial class ActualizarUsuarioCasoDeUso
         // Manejar actualización de zona jerárquica
         if (solicitud.IdZonaJerarquia.HasValue)
         {
-            // Validar que la zona existe y está activa
-            var zonaExiste = await _jerarquiaZonaRepositorio.ExisteYEstaActivaAsync(
-                solicitud.IdZonaJerarquia.Value,
-                cancellationToken);
-
-            if (!zonaExiste)
-            {
-                throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", solicitud.IdZonaJerarquia.Value);
-            }
-
-            // Validar que la zona pertenece al mismo tenant
-            var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
-                solicitud.IdZonaJerarquia.Value,
-                cancellationToken);
-
-            if (zona != null && zona.IdCompania != usuario.IdCompania)
-            {
-                throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant del usuario");
-            }
-
-            // Primero verificar si ya existe una relación con el par exacto (IdUsuario, IdZona) solicitado
-            var usuarioZonaSolicitada = await _usuarioZonaRepositorio.ObtenerPorUsuarioYZonaAsync(
+            await ActualizarZonaJerarquicaAsync(
                 usuario.IdUsuario,
+                usuario.IdCompania,
                 solicitud.IdZonaJerarquia.Value,
                 cancellationToken);
-
-            if (usuarioZonaSolicitada != null)
-            {
-                // Si existe la relación con el par solicitado pero está inactiva, reactivarla
-                if (!usuarioZonaSolicitada.Activo)
-                {
-                    usuarioZonaSolicitada.Activar(UsuarioSistema);
-                    await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaSolicitada, cancellationToken);
-                }
-                // Si ya está activa, no hacer nada (ya está correcta)
-            }
-            else
-            {
-                // No existe relación con el par solicitado, buscar si hay otra relación activa para este usuario
-                var usuarioZonaExistente = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(
-                    usuario.IdUsuario,
-                    cancellationToken);
-
-                // Si existe otra relación activa diferente, desactivarla
-                if (usuarioZonaExistente != null && usuarioZonaExistente.Activo)
-                {
-                    usuarioZonaExistente.Desactivar(UsuarioSistema);
-                    await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaExistente, cancellationToken);
-                }
-
-                // Crear nueva relación con el par (IdUsuario, IdZona) solicitado
-                // Solo se crea si no existe ninguna relación con ese par (verificado arriba)
-                var nuevaUsuarioZona = new UsuarioZona(
-                    idUsuario: usuario.IdUsuario,
-                    idZona: solicitud.IdZonaJerarquia.Value,
-                    usuarioAuditoria: UsuarioSistema
-                );
-                await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
-            }
-
-            await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
         }
 
         // Manejar actualización de lugares
         if (solicitud.Lugares != null && solicitud.Lugares.Count > 0)
         {
-            foreach (var lugarSolicitud in solicitud.Lugares)
-            {
-                var estadoOperacion = lugarSolicitud.Estado.ToUpperInvariant().Trim();
-
-                // Validar que el lugar existe y está activo (excepto para ELIMINAR)
-                if (estadoOperacion != "ELIMINAR")
-                {
-                    var lugarExiste = await _lugarRepositorio.ExisteYEstaActivoAsync(
-                        lugarSolicitud.IdLugar,
-                        cancellationToken);
-
-                    if (!lugarExiste)
-                    {
-                        throw new EntidadNoEncontradaExcepcion("Lugar", lugarSolicitud.IdLugar);
-                    }
-
-                    // Validar que el lugar pertenece al mismo tenant
-                    var lugar = await _lugarRepositorio.ObtenerPorIdAsync(
-                        lugarSolicitud.IdLugar,
-                        cancellationToken);
-
-                    if (lugar != null && lugar.IdCompania != usuario.IdCompania)
-                    {
-                        throw new ValidacionDominioExcepcion($"El lugar {lugarSolicitud.IdLugar} no pertenece al tenant del usuario");
-                    }
-                }
-
-                // Obtener relación existente
-                var usuarioLugarExistente = await _usuarioLugarRepositorio.ObtenerPorUsuarioYLugarAsync(
-                    usuario.IdUsuario,
-                    lugarSolicitud.IdLugar,
-                    cancellationToken);
-
-                switch (estadoOperacion)
-                {
-                    case "CREAR":
-                        if (usuarioLugarExistente == null)
-                        {
-                            var nuevoUsuarioLugar = new UsuarioLugar(
-                                idUsuario: usuario.IdUsuario,
-                                idLugar: lugarSolicitud.IdLugar,
-                                usuarioAuditoria: UsuarioSistema
-                            );
-                            await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
-                        }
-                        else if (!usuarioLugarExistente.Activo)
-                        {
-                            // Si existe pero está inactiva, reactivarla
-                            usuarioLugarExistente.Activar(UsuarioSistema);
-                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
-                        }
-                        break;
-
-                    case "ELIMINAR":
-                        if (usuarioLugarExistente != null && usuarioLugarExistente.Activo)
-                        {
-                            usuarioLugarExistente.Desactivar(UsuarioSistema);
-                            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
-                        }
-                        break;
-
-                    default:
-                        throw new ValidacionDominioExcepcion($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR o ELIMINAR");
-                }
-            }
-
-            await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
+            await ActualizarLugaresAsync(
+                usuario.IdUsuario,
+                usuario.IdCompania,
+                solicitud.Lugares,
+                cancellationToken);
         }
 
         // Construir jerarquías de zona y lugares actualizadas
@@ -437,6 +319,232 @@ public partial class ActualizarUsuarioCasoDeUso
         }
 
         return raiz;
+    }
+
+    /// <summary>
+    /// Actualiza la zona jerárquica del usuario
+    /// </summary>
+    private async Task ActualizarZonaJerarquicaAsync(
+        Guid idUsuario,
+        Guid idCompania,
+        Guid idZonaJerarquia,
+        CancellationToken cancellationToken)
+    {
+        // Validar que la zona existe y está activa
+        var zonaExiste = await _jerarquiaZonaRepositorio.ExisteYEstaActivaAsync(
+            idZonaJerarquia,
+            cancellationToken);
+
+        if (!zonaExiste)
+        {
+            throw new EntidadNoEncontradaExcepcion("Zona Jerárquica", idZonaJerarquia);
+        }
+
+        // Validar que la zona pertenece al mismo tenant
+        var zona = await _jerarquiaZonaRepositorio.ObtenerPorIdAsync(
+            idZonaJerarquia,
+            cancellationToken);
+
+        if (zona != null && zona.IdCompania != idCompania)
+        {
+            throw new ValidacionDominioExcepcion("La zona jerárquica no pertenece al tenant del usuario");
+        }
+
+        // Primero verificar si ya existe una relación con el par exacto (IdUsuario, IdZona) solicitado
+        var usuarioZonaSolicitada = await _usuarioZonaRepositorio.ObtenerPorUsuarioYZonaAsync(
+            idUsuario,
+            idZonaJerarquia,
+            cancellationToken);
+
+        if (usuarioZonaSolicitada != null)
+        {
+            await ReactivarZonaSiEstaInactivaAsync(usuarioZonaSolicitada, cancellationToken);
+        }
+        else
+        {
+            await ReemplazarZonaActivaAsync(idUsuario, idZonaJerarquia, cancellationToken);
+        }
+
+        await _usuarioZonaRepositorio.GuardarCambiosAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Reactiva la zona si está inactiva
+    /// </summary>
+    private async Task ReactivarZonaSiEstaInactivaAsync(
+        UsuarioZona usuarioZona,
+        CancellationToken cancellationToken)
+    {
+        if (!usuarioZona.Activo)
+        {
+            usuarioZona.Activar(UsuarioSistema);
+            await _usuarioZonaRepositorio.ActualizarAsync(usuarioZona, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Reemplaza la zona activa por una nueva
+    /// </summary>
+    private async Task ReemplazarZonaActivaAsync(
+        Guid idUsuario,
+        Guid idZonaJerarquia,
+        CancellationToken cancellationToken)
+    {
+        // No existe relación con el par solicitado, buscar si hay otra relación activa para este usuario
+        var usuarioZonaExistente = await _usuarioZonaRepositorio.ObtenerPorUsuarioAsync(
+            idUsuario,
+            cancellationToken);
+
+        // Si existe otra relación activa diferente, desactivarla
+        if (usuarioZonaExistente != null && usuarioZonaExistente.Activo)
+        {
+            usuarioZonaExistente.Desactivar(UsuarioSistema);
+            await _usuarioZonaRepositorio.ActualizarAsync(usuarioZonaExistente, cancellationToken);
+        }
+
+        // Crear nueva relación con el par (IdUsuario, IdZona) solicitado
+        var nuevaUsuarioZona = new UsuarioZona(
+            idUsuario: idUsuario,
+            idZona: idZonaJerarquia,
+            usuarioAuditoria: UsuarioSistema
+        );
+        await _usuarioZonaRepositorio.AgregarAsync(nuevaUsuarioZona, cancellationToken);
+    }
+
+    /// <summary>
+    /// Actualiza los lugares del usuario
+    /// </summary>
+    private async Task ActualizarLugaresAsync(
+        Guid idUsuario,
+        Guid idCompania,
+        List<LugarActualizacionSolicitud> lugares,
+        CancellationToken cancellationToken)
+    {
+        foreach (var lugarSolicitud in lugares)
+        {
+            await ProcesarLugarAsync(idUsuario, idCompania, lugarSolicitud, cancellationToken);
+        }
+
+        await _usuarioLugarRepositorio.GuardarCambiosAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Procesa un lugar individual (CREAR o ELIMINAR)
+    /// </summary>
+    private async Task ProcesarLugarAsync(
+        Guid idUsuario,
+        Guid idCompania,
+        LugarActualizacionSolicitud lugarSolicitud,
+        CancellationToken cancellationToken)
+    {
+        var estadoOperacion = lugarSolicitud.Estado.ToUpperInvariant().Trim();
+
+        // Validar que el lugar existe y está activo (excepto para ELIMINAR)
+        if (estadoOperacion != "ELIMINAR")
+        {
+            await ValidarLugarAsync(idCompania, lugarSolicitud.IdLugar, cancellationToken);
+        }
+
+        // Obtener relación existente
+        var usuarioLugarExistente = await _usuarioLugarRepositorio.ObtenerPorUsuarioYLugarAsync(
+            idUsuario,
+            lugarSolicitud.IdLugar,
+            cancellationToken);
+
+        await EjecutarOperacionLugarAsync(idUsuario, lugarSolicitud, usuarioLugarExistente, estadoOperacion, cancellationToken);
+    }
+
+    /// <summary>
+    /// Valida que el lugar existe y pertenece al tenant del usuario
+    /// </summary>
+    private async Task ValidarLugarAsync(
+        Guid idCompania,
+        Guid idLugar,
+        CancellationToken cancellationToken)
+    {
+        var lugarExiste = await _lugarRepositorio.ExisteYEstaActivoAsync(
+            idLugar,
+            cancellationToken);
+
+        if (!lugarExiste)
+        {
+            throw new EntidadNoEncontradaExcepcion("Lugar", idLugar);
+        }
+
+        // Validar que el lugar pertenece al mismo tenant
+        var lugar = await _lugarRepositorio.ObtenerPorIdAsync(
+            idLugar,
+            cancellationToken);
+
+        if (lugar != null && lugar.IdCompania != idCompania)
+        {
+            throw new ValidacionDominioExcepcion($"El lugar {idLugar} no pertenece al tenant del usuario");
+        }
+    }
+
+    /// <summary>
+    /// Ejecuta la operación de lugar (CREAR o ELIMINAR)
+    /// </summary>
+    private async Task EjecutarOperacionLugarAsync(
+        Guid idUsuario,
+        LugarActualizacionSolicitud lugarSolicitud,
+        UsuarioLugar? usuarioLugarExistente,
+        string estadoOperacion,
+        CancellationToken cancellationToken)
+    {
+        switch (estadoOperacion)
+        {
+            case "CREAR":
+                await CrearOReactivarLugarAsync(idUsuario, lugarSolicitud.IdLugar, usuarioLugarExistente, cancellationToken);
+                break;
+
+            case "ELIMINAR":
+                await DesactivarLugarAsync(usuarioLugarExistente, cancellationToken);
+                break;
+
+            default:
+                throw new ValidacionDominioExcepcion($"Estado de operación inválido: {lugarSolicitud.Estado}. Debe ser CREAR o ELIMINAR");
+        }
+    }
+
+    /// <summary>
+    /// Crea un nuevo lugar o reactiva uno existente
+    /// </summary>
+    private async Task CrearOReactivarLugarAsync(
+        Guid idUsuario,
+        Guid idLugar,
+        UsuarioLugar? usuarioLugarExistente,
+        CancellationToken cancellationToken)
+    {
+        if (usuarioLugarExistente == null)
+        {
+            var nuevoUsuarioLugar = new UsuarioLugar(
+                idUsuario: idUsuario,
+                idLugar: idLugar,
+                usuarioAuditoria: UsuarioSistema
+            );
+            await _usuarioLugarRepositorio.AgregarAsync(nuevoUsuarioLugar, cancellationToken);
+        }
+        else if (!usuarioLugarExistente.Activo)
+        {
+            // Si existe pero está inactiva, reactivarla
+            usuarioLugarExistente.Activar(UsuarioSistema);
+            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Desactiva un lugar existente
+    /// </summary>
+    private async Task DesactivarLugarAsync(
+        UsuarioLugar? usuarioLugarExistente,
+        CancellationToken cancellationToken)
+    {
+        if (usuarioLugarExistente != null && usuarioLugarExistente.Activo)
+        {
+            usuarioLugarExistente.Desactivar(UsuarioSistema);
+            await _usuarioLugarRepositorio.ActualizarAsync(usuarioLugarExistente, cancellationToken);
+        }
     }
 
     /// <summary>

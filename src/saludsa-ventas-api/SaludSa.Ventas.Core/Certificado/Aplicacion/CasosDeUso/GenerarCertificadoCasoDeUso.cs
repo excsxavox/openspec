@@ -150,7 +150,8 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         {
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                _logger.LogError(ex, "Error al obtener coberturas para plan {PlanId}", planId);
+                var planIdStr = planId.ToString();
+                _logger.LogError(ex, "Error al obtener coberturas para plan {PlanId}", planIdStr);
             }
             return null;
         }
@@ -213,18 +214,19 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     {
         // CRÍTICO: Ordenar por longitud DESCENDENTE para evitar reemplazos parciales
         // Ej: [@prmTipoIdentificacion2] debe procesarse ANTES que [@prmTipoIdentificacion]
-        var variablesActivas = catalogo.Variables
+        var codigosVariables = catalogo.Variables
             .Where(v => v.EstaActiva)
             .OrderByDescending(v => v.CodigoVariable.Length)
+            .Select(v => v.CodigoVariable)
             .ToList();
 
-        return variablesActivas.Aggregate(htmlTemplate, (htmlActual, variable) =>
+        return codigosVariables.Aggregate(htmlTemplate, (htmlActual, codigoVariable) =>
         {
-            var valorVariable = ObtenerValorDeRequest(variable.CodigoVariable, datos);
-            var valorFinal = ProcesarValorVariable(variable.CodigoVariable, valorVariable);
+            var valorVariable = ObtenerValorDeRequest(codigoVariable, datos);
+            var valorFinal = ProcesarValorVariable(codigoVariable, valorVariable);
             
             // Reemplazar variable con compatibilidad bidireccional entre formatos con y sin corchetes
-            return AplicarReemplazoBidireccional(htmlActual, variable.CodigoVariable, valorFinal);
+            return AplicarReemplazoBidireccional(htmlActual, codigoVariable, valorFinal);
         });
     }
 
@@ -327,7 +329,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     }
 
 
-    private string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
+    private static string ObtenerValorPorReflexion(string codigoVariable, GenerarCertificadoRequest datos)
     {
         try
         {
@@ -580,7 +582,8 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         var filasSinHeaders = filas.Cast<Match>()
             .Where(fila => !fila.Value.Contains("<th", StringComparison.OrdinalIgnoreCase))
-            .Select(fila => fila.Value);
+            .Select(fila => fila.Value)
+            .ToList();
 
         var resultado = string.Join(string.Empty, filasSinHeaders);
         return !string.IsNullOrEmpty(resultado) ? resultado : contenido;
@@ -611,6 +614,8 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
     private static string CorregirAnchosTabla(string tabla) =>
         NormalizarAnchosColumnas(tabla);
 
+    private const string AnchoMinimoColumna = "width: 50px";
+
     private static string NormalizarAnchosColumnas(string tabla)
     {
         if (string.IsNullOrEmpty(tabla))
@@ -618,10 +623,10 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
         // Normalizar anchos pequeños a un ancho mínimo estándar o eliminarlos
         // Los anchos muy pequeños (13px, 15px, 24px, 25px) pueden causar problemas de renderizado
-        var tablaNormalizada = Width13PxRegex().Replace(tabla, "width: 50px");
-        tablaNormalizada = Width15PxRegex().Replace(tablaNormalizada, "width: 50px");
-        tablaNormalizada = Width24PxRegex().Replace(tablaNormalizada, "width: 50px");
-        tablaNormalizada = Width25PxRegex().Replace(tablaNormalizada, "width: 50px");
+        var tablaNormalizada = Width13PxRegex().Replace(tabla, AnchoMinimoColumna);
+        tablaNormalizada = Width15PxRegex().Replace(tablaNormalizada, AnchoMinimoColumna);
+        tablaNormalizada = Width24PxRegex().Replace(tablaNormalizada, AnchoMinimoColumna);
+        tablaNormalizada = Width25PxRegex().Replace(tablaNormalizada, AnchoMinimoColumna);
 
         return tablaNormalizada;
     }

@@ -127,7 +127,7 @@ public class GuardarVentaCompletaCasoDeUso
         venta.Monto = request.Monto;
         venta.IdCatFormaPago = request.IdCatFormaPago;
         venta.IdCatEtapa = request.IdCatEtapa;
-        venta.IdCatEstado = request.IdCatEstado;
+        venta.IdCatEstado = request.IdCatEstado ?? "PENDIENTE";
         venta.IdCatTipoVenta = request.IdCatTipoVenta;
         venta.IdVendedor = request.IdVendedor;
         venta.IdJerarquiaZona = request.IdJerarquiaZona;
@@ -178,14 +178,16 @@ public class GuardarVentaCompletaCasoDeUso
             }
             else
             {
-                metodoPago = await _context.MetodosPago
+                var metodoPagoEncontrado = await _context.MetodosPago
                     .FirstOrDefaultAsync(mp => mp.IdMetodosPago == metodoPagoRequest.IdMetodosPago.Value, cancellationToken);
 
-                if (metodoPago == null)
+                if (metodoPagoEncontrado == null)
                 {
                     return Resultado<List<MetodoPagoDto>>.Fallo(
                         $"No se encontró el método de pago con ID {metodoPagoRequest.IdMetodosPago}");
                 }
+
+                metodoPago = metodoPagoEncontrado;
 
                 if (metodoPago.IdVentas != venta.IdVentas)
                 {
@@ -253,7 +255,7 @@ public class GuardarVentaCompletaCasoDeUso
                     IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento,
                     IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
                     FechaGeneracion = documentoRequest.FechaGeneracion,
-                    ReferenciaExterna = documentoRequest.ReferenciaExterna,
+                    ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
                     Activo = true,
                     FechaCreacion = DateTime.UtcNow,
                     UsuarioCreacion = usuarioAuditoria
@@ -263,14 +265,16 @@ public class GuardarVentaCompletaCasoDeUso
             else
             {
                 var idDocumento = documentoRequest.IdDocumentos!.Value;
-                documento = await _context.Documentos
+                var documentoEncontrado = await _context.Documentos
                     .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
 
-                if (documento == null)
+                if (documentoEncontrado == null)
                 {
                     return Resultado<List<DocumentoDto>>.Fallo(
                         $"No se encontró el documento con ID {idDocumento}");
                 }
+
+                documento = documentoEncontrado;
 
                 if (documento.IdVentas != venta.IdVentas)
                 {
@@ -287,7 +291,7 @@ public class GuardarVentaCompletaCasoDeUso
                 documento.IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento;
                 documento.IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario;
                 documento.FechaGeneracion = documentoRequest.FechaGeneracion;
-                documento.ReferenciaExterna = documentoRequest.ReferenciaExterna;
+                documento.ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty;
                 documento.FechaModificacion = DateTime.UtcNow;
                 documento.UsuarioModificacion = usuarioAuditoria;
             }
@@ -348,7 +352,7 @@ public class GuardarVentaCompletaCasoDeUso
                     IdCatTipoBien = inmuebleRequest.IdCatTipoBien,
                     IdCatProvincia = inmuebleRequest.IdCatProvincia,
                     IdCatCiudad = inmuebleRequest.IdCatCiudad,
-                    CallePrincipal = inmuebleRequest.CallePrincipal,
+                    CallePrincipal = inmuebleRequest.CallePrincipal ?? string.Empty,
                     CalleSecundaria = inmuebleRequest.CalleSecundaria,
                     Sector = inmuebleRequest.Sector,
                     NombreConjunto = inmuebleRequest.NombreConjunto,
@@ -370,14 +374,16 @@ public class GuardarVentaCompletaCasoDeUso
             else
             {
                 var idInmueble = inmuebleRequest.IdInmuebles!.Value;
-                inmueble = await _context.Inmuebles
+                var inmuebleEncontrado = await _context.Inmuebles
                     .FirstOrDefaultAsync(i => i.IdInmuebles == idInmueble, cancellationToken);
 
-                if (inmueble == null)
+                if (inmuebleEncontrado == null)
                 {
                     return Resultado<List<InmuebleDto>>.Fallo(
                         $"No se encontró el inmueble con ID {idInmueble}");
                 }
+
+                inmueble = inmuebleEncontrado;
 
                 if (inmueble.IdVentas != venta.IdVentas)
                 {
@@ -388,7 +394,7 @@ public class GuardarVentaCompletaCasoDeUso
                 inmueble.IdCatTipoBien = inmuebleRequest.IdCatTipoBien;
                 inmueble.IdCatProvincia = inmuebleRequest.IdCatProvincia;
                 inmueble.IdCatCiudad = inmuebleRequest.IdCatCiudad;
-                inmueble.CallePrincipal = inmuebleRequest.CallePrincipal;
+                inmueble.CallePrincipal = inmuebleRequest.CallePrincipal ?? string.Empty;
                 inmueble.CalleSecundaria = inmuebleRequest.CalleSecundaria;
                 inmueble.Sector = inmuebleRequest.Sector;
                 inmueble.NombreConjunto = inmuebleRequest.NombreConjunto;

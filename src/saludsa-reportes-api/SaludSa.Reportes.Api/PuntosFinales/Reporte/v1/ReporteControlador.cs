@@ -31,10 +31,13 @@ public class ReporteControlador : ControllerBase
     private const string MensajeErrorValidacionConsulta = "Error de validación en consulta: {Mensaje}";
     private const string MensajeErrorValidacion = "Error de validación";
     private const string MensajeErrorValidacionExportacion = "Error de validación en exportación: {Mensaje}";
+    private const string MensajeErrorValidacionExportacionTexto = "Error de validación en exportación";
     private const string MensajeTipoExportacionNoSoportado = "Solo se soporta exportación a Excel por el momento";
+    private const string MensajeTipoExportacionNoSoportadoLog = "Tipo de exportación no soportado";
     private const string MensajeNombreArchivoRequerido = "El nombre del archivo es requerido";
     private const string ExtensionXlsx = ".xlsx";
     private const string MensajeNombreArchivoDebeTenerExtension = "El nombre del archivo debe tener extensión .xlsx";
+    private const string AccionExportar = "Exportar";
     private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     
     private readonly ILogger<ReporteControlador> _logger;
@@ -76,7 +79,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarVentas.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.Ventas.ConsultarVentas.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -118,7 +121,7 @@ public class ReporteControlador : ControllerBase
             _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, "Ventas" },
-                { ClaveAccion, "Exportar" },
+                { ClaveAccion, AccionExportar },
                 { ClaveFormato, request.TipoExportacion.ToString() },
                 { ClaveNombreArchivo, request.NombreArchivo }
             });
@@ -126,7 +129,7 @@ public class ReporteControlador : ControllerBase
             // Validar que el tipo de exportación sea Excel (por ahora)
             if (request.TipoExportacion != ExportType.Excel)
             {
-                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
                 {
                     { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
@@ -164,7 +167,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -207,7 +210,7 @@ public class ReporteControlador : ControllerBase
 
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
-                var respuesta = await _casosDeUso.ConsultarTotales.EjecutarAsync(
+                var respuesta = await _casosDeUso.Ventas.ConsultarTotales.EjecutarAsync(
                     request,
                     pagina.Value,
                     tamanoPagina.Value,
@@ -225,7 +228,7 @@ public class ReporteControlador : ControllerBase
             }
             else
             {
-                var datos = await _casosDeUso.ConsultarTotales.EjecutarAsync(
+                var datos = await _casosDeUso.Ventas.ConsultarTotales.EjecutarAsync(
                     request,
                     1,
                     int.MaxValue,
@@ -245,7 +248,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -273,7 +276,7 @@ public class ReporteControlador : ControllerBase
             _loggerEventGrid.Info("Exportación de reporte total iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, "Total" },
-                { ClaveAccion, "Exportar" },
+                { ClaveAccion, AccionExportar },
                 { ClaveFormato, request.TipoExportacion.ToString() },
                 { ClaveNombreArchivo, request.NombreArchivo }
             });
@@ -281,7 +284,7 @@ public class ReporteControlador : ControllerBase
             // Validar que el tipo de exportación sea Excel (por ahora)
             if (request.TipoExportacion != ExportType.Excel)
             {
-                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
                 {
                     { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
@@ -319,7 +322,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -355,7 +358,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarCancelaciones.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.Ventas.ConsultarCancelaciones.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -369,7 +372,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -397,7 +400,7 @@ public class ReporteControlador : ControllerBase
             _loggerEventGrid.Info("Exportación de reporte de cancelaciones iniciada", new Dictionary<string, string>
             {
                 { ClaveReporte, "Cancelaciones" },
-                { ClaveAccion, "Exportar" },
+                { ClaveAccion, AccionExportar },
                 { ClaveFormato, request.TipoExportacion.ToString() },
                 { ClaveNombreArchivo, request.NombreArchivo }
             });
@@ -405,7 +408,7 @@ public class ReporteControlador : ControllerBase
             // Validar que el tipo de exportación sea Excel (por ahora)
             if (request.TipoExportacion != ExportType.Excel)
             {
-                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
                 {
                     { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
@@ -443,7 +446,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -474,11 +477,11 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de filtros de ventas y desempeño", new Dictionary<string, string>
             {
-                { "Reporte", "VentasDesempeno" },
-                { "Accion", "ObtenerFiltros" }
+                { ClaveReporte, "VentasDesempeno" },
+                { ClaveAccion, "ObtenerFiltros" }
             });
 
-            var filtros = await _casosDeUso.ObtenerFiltrosDesempeno.EjecutarAsync(cancellationToken);
+            var filtros = await _casosDeUso.Desempeno.ObtenerFiltros.EjecutarAsync(cancellationToken);
 
             return this.Ok(filtros, "Filtros obtenidos exitosamente");
         }
@@ -508,7 +511,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarVentasDesempeno.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.Desempeno.Consultar.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -522,7 +525,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -548,16 +551,16 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de ventas y desempeño iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "VentasDesempeno" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "VentasDesempeno" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             // Validar que el tipo de exportación sea Excel (por ahora)
             if (request.TipoExportacion != ExportType.Excel)
             {
-                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
                 {
                     { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
@@ -583,9 +586,9 @@ public class ReporteControlador : ControllerBase
 
             _loggerEventGrid.Info("Exportación de reporte de ventas y desempeño completada", new Dictionary<string, string>
             {
-                { "Reporte", "VentasDesempeno" },
-                { "NombreArchivo", request.NombreArchivo },
-                { "TamañoBytes", archivoBytes.Length.ToString() }
+                { ClaveReporte, "VentasDesempeno" },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
             });
 
             return File(
@@ -595,7 +598,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -627,11 +630,11 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de filtros de cuotas cobradas", new Dictionary<string, string>
             {
-                { "Reporte", "CuotasCobradas" },
-                { "Accion", "ObtenerFiltros" }
+                { ClaveReporte, "CuotasCobradas" },
+                { ClaveAccion, "ObtenerFiltros" }
             });
 
-            var filtros = await _casosDeUso.ObtenerFiltrosCuotasCobradas.EjecutarAsync(cancellationToken);
+            var filtros = await _casosDeUso.CuotasCobradas.ObtenerFiltros.EjecutarAsync(cancellationToken);
 
             return this.Ok(filtros, "Filtros obtenidos exitosamente");
         }
@@ -661,7 +664,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarCuotasCobradas.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.CuotasCobradas.Consultar.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -675,7 +678,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -701,16 +704,16 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de cuotas cobradas iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "CuotasCobradas" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "CuotasCobradas" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             // Validar que el tipo de exportación sea Excel (por ahora)
             if (request.TipoExportacion != ExportType.Excel)
             {
-                _loggerEventGrid.Warning("Tipo de exportación no soportado", new Dictionary<string, string>
+                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
                 {
                     { ClaveTipoExportacion, request.TipoExportacion.ToString() }
                 });
@@ -736,9 +739,9 @@ public class ReporteControlador : ControllerBase
 
             _loggerEventGrid.Info("Exportación de reporte de cuotas cobradas completada", new Dictionary<string, string>
             {
-                { "Reporte", "CuotasCobradas" },
-                { "NombreArchivo", request.NombreArchivo },
-                { "TamañoBytes", archivoBytes.Length.ToString() }
+                { ClaveReporte, "CuotasCobradas" },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
             });
 
             return File(
@@ -748,7 +751,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -780,11 +783,11 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de filtros de alertas", new Dictionary<string, string>
             {
-                { "Reporte", "Alertas" },
-                { "Accion", "ObtenerFiltros" }
+                { ClaveReporte, "Alertas" },
+                { ClaveAccion, "ObtenerFiltros" }
             });
 
-            var filtros = await _casosDeUso.ObtenerFiltrosAlertas.EjecutarAsync(cancellationToken);
+            var filtros = await _casosDeUso.Alertas.ObtenerFiltros.EjecutarAsync(cancellationToken);
 
             return this.Ok(filtros, "Filtros obtenidos exitosamente");
         }
@@ -815,7 +818,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasReventas.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.Alertas.ConsultarReventas.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -829,7 +832,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -855,10 +858,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de reventas iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "AlertasReventas" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "AlertasReventas" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             if (request.TipoExportacion != ExportType.Excel)
@@ -890,7 +893,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -924,7 +927,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasCancelacionesCuota01.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.Alertas.ConsultarCancelacionesCuota01.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -938,7 +941,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -964,10 +967,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de cancelaciones cuota 01 iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "AlertasCancelacionesCuota01" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "AlertasCancelacionesCuota01" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             if (request.TipoExportacion != ExportType.Excel)
@@ -999,7 +1002,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -1033,7 +1036,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasCancelacionesVendedor.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.Alertas.ConsultarCancelacionesVendedor.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -1047,7 +1050,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -1073,10 +1076,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de cancelaciones vendedor iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "AlertasCancelacionesVendedor" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "AlertasCancelacionesVendedor" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             if (request.TipoExportacion != ExportType.Excel)
@@ -1108,7 +1111,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
@@ -1142,7 +1145,7 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            var respuestaRepositorio = await _casosDeUso.ConsultarAlertasDevoluciones.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.Alertas.ConsultarDevoluciones.EjecutarAsync(
                 request,
                 pagina,
                 tamanoPagina,
@@ -1156,7 +1159,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, "Error de validación en consulta: {Mensaje}", ex.Message);
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
@@ -1182,10 +1185,10 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Exportación de reporte de devoluciones iniciada", new Dictionary<string, string>
             {
-                { "Reporte", "AlertasDevoluciones" },
-                { "Accion", "Exportar" },
-                { "Formato", request.TipoExportacion.ToString() },
-                { "NombreArchivo", request.NombreArchivo }
+                { ClaveReporte, "AlertasDevoluciones" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
             });
 
             if (request.TipoExportacion != ExportType.Excel)
@@ -1217,7 +1220,7 @@ public class ReporteControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Error de validación en exportación", new Dictionary<string, string>
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });

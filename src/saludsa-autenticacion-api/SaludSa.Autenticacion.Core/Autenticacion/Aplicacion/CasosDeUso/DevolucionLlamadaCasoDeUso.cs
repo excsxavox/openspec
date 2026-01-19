@@ -13,6 +13,8 @@ namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 /// </summary>
 public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud, Resultado<TokenRespuesta>>
 {
+    private const string ProveedorEntraId = "EntraID";
+
     private readonly CallbackHandler _cadenaCallback;
     private readonly ILogger<DevolucionLlamadaCasoDeUso> _logger;
     private readonly IAuditoriaPort _auditoria;
@@ -63,7 +65,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
                     contexto.InfoUsuarioMicrosoft?.Correo,
-                    "EntraID",
+                    ProveedorEntraId,
                     string.Join(", ", contexto.Errores));
                 await _auditoria.RegistrarEventoAsync(eventoFallido);
                 
@@ -84,7 +86,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 // Registrar evento de autenticación fallida
                 var eventoFallido = AutenticacionEvento.LoginFallido(
                     null,
-                    "EntraID",
+                    ProveedorEntraId,
                     "Flujo incompleto: faltan datos necesarios");
                 await _auditoria.RegistrarEventoAsync(eventoFallido);
                 
@@ -115,7 +117,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             // Registrar evento de autenticación exitosa
             var eventoExitoso = AutenticacionEvento.LoginExitoso(
                 contexto.Usuario.Correo,
-                "EntraID");
+                ProveedorEntraId);
             await _auditoria.RegistrarEventoAsync(eventoExitoso);
 
             return Resultado<TokenRespuesta>.Exito(respuesta);
@@ -130,7 +132,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
             // Registrar evento de autenticación fallida por excepción
             var eventoFallido = AutenticacionEvento.LoginFallido(
                 null,
-                "EntraID",
+                ProveedorEntraId,
                 $"Excepción: {ex.Message}");
             await _auditoria.RegistrarEventoAsync(eventoFallido);
             

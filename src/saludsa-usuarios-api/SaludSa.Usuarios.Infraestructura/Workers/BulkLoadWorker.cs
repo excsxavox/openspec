@@ -288,53 +288,9 @@ public class BulkLoadWorker : BackgroundService
 
         try
         {
-            using var scopeZonas = _serviceProvider.CreateScope();
-            var obtenerJerarquiaZonasCasoDeUso = scopeZonas.ServiceProvider.GetRequiredService<ObtenerJerarquiaZonasCasoDeUso>();
-            var jerarquiaZonas = await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
-
-            // Extraer todos los tipos, nombres y niveles de zona de la jerarquía (recursivamente)
-            void ExtraerZonas(JerarquiaZonaDto zona)
-            {
-                if (!string.IsNullOrWhiteSpace(zona.TipoZona))
-                {
-                    var tipoNormalizado = zona.TipoZona.Trim();
-                    tiposZonaDisponibles.Add(tipoNormalizado);
-                    // Guardar el nivel asociado al tipo de zona
-                    if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
-                    {
-                        nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
-                    }
-                }
-                if (!string.IsNullOrWhiteSpace(zona.NombreZona))
-                {
-                    var nombreNormalizado = zona.NombreZona.Trim();
-                    nombresZonaDisponibles.Add(nombreNormalizado);
-                    // Guardar el nivel asociado al nombre de zona
-                    if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
-                    {
-                        nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
-                    }
-                }
-
-                if (zona.Hijos != null)
-                {
-                    foreach (var hijo in zona.Hijos)
-                    {
-                        ExtraerZonas(hijo);
-                    }
-                }
-            }
-
-            foreach (var zona in jerarquiaZonas.Zonas)
-            {
-                ExtraerZonas(zona);
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}, Niveles: {NivelesCount}",
-                    tiposZonaDisponibles.Count, nombresZonaDisponibles.Count, nivelesPorTipoZona.Count);
-            }
+            var jerarquiaZonas = await ObtenerJerarquiaZonasAsync(idCompania, cancellationToken);
+            ProcesarZonas(jerarquiaZonas, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+            LogZonasObtenidas(tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona);
         }
         catch (Exception ex)
         {
@@ -342,6 +298,91 @@ public class BulkLoadWorker : BackgroundService
         }
 
         return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+    }
+
+    private async Task<JerarquiaZonasRespuesta> ObtenerJerarquiaZonasAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        using var scopeZonas = _serviceProvider.CreateScope();
+        var obtenerJerarquiaZonasCasoDeUso = scopeZonas.ServiceProvider.GetRequiredService<ObtenerJerarquiaZonasCasoDeUso>();
+        return await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
+    }
+
+    private static void ProcesarZonas(
+        JerarquiaZonasRespuesta jerarquiaZonas,
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        foreach (var zona in jerarquiaZonas.Zonas)
+        {
+            ExtraerZonasRecursivamente(zona, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+        }
+    }
+
+    private void LogZonasObtenidas(
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}, Niveles: {NivelesCount}",
+                tiposZonaDisponibles.Count, nombresZonaDisponibles.Count, nivelesPorTipoZona.Count);
+        }
+    }
+
+    private static void ExtraerZonasRecursivamente(
+        JerarquiaZonaDto zona,
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        AgregarTipoZonaSiExiste(zona, tiposZonaDisponibles, nivelesPorTipoZona);
+        AgregarNombreZonaSiExiste(zona, nombresZonaDisponibles, nivelesPorNombreZona);
+
+        if (zona.Hijos != null)
+        {
+            foreach (var hijo in zona.Hijos)
+            {
+                ExtraerZonasRecursivamente(hijo, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+            }
+        }
+    }
+
+    private static void AgregarTipoZonaSiExiste(
+        JerarquiaZonaDto zona,
+        HashSet<string> tiposZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona)
+    {
+        if (string.IsNullOrWhiteSpace(zona.TipoZona))
+            return;
+
+        var tipoNormalizado = zona.TipoZona.Trim();
+        tiposZonaDisponibles.Add(tipoNormalizado);
+        
+        if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
+        {
+            nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
+        }
+    }
+
+    private static void AgregarNombreZonaSiExiste(
+        JerarquiaZonaDto zona,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        if (string.IsNullOrWhiteSpace(zona.NombreZona))
+            return;
+
+        var nombreNormalizado = zona.NombreZona.Trim();
+        nombresZonaDisponibles.Add(nombreNormalizado);
+        
+        if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
+        {
+            nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
+        }
     }
 
     private async Task<Dictionary<string, JerarquiaLugarDto>> ObtenerLugaresDisponiblesAsync(
@@ -759,7 +800,7 @@ public class BulkLoadWorker : BackgroundService
         return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona, lugaresPorCodigo, tiposIdentificacionValidos);
     }
 
-    private async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
+    private static async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
         List<FilaCargaMasivaDto> filas,
         ValidarFilasExcelContext context,
         CancellationToken cancellationToken)
@@ -798,11 +839,29 @@ public class BulkLoadWorker : BackgroundService
         ValidarYProcesarFilasContext context,
         CancellationToken cancellationToken)
     {
-        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...", context.PasosProgreso, filas.Count), cancellationToken);
+        if (!await ValidarPerfilesYActualizarProgresoAsync(context, filas, cancellationToken))
+        {
+            return (new List<FilaCargaMasivaDto>(), new List<ResultadoValidacionFila>());
+        }
+
+        resultadosValidacion = await ValidarEntraIdSiEsNecesarioAsync(
+            resultadosValidacion, filas, context, cancellationToken);
+
+        return SepararFilasValidadasYConErrores(filas, resultadosValidacion);
+    }
+
+    private async Task<bool> ValidarPerfilesYActualizarProgresoAsync(
+        ValidarYProcesarFilasContext context,
+        List<FilaCargaMasivaDto> filas,
+        CancellationToken cancellationToken)
+    {
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
+            new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...", 
+                context.PasosProgreso, filas.Count), cancellationToken);
 
         if (!await ValidarPerfilesAsync(context.Job, context.JobRepositorio, context.ServiceBusService, filas, context.Logger, cancellationToken))
         {
-            return (new List<FilaCargaMasivaDto>(), new List<ResultadoValidacionFila>());
+            return false;
         }
 
         if (context.Logger.IsEnabled(LogLevel.Information))
@@ -810,21 +869,40 @@ public class BulkLoadWorker : BackgroundService
             context.Logger.LogInformation("Validación de perfiles exitosa. JobId: {JobId}", context.Job.Id);
         }
 
+        return true;
+    }
+
+    private static async Task<List<ResultadoValidacionFila>> ValidarEntraIdSiEsNecesarioAsync(
+        List<ResultadoValidacionFila> resultadosValidacion,
+        List<FilaCargaMasivaDto> filas,
+        ValidarYProcesarFilasContext context,
+        CancellationToken cancellationToken)
+    {
         var compania = await context.CompaniaRepositorio.ObtenerPorIdAsync(context.Job.IdCompania, cancellationToken);
-        if (compania != null && compania.TipoCompania == TipoUsuario.Interno)
+        
+        if (compania == null || compania.TipoCompania != TipoUsuario.Interno)
         {
-            await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...", context.PasosProgreso, filas.Count), cancellationToken);
-
-            if (context.Logger.IsEnabled(LogLevel.Information))
-            {
-                context.Logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
-                    context.Job.Id, filas.Count);
-            }
-
-            resultadosValidacion = await ValidarUsuariosEntraIdAsync(
-                resultadosValidacion, filas, context.ServicioInternalEntraId, context.Logger, cancellationToken);
+            return resultadosValidacion;
         }
 
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
+            new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...", 
+                context.PasosProgreso, filas.Count), cancellationToken);
+
+        if (context.Logger.IsEnabled(LogLevel.Information))
+        {
+            context.Logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
+                context.Job.Id, filas.Count);
+        }
+
+        return await ValidarUsuariosEntraIdAsync(
+            resultadosValidacion, filas, context.ServicioInternalEntraId, context.Logger, cancellationToken);
+    }
+
+    private static (List<FilaCargaMasivaDto> filasValidadas, List<ResultadoValidacionFila> filasConErrores) SepararFilasValidadasYConErrores(
+        List<FilaCargaMasivaDto> filas,
+        List<ResultadoValidacionFila> resultadosValidacion)
+    {
         var filasValidadas = resultadosValidacion
             .Where(r => r.EsValida)
             .Select(r => filas.First(f => f.NumeroFila == r.NumeroFila))
@@ -857,7 +935,7 @@ public class BulkLoadWorker : BackgroundService
         return true;
     }
 
-    private async Task ProcesarFilasValidadasOManejarErroresAsync(
+    private static async Task ProcesarFilasValidadasOManejarErroresAsync(
         List<FilaCargaMasivaDto> filasValidadas,
         List<ResultadoValidacionFila> filasConErrores,
         ProcesarFilasValidadasContext context,

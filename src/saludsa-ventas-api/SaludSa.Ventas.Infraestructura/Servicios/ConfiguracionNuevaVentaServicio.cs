@@ -11,6 +11,8 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 /// </summary>
 public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 {
+    private const string TipoClienteIndividual = "individual";
+    private const string TipoClienteEmpresas = "empresas";
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -81,83 +83,11 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             {
                 if (kvp.Key == "validacionesPorTipo")
                 {
-                    // Procesar validaciones por tipo
-                    if (kvp.Value.ValueKind == JsonValueKind.Object)
-                    {
-                        var validacionesPorTipo = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(kvp.Value.GetRawText(), _jsonOptions);
-                        if (validacionesPorTipo != null)
-                        {
-                            foreach (var validacionTipo in validacionesPorTipo)
-                            {
-                                // Convertir el JsonElement a Dictionary<string, object>
-                                var validacionDict = JsonSerializer.Deserialize<Dictionary<string, object>>(validacionTipo.Value.GetRawText(), _jsonOptions);
-                                if (validacionDict != null)
-                                {
-                                    var validacionStr = JsonSerializer.Serialize(validacionDict);
-                                    validaciones[validacionTipo.Key] = validacionStr;
-                                }
-                            }
-                        }
-                    }
+                    ProcesarValidacionesPorTipo(kvp.Value, validaciones);
                 }
                 else
                 {
-                    // Procesar campo del formulario - leer propiedades directamente del JsonElement
-                    var campoElement = kvp.Value;
-                    if (campoElement.ValueKind == JsonValueKind.Object)
-                    {
-                        var show = campoElement.TryGetProperty("show", out var showProp) && showProp.GetBoolean();
-                        
-                        if (show)
-                        {
-                            var tipo = campoElement.TryGetProperty("tipo", out var tipoProp) ? tipoProp.GetString() ?? string.Empty : string.Empty;
-                            var label = campoElement.TryGetProperty("label", out var labelProp) ? labelProp.GetString() ?? string.Empty : string.Empty;
-                            var placeholder = campoElement.TryGetProperty("placeholder", out var placeholderProp) ? placeholderProp.GetString() : null;
-                            var required = campoElement.TryGetProperty("required", out var requiredProp) && requiredProp.GetBoolean();
-                            var inputType = campoElement.TryGetProperty("inputType", out var inputTypeProp) ? inputTypeProp.GetString() : null;
-                            var labelColor = campoElement.TryGetProperty("labelColor", out var labelColorProp) ? labelColorProp.GetString() : null;
-                            var labelSize = campoElement.TryGetProperty("labelSize", out var labelSizeProp) ? labelSizeProp.GetString() : null;
-                            
-                            // Leer validators
-                            Dictionary<string, object>? validators = null;
-                            if (campoElement.TryGetProperty("validators", out var validatorsProp) && validatorsProp.ValueKind == JsonValueKind.Object)
-                            {
-                                validators = JsonSerializer.Deserialize<Dictionary<string, object>>(validatorsProp.GetRawText(), _jsonOptions);
-                            }
-                            
-                            // Leer options
-                            List<OpcionSelect>? opciones = null;
-                            if (campoElement.TryGetProperty("options", out var optionsProp) && optionsProp.ValueKind == JsonValueKind.Array)
-                            {
-                                var optionsList = JsonSerializer.Deserialize<List<OpcionSelectJson>>(optionsProp.GetRawText(), _jsonOptions);
-                                opciones = optionsList?.Select(o => new OpcionSelect
-                                {
-                                    Valor = o.Value ?? string.Empty,
-                                    Etiqueta = o.Label ?? string.Empty,
-                                    Deshabilitado = false
-                                }).ToList();
-                            }
-                            
-                            var propiedadesAdicionales = new Dictionary<string, object>();
-                            if (inputType != null) propiedadesAdicionales["inputType"] = inputType;
-                            if (labelColor != null) propiedadesAdicionales["labelColor"] = labelColor;
-                            if (labelSize != null) propiedadesAdicionales["labelSize"] = labelSize;
-                            if (validators != null) propiedadesAdicionales["validators"] = validators;
-                            propiedadesAdicionales["show"] = show;
-                            
-                            var campo = new CampoFormulario
-                            {
-                                Nombre = kvp.Key,
-                                Etiqueta = label,
-                                Tipo = tipo,
-                                Requerido = required,
-                                Placeholder = placeholder,
-                                Opciones = opciones,
-                                PropiedadesAdicionales = propiedadesAdicionales
-                            };
-                            campos.Add(campo);
-                        }
-                    }
+                    ProcesarCampoFormulario(kvp, campos);
                 }
             }
 
@@ -179,24 +109,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
         }
     }
 
-    private sealed class CampoFormularioJson
-    {
-        public string? Tipo { get; set; }
-        public bool Show { get; set; }
-        public string? Label { get; set; }
-        public string? Placeholder { get; set; }
-        public bool Required { get; set; }
-        public string? InputType { get; set; }
-        public string? LabelColor { get; set; }
-        public string? LabelSize { get; set; }
-        public Dictionary<string, object>? Validators { get; set; }
-        public List<OpcionSelectJson>? Options { get; set; }
-    }
-
     private sealed class OpcionSelectJson
     {
-        public string? Value { get; set; }
-        public string? Label { get; set; }
+        public required string Value { get; init; }
+        public required string Label { get; init; }
     }
 
     public Task<AgenciaCardConfigRespuesta> ObtenerConfigAgenciaCardAsync()
@@ -234,17 +150,17 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             // Normalizar el tipo de cliente
             var tipoClienteNormalizado = tipoCliente.ToLowerInvariant() switch
             {
-                "individual" => "individual",
+                TipoClienteIndividual => TipoClienteIndividual,
                 "vip" => "vip",
-                "empresas" => "empresas",
-                _ => "individual"
+                TipoClienteEmpresas => TipoClienteEmpresas,
+                _ => TipoClienteIndividual
             };
 
             // Si vip no existe, usar individual como fallback
             var tipoClienteParaBuscar = tipoClienteNormalizado;
             if (tipoClienteNormalizado == "vip" && !datos.TryGetValue("vip", out _))
             {
-                tipoClienteParaBuscar = "individual";
+                tipoClienteParaBuscar = TipoClienteIndividual;
             }
 
             // Obtener la configuración para el tipo de cliente específico
@@ -308,25 +224,15 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed class GruposProductosTipoCliente
     {
-        public List<GrupoProductoJson>? GruposProductos { get; set; }
         public Dictionary<string, List<AccordionItemJson>>? AccordionItemsByTipoProducto { get; set; }
         public Dictionary<string, string>? DescripcionesPorTipoProducto { get; set; }
     }
 
-    private sealed class GrupoProductoJson
-    {
-        public string? Id { get; set; }
-        public string? Nombre { get; set; }
-        public string? Descripcion { get; set; }
-        public string? BadgeLabel { get; set; }
-        public string? DefaultAccordionId { get; set; }
-    }
-
     private sealed class AccordionItemJson
     {
-        public string? Id { get; set; }
-        public string? Title { get; set; }
-        public string? Icon { get; set; }
+        public required string Id { get; init; }
+        public required string Title { get; init; }
+        public required string Icon { get; init; }
     }
 
     public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL")
@@ -348,7 +254,6 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             
             // Los archivos JSON de formularios tienen una estructura específica con "secciones"
             // Retornamos el JSON completo como configuración adicional
-            var jsonDoc = JsonDocument.Parse(jsonContent);
             var respuesta = new FormularioDinamicoConfigRespuesta
             {
                 Tipo = tipo,
@@ -395,10 +300,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             // Normalizar el tipo de cliente
             var tipoClienteNormalizado = tipoCliente.ToLowerInvariant() switch
             {
-                "individual" => "individual",
+                TipoClienteIndividual => TipoClienteIndividual,
                 "vip" => "vip",
-                "empresas" => "empresas",
-                _ => "individual"
+                TipoClienteEmpresas => TipoClienteEmpresas,
+                _ => TipoClienteIndividual
             };
 
             // Obtener los planes para el tipo de cliente específico
@@ -440,10 +345,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed class PlanDisponibleJson
     {
-        public string? Id { get; set; }
-        public string? Nombre { get; set; }
-        public string? FormaPago { get; set; }
-        public decimal Valor { get; set; }
+        public required string Id { get; init; }
+        public required string Nombre { get; init; }
+        public required string FormaPago { get; init; }
+        public decimal Valor { get; init; }
     }
 
     public Task<List<PlanHogarRespuesta>> ObtenerPlanesHogarAsync(string tipoCliente)
@@ -458,9 +363,9 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
             // Normalizar el tipo de cliente
             var tipoClienteNormalizado = tipoCliente.ToLowerInvariant() switch
             {
-                "individual" => "individual",
-                "empresas" => "empresas",
-                _ => "individual"
+                TipoClienteIndividual => TipoClienteIndividual,
+                TipoClienteEmpresas => TipoClienteEmpresas,
+                _ => TipoClienteIndividual
             };
 
             // Obtener los planes para el tipo de cliente específico
@@ -502,11 +407,151 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed class PlanHogarJson
     {
-        public string? Id { get; set; }
-        public string? Nombre { get; set; }
-        public decimal Contenido { get; set; }
-        public decimal Estructura { get; set; }
-        public decimal ContenidoEstructura { get; set; }
+        public required string Id { get; init; }
+        public required string Nombre { get; init; }
+        public decimal ContenidoEstructura { get; init; }
     }
 
+    /// <summary>
+    /// Procesa las validaciones por tipo desde el JSON
+    /// </summary>
+    private void ProcesarValidacionesPorTipo(JsonElement validacionesElement, Dictionary<string, string> validaciones)
+    {
+        if (validacionesElement.ValueKind != JsonValueKind.Object)
+            return;
+
+        var validacionesPorTipo = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
+            validacionesElement.GetRawText(), _jsonOptions);
+
+        if (validacionesPorTipo == null)
+            return;
+
+        foreach (var validacionTipo in validacionesPorTipo)
+        {
+            var validacionDict = JsonSerializer.Deserialize<Dictionary<string, object>>(
+                validacionTipo.Value.GetRawText(), _jsonOptions);
+
+            if (validacionDict != null)
+            {
+                var validacionStr = JsonSerializer.Serialize(validacionDict);
+                validaciones[validacionTipo.Key] = validacionStr;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Procesa un campo del formulario desde el JSON
+    /// </summary>
+    private void ProcesarCampoFormulario(KeyValuePair<string, JsonElement> kvp, List<CampoFormulario> campos)
+    {
+        var campoElement = kvp.Value;
+        if (campoElement.ValueKind != JsonValueKind.Object)
+            return;
+
+        var show = campoElement.TryGetProperty("show", out var showProp) && showProp.GetBoolean();
+        if (!show)
+            return;
+
+        var campo = ConstruirCampoFormulario(kvp.Key, campoElement);
+        campos.Add(campo);
+    }
+
+    /// <summary>
+    /// Construye un campo de formulario desde un JsonElement
+    /// </summary>
+    private CampoFormulario ConstruirCampoFormulario(string nombre, JsonElement campoElement)
+    {
+        var tipo = ObtenerStringPropiedad(campoElement, "tipo");
+        var label = ObtenerStringPropiedad(campoElement, "label");
+        var placeholder = ObtenerStringPropiedadOpcional(campoElement, "placeholder");
+        var required = campoElement.TryGetProperty("required", out var requiredProp) && requiredProp.GetBoolean();
+        var inputType = ObtenerStringPropiedadOpcional(campoElement, "inputType");
+        var labelColor = ObtenerStringPropiedadOpcional(campoElement, "labelColor");
+        var labelSize = ObtenerStringPropiedadOpcional(campoElement, "labelSize");
+
+        var validators = ExtraerValidators(campoElement);
+        var opciones = ExtraerOpciones(campoElement);
+        var propiedadesAdicionales = ConstruirPropiedadesAdicionales(inputType, labelColor, labelSize, validators);
+
+        return new CampoFormulario
+        {
+            Nombre = nombre,
+            Tipo = tipo,
+            Etiqueta = label,
+            Placeholder = placeholder,
+            Requerido = required,
+            Opciones = opciones,
+            PropiedadesAdicionales = propiedadesAdicionales
+        };
+    }
+
+    /// <summary>
+    /// Obtiene una propiedad string del JsonElement
+    /// </summary>
+    private static string ObtenerStringPropiedad(JsonElement elemento, string propiedad)
+    {
+        return elemento.TryGetProperty(propiedad, out var prop) ? prop.GetString() ?? string.Empty : string.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene una propiedad string opcional del JsonElement
+    /// </summary>
+    private static string? ObtenerStringPropiedadOpcional(JsonElement elemento, string propiedad)
+    {
+        return elemento.TryGetProperty(propiedad, out var prop) ? prop.GetString() : null;
+    }
+
+    /// <summary>
+    /// Extrae los validators del JsonElement
+    /// </summary>
+    private Dictionary<string, object>? ExtraerValidators(JsonElement campoElement)
+    {
+        if (campoElement.TryGetProperty("validators", out var validatorsProp) &&
+            validatorsProp.ValueKind == JsonValueKind.Object)
+        {
+            return JsonSerializer.Deserialize<Dictionary<string, object>>(validatorsProp.GetRawText(), _jsonOptions);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Extrae las opciones del JsonElement
+    /// </summary>
+    private List<OpcionSelect>? ExtraerOpciones(JsonElement campoElement)
+    {
+        if (campoElement.TryGetProperty("options", out var optionsProp) &&
+            optionsProp.ValueKind == JsonValueKind.Array)
+        {
+            var optionsList = JsonSerializer.Deserialize<List<OpcionSelectJson>>(optionsProp.GetRawText(), _jsonOptions);
+            return optionsList?.Select(o => new OpcionSelect
+            {
+                Valor = o.Value,
+                Etiqueta = o.Label,
+                Deshabilitado = false
+            }).ToList();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Construye el diccionario de propiedades adicionales
+    /// </summary>
+    private static Dictionary<string, object> ConstruirPropiedadesAdicionales(
+        string? inputType,
+        string? labelColor,
+        string? labelSize,
+        Dictionary<string, object>? validators)
+    {
+        var propiedadesAdicionales = new Dictionary<string, object>
+        {
+            ["show"] = true
+        };
+
+        if (inputType != null) propiedadesAdicionales["inputType"] = inputType;
+        if (labelColor != null) propiedadesAdicionales["labelColor"] = labelColor;
+        if (labelSize != null) propiedadesAdicionales["labelSize"] = labelSize;
+        if (validators != null) propiedadesAdicionales["validators"] = validators;
+
+        return propiedadesAdicionales;
+    }
 }

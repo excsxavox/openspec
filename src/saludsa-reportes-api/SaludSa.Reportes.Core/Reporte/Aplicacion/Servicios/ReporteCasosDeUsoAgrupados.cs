@@ -9,44 +9,100 @@ namespace Reportes.Aplicacion.Servicios;
 /// </summary>
 public class ReporteCasosDeUsoAgrupados
 {
+    public ReporteCasosDeUsoVentas Ventas { get; }
+    public ReporteCasosDeUsoDesempeno Desempeno { get; }
+    public ReporteCasosDeUsoCuotasCobradas CuotasCobradas { get; }
+    public ReporteCasosDeUsoAlertas Alertas { get; }
+
+    public ReporteCasosDeUsoAgrupados(
+        ReporteCasosDeUsoVentas ventas,
+        ReporteCasosDeUsoDesempeno desempeno,
+        ReporteCasosDeUsoCuotasCobradas cuotasCobradas,
+        ReporteCasosDeUsoAlertas alertas)
+    {
+        Ventas = ventas ?? throw new ArgumentNullException(nameof(ventas));
+        Desempeno = desempeno ?? throw new ArgumentNullException(nameof(desempeno));
+        CuotasCobradas = cuotasCobradas ?? throw new ArgumentNullException(nameof(cuotasCobradas));
+        Alertas = alertas ?? throw new ArgumentNullException(nameof(alertas));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de ventas
+/// </summary>
+public class ReporteCasosDeUsoVentas
+{
     public ConsultarVentasCasoDeUso ConsultarVentas { get; }
     public ConsultarTotalesCasoDeUso ConsultarTotales { get; }
     public ConsultarCancelacionesCasoDeUso ConsultarCancelaciones { get; }
-    public ObtenerFiltrosVentasDesempenoCasoDeUso ObtenerFiltrosDesempeno { get; }
-    public ConsultarVentasDesempenoCasoDeUso ConsultarVentasDesempeno { get; }
-    public ObtenerFiltrosCuotasCobradasCasoDeUso ObtenerFiltrosCuotasCobradas { get; }
-    public ConsultarCuotasCobradasCasoDeUso ConsultarCuotasCobradas { get; }
-    public ObtenerFiltrosAlertasCasoDeUso ObtenerFiltrosAlertas { get; }
-    public ConsultarAlertasReventasCasoDeUso ConsultarAlertasReventas { get; }
-    public ConsultarAlertasCancelacionesCuota01CasoDeUso ConsultarAlertasCancelacionesCuota01 { get; }
-    public ConsultarAlertasCancelacionesVendedorCasoDeUso ConsultarAlertasCancelacionesVendedor { get; }
-    public ConsultarAlertasDevolucionesCasoDeUso ConsultarAlertasDevoluciones { get; }
 
-    public ReporteCasosDeUsoAgrupados(
+    public ReporteCasosDeUsoVentas(
         ConsultarVentasCasoDeUso consultarVentas,
         ConsultarTotalesCasoDeUso consultarTotales,
-        ConsultarCancelacionesCasoDeUso consultarCancelaciones,
-        ObtenerFiltrosVentasDesempenoCasoDeUso obtenerFiltrosDesempeno,
-        ConsultarVentasDesempenoCasoDeUso consultarVentasDesempeno,
-        ObtenerFiltrosCuotasCobradasCasoDeUso obtenerFiltrosCuotasCobradas,
-        ConsultarCuotasCobradasCasoDeUso consultarCuotasCobradas,
-        ObtenerFiltrosAlertasCasoDeUso obtenerFiltrosAlertas,
-        ConsultarAlertasReventasCasoDeUso consultarAlertasReventas,
-        ConsultarAlertasCancelacionesCuota01CasoDeUso consultarAlertasCancelacionesCuota01,
-        ConsultarAlertasCancelacionesVendedorCasoDeUso consultarAlertasCancelacionesVendedor,
-        ConsultarAlertasDevolucionesCasoDeUso consultarAlertasDevoluciones)
+        ConsultarCancelacionesCasoDeUso consultarCancelaciones)
     {
         ConsultarVentas = consultarVentas ?? throw new ArgumentNullException(nameof(consultarVentas));
         ConsultarTotales = consultarTotales ?? throw new ArgumentNullException(nameof(consultarTotales));
         ConsultarCancelaciones = consultarCancelaciones ?? throw new ArgumentNullException(nameof(consultarCancelaciones));
-        ObtenerFiltrosDesempeno = obtenerFiltrosDesempeno ?? throw new ArgumentNullException(nameof(obtenerFiltrosDesempeno));
-        ConsultarVentasDesempeno = consultarVentasDesempeno ?? throw new ArgumentNullException(nameof(consultarVentasDesempeno));
-        ObtenerFiltrosCuotasCobradas = obtenerFiltrosCuotasCobradas ?? throw new ArgumentNullException(nameof(obtenerFiltrosCuotasCobradas));
-        ConsultarCuotasCobradas = consultarCuotasCobradas ?? throw new ArgumentNullException(nameof(consultarCuotasCobradas));
-        ObtenerFiltrosAlertas = obtenerFiltrosAlertas ?? throw new ArgumentNullException(nameof(obtenerFiltrosAlertas));
-        ConsultarAlertasReventas = consultarAlertasReventas ?? throw new ArgumentNullException(nameof(consultarAlertasReventas));
-        ConsultarAlertasCancelacionesCuota01 = consultarAlertasCancelacionesCuota01 ?? throw new ArgumentNullException(nameof(consultarAlertasCancelacionesCuota01));
-        ConsultarAlertasCancelacionesVendedor = consultarAlertasCancelacionesVendedor ?? throw new ArgumentNullException(nameof(consultarAlertasCancelacionesVendedor));
-        ConsultarAlertasDevoluciones = consultarAlertasDevoluciones ?? throw new ArgumentNullException(nameof(consultarAlertasDevoluciones));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de desempeño
+/// </summary>
+public class ReporteCasosDeUsoDesempeno
+{
+    public ObtenerFiltrosVentasDesempenoCasoDeUso ObtenerFiltros { get; }
+    public ConsultarVentasDesempenoCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoDesempeno(
+        ObtenerFiltrosVentasDesempenoCasoDeUso obtenerFiltros,
+        ConsultarVentasDesempenoCasoDeUso consultar)
+    {
+        ObtenerFiltros = obtenerFiltros ?? throw new ArgumentNullException(nameof(obtenerFiltros));
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de cuotas cobradas
+/// </summary>
+public class ReporteCasosDeUsoCuotasCobradas
+{
+    public ObtenerFiltrosCuotasCobradasCasoDeUso ObtenerFiltros { get; }
+    public ConsultarCuotasCobradasCasoDeUso Consultar { get; }
+
+    public ReporteCasosDeUsoCuotasCobradas(
+        ObtenerFiltrosCuotasCobradasCasoDeUso obtenerFiltros,
+        ConsultarCuotasCobradasCasoDeUso consultar)
+    {
+        ObtenerFiltros = obtenerFiltros ?? throw new ArgumentNullException(nameof(obtenerFiltros));
+        Consultar = consultar ?? throw new ArgumentNullException(nameof(consultar));
+    }
+}
+
+/// <summary>
+/// Agrupa los casos de uso de reportes de alertas
+/// </summary>
+public class ReporteCasosDeUsoAlertas
+{
+    public ObtenerFiltrosAlertasCasoDeUso ObtenerFiltros { get; }
+    public ConsultarAlertasReventasCasoDeUso ConsultarReventas { get; }
+    public ConsultarAlertasCancelacionesCuota01CasoDeUso ConsultarCancelacionesCuota01 { get; }
+    public ConsultarAlertasCancelacionesVendedorCasoDeUso ConsultarCancelacionesVendedor { get; }
+    public ConsultarAlertasDevolucionesCasoDeUso ConsultarDevoluciones { get; }
+
+    public ReporteCasosDeUsoAlertas(
+        ObtenerFiltrosAlertasCasoDeUso obtenerFiltros,
+        ConsultarAlertasReventasCasoDeUso consultarReventas,
+        ConsultarAlertasCancelacionesCuota01CasoDeUso consultarCancelacionesCuota01,
+        ConsultarAlertasCancelacionesVendedorCasoDeUso consultarCancelacionesVendedor,
+        ConsultarAlertasDevolucionesCasoDeUso consultarDevoluciones)
+    {
+        ObtenerFiltros = obtenerFiltros ?? throw new ArgumentNullException(nameof(obtenerFiltros));
+        ConsultarReventas = consultarReventas ?? throw new ArgumentNullException(nameof(consultarReventas));
+        ConsultarCancelacionesCuota01 = consultarCancelacionesCuota01 ?? throw new ArgumentNullException(nameof(consultarCancelacionesCuota01));
+        ConsultarCancelacionesVendedor = consultarCancelacionesVendedor ?? throw new ArgumentNullException(nameof(consultarCancelacionesVendedor));
+        ConsultarDevoluciones = consultarDevoluciones ?? throw new ArgumentNullException(nameof(consultarDevoluciones));
     }
 }

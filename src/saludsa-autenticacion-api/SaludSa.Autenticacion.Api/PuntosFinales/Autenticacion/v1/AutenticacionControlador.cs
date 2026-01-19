@@ -25,6 +25,9 @@ public class AutenticacionControlador : ControllerBase
     private const string AccionCerrarSesion = "CerrarSesion";
     private const string AccionDevolucionLlamada = "DevolucionLlamada";
     private const string ClaveAccion = "Accion";
+    private const string ClaveResultado = "Resultado";
+    private const string ValorExitoso = "Exitoso";
+    private const string ClaveTraceId = "TraceId";
     
     private readonly ValidarCorreoCasoDeUso _validarCorreoCasoDeUso;
     private readonly DevolucionLlamadaCasoDeUso _devolucionLlamadaCasoDeUso;
@@ -32,7 +35,6 @@ public class AutenticacionControlador : ControllerBase
     private readonly CerrarSesionCasoDeUso _cerrarSesionCasoDeUso;
     private readonly ILogger<AutenticacionControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IAuditoriaPort _auditoria;
 
     public AutenticacionControlador(
         ValidarCorreoCasoDeUso validarCorreoCasoDeUso,
@@ -40,8 +42,7 @@ public class AutenticacionControlador : ControllerBase
         RefrescarTokenCasoDeUso refrescarTokenCasoDeUso,
         CerrarSesionCasoDeUso cerrarSesionCasoDeUso,
         ILogger<AutenticacionControlador> logger,
-        ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria)
+        ILoggerPort loggerEventGrid)
     {
         _validarCorreoCasoDeUso = validarCorreoCasoDeUso;
         _devolucionLlamadaCasoDeUso = devolucionLlamadaCasoDeUso;
@@ -49,7 +50,6 @@ public class AutenticacionControlador : ControllerBase
         _cerrarSesionCasoDeUso = cerrarSesionCasoDeUso;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Info("Correo validado exitosamente", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionValidarCorreo },
-                { "Resultado", "Exitoso" }
+                { ClaveResultado, ValorExitoso }
             });
 
             return this.Ok(resultado, "Correo validado correctamente");
@@ -129,7 +129,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Error("Error inesperado en validación de correo", ex, new Dictionary<string, string>
             {
                 { ClaveAccion, AccionValidarCorreo },
-                { "TraceId", HttpContext.TraceIdentifier }
+                { ClaveTraceId, HttpContext.TraceIdentifier }
             });
             
             return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
@@ -222,7 +222,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Info("Autenticación OAuth exitosa", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionDevolucionLlamada },
-                { "Resultado", "Exitoso" }
+                { ClaveResultado, ValorExitoso }
             });
 
             return this.Ok(resultado.Valor!, "Autenticación exitosa");
@@ -234,7 +234,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Error("Error en callback OAuth", ex, new Dictionary<string, string>
             {
                 { ClaveAccion, AccionDevolucionLlamada },
-                { "TraceId", HttpContext.TraceIdentifier }
+                { ClaveTraceId, HttpContext.TraceIdentifier }
             });
 
             return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
@@ -298,7 +298,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Info("Token refrescado exitosamente", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionRefrescarToken },
-                { "Resultado", "Exitoso" }
+                { ClaveResultado, ValorExitoso }
             });
 
             return this.Ok(resultado.Valor!, "Token refrescado exitosamente");
@@ -310,7 +310,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Error("Error al refrescar token", ex, new Dictionary<string, string>
             {
                 { ClaveAccion, AccionRefrescarToken },
-                { "TraceId", HttpContext.TraceIdentifier }
+                { ClaveTraceId, HttpContext.TraceIdentifier }
             });
 
             return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });
@@ -374,7 +374,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Info("Sesión cerrada exitosamente", new Dictionary<string, string>
             {
                 { ClaveAccion, AccionCerrarSesion },
-                { "Resultado", "Exitoso" }
+                { ClaveResultado, ValorExitoso }
             });
 
             return this.Ok(resultado.Valor, "Sesión cerrada exitosamente");
@@ -398,7 +398,7 @@ public class AutenticacionControlador : ControllerBase
             _loggerEventGrid.Error("Error al cerrar sesión", ex, new Dictionary<string, string>
             {
                 { ClaveAccion, AccionCerrarSesion },
-                { "TraceId", HttpContext.TraceIdentifier }
+                { ClaveTraceId, HttpContext.TraceIdentifier }
             });
 
             return this.InternalServerError(MensajeErrorInterno, new List<string> { CodigoErrorInterno, HttpContext.TraceIdentifier });

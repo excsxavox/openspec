@@ -24,7 +24,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
     /// <summary>
     /// Tipo intermedio para proyección de métricas agregadas
     /// </summary>
-    private class MetricaAgregadaProyeccion
+    private sealed class MetricaAgregadaProyeccion
     {
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
@@ -347,35 +347,6 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         }
 
         return dto;
-    }
-
-
-    private static void AgregarParteSiExiste(JsonElement root, List<string> partes, string nombreMinuscula, string nombreMayuscula)
-    {
-        var valor = ObtenerValorJson(root, nombreMinuscula, nombreMayuscula);
-        if (!string.IsNullOrWhiteSpace(valor))
-            partes.Add(valor);
-    }
-
-    private static string? ObtenerValorJson(JsonElement root, string nombreMinuscula, string nombreMayuscula)
-    {
-        if (root.TryGetProperty(nombreMinuscula, out var prop1))
-            return ObtenerValorDesdeJsonElement(prop1);
-        
-        if (root.TryGetProperty(nombreMayuscula, out var prop2))
-            return ObtenerValorDesdeJsonElement(prop2);
-        
-        return null;
-    }
-
-    private static string? ObtenerValorDesdeJsonElement(JsonElement elemento)
-    {
-        return elemento.ValueKind switch
-        {
-            JsonValueKind.String => elemento.GetString(),
-            JsonValueKind.Number => elemento.GetInt32().ToString(),
-            _ => null
-        };
     }
 
     private static IQueryable<MetricaVentaEjecutivo> AplicarFiltroProductosMetricas(

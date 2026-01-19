@@ -99,7 +99,7 @@ public class RenovarVentaCasoDeUso
     /// <summary>
     /// Mapea VentaCompletaDto a GuardarVentaCompletaRequest para crear la renovación
     /// </summary>
-    private GuardarVentaCompletaRequest MapearVentaCompletaDtoARequest(
+    private static GuardarVentaCompletaRequest MapearVentaCompletaDtoARequest(
         VentaCompletaDto ventaPadre,
         Guid idVentasPadre)
     {
@@ -162,7 +162,7 @@ public class RenovarVentaCasoDeUso
     /// Mapea MetodoPagoDto a MetodoPagoCompletoRequest
     /// Deserializa InformacionMetodoPago para obtener TarjetaCredito o TransferenciaBancaria
     /// </summary>
-    private MetodoPagoCompletoRequest MapearMetodoPagoDtoARequest(MetodoPagoDto metodoPagoDto)
+    private static MetodoPagoCompletoRequest MapearMetodoPagoDtoARequest(MetodoPagoDto metodoPagoDto)
     {
         TarjetaCreditoRequest? tarjetaCredito = null;
         TransferenciaBancariaRequest? transferenciaBancaria = null;

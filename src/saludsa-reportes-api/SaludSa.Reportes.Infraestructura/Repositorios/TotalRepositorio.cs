@@ -20,12 +20,11 @@ public class TotalRepositorio : ITotalRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILogger<TotalRepositorio> _logger;
-    private readonly IMapper _mapper;
 
     /// <summary>
     /// Tipo interno que representa el resultado del join de todas las tablas
     /// </summary>
-    private class JoinResult
+    private sealed class JoinResult
     {
         public HechoContrato hechos { get; set; } = null!;
         public DimCliente? cli { get; set; }
@@ -39,12 +38,10 @@ public class TotalRepositorio : ITotalRepositorio
 
     public TotalRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<TotalRepositorio> logger,
-        IMapper mapper)
+        ILogger<TotalRepositorio> logger)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     public async Task<(List<ReporteTotalItemDto> Datos, int TotalRegistros)> ConsultarTotalesAsync(
@@ -57,83 +54,22 @@ public class TotalRepositorio : ITotalRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Convertir fechas string a DateTime
-            var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-            var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
-                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-            var fechaHastaExclusiva = fechaHasta.AddDays(1);
-
-            // Construir consulta con JOINs usando LINQ
+            var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
             var queryBase = ConstruirQueryBaseConJoins(context);
+            queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
+            queryBase = AplicarTodosLosFiltros(queryBase, request, _logger);
 
-            // Aplicar todos los filtros
-            queryBase = AplicarFiltrosTotales(queryBase, request, fechaDesde, fechaHastaExclusiva);
-
-            // Optimización: Contar total usando proyección mínima (solo clave única)
-            var totalRegistros = await queryBase
-                .Select(x => x.hechos.IdClientePlanProducto)
-                .CountAsync(cancellationToken);
-
-            // Aplicar ordenamiento ANTES de la proyección
-            var queryOrdenada = queryBase
-                .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
-
-            // Aplicar paginación
-            var queryPaginada = queryOrdenada
-                .Skip((pagina - 1) * tamanoPagina)
-                .Take(tamanoPagina);
-
-            // Ahora proyectar al DTO
-            var datos = await queryPaginada.Select(x => new ReporteTotalItemDto(
-                // Datos Identificación
-                x.cli != null ? x.cli.TipoIdentificacion : null,
-                x.cli != null ? x.cli.Identificacion : null,
-                x.cli != null ? x.cli.NombresApellidos : null,
-                x.hechos.NumeroCertificado,
-                x.cli != null ? x.cli.Nacionalidad : null,
-                
-                // Datos Comerciales
-                x.eje != null ? x.eje.CedulaEjecutivo : null,
-                x.eje != null ? x.eje.EjecutivoSponsor : null,
-                x.eje != null ? x.eje.CargoEjecutivo : null,
-                
-                // Métricas Financieras
-                x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-                x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
-                Formato.DateToString(x.hechos.FechaCoberturaDesde),
-                x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null,
-                x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null,
-                
-                // Estados y Fechas
-                x.hechos.Estado,
-                x.serv != null ? (x.serv.Citas ?? 0) : 0,
-                x.serv != null ? (x.serv.Quejas ?? 0) : 0,
-                Formato.DateToString(x.hechos.FechaCoberturaHasta),
-                Formato.DateToString(x.hechos.FechaCancelacion),
-                x.hechos.MotivoCancelacion,
-                
-                // Información Adicional
-                x.hechos.TipoVenta,
-                x.tit != null ? x.tit.CedulaTitularPagador : null,
-                x.tit != null ? x.tit.TitularPagador : null,
-                x.pro != null ? x.pro.Producto : null,
-                x.pro != null ? x.pro.PlanProducto : null,
-                x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null,
-                
-                // Otros
-                Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
-                x.dev != null ? x.dev.ValoresDevueltos : null,
-                x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null
-            )).ToListAsync(cancellationToken);
+            var totalRegistros = await ContarRegistros(queryBase, cancellationToken);
+            var datos = await ObtenerDatosPaginados(queryBase, pagina, tamanoPagina, cancellationToken);
 
             return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
+                _logger.LogError(ex, "Error al consultar totales: {Mensaje}", mensaje);
             }
             throw;
         }
@@ -147,73 +83,22 @@ public class TotalRepositorio : ITotalRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Convertir fechas string a DateTime
-            var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
-            var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
-                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
-            var fechaHastaExclusiva = fechaHasta.AddDays(1);
-
-            // Construir consulta con JOINs usando LINQ
+            var (fechaDesde, fechaHastaExclusiva) = ConvertirFechas(request.FechaDesde, request.FechaHasta);
             var queryBase = ConstruirQueryBaseConJoins(context);
+            queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
+            queryBase = AplicarTodosLosFiltros(queryBase, request, _logger);
 
-            // Aplicar todos los filtros
-            queryBase = AplicarFiltrosTotales(queryBase, request, fechaDesde, fechaHastaExclusiva);
-
-            // Aplicar ordenamiento ANTES de la proyección
             var queryOrdenada = queryBase
                 .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
 
-            // Proyectar al DTO
-            var datos = await queryOrdenada.Select(x => new ReporteTotalItemDto(
-                // Datos Identificación
-                x.cli != null ? x.cli.TipoIdentificacion : null,
-                x.cli != null ? x.cli.Identificacion : null,
-                x.cli != null ? x.cli.NombresApellidos : null,
-                x.hechos.NumeroCertificado,
-                x.cli != null ? x.cli.Nacionalidad : null,
-                
-                // Datos Comerciales
-                x.eje != null ? x.eje.CedulaEjecutivo : null,
-                x.eje != null ? x.eje.EjecutivoSponsor : null,
-                x.eje != null ? x.eje.CargoEjecutivo : null,
-                
-                // Métricas Financieras
-                x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-                x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
-                Formato.DateToString(x.hechos.FechaCoberturaDesde),
-                x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null,
-                x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null,
-                
-                // Estados y Fechas
-                x.hechos.Estado,
-                x.serv != null ? (x.serv.Citas ?? 0) : 0,
-                x.serv != null ? (x.serv.Quejas ?? 0) : 0,
-                Formato.DateToString(x.hechos.FechaCoberturaHasta),
-                Formato.DateToString(x.hechos.FechaCancelacion),
-                x.hechos.MotivoCancelacion,
-                
-                // Información Adicional
-                x.hechos.TipoVenta,
-                x.tit != null ? x.tit.CedulaTitularPagador : null,
-                x.tit != null ? x.tit.TitularPagador : null,
-                x.pro != null ? x.pro.Producto : null,
-                x.pro != null ? x.pro.PlanProducto : null,
-                x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null,
-                
-                // Otros
-                Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
-                x.dev != null ? x.dev.ValoresDevueltos : null,
-                x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null
-            )).ToListAsync(cancellationToken);
-
-            return datos;
+            return await ProyectarADto(queryOrdenada).ToListAsync(cancellationToken);
         }
         catch (Exception ex)
         {
+            var mensaje = ex.Message;
             if (_logger.IsEnabled(LogLevel.Error))
             {
-                _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", ex.Message);
+                _logger.LogError(ex, "Error al consultar totales para exportar: {Mensaje}", mensaje);
             }
             throw;
         }
@@ -271,36 +156,14 @@ public class TotalRepositorio : ITotalRepositorio
                select new JoinResult { hechos = hechos, cli = cli, eje = eje, pro = pro, tit = tit, pag = pag, serv = serv, dev = dev };
     }
 
-    private IQueryable<JoinResult> AplicarFiltrosTotales(
-        IQueryable<JoinResult> queryBase,
-        ReporteTotalConsultaRequest request,
-        DateTime fechaDesde,
-        DateTime fechaHastaExclusiva)
+    private static (DateTime fechaDesde, DateTime fechaHastaExclusiva) ConvertirFechas(string fechaDesdeStr, string fechaHastaStr)
     {
-        queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
-        queryBase = AplicarFiltroProductos(queryBase, request.Productos);
-        queryBase = AplicarFiltroPlanes(queryBase, request.Planes);
-        queryBase = AplicarFiltroSponsors(queryBase, request.Sponsors);
-        queryBase = AplicarFiltroVendedores(queryBase, request.Vendedores);
-        queryBase = AplicarFiltrosDinamicosTotales(queryBase, request.FiltrosDinamicos);
-
-        return queryBase;
-    }
-
-    private IQueryable<JoinResult> AplicarFiltrosTotales(
-        IQueryable<JoinResult> queryBase,
-        ReporteTotalExportarRequest request,
-        DateTime fechaDesde,
-        DateTime fechaHastaExclusiva)
-    {
-        queryBase = AplicarFiltroFecha(queryBase, request.TipoFecha, fechaDesde, fechaHastaExclusiva);
-        queryBase = AplicarFiltroProductos(queryBase, request.Productos);
-        queryBase = AplicarFiltroPlanes(queryBase, request.Planes);
-        queryBase = AplicarFiltroSponsors(queryBase, request.Sponsors);
-        queryBase = AplicarFiltroVendedores(queryBase, request.Vendedores);
-        queryBase = AplicarFiltrosDinamicosTotales(queryBase, request.FiltrosDinamicos);
-
-        return queryBase;
+        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
+            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
+            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+        var fechaHastaExclusiva = fechaHasta.AddDays(1);
+        return (fechaDesde, fechaHastaExclusiva);
     }
 
     private static IQueryable<JoinResult> AplicarFiltroFecha(
@@ -322,49 +185,159 @@ public class TotalRepositorio : ITotalRepositorio
         return queryBase;
     }
 
-    private static IQueryable<JoinResult> AplicarFiltroProductos(
+    private static IQueryable<JoinResult> AplicarTodosLosFiltros(
         IQueryable<JoinResult> queryBase,
-        List<string>? productos)
+        ReporteTotalConsultaRequest request,
+        ILogger<TotalRepositorio> logger)
+    {
+        queryBase = AplicarFiltroProductos(queryBase, request.Productos);
+        queryBase = AplicarFiltroPlanes(queryBase, request.Planes);
+        queryBase = AplicarFiltroSponsors(queryBase, request.Sponsors);
+        queryBase = AplicarFiltroVendedores(queryBase, request.Vendedores);
+        queryBase = AplicarFiltrosDinamicos(queryBase, request.FiltrosDinamicos, logger);
+        return queryBase;
+    }
+
+    private static IQueryable<JoinResult> AplicarTodosLosFiltros(
+        IQueryable<JoinResult> queryBase,
+        ReporteTotalExportarRequest request,
+        ILogger<TotalRepositorio> logger)
+    {
+        queryBase = AplicarFiltroProductos(queryBase, request.Productos);
+        queryBase = AplicarFiltroPlanes(queryBase, request.Planes);
+        queryBase = AplicarFiltroSponsors(queryBase, request.Sponsors);
+        queryBase = AplicarFiltroVendedores(queryBase, request.Vendedores);
+        queryBase = AplicarFiltrosDinamicos(queryBase, request.FiltrosDinamicos, logger);
+        return queryBase;
+    }
+
+    private static IQueryable<JoinResult> AplicarFiltroProductos(IQueryable<JoinResult> queryBase, List<string>? productos)
     {
         var idsProductos = ParsearIdsInt(productos);
-        if (idsProductos.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hechos.IdProducto != null && idsProductos.Contains(x.hechos.IdProducto.Value));
+        if (idsProductos.Count > 0)
+        {
+            queryBase = queryBase.Where(x => x.hechos.IdProducto != null && idsProductos.Contains(x.hechos.IdProducto.Value));
+        }
+        return queryBase;
     }
 
-    private static IQueryable<JoinResult> AplicarFiltroPlanes(
-        IQueryable<JoinResult> queryBase,
-        List<string>? planes)
+    private static IQueryable<JoinResult> AplicarFiltroPlanes(IQueryable<JoinResult> queryBase, List<string>? planes)
     {
         var idsPlanes = ParsearIdsInt(planes);
-        if (idsPlanes.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hechos.IdPlanProducto != null && idsPlanes.Contains(x.hechos.IdPlanProducto.Value));
+        if (idsPlanes.Count > 0)
+        {
+            queryBase = queryBase.Where(x => x.hechos.IdPlanProducto != null && idsPlanes.Contains(x.hechos.IdPlanProducto.Value));
+        }
+        return queryBase;
     }
 
-    private static IQueryable<JoinResult> AplicarFiltroSponsors(
-        IQueryable<JoinResult> queryBase,
-        List<string>? sponsors)
+    private static IQueryable<JoinResult> AplicarFiltroSponsors(IQueryable<JoinResult> queryBase, List<string>? sponsors)
     {
         var idsSponsors = ParsearIdsInt(sponsors);
-        if (idsSponsors.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hechos.IdSponsor != null && idsSponsors.Contains(x.hechos.IdSponsor.Value));
+        if (idsSponsors.Count > 0)
+        {
+            queryBase = queryBase.Where(x => x.hechos.IdSponsor != null && idsSponsors.Contains(x.hechos.IdSponsor.Value));
+        }
+        return queryBase;
     }
 
-    private static IQueryable<JoinResult> AplicarFiltroVendedores(
-        IQueryable<JoinResult> queryBase,
-        List<string>? vendedores)
+    private static IQueryable<JoinResult> AplicarFiltroVendedores(IQueryable<JoinResult> queryBase, List<string>? vendedores)
     {
         var idsVendedores = ParsearIdsShort(vendedores);
-        if (idsVendedores.Count == 0)
+        if (idsVendedores.Count > 0)
+        {
+            queryBase = queryBase.Where(x => x.hechos.IdVendedor != null && idsVendedores.Contains(x.hechos.IdVendedor.Value));
+        }
+        return queryBase;
+    }
+
+    private static IQueryable<JoinResult> AplicarFiltrosDinamicos(
+        IQueryable<JoinResult> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos,
+        ILogger<TotalRepositorio> logger)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
             return queryBase;
 
-        return queryBase.Where(x => x.hechos.IdVendedor != null && idsVendedores.Contains(x.hechos.IdVendedor.Value));
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, logger);
+            if (pattern != null)
+            {
+                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, pattern));
+            }
+        }
+        return queryBase;
     }
+
+    private static async Task<int> ContarRegistros(IQueryable<JoinResult> queryBase, CancellationToken cancellationToken)
+    {
+        return await queryBase
+            .Select(x => x.hechos.IdClientePlanProducto)
+            .CountAsync(cancellationToken);
+    }
+
+    private static async Task<List<ReporteTotalItemDto>> ObtenerDatosPaginados(
+        IQueryable<JoinResult> queryBase,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        var queryOrdenada = queryBase
+            .OrderByDescending(x => x.hechos.FechaCoberturaDesde ?? DateTime.MinValue);
+
+        var queryPaginada = queryOrdenada
+            .Skip((pagina - 1) * tamanoPagina)
+            .Take(tamanoPagina);
+
+        return await ProyectarADto(queryPaginada).ToListAsync(cancellationToken);
+    }
+
+    private static IQueryable<ReporteTotalItemDto> ProyectarADto(IQueryable<JoinResult> query)
+    {
+        return query.Select(x => new ReporteTotalItemDto(
+            // Datos Identificación
+            x.cli != null ? x.cli.TipoIdentificacion : null,
+            x.cli != null ? x.cli.Identificacion : null,
+            x.cli != null ? x.cli.NombresApellidos : null,
+            x.hechos.NumeroCertificado,
+            x.cli != null ? x.cli.Nacionalidad : null,
+            
+            // Datos Comerciales
+            x.eje != null ? x.eje.CedulaEjecutivo : null,
+            x.eje != null ? x.eje.EjecutivoSponsor : null,
+            x.eje != null ? x.eje.CargoEjecutivo : null,
+            
+            // Métricas Financieras
+            x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
+            x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
+            Formato.DateToString(x.hechos.FechaCoberturaDesde),
+            x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null,
+            x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null,
+            
+            // Estados y Fechas
+            x.hechos.Estado,
+            x.serv != null ? x.serv.Citas : null,
+            x.serv != null ? x.serv.Quejas : null,
+            Formato.DateToString(x.hechos.FechaCoberturaHasta),
+            Formato.DateToString(x.hechos.FechaCancelacion),
+            x.hechos.MotivoCancelacion,
+            
+            // Información Adicional
+            x.hechos.TipoVenta,
+            x.tit != null ? x.tit.CedulaTitularPagador : null,
+            x.tit != null ? x.tit.TitularPagador : null,
+            x.pro != null ? x.pro.Producto : null,
+            x.pro != null ? x.pro.PlanProducto : null,
+            x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null,
+            
+            // Otros
+            Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
+            x.dev != null ? x.dev.ValoresDevueltos : null,
+            x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null
+        ));
+    }
+
 
     private IQueryable<JoinResult> AplicarFiltrosDinamicosTotales(
         IQueryable<JoinResult> queryBase,

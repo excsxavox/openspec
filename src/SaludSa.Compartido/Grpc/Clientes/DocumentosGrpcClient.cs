@@ -69,17 +69,25 @@ public class DocumentosGrpcClient : IDocumentosGrpcClient
 
             if (!respuesta.Exito)
             {
-                _logger.LogError("Error al convertir HTML a PDF: {Mensaje}", respuesta.Mensaje);
-                throw new InvalidOperationException($"Error al convertir HTML a PDF: {respuesta.Mensaje}");
+                var mensajeRespuesta = respuesta.Mensaje;
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Error al convertir HTML a PDF: {Mensaje}", mensajeRespuesta);
+                }
+                throw new InvalidOperationException($"Error al convertir HTML a PDF: {mensajeRespuesta}");
             }
-
 
             return respuesta.PdfBytes.ToByteArray();
         }
         catch (RpcException ex)
         {
-            _logger.LogError(ex, "Error gRPC al convertir HTML a PDF: {Status}", ex.StatusCode);
-            throw;
+            var statusCode = ex.StatusCode;
+            var detalle = ex.Status.Detail;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error gRPC al convertir HTML a PDF: {Status}", statusCode);
+            }
+            throw new InvalidOperationException($"Error gRPC al convertir HTML a PDF. Status: {statusCode}, Detalle: {detalle}", ex);
         }
     }
 }

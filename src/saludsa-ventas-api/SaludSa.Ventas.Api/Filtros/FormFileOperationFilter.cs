@@ -29,13 +29,18 @@ public class FormFileOperationFilter : IOperationFilter
                 .ToList();
 
             // Buscar DTOs [FromForm] que contengan propiedades IFormFile
-            var formFileDtoParams = parameters
-                .Where(p => p.GetCustomAttribute<FromFormAttribute>() != null &&
-                           p.ParameterType.IsClass &&
-                           p.ParameterType.GetProperties().Count(prop => prop.PropertyType == typeof(IFormFile)) > 0)
-                .ToList();
+            var formFileDtoParams = new List<ParameterInfo>();
+            foreach (var param in parameters)
+            {
+                if (param.GetCustomAttribute<FromFormAttribute>() != null &&
+                    param.ParameterType.IsClass &&
+                    TienePropiedadIFormFile(param.ParameterType))
+                {
+                    formFileDtoParams.Add(param);
+                }
+            }
 
-            if (formFileParams.Count == 0 && formFileDtoParams.Count == 0) return;
+            if (!TieneFormFiles(formFileParams, formFileDtoParams)) return;
 
             // Remover parámetros IFormFile y DTOs de la lista de parámetros
             if (operation.Parameters != null)
@@ -105,6 +110,32 @@ public class FormFileOperationFilter : IOperationFilter
         {
             // Ignorar errores en el filtro para no romper Swagger
         }
+    }
+
+    private static bool TienePropiedadIFormFile(Type parameterType)
+    {
+        var properties = parameterType.GetProperties();
+        foreach (var prop in properties)
+        {
+            if (prop.PropertyType == typeof(IFormFile))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool TieneFormFiles(List<ParameterInfo> formFileParams, List<ParameterInfo> formFileDtoParams)
+    {
+        if (formFileParams.Count > 0)
+        {
+            return true;
+        }
+        
+        if (formFileDtoParams.Count > 0)
+        {
+            return true;
+        }
+        
+        return false;
     }
 }
 

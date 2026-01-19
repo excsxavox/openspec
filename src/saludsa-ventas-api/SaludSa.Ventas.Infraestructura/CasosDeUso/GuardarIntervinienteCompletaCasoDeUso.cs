@@ -278,21 +278,23 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (esCreacion)
         {
-            var cliente = new Cliente(
-                idIntervinientes: interviniente.IdIntervinientes,
-                idCatGenero: request.IdCatGenero ?? string.Empty,
-                idCatEstadoCivil: request.IdCatEstadoCivil ?? string.Empty,
-                idCatNacionalidad: request.IdCatNacionalidad ?? string.Empty,
-                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento ?? string.Empty,
-                fechaNacimiento: request.FechaNacimiento,
-                idCatProvinciaResidencia: request.IdCatProvinciaResidencia ?? string.Empty,
-                idCatCiudadResidencia: request.IdCatCiudadResidencia ?? string.Empty,
-                idCatOcupacion: request.IdCatOcupacion ?? string.Empty,
-                nombreEmpresaTrabajo: request.NombreEmpresaTrabajo,
-                idCatProvinciaTrabajo: request.IdCatProvinciaTrabajo,
-                idCatCiudadTrabajo: request.IdCatCiudadTrabajo,
-                telefonoTrabajo: request.TelefonoTrabajo,
-                usuarioAuditoria: usuarioAuditoria);
+            var configuracion = new Cliente.ClienteConfiguracion
+            {
+                IdCatGenero = request.IdCatGenero ?? string.Empty,
+                IdCatEstadoCivil = request.IdCatEstadoCivil ?? string.Empty,
+                IdCatNacionalidad = request.IdCatNacionalidad ?? string.Empty,
+                IdCatProvinciaNacimiento = request.IdCatProvinciaNacimiento ?? string.Empty,
+                FechaNacimiento = request.FechaNacimiento,
+                IdCatProvinciaResidencia = request.IdCatProvinciaResidencia ?? string.Empty,
+                IdCatCiudadResidencia = request.IdCatCiudadResidencia ?? string.Empty,
+                IdCatOcupacion = request.IdCatOcupacion ?? string.Empty,
+                NombreEmpresaTrabajo = request.NombreEmpresaTrabajo,
+                IdCatProvinciaTrabajo = request.IdCatProvinciaTrabajo,
+                IdCatCiudadTrabajo = request.IdCatCiudadTrabajo,
+                TelefonoTrabajo = request.TelefonoTrabajo
+            };
+            
+            var cliente = new Cliente(interviniente.IdIntervinientes, configuracion, usuarioAuditoria);
 
             await _context.Clientes.AddAsync(cliente, cancellationToken);
             return Resultado<Cliente>.Exito(cliente);
@@ -312,20 +314,23 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 return Resultado<Cliente>.Fallo("El cliente no pertenece a este interviniente");
             }
 
-            cliente.Actualizar(
-                idCatGenero: request.IdCatGenero,
-                idCatEstadoCivil: request.IdCatEstadoCivil,
-                idCatNacionalidad: request.IdCatNacionalidad,
-                idCatProvinciaNacimiento: request.IdCatProvinciaNacimiento,
-                fechaNacimiento: request.FechaNacimiento,
-                idCatProvinciaResidencia: request.IdCatProvinciaResidencia,
-                idCatCiudadResidencia: request.IdCatCiudadResidencia,
-                idCatOcupacion: request.IdCatOcupacion,
-                nombreEmpresaTrabajo: request.NombreEmpresaTrabajo,
-                idCatProvinciaTrabajo: request.IdCatProvinciaTrabajo,
-                idCatCiudadTrabajo: request.IdCatCiudadTrabajo,
-                telefonoTrabajo: request.TelefonoTrabajo,
-                usuarioAuditoria: usuarioAuditoria);
+            var configuracion = new Cliente.ClienteConfiguracion
+            {
+                IdCatGenero = request.IdCatGenero ?? string.Empty,
+                IdCatEstadoCivil = request.IdCatEstadoCivil ?? string.Empty,
+                IdCatNacionalidad = request.IdCatNacionalidad ?? string.Empty,
+                IdCatProvinciaNacimiento = request.IdCatProvinciaNacimiento ?? string.Empty,
+                FechaNacimiento = request.FechaNacimiento,
+                IdCatProvinciaResidencia = request.IdCatProvinciaResidencia ?? string.Empty,
+                IdCatCiudadResidencia = request.IdCatCiudadResidencia ?? string.Empty,
+                IdCatOcupacion = request.IdCatOcupacion ?? string.Empty,
+                NombreEmpresaTrabajo = request.NombreEmpresaTrabajo,
+                IdCatProvinciaTrabajo = request.IdCatProvinciaTrabajo,
+                IdCatCiudadTrabajo = request.IdCatCiudadTrabajo,
+                TelefonoTrabajo = request.TelefonoTrabajo
+            };
+            
+            cliente.Actualizar(configuracion, usuarioAuditoria);
 
             return Resultado<Cliente>.Exito(cliente);
         }
@@ -374,17 +379,19 @@ public class GuardarIntervinienteCompletaCasoDeUso
 
         if (esCreacion)
         {
-            var contacto = new Contacto(
-                idClientes: cliente.IdClientes,
-                idCatTipoContacto: request.IdCatTipoContacto ?? string.Empty,
-                identificacion: request.Identificacion ?? string.Empty,
-                nombres: request.Nombres ?? string.Empty,
-                apellidos: request.Apellidos ?? string.Empty,
-                correo: request.Correo ?? string.Empty,
-                telefonos: request.Telefonos ?? string.Empty,
-                usuarioAuditoria: usuarioAuditoria,
-                telefono2: request.Telefono2,
-                telefono3: request.Telefono3);
+            var configuracion = new Contacto.ContactoConfiguracion
+            {
+                IdCatTipoContacto = request.IdCatTipoContacto ?? string.Empty,
+                Identificacion = request.Identificacion ?? string.Empty,
+                Nombres = request.Nombres ?? string.Empty,
+                Apellidos = request.Apellidos ?? string.Empty,
+                Correo = request.Correo ?? string.Empty,
+                Telefonos = request.Telefonos ?? string.Empty,
+                Telefono2 = request.Telefono2,
+                Telefono3 = request.Telefono3
+            };
+            
+            var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
 
             await _context.Contactos.AddAsync(contacto, cancellationToken);
             return Resultado<Contacto>.Exito(contacto);
@@ -404,16 +411,19 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 return Resultado<Contacto>.Fallo("El contacto no pertenece a este cliente");
             }
 
-            contacto.Actualizar(
-                idCatTipoContacto: request.IdCatTipoContacto,
-                identificacion: request.Identificacion,
-                nombres: request.Nombres,
-                apellidos: request.Apellidos,
-                correo: request.Correo,
-                telefonos: request.Telefonos,
-                usuarioAuditoria: usuarioAuditoria,
-                telefono2: request.Telefono2,
-                telefono3: request.Telefono3);
+            var configuracionContacto = new Contacto.ContactoConfiguracion
+            {
+                IdCatTipoContacto = request.IdCatTipoContacto,
+                Identificacion = request.Identificacion,
+                Nombres = request.Nombres,
+                Apellidos = request.Apellidos,
+                Correo = request.Correo,
+                Telefonos = request.Telefonos,
+                Telefono2 = request.Telefono2,
+                Telefono3 = request.Telefono3
+            };
+
+            contacto.Actualizar(configuracionContacto, usuarioAuditoria);
 
             return Resultado<Contacto>.Exito(contacto);
         }

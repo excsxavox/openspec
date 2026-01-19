@@ -17,8 +17,7 @@ public class SaludControlador : ControllerBase
 
     public SaludControlador(
         ILogger<SaludControlador> logger,
-        ILoggerPort loggerEventGrid,
-        IAuditoriaPort auditoria)
+        ILoggerPort loggerEventGrid)
     {
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
@@ -28,6 +27,8 @@ public class SaludControlador : ControllerBase
     /// Endpoint de salud para verificar que el servicio está funcionando
     /// </summary>
     [HttpGet("salud")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public IActionResult VerificarSalud()
     {
         _logger.LogInformation("Verificando salud del servicio de autenticación");

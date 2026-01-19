@@ -77,7 +77,11 @@ public class ConsultarEstadoCertificadoCasoDeUso : IConsultarEstadoCertificadoCa
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar estado del certificado {IdCertificado}", idCertificado);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                var idCertificadoStr = idCertificado.ToString();
+                _logger.LogError(ex, "Error al consultar estado del certificado {IdCertificado}", idCertificadoStr);
+            }
             return Resultado<ConsultarEstadoCertificadoResponse>.Fallo(
                 $"Error al consultar el estado del certificado: {ex.Message}");
         }

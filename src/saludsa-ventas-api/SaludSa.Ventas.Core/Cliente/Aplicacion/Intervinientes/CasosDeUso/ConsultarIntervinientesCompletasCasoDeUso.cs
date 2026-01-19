@@ -66,7 +66,7 @@ public class ConsultarIntervinientesCompletasCasoDeUso
                 {
                     { "Mensaje", ex.Message }
                 });
-            throw new Exception($"Error al consultar intervinientes completos: {ex.Message}", ex);
+            throw new InvalidOperationException($"Error al consultar intervinientes completos: {ex.Message}", ex);
         }
     }
 

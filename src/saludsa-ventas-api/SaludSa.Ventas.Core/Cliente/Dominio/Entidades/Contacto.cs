@@ -34,55 +34,7 @@ public class Contacto : EntidadAuditable
     {
         if (idClientes == Guid.Empty)
             throw new ArgumentException("El IdClientes no puede ser vacío", nameof(idClientes));
-        if (configuracion == null)
-            throw new ArgumentNullException(nameof(configuracion));
-
-        ValidarConfiguracionContacto(configuracion);
-
-        IdContactos = Guid.NewGuid();
-        IdClientes = idClientes;
-        IdCatTipoContacto = configuracion.IdCatTipoContacto;
-        Identificacion = configuracion.Identificacion.Trim();
-        Nombres = configuracion.Nombres.Trim();
-        Apellidos = configuracion.Apellidos.Trim();
-        Correo = configuracion.Correo.Trim();
-        Telefonos = configuracion.Telefonos.Trim();
-        Telefono2 = configuracion.Telefono2?.Trim();
-        Telefono3 = configuracion.Telefono3?.Trim();
-
-        MarcarCreacion(usuarioAuditoria);
-    }
-
-    /// <summary>
-    /// Constructor para crear un nuevo contacto (mantener compatibilidad)
-    /// </summary>
-    [Obsolete("Use el constructor que acepta ContactoConfiguracion en su lugar. Este constructor será removido en una versión futura.")]
-    public Contacto(
-        Guid idClientes,
-        string idCatTipoContacto,
-        string identificacion,
-        string nombres,
-        string apellidos,
-        string correo,
-        string telefonos,
-        string usuarioAuditoria,
-        string? telefono2 = null,
-        string? telefono3 = null)
-    {
-        var configuracion = new ContactoConfiguracion
-        {
-            IdCatTipoContacto = idCatTipoContacto,
-            Identificacion = identificacion,
-            Nombres = nombres,
-            Apellidos = apellidos,
-            Correo = correo,
-            Telefonos = telefonos,
-            Telefono2 = telefono2,
-            Telefono3 = telefono3
-        };
-
-        if (idClientes == Guid.Empty)
-            throw new ArgumentException("El IdClientes no puede ser vacío", nameof(idClientes));
+        ArgumentNullException.ThrowIfNull(configuracion);
 
         ValidarConfiguracionContacto(configuracion);
 
@@ -121,8 +73,7 @@ public class Contacto : EntidadAuditable
     /// </summary>
     public void Actualizar(ContactoConfiguracion configuracion, string usuarioAuditoria)
     {
-        if (configuracion == null)
-            throw new ArgumentNullException(nameof(configuracion));
+        ArgumentNullException.ThrowIfNull(configuracion);
 
         ValidarConfiguracionContacto(configuracion);
 
@@ -139,34 +90,9 @@ public class Contacto : EntidadAuditable
     }
 
     /// <summary>
-    /// Actualiza los datos del contacto (mantener compatibilidad)
-    /// </summary>
-    [Obsolete("Use el método Actualizar que acepta ContactoConfiguracion en su lugar. Este método será removido en una versión futura.")]
-    public void Actualizar(
-        DatosActualizacionContacto datos,
-        string usuarioAuditoria)
-    {
-        if (datos == null)
-            throw new ArgumentNullException(nameof(datos));
-
-        var configuracion = new ContactoConfiguracion
-        {
-            IdCatTipoContacto = datos.IdCatTipoContacto,
-            Identificacion = datos.Identificacion,
-            Nombres = datos.Nombres,
-            Apellidos = datos.Apellidos,
-            Correo = datos.Correo,
-            Telefonos = datos.Telefonos,
-            Telefono2 = datos.Telefono2,
-            Telefono3 = datos.Telefono3
-        };
-
-        Actualizar(configuracion, usuarioAuditoria);
-    }
-
-    /// <summary>
     /// Actualiza los datos del contacto (sobrecarga para compatibilidad con código existente)
     /// </summary>
+    [Obsolete("Use el método Actualizar que acepta ContactoConfiguracion en su lugar. Este método será removido en una versión futura.")]
     public void Actualizar(
         string idCatTipoContacto,
         string identificacion,
@@ -178,7 +104,7 @@ public class Contacto : EntidadAuditable
         string? telefono2 = null,
         string? telefono3 = null)
     {
-        var datos = new DatosActualizacionContacto
+        var configuracion = new ContactoConfiguracion
         {
             IdCatTipoContacto = idCatTipoContacto,
             Identificacion = identificacion,
@@ -190,7 +116,7 @@ public class Contacto : EntidadAuditable
             Telefono3 = telefono3
         };
 
-        Actualizar(datos, usuarioAuditoria);
+        Actualizar(configuracion, usuarioAuditoria);
     }
 
     /// <summary>
