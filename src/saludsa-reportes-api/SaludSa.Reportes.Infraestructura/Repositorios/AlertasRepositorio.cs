@@ -86,6 +86,46 @@ public class AlertasRepositorio : IAlertasRepositorio
         public string? FechaUltimaDevolucion { get; set; }
     }
 
+    /// <summary>
+    /// Tipo intermedio para proyección de reventas
+    /// </summary>
+    private sealed class ReventasProyeccionIntermedia
+    {
+        public int? IdClientePlanProducto { get; set; }
+        public DateTime? CmpFechaVenta { get; set; }
+        public string? Estado { get; set; }
+        public string? IdJson { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
+        public string? GrupoProducto { get; set; }
+        public string? Producto { get; set; }
+        public string? Plan { get; set; }
+        public string? Identificacion { get; set; }
+        public string? NombresApellidos { get; set; }
+        public string? Ciudad { get; set; }
+        public decimal CuotasCobradas { get; set; }
+        public string? CedulaEjecutivo { get; set; }
+        public string? EjecutivoSponsor { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo intermedio para proyección de cancelaciones cuota 01
+    /// </summary>
+    private sealed class CancelacionesCuota01ProyeccionIntermedia
+    {
+        public string? GrupoProducto { get; set; }
+        public string? Producto { get; set; }
+        public string? Plan { get; set; }
+        public string? IdentificacionTitular { get; set; }
+        public string? NombreTitular { get; set; }
+        public string? DireccionInmueble { get; set; }
+        public DateTime? FechaVenta { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
+        public decimal CuotasCobradas { get; set; }
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+        public string? Estado { get; set; }
+    }
+
     public AlertasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
         ILoggerPort loggerEventGrid)
@@ -345,28 +385,38 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<ReporteAlertasReventasItemDto> ProyectarYOrdenarReventas(IQueryable<JoinResultReventas> queryBaseTyped)
     {
-        var queryDistinct = queryBaseTyped
-            .Select(x => new
-            {
-                x.hecho.IdClientePlanProducto,
-                x.hecho.CmpFechaVenta,
-                x.hecho.Estado,
-                x.hecho.IdJson,
-                FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : null,
-                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-                Producto = x.pro != null ? x.pro.Producto : null,
-                Plan = x.pro != null ? x.pro.PlanProducto : null,
-                Identificacion = x.cli != null ? x.cli.Identificacion : null,
-                NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
-                Ciudad = x.cli != null ? x.cli.Ciudad : null,
-                CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-                CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
-                EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null
-            })
+        var queryIntermedia = ProyectarReventasIntermedia(queryBaseTyped);
+        var queryOrdenada = queryIntermedia
             .Distinct()
             .OrderByDescending(x => x.CmpFechaVenta);
 
-        return queryDistinct.Select(x => new ReporteAlertasReventasItemDto
+        return ProyectarReventasFinal(queryOrdenada);
+    }
+
+    private static IQueryable<ReventasProyeccionIntermedia> ProyectarReventasIntermedia(IQueryable<JoinResultReventas> queryBaseTyped)
+    {
+        return queryBaseTyped.Select(x => new ReventasProyeccionIntermedia
+        {
+            IdClientePlanProducto = x.hecho.IdClientePlanProducto,
+            CmpFechaVenta = x.hecho.CmpFechaVenta,
+            Estado = x.hecho.Estado,
+            IdJson = x.hecho.IdJson,
+            FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : (DateTime?)null,
+            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : (string?)null,
+            Producto = x.pro != null ? x.pro.Producto : (string?)null,
+            Plan = x.pro != null ? x.pro.PlanProducto : (string?)null,
+            Identificacion = x.cli != null ? x.cli.Identificacion : (string?)null,
+            NombresApellidos = x.cli != null ? x.cli.NombresApellidos : (string?)null,
+            Ciudad = x.cli != null ? x.cli.Ciudad : (string?)null,
+            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
+            CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : (string?)null,
+            EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : (string?)null
+        });
+    }
+
+    private static IQueryable<ReporteAlertasReventasItemDto> ProyectarReventasFinal(IQueryable<ReventasProyeccionIntermedia> queryIntermedia)
+    {
+        return queryIntermedia.Select(x => new ReporteAlertasReventasItemDto
         {
             GrupoProducto = x.GrupoProducto,
             Producto = x.Producto,
@@ -513,25 +563,34 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarYOrdenarCancelacionesCuota01(
         IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        var queryOrdenada = queryBaseTyped
-            .OrderByDescending(x => x.hecho.FechaCancelacion)
-            .Select(x => new
-            {
-                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-                Producto = x.pro != null ? x.pro.Producto : null,
-                Plan = x.pro != null ? x.pro.PlanProducto : null,
-                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
-                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-                DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
-                FechaVenta = x.hecho.CmpFechaVenta,
-                FechaCancelacion = x.hecho.FechaCancelacion,
-                CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
-                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
-                Estado = x.hecho.Estado
-            });
+        var queryIntermedia = ProyectarCancelacionesCuota01Intermedia(queryBaseTyped);
+        var queryOrdenada = queryIntermedia.OrderByDescending(x => x.FechaCancelacion);
 
-        return queryOrdenada.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
+        return ProyectarCancelacionesCuota01Final(queryOrdenada);
+    }
+
+    private static IQueryable<CancelacionesCuota01ProyeccionIntermedia> ProyectarCancelacionesCuota01Intermedia(IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
+    {
+        return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
+        {
+            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : (string?)null,
+            Producto = x.pro != null ? x.pro.Producto : (string?)null,
+            Plan = x.pro != null ? x.pro.PlanProducto : (string?)null,
+            IdentificacionTitular = x.cli != null ? x.cli.Identificacion : (string?)null,
+            NombreTitular = x.cli != null ? x.cli.NombresApellidos : (string?)null,
+            DireccionInmueble = x.cli != null ? x.cli.Ciudad : (string?)null,
+            FechaVenta = x.hecho.CmpFechaVenta,
+            FechaCancelacion = x.hecho.FechaCancelacion,
+            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
+            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : (string?)null,
+            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : (string?)null,
+            Estado = x.hecho.Estado
+        });
+    }
+
+    private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarCancelacionesCuota01Final(IQueryable<CancelacionesCuota01ProyeccionIntermedia> queryIntermedia)
+    {
+        return queryIntermedia.Select(x => new ReporteAlertasCancelacionesCuota01ItemDto
         {
             GrupoProducto = x.GrupoProducto,
             Producto = x.Producto,
@@ -858,7 +917,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                 IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
                 NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
                 DescripcionJson = x.hecho.DescripcionJson,
-                FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
+                FechaUltimaDevolucion = x.dev != null && x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
             })
             .ToListAsync(cancellationToken);
     }

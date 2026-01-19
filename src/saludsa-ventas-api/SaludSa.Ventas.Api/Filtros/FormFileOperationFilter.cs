@@ -125,12 +125,12 @@ public class FormFileOperationFilter : IOperationFilter
 
     private static bool TieneFormFiles(List<ParameterInfo> formFileParams, List<ParameterInfo> formFileDtoParams)
     {
-        foreach (var _ in formFileParams)
+        if (formFileParams.Count > 0)
         {
             return true;
         }
         
-        foreach (var _ in formFileDtoParams)
+        if (formFileDtoParams.Count > 0)
         {
             return true;
         }

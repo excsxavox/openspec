@@ -24,6 +24,8 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 public class VentasControlador : ControllerBase
 {
     private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogAccion = "Accion";
+    private const string UsuarioSistema = "sistema";
     private const string MensajeErrorGuardarVentaCompleta = "Error al guardar venta completa";
     private const string MensajeErrorActualizarVentaCompleta = "Error al actualizar venta completa";
     private const string MensajeErrorConsultarVentasCompletas = "Error al consultar ventas completas";
@@ -216,7 +218,7 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Creación de cliente con venta opcional", new Dictionary<string, string>
             {
-                { "Accion", "CrearVentaConCliente" },
+                { ClaveLogAccion, "CrearVentaConCliente" },
                 { "Contratante", (request.Contratante != null).ToString() },
                 { "Titular", (request.Titular != null).ToString() },
                 { "Facturacion", (request.Facturacion != null).ToString() },
@@ -225,7 +227,7 @@ public class VentasControlador : ControllerBase
 
             var idCompania = User.ObtenerIdCompania() 
                 ?? GuidDefaultDesarrollo;
-            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
             var resultado = await _crearVentaConClienteCasoDeUso.EjecutarAsync(
                 request,
@@ -278,7 +280,7 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de cliente por cédula", new Dictionary<string, string>
             {
-                { "Accion", "ObtenerClientePorCedula" },
+                { ClaveLogAccion, "ObtenerClientePorCedula" },
                 { "NumeroIdentificacion", numeroIdentificacion }
             });
 
@@ -329,13 +331,13 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Creación de venta completa", new Dictionary<string, string>
             {
-                { "Accion", "CrearVentaCompleta" }
+                { ClaveLogAccion, "CrearVentaCompleta" }
             });
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
                 ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
-            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
             var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
                 request,
@@ -393,7 +395,7 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Actualización parcial de venta completa", new Dictionary<string, string>
             {
-                { "Accion", "ActualizarVentaCompleta" },
+                { ClaveLogAccion, "ActualizarVentaCompleta" },
                 { "IdVentas", idVenta.ToString() }
             });
 
@@ -403,7 +405,7 @@ public class VentasControlador : ControllerBase
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
                 ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
-            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
             var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
                 request,
@@ -461,14 +463,14 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Renovación de venta", new Dictionary<string, string>
             {
-                { "Accion", "RenovarVenta" },
+                { ClaveLogAccion, "RenovarVenta" },
                 { "IdVentasPadre", request.IdVentasPadre.ToString() }
             });
 
             // Obtener del token JWT (temporalmente permite valor por defecto en desarrollo)
             var idCompania = User.ObtenerIdCompania() 
                 ?? GuidDefaultDesarrollo; // Valor por defecto para desarrollo
-            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
             var resultado = await _renovarVentaCasoDeUso.EjecutarAsync(
                 request,
@@ -532,7 +534,7 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de ventas completas", new Dictionary<string, string>
             {
-                { "Accion", "ConsultarVentas" },
+                { ClaveLogAccion, "ConsultarVentas" },
                 { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() }
             });
 
@@ -630,7 +632,7 @@ public class VentasControlador : ControllerBase
         {
             _loggerEventGrid.Info("Agregando método de pago a venta", new Dictionary<string, string>
             {
-                { "Accion", "AgregarMetodoPago" },
+                { ClaveLogAccion, "AgregarMetodoPago" },
                 { "IdVentas", idVenta.ToString() },
                 { "IdCatTipoMetodoPago", request.IdCatTipoMetodoPago.ToString() }
             });
@@ -642,7 +644,7 @@ public class VentasControlador : ControllerBase
             }
 
             // Obtener usuario de auditoría
-            var usuarioAuditoria = User.Identity?.Name ?? "sistema";
+            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
             // Actualizar el request con el usuario de auditoría
             var requestConUsuario = request with { UsuarioCreacion = usuarioAuditoria };

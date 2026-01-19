@@ -51,7 +51,7 @@ public static class FiltrosDinamicosHelper
         KeyValuePair<string, JsonElement> filtro,
         ILogger? logger = null)
     {
-        if (!ValidarFiltroBasico(filtro, logger))
+        if (!ValidarFiltroBasico(filtro))
             return null;
 
         var key = filtro.Key.Trim();
@@ -69,7 +69,7 @@ public static class FiltrosDinamicosHelper
         return ConstruirPatronLike(keyMapeado, value, logger, key);
     }
 
-    private static bool ValidarFiltroBasico(KeyValuePair<string, JsonElement> filtro, ILogger? logger)
+    private static bool ValidarFiltroBasico(KeyValuePair<string, JsonElement> filtro)
     {
         return !string.IsNullOrWhiteSpace(filtro.Key) && filtro.Value.ValueKind != JsonValueKind.Null;
     }
@@ -92,14 +92,6 @@ public static class FiltrosDinamicosHelper
                 logger.LogError(ex, "Error al procesar filtro dinámico {Key}: {Error}", key, ex.Message);
             }
             return null;
-        }
-    }
-
-    private static void LogWarningTipoNoSoportado(ILogger? logger, string key, JsonValueKind valueKind)
-    {
-        if (logger != null && logger.IsEnabled(LogLevel.Warning))
-        {
-            logger.LogWarning("Tipo de valor no soportado para filtro dinámico '{Key}': {ValueKind}", key, valueKind);
         }
     }
 

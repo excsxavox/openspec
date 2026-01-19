@@ -132,7 +132,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
     {
         var valoresActualizados = CombinarValoresInterviniente(request, interviniente);
 
-        if (valoresActualizados.NumeroIdentificacion != interviniente.NumeroIdentificacion)
+        if (valoresActualizados.NumeroIdentificacion != interviniente.NumeroIdentificacion &&
+            valoresActualizados.NumeroIdentificacion != null)
         {
             await ValidarNumeroIdentificacionUnicoAsync(
                 valoresActualizados.NumeroIdentificacion, idCompania, request.IdIntervinientes, cancellationToken);
