@@ -297,45 +297,88 @@ public class TotalRepositorio : ITotalRepositorio
     {
         return query.Select(x => new ReporteTotalItemDto(
             // Datos Identificación
-            x.cli != null ? x.cli.TipoIdentificacion : null,
-            x.cli != null ? x.cli.Identificacion : null,
-            x.cli != null ? x.cli.NombresApellidos : null,
+            ObtenerTipoIdentificacion(x.cli),
+            ObtenerIdentificacion(x.cli),
+            ObtenerNombresApellidos(x.cli),
             x.hechos.NumeroCertificado,
-            x.cli != null ? x.cli.Nacionalidad : null,
+            ObtenerNacionalidad(x.cli),
             
             // Datos Comerciales
-            x.eje != null ? x.eje.CedulaEjecutivo : null,
-            x.eje != null ? x.eje.EjecutivoSponsor : null,
-            x.eje != null ? x.eje.CargoEjecutivo : null,
+            ObtenerCedulaEjecutivo(x.eje),
+            ObtenerEjecutivoSponsor(x.eje),
+            ObtenerCargoEjecutivo(x.eje),
             
             // Métricas Financieras
-            x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-            x.pag != null ? (x.pag.CuotasDevueltas ?? 0) : 0,
+            ObtenerCuotasCobradas(x.pag),
+            ObtenerCuotasDevueltas(x.pag),
             Formato.DateToString(x.hechos.FechaCoberturaDesde),
-            x.pag != null ? Formato.DateToString(x.pag.FechaRealPrimerPago) : null,
-            x.pag != null ? Formato.DateToString(x.pag.FechaRealUltimoPago) : null,
+            ObtenerFechaRealPrimerPago(x.pag),
+            ObtenerFechaRealUltimoPago(x.pag),
             
             // Estados y Fechas
             x.hechos.Estado,
-            x.serv != null ? x.serv.Citas : null,
-            x.serv != null ? x.serv.Quejas : null,
+            ObtenerCitas(x.serv),
+            ObtenerQuejas(x.serv),
             Formato.DateToString(x.hechos.FechaCoberturaHasta),
             Formato.DateToString(x.hechos.FechaCancelacion),
             x.hechos.MotivoCancelacion,
             
             // Información Adicional
             x.hechos.TipoVenta,
-            x.tit != null ? x.tit.CedulaTitularPagador : null,
-            x.tit != null ? x.tit.TitularPagador : null,
-            x.pro != null ? x.pro.Producto : null,
-            x.pro != null ? x.pro.PlanProducto : null,
-            x.pro != null ? Formato.DateToString(x.pro.FechaActivacionPlan) : null,
+            ObtenerCedulaTitularPagador(x.tit),
+            ObtenerTitularPagador(x.tit),
+            ObtenerProducto(x.pro),
+            ObtenerPlanProducto(x.pro),
+            ObtenerFechaActivacionPlan(x.pro),
             
             // Otros
             Formato.DateTimeToString(x.hechos.FechaDigitalizacion),
-            x.dev != null ? x.dev.ValoresDevueltos : null,
-            x.dev != null ? Formato.DateToString(x.dev.UltimaFechaDevolucion) : null
+            ObtenerValoresDevueltos(x.dev),
+            ObtenerUltimaFechaDevolucion(x.dev)
         ));
+    }
+
+    // Métodos auxiliares para reducir complejidad cognitiva - solo propiedades simples
+    private static string? ObtenerTipoIdentificacion(DimCliente? cli) => cli?.TipoIdentificacion;
+    private static string? ObtenerIdentificacion(DimCliente? cli) => cli?.Identificacion;
+    private static string? ObtenerNombresApellidos(DimCliente? cli) => cli?.NombresApellidos;
+    private static string? ObtenerNacionalidad(DimCliente? cli) => cli?.Nacionalidad;
+    private static string? ObtenerCedulaEjecutivo(DimEjecutivo? eje) => eje?.CedulaEjecutivo;
+    private static string? ObtenerEjecutivoSponsor(DimEjecutivo? eje) => eje?.EjecutivoSponsor;
+    private static string? ObtenerCargoEjecutivo(DimEjecutivo? eje) => eje?.CargoEjecutivo;
+    private static long? ObtenerCuotasCobradas(MetricaPago? pag) => pag?.CuotasCobradas;
+    private static long? ObtenerCuotasDevueltas(MetricaPago? pag) => pag?.CuotasDevueltas;
+    private static string? ObtenerFechaRealPrimerPago(MetricaPago? pag) => pag != null ? Formato.DateToString(pag.FechaRealPrimerPago) : null;
+    private static string? ObtenerFechaRealUltimoPago(MetricaPago? pag) => pag != null ? Formato.DateToString(pag.FechaRealUltimoPago) : null;
+    private static long? ObtenerCitas(MetricaServicio? serv) => serv?.Citas;
+    private static long? ObtenerQuejas(MetricaServicio? serv) => serv?.Quejas;
+    private static string? ObtenerCedulaTitularPagador(DimTitular? tit) => tit?.CedulaTitularPagador;
+    private static string? ObtenerTitularPagador(DimTitular? tit) => tit?.TitularPagador;
+    private static string? ObtenerProducto(DimProducto? pro) => pro?.Producto;
+    private static string? ObtenerPlanProducto(DimProducto? pro) => pro?.PlanProducto;
+    private static string? ObtenerFechaActivacionPlan(DimProducto? pro) => pro != null ? Formato.DateToString(pro.FechaActivacionPlan) : null;
+    private static decimal? ObtenerValoresDevueltos(MetricaDevolucion? dev) => dev?.ValoresDevueltos;
+    private static string? ObtenerUltimaFechaDevolucion(MetricaDevolucion? dev) => dev != null ? Formato.DateToString(dev.UltimaFechaDevolucion) : null;
+
+
+    private IQueryable<JoinResult> AplicarFiltrosDinamicosTotales(
+        IQueryable<JoinResult> queryBase,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return queryBase;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, _logger);
+            if (pattern != null)
+            {
+                var patternValue = pattern;
+                queryBase = queryBase.Where(x => x.hechos.IdJson != null && EF.Functions.Like(x.hechos.IdJson, patternValue));
+            }
+        }
+
+        return queryBase;
     }
 
 }

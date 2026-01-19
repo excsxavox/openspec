@@ -1,6 +1,4 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
@@ -10,29 +8,21 @@ using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
+using System.Text.Json;
 
 namespace Reportes.Infraestructura.Repositorios;
 
 /// <summary>
 /// Implementación del repositorio de Cuotas Cobradas usando Entity Framework Core con Microsoft Fabric
+/// Usa la tabla pre-agregada sl_rp_cuotas_cobradas que contiene todos los datos necesarios
 /// </summary>
 public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 {
+    private const string ClaveLogMensaje = "Mensaje";
+    private const string ValorIdPorDefecto = "0";
+
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
-
-    /// <summary>
-    /// Tipo interno que representa el resultado del join de todas las tablas
-    /// </summary>
-    private sealed class JoinResultCuotas
-    {
-        public HechoContrato hecho { get; set; } = null!;
-        public DimCliente? cli { get; set; }
-        public DimTitular? tit { get; set; }
-        public DimEjecutivo? eje { get; set; }
-        public DimProducto? pro { get; set; }
-        public MetricaPago? pag { get; set; }
-    }
 
     public CuotasCobradasRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
@@ -49,74 +39,74 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener Sponsors (Empresas)
-            var sponsors = await context.DimProductos
-                .Where(p => p.IdEmpresa != null && p.NombreEmpresa != null)
-                .Select(p => new { p.IdEmpresa, p.NombreEmpresa })
+            // Obtener Sponsors desde la tabla de cuotas cobradas
+            var sponsors = await context.CuotasCobradas
+                .Where(c => c.IdSponsor != null && c.Sponsor != null)
+                .Select(c => new { c.IdSponsor, c.Sponsor })
                 .Distinct()
-                .OrderBy(s => s.NombreEmpresa)
+                .OrderBy(s => s.Sponsor)
                 .Select(s => new SponsorFiltroDto(
-                    s.IdEmpresa.ToString()!,
-                    s.IdEmpresa.ToString()!,
-                    s.NombreEmpresa!
+                    s.IdSponsor!.Value.ToString(),
+                    s.IdSponsor.Value.ToString(),
+                    s.Sponsor!
                 ))
                 .ToListAsync(cancellationToken);
 
-            // Obtener Grupos de Producto
-            var gruposProducto = await context.DimProductos
-                .Where(p => p.IdGrupoProducto != null && p.CmpNombreGrupoProducto != null)
-                .Select(p => new
+            // Obtener Grupos de Producto desde la tabla de cuotas cobradas
+            var gruposProducto = await context.CuotasCobradas
+                .Where(c => c.IdGrupoProducto != null && c.CmpNombreGrupoProducto != null)
+                .Select(c => new
                 {
-                    p.IdGrupoProducto,
-                    p.CmpNombreGrupoProducto,
-                    p.IdEmpresa
+                    c.IdGrupoProducto,
+                    c.CmpNombreGrupoProducto,
+                    c.IdSponsor
                 })
                 .Distinct()
                 .OrderBy(g => g.CmpNombreGrupoProducto)
                 .Select(g => new GrupoProductoFiltroDto(
-                    g.IdGrupoProducto.ToString()!,
-                    g.IdGrupoProducto.ToString()!,
+                    g.IdGrupoProducto!.Value.ToString(),
+                    g.IdGrupoProducto.Value.ToString(),
                     g.CmpNombreGrupoProducto!,
-                    g.IdEmpresa.ToString()!
+                    g.IdSponsor != null ? g.IdSponsor.ToString() : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
-            // Obtener Productos
-            var productos = await context.DimProductos
-                .Where(p => p.IdProducto != null && p.Producto != null)
-                .Select(p => new
+            // Obtener Productos desde la tabla de cuotas cobradas
+            var productos = await context.CuotasCobradas
+                .Where(c => c.IdProducto != null && c.CmpProducto != null)
+                .Select(c => new
                 {
-                    p.IdProducto,
-                    p.Producto,
-                    p.IdGrupoProducto,
-                    p.IdEmpresa
+                    c.IdProducto,
+                    c.CmpProducto,
+                    c.IdGrupoProducto,
+                    c.IdSponsor
                 })
                 .Distinct()
-                .OrderBy(p => p.Producto)
+                .OrderBy(p => p.CmpProducto)
                 .Select(p => new ProductoFiltroDto(
-                    p.IdProducto.ToString()!,
-                    p.IdProducto.ToString()!,
-                    p.Producto!,
-                    p.IdGrupoProducto.ToString() ?? "0"
+                    p.IdProducto!.Value.ToString(),
+                    p.IdProducto.Value.ToString(),
+                    p.CmpProducto!,
+                    p.IdGrupoProducto != null ? p.IdGrupoProducto.ToString() : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
-            // Obtener Planes
-            var planes = await context.DimProductos
-                .Where(p => p.IdPlanProducto != null && p.PlanProducto != null)
-                .Select(p => new
+            // Obtener Planes desde la tabla de cuotas cobradas
+            var planes = await context.CuotasCobradas
+                .Where(c => c.IdPlanProducto != null && c.Plan != null)
+                .Select(c => new
                 {
-                    p.IdPlanProducto,
-                    p.PlanProducto,
-                    p.IdProducto
+                    c.IdPlanProducto,
+                    c.Plan,
+                    c.IdProducto
                 })
                 .Distinct()
-                .OrderBy(p => p.PlanProducto)
+                .OrderBy(p => p.Plan)
                 .Select(p => new PlanFiltroDto(
-                    p.IdPlanProducto.ToString()!,
-                    p.IdPlanProducto.ToString()!,
-                    p.PlanProducto!,
-                    p.IdProducto.ToString() ?? "0"
+                    p.IdPlanProducto!.Value.ToString(),
+                    p.IdPlanProducto.Value.ToString(),
+                    p.Plan!,
+                    p.IdProducto != null ? p.IdProducto.ToString() : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -138,7 +128,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -161,39 +151,14 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
-            // Paginación
+            // Paginación - Ordenar por FechaCoberturaDesde descendente (equivalente a FechaVenta)
             var resultados = await query
-                .OrderByDescending(x => x.FechaVenta)
+                .OrderByDescending(x => x.FechaCoberturaDesde)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            var datos = resultados.Select(r =>
-            {
-                var dto = new ReporteCuotasCobradasItemDto
-                {
-                    FechaVenta = Formato.DateTimeToString(r.FechaVenta),
-                    IdentificacionTitular = r.IdentificacionTitular,
-                    NombreTitular = r.NombreTitular,
-                    IdentificacionVendedor = r.IdentificacionVendedor,
-                    NombreVendedor = r.NombreVendedor,
-                    CuotasCobradas = r.CuotasCobradas ?? 0,
-                    FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
-                    FechaRealUltimoPago = Formato.DateTimeToString(r.FechaRealUltimoPago),
-                    Estado = r.Estado,
-                    MotivoCancelacion = r.MotivoCancelacion,
-                    IdentificacionContratante = r.IdentificacionContratante,
-                    NombreContratante = r.NombreContratante
-                };
-
-                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
-                if (!string.IsNullOrWhiteSpace(r.Zonificacion))
-                {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, null);
-                }
-
-                return dto;
-            }).ToList();
+            var datos = resultados.Select(r => MapearACuotasCobradasItemDto(r)).ToList();
 
             return (datos, totalRegistros);
         }
@@ -204,7 +169,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -237,36 +202,10 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
             // Sin límite para exportación
             var resultados = await query
-                .OrderByDescending(x => x.FechaVenta)
+                .OrderByDescending(x => x.FechaCoberturaDesde)
                 .ToListAsync(cancellationToken);
 
-
-            var datos = resultados.Select(r =>
-            {
-                var dto = new ReporteCuotasCobradasItemDto
-                {
-                    FechaVenta = Formato.DateTimeToString(r.FechaVenta),
-                    IdentificacionTitular = r.IdentificacionTitular,
-                    NombreTitular = r.NombreTitular,
-                    IdentificacionVendedor = r.IdentificacionVendedor,
-                    NombreVendedor = r.NombreVendedor,
-                    CuotasCobradas = r.CuotasCobradas ?? 0,
-                    FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
-                    FechaRealUltimoPago = Formato.DateTimeToString(r.FechaRealUltimoPago),
-                    Estado = r.Estado,
-                    MotivoCancelacion = r.MotivoCancelacion,
-                    IdentificacionContratante = r.IdentificacionContratante,
-                    NombreContratante = r.NombreContratante
-                };
-
-                // Parsear DESCRIPCION_JSON y agregar campos dinámicos
-                if (!string.IsNullOrWhiteSpace(r.Zonificacion))
-                {
-                    dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.Zonificacion, null);
-                }
-
-                return dto;
-            }).ToList();
+            var datos = resultados.Select(r => MapearACuotasCobradasItemDto(r)).ToList();
 
             return datos;
         }
@@ -277,7 +216,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -285,204 +224,208 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     // Métodos privados auxiliares
 
-    private static IQueryable<CuotasCobradasQueryResult> ConstruirQueryCuotasCobradas(
+    /// <summary>
+    /// Construye la query base para consultar cuotas cobradas aplicando todos los filtros
+    /// </summary>
+    /// <param name="context">Contexto de base de datos</param>
+    /// <param name="request">Request con los filtros a aplicar</param>
+    /// <param name="fechaDesde">Fecha desde para filtrar</param>
+    /// <param name="fechaHasta">Fecha hasta para filtrar</param>
+    /// <returns>Query configurada con todos los filtros aplicados</returns>
+    private static IQueryable<CuotaCobrada> ConstruirQueryCuotasCobradas(
         ReportesDbContext context,
         ReporteCuotasCobradasConsultaRequest request,
         DateTime fechaDesde,
         DateTime fechaHasta)
     {
-        var queryBase = ConstruirQueryBaseCuotasCobradas(context, fechaDesde, fechaHasta);
-        queryBase = AplicarTodosLosFiltrosCuotas(queryBase, request);
-        return ProyectarACuotasCobradasQueryResult(queryBase);
+        var query = context.CuotasCobradas
+            .AsNoTracking()
+            .AsQueryable();
+
+        // Filtro por rango de fechas usando FECHA_COBERTURA_DESDE
+        query = query.Where(c => c.FechaCoberturaDesde >= fechaDesde && c.FechaCoberturaDesde <= fechaHasta);
+
+        // Aplicar filtros
+        query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);
+        query = AplicarFiltroGruposProductoCuotas(query, request.GruposProducto);
+        query = AplicarFiltroProductosCuotas(query, request.Productos);
+        query = AplicarFiltroPlanesCuotas(query, request.Planes);
+        query = AplicarFiltrosDinamicosCuotas(query, request.FiltrosDinamicos);
+
+        return query;
     }
 
-    private static IQueryable<JoinResultCuotas> ConstruirQueryBaseCuotasCobradas(
-        ReportesDbContext context,
-        DateTime fechaDesde,
-        DateTime fechaHasta)
+    /// <summary>
+    /// Mapea una entidad CuotaCobrada a su DTO correspondiente manteniendo compatibilidad con el frontend
+    /// </summary>
+    /// <param name="r">Entidad CuotaCobrada a mapear</param>
+    /// <returns>DTO mapeado con todos los campos necesarios</returns>
+    private static ReporteCuotasCobradasItemDto MapearACuotasCobradasItemDto(CuotaCobrada r)
     {
-        return from hecho in context.HechosContratos
-               join cliente in context.DimClientes
-                   on hecho.IdCliente equals cliente.IdCliente into clienteGrp
-               from cli in clienteGrp.DefaultIfEmpty()
-               join titular in context.DimTitulares
-                   on hecho.IdClientePlanProducto equals titular.IdClientePlanProducto into titularGrp
-               from tit in titularGrp.DefaultIfEmpty()
-               join ejecutivo in context.DimEjecutivos
-                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-               from eje in ejecutivoGrp.DefaultIfEmpty()
-               join producto in context.DimProductos
-                   on hecho.IdProducto equals producto.IdProducto into productoGrp
-               from pro in productoGrp.DefaultIfEmpty()
-               join pago in context.MetricasPagos
-                   on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
-               from pag in pagoGrp.DefaultIfEmpty()
-               where hecho.CmpFechaVenta >= fechaDesde
-                  && hecho.CmpFechaVenta <= fechaHasta
-               select new JoinResultCuotas { hecho = hecho, cli = cli, tit = tit, eje = eje, pro = pro, pag = pag };
-    }
-
-    private static IQueryable<JoinResultCuotas> AplicarTodosLosFiltrosCuotas(
-        IQueryable<JoinResultCuotas> queryBase,
-        ReporteCuotasCobradasConsultaRequest request)
-    {
-        queryBase = AplicarFiltroSponsorsCuotas(queryBase, request.Sponsors);
-        queryBase = AplicarFiltroGruposProductoCuotas(queryBase, request.GruposProducto);
-        queryBase = AplicarFiltroProductosCuotas(queryBase, request.Productos);
-        queryBase = AplicarFiltroPlanesCuotas(queryBase, request.Planes);
-        queryBase = AplicarFiltrosDinamicosCuotas(queryBase, request.FiltrosDinamicos);
-        return queryBase;
-    }
-
-    private static IQueryable<CuotasCobradasQueryResult> ProyectarACuotasCobradasQueryResult(
-        IQueryable<JoinResultCuotas> queryBase)
-    {
-        return queryBase.Select(x => new CuotasCobradasQueryResult
+        var dto = new ReporteCuotasCobradasItemDto
         {
-            // Datos del reporte
-            FechaVenta = x.hecho.CmpFechaVenta,
-            IdentificacionTitular = ObtenerCedulaTitularPagador(x),
-            NombreTitular = ObtenerTitularPagador(x),
-            Zonificacion = x.hecho.DescripcionJson,
-            IdentificacionVendedor = ObtenerCedulaEjecutivo(x),
-            NombreVendedor = ObtenerEjecutivoSponsor(x),
-            CuotasCobradas = ObtenerCuotasCobradas(x),
-            FechaCoberturaDesde = x.hecho.FechaCoberturaDesde,
-            FechaRealUltimoPago = ObtenerFechaRealUltimoPago(x),
-            Estado = x.hecho.Estado,
-            MotivoCancelacion = x.hecho.MotivoCancelacion,
-            IdentificacionContratante = ObtenerIdentificacionContratante(x),
-            NombreContratante = ObtenerNombreContratante(x),
+            // Usar FechaCoberturaDesde como FechaVenta para mantener compatibilidad con frontend
+            FechaVenta = Formato.DateTimeToString(r.FechaCoberturaDesde),
+            IdentificacionTitular = r.IdentificacionTitular,
+            NombreTitular = r.NombreTitular,
+            IdentificacionVendedor = r.IdentificacionVendedor,
+            NombreVendedor = r.NombreVendedor,
+            CuotasCobradas = r.CuotasCobradas ?? 0,
+            FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+            // Usar FechaUltimoPago como FechaRealUltimoPago
+            FechaRealUltimoPago = Formato.DateTimeToString(r.FechaUltimoPago),
+            // Estado no está en la nueva tabla, dejar null
+            Estado = null,
+            MotivoCancelacion = r.MotivoCancelacion,
+            IdentificacionContratante = r.IdentificacionContratante,
+            NombreContratante = r.NombreContratante
+        };
 
-            // Campos para filtros
-            SponsorId = x.hecho.IdSponsor ?? 0,
-            GrupoProductoId = ObtenerGrupoProductoId(x),
-            ProductoId = x.hecho.IdProducto ?? 0,
-            PlanId = x.hecho.IdPlanProducto ?? 0
-        });
+        // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+        if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
+        {
+            dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+        }
+
+        return dto;
     }
 
-    private static string? ObtenerCedulaTitularPagador(JoinResultCuotas x) => x.tit?.CedulaTitularPagador;
-    private static string? ObtenerTitularPagador(JoinResultCuotas x) => x.tit?.TitularPagador;
-    private static string? ObtenerCedulaEjecutivo(JoinResultCuotas x) => x.eje?.CedulaEjecutivo;
-    private static string? ObtenerEjecutivoSponsor(JoinResultCuotas x) => x.eje?.EjecutivoSponsor;
-    private static long ObtenerCuotasCobradas(JoinResultCuotas x) => x.pag?.CuotasCobradas ?? 0;
-    private static DateTime? ObtenerFechaRealUltimoPago(JoinResultCuotas x) => x.pag?.FechaRealUltimoPago;
-    private static string? ObtenerIdentificacionContratante(JoinResultCuotas x) => x.cli?.Identificacion;
-    private static string? ObtenerNombreContratante(JoinResultCuotas x) => x.cli?.NombresApellidos;
-    private static int ObtenerGrupoProductoId(JoinResultCuotas x) => x.pro?.IdGrupoProducto ?? 0;
-
-
-    // Clase interna para resultado de query
-    private sealed class CuotasCobradasQueryResult
-    {
-        public DateTime? FechaVenta { get; set; }
-        public string? IdentificacionTitular { get; set; }
-        public string? NombreTitular { get; set; }
-        public string? Zonificacion { get; set; }
-        public string? IdentificacionVendedor { get; set; }
-        public string? NombreVendedor { get; set; }
-        public long? CuotasCobradas { get; set; }
-        public DateTime? FechaCoberturaDesde { get; set; }
-        public DateTime? FechaRealUltimoPago { get; set; }
-        public string? Estado { get; set; }
-        public string? MotivoCancelacion { get; set; }
-        public string? IdentificacionContratante { get; set; }
-        public string? NombreContratante { get; set; }
-
-        // Campos para filtros
-        public int SponsorId { get; set; }
-        public int GrupoProductoId { get; set; }
-        public int ProductoId { get; set; }
-        public int PlanId { get; set; }
-    }
-
-
+    /// <summary>
+    /// Parsea una lista de strings a una lista de enteros, filtrando valores inválidos
+    /// </summary>
+    /// <param name="valores">Lista de strings a parsear</param>
+    /// <returns>Lista de enteros parseados, lista vacía si no hay valores válidos</returns>
     private static List<int> ParsearIdsInt(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
+        {
             return new List<int>();
+        }
+
         return valores
             .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
             .Select(int.Parse)
             .ToList();
     }
 
+    /// <summary>
+    /// Parsea una lista de strings a una lista de shorts, filtrando valores inválidos
+    /// </summary>
+    /// <param name="valores">Lista de strings a parsear</param>
+    /// <returns>Lista de shorts parseados, lista vacía si no hay valores válidos</returns>
     private static List<short> ParsearIdsShort(List<string>? valores)
     {
         if (valores == null || valores.Count == 0)
+        {
             return new List<short>();
+        }
+
         return valores
             .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
             .Select(short.Parse)
             .ToList();
     }
 
-    private static IQueryable<JoinResultCuotas> AplicarFiltroSponsorsCuotas(
-        IQueryable<JoinResultCuotas> queryBase,
+    /// <summary>
+    /// Aplica el filtro de sponsors a la query
+    /// </summary>
+    /// <param name="query">Query base</param>
+    /// <param name="sponsors">Lista de IDs de sponsors a filtrar</param>
+    /// <returns>Query con el filtro de sponsors aplicado</returns>
+    private static IQueryable<CuotaCobrada> AplicarFiltroSponsorsCuotas(
+        IQueryable<CuotaCobrada> query,
         List<string>? sponsors)
     {
         var idsSponsors = ParsearIdsInt(sponsors);
         if (idsSponsors.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hecho.IdSponsor != null && idsSponsors.Contains(x.hecho.IdSponsor.Value));
+            query = query.Where(c => c.IdSponsor != null && idsSponsors.Contains(c.IdSponsor.Value));
         }
-        return queryBase;
+
+        return query;
     }
 
-    private static IQueryable<JoinResultCuotas> AplicarFiltroGruposProductoCuotas(
-        IQueryable<JoinResultCuotas> queryBase,
+    /// <summary>
+    /// Aplica el filtro de grupos de producto a la query
+    /// </summary>
+    /// <param name="query">Query base</param>
+    /// <param name="gruposProducto">Lista de IDs de grupos de producto a filtrar</param>
+    /// <returns>Query con el filtro de grupos de producto aplicado</returns>
+    private static IQueryable<CuotaCobrada> AplicarFiltroGruposProductoCuotas(
+        IQueryable<CuotaCobrada> query,
         List<string>? gruposProducto)
     {
         var idsGruposProducto = ParsearIdsShort(gruposProducto);
         if (idsGruposProducto.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.pro != null && x.pro.IdGrupoProducto != null && idsGruposProducto.Contains(x.pro.IdGrupoProducto.Value));
+            query = query.Where(c => c.IdGrupoProducto != null && idsGruposProducto.Contains(c.IdGrupoProducto.Value));
         }
-        return queryBase;
+
+        return query;
     }
 
-    private static IQueryable<JoinResultCuotas> AplicarFiltroProductosCuotas(
-        IQueryable<JoinResultCuotas> queryBase,
+    /// <summary>
+    /// Aplica el filtro de productos a la query
+    /// </summary>
+    /// <param name="query">Query base</param>
+    /// <param name="productos">Lista de IDs de productos a filtrar</param>
+    /// <returns>Query con el filtro de productos aplicado</returns>
+    private static IQueryable<CuotaCobrada> AplicarFiltroProductosCuotas(
+        IQueryable<CuotaCobrada> query,
         List<string>? productos)
     {
         var idsProductos = ParsearIdsInt(productos);
         if (idsProductos.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hecho.IdProducto != null && idsProductos.Contains(x.hecho.IdProducto.Value));
+            query = query.Where(c => c.IdProducto != null && idsProductos.Contains(c.IdProducto.Value));
         }
-        return queryBase;
+
+        return query;
     }
 
-    private static IQueryable<JoinResultCuotas> AplicarFiltroPlanesCuotas(
-        IQueryable<JoinResultCuotas> queryBase,
+    /// <summary>
+    /// Aplica el filtro de planes a la query
+    /// </summary>
+    /// <param name="query">Query base</param>
+    /// <param name="planes">Lista de IDs de planes a filtrar</param>
+    /// <returns>Query con el filtro de planes aplicado</returns>
+    private static IQueryable<CuotaCobrada> AplicarFiltroPlanesCuotas(
+        IQueryable<CuotaCobrada> query,
         List<string>? planes)
     {
         var idsPlanes = ParsearIdsInt(planes);
         if (idsPlanes.Count > 0)
         {
-            queryBase = queryBase.Where(x => x.hecho.IdPlanProducto != null && idsPlanes.Contains(x.hecho.IdPlanProducto.Value));
+            query = query.Where(c => c.IdPlanProducto != null && idsPlanes.Contains(c.IdPlanProducto.Value));
         }
-        return queryBase;
+
+        return query;
     }
 
-    private static IQueryable<JoinResultCuotas> AplicarFiltrosDinamicosCuotas(
-        IQueryable<JoinResultCuotas> queryBase,
+    /// <summary>
+    /// Aplica filtros dinámicos basados en JSON a la query
+    /// </summary>
+    /// <param name="query">Query base</param>
+    /// <param name="filtrosDinamicos">Diccionario con filtros dinámicos a aplicar</param>
+    /// <returns>Query con los filtros dinámicos aplicados</returns>
+    private static IQueryable<CuotaCobrada> AplicarFiltrosDinamicosCuotas(
+        IQueryable<CuotaCobrada> query,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
         if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return queryBase;
+        {
+            return query;
+        }
 
         foreach (var filtro in filtrosDinamicos)
         {
             var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
             if (pattern != null)
             {
-                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, pattern));
+                query = query.Where(c => c.IdJson != null && EF.Functions.Like(c.IdJson, pattern));
             }
         }
-        return queryBase;
+
+        return query;
     }
-
 }
-
