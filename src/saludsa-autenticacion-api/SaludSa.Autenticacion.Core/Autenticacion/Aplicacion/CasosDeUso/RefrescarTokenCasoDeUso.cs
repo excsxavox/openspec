@@ -102,7 +102,9 @@ public class RefrescarTokenCasoDeUso : ICasoDeUso<RefrescarTokenSolicitud, Resul
                 usuario.Correo,
                 usuario.TipoUsuario,
                 usuario.IdCompania,
-                usuario.NombreCompleto
+                usuario.NombreCompleto,
+                idSesion: null,
+                usuario.IdAffinity
             );
 
             // 7. Generar nuevo refresh token

@@ -10,14 +10,11 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioVentasRealizadas : IServicioVentasRealizadas
 {
     private readonly IVentaRealizadaApiCliente _cliente;
-    private readonly ILogger<ServicioVentasRealizadas> _logger;
 
     public ServicioVentasRealizadas(
-        IVentaRealizadaApiCliente cliente,
-        ILogger<ServicioVentasRealizadas> logger)
+        IVentaRealizadaApiCliente cliente)
     {
         _cliente = cliente;
-        _logger = logger;
     }
 
     public async Task<IEnumerable<VentaRealizada>> ObtenerAsync(

@@ -27,5 +27,6 @@ public record UsuarioDto(
     string? NombreCompleto,
     string TipoUsuario,
     Guid? IdCompania,
-    bool Activo
+    bool Activo,
+    int? IdAffinity // IdAffinity del usuario (opcional)
 );

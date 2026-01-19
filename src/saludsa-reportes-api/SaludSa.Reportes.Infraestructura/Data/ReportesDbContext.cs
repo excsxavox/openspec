@@ -27,6 +27,9 @@ public class ReportesDbContext : DbContext
     public DbSet<MetricaServicio> MetricasServicio { get; set; }
     public DbSet<MetricaDevolucion> MetricasDevolucion { get; set; }
 
+    // Entidades para Reporte de Cuotas Cobradas
+    public DbSet<CuotaCobrada> CuotasCobradas { get; set; }
+
     // Entidades para Reporte de Movimiento de Agencias
     public DbSet<MovimientoAgencia> MovimientosAgencias { get; set; }
 
@@ -140,6 +143,23 @@ public class ReportesDbContext : DbContext
         {
             entity.ToTable("sl_rp_metricas_devolucion");
             entity.HasNoKey();
+        });
+
+        // Configurar la entidad CuotaCobrada (Reporte de Cuotas Cobradas)
+        modelBuilder.Entity<CuotaCobrada>(entity =>
+        {
+            entity.ToTable("sl_rp_cuotas_cobradas");
+            entity.HasNoKey();
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
         });
 
         // Configurar la entidad MetricaVentaEjecutivo (vista/tabla pre-agregada)

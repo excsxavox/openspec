@@ -61,8 +61,6 @@ public class ConsultarVentasCompletasCasoDeUso
             // 1. Resolver IdInterviniente y IdCliente
             var (idInterviniente, idCliente) = await ResolverIntervinienteYClienteAsync(
                 request,
-                pagina,
-                tamanoPagina,
                 cancellationToken);
 
             // Si no se encontró interviniente y se buscaba por número, retornar vacío
@@ -142,8 +140,6 @@ public class ConsultarVentasCompletasCasoDeUso
     /// </summary>
     private async Task<(Guid? idInterviniente, Guid? idCliente)> ResolverIntervinienteYClienteAsync(
         ConsultarVentasCompletasRequest request,
-        int? pagina,
-        int? tamanoPagina,
         CancellationToken cancellationToken)
     {
         Guid? idInterviniente = request.IdInterviniente;

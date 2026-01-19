@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Perfil.Core.Aplicacion.Contratos;
 using SaludSa.Perfil.Core.Aplicacion.Servicios;
+using SaludSa.Perfil.Core.Dominio.ValueObjects;
 using SaludSa.Perfil.Core.Puertos;
 using PerfilEntidad = SaludSa.Perfil.Core.Dominio.Entidades.Perfil;
 
@@ -41,19 +42,40 @@ public class CrearPerfilCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
+        LogInicioCreacion(solicitud, idCompaniaDelToken);
+
+        var idCompania = DeterminarIdCompania(solicitud.IdCompania, idCompaniaDelToken);
+        
+        await ValidarDuplicadosAsync(solicitud, idCompania, cancellationToken);
+        
+        await ValidarComponentesAsync(solicitud, cancellationToken);
+
+        var perfil = CrearEntidadPerfil(solicitud, idCompania, usuarioAuditoria);
+        
+        AsignarComponentesAlPerfil(perfil, solicitud, usuarioAuditoria);
+
+        var perfilCreado = await _repositorio.CrearAsync(perfil, cancellationToken);
+
+        LogPerfilCreado(perfilCreado);
+
+        return CrearRespuesta(perfilCreado);
+    }
+
+    private void LogInicioCreacion(CrearPerfilSolicitud solicitud, Guid? idCompaniaDelToken)
+    {
         if (_logger.IsEnabled(LogLevel.Information))
         {
-            var codigoPerfil = solicitud.CodigoPerfil;
-            var idCompaniaSolicitado = solicitud.IdCompania;
             _logger.LogInformation(
                 "Creando perfil con código: {CodigoPerfil}, IdCompania solicitado: {IdCompania}, IdCompania del token: {IdCompaniaToken}",
-                codigoPerfil,
-                idCompaniaSolicitado,
+                solicitud.CodigoPerfil,
+                solicitud.IdCompania,
                 idCompaniaDelToken);
         }
+    }
 
-        // 1. Determinar IdCompania: prioridad al de la solicitud, si no viene usar el del token
-        var idCompania = solicitud.IdCompania ?? idCompaniaDelToken;
+    private Guid DeterminarIdCompania(Guid? idCompaniaSolicitud, Guid? idCompaniaDelToken)
+    {
+        var idCompania = idCompaniaSolicitud ?? idCompaniaDelToken;
         
         if (!idCompania.HasValue || idCompania.Value == Guid.Empty)
         {
@@ -67,146 +89,212 @@ public class CrearPerfilCasoDeUso
             _logger.LogInformation("Usando IdCompania: {IdCompania}", idCompania.Value);
         }
 
-        // 2. Validar que no exista un perfil con el mismo código
+        return idCompania.Value;
+    }
+
+    private async Task ValidarDuplicadosAsync(
+        CrearPerfilSolicitud solicitud,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
         if (await _repositorio.ExisteCodigoAsync(solicitud.CodigoPerfil, cancellationToken))
         {
-            var codigoDuplicado = solicitud.CodigoPerfil;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Intento de crear perfil con código duplicado: {CodigoPerfil}", codigoDuplicado);
-            }
-            throw new EntidadYaExisteExcepcion("Perfil", $"Ya existe un perfil con el código '{solicitud.CodigoPerfil}'");
+            LogCodigoDuplicado(solicitud.CodigoPerfil);
+            throw new EntidadYaExisteExcepcion(
+                "Perfil", 
+                $"Ya existe un perfil con el código '{solicitud.CodigoPerfil}'");
         }
 
-        // 3. Validar que no exista un perfil con el mismo nombre para esta compañía
-        if (await _repositorio.ExisteNombreAsync(solicitud.NombrePerfil, idCompania.Value, cancellationToken))
+        if (await _repositorio.ExisteNombreAsync(solicitud.NombrePerfil, idCompania, cancellationToken))
         {
-            var nombreDuplicado = solicitud.NombrePerfil;
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning(
-                    "Intento de crear perfil con nombre duplicado: {NombrePerfil} para la compañía {IdCompania}",
-                    nombreDuplicado,
-                    idCompania.Value);
-            }
+            LogNombreDuplicado(solicitud.NombrePerfil, idCompania);
             throw new EntidadYaExisteExcepcion(
                 "Perfil", 
                 $"Ya existe un perfil con el nombre '{solicitud.NombrePerfil}' para esta compañía");
         }
+    }
 
-        // 4. Validar componentes vía gRPC si hay componentes
-        if (solicitud.ComponentesUI.Count > 0)
+    private void LogCodigoDuplicado(string codigoPerfil)
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
         {
-            var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();
-            
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var count = idsComponentes.Count;
-                _logger.LogInformation(
-                    "Validando {Count} componentes vía gRPC",
-                    count);
-            }
+            _logger.LogWarning("Intento de crear perfil con código duplicado: {CodigoPerfil}", codigoPerfil);
+        }
+    }
 
-            var componentesMenu = await _servicioMenu.ObtenerComponentesPorIdsAsync(
-                idsComponentes,
-                cancellationToken);
+    private void LogNombreDuplicado(string nombrePerfil, Guid idCompania)
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning(
+                "Intento de crear perfil con nombre duplicado: {NombrePerfil} para la compañía {IdCompania}",
+                nombrePerfil,
+                idCompania);
+        }
+    }
 
-            // Validar que todos existen
-            var componentesDict = componentesMenu.ToDictionary(c => c.Id);
-            var componentesNoEncontrados = idsComponentes
-                .Where(id => !componentesDict.TryGetValue(id, out _))
-                .ToList();
-
-            if (componentesNoEncontrados.Count > 0)
-            {
-                var componentesStr = string.Join(", ", componentesNoEncontrados);
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning(
-                        "Componentes no encontrados: {Componentes}",
-                        componentesStr);
-                }
-                throw new ValidacionDominioExcepcion(
-                    $"Componentes no encontrados: {componentesStr}");
-            }
-
-            // Validar visibilidad (si el componente debe estar visible según la solicitud)
-            foreach (var componenteSolicitud in solicitud.ComponentesUI)
-            {
-                var componente = componentesDict[componenteSolicitud.IdComponenteUI];
-                if (componenteSolicitud.EsVisible && !componente.EsVisible)
-                {
-                    var codigo = componente.Codigo;
-                    if (_logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _logger.LogWarning(
-                            "El componente {Codigo} no está visible pero se solicitó como visible",
-                            codigo);
-                    }
-                    throw new ValidacionDominioExcepcion(
-                        $"El componente {codigo} no está visible");
-                }
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var count = componentesMenu.Count;
-                _logger.LogInformation(
-                    "Validación de componentes exitosa. {Count} componentes válidos",
-                    count);
-            }
+    private async Task ValidarComponentesAsync(
+        CrearPerfilSolicitud solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (solicitud.ComponentesUI.Count == 0)
+        {
+            return;
         }
 
-        // 5. Crear entidad Perfil
+        var idsComponentes = solicitud.ComponentesUI.Select(c => c.IdComponenteUI).ToList();
+        LogInicioValidacionComponentes(idsComponentes.Count);
+
+        var componentesMenu = await _servicioMenu.ObtenerComponentesPorIdsAsync(
+            idsComponentes,
+            cancellationToken);
+
+        ValidarComponentesExisten(idsComponentes, componentesMenu);
+        ValidarVisibilidadComponentes(solicitud.ComponentesUI, componentesMenu);
+
+        LogValidacionComponentesExitosa(componentesMenu.Count);
+    }
+
+    private void LogInicioValidacionComponentes(int count)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Validando {Count} componentes vía gRPC", count);
+        }
+    }
+
+    private void ValidarComponentesExisten(
+        List<Guid> idsComponentes,
+        List<ComponenteMenuVO> componentesMenu)
+    {
+        var componentesDict = componentesMenu.ToDictionary(c => c.Id);
+        var componentesNoEncontrados = idsComponentes
+            .Where(id => !componentesDict.TryGetValue(id, out _))
+            .ToList();
+
+        if (componentesNoEncontrados.Count > 0)
+        {
+            var componentesStr = string.Join(", ", componentesNoEncontrados);
+            LogComponentesNoEncontrados(componentesStr);
+            throw new ValidacionDominioExcepcion($"Componentes no encontrados: {componentesStr}");
+        }
+    }
+
+    private void LogComponentesNoEncontrados(string componentesStr)
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("Componentes no encontrados: {Componentes}", componentesStr);
+        }
+    }
+
+    private void ValidarVisibilidadComponentes(
+        List<ComponenteUICrearDto> componentesSolicitud,
+        List<ComponenteMenuVO> componentesMenu)
+    {
+        var componentesDict = componentesMenu.ToDictionary(c => c.Id);
+
+        foreach (var componenteSolicitud in componentesSolicitud)
+        {
+            var componente = componentesDict[componenteSolicitud.IdComponenteUI];
+            if (componenteSolicitud.EsVisible && !componente.EsVisible)
+            {
+                LogComponenteNoVisible(componente.Codigo);
+                throw new ValidacionDominioExcepcion(
+                    $"El componente {componente.Codigo} no está visible");
+            }
+        }
+    }
+
+    private void LogComponenteNoVisible(string codigo)
+    {
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning(
+                "El componente {Codigo} no está visible pero se solicitó como visible",
+                codigo);
+        }
+    }
+
+    private void LogValidacionComponentesExitosa(int count)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Validación de componentes exitosa. {Count} componentes válidos",
+                count);
+        }
+    }
+
+    private PerfilEntidad CrearEntidadPerfil(
+        CrearPerfilSolicitud solicitud,
+        Guid idCompania,
+        string usuarioAuditoria)
+    {
         var perfil = new PerfilEntidad(
             solicitud.CodigoPerfil,
             solicitud.NombrePerfil,
-            idCompania.Value,
+            idCompania,
             solicitud.DescripcionPerfil,
             usuarioAuditoria);
 
-        // 6. Establecer estado activo/inactivo
         if (!solicitud.Activo)
         {
-            perfil.Eliminar(usuarioAuditoria); // Esto lo marca como inactivo
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Perfil creado como inactivo");
-            }
+            perfil.Eliminar(usuarioAuditoria);
+            LogPerfilInactivo();
         }
 
-        // 7. Asignar componentes si hay
-        if (solicitud.ComponentesUI.Count > 0)
-        {
-            var componentesParaAsignar = solicitud.ComponentesUI
-                .Select(c => (c.IdComponenteUI, c.EsVisible))
-                .ToList();
+        return perfil;
+    }
 
-            perfil.AsignarComponentes(componentesParaAsignar, usuarioAuditoria);
-            
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                var count = componentesParaAsignar.Count;
-                _logger.LogInformation(
-                    "Asignados {Count} componentes al perfil",
-                    count);
-            }
-        }
-
-        // 8. Persistir
-        var perfilCreado = await _repositorio.CrearAsync(perfil, cancellationToken);
-
+    private void LogPerfilInactivo()
+    {
         if (_logger.IsEnabled(LogLevel.Information))
         {
-            var codigoPerfil = perfilCreado.CodigoPerfil;
-            var idPerfil = perfilCreado.IdPerfil;
-            _logger.LogInformation(
-                "Perfil creado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
-                codigoPerfil,
-                idPerfil);
+            _logger.LogInformation("Perfil creado como inactivo");
+        }
+    }
+
+    private void AsignarComponentesAlPerfil(
+        PerfilEntidad perfil,
+        CrearPerfilSolicitud solicitud,
+        string usuarioAuditoria)
+    {
+        if (solicitud.ComponentesUI.Count == 0)
+        {
+            return;
         }
 
-        // 9. Retornar respuesta
+        var componentesParaAsignar = solicitud.ComponentesUI
+            .Select(c => (c.IdComponenteUI, c.EsVisible))
+            .ToList();
+
+        perfil.AsignarComponentes(componentesParaAsignar, usuarioAuditoria);
+        
+        LogComponentesAsignados(componentesParaAsignar.Count);
+    }
+
+    private void LogComponentesAsignados(int count)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Asignados {Count} componentes al perfil", count);
+        }
+    }
+
+    private void LogPerfilCreado(PerfilEntidad perfilCreado)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Perfil creado exitosamente: {CodigoPerfil} con ID {IdPerfil}",
+                perfilCreado.CodigoPerfil,
+                perfilCreado.IdPerfil);
+        }
+    }
+
+    private static PerfilCreadoDto CrearRespuesta(PerfilEntidad perfilCreado)
+    {
         return new PerfilCreadoDto(
             perfilCreado.IdPerfil,
             perfilCreado.CodigoPerfil,

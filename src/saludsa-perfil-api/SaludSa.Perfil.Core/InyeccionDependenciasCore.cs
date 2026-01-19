@@ -24,6 +24,18 @@ public static class InyeccionDependenciasCore
         services.AddScoped<ActualizarPerfilCasoDeUso>();
         services.AddScoped<CambiarEstadoPerfilCasoDeUso>();
 
+        // Agrupar casos de uso para reducir parámetros del constructor del controlador
+        services.AddScoped<CasosDeUsoPerfilOpciones>(sp => new CasosDeUsoPerfilOpciones
+        {
+            ObtenerMenuUsuario = sp.GetRequiredService<ObtenerMenuUsuarioCasoDeUso>(),
+            ListarPerfiles = sp.GetRequiredService<ListarPerfilesCasoDeUso>(),
+            BuscarPerfiles = sp.GetRequiredService<BuscarPerfilesCasoDeUso>(),
+            ObtenerPerfilPorId = sp.GetRequiredService<ObtenerPerfilPorIdCasoDeUso>(),
+            CrearPerfil = sp.GetRequiredService<CrearPerfilCasoDeUso>(),
+            ActualizarPerfil = sp.GetRequiredService<ActualizarPerfilCasoDeUso>(),
+            CambiarEstadoPerfil = sp.GetRequiredService<CambiarEstadoPerfilCasoDeUso>()
+        });
+
         return services;
     }
 }
