@@ -1,0 +1,374 @@
+using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Infraestructura.DbContext;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace SaludSa.Ventas.Infraestructura.Repositorios;
+
+public class VentaRepositorio : IVentaRepositorio
+{
+    private const string ClaveLogMensaje = "Mensaje";
+    
+    private readonly VentasDbContext _context;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    public VentaRepositorio(
+        VentasDbContext context,
+        ILoggerPort loggerEventGrid)
+    {
+        _context = context;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    public async Task<VentaEstadoActual?> ObtenerEstadoActualAsync(
+        Guid ventaId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (_context == null)
+            {
+                return null;
+            }
+
+            var venta = await _context.Ventas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.IdVentas == ventaId, cancellationToken);
+
+            if (venta == null)
+            {
+                return null;
+            }
+
+            return new VentaEstadoActual
+            {
+                VentaId = venta.IdVentas,
+                EstadoActual = venta.IdCatEstado, // IdCatEstado es string
+                FechaCambio = venta.FechaModificacion ?? venta.FechaCreacion,
+                EstadoAnterior = null
+            };
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar estado de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "VentaId", ventaId.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<bool> ActualizarEstadoAsync(
+        Guid ventaId,
+        string nuevoEstado,
+        int usuarioId,
+        string? observacion,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (_context == null)
+            {
+                return false;
+            }
+
+            var venta = await _context.Ventas
+                .FirstOrDefaultAsync(v => v.IdVentas == ventaId, cancellationToken);
+
+            if (venta == null)
+            {
+                return false;
+            }
+
+            // Asignar directamente el string a IdCatEstado
+            if (!string.IsNullOrWhiteSpace(nuevoEstado))
+            {
+                venta.IdCatEstado = nuevoEstado;
+            }
+            // Si está vacío, mantener el estado actual
+            venta.FechaModificacion = DateTime.UtcNow;
+            venta.UsuarioModificacion = usuarioId.ToString();
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar estado de venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "VentaId", ventaId.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<(List<Venta> Datos, int TotalRegistros)> ConsultarAsync(
+        ConsultarVentasFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var query = _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo);
+
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
+
+            // Contar total (optimizado)
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación
+            var resultados = await query
+                .OrderByDescending(v => v.FechaCreacion)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<List<Venta>> ConsultarTodosAsync(
+        ConsultarVentasFiltros filtros,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var query = _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo);
+
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
+
+            // Aplicar ordenamiento
+            var resultados = await query
+                .OrderByDescending(v => v.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar todas las ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de ventas
+    /// </summary>
+    private static IQueryable<Venta> AplicarFiltros(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
+        query = AplicarFiltrosIds(query, filtros);
+        query = AplicarFiltrosCatalogos(query, filtros);
+        query = AplicarFiltrosMontos(query, filtros);
+        query = AplicarFiltrosFechas(query, filtros);
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosIds(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
+        if (filtros.IdCompania.HasValue)
+            query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
+
+        if (filtros.IdVentas.HasValue)
+            query = query.Where(v => v.IdVentas == filtros.IdVentas.Value);
+
+        if (filtros.IdCliente.HasValue)
+        {
+            var idCliente = filtros.IdCliente.Value;
+            query = query.Where(v => v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente);
+        }
+
+        if (filtros.IdInterviniente.HasValue)
+            query = query.Where(v => v.IdIntervinienteTipoFacturacion == filtros.IdInterviniente.Value);
+
+        if (filtros.IdVendedor.HasValue)
+            query = query.Where(v => v.IdVendedor == filtros.IdVendedor.Value);
+
+        if (filtros.IdGrupoProducto.HasValue)
+            query = query.Where(v => v.IdGrupoProducto == filtros.IdGrupoProducto.Value);
+
+        if (filtros.IdProducto.HasValue)
+            query = query.Where(v => v.IdProducto == filtros.IdProducto.Value);
+
+        if (filtros.IdPlan.HasValue)
+            query = query.Where(v => v.IdPlan == filtros.IdPlan.Value);
+
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosCatalogos(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
+            query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+            query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
+            query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta);
+
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosMontos(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
+        if (filtros.MontoMinimo.HasValue)
+            query = query.Where(v => v.Monto >= filtros.MontoMinimo.Value);
+
+        if (filtros.MontoMaximo.HasValue)
+            query = query.Where(v => v.Monto <= filtros.MontoMaximo.Value);
+
+        return query;
+    }
+
+    private static IQueryable<Venta> AplicarFiltrosFechas(
+        IQueryable<Venta> query,
+        ConsultarVentasFiltros filtros)
+    {
+        if (filtros.FechaCreacionDesde.HasValue)
+            query = query.Where(v => v.FechaCreacion >= filtros.FechaCreacionDesde.Value);
+
+        if (filtros.FechaCreacionHasta.HasValue)
+            query = query.Where(v => v.FechaCreacion <= filtros.FechaCreacionHasta.Value);
+
+        return query;
+    }
+
+    public async Task<Venta?> ObtenerPorIdAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _context.Ventas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.IdVentas == idVentas && v.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener venta por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<Venta?> ObtenerPorIdConTrackingAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _context.Ventas
+                .FirstOrDefaultAsync(v => v.IdVentas == idVentas && v.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener venta por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<Venta> CrearAsync(
+        Venta venta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _context.Ventas.AddAsync(venta, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            return venta;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al crear venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<Venta> ActualizarAsync(
+        Venta venta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+            return venta;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+}

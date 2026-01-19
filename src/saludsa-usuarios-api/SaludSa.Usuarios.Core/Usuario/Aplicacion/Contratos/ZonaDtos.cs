@@ -1,0 +1,48 @@
+namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+
+/// <summary>
+/// DTO de respuesta para una zona jerárquica con estructura anidada
+/// </summary>
+public record JerarquiaZonaDto(
+    Guid IdZona,
+    Guid IdCompania,
+    Guid? IdZonaPadre,
+    string TipoZona,
+    string NombreZona,
+    string RutaZona,
+    int Nivel,
+    bool Activo,
+    List<JerarquiaZonaDto>? Hijos
+);
+
+/// <summary>
+/// DTO de respuesta para la lista de zonas jerárquicas
+/// </summary>
+public record JerarquiaZonasRespuesta(
+    Guid IdCompania,
+    List<JerarquiaZonaDto> Zonas
+);
+
+/// <summary>
+/// DTO de respuesta para un lugar jerárquico con estructura anidada
+/// </summary>
+public record JerarquiaLugarDto(
+    Guid IdLugar,
+    Guid IdCompania,
+    Guid IdZona,
+    Guid? IdLugarPadre,
+    string CodigoLugar,
+    string NombreLugar,
+    bool Activo,
+    List<JerarquiaLugarDto>? Hijos
+);
+
+/// <summary>
+/// DTO de respuesta para la lista de lugares jerárquicos
+/// </summary>
+public record JerarquiaLugaresRespuesta(
+    Guid IdCompania,
+    int? IdAffinity,
+    List<JerarquiaLugarDto> Lugares
+);
+

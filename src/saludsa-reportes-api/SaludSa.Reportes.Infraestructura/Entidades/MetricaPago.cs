@@ -17,11 +17,11 @@ public class MetricaPago
     [Column("CUOTAS_DEVUELTAS")]
     public long? CuotasDevueltas { get; set; }
 
-    [Column("FECHA_PRIMER_PAGO")]
-    public DateTime? FechaPrimerPago { get; set; }
+    [Column("FECHA_REAL_PRIMER_PAGO")]
+    public DateTime? FechaRealPrimerPago { get; set; }
 
-    [Column("FECHA_ULTIMO_PAGO")]
-    public DateTime? FechaUltimoPago { get; set; }
+    [Column("FECHA_REAL_ULTIMO_PAGO")]
+    public DateTime? FechaRealUltimoPago { get; set; }
 
     [Column("FECHA_CARGA")]
     public DateTime? FechaCarga { get; set; }

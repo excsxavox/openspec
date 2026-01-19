@@ -1,0 +1,31 @@
+{
+  "tipoDocumento": {
+    "tipo": "select",
+    "show": true,
+    "label": "Tipo de documento",
+    "placeholder": "Seleccione tipo de documento",
+    "required": true,
+    "validators": { "required": true },
+    "options": [],
+    "optionsSource": "catalogos/tiposIdentificacion",
+    "labelColor": "primary",
+    "labelSize": "xs"
+  },
+  "numeroDocumento": {
+    "tipo": "input",
+    "inputType": "text",
+    "show": true,
+    "label": "Número de documento",
+    "placeholder": "Ingrese número",
+    "required": true,
+    "validators": { "required": true, "minLength": 10, "maxLength": 10, "pattern": "^[0-9]+$" },
+    "labelColor": "primary",
+    "labelSize": "xs"
+  },
+  "validacionesPorTipo": {
+    "ced": { "required": true, "minLength": 10, "maxLength": 10, "pattern": "^[0-9]+$" },
+    "ruc": { "required": true, "minLength": 13, "maxLength": 13, "pattern": "^[0-9]+$" },
+    "pas": { "required": true, "minLength": 6, "maxLength": 20 },
+    "cie": { "required": true, "minLength": 6, "maxLength": 20 }
+  }
+}

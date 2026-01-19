@@ -34,5 +34,26 @@ public interface IServicioKeyVault
     /// <param name="nombreSecreto">Nombre del secreto</param>
     /// <returns>True si existe, false en caso contrario</returns>
     Task<bool> ExisteSecretoAsync(string nombreSecreto);
+
+    /// <summary>
+    /// Lista todos los secretos disponibles en Key Vault (solo nombres)
+    /// </summary>
+    /// <returns>Lista de nombres de secretos</returns>
+    Task<IEnumerable<string>> ListarSecretosAsync();
+
+    /// <summary>
+    /// Crea o actualiza un secreto en Key Vault
+    /// </summary>
+    /// <param name="nombreSecreto">Nombre del secreto</param>
+    /// <param name="valor">Valor del secreto</param>
+    /// <returns>True si se creó/actualizó exitosamente</returns>
+    Task<bool> EstablecerSecretoAsync(string nombreSecreto, string valor);
+
+    /// <summary>
+    /// Elimina un secreto de Key Vault
+    /// </summary>
+    /// <param name="nombreSecreto">Nombre del secreto</param>
+    /// <returns>True si se eliminó exitosamente</returns>
+    Task<bool> EliminarSecretoAsync(string nombreSecreto);
 }
 

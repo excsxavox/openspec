@@ -1,0 +1,115 @@
+@SaludSa.Ventas.Api_HostAddress = http://localhost:7008
+
+### Generar Certificado - Todos los campos (COMPLETO)
+# Este endpoint:
+# 1. Consulta Affinity para obtener las plantillas HTML del certificado
+# 2. Consulta Catalogos para obtener el catálogo "CERTIFICADOS" con las variables dinámicamente
+# 3. Obtiene automáticamente las coberturas del plan desde el catálogo de planes en Redis (si no se proporcionan)
+# 4. Reemplaza las variables en TODAS las plantillas
+# 5. Retorna HTML o PDF según la configuración en appsettings.json (Certificado:FormatoSalidaPorDefecto)
+# ⚠️ Requiere: Catalogos (7006) y acceso a Affinity corriendo
+POST {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/certificado/generar
+Content-Type: application/json
+
+{
+  "idEmpresa": 123,
+  "idTipoCliente": 1,
+  "idPlan": 169,
+  "idTipoPago": 1,
+  "nombresCompletos": "Juan Carlos Pérez López",
+  "soloNombres": "Juan Carlos",
+  "soloApellidos": "Pérez López",
+  "numeroIdentificacion": "0912345678",
+  "tipoIdentificacion": "CEDULA",
+  "fechaNacimiento": "1990-05-15",
+  "nombrePlan": "Plan Familiar Plus",
+  "numeroPoliza": "POL-2025-001234",
+  "precioMensual": 25.00,
+  "tipoCuenta": "AHORROS",
+  "numeroCuenta": "1234567890",
+  "directorioBase": "https://cdn.saludsa.com"
+}
+
+###
+
+### Generar Certificado - Solo campos requeridos (MÍNIMO)
+# Solo se envían los parámetros obligatorios (idEmpresa, idTipoCliente, idPlan, idTipoPago)
+# Las coberturas se obtienen automáticamente del catálogo de planes en Redis
+# Las demás variables opcionales no se reemplazan en el HTML
+# El formato de salida (HTML/PDF) se determina desde appsettings.json
+POST {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/certificado/generar
+Content-Type: application/json
+
+{
+  "idEmpresa": 123,
+  "idTipoCliente": 1,
+  "idPlan": 169,
+  "idTipoPago": 1
+}
+
+###
+
+### Generar Certificado - Campos parciales
+# Solo se envían algunas variables, las demás quedan sin reemplazar
+# Las coberturas se obtienen automáticamente del catálogo de planes en Redis
+# El formato de salida (HTML/PDF) se determina desde appsettings.json
+POST {{SaludSa.Ventas.Api_HostAddress}}/api/ventas/v1/certificado/generar
+Content-Type: application/json
+
+{
+  "idEmpresa": 123,
+  "idTipoCliente": 1,
+  "idPlan": 169,
+  "idTipoPago": 1,
+  "nombresCompletos": "María Fernanda García",
+  "numeroIdentificacion": "1234567890",
+  "nombrePlan": "Plan Individual",
+  "precioMensual": 15.00
+}
+
+###
+
+### NOTA: Formato de Salida
+# El formato de salida (HTML o PDF) se determina desde la configuración:
+# - appsettings.json: Certificado:FormatoSalidaPorDefecto
+# - Por defecto: "pdf"
+# - Para cambiar a HTML, modifica appsettings.json o configura en Azure Key Vault
+
+###
+
+###
+
+### NOTA: Estructura de Respuesta
+
+# El formato de salida se determina desde appsettings.json (Certificado:FormatoSalidaPorDefecto)
+# Por defecto: "pdf"
+
+# Si FormatoSalidaPorDefecto = "html":
+# El endpoint retorna un JSON con un array "plantillasHtml" con TODAS las plantillas que Affinity envíe.
+# Cada plantilla es HTML puro con las variables ya reemplazadas.
+#
+# Respuesta esperada (HTML):
+# {
+#   "esExitoso": true,
+#   "datos": {
+#     "plantillasHtml": [
+#       "<!DOCTYPE html><html><head><title>Certificado</title></head><body>...</body></html>",
+#       "<!DOCTYPE html><html><head><title>Certificado 2</title></head><body>...</body></html>"
+#     ],
+#     "totalPlantillas": 2,
+#     "variablesReemplazadas": 16,
+#     "variablesEncontradas": ["@prmNombres", "@prmPlan", ...]
+#   },
+#   "mensaje": "Certificado generado exitosamente"
+# }
+#
+# Si FormatoSalidaPorDefecto = "pdf":
+# El endpoint retorna directamente un archivo PDF (Content-Type: application/pdf)
+# Cada plantilla HTML será una página separada en el PDF
+# El nombre del archivo será: certificado_{numeroIdentificacion}_{timestamp}.pdf
+#
+# Respuesta esperada (PDF):
+# - Content-Type: application/pdf
+# - Body: Bytes del archivo PDF
+# - Headers: Content-Disposition: attachment; filename="certificado_0912345678_20250129123456.pdf"
+

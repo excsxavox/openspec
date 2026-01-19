@@ -9,14 +9,24 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.7.3" />
     <PackageReference Include="Microsoft.OpenApi" Version="1.6.14" />
+    <PackageReference Include="Grpc.AspNetCore" Version="2.70.0" />
+    <PackageReference Include="Grpc.AspNetCore.Server.Reflection" Version="2.70.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\SaludSa.Compartido\SaludSa.Compartido.csproj" />
     <ProjectReference Include="..\SaludSa.Perfil.Core\SaludSa.Perfil.Core.csproj" />
     <ProjectReference Include="..\SaludSa.Perfil.Infraestructura\SaludSa.Perfil.Infraestructura.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Protos\perfil.proto" GrpcServices="Server" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,942 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Perfil.Core.Aplicacion.Contratos;
+using SaludSa.Perfil.Core.Dominio.Entidades;
+using SaludSa.Perfil.Core.Puertos;
+using SaludSa.Perfil.Infraestructura.Persistencia;
+using PerfilEntidad = SaludSa.Perfil.Core.Dominio.Entidades.Perfil;
+
+namespace SaludSa.Perfil.Infraestructura.Repositorios;
+
+/// <summary>
+/// Implementación del repositorio de Perfil
+/// </summary>
+public class RepositorioPerfil : IRepositorioPerfil
+{
+    private const string ClaveExceptionType = "ExceptionType";
+    private const string ClaveExceptionMessage = "ExceptionMessage";
+    private const string ClaveIdCompania = "IdCompania";
+    private const string ClaveIdPerfil = "IdPerfil";
+    private const string ClaveCodigoPerfil = "CodigoPerfil";
+
+    private readonly PerfilContextoDb _contexto;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    public RepositorioPerfil(
+        PerfilContextoDb contexto,
+        ILoggerPort loggerEventGrid)
+    {
+        _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    public async Task<(List<PerfilItemDto> datos, int totalRegistros)> ConsultarPerfilesAsync(
+        Guid? idCompania = null,
+        int? pagina = null,
+        int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Construir consulta base
+            var query = _contexto.Perfiles
+                .AsQueryable();
+
+            // Aplicar filtro por compañía si se proporciona
+            if (idCompania.HasValue)
+            {
+                query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            // Contar total antes de paginación
+            var totalRegistros = await query.CountAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación si se proporciona
+            if (pagina.HasValue && tamanoPagina.HasValue)
+            {
+                query = query
+                    .OrderBy(p => p.CodigoPerfil)
+                    .Skip((pagina.Value - 1) * tamanoPagina.Value)
+                    .Take(tamanoPagina.Value);
+            }
+            else
+            {
+                // Sin paginación, solo ordenar
+                query = query.OrderBy(p => p.CodigoPerfil);
+            }
+
+            // Ejecutar consulta y mapear a DTO
+            var resultados = await query
+                .Select(p => new PerfilItemDto(
+                    IdPerfil: p.IdPerfil,
+                    CodigoPerfil: p.CodigoPerfil,
+                    NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
+                    Activo: p.Activo,
+                    IdCompania: p.IdCompania
+                ))
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al consultar perfiles", ex);
+        }
+    }
+
+    public async Task<List<PerfilItemDto>> ConsultarTodosLosPerfilesAsync(
+        Guid? idCompania = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var query = _contexto.Perfiles
+                .AsQueryable();
+
+            // Aplicar filtro por compañía si se proporciona
+            if (idCompania.HasValue)
+            {
+                query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            var resultados = await query
+                .OrderBy(p => p.CodigoPerfil)
+                .Select(p => new PerfilItemDto(
+                    IdPerfil: p.IdPerfil,
+                    CodigoPerfil: p.CodigoPerfil,
+                    NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
+                    Activo: p.Activo,
+                    IdCompania: p.IdCompania
+                ))
+                .ToListAsync(cancellationToken);
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar todos los perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdCompania, idCompania?.ToString() ?? "null" },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al consultar todos los perfiles", ex);
+        }
+    }
+
+    public async Task<(List<PerfilItemDto> datos, int totalRegistros)> BuscarPerfilesAsync(
+        Guid? idCompania = null,
+        string? nombre = null,
+        bool? esActivo = null,
+        int? pagina = null,
+        int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Construir consulta base
+            var query = _contexto.Perfiles
+                .AsQueryable();
+
+            // Aplicar filtro por compañía si se proporciona
+            if (idCompania.HasValue)
+            {
+                query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            // Aplicar filtro por nombre si se proporciona (búsqueda parcial, case-insensitive)
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                query = query.Where(p => p.NombrePerfil.Contains(nombre));
+            }
+
+            // Aplicar filtro por estado activo si se proporciona
+            if (esActivo.HasValue)
+            {
+                query = query.Where(p => p.Activo == esActivo.Value);
+            }
+
+            // Contar total antes de paginación
+            var totalRegistros = await query.CountAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación si se proporciona
+            if (pagina.HasValue && tamanoPagina.HasValue)
+            {
+                query = query
+                    .OrderBy(p => p.CodigoPerfil)
+                    .Skip((pagina.Value - 1) * tamanoPagina.Value)
+                    .Take(tamanoPagina.Value);
+            }
+            else
+            {
+                // Sin paginación, solo ordenar
+                query = query.OrderBy(p => p.CodigoPerfil);
+            }
+
+            // Ejecutar consulta y mapear a DTO
+            var resultados = await query
+                .Select(p => new PerfilItemDto(
+                    IdPerfil: p.IdPerfil,
+                    CodigoPerfil: p.CodigoPerfil,
+                    NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
+                    Activo: p.Activo,
+                    IdCompania: p.IdCompania
+                ))
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al buscar perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al buscar perfiles", ex);
+        }
+    }
+
+    public async Task<List<PerfilItemDto>> BuscarTodosLosPerfilesAsync(
+        Guid? idCompania = null,
+        string? nombre = null,
+        bool? esActivo = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var query = _contexto.Perfiles
+                .AsQueryable();
+
+            // Aplicar filtro por compañía si se proporciona
+            if (idCompania.HasValue)
+            {
+                query = query.Where(p => p.IdCompania == idCompania.Value);
+            }
+
+            // Aplicar filtro por nombre si se proporciona (búsqueda parcial, case-insensitive)
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                query = query.Where(p => p.NombrePerfil.Contains(nombre));
+            }
+
+            // Aplicar filtro por estado activo si se proporciona
+            if (esActivo.HasValue)
+            {
+                query = query.Where(p => p.Activo == esActivo.Value);
+            }
+
+            var resultados = await query
+                .OrderBy(p => p.CodigoPerfil)
+                .Select(p => new PerfilItemDto(
+                    IdPerfil: p.IdPerfil,
+                    CodigoPerfil: p.CodigoPerfil,
+                    NombrePerfil: p.NombrePerfil,
+                    DescripcionPerfil: p.DescripcionPerfil,
+                    Activo: p.Activo,
+                    IdCompania: p.IdCompania
+                ))
+                .ToListAsync(cancellationToken);
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al buscar todos los perfiles",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdCompania, idCompania?.ToString() ?? "null" },
+                    { "Nombre", nombre ?? "null" },
+                    { "EsActivo", esActivo?.ToString() ?? "null" },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al buscar todos los perfiles", ex);
+        }
+    }
+
+    public async Task<PerfilEntidad?> ObtenerPorIdConComponentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .Include(p => p.PerfilComponentesUI.Where(pc => pc.Activo))
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            return perfil;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener perfil por ID con componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al obtener perfil por ID con componentes", ex);
+        }
+    }
+
+    public async Task<bool> ExisteCodigoAsync(
+        string codigoPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var existe = await _contexto.Perfiles
+                .AnyAsync(p => p.CodigoPerfil == codigoPerfil, cancellationToken);
+            
+            return existe;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al verificar codigo de perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "CodigoPerfil", codigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al verificar codigo de perfil", ex);
+        }
+    }
+
+    public async Task<bool> ExisteNombreAsync(
+        string nombrePerfil,
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
+            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
+            
+            var existe = await _contexto.Perfiles
+                .AnyAsync(p => p.NombrePerfil != null && 
+                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
+                              p.IdCompania == idCompania, 
+                          cancellationToken);
+            
+            return existe;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al verificar nombre de perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombrePerfil", nombrePerfil },
+                    { ClaveIdCompania, idCompania.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al verificar nombre de perfil", ex);
+        }
+    }
+
+    public async Task<bool> ExisteNombreParaOtroPerfilAsync(
+        string nombrePerfil,
+        Guid idCompania,
+        Guid idPerfilExcluir,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
+            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
+            
+            var existe = await _contexto.Perfiles
+                .AnyAsync(p => p.NombrePerfil != null && 
+                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
+                              p.IdCompania == idCompania &&
+                              p.IdPerfil != idPerfilExcluir, 
+                          cancellationToken);
+            
+            return existe;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al verificar nombre de perfil para otro perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NombrePerfil", nombrePerfil },
+                    { ClaveIdCompania, idCompania.ToString() },
+                    { "IdPerfilExcluir", idPerfilExcluir.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al verificar nombre de perfil para otro perfil", ex);
+        }
+    }
+
+    public async Task<PerfilEntidad> CrearAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _contexto.Perfiles.AddAsync(perfil, cancellationToken);
+            await _contexto.SaveChangesAsync(cancellationToken);
+            
+            return perfil;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al crear perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al crear perfil", ex);
+        }
+    }
+
+    public async Task<PerfilEntidad?> ObtenerPorIdConTodosLosComponentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .Include(p => p.PerfilComponentesUI)  // Sin filtro Where, trae todos (activos e inactivos)
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            return perfil;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener perfil por ID con todos los componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al obtener perfil por ID con todos los componentes", ex);
+        }
+    }
+
+    public async Task<PerfilEntidad> ActualizarSoloPerfilAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+
+            var entry = _contexto.Entry(perfil);
+            
+            if (entry.State == EntityState.Detached)
+            {
+                // Si no está siendo rastreada, cargarla primero para evitar problemas
+                var perfilDesdeDb = await _contexto.Perfiles
+                    .FirstOrDefaultAsync(p => p.IdPerfil == perfil.IdPerfil, cancellationToken);
+                
+                if (perfilDesdeDb == null)
+                {
+                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                }
+                
+                // Actualizar solo las propiedades del perfil usando los valores del perfil pasado
+                // El usuario de auditoría ya está establecido en el perfil por los métodos de dominio
+                perfilDesdeDb.Actualizar(
+                    perfil.NombrePerfil,
+                    perfil.IdCompania,
+                    perfil.DescripcionPerfil,
+                    perfil.UsuarioModificacion);
+                
+                // Manejar estado activo/inactivo
+                if (!perfil.Activo && perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Eliminar(perfil.UsuarioModificacion);
+                }
+                else if (perfil.Activo && !perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Reactivar(perfil.UsuarioModificacion);
+                }
+                
+                await _contexto.SaveChangesAsync(cancellationToken);
+                return perfilDesdeDb;
+            }
+            else
+            {
+                // Si ya está siendo rastreada, marcar solo las propiedades del perfil como modificadas
+                // Excluir las relaciones de la actualización
+                entry.Property(p => p.NombrePerfil).IsModified = true;
+                entry.Property(p => p.DescripcionPerfil).IsModified = true;
+                entry.Property(p => p.IdCompania).IsModified = true;
+                entry.Property(p => p.Activo).IsModified = true;
+                entry.Property(p => p.FechaModificacion).IsModified = true;
+                entry.Property(p => p.UsuarioModificacion).IsModified = true;
+                entry.Property(p => p.FechaEliminacion).IsModified = true;
+                entry.Property(p => p.UsuarioEliminacion).IsModified = true;
+                
+                // Excluir las relaciones de la actualización
+                // Solo marcar como Unchanged las relaciones que están Modified, no las Added
+                foreach (var componente in perfil.PerfilComponentesUI)
+                {
+                    var componenteEntry = _contexto.Entry(componente);
+                    // Solo marcar como Unchanged si está Modified, las Added deben mantenerse como Added
+                    if (componenteEntry.State == EntityState.Modified)
+                    {
+                        componenteEntry.State = EntityState.Unchanged;
+                    }
+                    // Las relaciones Added se mantienen como Added para que se guarden en GuardarRelacionesComponentesAsync
+                }
+                
+                await _contexto.SaveChangesAsync(cancellationToken);
+                
+                // No restaurar el estado aquí - GuardarRelacionesComponentesAsync manejará comparando con la BD
+                
+                return perfil;
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar solo el perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al actualizar solo el perfil", ex);
+        }
+    }
+
+    public async Task GuardarRelacionesComponentesAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var usuarioAuditoria = perfil.UsuarioModificacion;
+            var idsComponentesEnMemoria = ObtenerIdsComponentesEnMemoria(perfil);
+            var relacionesExistentesEnBd = await ObtenerRelacionesExistentesAsync(perfil.IdPerfil, cancellationToken);
+            var relacionesExistentesDict = relacionesExistentesEnBd.ToDictionary(pc => pc.IdComponenteUI);
+            var idsRelacionesExistentes = relacionesExistentesEnBd
+                .Select(pc => pc.IdComponenteUI)
+                .ToHashSet();
+
+            await ProcesarRelacionesEnMemoriaAsync(
+                perfil,
+                usuarioAuditoria,
+                relacionesExistentesDict,
+                idsRelacionesExistentes,
+                cancellationToken);
+
+            await EliminarRelacionesNoIncluidasAsync(
+                relacionesExistentesEnBd,
+                idsComponentesEnMemoria,
+                usuarioAuditoria,
+                cancellationToken);
+
+            // Forzar detección de cambios antes de guardar
+            _contexto.ChangeTracker.DetectChanges();
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al guardar relaciones de componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al guardar relaciones de componentes", ex);
+        }
+    }
+
+    private static HashSet<Guid> ObtenerIdsComponentesEnMemoria(PerfilEntidad perfil)
+    {
+        return perfil.PerfilComponentesUI
+            .Select(pc => pc.IdComponenteUI)
+            .ToHashSet();
+    }
+
+    private async Task<List<PerfilComponenteUI>> ObtenerRelacionesExistentesAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken)
+    {
+        return await _contexto.Set<PerfilComponenteUI>()
+            .AsNoTracking()
+            .Where(pc => pc.IdPerfil == idPerfil)
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task ProcesarRelacionesEnMemoriaAsync(
+        PerfilEntidad perfil,
+        string usuarioAuditoria,
+        Dictionary<Guid, PerfilComponenteUI> relacionesExistentesDict,
+        HashSet<Guid> idsRelacionesExistentes,
+        CancellationToken cancellationToken)
+    {
+        foreach (var componenteEnMemoria in perfil.PerfilComponentesUI)
+        {
+            var entry = _contexto.Entry(componenteEnMemoria);
+
+            if (entry.State == EntityState.Detached)
+            {
+                await ProcesarRelacionDetacheadaAsync(
+                    componenteEnMemoria,
+                    usuarioAuditoria,
+                    relacionesExistentesDict,
+                    idsRelacionesExistentes,
+                    cancellationToken);
+                continue;
+            }
+
+            if (entry.State == EntityState.Unchanged)
+            {
+                ProcesarRelacionSinCambios(componenteEnMemoria, entry, relacionesExistentesDict);
+            }
+        }
+    }
+
+    private async Task ProcesarRelacionDetacheadaAsync(
+        PerfilComponenteUI componenteEnMemoria,
+        string usuarioAuditoria,
+        Dictionary<Guid, PerfilComponenteUI> relacionesExistentesDict,
+        HashSet<Guid> idsRelacionesExistentes,
+        CancellationToken cancellationToken)
+    {
+        if (!idsRelacionesExistentes.Contains(componenteEnMemoria.IdComponenteUI))
+        {
+            _contexto.Set<PerfilComponenteUI>().Add(componenteEnMemoria);
+            return;
+        }
+
+        var relacionExistente = relacionesExistentesDict[componenteEnMemoria.IdComponenteUI];
+        var relacionTracked = await _contexto.Set<PerfilComponenteUI>()
+            .FirstOrDefaultAsync(
+                pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente,
+                cancellationToken);
+
+        if (relacionTracked == null)
+        {
+            return;
+        }
+
+        relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
+
+        if (!componenteEnMemoria.Activo && relacionTracked.Activo)
+        {
+            relacionTracked.Eliminar(usuarioAuditoria);
+            return;
+        }
+
+        if (componenteEnMemoria.Activo && !relacionTracked.Activo)
+        {
+            relacionTracked.Reactivar(usuarioAuditoria);
+            relacionTracked.ActualizarVisibilidad(componenteEnMemoria.EsVisible, usuarioAuditoria);
+        }
+    }
+
+    private static void ProcesarRelacionSinCambios(
+        PerfilComponenteUI componenteEnMemoria,
+        EntityEntry entry,
+        Dictionary<Guid, PerfilComponenteUI> relacionesExistentesDict)
+    {
+        if (!relacionesExistentesDict.TryGetValue(componenteEnMemoria.IdComponenteUI, out var relacionExistenteEnBd))
+        {
+            return;
+        }
+
+        var hayCambios = relacionExistenteEnBd.EsVisible != componenteEnMemoria.EsVisible
+            || relacionExistenteEnBd.Activo != componenteEnMemoria.Activo;
+
+        if (hayCambios)
+        {
+            entry.State = EntityState.Modified;
+        }
+    }
+
+    private async Task EliminarRelacionesNoIncluidasAsync(
+        List<PerfilComponenteUI> relacionesExistentesEnBd,
+        HashSet<Guid> idsComponentesEnMemoria,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        foreach (var relacionExistente in relacionesExistentesEnBd)
+        {
+            if (idsComponentesEnMemoria.Contains(relacionExistente.IdComponenteUI) || !relacionExistente.Activo)
+            {
+                continue;
+            }
+
+            var relacionParaEliminar = await _contexto.Set<PerfilComponenteUI>()
+                .FirstOrDefaultAsync(
+                    pc => pc.IdPerfilComponente == relacionExistente.IdPerfilComponente,
+                    cancellationToken);
+
+            if (relacionParaEliminar != null)
+            {
+                relacionParaEliminar.Eliminar(usuarioAuditoria);
+            }
+        }
+    }
+
+    public async Task<PerfilEntidad> ActualizarConRelacionesEnTransaccionAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        // Usar la estrategia de ejecución de EF Core para manejar la transacción
+        // Esto es compatible con SqlServerRetryingExecutionStrategy
+        var strategy = _contexto.Database.CreateExecutionStrategy();
+        
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _contexto.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+
+                // 1. Actualizar solo el perfil (sin relaciones)
+                var perfilActualizado = await ActualizarSoloPerfilAsync(perfil, cancellationToken);
+
+                // 2. Guardar las relaciones de componentes por separado
+                await GuardarRelacionesComponentesAsync(perfil, cancellationToken);
+
+                // 3. Confirmar la transacción
+                await transaction.CommitAsync(cancellationToken);
+
+                return perfilActualizado;
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error durante la transaccion de actualizacion del perfil. La transaccion sera revertida automaticamente",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                        { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                        { "ExceptionType", ex.GetType().Name },
+                        { "ExceptionMessage", ex.Message }
+                    });
+                
+                await transaction.RollbackAsync(cancellationToken);
+                throw new InvalidOperationException("Error durante la transaccion de actualizacion del perfil", ex);
+            }
+        });
+    }
+
+    public async Task<PerfilEntidad?> ObtenerPorIdAsync(
+        Guid idPerfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var perfil = await _contexto.Perfiles
+                .FirstOrDefaultAsync(p => p.IdPerfil == idPerfil, cancellationToken);
+
+            return perfil;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener perfil por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, idPerfil.ToString() },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al obtener perfil por ID", ex);
+        }
+    }
+
+    public async Task GuardarPerfilAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+
+            // Desvincular componentes antes de guardar para evitar que EF Core los trackee
+            foreach (var componente in perfil.PerfilComponentesUI)
+            {
+                var entry = _contexto.Entry(componente);
+                if (entry.State != EntityState.Detached)
+                {
+                    entry.State = EntityState.Detached;
+                }
+            }
+
+            // Asegurar que el perfil esté siendo trackeado y marcado como modificado
+            var perfilEntry = _contexto.Entry(perfil);
+            if (perfilEntry.State == EntityState.Detached)
+            {
+                // Si no está siendo trackeado, cargarlo primero
+                var perfilDesdeDb = await _contexto.Perfiles
+                    .FirstOrDefaultAsync(p => p.IdPerfil == perfil.IdPerfil, cancellationToken);
+                
+                if (perfilDesdeDb == null)
+                {
+                    throw new EntidadNoEncontradaExcepcion("Perfil", perfil.IdPerfil);
+                }
+                
+                // Aplicar cambios desde el perfil en memoria
+                perfilDesdeDb.Actualizar(
+                    perfil.NombrePerfil,
+                    perfil.IdCompania,
+                    perfil.DescripcionPerfil,
+                    perfil.UsuarioModificacion);
+                
+                // Manejar estado activo/inactivo
+                if (!perfil.Activo && perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Eliminar(perfil.UsuarioModificacion);
+                }
+                else if (perfil.Activo && !perfilDesdeDb.Activo)
+                {
+                    perfilDesdeDb.Reactivar(perfil.UsuarioModificacion);
+                }
+            }
+            else
+            {
+                // Si ya está siendo trackeado, solo marcar como modificado
+                perfilEntry.State = EntityState.Modified;
+            }
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al guardar perfil",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al guardar perfil", ex);
+        }
+    }
+
+    public async Task SincronizarComponentesAsync(
+        PerfilEntidad perfil,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+
+            var usuarioAuditoria = perfil.UsuarioModificacion;
+
+            // Obtener componentes existentes desde la BD
+            var componentesBd = await _contexto.Set<PerfilComponenteUI>()
+                .Where(x => x.IdPerfil == perfil.IdPerfil)
+                .ToListAsync(cancellationToken);
+
+            var componentesBdDict = componentesBd.ToDictionary(x => x.IdComponenteUI);
+
+            // Procesar cada componente en memoria
+            foreach (var componenteMemoria in perfil.PerfilComponentesUI)
+            {
+                var existente = componentesBdDict.GetValueOrDefault(componenteMemoria.IdComponenteUI);
+
+                if (existente == null)
+                {
+                    // Crear nuevo componente
+                    _contexto.Add(componenteMemoria);
+                }
+                else
+                {
+                    // Actualizar componente existente
+                    existente.ActualizarVisibilidad(
+                        componenteMemoria.EsVisible,
+                        usuarioAuditoria);
+
+                    // Manejar estado activo/inactivo
+                    if (!componenteMemoria.Activo && existente.Activo)
+                    {
+                        existente.Eliminar(usuarioAuditoria);
+                    }
+                    else if (componenteMemoria.Activo && !existente.Activo)
+                    {
+                        existente.Reactivar(usuarioAuditoria);
+                        existente.ActualizarVisibilidad(componenteMemoria.EsVisible, usuarioAuditoria);
+                    }
+                }
+            }
+
+            // Eliminar (soft delete) componentes que ya no están en la lista
+            var idsComponentesMemoria = perfil.PerfilComponentesUI
+                .Select(pc => pc.IdComponenteUI)
+                .ToHashSet();
+
+            foreach (var componenteBd in componentesBd)
+            {
+                if (!idsComponentesMemoria.Contains(componenteBd.IdComponenteUI) && componenteBd.Activo)
+                {
+                    componenteBd.Eliminar(usuarioAuditoria);
+                }
+            }
+
+            await _contexto.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al sincronizar componentes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveIdPerfil, perfil.IdPerfil.ToString() },
+                    { ClaveCodigoPerfil, perfil.CodigoPerfil },
+                    { ClaveExceptionType, ex.GetType().Name },
+                    { ClaveExceptionMessage, ex.Message }
+                });
+            throw new InvalidOperationException("Error al sincronizar componentes", ex);
+        }
+    }
+}
+

@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+option csharp_namespace = "SaludSa.Catalogos.Api.Grpc";
+
+package catalogos;
+
+// Servicio gRPC de Catálogos
+service CatalogosGrpc {
+  // Obtiene un catálogo por tipo
+  rpc ObtenerCatalogo (ObtenerCatalogoSolicitud) returns (CatalogoRespuesta);
+  
+  // Obtiene un catálogo maestro con detalles por código (ej: TIPOS_IDENTIFICACION)
+  rpc ObtenerCatalogoPorCodigo (ObtenerCatalogoPorCodigoSolicitud) returns (CatalogoRespuesta);
+  
+  // Ejecuta la precarga de todos los catálogos en Redis
+  rpc PrecargarCatalogos (PrecargarSolicitud) returns (PrecargarRespuesta);
+}
+
+// Solicitud para obtener un catálogo específico
+message ObtenerCatalogoSolicitud {
+  // Tipo de catálogo: provincias, generos, tiposIdentificacion, empresas, 
+  // estructurasPyme, partesPyme, materialesPyme, aceptacionesPyme,
+  // tiposCuenta, periodicidadesPago, ciudades, planes, zonificacion
+  string tipo_catalogo = 1;
+  
+  // ID opcional, requerido para: ciudades (provinciaId), planes (sponsorId), zonificacion (empresaId)
+  int64 id = 2;
+}
+
+// Respuesta con datos del catálogo
+message CatalogoRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  string datos_json = 3;  // JSON serializado del catálogo
+  int32 total_registros = 4;
+}
+
+// Solicitud para obtener un catálogo por código
+message ObtenerCatalogoPorCodigoSolicitud {
+  // Código del catálogo maestro (ej: TIPOS_IDENTIFICACION)
+  string codigo_catalogo = 1;
+  
+  // ID de empresa opcional (si no se proporciona, busca catálogos globales)
+  string id_empresa = 2;
+}
+
+// Solicitud para precargar catálogos (vacía, precarga todo automáticamente)
+message PrecargarSolicitud {
+}
+
+// Respuesta de la precarga
+message PrecargarRespuesta {
+  bool exito = 1;
+  string mensaje = 2;
+  int32 catalogos_actualizados = 3;
+  repeated string catalogos = 4;
+  string fecha_precarga = 5;
+}
+
+
+

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Logging.KeyVault;
 using Reportes.Aplicacion;
 using Reportes.Infraestructura;
 using Microsoft.OpenApi.Models;
@@ -16,6 +17,16 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 builder.Configuration.AddKeyVaultIfConfigured();
 
+// ============================================
+// REGISTRAR SERVICIO DE KEY VAULT
+// ============================================
+builder.Services.AddMemoryCache();
+builder.Services.Configure<OpcionesKeyVault>(
+    builder.Configuration.GetSection("KeyVault"));    
+
+
+builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+
 // Agregar servicios al contenedor
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -26,6 +37,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     });
 
+
+builder.Services.AddSignalR();
 // Configurar conexión a Microsoft Fabric
 builder.Services.AgregarFabricConnection(builder.Configuration, "Fabric");
 
@@ -67,11 +80,13 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("PermitirTodo", policy =>
     {
-        policy.AllowAnyOrigin()
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://localhost:4200") // Agrega los orígenes de tu frontend
               .AllowAnyMethod()
-              .AllowAnyHeader();
+              .AllowAnyHeader()
+              .AllowCredentials();  // IMPORTANTE: SignalR requiere AllowCredentials
     });
 });
+
 
 // Configurar logging
 builder.Logging.ClearProviders();
@@ -91,7 +106,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+app.UseRouting();
 
 app.UseCors("PermitirTodo");
 
@@ -108,6 +123,20 @@ app.MapGet("/", () => Results.Ok(new
     Timestamp = DateTime.Now
 }))
 .WithName("Root")
+.WithTags("Info")
+.ExcludeFromDescription();
+
+// Mapear SignalR Hub
+app.MapHub<Reportes.Infraestructura.Servicios.ExportJobHub>("/hubs/exports");
+
+// Health check endpoint
+app.MapGet("/api/reportes/salud", () => Results.Ok(new
+{
+    Estado = "Saludable",
+    Servicio = "SaludSa.Reportes.Api",
+    Timestamp = DateTime.Now
+}))
+.WithName("HealthCheck")
 .WithTags("Info")
 .ExcludeFromDescription();
 

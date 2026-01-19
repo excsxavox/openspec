@@ -15,13 +15,13 @@ public class DimCliente
     public int? IdPersona { get; set; }
 
     [Column("CMP_IDENTIFICACION")]
-    public string? CmpIdentificacion { get; set; }
+    public string? Identificacion { get; set; }
 
     [Column("CMP_NOMBRE_COMPLETO")]
-    public string? CmpNombreCompleto { get; set; }
+    public string? NombresApellidos { get; set; }
 
     [Column("CMP_TIPO_IDENTIFICACION")]
-    public string? CmpTipoIdentificacion { get; set; }
+    public string? TipoIdentificacion { get; set; }
 
     [Column("CMP_FECHA_NACIMIENTO")]
     public DateTime? CmpFechaNacimiento { get; set; }
@@ -33,7 +33,7 @@ public class DimCliente
     public short? IdPais { get; set; }
 
     [Column("PAIS")]
-    public string? Pais { get; set; }
+    public string? Nacionalidad { get; set; }
 
     [Column("ID_CIUDAD")]
     public short? IdCiudad { get; set; }

@@ -1,5 +1,9 @@
 {
     "files.confirmCreate": false,
     "files.confirmDelete": false,
-    "files.confirmTrash": false
+    "files.confirmTrash": false,
+    "sonarlint.connectedMode.project": {
+      "connectionId": "https-sonarqube-saludsa-com-ec-9001",
+      "projectKey": "api-nexsa"
+    }
   }

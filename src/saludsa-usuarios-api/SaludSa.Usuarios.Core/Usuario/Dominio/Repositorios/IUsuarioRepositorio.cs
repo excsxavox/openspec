@@ -3,6 +3,19 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 
 /// <summary>
+/// Opciones para consulta paginada de usuarios
+/// </summary>
+public record ObtenerUsuariosOpciones(
+    int NumeroPagina,
+    int TamanoPagina,
+    Guid IdCompania,  // MANDATORY - filters Usuarios table
+    List<Guid>? IdsUsuariosFiltrados = null,
+    string? Estado = null,
+    string? Identificacion = null,
+    string? Correo = null
+);
+
+/// <summary>
 /// Repositorio para la entidad Usuario
 /// </summary>
 public interface IUsuarioRepositorio
@@ -13,29 +26,33 @@ public interface IUsuarioRepositorio
     Task<Entidades.Usuario?> ObtenerPorIdAsync(Guid idUsuario, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene un usuario por el hash de su correo (clave para autenticación)
-    /// </summary>
-    Task<Entidades.Usuario?> ObtenerPorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Obtiene un usuario por su correo (encriptado)
     /// </summary>
     Task<Entidades.Usuario?> ObtenerPorCorreoAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todos los usuarios activos de una empresa
+    /// Obtiene todos los usuarios activos de un tenant (relación de negocio)
+    /// NOTA: idCompania ahora representa IdTenant de CompaniaNegocio
     /// </summary>
-    Task<List<Entidades.Usuario>> ObtenerPorEmpresaAsync(Guid idEmpresa, CancellationToken cancellationToken = default);
+    Task<List<Entidades.Usuario>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene usuarios con paginación
+    /// Obtiene usuarios con paginación y filtros
     /// </summary>
+    /// <param name="opciones">Opciones de consulta con paginación y filtros</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de usuarios y total de registros</returns>
     Task<(List<Entidades.Usuario> Usuarios, int Total)> ObtenerConPaginacionAsync(
-        int numeroPagina,
-        int tamanoPagina,
-        string? terminoBusqueda = null,
-        TipoUsuario? tipo = null,
-        bool? soloActivos = null,
+        ObtenerUsuariosOpciones opciones,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene todos los usuarios con filtros (sin paginación, para exportación)
+    /// </summary>
+    Task<List<Entidades.Usuario>> ObtenerTodosConFiltrosAsync(
+        string? estado = null,
+        string? identificacion = null,
+        string? correo = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -59,12 +76,20 @@ public interface IUsuarioRepositorio
     Task<bool> ExistePorCorreoAsync(string correo, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Verifica si existe un usuario con el hash de correo especificado
+    /// Verifica si existe un usuario con la identificación especificada
     /// </summary>
-    Task<bool> ExistePorHashCorreoAsync(string hashCorreo, CancellationToken cancellationToken = default);
+    Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Guarda los cambios pendientes
     /// </summary>
     Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene usuarios por compañía y nivel jerárquico específico
+    /// </summary>
+    Task<List<Entidades.Usuario>> ObtenerPorCompaniaYNivelJerarquiaAsync(
+        Guid idCompania,
+        int nivelJerarquia,
+        CancellationToken cancellationToken = default);
 }

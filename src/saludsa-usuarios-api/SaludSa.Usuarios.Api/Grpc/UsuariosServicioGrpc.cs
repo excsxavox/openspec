@@ -10,37 +10,39 @@ namespace SaludSa.Usuarios.Api.Grpc;
 /// </summary>
 public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
 {
-    private readonly ObtenerPorHashCorreoCasoDeUso _obtenerPorHashCorreoCasoDeUso;
+    private readonly ObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
 
     public UsuariosServicioGrpc(
-        ObtenerPorHashCorreoCasoDeUso obtenerPorHashCorreoCasoDeUso,
+        ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
         ILogger<UsuariosServicioGrpc> logger)
     {
-        _obtenerPorHashCorreoCasoDeUso = obtenerPorHashCorreoCasoDeUso;
+        _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
         _logger = logger;
     }
 
-    public override async Task<UsuarioRespuestaGrpc> ObtenerPorHashCorreo(
-        ObtenerPorHashCorreoSolicitud request,
+    public override async Task<UsuarioRespuestaGrpc> ObtenerPorCorreo(
+        ObtenerPorCorreoSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPorHashCorreo con hash: {HashCorreo}", request.HashCorreo);
-
         try
         {
-            var solicitud = new Contratos.ObtenerPorHashCorreoSolicitud(request.HashCorreo);
-            var usuario = await _obtenerPorHashCorreoCasoDeUso.EjecutarAsync(solicitud, context.CancellationToken);
+            var solicitud = new Contratos.ObtenerPorCorreoSolicitud(request.Correo);
+            var usuario = await _obtenerPorCorreoCasoDeUso.EjecutarAsync(solicitud, context.CancellationToken);
 
             return MapearAGrpc(usuario);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener usuario por hash de correo");
-            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener usuario por correo: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
         }
     }
 
@@ -48,8 +50,6 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         ObtenerPorIdSolicitud request,
         ServerCallContext context)
     {
-        _logger.LogInformation("Solicitud gRPC: ObtenerPorId con ID: {IdUsuario}", request.IdUsuario);
-
         try
         {
             if (!Guid.TryParse(request.IdUsuario, out var idUsuario))
@@ -63,25 +63,33 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener usuario por ID");
-            throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener usuario por ID: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
         }
     }
 
+    /// <summary>
+    /// Mapea UsuarioRespuesta a UsuarioRespuestaGrpc
+    /// NOTA: usuario.IdCompania contiene IdTenant de CompaniaNegocio
+    /// </summary>
     private static UsuarioRespuestaGrpc MapearAGrpc(Contratos.UsuarioRespuesta usuario)
     {
         return new UsuarioRespuestaGrpc
         {
             IdUsuario = usuario.IdUsuario.ToString(),
             Correo = usuario.Correo,
-            HashCorreo = usuario.HashCorreo,
             Nombre = usuario.Nombre,
             Apellido = usuario.Apellido,
             Tipo = (int)usuario.Tipo,
-            IdEmpresa = usuario.IdEmpresa.ToString(),
-            EsActivo = usuario.EsActivo,
+            IdCompania = usuario.IdCompania.ToString(), // IdTenant de CompaniaNegocio
+            EsActivo = usuario.Activo,
             FechaCreacion = usuario.FechaCreacion.ToString("o"),
-            FechaModificacion = usuario.FechaModificacion.ToString("o")
+            FechaModificacion = usuario.FechaModificacion.ToString("o"),
+            IdAffinity = usuario.IdAffinity ?? 0 // Si es null, se envía 0 (gRPC no acepta null en int32)
         };
     }
 }

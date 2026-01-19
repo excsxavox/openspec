@@ -1,0 +1,2582 @@
+{
+	"info": {
+		"_postman_id": "ventas-api-collection",
+		"name": "SaludSa Ventas API",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **POST /api/ventas/v1/ventas-con-cliente** - Crea contratante, titular, facturación y opcionalmente una venta\n- **GET /api/ventas/v1/cliente-por-cedula** - Obtiene toda la información del cliente por número de identificación\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/{idVenta}/metodos-pago** - Agrega un nuevo método de pago a una venta existente\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Métodos de Pago por Cliente\n- **POST /api/ventas/v1/clientes/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/metodos-pago/{idMetodosPago}** - Actualiza método de pago de cliente\n- **GET /api/ventas/v1/clientes/metodos-pago** - Consulta métodos de pago con filtros opcionales\n- **GET /api/ventas/v1/clientes/metodos-pago/por-cedula** - Obtiene métodos de pago por número de identificación\n\n### 5. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 6. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n### 7. Certificados\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado en formato HTML o PDF\n\n### 8. Zonificación de Venta\n- **POST /api/ventas/v1/zonificaciones-venta/consultar** - Consulta zonificaciones con filtros\n- **GET /api/ventas/v1/zonificaciones-venta/{id}** - Obtiene zonificación por ID\n- **GET /api/ventas/v1/zonificaciones-venta/usuario/{idUsuario}** - Obtiene zonificaciones por usuario\n- **POST /api/ventas/v1/zonificaciones-venta** - Crea nueva zonificación\n- **PUT /api/ventas/v1/zonificaciones-venta/{id}** - Actualiza zonificación\n- **DELETE /api/ventas/v1/zonificaciones-venta/{id}** - Elimina zonificación (lógico)\n\n### 9. Proxy\n- **GET /proxy** - Obtiene contenido desde una URL externa\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/salud/v1",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"salud",
+						"v1"
+					]
+				},
+				"description": "Verifica que el servicio esté funcionando correctamente. Retorna información del servicio: { servicio, estado, fecha, version }"
+			},
+			"response": []
+		},
+		{
+			"name": "Ventas Controlador",
+			"item": [
+				{
+					"name": "Cambiar Estado de Venta",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ventaId\": \"{{id_venta}}\",\n  \"nuevoEstado\": \"Aprobada\",\n  \"usuarioId\": 1,\n  \"observacion\": \"Venta aprobada por supervisor\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/{{id_venta}}/estado",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"{{id_venta}}",
+								"estado"
+							]
+						},
+						"description": "Cambia el estado de una venta. Estados válidos: 0=Eliminada, 1=Pendiente, 2=EnProceso, 3=Aprobada, 4=Rechazada, 5=Completada, 6=Cancelada. El VentaId del body debe coincidir con el de la ruta."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas Pendientes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/pendientes?usuarioId=1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"pendientes"
+							],
+							"query": [
+								{
+									"key": "usuarioId",
+									"value": "1",
+									"description": "ID del usuario para consultar sus ventas pendientes"
+								}
+							]
+						},
+						"description": "Consulta las ventas pendientes de un usuario específico. Retorna lista de ventas con estado pendiente."
+					},
+					"response": []
+				},
+				{
+					"name": "Reabrir Venta Pendiente",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/{{id_venta}}/reabrir?usuarioId=1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"{{id_venta}}",
+								"reabrir"
+							],
+							"query": [
+								{
+									"key": "usuarioId",
+									"value": "1",
+									"description": "ID del usuario que realiza la acción de reabrir"
+								}
+							]
+						},
+						"description": "Reabre una venta pendiente que fue cerrada. Permite continuar con el proceso de venta."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas Realizadas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/realizadas?usuarioId=1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"realizadas"
+							],
+							"query": [
+								{
+									"key": "usuarioId",
+									"value": "1",
+									"description": "ID del usuario para consultar sus ventas realizadas (completadas)"
+								}
+							]
+						},
+						"description": "Consulta las ventas realizadas (completadas) de un usuario específico. Retorna lista de ventas con estado completada."
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Venta Completa",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentasPadre\": null,\n  \"idClienteTipoContratante\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClienteTipoTitular\": \"00000000-0000-0000-0000-000000000002\",\n  \"idIntervinienteTipoFacturacion\": \"00000000-0000-0000-0000-000000000003\",\n  \"idGrupoProducto\": 1,\n  \"idProducto\": 1,\n  \"idPlan\": 1,\n  \"idCatPeriodicidadPago\": \"MENSUAL\",\n  \"monto\": 150.50,\n  \"idCatFormaPago\": \"CONTADO\",\n  \"idCatEtapa\": \"PREVENTA\",\n  \"idCatEstado\": \"PENDIENTE\",\n  \"idCatTipoVenta\": \"NUEVA\",\n  \"idVendedor\": \"00000000-0000-0000-0000-000000000009\",\n  \"idJerarquiaZona\": \"00000000-0000-0000-0000-000000000010\",\n  \"idLugar\": \"00000000-0000-0000-0000-000000000011\",\n  \"metodosPago\": [\n    {\n      \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n      \"tarjetaCredito\": {\n        \"numeroTarjeta\": \"4111111111111111\",\n        \"titularTarjeta\": \"Juan Pérez\",\n        \"fechaExpiracion\": \"12/25\",\n        \"tipoTarjeta\": \"VISA\"\n      },\n      \"observaciones\": \"Pago inicial\"\n    },\n    {\n      \"idCatTipoMetodoPago\": \"TRANSFERENCIA\",\n      \"transferenciaBancaria\": {\n        \"nombreBanco\": \"Banco del Pacífico\",\n        \"numeroCuenta\": \"1234567890\",\n        \"tipoCuenta\": \"AHORROS\"\n      },\n      \"observaciones\": \"Pago complementario\"\n    }\n  ],\n  \"documentos\": [\n    {\n      \"idCatTipoDocumento\": \"CERTIFICADO\",\n      \"numeroCertificado\": \"CERT-001\",\n      \"repositorio\": \"/documentos/ventas\",\n      \"nombreArchivo\": \"certificado.pdf\",\n      \"extension\": \"pdf\",\n      \"tamanio\": 1024,\n      \"idCatEstadoDocumento\": \"GENERADO\",\n      \"idGeneradoPorUsuario\": \"00000000-0000-0000-0000-000000000016\",\n      \"fechaGeneracion\": \"2024-01-15T10:30:00Z\",\n      \"referenciaExterna\": \"REF-001\"\n    }\n  ],\n  \"inmuebles\": [\n    {\n      \"idCatTipoBien\": \"MIX_MAD\",\n      \"idCatProvincia\": \"PICH\",\n      \"idCatCiudad\": \"UIO\",\n      \"callePrincipal\": \"Av. Principal 123\",\n      \"calleSecundaria\": \"Calle Secundaria\",\n      \"sector\": \"Centro\",\n      \"nombreConjunto\": \"Conjunto Residencial Los Pinos\",\n      \"numeroManzana\": \"M-5\",\n      \"numeroCasa\": \"123\",\n      \"anioConstruccion\": 2020,\n      \"numeroPisos\": 2,\n      \"distanciaMarMetros\": 500.5,\n      \"esRegionInsular\": false,\n      \"esZonaUrbana\": true,\n      \"cumpleValidaciones\": true,\n      \"observaciones\": \"Inmueble en excelente estado\"\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas"
+							]
+						},
+						"description": "Crea una venta completa con todas sus relaciones (métodos de pago, documentos e inmuebles) en una transacción atómica. Si falla cualquier parte, se revierte toda la transacción. Los campos metodosPago, documentos e inmuebles son OBLIGATORIOS en creación. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Venta con Cliente",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"contratante\": {\n    \"idIntervinientes\": null,\n    \"intervinienteCompleto\": {\n      \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n      \"idCatTipoIdentificacion\": \"CED\",\n      \"numeroIdentificacion\": \"0912345678\",\n      \"nombres\": \"Juan Carlos\",\n      \"apellidos\": \"Pérez López\",\n      \"idCatProvincia\": \"PICH\",\n      \"idCatCiudad\": \"UIO\",\n      \"direccion\": \"Av. Principal 123\",\n      \"telefono\": \"022345678\",\n      \"celular\": \"0998765432\",\n      \"correoElectronico\": \"juan.perez@ejemplo.com\",\n      \"cliente\": {\n        \"idCatGenero\": \"M\",\n        \"idCatEstadoCivil\": \"SOL\",\n        \"idCatNacionalidad\": \"EC\",\n        \"idCatProvinciaNacimiento\": \"PICH\",\n        \"fechaNacimiento\": \"1990-01-15T00:00:00Z\",\n        \"idCatProvinciaResidencia\": \"PICH\",\n        \"idCatCiudadResidencia\": \"UIO\",\n        \"idCatOcupacion\": \"EMPLEADO\"\n      }\n    }\n  },\n  \"titular\": {\n    \"idIntervinientes\": null,\n    \"intervinienteCompleto\": {\n      \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n      \"idCatTipoIdentificacion\": \"CED\",\n      \"numeroIdentificacion\": \"0912345679\",\n      \"nombres\": \"María José\",\n      \"apellidos\": \"González Martínez\",\n      \"idCatProvincia\": \"PICH\",\n      \"idCatCiudad\": \"UIO\",\n      \"direccion\": \"Calle Secundaria 456\",\n      \"telefono\": \"022345679\",\n      \"celular\": \"0998765433\",\n      \"correoElectronico\": \"maria.gonzalez@ejemplo.com\",\n      \"cliente\": {\n        \"idCatGenero\": \"F\",\n        \"idCatEstadoCivil\": \"CAS\",\n        \"idCatNacionalidad\": \"EC\",\n        \"idCatProvinciaNacimiento\": \"PICH\",\n        \"fechaNacimiento\": \"1992-05-20T00:00:00Z\",\n        \"idCatProvinciaResidencia\": \"PICH\",\n        \"idCatCiudadResidencia\": \"UIO\",\n        \"idCatOcupacion\": \"PROFESIONAL\"\n      }\n    }\n  },\n  \"facturacion\": {\n    \"idIntervinientes\": null,\n    \"intervinienteCompleto\": {\n      \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n      \"idCatTipoIdentificacion\": \"CED\",\n      \"numeroIdentificacion\": \"0912345678\",\n      \"nombres\": \"Juan Carlos\",\n      \"apellidos\": \"Pérez López\",\n      \"idCatProvincia\": \"PICH\",\n      \"idCatCiudad\": \"UIO\",\n      \"direccion\": \"Av. Principal 123\",\n      \"telefono\": \"022345678\",\n      \"celular\": \"0998765432\",\n      \"correoElectronico\": \"juan.perez@ejemplo.com\"\n    }\n  },\n  \"venta\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas-con-cliente",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas-con-cliente"
+							]
+						},
+						"description": "Crea contratante, titular, facturación y opcionalmente una venta. Si solo se envía idIntervinientes, el cliente/persona ya existe y se usa ese ID. Si se intenta crear venta con campos faltantes, se informa qué falta. Retorna 201 Created si se creó venta, 200 OK si solo se guardó cliente. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Venta Completa (Parcial)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idVentas\": \"{{id_venta}}\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatEstado\": \"PENDIENTE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"{{id_venta}}"
+							]
+						},
+						"description": "Actualiza una venta completa con **actualización parcial**. Solo se actualizan los campos que vengan en el request (no null). Los campos que no vengan se mantienen como están en la base de datos.\n\n**Características:**\n- **Campos obligatorios:** Solo `idVentas` (en ruta y body) e `idCompania` (en body)\n- **Campos opcionales:** Todos los demás campos de la venta (solo se actualizan si vienen)\n- **Listas opcionales:** `metodosPago`, `documentos`, `inmuebles` (solo se actualizan si vienen)\n  - Si viene un item con ID → actualizar ese item (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los existentes\n\n**Ejemplo 1: Actualizar solo el estado de la venta**\n```json\n{\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatEstado\": \"PENDIENTE\"\n}\n```\n\n**Ejemplo 2: Actualizar solo el monto**\n```json\n{\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"monto\": 500.00\n}\n```\n\n**Ejemplo 3: Actualizar solo InformacionMetodoPago de un método de pago existente**\n```json\n{\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"metodosPago\": [\n    {\n      \"idMetodosPago\": \"82f80e34-4823-44c2-b237-1126157195b8\",\n      \"informacionMetodoPago\": \"{\\\"NombreBanco\\\":\\\"Banco del Pacífico\\\",\\\"NumeroCuenta\\\":\\\"1234567890\\\",\\\"TipoCuenta\\\":\\\"AHORROS\\\"}\"\n    }\n  ]\n}\n```\n\n**Ejemplo 4: Actualizar múltiples campos**\n```json\n{\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatEstado\": \"PENDIENTE\",\n  \"monto\": 750.50,\n  \"idCatEtapa\": \"ETAPA_PREVENTA\"\n}\n```\n\n**Transacción atómica:** Si falla cualquier parte, se revierte toda la transacción.\n\n**Validación:** Los campos que vengan deben existir en la entidad de creación de venta. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Renovar Venta",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idVentasPadre\": \"{{id_venta}}\",\n  \"idCompania\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/renovar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"renovar"
+							]
+						},
+						"description": "Renueva una venta creando una copia completa con todas sus condiciones. Una renovación es básicamente la copia de una venta existente con todas sus condiciones (tabla de ventas tal cual, pero con el idVentasPadre con el id de la venta que se copia), MétodosPago e Inmuebles. **Los Documentos NO se copian** porque es una renovación y aunque tengan las mismas condiciones es un nuevo contrato con condiciones de uno existente.\n\n**Proceso interno:**\n1. Consulta la venta padre usando el método de consulta de ventas completas\n2. Con la información recopilada, reutiliza el método de creación de ventas\n3. Coloca el idVentasPadre con el id de entrada en el body\n4. Retorna toda la estructura de la renovación creada (misma estructura que creación de venta)\n\n**Request Body:**\n- `idVentasPadre` (requerido): ID de la venta original que se va a renovar\n- `idCompania` (opcional): Si no se envía, se obtiene del token JWT\n\n**Response:**\nRetorna la misma estructura que `GuardarVentaCompletaResponse` con:\n- `venta`: Nueva venta creada con `idVentasPadre` apuntando a la venta original\n- `metodosPago`: Lista de métodos de pago copiados (nuevos registros)\n- `documentos`: Lista vacía (no se copian documentos)\n- `inmuebles`: Lista de inmuebles copiados (nuevos registros)\n\n**Mensaje de respuesta:** \"Renovación creada exitosamente\"\n\n**Transacción atómica:** Si falla cualquier parte del proceso, se revierte toda la transacción.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idVentasPadre\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\n**Ejemplo con idCompania explícito:**\n```json\n{\n  \"idVentasPadre\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\nRequiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Agregar Método de Pago a Venta",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idVentas\": \"{{id_venta}}\",\n  \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n  \"observaciones\": \"Método de pago adicional para la venta\",\n  \"tarjetaCredito\": {\n    \"numeroTarjeta\": \"4111111111111111\",\n    \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n    \"fechaExpiracion\": \"12/25\",\n    \"tipoTarjeta\": \"VISA\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/{{id_venta}}/metodos-pago",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"{{id_venta}}",
+								"metodos-pago"
+							]
+						},
+						"description": "Agrega un nuevo método de pago a una venta existente. Puede ser tarjeta de crédito o cuenta bancaria. El IdVentas del body debe coincidir con el de la ruta. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta ventas completas con todas sus relaciones (métodos de pago, documentos e inmuebles). Los filtros se envían en el body (JSON) y la paginación opcional en query parameters `pagina` y `tamanoPagina`. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas Completas - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idInterviniente\": null,\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (requerido para paginación)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (requerido para paginación)"
+								}
+							]
+						},
+						"description": "Consulta ventas completas con todas sus relaciones (métodos de pago, documentos e inmuebles) con paginación. Los filtros se envían en el body (JSON) y la paginación en query parameters. Soporta búsqueda por IdVentas, IdInterviniente y NumeroIdentificacion. Si se envía IdInterviniente, busca en Clientes para obtener IdClienteTipoContratante e IdClienteTipoTitular, y también busca por IdIntervinienteTipoFacturacion. Si se envía NumeroIdentificacion, busca primero el IdInterviniente y luego reutiliza la búsqueda por IdInterviniente. Todos los filtros están implementados en el repositorio para búsqueda eficiente. Retorna datos paginados con metadatos (totalRegistros, pagina, tamanoPagina, totalPaginas). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Filtros opcionales adicionales:**\n- **Venta:** `idVentas`, `idInterviniente`, `numeroIdentificacion`, `idClienteTipoContratante`, `idClienteTipoTitular`, `idCatEtapa`, `idCatEstado`, `idCatTipoVenta`, `idVendedor`, `idGrupoProducto`, `idProducto`, `idPlan`, `montoMinimo`, `montoMaximo`, `fechaCreacionDesde`, `fechaCreacionHasta`\n- **Métodos de Pago:** `idCatTipoMetodoPago`\n- **Documentos:** `idCatTipoDocumento`, `idCatEstadoDocumento`, `numeroCertificado`, `idGeneradoPorUsuario`, `fechaGeneracionDesde`, `fechaGeneracionHasta`\n- **Inmuebles:** `idCatTipoBien`, `idCatProvincia`, `idCatCiudad`, `sector`, `cumpleValidaciones`\n\nSi se especifican filtros de relaciones y no hay coincidencias, la venta se excluye de los resultados."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas Completas - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idInterviniente\": null,\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta ventas completas sin paginación. Los filtros se envían en el body (JSON). Soporta búsqueda por IdVentas e IdInterviniente. El filtro IdVentas está implementado en el repositorio para búsqueda eficiente. Si se envía IdInterviniente, busca en Clientes para obtener IdClienteTipoContratante e IdClienteTipoTitular, y también busca por IdIntervinienteTipoFacturacion. Retorna lista completa de ventas que cumplan los filtros. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Filtros opcionales adicionales:**\n- **Métodos de Pago:** `idCatTipoMetodoPago`\n- **Documentos:** `idCatTipoDocumento`, `idCatEstadoDocumento`, `numeroCertificado`, `idGeneradoPorUsuario`, `fechaGeneracionDesde`, `fechaGeneracionHasta`\n- **Inmuebles:** `idCatTipoBien`, `idCatProvincia`, `idCatCiudad`, `sector`, `cumpleValidaciones`\n\nSi se especifican filtros de relaciones y no hay coincidencias, la venta se excluye de los resultados."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas Completas - Por ID de Venta",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": \"{{id_venta}}\",\n  \"idInterviniente\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta una venta completa específica por su ID (IdVentas). El filtro IdVentas está implementado en el repositorio para búsqueda eficiente. Los filtros se envían en el body (JSON). Retorna la venta con todas sus relaciones (métodos de pago, documentos e inmuebles). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body (solo campos requeridos):**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\n**Ejemplo completo con filtros opcionales:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoMetodoPago\": \"TIPO_METODO_PAGO_TARJETA_CREDITO\",\n  \"idCatTipoDocumento\": \"TIPO_DOCUMENTO_CERTIFICADO\",\n  \"idCatTipoBien\": \"MIX_MAD\",\n  \"sector\": \"Centro\"\n}\n```\n\n**Filtros opcionales disponibles:**\n- **Venta:** `idVentas`, `idPersona`, `idClienteTipoContratante`, `idClienteTipoTitular`, `idCatEtapa`, `idCatEstado`, `idCatTipoVenta`, `idVendedor`, `idGrupoProducto`, `idProducto`, `idPlan`, `montoMinimo`, `montoMaximo`, `fechaCreacionDesde`, `fechaCreacionHasta`\n- **Métodos de Pago:** `idCatTipoMetodoPago`\n- **Documentos:** `idCatTipoDocumento`, `idCatEstadoDocumento`, `numeroCertificado`, `idGeneradoPorUsuario`, `fechaGeneracionDesde`, `fechaGeneracionHasta`\n- **Inmuebles:** `idCatTipoBien`, `idCatProvincia`, `idCatCiudad`, `sector`, `cumpleValidaciones`\n\n**Nota importante:** El campo `idCompania` es OBLIGATORIO. Puede ser diferente al IdCompania del token JWT, permitiendo consultar datos de otras empresas. Todos los demás campos son opcionales y pueden ser `null`."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas Completas - Por ID de Interviniente",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idInterviniente\": \"{{id_interviniente}}\",\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": null,\n  \"idClienteTipoTitular\": null,\n  \"idCatEtapa\": null,\n  \"idCatEstado\": null,\n  \"idCatTipoVenta\": null,\n  \"idVendedor\": null,\n  \"idGrupoProducto\": null,\n  \"idProducto\": null,\n  \"idPlan\": null,\n  \"montoMinimo\": null,\n  \"montoMaximo\": null,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null,\n  \"idCatTipoMetodoPago\": null,\n  \"idCatTipoDocumento\": null,\n  \"idCatEstadoDocumento\": null,\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null,\n  \"sector\": null,\n  \"cumpleValidaciones\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"consultar"
+							]
+						},
+						"description": "Consulta ventas completas por ID de persona. Si se envía IdPersona, busca en Clientes para obtener IdClienteTipoContratante e IdClienteTipoTitular, y también busca por IdPersonaTipoFacturacion. Los filtros se envían en el body (JSON). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idInterviniente\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\n**Filtros opcionales adicionales:**\n- **Venta:** `idVentas`, `idPersona`, `numeroIdentificacion`, `idClienteTipoContratante`, `idClienteTipoTitular`, `idCatEtapa`, `idCatEstado`, `idCatTipoVenta`, `idVendedor`, `idGrupoProducto`, `idProducto`, `idPlan`, `montoMinimo`, `montoMaximo`, `fechaCreacionDesde`, `fechaCreacionHasta`\n- **Métodos de Pago:** `idCatTipoMetodoPago`\n- **Documentos:** `idCatTipoDocumento`, `idCatEstadoDocumento`, `numeroCertificado`, `idGeneradoPorUsuario`, `fechaGeneracionDesde`, `fechaGeneracionHasta`\n- **Inmuebles:** `idCatTipoBien`, `idCatProvincia`, `idCatCiudad`, `sector`, `cumpleValidaciones`\n\n**Nota:** El filtro `numeroIdentificacion` busca primero el `IdPersona` por número de identificación y luego reutiliza la búsqueda por `IdPersona`."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Ventas Completas - Con Filtros Múltiples",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentas\": null,\n  \"idInterviniente\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": null,\n  \"idClienteTipoContratante\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClienteTipoTitular\": \"00000000-0000-0000-0000-000000000002\",\n  \"idCatEtapa\": \"PREVENTA\",\n  \"idCatEstado\": \"PENDIENTE\",\n  \"idCatTipoVenta\": \"NUEVA\",\n  \"idVendedor\": \"00000000-0000-0000-0000-000000000009\",\n  \"idGrupoProducto\": 1,\n  \"idProducto\": 1,\n  \"idPlan\": 1,\n  \"montoMinimo\": 100.00,\n  \"montoMaximo\": 1000.00,\n  \"fechaCreacionDesde\": \"2024-01-01T00:00:00Z\",\n  \"fechaCreacionHasta\": \"2024-12-31T23:59:59Z\",\n  \"idCatTipoMetodoPago\": \"TIPO_METODO_PAGO_TARJETA_CREDITO\",\n  \"idCatTipoDocumento\": \"TIPO_DOCUMENTO_CERTIFICADO\",\n  \"idCatEstadoDocumento\": \"ESTADO_DOCUMENTO_GENERADO\",\n  \"numeroCertificado\": null,\n  \"idGeneradoPorUsuario\": null,\n  \"fechaGeneracionDesde\": null,\n  \"fechaGeneracionHasta\": null,\n  \"idCatTipoBien\": \"MIX_MAD\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"sector\": \"Centro\",\n  \"cumpleValidaciones\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/ventas/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"ventas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (requerido para paginación)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (requerido para paginación)"
+								}
+							]
+						},
+						"description": "Ejemplo de consulta con múltiples filtros aplicados. Los filtros se envían en el body (JSON) y la paginación en query parameters. Permite filtrar por IdVentas, IdInterviniente, cliente, etapa, estado, tipo de venta, vendedor, productos, rango de montos y fechas. Todos los filtros están implementados en el repositorio para búsqueda eficiente. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Filtros opcionales adicionales para relaciones:**\n- **Métodos de Pago:** `idCatTipoMetodoPago` - Filtra ventas que tengan métodos de pago del tipo especificado\n- **Documentos:** `idCatTipoDocumento`, `idCatEstadoDocumento`, `numeroCertificado`, `idGeneradoPorUsuario`, `fechaGeneracionDesde`, `fechaGeneracionHasta` - Filtra ventas que tengan documentos que cumplan los criterios\n- **Inmuebles:** `idCatTipoBien`, `idCatProvincia`, `idCatCiudad`, `sector`, `cumpleValidaciones` - Filtra ventas que tengan inmuebles que cumplan los criterios\n\n**Nota:** Si se especifican filtros de relaciones y no hay coincidencias, la venta se excluye de los resultados."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Cliente por Cédula",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/cliente-por-cedula?numeroIdentificacion=0912345678",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"cliente-por-cedula"
+							],
+							"query": [
+								{
+									"key": "numeroIdentificacion",
+									"value": "0912345678",
+									"description": "Número de identificación (cédula) del cliente"
+								}
+							]
+						},
+						"description": "Obtiene toda la información del cliente por número de identificación (cédula). Retorna información completa del cliente incluyendo intervinientes, contactos y métodos de pago asociados. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints del controlador de Ventas para gestión de ventas, estados, pendientes, realizadas y ventas completas orquestadas"
+		},
+		{
+			"name": "Intervinientes Orquestados",
+			"item": [
+				{
+					"name": "Crear Interviniente Completo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Juan Carlos\",\n  \"apellidos\": \"Pérez López\",\n  \"razonSocial\": null,\n  \"nombreComercial\": null,\n  \"giroNegocio\": null,\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"022345678\",\n  \"celular\": \"0998765432\",\n  \"correoElectronico\": \"juan.perez@ejemplo.com\",\n  \"cliente\": {\n    \"idCatGenero\": \"M\",\n    \"idCatEstadoCivil\": \"SOL\",\n    \"idCatNacionalidad\": \"EC\",\n    \"idCatProvinciaNacimiento\": \"PICH\",\n    \"fechaNacimiento\": \"1990-01-15T00:00:00Z\",\n    \"idCatProvinciaResidencia\": \"PICH\",\n    \"idCatCiudadResidencia\": \"UIO\",\n    \"idCatOcupacion\": \"EMPLEADO\",\n    \"nombreEmpresaTrabajo\": \"Empresa XYZ S.A.\",\n    \"idCatProvinciaTrabajo\": \"PICH\",\n    \"idCatCiudadTrabajo\": \"UIO\",\n    \"telefonoTrabajo\": \"022345679\",\n    \"contactos\": [\n      {\n        \"identificacion\": \"0912345679\",\n        \"nombres\": \"María\",\n        \"apellidos\": \"García\",\n        \"correo\": \"maria.garcia@ejemplo.com\",\n        \"idCatTipoContacto\": \"CONTACTO\",\n        \"telefonos\": \"022345679\"\n      },\n      {\n        \"identificacion\": \"0912345680\",\n        \"nombres\": \"Pedro\",\n        \"apellidos\": \"González\",\n        \"correo\": \"pedro.gonzalez@ejemplo.com\",\n        \"idCatTipoContacto\": \"REPRESENTANTE_LEGAL\",\n        \"telefonos\": \"022345680\"\n      }\n    ],\n    \"metodosPago\": [\n      {\n        \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n        \"observaciones\": \"Tarjeta principal del cliente\",\n        \"tarjetaCredito\": {\n          \"numeroTarjeta\": \"4111111111111111\",\n          \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n          \"fechaExpiracion\": \"12/25\",\n          \"tipoTarjeta\": \"VISA\"\n        }\n      },\n      {\n        \"idCatTipoMetodoPago\": \"TRANSFERENCIA_BANCARIA\",\n        \"observaciones\": \"Cuenta bancaria para pagos recurrentes\",\n        \"transferenciaBancaria\": {\n          \"nombreBanco\": \"Banco del Pichincha\",\n          \"numeroCuenta\": \"1234567890\",\n          \"tipoCuenta\": \"AHORROS\"\n        }\n      }\n    ]\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes"
+							]
+						},
+						"description": "Crea un interviniente completo con todas sus relaciones (cliente, contactos y métodos de pago) en una transacción atómica. Si falla cualquier parte, se revierte toda la transacción. El campo cliente es OPCIONAL. Dentro del cliente, tanto contactos como metodosPago son OPCIONALES. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Nuevos campos para empresas:**\n- `razonSocial`: Razón social de la empresa (opcional)\n- `nombreComercial`: Nombre comercial de la empresa (opcional)\n- `giroNegocio`: Giro de negocio de la empresa (opcional)\n\n**Cambios en Contactos:**\n- `idCatTipoContacto`: Código del catálogo TIPO_CONTACTO (requerido: \"CONTACTO\" o \"REPRESENTANTE_LEGAL\")\n- `telefonos`: Campo único para teléfonos (renombrado de telefono1, telefono2 y telefono3 eliminados)\n\n**Estructura de métodos de pago:**\n- `metodosPago`: Lista opcional de métodos de pago del cliente\n- Cada método de pago debe tener:\n  - `idMetodosPago`: null para crear nuevo, o GUID para actualizar existente\n  - `idCatTipoMetodoPago`: Código del catálogo (ej: \"TARJETA_CREDITO\", \"TRANSFERENCIA_BANCARIA\")\n  - `observaciones`: Opcional\n  - `tarjetaCredito`: Objeto con datos de tarjeta (opcional, solo si tipo es tarjeta)\n  - `transferenciaBancaria`: Objeto con datos de transferencia (opcional, solo si tipo es transferencia)\n- Solo uno de `tarjetaCredito` o `transferenciaBancaria` debe estar presente"
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Interviniente Completo - Sin Cliente",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": \"Ana María\",\n  \"apellidos\": \"Rodríguez Sánchez\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\",\n  \"direccion\": \"Calle Secundaria 456\",\n  \"telefono\": \"022345680\",\n  \"celular\": \"0998765435\",\n  \"correoElectronico\": \"ana.rodriguez@ejemplo.com\",\n  \"cliente\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes"
+							]
+						},
+						"description": "Crea una persona sin cliente asociado. El campo cliente es OPCIONAL. Útil cuando solo se necesita registrar información básica de la persona sin datos de cliente. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Interviniente Completo (Parcial)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idIntervinientes\": \"{{id_interviniente}}\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos Actualizado\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/{{id_interviniente}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"{{id_interviniente}}"
+							]
+						},
+						"description": "Actualiza un interviniente completo con **actualización parcial**. Solo se actualizan los campos que vengan en el request (no null). Los campos que no vengan se mantienen como están en la base de datos.\n\n**Características:**\n- **Campos obligatorios:** Solo `idIntervinientes` (en ruta y body) e `idCompania` (en body)\n- **Campos opcionales:** Todos los demás campos del interviniente (solo se actualizan si vienen)\n- **Cliente opcional:** Solo se actualiza si viene\n  - Si viene con ID → actualizar cliente existente (solo campos presentes)\n  - Si viene sin ID → crear nuevo cliente (requiere campos obligatorios)\n  - Si no viene → no tocar el cliente existente\n- **Contactos opcionales:** Solo se actualizan si vienen en la lista de cliente\n  - Si viene un item con ID → actualizar ese contacto (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo contacto (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los contactos existentes\n- **Métodos de pago opcionales:** Solo se actualizan si vienen en la lista de cliente\n  - Si viene un item con ID → actualizar ese método de pago (solo campos presentes)\n  - Si viene un item sin ID → crear nuevo método de pago (requiere campos obligatorios)\n  - Si no viene la lista → no tocar los métodos de pago existentes\n\n**Ejemplo 1: Actualizar solo los nombres**\n```json\n{\n  \"idIntervinientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan Carlos Actualizado\"\n}\n```\n\n**Ejemplo 2: Actualizar solo el correo electrónico**\n```json\n{\n  \"idIntervinientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"correoElectronico\": \"nuevo.correo@ejemplo.com\"\n}\n```\n\n**Ejemplo 3: Actualizar solo un campo del cliente**\n```json\n{\n  \"idIntervinientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"telefonoTrabajo\": \"022345678\"\n  }\n}\n```\n\n**Ejemplo 4: Actualizar solo un contacto**\n```json\n{\n  \"idIntervinientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"contactos\": [\n      {\n        \"idContactos\": \"00000000-0000-0000-0000-000000000001\",\n        \"correo\": \"contacto.actualizado@ejemplo.com\"\n      }\n    ]\n  }\n}\n```\n\n**Ejemplo 5: Actualizar solo observaciones de un método de pago**\n```json\n{\n  \"idIntervinientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"metodosPago\": [\n      {\n        \"idMetodosPago\": \"00000000-0000-0000-0000-000000000001\",\n        \"observaciones\": \"Solo actualizo las observaciones\"\n      }\n    ]\n  }\n}\n```\n\n**Ejemplo 6: Crear nuevo método de pago**\n```json\n{\n  \"idIntervinientes\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"cliente\": {\n    \"idClientes\": \"00000000-0000-0000-0000-000000000001\",\n    \"metodosPago\": [\n      {\n        \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n        \"tarjetaCredito\": {\n          \"numeroTarjeta\": \"4111111111111111\",\n          \"titularTarjeta\": \"JUAN CARLOS PEREZ\",\n          \"fechaExpiracion\": \"12/25\",\n          \"tipoTarjeta\": \"VISA\"\n        }\n      }\n    ]\n  }\n}\n```\n\n**Transacción atómica:** Si falla cualquier parte, se revierte toda la transacción.\n\n**Validación:** Los campos que vengan deben existir en la entidad de creación de interviniente. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": null,\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (requerido para paginación)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (requerido para paginación)"
+								}
+							]
+						},
+						"description": "Consulta intervinientes completos con todas sus relaciones (cliente y contactos) con paginación. Los filtros se envían en el body (JSON) y la paginación en query parameters. Soporta búsqueda por IdIntervinientes, IdClientes, NumeroIdentificacion, IdCatTipoIdentificacion, y filtros LIKE por Nombres y Apellidos (búsqueda parcial). Todos los filtros están implementados en el repositorio para búsqueda eficiente. Retorna datos paginados con metadatos (totalRegistros, pagina, tamanoPagina, totalPaginas). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": null,\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							]
+						},
+						"description": "Consulta intervinientes completos sin paginación. Los filtros se envían en el body (JSON). Retorna lista completa de intervinientes que cumplan los filtros. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Por ID de Interviniente",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": \"{{id_interviniente}}\",\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							]
+						},
+						"description": "Consulta un interviniente completo específico por su ID (IdIntervinientes). El filtro IdIntervinientes está implementado en el repositorio para búsqueda eficiente. Los filtros se envían en el body (JSON). Retorna el interviniente con todas sus relaciones (cliente y contactos). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\n**Filtros opcionales adicionales:**\n- `idClientes`, `numeroIdentificacion`, `nombres`, `apellidos`, `idCatTipoIdentificacion`, `idCatProvincia`, `idCatCiudad`"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Por ID de Cliente",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": null,\n  \"idClientes\": \"{{id_cliente}}\",\n  \"numeroIdentificacion\": null,\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							]
+						},
+						"description": "Consulta interviniente completo por ID de cliente. Los filtros se envían en el body (JSON). Soporta también filtros LIKE por Nombres y Apellidos (búsqueda parcial). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClientes\": \"00000000-0000-0000-0000-000000000001\"\n}\n```\n\n**Filtros opcionales adicionales:**\n- `idIntervinientes`, `numeroIdentificacion`, `nombres`, `apellidos`, `idCatTipoIdentificacion`, `idCatProvincia`, `idCatCiudad`"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Por Número de Identificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": null,\n  \"idClientes\": null,\n  \"numeroIdentificacion\": \"0912345678\",\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							]
+						},
+						"description": "Consulta interviniente completo por número de identificación. Los filtros se envían en el body (JSON). Retorna el interviniente con todas sus relaciones (cliente y contactos). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": \"0912345678\"\n}\n```\n\n**Filtros opcionales adicionales:**\n- `idIntervinientes`, `idClientes`, `nombres`, `apellidos`, `idCatTipoIdentificacion`, `idCatProvincia`, `idCatCiudad`"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Por Nombres y Apellidos (Búsqueda Parcial)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": null,\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": \"Juan\",\n  \"apellidos\": \"Pérez\",\n  \"idCatTipoIdentificacion\": null,\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (requerido para paginación)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (requerido para paginación)"
+								}
+							]
+						},
+						"description": "Consulta intervinientes completos por nombres y apellidos con búsqueda parcial (LIKE/Contains). Los filtros Nombres y Apellidos están implementados en el repositorio con búsqueda LIKE. Los filtros se envían en el body (JSON) y la paginación en query parameters. Retorna todos los intervinientes cuyos nombres o apellidos contengan el texto buscado. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombres\": \"Juan\",\n  \"apellidos\": \"Pérez\"\n}\n```\n\n**Filtros opcionales adicionales:**\n- `idIntervinientes`, `idClientes`, `numeroIdentificacion`, `idCatTipoIdentificacion`, `idCatProvincia`, `idCatCiudad`"
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Con Filtros Múltiples",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": null,\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": \"Juan\",\n  \"apellidos\": \"Pérez\",\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"idCatProvincia\": \"PICH\",\n  \"idCatCiudad\": \"UIO\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (requerido para paginación)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (requerido para paginación)"
+								}
+							]
+						},
+						"description": "Ejemplo de consulta con múltiples filtros aplicados. Los filtros se envían en el body (JSON) y la paginación en query parameters. Los filtros de texto (Nombres, Apellidos) realizan búsqueda parcial (LIKE/Contains). Permite filtrar por tipo de identificación (IdCatTipoIdentificacion), provincia y ciudad además de nombres y apellidos. Todos los filtros están implementados en el repositorio para búsqueda eficiente. El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Filtros disponibles:**\n- `idIntervinientes`, `idClientes`, `numeroIdentificacion`, `nombres`, `apellidos`, `idCatTipoIdentificacion`, `idCatProvincia`, `idCatCiudad`\n\nTodos los filtros son opcionales excepto `idCompania` que es requerido."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Intervinientes Completos - Por Tipo de Identificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idIntervinientes\": null,\n  \"idClientes\": null,\n  \"numeroIdentificacion\": null,\n  \"nombres\": null,\n  \"apellidos\": null,\n  \"idCatTipoIdentificacion\": \"CED\",\n  \"idCatProvincia\": null,\n  \"idCatCiudad\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/intervinientes/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"intervinientes",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (requerido para paginación)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (requerido para paginación)"
+								}
+							]
+						},
+						"description": "Consulta intervinientes completos filtrados por tipo de identificación (IdCatTipoIdentificacion). Este filtro está implementado en el repositorio para búsqueda eficiente. Los filtros se envían en el body (JSON) y la paginación en query parameters. Útil para filtrar intervinientes por tipo de documento (Cédula, Pasaporte, etc.). El IdCompania es requerido en el request (puede ser diferente al del token). Requiere autenticación JWT con claim IdCompania.\n\n**Ejemplo mínimo de body:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idCatTipoIdentificacion\": \"CED\"\n}\n```\n\n**Filtros opcionales adicionales:**\n- `idIntervinientes`, `idClientes`, `numeroIdentificacion`, `nombres`, `apellidos`, `idCatProvincia`, `idCatCiudad`"
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints orquestados para gestión de intervinientes completos con todas sus relaciones (cliente, contactos y métodos de pago) en transacciones atómicas"
+		},
+		{
+			"name": "Métodos de Pago por Cliente",
+			"item": [
+				{
+					"name": "Crear Método de Pago para Cliente",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idClientes\": \"{{id_cliente}}\",\n  \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n  \"observaciones\": \"Tarjeta principal del cliente\",\n  \"tarjetaCredito\": {\n    \"numeroTarjeta\": \"4111111111111111\",\n    \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n    \"fechaExpiracion\": \"12/25\",\n    \"tipoTarjeta\": \"VISA\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							]
+						},
+						"description": "Crea un nuevo método de pago para un cliente específico. Requiere `idClientes` y `idCatTipoMetodoPago`. Debe proporcionar información de `tarjetaCredito` o `transferenciaBancaria` según el tipo. Solo uno de los dos debe estar presente. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Método de Pago - Transferencia Bancaria",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idClientes\": \"{{id_cliente}}\",\n  \"idCatTipoMetodoPago\": \"TRANSFERENCIA_BANCARIA\",\n  \"observaciones\": \"Cuenta bancaria para pagos recurrentes\",\n  \"transferenciaBancaria\": {\n    \"nombreBanco\": \"Banco del Pichincha\",\n    \"numeroCuenta\": \"1234567890\",\n    \"tipoCuenta\": \"AHORROS\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							]
+						},
+						"description": "Crea un método de pago de tipo transferencia bancaria para un cliente. Requiere `idClientes`, `idCatTipoMetodoPago` (TRANSFERENCIA_BANCARIA) y `transferenciaBancaria` con los datos del banco. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Método de Pago de Cliente",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idClientes\": \"{{id_cliente}}\",\n  \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n  \"observaciones\": \"Tarjeta actualizada\",\n  \"tarjetaCredito\": {\n    \"numeroTarjeta\": \"4111111111111111\",\n    \"titularTarjeta\": \"JUAN CARLOS PEREZ LOPEZ\",\n    \"fechaExpiracion\": \"12/26\",\n    \"tipoTarjeta\": \"VISA\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago/{{id_metodo_pago}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago",
+								"{{id_metodo_pago}}"
+							]
+						},
+						"description": "Actualiza un método de pago existente de un cliente. El `idMetodosPago` viene en la ruta y debe coincidir con el `idClientes` del body. Todos los campos son opcionales excepto `idClientes`. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Métodos de Pago de Cliente - Todos",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							]
+						},
+						"description": "Consulta todos los métodos de pago de clientes. Retorna lista completa sin filtros. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Métodos de Pago de Cliente - Por ID de Cliente",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago?idClientes={{id_cliente}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							],
+							"query": [
+								{
+									"key": "idClientes",
+									"value": "{{id_cliente}}",
+									"description": "ID del cliente para filtrar métodos de pago"
+								}
+							]
+						},
+						"description": "Consulta métodos de pago filtrados por ID de cliente. Retorna todos los métodos de pago activos del cliente especificado. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Métodos de Pago de Cliente - Por Tipo",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago?idClientes={{id_cliente}}&idCatTipoMetodoPago=TARJETA_CREDITO&activo=true",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago"
+							],
+							"query": [
+								{
+									"key": "idClientes",
+									"value": "{{id_cliente}}",
+									"description": "ID del cliente para filtrar"
+								},
+								{
+									"key": "idCatTipoMetodoPago",
+									"value": "TARJETA_CREDITO",
+									"description": "Tipo de método de pago (TARJETA_CREDITO, TRANSFERENCIA_BANCARIA)"
+								},
+								{
+									"key": "activo",
+									"value": "true",
+									"description": "Filtrar por estado activo (true/false)"
+								}
+							]
+						},
+						"description": "Consulta métodos de pago con múltiples filtros: ID de cliente, tipo de método de pago y estado activo. Todos los filtros son opcionales. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Métodos de Pago por Cédula",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/metodos-pago/por-cedula?numeroIdentificacion=0912345678",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"metodos-pago",
+								"por-cedula"
+							],
+							"query": [
+								{
+									"key": "numeroIdentificacion",
+									"value": "0912345678",
+									"description": "Número de identificación (cédula) del cliente"
+								}
+							]
+						},
+						"description": "Obtiene los métodos de pago de un cliente por número de identificación (cédula). Retorna todos los métodos de pago activos asociados al cliente. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para gestión de métodos de pago por cliente. Permite crear, actualizar y consultar métodos de pago asociados a clientes específicos."
+		},
+		{
+			"name": "Catálogos y Configuración",
+			"item": [
+				{
+					"name": "CatalogosVentasControlador",
+					"item": [
+						{
+							"name": "Obtener Catálogos Maestros por Empresa",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/catalogos-maestros/empresa/{{id_empresa}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"catalogos-maestros",
+										"empresa",
+										"{{id_empresa}}"
+									]
+								},
+								"description": "Obtiene todos los catálogos maestros desde el microservicio de Catálogos para una empresa específica. Retorna lista de catálogos maestros disponibles."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Catálogo Completo por Código",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/catalogo-completo/{{codigo}}/empresa/{{id_empresa}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"catalogo-completo",
+										"{{codigo}}",
+										"empresa",
+										"{{id_empresa}}"
+									]
+								},
+								"description": "Obtiene catálogo completo (maestro + detalles) desde el microservicio de Catálogos por código. Retorna el catálogo con todos sus detalles asociados."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Detalles por Catálogo Maestro",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/catalogos-detalles/maestro/{{id_catalogo_maestro}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"catalogos-detalles",
+										"maestro",
+										"{{id_catalogo_maestro}}"
+									]
+								},
+								"description": "Obtiene detalles de un catálogo maestro desde el microservicio de Catálogos. Retorna lista de detalles asociados al catálogo maestro."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Configuración Consultar Cliente",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/configuracion/consultar-cliente",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"configuracion",
+										"consultar-cliente"
+									]
+								},
+								"description": "Obtiene la configuración del formulario para consultar cliente. Retorna la estructura de campos y validaciones necesarias para el formulario de consulta de cliente."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Configuración Agencia Card",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/configuracion/agencia-card",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"configuracion",
+										"agencia-card"
+									]
+								},
+								"description": "Obtiene la configuración del card de agencia. Retorna la información necesaria para mostrar el card de agencia en la interfaz."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Grupos de Productos",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/configuracion/grupos-productos?tipoCliente=individual",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"configuracion",
+										"grupos-productos"
+									],
+									"query": [
+										{
+											"key": "tipoCliente",
+											"value": "individual",
+											"description": "Tipo de cliente: individual, vip, empresas"
+										}
+									]
+								},
+								"description": "Obtiene los grupos de productos según el tipo de cliente. Retorna la configuración de grupos de productos disponibles para el tipo de cliente especificado."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Configuración Formulario",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/configuracion/formulario/{{tipo_formulario}}",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"configuracion",
+										"formulario",
+										"{{tipo_formulario}}"
+									]
+								},
+								"description": "Obtiene la configuración de un formulario dinámico. Tipo puede ser: datosContratante, datosBien, datosFacturacion. Retorna la estructura de campos, validaciones y opciones para el formulario especificado."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Planes Disponibles",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/configuracion/planes-disponibles?tipoCliente=individual",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"configuracion",
+										"planes-disponibles"
+									],
+									"query": [
+										{
+											"key": "tipoCliente",
+											"value": "individual",
+											"description": "Tipo de cliente: individual, vip, empresas"
+										}
+									]
+								},
+								"description": "Obtiene los planes disponibles según el tipo de cliente. Retorna lista de planes disponibles para el tipo de cliente especificado."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Planes de Hogar",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/api/ventas/v1/configuracion/planes-hogar?tipoCliente=individual",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"api",
+										"ventas",
+										"v1",
+										"configuracion",
+										"planes-hogar"
+									],
+									"query": [
+										{
+											"key": "tipoCliente",
+											"value": "individual",
+											"description": "Tipo de cliente: individual, empresas"
+										}
+									]
+								},
+								"description": "Obtiene los planes de hogar según el tipo de cliente. Retorna lista de planes de hogar disponibles para el tipo de cliente especificado."
+							},
+							"response": []
+						}
+					],
+					"description": "Endpoints para consumir catálogos desde el microservicio de Catálogos y obtener configuraciones de nueva venta"
+				},
+				{
+					"name": "ConfiguracionControlador",
+					"item": [
+						{
+							"name": "Obtener Grupos de Productos",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/configuracion/grupos-productos?tipoCliente=individual",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"configuracion",
+										"grupos-productos"
+									],
+									"query": [
+										{
+											"key": "tipoCliente",
+											"value": "individual",
+											"description": "Tipo de cliente: individual, vip, empresas"
+										}
+									]
+								},
+								"description": "Obtiene los grupos de productos según el tipo de cliente. Retorna la configuración de grupos de productos disponibles para el tipo de cliente especificado."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Configuración Formulario Datos Contratante",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/configuracion/formulario/datosContratante",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"configuracion",
+										"formulario",
+										"datosContratante"
+									]
+								},
+								"description": "Obtiene la configuración del formulario de datos del contratante. Retorna la estructura de campos, validaciones y opciones para el formulario de datos del contratante."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Configuración Formulario Datos Bien",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/configuracion/formulario/datosBien",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"configuracion",
+										"formulario",
+										"datosBien"
+									]
+								},
+								"description": "Obtiene la configuración del formulario de datos del bien. Retorna la estructura de campos, validaciones y opciones para el formulario de datos del bien."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Configuración Formulario Datos Facturación",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/configuracion/formulario/datosFacturacion",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"configuracion",
+										"formulario",
+										"datosFacturacion"
+									]
+								},
+								"description": "Obtiene la configuración del formulario de datos de facturación. Retorna la estructura de campos, validaciones y opciones para el formulario de datos de facturación."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Planes Disponibles",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/configuracion/planes-disponibles?tipoCliente=individual",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"configuracion",
+										"planes-disponibles"
+									],
+									"query": [
+										{
+											"key": "tipoCliente",
+											"value": "individual",
+											"description": "Tipo de cliente: individual, vip, empresas"
+										}
+									]
+								},
+								"description": "Obtiene los planes disponibles para venta según el tipo de cliente. Retorna lista de planes disponibles para el tipo de cliente especificado."
+							},
+							"response": []
+						},
+						{
+							"name": "Obtener Planes de Hogar",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "application/json"
+									}
+								],
+								"url": {
+									"raw": "{{base_url}}/configuracion/planes-hogar?tipoCliente=individual",
+									"host": [
+										"{{base_url}}"
+									],
+									"path": [
+										"configuracion",
+										"planes-hogar"
+									],
+									"query": [
+										{
+											"key": "tipoCliente",
+											"value": "individual",
+											"description": "Tipo de cliente: individual, empresas"
+										}
+									]
+								},
+								"description": "Obtiene los planes de hogar disponibles según el tipo de cliente. Retorna lista de planes de hogar disponibles para el tipo de cliente especificado."
+							},
+							"response": []
+						}
+					],
+					"description": "Endpoints para obtener configuraciones del sistema de ventas (formularios dinámicos, planes, grupos de productos)"
+				}
+			],
+			"description": "Endpoints para configuración de nueva venta y consumo de catálogos desde el microservicio de Catálogos"
+		},
+		{
+			"name": "Ventas Affinity",
+			"description": "Endpoints para registrar ventas directamente en Affinity.\n\n## IDs de Catálogos REALES de Affinity:\n\n### Tipos de Identificación:\n- 1 = CEDULA (personas naturales)\n- 2 = PASAPORTE (extranjeros)\n- 3 = RUC (empresas)\n\n### Géneros:\n- 1 = MASCULINO\n- 2 = FEMENINO\n\n### Provincias principales:\n- 9 = GUAYAS (Guayaquil)\n- 17 = PICHINCHA (Quito)\n- 1 = AZUAY (Cuenca)\n\n### Tipos de Cuenta (para débito):\n- 1 = AHORROS\n- 2 = CORRIENTE\n- 17 = DIGITAL\n- 13 = MASTER CARD (tarjeta)\n- 14 = VISA (tarjeta)\n\n### Sponsor 9 (Banco Internacional) - Combinaciones válidas:\n\n**Para PERSONA (tipoCliente=NATURAL):**\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 o 16 (Familia Protegida / Plus)\n- detallePlanId: 26 (ejemplo)\n- Usar endpoint: `registrar-persona`\n\n**Para PROPIEDAD (tipoCliente=JURIDICO):**\n- grupoId: 13 (Empresa Protegida)\n- productoId: 25, 26, 27 (Empresa Protegida 1/2/3)\n- detallePlanId: 42 (ejemplo)\n- Usar endpoint: `registrar-propiedad`",
+			"item": [
+				{
+					"name": "Registrar Persona en Affinity (con titular/holder)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"0912345678\",\n  \"nombre\": \"Juan Carlos\",\n  \"apellido\": \"Pérez López\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. Principal 123\",\n  \"telefono\": \"0991234567\",\n  \"email\": \"juan.perez@email.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"1234567890\",\n  \"aceptacionDigital\": true,\n  \"titular\": {\n    \"tipoIdentificacionId\": 1,\n    \"identificacion\": \"0998765432\",\n    \"nombre\": \"María\",\n    \"apellido\": \"González\",\n    \"generoId\": 2,\n    \"fechaNacimiento\": \"1985-08-20T00:00:00Z\",\n    \"provinciaId\": 11,\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Secundaria 456\",\n    \"telefono\": \"0991234568\",\n    \"email\": \"maria.gonzalez@email.com\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/registrar-persona",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"registrar-persona"
+							]
+						},
+						"description": "Registra una persona/venta en Affinity (POST /api/sales/person).\n\n## IDs REALES para este request:\n\n### Campos obligatorios:\n- **tipoIdentificacionId**: 1 (CEDULA), 2 (PASAPORTE)\n- **identificacion**: Cédula ecuatoriana válida (10 dígitos)\n- **generoId**: 1 (MASCULINO), 2 (FEMENINO)\n- **provinciaId**: Ver catálogo provincias (ej: 17=Pichincha, 9=Guayas)\n- **ciudadId**: Depende de provinciaId (obtener de `/catalogo/ciudades?id={provinciaId}`)\n- **detallePlanId**: 26 (Familia Protegida Plus) - IMPORTANTE: obtener de planes válidos\n- **vendedorId**: 1 (vendedor por defecto)\n- **zonificacionId**: 1 (obtener de zonificación del sponsor)\n- **tipoCuentaId**: 1 (AHORROS), 2 (CORRIENTE), 13 (MASTERCARD), 14 (VISA)\n\n### Campos opcionales:\n- **titular**: Datos del titular si es diferente al contratante\n- **aceptacionDigital**: true/false\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 3 (Familia Protegida)\n- Producto: 16 (Familia Protegida Plus)\n- Plan: 26\n- tipoCliente: NATURAL\n- tipoProducto: PERSONA\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"person_id\": 67890,\n    \"contract_number\": \"INT-2026-001234\",\n    \"certificate_number\": \"CERT-2026-001234\"\n  }\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Registrar Persona - Datos Reales Quito",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"1712345678\",\n  \"nombre\": \"Carlos Andrés\",\n  \"apellido\": \"Martínez Rodríguez\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-03-15T00:00:00Z\",\n  \"provinciaId\": 11,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. 6 de Diciembre N34-120 y Whymper\",\n  \"telefono\": \"0998765432\",\n  \"email\": \"carlos.martinez@gmail.com\",\n  \"detallePlanId\": 26,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200123456\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/registrar-persona",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"registrar-persona"
+							]
+						},
+						"description": "Ejemplo con datos reales de Quito, Pichincha. Usa IDs de catálogos precargados en Redis.\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 16 (Familia Protegida Plus)\n- planId: 26 (Familia Protegida Plus)\n- detallePlanId: 26\n- tipoCliente: NATURAL"
+					},
+					"response": []
+				},
+				{
+					"name": "Registrar Propiedad en Affinity - Empresa Quito",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoIdentificacionId\": 3,\n  \"identificacion\": \"1792345678001\",\n  \"nombre\": \"Comercial El Éxito\",\n  \"apellido\": \"Cía. Ltda.\",\n  \"fechaNacimiento\": \"2010-03-20T00:00:00Z\",\n  \"vendedorId\": 1,\n  \"detallePlanId\": 42,\n  \"provinciaId\": 11,\n  \"ciudadId\": 1,\n  \"tipoCuentaId\": 1,\n  \"tieneCoberturaContenido\": true,\n  \"tieneCoberturaEstructura\": true,\n  \"estructuraId\": 1,\n  \"nombreNegocio\": \"Comercial El Éxito Cía. Ltda.\",\n  \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n  \"email\": \"ventas@elexito.com.ec\",\n  \"cuentaOnlineId\": 1,\n  \"anoConstruccion\": \"2015\",\n  \"numeroPisos\": 3,\n  \"telefono\": \"022234567\",\n  \"tipoTelefonoId\": 1,\n  \"callesPrincipales\": \"Av. Amazonas\",\n  \"numeracion\": \"N24-03\",\n  \"facturacion\": {\n    \"tipoIdentificacionId\": 3,\n    \"identificacion\": \"1792345678001\",\n    \"nombre\": \"Comercial El Éxito\",\n    \"apellido\": \"Cía. Ltda.\",\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n    \"email\": \"facturacion@elexito.com.ec\",\n    \"provinciaTelefonoId\": 2,\n    \"telefono\": \"022234567\"\n  },\n  \"sucursales\": [\n    {\n      \"ciudadId\": 1,\n      \"direccion\": \"Av. 6 de Diciembre N33-150\",\n      \"porcentajeContenido\": 60.0,\n      \"porcentajeEstructura\": 60.0,\n      \"callePrincipal\": \"Av. 6 de Diciembre\",\n      \"numeracion\": \"N33-150\",\n      \"calleSecundaria\": \"Av. República\",\n      \"sector\": \"Norte\",\n      \"informacionAdicional\": \"Local comercial - Planta baja\",\n      \"materialesEstructura\": [1, 2]\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/registrar-propiedad",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"registrar-propiedad"
+							]
+						},
+						"description": "Registra una propiedad/empresa en Affinity (POST /api/sales/property).\n\n## IDs REALES para este request:\n\n### Campos obligatorios:\n- **tipoIdentificacionId**: 3 (RUC) - obligatorio para empresas\n- **identificacion**: RUC ecuatoriano válido (13 dígitos: 10 + 001)\n- **provinciaId**: Ver catálogo provincias (ej: 17=Pichincha, 9=Guayas)\n- **ciudadId**: Depende de provinciaId\n- **detallePlanId**: 42 (Empresa Protegida - Opción 1 con Edificación)\n- **vendedorId**: 1 (vendedor por defecto)\n- **tipoCuentaId**: 1 (AHORROS), 2 (CORRIENTE)\n- **estructuraId**: 1 (obtener de catálogo estructurasPyme)\n- **tieneCoberturaContenido**: true/false\n- **tieneCoberturaEstructura**: true/false\n\n### Catálogos PyME:\n- **estructuraId**: De `/catalogo/estructurasPyme`\n- **materialesEstructura[]**: De `/catalogo/materialesPyme`\n- **partesPyme**: De `/catalogo/partesPyme`\n- **aceptacionesPyme**: De `/catalogo/aceptacionesPyme`\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 13 (Empresa Protegida)\n- Producto: 25 (Empresa Protegida 1)\n- Plan: 42 (Opción 1 con Edificación)\n- tipoCliente: JURIDICO\n- tipoProducto: PROPIEDAD\n\n**Planes de Empresa Protegida disponibles:**\n- 42 = Opción 1 CON Edificación\n- 43 = Opción 1 SIN Edificación\n- 44 = Opción 2 CON Edificación\n- 45 = Opción 2 SIN Edificación\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"contract_id\": 67890,\n    \"contract_number\": \"EMP-2026-001234\"\n  }\n}\n```"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Certificados",
+			"description": "Endpoints para generación de certificados PDF/HTML.\n\n## Requisitos:\n1. API de Catálogos corriendo (puerto 5006 gRPC)\n2. Catálogo CERTIFICADOS en BD (ejecutar `scripts/seed-certificados.sql`)\n3. Acceso a Affinity para plantillas HTML\n\n## Configuración:\nEn `appsettings.json`:\n```json\n\"Certificado\": { \"FormatoSalidaPorDefecto\": \"PDF\" }\n\"Pdf\": { \"Escala\": 1.0, \"ViewportAncho\": 794 }\n```\n\n## Variables del catálogo CERTIFICADOS:\n\n**Datos del Cliente:**\n- `[@prmNombres]` - Nombres completos\n- `[@prmSoloNombres]` - Solo nombres\n- `[@prmSoloApellidos]` - Solo apellidos\n- `[@prmIdentificacion]` - Cédula/RUC\n- `[@prmTipoIdentificacion]` - CEDULA, RUC, PASAPORTE\n- `[@prmFechaNacimiento]` - Fecha nacimiento\n\n**Plan y Póliza:**\n- `[@prmPlan]` - Nombre del plan\n- `[@prmNPoliza]` - Número de póliza\n- `[@prmPrecio]` - Prima mensual\n- `[@prmCoberturas]` - Tabla HTML coberturas\n\n**Cuenta:**\n- `[@prmTipoCuenta]` - AHORROS, CORRIENTE\n- `[@prmNCuenta]` - Número cuenta\n\n**Recursos:**\n- `[@directorio]` - URL base CDN",
+			"item": [
+				{
+					"name": "Generar Certificado (PDF/HTML)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 26,\n  \"idTipoPago\": 1,\n  \"NombresCompletos\": \"Juan Carlos Pérez López\",\n  \"SoloNombres\": \"Juan Carlos\",\n  \"SoloApellidos\": \"Pérez López\",\n  \"NumeroIdentificacion\": \"1712345678\",\n  \"TipoIdentificacion\": \"portador(a) de la CEDULA\",\n  \"TipoIdentificacion2\": \"CEDULA\",\n  \"NumeroIdentificacion2\": \"1712345678\",\n  \"FechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"NombrePlan\": \"Familia Protegida Plus\",\n  \"NumeroPoliza\": \"POL-2026-001234\",\n  \"PrecioMensual\": 45.50,\n  \"TipoCuenta\": \"AHORROS\",\n  \"NumeroCuenta\": \"2200123456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"certificado",
+								"generar"
+							]
+						},
+						"description": "Genera un certificado con datos del cliente.\n\n**Endpoint:** `POST /api/ventas/v1/certificado/generar`\n\n## Flujo interno:\n1. Consulta Affinity para obtener plantillas HTML del certificado\n2. Consulta Catálogos (gRPC) para obtener catálogo CERTIFICADOS con las variables\n3. Obtiene coberturas del plan desde Redis\n4. Reemplaza las variables en las plantillas\n5. Retorna HTML o PDF según configuración\n\n## Campos requeridos:\n- **idEmpresa**: ID del sponsor (ej: 9 = Banco Internacional)\n- **idTipoCliente**: 1 = NATURAL, 2 = JURIDICO\n- **idPlan**: ID del plan (ej: 26 = Familia Protegida Plus)\n- **idTipoPago**: 1 = MENSUAL, 2 = ANUAL\n\n## Campos opcionales (datos del cliente):\n- NombresCompletos, SoloNombres, SoloApellidos\n- NumeroIdentificacion\n- TipoIdentificacion (ej: 'portador(a) de la CEDULA')\n- **TipoIdentificacion2** (ej: 'CEDULA') - Versión corta\n- **NumeroIdentificacion2** (ej: '1712345678') - Número para segunda instancia\n- FechaNacimiento\n- NombrePlan, NumeroPoliza, PrecioMensual\n- TipoCuenta, NumeroCuenta\n\n## Variables automáticas:\n- **[@prmFecha]**: Se reemplaza automáticamente con la fecha actual (dd/MM/yyyy)\n- **[@prmTipoIdentificacion2]**: Usa TipoIdentificacion2 o TipoIdentificacion como fallback\n\n## Variables del catálogo CERTIFICADOS:\n```\n@prmNombres, @prmSoloNombres, @prmSoloApellidos\n@prmIdentificacion, @prmTipoIdentificacion, @prmTipoIdentificacion2, @prmNumeroIdentificacion2\n@prmFechaNacimiento, @prmFecha (automática)\n@prmPlan, @prmNPoliza, @prmPrecio, @prmCoberturas\n@prmTipoCuenta, @prmNCuenta, @directorio, @prmFirma\n```\n\n## Respuesta exitosa (PDF):\nRetorna archivo binario `application/pdf`"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar Certificado - Solo campos requeridos",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idEmpresa\": 9,\n  \"idTipoCliente\": 1,\n  \"idPlan\": 26,\n  \"idTipoPago\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/certificado/generar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"certificado",
+								"generar"
+							]
+						},
+						"description": "Genera certificado con solo los campos requeridos. Las variables del cliente que no se proporcionen quedarán vacías o se obtendrán de otras fuentes.\n\n**IDs REALES - Sponsor 9 (Banco Internacional):**\n- idEmpresa: 9\n- idTipoCliente: 1 (NATURAL) o 2 (JURIDICO)\n- idPlan: 26 (Familia Protegida Plus) o 42 (Empresa Protegida)\n- idTipoPago: 1 (MENSUAL) o 2 (ANUAL)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Zonificación de Venta",
+			"description": "Endpoints para gestionar la asignación de zonas (lugares) a usuarios para ventas",
+			"item": [
+				{
+					"name": "Consultar Zonificaciones",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": null,\n  \"idZonificacionVenta\": null,\n  \"idUsuario\": null,\n  \"idLugar\": null,\n  \"activo\": true,\n  \"fechaCreacionDesde\": null,\n  \"fechaCreacionHasta\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/consultar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (opcional)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (opcional)"
+								}
+							]
+						},
+						"description": "Consulta zonificaciones de venta con filtros y paginación opcional. Si no se proporciona paginación, retorna todos los resultados."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Zonificación por ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/{{id_zonificacion_venta}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"{{id_zonificacion_venta}}"
+							]
+						},
+						"description": "Obtiene una zonificación de venta específica por su ID."
+					},
+					"response": []
+				},
+				{
+					"name": "Obtener Zonificaciones por Usuario",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/usuario/{{id_usuario}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"usuario",
+								"{{id_usuario}}"
+							]
+						},
+						"description": "Obtiene todas las zonificaciones asignadas a un usuario específico."
+					},
+					"response": []
+				},
+				{
+					"name": "Crear Zonificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idLugar\": \"00000000-0000-0000-0000-000000000001\",\n  \"idUsuario\": \"00000000-0000-0000-0000-000000000001\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta"
+							]
+						},
+						"description": "Crea una nueva zonificación de venta asignando un lugar a un usuario. La compañía se obtiene del token JWT."
+					},
+					"response": []
+				},
+				{
+					"name": "Actualizar Zonificación",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idLugar\": null,\n  \"idUsuario\": null,\n  \"activo\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/{{id_zonificacion_venta}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"{{id_zonificacion_venta}}"
+							]
+						},
+						"description": "Actualiza una zonificación existente. Solo se actualizan los campos que vengan en el request (actualización parcial)."
+					},
+					"response": []
+				},
+				{
+					"name": "Eliminar Zonificación",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/zonificaciones-venta/{{id_zonificacion_venta}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"zonificaciones-venta",
+								"{{id_zonificacion_venta}}"
+							]
+						},
+						"description": "Elimina lógicamente una zonificación de venta (marca como inactiva)."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Proxy",
+			"item": [
+				{
+					"name": "Obtener Contenido desde URL Externa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "text/html"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/proxy?url=https://example.com",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"proxy"
+							],
+							"query": [
+								{
+									"key": "url",
+									"value": "https://example.com",
+									"description": "URL absoluta del recurso a obtener (debe ser http o https)"
+								}
+							]
+						},
+						"description": "Obtiene el contenido desde una URL externa (proxy). Útil para obtener recursos HTML u otros contenidos desde URLs externas. La URL debe ser absoluta con protocolo http o https. Retorna el contenido con el Content-Type original."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints de proxy para obtener contenido desde URLs externas"
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:7008",
+			"type": "string"
+		},
+		{
+			"key": "id_empresa",
+			"value": "00000000-0000-0000-0000-000000000001",
+			"type": "string",
+			"description": "ID de empresa (GUID) para usar en endpoints de catálogos"
+		},
+		{
+			"key": "codigo",
+			"value": "TIPO_IDENTIFICACION",
+			"type": "string",
+			"description": "Código del catálogo para buscar catálogo completo"
+		},
+		{
+			"key": "id_catalogo_maestro",
+			"value": "00000000-0000-0000-0000-000000000001",
+			"type": "string",
+			"description": "ID de catálogo maestro (GUID) para obtener sus detalles"
+		},
+		{
+			"key": "tipo_formulario",
+			"value": "datosContratante",
+			"type": "string",
+			"description": "Tipo de formulario: datosContratante, datosBien, datosFacturacion"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "Token JWT de autenticación obtenido del microservicio de Autenticación"
+		},
+		{
+			"key": "id_persona",
+			"value": "",
+			"type": "string",
+			"description": "ID de persona (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_venta",
+			"value": "00000000-0000-0000-0000-000000000001",
+			"type": "string",
+			"description": "ID de venta (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_cliente",
+			"value": "",
+			"type": "string",
+			"description": "ID de cliente (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_contacto",
+			"value": "",
+			"type": "string",
+			"description": "ID de contacto (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_documento",
+			"value": "",
+			"type": "string",
+			"description": "ID de documento (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_metodo_pago",
+			"value": "",
+			"type": "string",
+			"description": "ID de método de pago (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_inmueble",
+			"value": "",
+			"type": "string",
+			"description": "ID de inmueble (GUID) para usar en endpoints que requieren ID"
+		},
+		{
+			"key": "id_zonificacion_venta",
+			"value": "",
+			"type": "string",
+			"description": "ID de zonificación de venta (GUID) para usar en endpoints de zonificación"
+		},
+		{
+			"key": "id_usuario",
+			"value": "",
+			"type": "string",
+			"description": "ID de usuario (GUID) para usar en endpoints que requieren ID de usuario"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Generar token JWT de prueba si no existe",
+					"// NOTA: Este script genera un token básico. Para un token válido, usa jwt.io",
+					"// o el servicio de autenticación real.",
+					"",
+					"if (!pm.environment.get('access_token') || pm.environment.get('access_token') === '') {",
+					"    // Token de prueba generado en jwt.io con:",
+					"    // PAYLOAD: {",
+					"    //   \"sub\": \"00000000-0000-0000-0000-000000000001\",",
+					"    //   \"email\": \"test@saludsa.com\",",
+					"    //   \"jti\": \"550e8400-e29b-41d4-a716-446655440000\",",
+					"    //   \"tipo_usuario\": \"INTERNO\",",
+					"    //   \"id_compania\": \"00000000-0000-0000-0000-000000000001\"",
+					"    // }",
+					"    // Secret: SaludSaSecretKeyForTesting12345678901234567890",
+					"    // Algorithm: HS256",
+					"    ",
+					"    // IMPORTANTE: Reemplaza este token con uno válido generado en https://jwt.io",
+					"    // o desde el servicio de autenticación real",
+					"    pm.environment.set('access_token', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDEiLCJlbWFpbCI6InRlc3RAc2FsdWRzYS5jb20iLCJqdGkiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDAiLCJ0aXBvX3VzdWFyaW8iOiJJTlRFUk5PIiwiaWRfY29tcGFuaWEiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDEiLCJleHAiOjE3MzU2ODk2MDAsImlhdCI6MTczNTYwMzIwMCwiaXNzIjoiaHR0cHM6Ly9zYWx1ZHNhLmNvbS5ndCIsImF1ZCI6Imh0dHBzOi8vc2FsdWRzYS5jb20uZ3QifQ.INVALID_SIGNATURE_REPLACE_WITH_VALID_TOKEN');",
+					"    ",
+					"    console.log('⚠️ Token de prueba configurado. Si no funciona, genera uno válido en https://jwt.io');",
+					"}"
+				]
+			}
+		}
+	]
+}

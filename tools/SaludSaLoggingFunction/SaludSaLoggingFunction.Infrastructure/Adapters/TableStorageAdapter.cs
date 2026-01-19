@@ -91,7 +91,8 @@ public class TableStorageAdapter : ITableStoragePort
         {
             _logger?.LogError(ex, "Error al insertar/actualizar entidad en Table Storage. Tabla: {TableName}, PartitionKey: {PartitionKey}, RowKey: {RowKey}", 
                 tableName, entity.PartitionKey, entity.RowKey);
-            throw;
+            throw new InvalidOperationException(
+                $"Error al insertar/actualizar entidad en Table Storage. Tabla: {tableName}, PartitionKey: {entity.PartitionKey}, RowKey: {entity.RowKey}. Ver excepción interna para más detalles.", ex);
         }
     }
 }

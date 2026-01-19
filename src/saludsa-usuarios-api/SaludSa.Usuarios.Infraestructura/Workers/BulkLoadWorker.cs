@@ -1,0 +1,1083 @@
+using System.Text.Json;
+using Azure.Messaging.ServiceBus;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using SaludSa.Usuarios.Infraestructura.Servicios;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
+using SaludSa.Compartido.Grpc.Clientes;
+using GrpcContratos = SaludSa.Compartido.Grpc.Contratos;
+
+namespace SaludSa.Usuarios.Infraestructura.Workers;
+
+/// <summary>
+/// Worker que consume mensajes de Service Bus Queue para procesar jobs de carga masiva
+/// </summary>
+public class BulkLoadWorker : BackgroundService
+{
+    private static readonly JsonSerializerOptions JsonOptionsCaseInsensitive = new JsonSerializerOptions
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger<BulkLoadWorker> _logger;
+    private readonly IConfiguration _configuration;
+    private ServiceBusProcessor? _processor;
+
+    public BulkLoadWorker(
+        IServiceProvider serviceProvider,
+        ILogger<BulkLoadWorker> logger,
+        IConfiguration configuration)
+    {
+        _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        _logger.LogInformation("=== BulkLoadWorker: ExecuteAsync iniciado - Verificando configuración de ServiceBus ===");
+
+        var connectionString = ObtenerConnectionString();
+        if (connectionString == null)
+        {
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+            return;
+        }
+
+        var queueName = _configuration["ServiceBus:BulkLoadJobsQueue"] ?? "bulk-load-jobs-queue";
+
+        try
+        {
+            await InicializarYEjecutarProcessorAsync(connectionString, queueName, stoppingToken);
+        }
+        catch (FormatException ex)
+        {
+            _logger.LogError(ex, "=== BulkLoadWorker: Error al parsear ServiceBus:ConnectionString === Verifica que el valor en Key Vault sea una cadena de conexión válida. Valor recibido tiene formato inválido");
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
+        catch (Azure.Messaging.ServiceBus.ServiceBusException ex)
+        {
+            _logger.LogError(ex, "=== BulkLoadWorker: Error de Service Bus - Reason: {Reason}, Queue: {QueueName}. Verifica que la cola exista y que la cadena de conexión tenga permisos", ex.Reason, queueName);
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "=== BulkLoadWorker: Error inesperado - Tipo: {ExceptionType}, Mensaje: {Message} ===", ex.GetType().Name, ex.Message);
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
+    }
+
+    private string? ObtenerConnectionString()
+    {
+        // Obtener la cadena de conexión desde Key Vault
+        // El secreto "ServiceBus--ConnectionString" se mapea automáticamente a "ServiceBus:ConnectionString"
+        var connectionString = _configuration["ServiceBus:ConnectionString"];
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            LogearAdvertenciaConnectionStringNoConfigurado();
+            return null;
+        }
+
+        if (!EsFormatoValidoConnectionString(connectionString))
+        {
+            _logger.LogError("=== BulkLoadWorker: ServiceBus:ConnectionString tiene formato inválido === Debe empezar con 'Endpoint=sb://' o 'Endpoint=https://'. Valor recibido tiene formato inválido");
+            return null;
+        }
+
+        return connectionString;
+    }
+
+    private void LogearAdvertenciaConnectionStringNoConfigurado()
+    {
+        _logger.LogWarning("=== BulkLoadWorker: ServiceBus:ConnectionString NO está configurado === BulkLoadWorker no se iniciará. Verifica que el secreto 'ServiceBus--ConnectionString' esté configurado en Key Vault");
+
+        if (!_logger.IsEnabled(LogLevel.Information))
+        {
+            return;
+        }
+
+        _logger.LogInformation("Buscando configuraciones de ServiceBus:");
+        var serviceBusSection = _configuration.GetSection("ServiceBus");
+        foreach (var item in serviceBusSection.GetChildren())
+        {
+            var value = item.Key.Contains("Connection", StringComparison.OrdinalIgnoreCase)
+                ? "[NO CONFIGURADO]"
+                : item.Value ?? "[NULL]";
+            _logger.LogInformation("  ServiceBus:{Key} = {Value}", item.Key, value);
+        }
+    }
+
+    private static bool EsFormatoValidoConnectionString(string connectionString)
+    {
+        return connectionString.Contains("Endpoint=sb://") || connectionString.Contains("Endpoint=https://");
+    }
+
+    private async Task InicializarYEjecutarProcessorAsync(string connectionString, string queueName, CancellationToken stoppingToken)
+    {
+        LogearInicioConexion(connectionString, queueName);
+
+        var client = new ServiceBusClient(connectionString);
+        _processor = client.CreateProcessor(queueName, new ServiceBusProcessorOptions
+        {
+            MaxConcurrentCalls = 2,
+            AutoCompleteMessages = false
+        });
+
+        _processor.ProcessMessageAsync += ProcesarMensajeAsync;
+        _processor.ProcessErrorAsync += ProcesarErrorAsync;
+
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("=== BulkLoadWorker INICIADO CORRECTAMENTE ===");
+        }
+
+        await _processor.StartProcessingAsync(stoppingToken);
+
+        try
+        {
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogInformation(ex, "BulkLoadWorker recibió señal de cancelación");
+        }
+
+        _logger.LogInformation("BulkLoadWorker detenido");
+    }
+
+    private void LogearInicioConexion(string connectionString, string queueName)
+    {
+        if (!_logger.IsEnabled(LogLevel.Information))
+        {
+            return;
+        }
+
+        var previewLength = Math.Min(30, connectionString.Length);
+        var connectionStringPreview = string.Concat(connectionString.AsSpan(0, previewLength), "...");
+        _logger.LogInformation("=== BulkLoadWorker: Iniciando conexión a Service Bus - Queue: {QueueName}, ConnectionString (primeros 30 caracteres): {Preview} ===",
+            queueName, connectionStringPreview);
+    }
+
+    private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
+    {
+        var jobId = args.Message.Body.ToString();
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Procesando job de carga masiva desde Service Bus: {JobId}", jobId);
+        }
+
+        try
+        {
+            using var scope = _serviceProvider.CreateScope();
+            var jobRepositorio = scope.ServiceProvider.GetRequiredService<IBulkLoadJobRepositorio>();
+            var excelService = scope.ServiceProvider.GetRequiredService<ExcelBulkLoadService>();
+            var blobStorageService = scope.ServiceProvider.GetRequiredService<IBlobStorageService>();
+            var serviceBusService = scope.ServiceProvider.GetRequiredService<BulkLoadServiceBusService>();
+            var crearUsuarioCasoDeUso = scope.ServiceProvider.GetRequiredService<CrearUsuarioCasoDeUso>();
+            var mapperService = scope.ServiceProvider.GetRequiredService<BulkLoadMapperService>();
+            var companiaRepositorio = scope.ServiceProvider.GetRequiredService<ICompaniaRepositorio>();
+            var servicioInternalEntraId = scope.ServiceProvider.GetRequiredService<IServicioInternalEntraId>();
+
+            var job = await jobRepositorio.ObtenerPorIdAsync(jobId, args.CancellationToken);
+            if (job == null)
+            {
+                _logger.LogWarning("Job no encontrado: {JobId}", jobId);
+                await args.CompleteMessageAsync(args.Message, args.CancellationToken);
+                return;
+            }
+
+            var context = new ProcesarJobContext(
+                jobRepositorio,
+                excelService,
+                blobStorageService,
+                serviceBusService,
+                crearUsuarioCasoDeUso,
+                mapperService,
+                companiaRepositorio,
+                servicioInternalEntraId,
+                _logger);
+
+            await ProcesarJobAsync(job, context, args.CancellationToken);
+
+            await args.CompleteMessageAsync(args.Message, args.CancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al procesar job desde Service Bus: {JobId}", jobId);
+            await args.AbandonMessageAsync(args.Message, cancellationToken: args.CancellationToken);
+        }
+    }
+
+    private Task ProcesarErrorAsync(ProcessErrorEventArgs args)
+    {
+        _logger.LogError(args.Exception,
+            "Error en Service Bus Processor. Source: {ErrorSource}, EntityPath: {EntityPath}, FullyQualifiedNamespace: {FullyQualifiedNamespace}",
+            args.ErrorSource,
+            args.EntityPath,
+            args.FullyQualifiedNamespace);
+
+        // Si es un error de conexión, loguear información adicional
+        if (args.Exception is Azure.Messaging.ServiceBus.ServiceBusException sbEx)
+        {
+            _logger.LogError(sbEx, "ServiceBus Error - Reason: {Reason}, IsTransient: {IsTransient}",
+                sbEx.Reason, sbEx.IsTransient);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private sealed record ActualizarProgresoRequest(
+        int Progreso,
+        string Mensaje,
+        List<ProgresoPasoDto> PasosProgreso,
+        int TotalFilas = 0,
+        int FilasExitosas = 0,
+        int FilasConErrores = 0);
+
+    private sealed record ProcesarFilasValidadasContext(
+        BulkLoadJob Job,
+        IBulkLoadJobRepositorio JobRepositorio,
+        BulkLoadServiceBusService ServiceBusService,
+        BulkLoadMapperService MapperService,
+        CrearUsuarioCasoDeUso CrearUsuarioCasoDeUso,
+        List<ProgresoPasoDto> PasosProgreso,
+        ILogger<BulkLoadWorker> Logger);
+
+    private sealed record ValidarFilasExcelContext(
+        BulkLoadJob Job,
+        IBulkLoadJobRepositorio JobRepositorio,
+        BulkLoadServiceBusService ServiceBusService,
+        HashSet<string> TiposZonaDisponibles,
+        HashSet<string> NombresZonaDisponibles,
+        Dictionary<string, JerarquiaLugarDto> LugaresPorCodigo,
+        Dictionary<string, int> NivelesPorTipoZona,
+        Dictionary<string, int> NivelesPorNombreZona,
+        HashSet<string> TiposIdentificacionValidos,
+        List<ProgresoPasoDto> PasosProgreso,
+        ILogger<BulkLoadWorker> Logger);
+
+    private sealed record ValidarYProcesarFilasContext(
+        BulkLoadJob Job,
+        IBulkLoadJobRepositorio JobRepositorio,
+        BulkLoadServiceBusService ServiceBusService,
+        ICompaniaRepositorio CompaniaRepositorio,
+        IServicioInternalEntraId ServicioInternalEntraId,
+        List<ProgresoPasoDto> PasosProgreso,
+        ILogger<BulkLoadWorker> Logger);
+
+    private sealed record ProcesarJobContext(
+        IBulkLoadJobRepositorio JobRepositorio,
+        ExcelBulkLoadService ExcelService,
+        IBlobStorageService BlobStorageService,
+        BulkLoadServiceBusService ServiceBusService,
+        CrearUsuarioCasoDeUso CrearUsuarioCasoDeUso,
+        BulkLoadMapperService MapperService,
+        ICompaniaRepositorio CompaniaRepositorio,
+        IServicioInternalEntraId ServicioInternalEntraId,
+        ILogger<BulkLoadWorker> Logger);
+
+    private static async Task ActualizarProgresoAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        ActualizarProgresoRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        job.Progreso = request.Progreso;
+        job.Mensaje = request.Mensaje;
+        request.PasosProgreso.Add(new ProgresoPasoDto(request.Progreso, request.Mensaje, DateTime.UtcNow));
+        await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        await serviceBusService.PublicarEventoProgresoAsync(
+            new PublicarEventoProgresoRequest(job.Id, job.Estado.ToString(), request.Progreso, request.TotalFilas, request.FilasExitosas, request.FilasConErrores, request.Mensaje, request.PasosProgreso), cancellationToken);
+    }
+
+    private async Task<(HashSet<string> tiposZona, HashSet<string> nombresZona, Dictionary<string, int> nivelesPorTipo, Dictionary<string, int> nivelesPorNombre)> ObtenerZonasDisponiblesAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var tiposZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var nombresZonaDisponibles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var nivelesPorTipoZona = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var nivelesPorNombreZona = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            var jerarquiaZonas = await ObtenerJerarquiaZonasAsync(idCompania, cancellationToken);
+            ProcesarZonas(jerarquiaZonas, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+            LogZonasObtenidas(tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudieron obtener las zonas disponibles para validación. Continuando con validación básica del Excel.");
+        }
+
+        return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+    }
+
+    private async Task<JerarquiaZonasRespuesta> ObtenerJerarquiaZonasAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        using var scopeZonas = _serviceProvider.CreateScope();
+        var obtenerJerarquiaZonasCasoDeUso = scopeZonas.ServiceProvider.GetRequiredService<ObtenerJerarquiaZonasCasoDeUso>();
+        return await obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
+    }
+
+    private static void ProcesarZonas(
+        JerarquiaZonasRespuesta jerarquiaZonas,
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        foreach (var zona in jerarquiaZonas.Zonas)
+        {
+            ExtraerZonasRecursivamente(zona, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+        }
+    }
+
+    private void LogZonasObtenidas(
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Zonas disponibles obtenidas. Tipos: {TiposCount}, Nombres: {NombresCount}, Niveles: {NivelesCount}",
+                tiposZonaDisponibles.Count, nombresZonaDisponibles.Count, nivelesPorTipoZona.Count);
+        }
+    }
+
+    private static void ExtraerZonasRecursivamente(
+        JerarquiaZonaDto zona,
+        HashSet<string> tiposZonaDisponibles,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        AgregarTipoZonaSiExiste(zona, tiposZonaDisponibles, nivelesPorTipoZona);
+        AgregarNombreZonaSiExiste(zona, nombresZonaDisponibles, nivelesPorNombreZona);
+
+        if (zona.Hijos != null)
+        {
+            foreach (var hijo in zona.Hijos)
+            {
+                ExtraerZonasRecursivamente(hijo, tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona);
+            }
+        }
+    }
+
+    private static void AgregarTipoZonaSiExiste(
+        JerarquiaZonaDto zona,
+        HashSet<string> tiposZonaDisponibles,
+        Dictionary<string, int> nivelesPorTipoZona)
+    {
+        if (string.IsNullOrWhiteSpace(zona.TipoZona))
+            return;
+
+        var tipoNormalizado = zona.TipoZona.Trim();
+        tiposZonaDisponibles.Add(tipoNormalizado);
+        
+        if (!nivelesPorTipoZona.ContainsKey(tipoNormalizado))
+        {
+            nivelesPorTipoZona[tipoNormalizado] = zona.Nivel;
+        }
+    }
+
+    private static void AgregarNombreZonaSiExiste(
+        JerarquiaZonaDto zona,
+        HashSet<string> nombresZonaDisponibles,
+        Dictionary<string, int> nivelesPorNombreZona)
+    {
+        if (string.IsNullOrWhiteSpace(zona.NombreZona))
+            return;
+
+        var nombreNormalizado = zona.NombreZona.Trim();
+        nombresZonaDisponibles.Add(nombreNormalizado);
+        
+        if (!nivelesPorNombreZona.TryGetValue(nombreNormalizado, out _))
+        {
+            nivelesPorNombreZona[nombreNormalizado] = zona.Nivel;
+        }
+    }
+
+    private async Task<Dictionary<string, JerarquiaLugarDto>> ObtenerLugaresDisponiblesAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var lugaresPorCodigo = new Dictionary<string, JerarquiaLugarDto>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            using var scopeLugares = _serviceProvider.CreateScope();
+            var obtenerJerarquiaLugaresCasoDeUso = scopeLugares.ServiceProvider.GetRequiredService<ObtenerJerarquiaLugaresCasoDeUso>();
+            var jerarquiaLugares = await obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(idCompania, cancellationToken);
+
+            // Extraer todos los lugares y construir diccionario por código para validación
+            void ProcesarLugar(JerarquiaLugarDto lugar)
+            {
+                // Agregar a diccionario por código (case-insensitive)
+                if (!string.IsNullOrWhiteSpace(lugar.CodigoLugar))
+                {
+                    var codigo = lugar.CodigoLugar.Trim();
+                    if (!lugaresPorCodigo.TryGetValue(codigo, out _))
+                    {
+                        lugaresPorCodigo[codigo] = lugar;
+                    }
+                }
+
+                if (lugar.Hijos != null)
+                {
+                    foreach (var hijo in lugar.Hijos)
+                    {
+                        ProcesarLugar(hijo);
+                    }
+                }
+            }
+
+            foreach (var lugar in jerarquiaLugares.Lugares)
+            {
+                ProcesarLugar(lugar);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudieron obtener los lugares disponibles para validación.");
+        }
+
+        return lugaresPorCodigo;
+    }
+
+    private async Task<HashSet<string>> ObtenerTiposIdentificacionValidosAsync(CancellationToken cancellationToken)
+    {
+        var tiposIdentificacionValidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            using var scopeCatalogos = _serviceProvider.CreateScope();
+            var catalogosGrpcClient = scopeCatalogos.ServiceProvider.GetRequiredService<ICatalogosGrpcClient>();
+            var respuesta = await catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync("TIPOS_IDENTIFICACION", null, cancellationToken);
+
+            if (respuesta.Exito && !string.IsNullOrEmpty(respuesta.DatosJson))
+            {
+                var catalogoCompleto = JsonSerializer.Deserialize<GrpcContratos.CatalogoCompletoDto>(respuesta.DatosJson, JsonOptionsCaseInsensitive);
+
+                if (catalogoCompleto?.Detalles != null)
+                {
+                    var codigosValidos = catalogoCompleto.Detalles
+                        .Where(d => d.Activo && !string.IsNullOrWhiteSpace(d.Codigo))
+                        .Select(d => d.Codigo.Trim().ToUpperInvariant())
+                        .ToList();
+                    foreach (var codigo in codigosValidos)
+                    {
+                        tiposIdentificacionValidos.Add(codigo);
+                    }
+                }
+            }
+            else
+            {
+                _logger.LogWarning("No se pudo obtener el catálogo TIPOS_IDENTIFICACION. Mensaje: {Mensaje}", respuesta.Mensaje);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudieron obtener los tipos de identificación para validación.");
+        }
+
+        return tiposIdentificacionValidos;
+    }
+
+    private async Task ManejarErroresValidacionAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        List<ResultadoValidacionFila> filasConErrores,
+        int totalFilas,
+        string mensaje,
+        CancellationToken cancellationToken)
+    {
+        var erroresDto = filasConErrores
+            .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación", e)))
+            .ToList();
+
+        job.ErroresJson = JsonSerializer.Serialize(erroresDto);
+        job.FilasConErrores = filasConErrores.Count;
+        job.FilasExitosas = 0;
+        job.TotalFilas = totalFilas;
+        job.Progreso = 40;
+        job.Estado = EstadoBulkLoadJob.Fallido;
+        job.FechaFinalizacion = DateTime.UtcNow;
+        job.Mensaje = mensaje;
+
+        await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        await serviceBusService.PublicarEventoFallidoAsync(
+            job.Id, job.Mensaje, erroresDto, cancellationToken);
+
+        _logger.LogWarning("Validación fallida. JobId: {JobId}", job.Id);
+    }
+
+    private static async Task ManejarErroresExcelAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        List<ResultadoValidacionFila> filasConErroresExcel,
+        int totalFilas,
+        CancellationToken cancellationToken)
+    {
+        var erroresDto = filasConErroresExcel
+            .SelectMany(r => r.Errores.Select(e => new ErrorValidacionDto(r.NumeroFila, "Validación Excel", e)))
+            .ToList();
+
+        job.ErroresJson = JsonSerializer.Serialize(erroresDto);
+        job.FilasConErrores = filasConErroresExcel.Count;
+        job.FilasExitosas = 0;
+        job.TotalFilas = totalFilas;
+        job.Progreso = 40;
+        job.Estado = EstadoBulkLoadJob.Fallido;
+        job.FechaFinalizacion = DateTime.UtcNow;
+        job.Mensaje = $"Validación del Excel completada. Se encontraron {filasConErroresExcel.Count} fila(s) con error(es). El proceso se ha detenido. Revise los errores antes de continuar.";
+
+        await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        await serviceBusService.PublicarEventoFallidoAsync(
+            job.Id, job.Mensaje, erroresDto, cancellationToken);
+    }
+
+    private async Task<bool> ValidarPerfilesAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        List<FilaCargaMasivaDto> filas,
+        ILogger<BulkLoadWorker> logger,
+        CancellationToken cancellationToken)
+    {
+        using var scopePerfil = _serviceProvider.CreateScope();
+        var perfilApiService = scopePerfil.ServiceProvider.GetRequiredService<PerfilApiService>();
+        var erroresPerfil = await perfilApiService.ValidarIdsPerfilAsync(filas, job.IdCompania, cancellationToken);
+
+        if (erroresPerfil.Count == 0)
+        {
+            return true;
+        }
+
+        var erroresDto = erroresPerfil
+            .Select(e => new ErrorValidacionDto(e.Fila, "IdPerfil", e.Mensaje))
+            .ToList();
+
+        job.ErroresJson = JsonSerializer.Serialize(erroresDto);
+        job.FilasConErrores = erroresPerfil.Count;
+        job.TotalFilas = filas.Count;
+        job.FilasExitosas = 0;
+        job.Progreso = 35;
+        job.Estado = EstadoBulkLoadJob.Fallido;
+        job.FechaFinalizacion = DateTime.UtcNow;
+        job.Mensaje = $"Validación de perfiles fallida. Se encontraron {erroresPerfil.Count} ID(s) de perfil inválido(s). El proceso se ha detenido.";
+
+        await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        await serviceBusService.PublicarEventoFallidoAsync(
+            job.Id, job.Mensaje, erroresDto, cancellationToken);
+
+        logger.LogWarning("Validación de perfiles fallida. JobId: {JobId}, Errores: {Errores}",
+            job.Id, string.Join("; ", erroresPerfil.Select(e => $"Fila {e.Fila}: {e.Mensaje}")));
+
+        return false;
+    }
+
+    private static async Task<List<ResultadoValidacionFila>> ValidarUsuariosEntraIdAsync(
+        List<ResultadoValidacionFila> resultadosValidacion,
+        List<FilaCargaMasivaDto> filas,
+        IServicioInternalEntraId servicioInternalEntraId,
+        ILogger<BulkLoadWorker> logger,
+        CancellationToken cancellationToken)
+    {
+        var resultadosActualizados = new List<ResultadoValidacionFila>();
+
+        foreach (var resultado in resultadosValidacion)
+        {
+            var fila = filas.FirstOrDefault(f => f.NumeroFila == resultado.NumeroFila);
+            if (fila == null)
+            {
+                resultadosActualizados.Add(resultado);
+                continue;
+            }
+
+            if (!resultado.EsValida || string.IsNullOrWhiteSpace(fila.Email))
+            {
+                resultadosActualizados.Add(resultado);
+                continue;
+            }
+
+            try
+            {
+                var existeEnEntraId = await servicioInternalEntraId.UsuarioExisteAsync(
+                    fila.Email.Trim(),
+                    cancellationToken);
+
+                if (!existeEnEntraId)
+                {
+                    var erroresActualizados = new List<string>(resultado.Errores)
+                    {
+                        $"Fila {fila.NumeroFila}: EMAIL - El usuario con correo {fila.Email} no se encuentra registrado en Entra ID"
+                    };
+                    resultadosActualizados.Add(new ResultadoValidacionFila(
+                        resultado.NumeroFila,
+                        false,
+                        erroresActualizados));
+
+                    logger.LogWarning("Usuario no encontrado en Entra ID. Fila: {Fila}, Email: {Email}",
+                        fila.NumeroFila, fila.Email);
+                }
+                else
+                {
+                    resultadosActualizados.Add(resultado);
+                }
+            }
+            catch (Exception ex)
+            {
+                var erroresActualizados = new List<string>(resultado.Errores)
+                {
+                    $"Fila {fila.NumeroFila}: EMAIL - Error al validar el usuario en Entra ID: {ex.Message}"
+                };
+                resultadosActualizados.Add(new ResultadoValidacionFila(
+                    resultado.NumeroFila,
+                    false,
+                    erroresActualizados));
+
+                logger.LogError(ex, "Error al validar usuario contra Entra ID. Fila: {Fila}, Email: {Email}",
+                    fila.NumeroFila, fila.Email);
+            }
+        }
+
+        return resultadosActualizados;
+    }
+
+    private static async Task ProcesarFilasValidadasAsync(
+        List<FilaCargaMasivaDto> filasValidadas,
+        ProcesarFilasValidadasContext context,
+        CancellationToken cancellationToken)
+    {
+        int usuariosCreados = 0;
+        int procesadas = 0;
+
+        foreach (var fila in filasValidadas)
+        {
+            try
+            {
+                var crearUsuarioRequest = await context.MapperService.MapearFilaAUsuarioAsync(fila, context.Job.IdCompania, cancellationToken);
+
+                if (crearUsuarioRequest == null)
+                {
+                    context.Logger.LogWarning("No se pudo mapear la fila {Fila} a CrearUsuarioSolicitud", fila.NumeroFila);
+                    context.Job.FilasConErrores++;
+                    context.Job.FilasExitosas--;
+
+                    var erroresActuales = string.IsNullOrWhiteSpace(context.Job.ErroresJson)
+                        ? new List<ErrorValidacionDto>()
+                        : JsonSerializer.Deserialize<List<ErrorValidacionDto>>(context.Job.ErroresJson) ?? new List<ErrorValidacionDto>();
+                    erroresActuales.Add(new ErrorValidacionDto(fila.NumeroFila, "Mapeo", "No se pudo mapear la fila a CrearUsuarioSolicitud"));
+                    context.Job.ErroresJson = JsonSerializer.Serialize(erroresActuales);
+
+                    continue;
+                }
+
+                await context.CrearUsuarioCasoDeUso.EjecutarAsync(crearUsuarioRequest, cancellationToken);
+                usuariosCreados++;
+
+                procesadas++;
+                var progreso = 50 + (int)((procesadas / (double)filasValidadas.Count) * 40);
+                context.Job.Progreso = progreso;
+                context.Job.FilasExitosas = usuariosCreados;
+
+                if (procesadas % 10 == 0 || procesadas == filasValidadas.Count)
+                {
+                    var mensajeProgreso = $"Procesadas {procesadas} de {filasValidadas.Count} filas";
+                    context.PasosProgreso.Add(new ProgresoPasoDto(context.Job.Progreso, mensajeProgreso, DateTime.UtcNow));
+                    await context.JobRepositorio.ActualizarAsync(context.Job, cancellationToken);
+                    await context.ServiceBusService.PublicarEventoProgresoAsync(
+                        new PublicarEventoProgresoRequest(context.Job.Id, context.Job.Estado.ToString(), context.Job.Progreso, context.Job.TotalFilas, context.Job.FilasExitosas, context.Job.FilasConErrores, mensajeProgreso, context.PasosProgreso), cancellationToken);
+                }
+            }
+            catch (Exception ex)
+            {
+                context.Logger.LogError(ex, "Error al procesar fila {Fila}: {Error}", fila.NumeroFila, ex.Message);
+                context.Job.FilasConErrores++;
+                context.Job.FilasExitosas--;
+
+                var erroresActuales = string.IsNullOrWhiteSpace(context.Job.ErroresJson)
+                    ? new List<ErrorValidacionDto>()
+                    : JsonSerializer.Deserialize<List<ErrorValidacionDto>>(context.Job.ErroresJson) ?? new List<ErrorValidacionDto>();
+                erroresActuales.Add(new ErrorValidacionDto(fila.NumeroFila, "Procesamiento", $"Error al crear usuario: {ex.Message}"));
+                context.Job.ErroresJson = JsonSerializer.Serialize(erroresActuales);
+            }
+        }
+
+        context.Job.FilasExitosas = usuariosCreados;
+    }
+
+    private static async Task FinalizarJobAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        ILogger<BulkLoadWorker> logger,
+        CancellationToken cancellationToken)
+    {
+        job.Progreso = 100;
+        job.Estado = EstadoBulkLoadJob.Completado;
+        job.FechaFinalizacion = DateTime.UtcNow;
+        job.Mensaje = $"Proceso completado. Exitosas: {job.FilasExitosas}, Con errores: {job.FilasConErrores}";
+        await jobRepositorio.ActualizarAsync(job, cancellationToken);
+        await serviceBusService.PublicarEventoCompletadoAsync(
+            job.Id, job.TotalFilas, job.FilasExitosas, job.FilasConErrores, cancellationToken);
+
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Job completado: {JobId}", job.Id);
+        }
+    }
+
+    #region Métodos Auxiliares para ProcesarJobAsync
+
+    private async Task<List<ProgresoPasoDto>> InicializarProcesamientoAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        CancellationToken cancellationToken)
+    {
+        var pasosProgreso = new List<ProgresoPasoDto>();
+        job.Estado = EstadoBulkLoadJob.Procesando;
+        job.FechaInicio = DateTime.UtcNow;
+        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(5, "Iniciando procesamiento del archivo Excel...", pasosProgreso), cancellationToken);
+
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Procesando job: {JobId}, Archivo: {Archivo}", job.Id, job.NombreArchivo);
+        }
+
+        return pasosProgreso;
+    }
+
+    private static async Task<List<FilaCargaMasivaDto>> DescargarYLeerExcelAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        ExcelBulkLoadService excelService,
+        IBlobStorageService blobStorageService,
+        BulkLoadServiceBusService serviceBusService,
+        List<ProgresoPasoDto> pasosProgreso,
+        CancellationToken cancellationToken)
+    {
+        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(10, "Descargando archivo Excel desde Blob Storage...", pasosProgreso), cancellationToken);
+
+        Stream excelStream;
+        try
+        {
+            excelStream = await blobStorageService.DescargarArchivoAsync(job.RutaBlob, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Error al descargar el archivo Excel: {ex.Message}", ex);
+        }
+
+        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(20, "Leyendo archivo Excel...", pasosProgreso), cancellationToken);
+
+        try
+        {
+            var filas = await excelService.LeerExcelAsync(excelStream, cancellationToken);
+            job.TotalFilas = filas.Count;
+
+            if (filas.Count == 0)
+            {
+                throw new InvalidOperationException("El archivo Excel no contiene filas de datos");
+            }
+
+            return filas;
+        }
+        finally
+        {
+            await excelStream.DisposeAsync();
+        }
+    }
+
+    private async Task<(HashSet<string> tiposZona, HashSet<string> nombresZona, Dictionary<string, int> nivelesPorTipo, Dictionary<string, int> nivelesPorNombre, Dictionary<string, JerarquiaLugarDto> lugares, HashSet<string> tiposIdentificacion)> ObtenerDatosValidacionAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        List<ProgresoPasoDto> pasosProgreso,
+        int totalFilas,
+        CancellationToken cancellationToken)
+    {
+        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(25, "Obteniendo zonas disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
+        var (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona) =
+            await ObtenerZonasDisponiblesAsync(job.IdCompania, cancellationToken);
+
+        await ActualizarProgresoAsync(job, jobRepositorio, serviceBusService, new ActualizarProgresoRequest(26, "Obteniendo lugares disponibles de la compañía...", pasosProgreso, totalFilas), cancellationToken);
+        var lugaresPorCodigo = await ObtenerLugaresDisponiblesAsync(job.IdCompania, cancellationToken);
+
+        var tiposIdentificacionValidos = await ObtenerTiposIdentificacionValidosAsync(cancellationToken);
+
+        return (tiposZonaDisponibles, nombresZonaDisponibles, nivelesPorTipoZona, nivelesPorNombreZona, lugaresPorCodigo, tiposIdentificacionValidos);
+    }
+
+    private static async Task<List<ResultadoValidacionFila>?> ValidarFilasExcelAsync(
+        List<FilaCargaMasivaDto> filas,
+        ValidarFilasExcelContext context,
+        CancellationToken cancellationToken)
+    {
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(30, $"Validando {filas.Count} filas...", context.PasosProgreso, context.Job.TotalFilas), cancellationToken);
+
+        var resultadosValidacion = ExcelBulkLoadService.ValidarFilas(
+            filas,
+            context.TiposZonaDisponibles,
+            context.NombresZonaDisponibles,
+            context.LugaresPorCodigo,
+            context.NivelesPorTipoZona,
+            context.NivelesPorNombreZona,
+            context.TiposIdentificacionValidos);
+
+        var filasConErroresExcel = resultadosValidacion.Where(r => !r.EsValida).ToList();
+
+        if (filasConErroresExcel.Count > 0)
+        {
+            await ManejarErroresExcelAsync(context.Job, context.JobRepositorio, context.ServiceBusService, filasConErroresExcel, filas.Count, cancellationToken);
+            context.Logger.LogWarning("Validación del Excel fallida. JobId: {JobId}", context.Job.Id);
+            return null;
+        }
+
+        if (context.Logger.IsEnabled(LogLevel.Information))
+        {
+            context.Logger.LogInformation("Validación del Excel exitosa. JobId: {JobId}", context.Job.Id);
+        }
+
+        return resultadosValidacion;
+    }
+
+    private async Task<(List<FilaCargaMasivaDto> filasValidadas, List<ResultadoValidacionFila> filasConErrores)> ValidarYProcesarFilasAsync(
+        List<FilaCargaMasivaDto> filas,
+        List<ResultadoValidacionFila> resultadosValidacion,
+        ValidarYProcesarFilasContext context,
+        CancellationToken cancellationToken)
+    {
+        if (!await ValidarPerfilesYActualizarProgresoAsync(context, filas, cancellationToken))
+        {
+            return (new List<FilaCargaMasivaDto>(), new List<ResultadoValidacionFila>());
+        }
+
+        resultadosValidacion = await ValidarEntraIdSiEsNecesarioAsync(
+            resultadosValidacion, filas, context, cancellationToken);
+
+        return SepararFilasValidadasYConErrores(filas, resultadosValidacion);
+    }
+
+    private async Task<bool> ValidarPerfilesYActualizarProgresoAsync(
+        ValidarYProcesarFilasContext context,
+        List<FilaCargaMasivaDto> filas,
+        CancellationToken cancellationToken)
+    {
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
+            new ActualizarProgresoRequest(32, "Validando códigos de perfil contra el API de Perfiles...", 
+                context.PasosProgreso, filas.Count), cancellationToken);
+
+        if (!await ValidarPerfilesAsync(context.Job, context.JobRepositorio, context.ServiceBusService, filas, context.Logger, cancellationToken))
+        {
+            return false;
+        }
+
+        if (context.Logger.IsEnabled(LogLevel.Information))
+        {
+            context.Logger.LogInformation("Validación de perfiles exitosa. JobId: {JobId}", context.Job.Id);
+        }
+
+        return true;
+    }
+
+    private static async Task<List<ResultadoValidacionFila>> ValidarEntraIdSiEsNecesarioAsync(
+        List<ResultadoValidacionFila> resultadosValidacion,
+        List<FilaCargaMasivaDto> filas,
+        ValidarYProcesarFilasContext context,
+        CancellationToken cancellationToken)
+    {
+        var compania = await context.CompaniaRepositorio.ObtenerPorIdAsync(context.Job.IdCompania, cancellationToken);
+        
+        if (compania == null || compania.TipoCompania != TipoUsuario.Interno)
+        {
+            return resultadosValidacion;
+        }
+
+        await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, 
+            new ActualizarProgresoRequest(32, "Validando usuarios contra Entra ID...", 
+                context.PasosProgreso, filas.Count), cancellationToken);
+
+        if (context.Logger.IsEnabled(LogLevel.Information))
+        {
+            context.Logger.LogInformation("Validando usuarios contra Entra ID para compañía INTERNA. JobId: {JobId}, Total filas: {Total}",
+                context.Job.Id, filas.Count);
+        }
+
+        return await ValidarUsuariosEntraIdAsync(
+            resultadosValidacion, filas, context.ServicioInternalEntraId, context.Logger, cancellationToken);
+    }
+
+    private static (List<FilaCargaMasivaDto> filasValidadas, List<ResultadoValidacionFila> filasConErrores) SepararFilasValidadasYConErrores(
+        List<FilaCargaMasivaDto> filas,
+        List<ResultadoValidacionFila> resultadosValidacion)
+    {
+        var filasValidadas = resultadosValidacion
+            .Where(r => r.EsValida)
+            .Select(r => filas.First(f => f.NumeroFila == r.NumeroFila))
+            .ToList();
+
+        var filasConErrores = resultadosValidacion
+            .Where(r => !r.EsValida)
+            .ToList();
+
+        return (filasValidadas, filasConErrores);
+    }
+
+    private async Task<bool> ManejarErroresValidacionYRetornarAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        List<ResultadoValidacionFila> filasConErrores,
+        int totalFilas,
+        CancellationToken cancellationToken)
+    {
+        if (filasConErrores.Count == 0)
+        {
+            return false;
+        }
+
+        await ManejarErroresValidacionAsync(
+            job, jobRepositorio, serviceBusService, filasConErrores, totalFilas,
+            $"Validación completada. Se encontraron {filasConErrores.Count} fila(s) con error(es) en validaciones adicionales. El proceso se ha detenido.",
+            cancellationToken);
+        return true;
+    }
+
+    private static async Task ProcesarFilasValidadasOManejarErroresAsync(
+        List<FilaCargaMasivaDto> filasValidadas,
+        List<ResultadoValidacionFila> filasConErrores,
+        ProcesarFilasValidadasContext context,
+        CancellationToken cancellationToken)
+    {
+        if (filasValidadas.Count > 0)
+        {
+            await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(50, $"Procesando {filasValidadas.Count} filas válidas...", context.PasosProgreso, context.Job.TotalFilas, context.Job.FilasExitosas, context.Job.FilasConErrores), cancellationToken);
+
+            await ProcesarFilasValidadasAsync(filasValidadas, context, cancellationToken);
+        }
+        else if (filasConErrores.Count > 0)
+        {
+            context.Logger.LogWarning("Todas las filas tienen errores. JobId: {JobId}, Total errores: {Errores}",
+                context.Job.Id, filasConErrores.Count);
+            await ActualizarProgresoAsync(context.Job, context.JobRepositorio, context.ServiceBusService, new ActualizarProgresoRequest(45, $"Todas las filas tienen errores de validación. Total: {filasConErrores.Count} error(es)", context.PasosProgreso, context.Job.TotalFilas, context.Job.FilasExitosas, context.Job.FilasConErrores), cancellationToken);
+        }
+    }
+
+    private async Task ManejarExcepcionProcesamientoAsync(
+        BulkLoadJob job,
+        IBulkLoadJobRepositorio jobRepositorio,
+        BulkLoadServiceBusService serviceBusService,
+        Exception ex)
+    {
+        _logger.LogError(ex, "Error al procesar job: {JobId}", job.Id);
+
+        job.Estado = EstadoBulkLoadJob.Fallido;
+        job.FechaFinalizacion = DateTime.UtcNow;
+        job.Mensaje = $"Error: {ex.Message}";
+        await jobRepositorio.ActualizarAsync(job, CancellationToken.None);
+
+        await serviceBusService.PublicarEventoFallidoAsync(
+            job.Id, ex.Message, null, CancellationToken.None);
+    }
+
+    #endregion
+
+    private async Task ProcesarJobAsync(
+        BulkLoadJob job,
+        ProcesarJobContext context,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var pasosProgreso = await InicializarProcesamientoAsync(job, context.JobRepositorio, context.ServiceBusService, cancellationToken);
+
+            var filas = await DescargarYLeerExcelAsync(job, context.JobRepositorio, context.ExcelService, context.BlobStorageService, context.ServiceBusService, pasosProgreso, cancellationToken);
+
+            var (tiposZona, nombresZona, nivelesPorTipo, nivelesPorNombre, lugares, tiposIdentificacion) =
+                await ObtenerDatosValidacionAsync(job, context.JobRepositorio, context.ServiceBusService, pasosProgreso, filas.Count, cancellationToken);
+
+            var contextValidacion = new ValidarFilasExcelContext(
+                job,
+                context.JobRepositorio,
+                context.ServiceBusService,
+                tiposZona,
+                nombresZona,
+                lugares,
+                nivelesPorTipo,
+                nivelesPorNombre,
+                tiposIdentificacion,
+                pasosProgreso,
+                context.Logger);
+
+            var resultadosValidacion = await ValidarFilasExcelAsync(filas, contextValidacion, cancellationToken);
+
+            if (resultadosValidacion == null)
+            {
+                return;
+            }
+
+            var contextValidarYProcesar = new ValidarYProcesarFilasContext(
+                job,
+                context.JobRepositorio,
+                context.ServiceBusService,
+                context.CompaniaRepositorio,
+                context.ServicioInternalEntraId,
+                pasosProgreso,
+                context.Logger);
+
+            var (filasValidadas, filasConErrores) = await ValidarYProcesarFilasAsync(
+                filas, resultadosValidacion, contextValidarYProcesar, cancellationToken);
+
+            job.FilasConErrores = filasConErrores.Count;
+            job.FilasExitosas = filasValidadas.Count;
+
+            if (await ManejarErroresValidacionYRetornarAsync(job, context.JobRepositorio, context.ServiceBusService, filasConErrores, filas.Count, cancellationToken))
+            {
+                return;
+            }
+
+            var contextProcesar = new ProcesarFilasValidadasContext(
+                job,
+                context.JobRepositorio,
+                context.ServiceBusService,
+                context.MapperService,
+                context.CrearUsuarioCasoDeUso,
+                pasosProgreso,
+                context.Logger);
+
+            await ProcesarFilasValidadasOManejarErroresAsync(
+                filasValidadas, filasConErrores, contextProcesar, cancellationToken);
+
+            await FinalizarJobAsync(job, context.JobRepositorio, context.ServiceBusService, context.Logger, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            await ManejarExcepcionProcesamientoAsync(job, context.JobRepositorio, context.ServiceBusService, ex);
+            throw;
+        }
+    }
+
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        if (_processor != null)
+        {
+            await _processor.StopProcessingAsync(cancellationToken);
+        }
+        await base.StopAsync(cancellationToken);
+    }
+}
+

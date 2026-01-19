@@ -1,0 +1,294 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Grpc.Catalogos;
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Compartido.Grpc.Documentos;
+using SaludSa.Compartido.Grpc.Seguridad;
+
+namespace SaludSa.Compartido.Infraestructura;
+
+/// <summary>
+/// Extensiones para registrar clientes gRPC en el contenedor de DI
+/// </summary>
+public static class GrpcExtensions
+{
+    /// <summary>
+    /// Registra el cliente gRPC de Catalogos en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Coleccion de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Catalogos (ej: http://localhost:5006)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcCatalogos("http://localhost:5006");
+    /// 
+    /// // O desde configuracion
+    /// builder.Services.AgregarClienteGrpcCatalogos(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcCatalogos(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Catalogos es requerida");
+        }
+
+        // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
+        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
+        // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
+        if (!isHttps)
+        {
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        }
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<CatalogosGrpc.CatalogosGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+
+            options.HttpHandler = handler;
+
+            // Para HTTP sin TLS, forzar HTTP/2
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<ICatalogosGrpcClient, CatalogosGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Catalogos con configuracion desde IConfiguration
+    /// </summary>
+    /// <param name="services">Coleccion de servicios</param>
+    /// <param name="configuration">Configuracion de la aplicacion</param>
+    /// <param name="configKey">Clave de configuracion (default: "gRPC:CatalogosUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En appsettings.json
+    /// {
+    ///   "gRPC": {
+    ///     "CatalogosUrl": "http://localhost:5006"
+    ///   }
+    /// }
+    /// 
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcCatalogos(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcCatalogos(
+        this IServiceCollection services,
+        Microsoft.Extensions.Configuration.IConfiguration configuration,
+        string configKey = "gRPC:CatalogosUrl")
+    {
+        var grpcUrl = configuration[configKey];
+
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new InvalidOperationException(
+                $"La configuracion '{configKey}' no esta definida en appsettings.json. " +
+                $"Agrega la seccion: {{ \"gRPC\": {{ \"CatalogosUrl\": \"http://localhost:5006\" }} }}");
+        }
+
+        return services.AgregarClienteGrpcCatalogos(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Documentos con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:DocumentosUrl")</param>
+    /// <param name="opcionesSection">Sección de configuración para opciones PDF (default: "Pdf")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En appsettings.json
+    /// {
+    ///   "gRPC": {
+    ///     "DocumentosUrl": "http://localhost:5010"
+    ///   },
+    ///   "Pdf": {
+    ///     "Orientacion": "Portrait",
+    ///     "TamanoPapel": "A4",
+    ///     "MargenSuperior": 10,
+    ///     "MargenInferior": 10,
+    ///     "MargenIzquierdo": 10,
+    ///     "MargenDerecho": 10,
+    ///     "IncluirHeader": true,
+    ///     "IncluirFooter": true
+    ///   }
+    /// }
+    /// 
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcDocumentos(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcDocumentos(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:DocumentosUrl",
+        string opcionesSection = "Pdf")
+    {
+        var grpcUrl = configuration[configKey];
+
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new InvalidOperationException(
+                $"La configuración '{configKey}' no está definida en appsettings.json. " +
+                $"Agrega la sección: {{ \"gRPC\": {{ \"DocumentosUrl\": \"http://localhost:5010\" }} }}");
+        }
+
+        // Registrar opciones de PDF desde configuración
+        services.Configure<SaludSa.Compartido.Grpc.Contratos.OpcionesPdf>(configuration.GetSection(opcionesSection));
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<DocumentosGrpc.DocumentosGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+
+            options.HttpHandler = handler;
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<IDocumentosGrpcClient, DocumentosGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Seguridad en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Seguridad (ej: http://localhost:5009)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcSeguridad("http://localhost:5009");
+    /// 
+    /// // O desde configuración
+    /// builder.Services.AgregarClienteGrpcSeguridad(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcSeguridad(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Seguridad es requerida");
+        }
+
+        // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
+        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
+        // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
+        if (!isHttps)
+        {
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        }
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<SeguridadGrpc.SeguridadGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+
+            options.HttpHandler = handler;
+
+            // Para HTTP sin TLS, forzar HTTP/2
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<ISeguridadGrpcClient, SeguridadGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Seguridad con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:SeguridadUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En appsettings.json
+    /// {
+    ///   "gRPC": {
+    ///     "SeguridadUrl": "http://localhost:5009"
+    ///   }
+    /// }
+    /// 
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcSeguridad(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcSeguridad(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:SeguridadUrl")
+    {
+        var grpcUrl = configuration[configKey];
+
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new InvalidOperationException(
+                $"La configuración '{configKey}' no está definida en appsettings.json. " +
+                $"Agrega la sección: {{ \"gRPC\": {{ \"SeguridadUrl\": \"http://localhost:5009\" }} }}");
+        }
+
+        return services.AgregarClienteGrpcSeguridad(grpcUrl);
+    }
+}
+

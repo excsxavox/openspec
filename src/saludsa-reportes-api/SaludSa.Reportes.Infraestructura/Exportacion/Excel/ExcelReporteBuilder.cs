@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Reflection;
 using ClosedXML.Excel;
 using Reportes.Aplicacion.Puertos;
+using SaludSa.Compartido.Utilities;
 
 namespace Reportes.Infraestructura.Exportacion.Excel;
 
@@ -285,17 +286,28 @@ public class ExcelReporteBuilder : IReporteBuilder
     private string ObtenerNombreColumna(string nombrePropiedad, Dictionary<string, string>? columnMappings)
     {
         // Si hay mapeo personalizado, usarlo
-        if (columnMappings != null && columnMappings.ContainsKey(nombrePropiedad))
+        if (columnMappings != null && columnMappings.TryGetValue(nombrePropiedad, out var mappedName))
         {
-            return columnMappings[nombrePropiedad];
+            return mappedName;
         }
 
-        // Mapeo específico para ReporteVentasItemDto
+        // Mapeo específico solo para campos que requieren tratamiento especial
+        // (campos que no siguen la convención PascalCase estándar o tienen nombres especiales)
         var mapeoEspecifico = nombrePropiedad switch
         {
-            "IdentificacionVendedor" => "ID. VENDEDOR",
-            "IdentificacionCliente" => "ID. CLIENTE",
-            "CmpFechaVenta" => "FECHA VENTA",
+            // Casos especiales que no pueden generarse automáticamente
+            "NumeroCertificado" => "NUM. CERTIFICADO", // Requiere punto después de NUM
+            
+            // Reporte de Cancelaciones (mantener hasta que se refactorice)
+            "CmpNombreGrupoProducto" => "GRUPO PRODUCTO",
+            "CmpProducto" => "PRODUCTO",
+            "CmpPlanProducto" => "PLAN",
+            "DescripcionJson" => "ZONIFICACIÓN",
+            "IdJson" => "ZONIFICACIÓN", // Mantener compatibilidad por si acaso
+            "FechaRegistro" => "FECHA REGISTRO",
+            "MotivoCancelacion" => "MOTIVO CANCELACIÓN",
+            "ResponsableCancelacion" => "RESPONSABLE CANCELACIÓN",
+            
             _ => null
         };
 
@@ -304,19 +316,8 @@ public class ExcelReporteBuilder : IReporteBuilder
             return mapeoEspecifico;
         }
 
-        // Mapeo automático
-        var resultado = "";
-        for (int i = 0; i < nombrePropiedad.Length; i++)
-        {
-            if (i > 0 && char.IsUpper(nombrePropiedad[i]))
-            {
-                resultado += " ";
-            }
-            resultado += nombrePropiedad[i];
-        }
-
-        // Convertir a mayúsculas
-        resultado = resultado.ToUpperInvariant();
+        // Usar método del proyecto compartido para conversión automática
+        var resultado = FormatoTexto.ConvertirAFormatoEncabezado(nombrePropiedad);
 
         // Si empieza con "ID", cambiar a "ID."
         if (resultado.StartsWith("ID "))

@@ -1,0 +1,65 @@
+{
+  "individual": {
+    "gruposProductos": [],
+    "accordionItemsByTipoProducto": {
+      "PERSONA": [
+        { "id": "plan", "title": "Selecciona un Plan", "icon": "lucideListChecks" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ],
+      "BIENES": [
+        { "id": "datosBien", "title": "Datos del Bien", "icon": "lucideClipboardList" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ]
+    },
+    "descripcionesPorTipoProducto": {
+      "PERSONA": "Cobertura médica integral para individuos y familias",
+      "BIENES": "Protección para tu vivienda y contenido"
+    }
+  },
+  "vip": {
+    "gruposProductos": [],
+    "accordionItemsByTipoProducto": {
+      "PERSONA": [
+        { "id": "plan", "title": "Selecciona un Plan", "icon": "lucideListChecks" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ],
+      "BIENES": [
+        { "id": "datosBien", "title": "Datos del Bien", "icon": "lucideClipboardList" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ]
+    },
+    "descripcionesPorTipoProducto": {
+      "PERSONA": "Cobertura médica integral para individuos y familias",
+      "BIENES": "Protección para tu vivienda y contenido"
+    }
+  },
+  "empresas": {
+    "gruposProductos": [],
+    "accordionItemsByTipoProducto": {
+      "PERSONA": [
+        { "id": "plan", "title": "Selecciona un Plan", "icon": "lucideListChecks" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ],
+      "BIENES": [
+        { "id": "datosBien", "title": "Datos del Bien", "icon": "lucideBuilding" },
+        { "id": "cliente", "title": "Información del Cliente", "icon": "lucideUser" },
+        { "id": "pago", "title": "Pago", "icon": "lucideCreditCard" },
+        { "id": "facturacion", "title": "Facturación", "icon": "lucideCreditCard" }
+      ]
+    },
+    "descripcionesPorTipoProducto": {
+      "PERSONA": "Cobertura médica integral para empresas",
+      "BIENES": "Soluciones de protección patrimonial corporativa"
+    }
+  }
+}

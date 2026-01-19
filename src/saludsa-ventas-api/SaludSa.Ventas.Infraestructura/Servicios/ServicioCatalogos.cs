@@ -1,0 +1,368 @@
+using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Compartido.Grpc.Contratos;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using Grpc.Core;
+using System.Text.Json;
+
+namespace SaludSa.Ventas.Infraestructura.Servicios;
+
+/// <summary>
+/// Servicio que implementa IServicioCatalogos
+/// Usa gRPC para todos los catálogos (Redis/Affinity y BD)
+/// </summary>
+public class ServicioCatalogos : IServicioCatalogos
+{
+    private const string ClaveLogCodigo = "Codigo";
+    private const string ClaveCodigo = "Codigo";
+    private const string ClaveLogMensaje = "Mensaje";
+    
+    private readonly ICatalogosGrpcClient _catalogosGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+    };
+
+    public ServicioCatalogos(
+        ICatalogosGrpcClient catalogosGrpcClient,
+        ILoggerPort loggerEventGrid)
+    {
+        _catalogosGrpcClient = catalogosGrpcClient;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    public async Task<CatalogoCompleto?> ObtenerCatalogoCompletoAsync(
+        string codigo,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuestaRaw = await _catalogosGrpcClient.ObtenerCatalogoPorCodigoAsync(codigo, idEmpresa: null, cancellationToken);
+
+            if (!respuestaRaw.Exito)
+            {
+                LogErrorRespuestaNoExitosa(codigo, respuestaRaw.Mensaje ?? string.Empty);
+                return null;
+            }
+
+            var datos = DeserializarCatalogoCompleto(codigo, respuestaRaw.DatosJson);
+            if (datos == null)
+            {
+                return null;
+            }
+
+            return ConstruirCatalogoCompleto(datos);
+        }
+        catch (JsonException ex)
+        {
+            LogErrorJson(codigo, ex);
+            return null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            LogErrorOperacion(codigo, ex);
+            return null;
+        }
+        catch (RpcException ex)
+        {
+            LogErrorGrpc(codigo, ex);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            LogErrorInesperado(codigo, ex);
+            return null;
+        }
+    }
+
+    private void LogErrorRespuestaNoExitosa(string codigo, string mensaje)
+    {
+        _loggerEventGrid.Error(
+            "Error al obtener catálogo completo vía gRPC",
+            null,
+            new Dictionary<string, string>
+            {
+                { ClaveCodigo, codigo },
+                { ClaveLogMensaje, mensaje }
+            });
+    }
+
+    private CatalogoCompletoDto? DeserializarCatalogoCompleto(string codigo, string? datosJson)
+    {
+        if (string.IsNullOrEmpty(datosJson))
+        {
+            LogErrorDatosNull(codigo, datosJson);
+            return null;
+        }
+
+        try
+        {
+            var datos = System.Text.Json.JsonSerializer.Deserialize<CatalogoCompletoDto>(datosJson, JsonOptions);
+            if (datos == null)
+            {
+                LogErrorDatosNull(codigo, datosJson);
+                return null;
+            }
+
+            if (datos.Catalogo == null)
+            {
+                return null;
+            }
+
+            return datos;
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            var jsonPreview = datosJson.Length > 1000 
+                ? string.Concat(datosJson.AsSpan(0, 1000), "...") 
+                : datosJson;
+            _loggerEventGrid.Error(
+                "Error al deserializar catálogo completo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveCodigo, codigo },
+                    { "JsonPreview", jsonPreview }
+                });
+            return null;
+        }
+    }
+
+    private void LogErrorDatosNull(string codigo, string? datosJson)
+    {
+        var jsonPreview = datosJson?.Length > 500 
+            ? string.Concat(datosJson.AsSpan(0, 500), "...") 
+            : datosJson ?? "null";
+        _loggerEventGrid.Error(
+            "El catálogo completo se obtuvo pero Datos es null después de deserializar",
+            null,
+            new Dictionary<string, string>
+            {
+                { ClaveCodigo, codigo },
+                { "JsonPreview", jsonPreview }
+            });
+    }
+
+    private static CatalogoCompleto ConstruirCatalogoCompleto(CatalogoCompletoDto datos)
+    {
+        return new CatalogoCompleto
+        {
+            Codigo = datos.Catalogo!.Codigo,
+            Variables = datos.Detalles?
+                .Where(d => d != null && d.Activo)
+                .OrderBy(d => d.Orden)
+                .Select(d => new CatalogoVariable
+                {
+                    CodigoVariable = d.Codigo,
+                    Descripcion = d.Valor,
+                    Orden = d.Orden,
+                    EstaActiva = d.Activo
+                })
+                .ToList() ?? new List<CatalogoVariable>()
+        };
+    }
+
+    private void LogErrorJson(string codigo, JsonException ex)
+    {
+        _loggerEventGrid.Error(
+            "Error al parsear JSON de catálogo completo. JSON recibido puede estar mal formado",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo }
+            });
+    }
+
+    private void LogErrorOperacion(string codigo, InvalidOperationException ex)
+    {
+        _loggerEventGrid.Error(
+            "Error de operación al obtener catálogo completo",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo },
+                { ClaveLogMensaje, ex.Message }
+            });
+    }
+
+    private void LogErrorGrpc(string codigo, RpcException ex)
+    {
+        _loggerEventGrid.Error(
+            "Error gRPC al obtener catálogo completo",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo },
+                { "Status", ex.StatusCode.ToString() },
+                { ClaveLogMensaje, ex.Status.Detail ?? string.Empty }
+            });
+    }
+
+    private void LogErrorInesperado(string codigo, Exception ex)
+    {
+        _loggerEventGrid.Error(
+            "Error inesperado al obtener catálogo completo vía gRPC",
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveLogCodigo, codigo },
+                { "Tipo", ex.GetType().Name },
+                { ClaveLogMensaje, ex.Message }
+            });
+    }
+
+    public async Task<PlanDetalle?> ObtenerPlanPorIdAsync(
+        long planId,
+        long empresaId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Obtener el catálogo de planes desde Redis vía gRPC
+            // Nota: empresaId se usa como sponsorId para obtener los planes
+            var respuesta = await _catalogosGrpcClient.ObtenerPlanesAsync<PlanAffinityDto>(
+                empresaId, // Este es el sponsorId según el endpoint /api/catalogos/v1/catalogo/planes?idSponsor=9
+                cancellationToken);
+
+            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
+            {
+                return null;
+            }
+
+            // Buscar el plan específico
+            var plan = respuesta.Datos.FirstOrDefault(p => p.Id == planId);
+            
+            if (plan == null)
+            {
+                return null;
+            }
+
+            // Procesar coberturas: pueden venir como string HTML o como lista de objetos
+            List<Cobertura>? coberturasLista = null;
+            string? coberturasHtml = null;
+
+            if (plan.Coverages.HasValue)
+            {
+                var jsonElement = plan.Coverages.Value;
+                
+                if (jsonElement.ValueKind == JsonValueKind.String)
+                {
+                    // Es un string HTML
+                    coberturasHtml = jsonElement.GetString();
+                }
+                else if (jsonElement.ValueKind == JsonValueKind.Array)
+                {
+                    // Es una lista de objetos
+                    try
+                    {
+                        var coberturasDto = JsonSerializer.Deserialize<List<CoberturaAffinityDto>>(jsonElement.GetRawText());
+                        coberturasLista = coberturasDto?
+                            .Select(c => new Cobertura
+                            {
+                                Nombre = c.Name ?? string.Empty,
+                                Limite = c.Limit ?? string.Empty,
+                                AseguradoCubierto = c.InsuredCovered
+                            })
+                            .ToList() ?? new List<Cobertura>();
+                    }
+                    catch (Exception ex)
+                    {
+                        _loggerEventGrid.Warning(
+                            "Error al deserializar coberturas como lista para plan",
+                            new Dictionary<string, string>
+                            {
+                                { "PlanId", planId.ToString() },
+                                { ClaveLogMensaje, ex.Message }
+                            });
+                    }
+                }
+            }
+
+            // Mapear al modelo del dominio
+            var planDetalle = new PlanDetalle
+            {
+                Id = plan.Id,
+                Nombre = plan.Name ?? string.Empty,
+                Precio = plan.Cost,
+                CodigoImagen = plan.ImageCode,
+                Coberturas = coberturasLista ?? new List<Cobertura>(),
+                HtmlCoberturas = coberturasHtml // Agregar HTML de coberturas si existe
+            };
+
+            return planDetalle;
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al parsear JSON de planes para empresa",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "EmpresaId", empresaId.ToString() }
+                });
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener plan para empresa vía gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "PlanId", planId.ToString() },
+                    { "EmpresaId", empresaId.ToString() }
+                });
+            return null;
+        }
+    }
+
+    // DTOs para parsear la respuesta de Affinity
+    private sealed class PlanAffinityDto
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
+        public long Id { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
+        public string? Name { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("price")]
+        public decimal Cost { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("image_code")]
+        public string? ImageCode { get; set; }
+        
+        // Coverages puede venir como string HTML o como lista de objetos
+        // Usar JsonElement para manejar ambos casos dinámicamente
+        [System.Text.Json.Serialization.JsonPropertyName("coverages")]
+        public System.Text.Json.JsonElement? Coverages { get; set; }
+    }
+
+    /// <summary>
+    /// DTO para deserialización de coberturas de Affinity
+    /// Las propiedades se asignan durante la deserialización JSON y se usan después
+    /// </summary>
+    private sealed class CoberturaAffinityDto
+    {
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? Name { get; private set; }
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? Limit { get; private set; }
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? InsuredCovered { get; private set; }
+    }
+}
+

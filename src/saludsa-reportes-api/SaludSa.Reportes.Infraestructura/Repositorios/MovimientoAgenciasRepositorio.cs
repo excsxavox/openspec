@@ -1,0 +1,214 @@
+using System.Text.Json;
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using Reportes.Aplicacion.DTOs;
+using Reportes.Dominio.Repositorios;
+using Reportes.Infraestructura.Data;
+using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
+using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Utilities.Fecha;
+
+namespace Reportes.Infraestructura.Repositorios;
+
+/// <summary>
+/// Implementación del repositorio de movimientos de agencias usando Entity Framework Core con Microsoft Fabric
+/// </summary>
+public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
+{
+    private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
+    private readonly ILoggerPort _loggerEventGrid;
+    private readonly IMapper _mapper;
+
+    public MovimientoAgenciasRepositorio(
+        IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
+        ILoggerPort loggerEventGrid,
+        IMapper mapper)
+    {
+        _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+    }
+
+    public async Task<(List<ReporteMovimientoAgenciasItemDto> Datos, int TotalRegistros)> ConsultarMovimientoAgenciasAsync(
+        ReporteMovimientoAgenciasConsultaRequest request,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+            var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
+                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
+
+            // Optimización: Usar helper centralizado para COUNT optimizado
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+
+            var resultados = await query
+                .OrderByDescending(ma => ma.FechaDesde)
+                .ThenBy(ma => ma.NombreVendedor)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados);
+
+            return (datos, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar movimientos de agencias",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<List<ReporteMovimientoAgenciasItemDto>> ConsultarMovimientoAgenciasParaExportarAsync(
+        ReporteMovimientoAgenciasExportarRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+            var query = AplicarFiltrosMovimientoAgencias(context, request.FechaDesde, request.FechaHasta,
+                request.Sponsors, request.Perfiles, request.NombreUsuario, request.FiltrosDinamicos);
+
+            var resultados = await query
+                .OrderByDescending(ma => ma.FechaDesde)
+                .ThenBy(ma => ma.NombreVendedor)
+                .ToListAsync(cancellationToken);
+
+            var datos = _mapper.Map<List<ReporteMovimientoAgenciasItemDto>>(resultados);
+
+            return datos;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar movimientos de agencias para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Centraliza la lógica de filtrado para el reporte de movimientos de agencias.
+    /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
+    /// 
+    /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
+    /// El filtro de fechas usa solape (overlap) con FECHA_DESDE y FECHA_HASTA de la tabla.
+    /// </summary>
+    private static IQueryable<MovimientoAgencia> AplicarFiltrosMovimientoAgencias(
+        ReportesDbContext context,
+        string fechaDesdeStr,
+        string fechaHastaStr,
+        List<string> sponsors,
+        List<string>? perfiles,
+        string? nombreUsuario,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
+            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
+            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+
+        var query = context.MovimientosAgencias.AsNoTracking().AsQueryable();
+        query = AplicarFiltroFechaMovimientoAgencias(query, fechaDesde, fechaHasta);
+        query = AplicarFiltroSponsorsMovimientoAgencias(query, sponsors);
+        query = AplicarFiltroPerfilesMovimientoAgencias(query, perfiles);
+        query = AplicarFiltroNombreUsuarioMovimientoAgencias(query, nombreUsuario);
+        query = AplicarFiltrosDinamicosMovimientoAgencias(query, filtrosDinamicos);
+
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica filtro de fechas usando solape (overlap).
+    /// Un registro se incluye si su rango [FECHA_DESDE, FECHA_HASTA] se solapa con el rango del usuario [fechaDesde, fechaHasta].
+    /// Solape: FECHA_DESDE <= fechaHasta AND FECHA_HASTA >= fechaDesde
+    /// </summary>
+    private static IQueryable<MovimientoAgencia> AplicarFiltroFechaMovimientoAgencias(
+        IQueryable<MovimientoAgencia> query,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
+        return query.Where(ma => ma.FechaDesde != null && ma.FechaHasta != null &&
+            ma.FechaDesde <= fechaHasta && ma.FechaHasta >= fechaDesde);
+    }
+
+    private static IQueryable<MovimientoAgencia> AplicarFiltroSponsorsMovimientoAgencias(
+        IQueryable<MovimientoAgencia> query,
+        List<string> sponsors)
+    {
+        var idsValidos = ParsearIdsShort(sponsors);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(ma => ma.IdSponsor != null && idsValidos.Contains(ma.IdSponsor.Value));
+    }
+
+    private static IQueryable<MovimientoAgencia> AplicarFiltroPerfilesMovimientoAgencias(
+        IQueryable<MovimientoAgencia> query,
+        List<string>? perfiles)
+    {
+        var idsValidos = ParsearIdsShort(perfiles);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(ma => ma.IdPerfil != null && idsValidos.Contains(ma.IdPerfil.Value));
+    }
+
+    private static IQueryable<MovimientoAgencia> AplicarFiltroNombreUsuarioMovimientoAgencias(
+        IQueryable<MovimientoAgencia> query,
+        string? nombreUsuario)
+    {
+        if (string.IsNullOrWhiteSpace(nombreUsuario))
+            return query;
+
+        var nombreBusqueda = nombreUsuario.Trim();
+        return query.Where(ma =>
+            (ma.NombreVendedor != null && ma.NombreVendedor.Contains(nombreBusqueda)) ||
+            (ma.IdentificacionVendedor != null && ma.IdentificacionVendedor.Contains(nombreBusqueda)));
+    }
+
+    private static IQueryable<MovimientoAgencia> AplicarFiltrosDinamicosMovimientoAgencias(
+        IQueryable<MovimientoAgencia> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                query = query.Where(ma => ma.IdJson != null && EF.Functions.Like(ma.IdJson, pattern));
+            }
+        }
+
+        return query;
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
+    }
+}

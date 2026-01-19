@@ -1,0 +1,112 @@
+### =========================================
+### REGISTRAR PERSONA EN AFFINITY
+### Datos basados en catálogos precargados en Redis
+### 
+### COMBINACIÓN REAL - SPONSOR 9 (Banco Internacional):
+### - sponsorId: 9
+### - grupoId: 3 (Familia Protegida)
+### - productoId: 16 (Familia Protegida Plus)
+### - planId: 26 (Familia Protegida Plus)
+### - detallePlanId: 26
+### - tipoCliente: NATURAL (Código: "P")
+### =========================================
+@baseUrl = https://localhost:7006
+
+###
+### EJEMPLO 1: Persona Individual - Quito, Pichincha
+### Datos: Cédula, Masculino, Cuenta Corriente
+###
+POST {{baseUrl}}/api/catalogos/v1/registrar-persona
+Content-Type: application/json
+
+{
+  "tipoIdentificacionId": 1,
+  "identificacion": "1712345678",
+  "nombre": "Carlos Andrés",
+  "apellido": "Martínez Rodríguez",
+  "generoId": 1,
+  "fechaNacimiento": "1990-03-15T00:00:00Z",
+  "provinciaId": 11,
+  "vendedorId": 1,
+  "zonificacionId": 1,
+  "ciudadId": 1,
+  "direccion": "Av. 6 de Diciembre N34-120 y Whymper",
+  "telefono": "0998765432",
+  "email": "carlos.martinez@gmail.com",
+  "detallePlanId": 26,
+  "tipoCuentaId": 1,
+  "numeroCuenta": "2200123456",
+  "aceptacionDigital": true,
+  "titular": null
+}
+
+###
+### EJEMPLO 2: Persona con Titular Diferente
+### El titular de la cuenta no es el beneficiario
+###
+POST {{baseUrl}}/api/catalogos/v1/registrar-persona
+Content-Type: application/json
+
+{
+  "tipoIdentificacionId": 1,
+  "identificacion": "0912345678",
+  "nombre": "Andrea Paola",
+  "apellido": "García Vásquez",
+  "generoId": 2,
+  "fechaNacimiento": "2005-07-22T00:00:00Z",
+  "provinciaId": 9,
+  "vendedorId": 2,
+  "zonificacionId": 2,
+  "ciudadId": 2,
+  "direccion": "Av. 9 de Octubre y Malecón",
+  "telefono": "0987654321",
+  "email": "andrea.garcia@hotmail.com",
+  "detallePlanId": 26,
+  "tipoCuentaId": 2,
+  "numeroCuenta": "3300654321",
+  "aceptacionDigital": true,
+  "titular": {
+    "tipoIdentificacionId": 1,
+    "identificacion": "0912345679",
+    "nombre": "Roberto Carlos",
+    "apellido": "García Medina",
+    "generoId": 1,
+    "fechaNacimiento": "1975-11-10T00:00:00Z",
+    "provinciaId": 9,
+    "ciudadId": 2,
+    "direccion": "Av. 9 de Octubre y Malecón",
+    "telefono": "0998765433",
+    "email": "roberto.garcia@gmail.com"
+  }
+}
+
+###
+### EJEMPLO 3: Persona de Cuenca, Azuay
+### Datos: Cédula, Femenino, Cuenta de Ahorros
+###
+POST {{baseUrl}}/api/catalogos/v1/registrar-persona
+Content-Type: application/json
+
+{
+  "tipoIdentificacionId": 1,
+  "identificacion": "0102345678",
+  "nombre": "María Fernanda",
+  "apellido": "López Castro",
+  "generoId": 2,
+  "fechaNacimiento": "1988-05-20T00:00:00Z",
+  "provinciaId": 1,
+  "vendedorId": 3,
+  "zonificacionId": 1,
+  "ciudadId": 3,
+  "direccion": "Calle Larga 5-42 y Mariano Cueva",
+  "telefono": "0991234567",
+  "email": "maria.lopez@yahoo.com",
+  "detallePlanId": 26,
+  "tipoCuentaId": 2,
+  "numeroCuenta": "1100987654",
+  "aceptacionDigital": false,
+  "titular": null
+}
+
+###
+

@@ -1,0 +1,307 @@
+{
+  "sectionGridColumns": 2,
+  "secciones": {
+    "datosGenerales": {
+      "id": "datosGenerales",
+      "nombre": "Datos generales",
+      "icon": "lucideUser",
+      "orden": 1,
+      "enabled": true,
+      "columns": 2,
+      "sectionColSpan": 2,
+      "campos": {
+        "documentoIdentidad": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Documento de identidad",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "disabled": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 10,
+            "maxLength": 13
+          },
+          "colSpan": 2
+        },
+        "nombres": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Nombres",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 2,
+            "maxLength": 50
+          }
+        },
+        "apellidos": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Apellidos",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "disabled": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {
+            "minLength": 2,
+            "maxLength": 50
+          }
+        },
+        "genero": {
+          "tipo": "select",
+          "show": true,
+          "label": "Género",
+          "labelColor": "primary",
+          "required": true,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "GENEROS"
+        },
+        "estadoCivil": {
+          "tipo": "select",
+          "show": true,
+          "label": "Estado civil",
+          "labelColor": "primary",
+          "required": true,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "ESTADOS_CIVILES"
+        },
+        "nacionalidad": {
+          "tipo": "select",
+          "show": true,
+          "label": "Nacionalidad",
+          "labelColor": "primary",
+          "required": true,
+          "disabled": false,
+          "validators": {},
+          "endpoint": "NACIONALIDADES",
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        }
+      }
+    },
+    "datosNacimiento": {
+      "id": "datosNacimiento",
+      "nombre": "Datos de nacimiento",
+      "icon": "lucideCalendar",
+      "orden": 2,
+      "enabled": true,
+      "columns": 1,
+      "campos": {
+        "lugarNacimiento": {
+          "tipo": "select",
+          "show": true,
+          "label": "Lugar de nacimiento",
+          "labelColor": "primary",
+          "required": true,
+          "disabled": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {},
+          "endpoint": "PROVINCIAS"
+        },
+        "fechaNacimiento": {
+          "tipo": "datepicker",
+          "show": true,
+          "label": "Fecha de nacimiento",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "className": "bg-[var(--color-white)]",
+          "validators": {}
+        }
+      }
+    },
+    "datosDomicilio": {
+      "id": "datosDomicilio",
+      "nombre": "Datos de domicilio",
+      "icon": "lucideHome",
+      "orden": 3,
+      "enabled": true,
+      "columns": 2,
+      "campos": {
+        "provincia": {
+          "tipo": "select",
+          "show": true,
+          "label": "Provincia",
+          "labelColor": "primary",
+          "required": true,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "PROVINCIAS"
+        },
+        "ciudad": {
+          "tipo": "select",
+          "show": true,
+          "label": "Ciudad",
+          "labelColor": "primary",
+          "required": true,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "CIUDADES",
+          "dependsOn": "provincia"
+        },
+        "direccion": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Dirección",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "validators": {
+            "minLength": 5,
+            "maxLength": 200
+          },
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        }
+      }
+    },
+    "datosContacto": {
+      "id": "datosContacto",
+      "nombre": "Datos de contacto",
+      "icon": "lucideContact",
+      "orden": 4,
+      "enabled": true,
+      "columns": 2,
+      "campos": {
+        "telefonoCasa": {
+          "tipo": "input",
+          "inputType": "tel",
+          "show": true,
+          "label": "Teléfono casa",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {
+            "minLength": 7,
+            "maxLength": 10
+          },
+          "allowedChars": "0-9",
+          "className": "bg-[var(--color-white)]"
+        },
+        "celular": {
+          "tipo": "input",
+          "inputType": "tel",
+          "show": true,
+          "label": "Celular",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "validators": {
+            "minLength": 10,
+            "maxLength": 10
+          },
+          "allowedChars": "0-9",
+          "className": "bg-[var(--color-white)]"
+        },
+        "email": {
+          "tipo": "input",
+          "inputType": "email",
+          "show": true,
+          "label": "Email",
+          "labelColor": "primary",
+          "required": true,
+          "readonly": false,
+          "validators": {
+            "email": true,
+            "maxLength": 100
+          },
+          "className": "bg-[var(--color-white)]"
+        },
+        "clienteSinEmail": {
+          "tipo": "checkbox",
+          "show": true,
+          "label": "El cliente no dispone de email",
+          "labelColor": "primary",
+          "required": false,
+          "validators": {}
+        }
+      }
+    },
+    "datosTrabajo": {
+      "id": "datosTrabajo",
+      "nombre": "Datos de trabajo",
+      "icon": "lucideBriefcase",
+      "orden": 5,
+      "enabled": true,
+      "columns": 2,
+      "campos": {
+        "empresa": {
+          "tipo": "input",
+          "inputType": "text",
+          "show": true,
+          "label": "Empresa",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {
+            "maxLength": 100
+          },
+          "className": "bg-[var(--color-white)]"
+        },
+        "ocupacion": {
+          "tipo": "select",
+          "show": true,
+          "label": "Ocupación",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "OCUPACION"
+        },
+        "provinciaTrabajo": {
+          "tipo": "select",
+          "show": true,
+          "label": "Provincia",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "PROVINCIAS"
+        },
+        "ciudadTrabajo": {
+          "tipo": "select",
+          "show": true,
+          "label": "Ciudad",
+          "labelColor": "primary",
+          "required": false,
+          "disabled": false,
+          "validators": {},
+          "className": "bg-[var(--color-white)]",
+          "endpoint": "CIUDADES",
+          "dependsOn": "provinciaTrabajo"
+        },
+        "telefonoTrabajo": {
+          "tipo": "input",
+          "inputType": "tel",
+          "show": true,
+          "label": "Teléfono trabajo",
+          "labelColor": "primary",
+          "required": false,
+          "readonly": false,
+          "validators": {
+            "minLength": 7,
+            "maxLength": 10
+          },
+          "allowedChars": "0-9",
+          "className": "bg-[var(--color-white)]",
+          "colSpan": 2
+        }
+      }
+    }
+  }
+}

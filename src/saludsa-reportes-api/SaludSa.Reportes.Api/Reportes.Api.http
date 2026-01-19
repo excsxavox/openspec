@@ -1,6 +1,6 @@
 ### API de Reportes SaludSa - Testing de Endpoints
 ### Base URL
-@baseUrl = https://localhost:7002
+@baseUrl = https://localhost:5002
 @contentType = application/json
 
 ###############################################################################
@@ -19,11 +19,7 @@ Accept: application/json
 # REPORTE DE VENTAS - ENDPOINTS
 ###############################################################################
 
-### 3. Obtener Filtros para Reporte de Ventas
-GET {{baseUrl}}/api/reportes/ventas/filtros
-Accept: application/json
-
-### 4. Consultar Reporte de Ventas (Sin filtros - Primera página)
+### 3. Consultar Reporte de Ventas (Sin filtros - Primera página)
 POST {{baseUrl}}/api/reportes/ventas/consultar
 Content-Type: {{contentType}}
 
@@ -149,11 +145,7 @@ Content-Type: {{contentType}}
 # REPORTE TOTAL - ENDPOINTS
 ###############################################################################
 
-### 11. Obtener Filtros para Reporte Total
-GET {{baseUrl}}/api/reportes/total/filtros
-Accept: application/json
-
-### 12. Contar Registros de Reporte Total (Tipo: venta)
+### 11. Contar Registros de Reporte Total (Tipo: venta)
 POST {{baseUrl}}/api/reportes/total/contar
 Content-Type: {{contentType}}
 
@@ -287,6 +279,194 @@ Content-Type: {{contentType}}
   "tipoFecha": "invalido",
   "fechaDesde": "2024-01-01",
   "fechaHasta": "2024-12-31"
+}
+
+###############################################################################
+# REPORTE DE CANCELACIONES - ENDPOINTS
+###############################################################################
+
+### 20. Consultar Reporte de Cancelaciones (Sin paginación - Todos los datos)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025"
+}
+
+### 22. Consultar Reporte de Cancelaciones (Con paginación)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025"
+}
+
+### 23. Consultar Reporte de Cancelaciones (Con filtros completos)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025",
+  "gruposProducto": ["1", "2"],
+  "productos": ["10", "20"],
+  "planes": ["100", "200"],
+  "sponsors": ["1", "2"],
+  "vendedores": ["5", "6"],
+  "tipoReporte": 1
+}
+
+### 24. Consultar Reporte de Cancelaciones (Tipo: Automáticas - ID_TIPO_CANCELACION = 1)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025",
+  "tipoReporte": 1
+}
+
+### 25. Consultar Reporte de Cancelaciones (Tipo: Retenciones - ID_TIPO_CANCELACION = 2)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025",
+  "tipoReporte": 2
+}
+
+### 26. Consultar Reporte de Cancelaciones (Tipo: Consolidado - sin tipoReporte)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": "30/06/2025"
+}
+
+### 27. Consultar Reporte de Cancelaciones (Validación: fechaDesde vacía)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "",
+  "fechaHasta": "30/06/2025"
+}
+
+### 28. Consultar Reporte de Cancelaciones (Validación: fechaHasta vacía)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "01/06/2025",
+  "fechaHasta": ""
+}
+
+### 29. Consultar Reporte de Cancelaciones (Validación: fechaDesde mayor que fechaHasta)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/consultar
+Content-Type: {{contentType}}
+
+{
+  "fechaDesde": "30/06/2025",
+  "fechaHasta": "01/06/2025"
+}
+
+### 30. Exportar Reporte de Cancelaciones (Sin filtros)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/exportar
+Content-Type: {{contentType}}
+
+{
+  "tipoExportacion": "Excel",
+  "nombreArchivo": "RptCancelaciones_test_19122025_001.xlsx",
+  "nombreReporte": "REPORTE DE CANCELACIONES",
+  "filtros": {
+    "fechaDesde": "01/06/2025",
+    "fechaHasta": "30/06/2025"
+  }
+}
+
+### 31. Exportar Reporte de Cancelaciones (Con filtros completos)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/exportar
+Content-Type: {{contentType}}
+
+{
+  "tipoExportacion": "Excel",
+  "nombreArchivo": "RptCancelaciones_test_19122025_002.xlsx",
+  "nombreReporte": "REPORTE DE CANCELACIONES",
+  "sponsorId": "1",
+  "filtros": {
+    "fechaDesde": "01/06/2025",
+    "fechaHasta": "30/06/2025",
+    "gruposProducto": ["1"],
+    "productos": ["10"],
+    "planes": ["100"],
+    "sponsors": ["1"],
+    "vendedores": ["5"],
+    "tipoReporte": 1,
+    "region": "Región Centro",
+    "zona": "Zona Norte"
+  }
+}
+
+### 32. Exportar Reporte de Cancelaciones (Tipo: Automáticas)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/exportar
+Content-Type: {{contentType}}
+
+{
+  "tipoExportacion": "Excel",
+  "nombreArchivo": "RptCancelaciones_automáticas_19122025_001.xlsx",
+  "nombreReporte": "REPORTE DE CANCELACIONES - AUTOMÁTICAS",
+  "filtros": {
+    "fechaDesde": "01/06/2025",
+    "fechaHasta": "30/06/2025",
+    "tipoReporte": 1
+  }
+}
+
+### 33. Exportar Reporte de Cancelaciones (Tipo: Retenciones)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/exportar
+Content-Type: {{contentType}}
+
+{
+  "tipoExportacion": "Excel",
+  "nombreArchivo": "RptCancelaciones_retenciones_19122025_001.xlsx",
+  "nombreReporte": "REPORTE DE CANCELACIONES - RETENCIONES",
+  "filtros": {
+    "fechaDesde": "01/06/2025",
+    "fechaHasta": "30/06/2025",
+    "tipoReporte": 2
+  }
+}
+
+### 34. Exportar Reporte de Cancelaciones (Validación: nombre archivo sin extensión)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/exportar
+Content-Type: {{contentType}}
+
+{
+  "tipoExportacion": "Excel",
+  "nombreArchivo": "RptCancelaciones_test_19122025_001",
+  "nombreReporte": "REPORTE DE CANCELACIONES",
+  "filtros": {
+    "fechaDesde": "01/06/2025",
+    "fechaHasta": "30/06/2025"
+  }
+}
+
+### 35. Exportar Reporte de Cancelaciones (Validación: tipo exportación no soportado)
+POST {{baseUrl}}/api/reportes/v1/cancelaciones/exportar
+Content-Type: {{contentType}}
+
+{
+  "tipoExportacion": "PDF",
+  "nombreArchivo": "RptCancelaciones_test_19122025_001.xlsx",
+  "nombreReporte": "REPORTE DE CANCELACIONES",
+  "filtros": {
+    "fechaDesde": "01/06/2025",
+    "fechaHasta": "30/06/2025"
+  }
 }
 
 ###############################################################################

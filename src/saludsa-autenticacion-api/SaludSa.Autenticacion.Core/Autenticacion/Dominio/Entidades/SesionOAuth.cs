@@ -16,11 +16,6 @@ public class SesionOAuth
     public string Nonce { get; private set; }
 
     /// <summary>
-    /// Hash del correo del usuario
-    /// </summary>
-    public string HashCorreo { get; private set; }
-
-    /// <summary>
     /// ID del usuario
     /// </summary>
     public Guid IdUsuario { get; private set; }
@@ -31,9 +26,9 @@ public class SesionOAuth
     public int Tipo { get; private set; }
 
     /// <summary>
-    /// ID de empresa del usuario
+    /// ID de compañía del usuario
     /// </summary>
-    public Guid IdEmpresa { get; private set; }
+    public Guid IdCompania { get; private set; }
 
     /// <summary>
     /// Timestamp de creación (Unix)
@@ -55,45 +50,33 @@ public class SesionOAuth
     /// </summary>
     public string RedirectUri { get; private set; }
 
+    /// <summary>
+    /// Code Verifier para PKCE (Proof Key for Code Exchange)
+    /// </summary>
+    public string? CodeVerifier { get; private set; }
+
     private SesionOAuth()
     {
         State = string.Empty;
         Nonce = string.Empty;
-        HashCorreo = string.Empty;
         RedirectUri = string.Empty;
     }
 
-    public SesionOAuth(
-        string state,
-        string nonce,
-        string hashCorreo,
-        Guid idUsuario,
-        int tipo,
-        Guid idEmpresa,
-        string redirectUri,
-        int ttlSegundos = 300)
+    public SesionOAuth(DatosSesionOAuth datos)
     {
-        if (string.IsNullOrWhiteSpace(state))
-            throw new ArgumentException("El state es requerido", nameof(state));
+        ArgumentNullException.ThrowIfNull(datos);
 
-        if (string.IsNullOrWhiteSpace(nonce))
-            throw new ArgumentException("El nonce es requerido", nameof(nonce));
+        datos.Validar();
 
-        if (string.IsNullOrWhiteSpace(hashCorreo))
-            throw new ArgumentException("El hash del correo es requerido", nameof(hashCorreo));
-
-        if (string.IsNullOrWhiteSpace(redirectUri))
-            throw new ArgumentException("La URI de redirección es requerida", nameof(redirectUri));
-
-        State = state;
-        Nonce = nonce;
-        HashCorreo = hashCorreo;
-        IdUsuario = idUsuario;
-        Tipo = tipo;
-        IdEmpresa = idEmpresa;
-        RedirectUri = redirectUri;
+        State = datos.State;
+        Nonce = datos.Nonce;
+        IdUsuario = datos.IdUsuario;
+        Tipo = datos.Tipo;
+        IdCompania = datos.IdCompania;
+        RedirectUri = datos.RedirectUri;
+        CodeVerifier = datos.CodeVerifier;
         Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        TtlSegundos = ttlSegundos;
+        TtlSegundos = datos.TtlSegundos;
     }
 
     /// <summary>
@@ -103,5 +86,29 @@ public class SesionOAuth
     {
         var tiempoTranscurrido = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - Timestamp;
         return tiempoTranscurrido > TtlSegundos;
+    }
+}
+
+public class DatosSesionOAuth
+{
+    public required string State { get; init; }
+    public required string Nonce { get; init; }
+    public required Guid IdUsuario { get; init; }
+    public required int Tipo { get; init; }
+    public required Guid IdCompania { get; init; }
+    public required string RedirectUri { get; init; }
+    public int TtlSegundos { get; init; } = 300;
+    public string? CodeVerifier { get; init; }
+
+    public void Validar()
+    {
+        if (string.IsNullOrWhiteSpace(State))
+            throw new ArgumentException("El state es requerido");
+
+        if (string.IsNullOrWhiteSpace(Nonce))
+            throw new ArgumentException("El nonce es requerido");
+
+        if (string.IsNullOrWhiteSpace(RedirectUri))
+            throw new ArgumentException("La URI de redirección es requerida");
     }
 }

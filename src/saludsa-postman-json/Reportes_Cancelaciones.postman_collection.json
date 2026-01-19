@@ -1,0 +1,528 @@
+{
+	"info": {
+		"_postman_id": "cancelaciones-reporte-001",
+		"name": "Reporte de Cancelaciones - API",
+		"description": "Colección de casos de prueba para el Reporte de Cancelaciones",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Obtener Filtros",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/filtros",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"filtros"
+					]
+				}
+			}
+		},
+		{
+			"name": "Consultar - Sin paginación",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"01/06/2025\",\n  \"fechaHasta\": \"30/06/2025\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Consultar - Con paginación",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"01/06/2025\",\n  \"fechaHasta\": \"30/06/2025\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					],
+					"query": [
+						{
+							"key": "pagina",
+							"value": "1"
+						},
+						{
+							"key": "tamanoPagina",
+							"value": "25"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Consultar - Con filtros completos",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"01/06/2025\",\n  \"fechaHasta\": \"30/06/2025\",\n  \"gruposProducto\": [\"1\", \"2\"],\n  \"productos\": [\"10\", \"20\"],\n  \"planes\": [\"100\", \"200\"],\n  \"sponsors\": [\"1\", \"2\"],\n  \"vendedores\": [\"5\", \"6\"],\n  \"tipoReporte\": 1\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					],
+					"query": [
+						{
+							"key": "pagina",
+							"value": "1"
+						},
+						{
+							"key": "tamanoPagina",
+							"value": "25"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Consultar - Tipo Automáticas",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"01/06/2025\",\n  \"fechaHasta\": \"30/06/2025\",\n  \"tipoReporte\": 1\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					],
+					"query": [
+						{
+							"key": "pagina",
+							"value": "1"
+						},
+						{
+							"key": "tamanoPagina",
+							"value": "25"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Consultar - Tipo Retenciones",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"01/06/2025\",\n  \"fechaHasta\": \"30/06/2025\",\n  \"tipoReporte\": 2\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					],
+					"query": [
+						{
+							"key": "pagina",
+							"value": "1"
+						},
+						{
+							"key": "tamanoPagina",
+							"value": "25"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Consultar - Tipo Consolidado",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"01/06/2025\",\n  \"fechaHasta\": \"30/06/2025\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar?pagina=1&tamanoPagina=25",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					],
+					"query": [
+						{
+							"key": "pagina",
+							"value": "1"
+						},
+						{
+							"key": "tamanoPagina",
+							"value": "25"
+						}
+					]
+				}
+			}
+		},
+		{
+			"name": "Validación - fechaDesde vacía",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"\",\n  \"fechaHasta\": \"30/06/2025\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Validación - fechaHasta vacía",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"01/06/2025\",\n  \"fechaHasta\": \"\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Validación - fechaDesde mayor que fechaHasta",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"fechaDesde\": \"30/06/2025\",\n  \"fechaHasta\": \"01/06/2025\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/consultar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"consultar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Exportar - Sin filtros",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCancelaciones_test_19122025_001.xlsx\",\n  \"nombreReporte\": \"REPORTE DE CANCELACIONES\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/06/2025\",\n    \"fechaHasta\": \"30/06/2025\"\n  }\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/exportar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"exportar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Exportar - Con filtros completos",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCancelaciones_test_19122025_002.xlsx\",\n  \"nombreReporte\": \"REPORTE DE CANCELACIONES\",\n  \"sponsorId\": \"1\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/06/2025\",\n    \"fechaHasta\": \"30/06/2025\",\n    \"gruposProducto\": [\"1\"],\n    \"productos\": [\"10\"],\n    \"planes\": [\"100\"],\n    \"sponsors\": [\"1\"],\n    \"vendedores\": [\"5\"],\n    \"tipoReporte\": 1\n  }\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/exportar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"exportar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Exportar - Tipo Automáticas",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCancelaciones_automáticas_19122025_001.xlsx\",\n  \"nombreReporte\": \"REPORTE DE CANCELACIONES - AUTOMÁTICAS\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/06/2025\",\n    \"fechaHasta\": \"30/06/2025\",\n    \"tipoReporte\": 1\n  }\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/exportar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"exportar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Exportar - Tipo Retenciones",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCancelaciones_retenciones_19122025_001.xlsx\",\n  \"nombreReporte\": \"REPORTE DE CANCELACIONES - RETENCIONES\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/06/2025\",\n    \"fechaHasta\": \"30/06/2025\",\n    \"tipoReporte\": 2\n  }\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/exportar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"exportar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Validación - nombre archivo sin extensión",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptCancelaciones_test_19122025_001\",\n  \"nombreReporte\": \"REPORTE DE CANCELACIONES\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/06/2025\",\n    \"fechaHasta\": \"30/06/2025\"\n  }\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/exportar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"exportar"
+					]
+				}
+			}
+		},
+		{
+			"name": "Validación - tipo exportación no soportado",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"tipoExportacion\": \"PDF\",\n  \"nombreArchivo\": \"RptCancelaciones_test_19122025_001.xlsx\",\n  \"nombreReporte\": \"REPORTE DE CANCELACIONES\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/06/2025\",\n    \"fechaHasta\": \"30/06/2025\"\n  }\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones/exportar",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"reportes",
+						"v1",
+						"cancelaciones",
+						"exportar"
+					]
+				}
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://localhost:5002",
+			"type": "string"
+		}
+	]
+}
+

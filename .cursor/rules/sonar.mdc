@@ -1,0 +1,61 @@
+---
+name: sonar
+applies_to: project
+rules:
+  - id: complejidad-ciclomatica-cognitiva
+    description: "Reglas de complejidad ciclomática y cognitiva para mantener código limpio y mantenible."
+    value: |
+      - Siempre respetar la complejidad ciclomática al generar código. Los métodos deben tener una complejidad ciclomática máxima de 10. Si un método excede este límite, debe refactorizarse dividiéndolo en métodos más pequeños y específicos.
+      - Siempre respetar la complejidad cognitiva al generar código. Los métodos deben tener una complejidad cognitiva máxima de 15. Evitar anidaciones profundas, condiciones complejas y lógica difícil de seguir.
+      - Antes de generar código nuevo, evaluar si la complejidad ciclomática y cognitiva se mantendrán dentro de los límites establecidos.
+      - Si es necesario implementar lógica compleja, dividirla en múltiples métodos privados con responsabilidades claras y nombres descriptivos.
+      - Preferir early returns y guard clauses para reducir la complejidad ciclomática y mejorar la legibilidad.
+
+  - id: logging-best-practices
+    description: "Reglas de logging para evitar errores comunes de SonarQube (CA1873, S6664, S6674)."
+    value: |
+      - NUNCA usar ILogger<T> o ILogger fuera de bloques catch. Eliminar todos los logs fuera de catch blocks.
+      - En bloques catch, SIEMPRE usar ILoggerPort _loggerEventGrid (no ILogger<T>).
+      - En catch blocks, SIEMPRE pasar la excepción al logger: _loggerEventGrid.Error("mensaje", ex, new Dictionary<string, string> { ... }).
+      - Los placeholders en mensajes de logging NO deben contener caracteres especiales (ñ, acentos, etc.). Usar nombres sin caracteres especiales (ej: "Tamano" en lugar de "Tamaño").
+      - Para evitar S1192 (string literals repetidos), crear una clase estática anidada con constantes para mensajes de logging repetidos.
+      - Ejemplo correcto:
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al procesar", ex, new Dictionary<string, string>
+            {
+                { "ExceptionType", ex.GetType().Name },
+                { "ExceptionMessage", ex.Message },
+                { "Contexto", valor }
+            });
+        }
+  - id: metodos-estaticos
+    description: "Reglas para métodos estáticos (S2325, CA1822)."
+    value: |
+    Si un método no accede a campos de instancia ni métodos de instancia, debe marcarse como static.
+    Los métodos helper, utilitarios y de validación que no dependen del estado de la instancia deben ser static.
+    Revisar métodos privados que solo usan parámetros y no campos de instancia para marcarlos como static.
+  - id: comparaciones-colecciones
+    description: "Reglas para comparaciones de colecciones (CA1860)."
+    value: |
+    Cuando solo se necesita verificar si una colección tiene elementos, usar .Count > 0 en lugar de .Any().
+    Cuando se necesita verificar si una colección está vacía, usar .Count == 0 en lugar de !.Any().
+    Usar .Any() solo cuando se necesita verificar existencia con una condición (ej: .Any(x => x.Condicion)).
+  - id: constantes-valores-repetidos
+    description: "Reglas para constantes y valores repetidos (S1192, CA1861)."
+    value: |
+    Extraer literales de string repetidos a constantes privadas o clases estáticas anidadas.
+    Extraer arrays literales a campos private static readonly.
+    Crear clases estáticas anidadas para agrupar constantes relacionadas (ej: MensajesLogging, ClavesConfiguracion).
+    NO aplicar esta regla a archivos de Migraciones (se generan automáticamente).
+  - id: campos-no-utilizados
+    description: "Reglas para campos privados no utilizados (S4487)."
+    value: |
+    Eliminar campos privados que no se utilizan en ninguna parte del código.
+    Si un campo se inyecta pero no se usa, evaluar si realmente es necesario o eliminarlo.
+  - id: manejo-excepciones
+    description: "Reglas para manejo de excepciones en catch blocks."
+    value: |
+    SIEMPRE pasar la excepción al logger en catch blocks. No usar null como segundo parámetro.
+    Incluir información contextual relevante en el Dictionary<string, string> del logger.
+    Si la variable de excepción no se usa en el catch, aún así pasarla al logger para mantener el stack trace completo.

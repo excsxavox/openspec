@@ -1,14 +1,14 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using System.Linq.Dynamic.Core;
-using System.Linq.Dynamic.Core.CustomTypeProviders;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
+using Reportes.Infraestructura.Helpers;
+using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Infraestructura.Repositorios;
@@ -19,51 +19,17 @@ namespace Reportes.Infraestructura.Repositorios;
 public class VentaRepositorio : IVentaRepositorio
 {
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
-    private readonly ILogger<VentaRepositorio> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
     private readonly IMapper _mapper;
 
     public VentaRepositorio(
         IFabricDbContextFactory<ReportesDbContext> dbContextFactory,
-        ILogger<VentaRepositorio> logger,
+        ILoggerPort loggerEventGrid,
         IMapper mapper)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
-    }
-
-    public async Task<ReporteVentasFiltrosDto> ObtenerFiltrosAsync(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogInformation("Obteniendo filtros para Reporte de Ventas");
-
-            // Por ahora retornamos listas vacías, se implementará cuando se definan las tablas de filtros
-            var sponsors = new List<SponsorFiltroDto>();
-            var tiposProducto = new List<TipoProductoFiltroDto>();
-            var productos = new List<ProductoFiltroDto>();
-            var planes = new List<PlanFiltroDto>();
-            var agencias = new List<AgenciaFiltroDto>();
-            var ciudades = new List<CiudadFiltroDto>();
-            var provincias = new List<ProvinciaFiltroDto>();
-
-            _logger.LogInformation("Filtros obtenidos exitosamente");
-
-            return new ReporteVentasFiltrosDto(
-                Sponsors: sponsors,
-                TiposProducto: tiposProducto,
-                Productos: productos,
-                Planes: planes,
-                Agencias: agencias,
-                Ciudades: ciudades,
-                Provincias: provincias
-            );
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
-            throw;
-        }
     }
 
     public async Task<(List<ReporteVentasItemDto> Datos, int TotalRegistros)> ConsultarVentasAsync(
@@ -74,36 +40,33 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation(
-                "Consultando ventas - Página: {Pagina}, Tamaño: {TamanoPagina}, FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
-                pagina, tamanoPagina, request.FechaDesde, request.FechaHasta);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            // Contar total antes de paginación
-            var totalRegistros = await query.CountAsync(cancellationToken);
+            // Optimización: Usar helper centralizado para COUNT optimizado
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
-            // Aplicar ordenamiento y paginación
             var resultados = await query
-                .OrderByDescending(dv => dv.CmpFechaVenta)
+                .OrderByDescending(dv => dv.FechaVenta)
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
             var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
-
-            _logger.LogInformation("Consulta completada. Registros encontrados: {Total}", totalRegistros);
 
             return (datos, totalRegistros);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -114,30 +77,28 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            _logger.LogInformation("Consultando ventas para exportar - FechaDesde: {FechaDesde}, FechaHasta: {FechaHasta}",
-                request.FechaDesde, request.FechaHasta);
-
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            // Obtener consulta base filtrada
             var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
                 request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
 
-            // Obtener todos los datos ordenados (sin paginación para exportación)
             var resultados = await query
-                .OrderByDescending(dv => dv.CmpFechaVenta)
+                .OrderByDescending(dv => dv.FechaVenta)
                 .ToListAsync(cancellationToken);
 
-            // Mapear a DTO usando AutoMapper (mapeo automático por nombre + conversión de fechas)
             var datos = _mapper.Map<List<ReporteVentasItemDto>>(resultados);
-
-            _logger.LogInformation("Consulta para exportar completada. Registros encontrados: {Total}", datos.Count);
 
             return datos;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al consultar ventas para exportar: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error(
+                "Error al consultar ventas para exportar",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
             throw;
         }
     }
@@ -145,6 +106,8 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de ventas.
     /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
+    /// 
+    /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
     private IQueryable<DetalleVenta> AplicarFiltrosVentas(
         ReportesDbContext context,
@@ -156,103 +119,112 @@ public class VentaRepositorio : IVentaRepositorio
         List<string>? vendedores,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        // ====================================================================================
-        // 1. FILTROS ESTÁTICOS
-        // ====================================================================================
-        
-        // Convertir fechas string a DateTime
         var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
             ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
-        // Construir consulta base con Entity Framework LINQ
-        var query = context.DetalleVentas.AsQueryable();
+        var query = context.DetalleVentas.AsNoTracking().AsQueryable();
+        query = AplicarFiltroFechaVentas(query, fechaDesde, fechaHasta);
+        query = AplicarFiltroProductosVentas(query, productos);
+        query = AplicarFiltroPlanesVentas(query, planes);
+        query = AplicarFiltroSponsorsVentas(query, sponsors);
+        query = AplicarFiltroVendedoresVentas(query, vendedores);
+        query = AplicarFiltrosDinamicosVentas(query, filtrosDinamicos);
 
-        // Filtro de fechas (FechaHasta es exclusiva, se suma 1 día para incluir todo el día hasta las 23:59:59)
+        return query;
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroFechaVentas(
+        IQueryable<DetalleVenta> query,
+        DateTime fechaDesde,
+        DateTime fechaHasta)
+    {
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        query = query.Where(dv => dv.FechaActivacionPlan >= fechaDesde && dv.FechaActivacionPlan < fechaHastaExclusiva);
+        return query.Where(dv => dv.FechaVenta >= fechaDesde && dv.FechaVenta < fechaHastaExclusiva);
+    }
 
-        // Filtros opcionales de lista
-        if (productos != null && productos.Any())
+    private static IQueryable<DetalleVenta> AplicarFiltroProductosVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? productos)
+    {
+        var idsValidos = ParsearIdsInt(productos);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroPlanesVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? planes)
+    {
+        var idsValidos = ParsearIdsInt(planes);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dv => dv.IdPlan != null && idsValidos.Contains(dv.IdPlan.Value));
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroSponsorsVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? sponsors)
+    {
+        var idsValidos = ParsearIdsShort(sponsors);
+        if (idsValidos.Count == 0)
+            return query;
+        return query.Where(dv => dv.IdSponsor != null && idsValidos.Contains(dv.IdSponsor.Value));
+    }
+
+    private static List<int> ParsearIdsInt(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<int>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && int.TryParse(v, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    private static List<short> ParsearIdsShort(List<string>? valores)
+    {
+        if (valores == null || valores.Count == 0)
+            return new List<short>();
+        return valores
+            .Where(v => !string.IsNullOrWhiteSpace(v) && short.TryParse(v, out _))
+            .Select(short.Parse)
+            .ToList();
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltroVendedoresVentas(
+        IQueryable<DetalleVenta> query,
+        List<string>? vendedores)
+    {
+        if (vendedores == null || vendedores.Count == 0)
+            return query;
+
+        var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
+        if (itemsValidos.Count == 0)
+            return query;
+
+        return query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
+    }
+
+    private static IQueryable<DetalleVenta> AplicarFiltrosDinamicosVentas(
+        IQueryable<DetalleVenta> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
         {
-            // Convertir los strings a int para filtrar por ID_PRODUCTO
-            var idsValidos = productos
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Any())
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
             {
-                query = query.Where(dv => dv.IdProducto != null && idsValidos.Contains(dv.IdProducto.Value));
-            }
-        }
-
-        if (planes != null && planes.Any())
-        {
-            // Convertir los strings a int para filtrar por ID_PLAN_PRODUCTO
-            var idsValidos = planes
-                .Where(p => !string.IsNullOrWhiteSpace(p) && int.TryParse(p, out _))
-                .Select(p => int.Parse(p))
-                .ToList();
-            
-            if (idsValidos.Any())
-            {
-                query = query.Where(dv => dv.IdPlanProducto != null && idsValidos.Contains(dv.IdPlanProducto.Value));
-            }
-        }
-
-        if (sponsors != null && sponsors.Any())
-        {
-            var itemsValidos = sponsors.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
-            if (itemsValidos.Any())
-            {
-                query = query.Where(dv => dv.Sponsor != null && itemsValidos.Contains(dv.Sponsor));
-            }
-        }
-
-        if (vendedores != null && vendedores.Any())
-        {
-            var itemsValidos = vendedores.Where(v => !string.IsNullOrWhiteSpace(v)).ToList();
-            if (itemsValidos.Any())
-            {
-                query = query.Where(dv => dv.IdentificacionVendedor != null && itemsValidos.Contains(dv.IdentificacionVendedor));
-            }
-        }
-
-        // ====================================================================================
-        // 2. FILTROS DINÁMICOS
-        // ====================================================================================
-        if (filtrosDinamicos != null && filtrosDinamicos.Any())
-        {
-            foreach (var filtro in filtrosDinamicos)
-            {
-                var key = filtro.Key;
-                var value = filtro.Value.ValueKind == JsonValueKind.String 
-                    ? filtro.Value.GetString() 
-                    : filtro.Value.GetRawText();
-
-                if (string.IsNullOrWhiteSpace(key) || value == null) continue;
-
-                var pattern = $"%\"{key.Trim()}\":%\"{value}\"%";
                 query = query.Where(dv => dv.IdJson != null && EF.Functions.Like(dv.IdJson, pattern));
             }
         }
 
         return query;
-    }
-
-    /// <summary>
-    /// Proveedor de tipos personalizado para Dynamic LINQ (mantenido para otros posibles usos dinámicos)
-    /// </summary>
-    private class EfDynamicLinqCustomTypeProvider : DefaultDynamicLinqCustomTypeProvider
-    {
-        public override HashSet<Type> GetCustomTypes()
-        {
-            var types = base.GetCustomTypes();
-            types.Add(typeof(EF));
-            return types;
-        }
     }
 
 }

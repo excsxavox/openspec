@@ -1,0 +1,259 @@
+using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Logging.Abstractions;
+using Entidades = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Infraestructura.DbContext;
+
+namespace SaludSa.Ventas.Infraestructura.Repositorios;
+
+/// <summary>
+/// Implementación del repositorio de Cliente
+/// </summary>
+public class ClienteRepositorio : IClienteRepositorio
+{
+    private const string ClaveLogIdInterviniente = "IdInterviniente";
+    private const string ClaveLogIdCliente = "IdCliente";
+    
+    private readonly VentasDbContext _contexto;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    public ClienteRepositorio(
+        VentasDbContext contexto,
+        ILoggerPort loggerEventGrid)
+    {
+        _contexto = contexto ?? throw new ArgumentNullException(nameof(contexto));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    public async Task<(List<Entidades.Cliente> Datos, int TotalRegistros)> ConsultarAsync(
+        ConsultarClientesFiltros filtros,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Construir query base
+            var query = _contexto.Clientes
+                .AsNoTracking()
+                .Where(c => c.Activo);
+
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
+
+            // Contar total (optimizado)
+            var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+
+            // Aplicar ordenamiento y paginación
+            var resultados = await query
+                .OrderByDescending(c => c.FechaCreacion)
+                .Skip((pagina - 1) * tamanoPagina)
+                .Take(tamanoPagina)
+                .ToListAsync(cancellationToken);
+
+            return (resultados, totalRegistros);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar clientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "Pagina", pagina.ToString() },
+                    { "TamanoPagina", tamanoPagina.ToString() },
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar clientes con paginación. Página: {pagina}, Tamaño: {tamanoPagina}", ex);
+        }
+    }
+
+    public async Task<List<Entidades.Cliente>> ConsultarTodosAsync(
+        ConsultarClientesFiltros filtros,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Construir query base
+            var query = _contexto.Clientes
+                .AsNoTracking()
+                .Where(c => c.Activo);
+
+            // Aplicar filtros
+            query = AplicarFiltros(query, filtros);
+
+            // Aplicar ordenamiento
+            var resultados = await query
+                .OrderByDescending(c => c.FechaCreacion)
+                .ToListAsync(cancellationToken);
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al consultar todos los clientes",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, filtros.IdInterviniente?.ToString() ?? "N/A" },
+                    { "IdCatGenero", filtros.IdCatGenero ?? "N/A" }
+                });
+            throw new InvalidOperationException($"Error al consultar todos los clientes. {ClaveLogIdInterviniente}: {filtros.IdInterviniente}", ex);
+        }
+    }
+
+    public async Task<Entidades.Cliente?> ObtenerPorIdAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Clientes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.IdClientes == idCliente && c.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, idCliente.ToString() }
+                });
+            throw new InvalidOperationException($"Error al obtener cliente por ID: {idCliente}", ex);
+        }
+    }
+
+    public async Task<Entidades.Cliente?> ObtenerPorIdConTrackingAsync(
+        Guid idCliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Clientes
+                .FirstOrDefaultAsync(c => c.IdClientes == idCliente && c.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por ID con tracking",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, idCliente.ToString() }
+                });
+            throw new InvalidOperationException($"Error al obtener cliente por ID con tracking: {idCliente}", ex);
+        }
+    }
+
+    public async Task<Entidades.Cliente?> ObtenerPorIdIntervinienteAsync(
+        Guid idInterviniente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Clientes
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.IdIntervinientes == idInterviniente && c.Activo, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener cliente por ID de interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdInterviniente, idInterviniente.ToString() }
+                });
+            throw new InvalidOperationException($"Error al obtener cliente por ID de interviniente: {idInterviniente}", ex);
+        }
+    }
+
+
+    public async Task<Entidades.Cliente> CrearAsync(
+        Entidades.Cliente cliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _contexto.Clientes.AddAsync(cliente, cancellationToken);
+            await _contexto.SaveChangesAsync(cancellationToken);
+            return cliente;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al crear cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, cliente.IdClientes.ToString() },
+                    { ClaveLogIdInterviniente, cliente.IdIntervinientes.ToString() }
+                });
+            throw new InvalidOperationException($"Error al crear cliente. {ClaveLogIdInterviniente}: {cliente.IdIntervinientes}", ex);
+        }
+    }
+
+    public async Task<Entidades.Cliente> ActualizarAsync(
+        Entidades.Cliente cliente,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // La entidad ya debe estar siendo trackeada cuando llega aquí
+            // Solo guardar cambios
+            await _contexto.SaveChangesAsync(cancellationToken);
+            return cliente;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al actualizar cliente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdCliente, cliente.IdClientes.ToString() },
+                    { ClaveLogIdInterviniente, cliente.IdIntervinientes.ToString() }
+                });
+            throw new InvalidOperationException($"Error al actualizar cliente. ID: {cliente.IdClientes}", ex);
+        }
+    }
+
+    /// <summary>
+    /// Aplica los filtros de búsqueda a la consulta de clientes
+    /// </summary>
+    private static IQueryable<Entidades.Cliente> AplicarFiltros(
+        IQueryable<Entidades.Cliente> query,
+        ConsultarClientesFiltros filtros)
+    {
+        if (filtros.IdInterviniente.HasValue)
+        {
+            query = query.Where(c => c.IdIntervinientes == filtros.IdInterviniente.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))
+        {
+            query = query.Where(c => c.IdCatGenero == filtros.IdCatGenero);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatEstadoCivil))
+        {
+            query = query.Where(c => c.IdCatEstadoCivil == filtros.IdCatEstadoCivil);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatProvinciaResidencia))
+        {
+            query = query.Where(c => c.IdCatProvinciaResidencia == filtros.IdCatProvinciaResidencia);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtros.IdCatCiudadResidencia))
+        {
+            query = query.Where(c => c.IdCatCiudadResidencia == filtros.IdCatCiudadResidencia);
+        }
+
+        return query;
+    }
+}

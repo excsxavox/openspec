@@ -2,8 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
+using SaludSa.Compartido.Infraestructura.Servicios;
 using SaludSa.Compartido.Logging.EventGrid;
 using SaludSa.Compartido.Logging.KeyVault;
 
@@ -114,10 +117,33 @@ public static class InyeccionDependencias
         // Servicios de Hash
         services.AddSingleton<IServicioHash, ServicioHash>();
 
-        // Servicios de Encriptación
-        var claveEncriptacion = configuration["Seguridad:ClaveEncriptacion"]
-            ?? throw new InvalidOperationException("La clave de encriptación no está configurada");
-        services.AddSingleton<IServicioEncriptacion>(sp => new ServicioEncriptacion(claveEncriptacion));
+        // Servicios de Encriptación - obtener desde Key Vault
+        services.AddSingleton<IServicioEncriptacion>(sp =>
+        {
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var secretName = configuration["KeyVault:ClaveEncriptacion"] ?? "Affinity--Encriptacion--Key";
+            
+            string claveEncriptacion;
+            try
+            {
+                claveEncriptacion = keyVault.ObtenerSecretoAsync(secretName).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // Fallback a configuración local
+                claveEncriptacion = configuration["Seguridad:ClaveEncriptacion"]
+                    ?? throw new InvalidOperationException("La clave de encriptación no está configurada");
+            }
+            
+            return new ServicioEncriptacion(claveEncriptacion);
+        });
+
+        // Servicio PDF (PuppeteerSharp - Chromium moderno)
+        // Registrar opciones de PDF desde configuración (opcional, si no existe usa valores por defecto)
+        services.Configure<OpcionesPdf>(configuration.GetSection("Pdf"));
+
+        // Registrar servicio PDF (Puppeteer Sharp descarga Chromium automáticamente la primera vez)
+        services.AddScoped<IServicioPdf, ServicioPdf>();
 
         return services;
     }
