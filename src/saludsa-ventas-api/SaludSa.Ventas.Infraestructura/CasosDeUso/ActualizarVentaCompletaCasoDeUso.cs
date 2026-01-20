@@ -181,9 +181,12 @@ public class ActualizarVentaCompletaCasoDeUso
 
     private async Task<List<MetodoPagoDto>> CargarMetodosPagoExistentesAsync(Guid idVentas, CancellationToken cancellationToken)
     {
-        var metodosPagoExistentes = await _context.MetodosPago
-            .Where(mp => mp.IdVentas == idVentas && mp.Activo)
-            .ToListAsync(cancellationToken);
+        // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada, ahora se usa Clientes.MetodosPago
+        // TODO: Refactorizar para usar Clientes.MetodosPago a través del cliente asociado a la venta
+        // var metodosPagoExistentes = await _context.MetodosPago
+        //     .Where(mp => mp.IdVentas == idVentas && mp.Activo)
+        //     .ToListAsync(cancellationToken);
+        var metodosPagoExistentes = new List<MetodoPago>(); // Lista vacía temporal
 
         return metodosPagoExistentes.Select(mp => new MetodoPagoDto
         {
@@ -359,6 +362,7 @@ public class ActualizarVentaCompletaCasoDeUso
             IdVendedor: venta.IdVendedor,
             IdJerarquiaZona: venta.IdJerarquiaZona,
             IdLugar: venta.IdLugar,
+            FechaVenta: venta.FechaVenta,
             Activo: venta.Activo,
             FechaCreacion: venta.FechaCreacion,
             FechaModificacion: venta.FechaModificacion,
@@ -445,6 +449,9 @@ public class ActualizarVentaCompletaCasoDeUso
 
         if (request.IdLugar.HasValue)
             venta.IdLugar = request.IdLugar.Value;
+
+        if (request.FechaVenta.HasValue)
+            venta.FechaVenta = request.FechaVenta.Value;
     }
 
     private static void ActualizarCamposAuditoria(Venta venta, string usuarioAuditoria)
@@ -480,13 +487,16 @@ public class ActualizarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
+        // TODO: Refactorizar para usar Clientes.MetodosPago
         var idMetodoPago = request.IdMetodosPago!.Value;
-        var metodoPago = await _context.MetodosPago
-            .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
+        // var metodoPago = await _context.MetodosPago
+        //     .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
+        MetodoPago? metodoPago = null; // Temporalmente null
 
         if (metodoPago == null)
         {
-            return Resultado<MetodoPagoDto>.Fallo($"No se encontró el método de pago con ID {request.IdMetodosPago}");
+            return Resultado<MetodoPagoDto>.Fallo($"No se encontró el método de pago con ID {request.IdMetodosPago}. Tabla Ventas.MetodosPago fue eliminada, usar Clientes.MetodosPago");
         }
 
         if (metodoPago.IdVentas != idVentas)
@@ -523,8 +533,10 @@ public class ActualizarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
-        await _context.MetodosPago.AddAsync(metodoPago, cancellationToken);
-        return MapearMetodoPagoADto(metodoPago);
+        // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
+        // await _context.MetodosPago.AddAsync(metodoPago, cancellationToken);
+        // TODO: Refactorizar para usar Clientes.MetodosPago
+        return Resultado<MetodoPagoDto>.Fallo("No se puede crear método de pago. Tabla Ventas.MetodosPago fue eliminada, usar Clientes.MetodosPago");
     }
 
     private static void AplicarActualizacionesMetodoPago(

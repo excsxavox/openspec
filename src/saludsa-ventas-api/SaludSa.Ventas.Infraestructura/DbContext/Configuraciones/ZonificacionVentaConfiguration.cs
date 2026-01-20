@@ -11,7 +11,7 @@ public class ZonificacionVentaConfiguration : IEntityTypeConfiguration<Zonificac
 {
     public void Configure(EntityTypeBuilder<ZonificacionVenta> builder)
     {
-        builder.ToTable("ZonificacionVenta");
+        builder.ToTable("ZonificacionVenta", "Ventas");
 
         builder.HasKey(z => z.IdZonificacionVenta);
 
@@ -42,7 +42,7 @@ public class ZonificacionVentaConfiguration : IEntityTypeConfiguration<Zonificac
 
         builder.Property(z => z.UsuarioModificacion)
                .HasMaxLength(100)
-               .IsRequired();
+               .IsRequired(false);
 
         builder.Property(z => z.UsuarioEliminacion)
                .HasMaxLength(100)

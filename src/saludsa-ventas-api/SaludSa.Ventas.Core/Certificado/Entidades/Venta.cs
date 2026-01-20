@@ -27,6 +27,10 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public Guid IdVendedor { get; set; }
         public Guid IdJerarquiaZona { get; set; }
         public Guid IdLugar { get; set; }
+        public DateTime? FechaVenta { get; set; }
+        public DateTime? CoberturaHasta { get; set; }
+        public int? CoberturaMesGracia { get; set; }
+        public string IdCatPeriodo { get; set; } = string.Empty; // Catálogo: Periodo
         public DateTime FechaCreacion { get; set; }
         public DateTime? FechaModificacion { get; set; }
         public DateTime? FechaEliminacion { get; set; }

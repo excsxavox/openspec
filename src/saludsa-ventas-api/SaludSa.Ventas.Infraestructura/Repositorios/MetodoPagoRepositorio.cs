@@ -37,11 +37,14 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 throw new InvalidOperationException("DbContext no está disponible");
             }
 
-            var metodosPago = await _context.MetodosPago
-                .AsNoTracking()
-                .Where(mp => mp.IdVentas == idVentas && mp.Activo)
-                .OrderByDescending(mp => mp.FechaCreacion)
-                .ToListAsync(cancellationToken);
+            // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
+            // var metodosPago = await _context.MetodosPago
+            //     .AsNoTracking()
+            //     .Where(mp => mp.IdVentas == idVentas && mp.Activo)
+            //     .OrderByDescending(mp => mp.FechaCreacion)
+            //     .ToListAsync(cancellationToken);
+            // TODO: Refactorizar para usar Clientes.MetodosPago
+            var metodosPago = new List<MetodoPago>(); // Lista vacía temporal
 
             return metodosPago;
         }
@@ -65,9 +68,12 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
     {
         try
         {
-            return await _context.MetodosPago
-                .AsNoTracking()
-                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago && mp.Activo, cancellationToken);
+            // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
+            // return await _context.MetodosPago
+            //     .AsNoTracking()
+            //     .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago && mp.Activo, cancellationToken);
+            // TODO: Refactorizar para usar Clientes.MetodosPago
+            return null; // Temporalmente null
         }
         catch (Exception ex)
         {
@@ -88,8 +94,11 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
     {
         try
         {
-            return await _context.MetodosPago
-                .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago && mp.Activo, cancellationToken);
+            // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
+            // return await _context.MetodosPago
+            //     .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago && mp.Activo, cancellationToken);
+            // TODO: Refactorizar para usar Clientes.MetodosPago
+            return null; // Temporalmente null
         }
         catch (Exception ex)
         {
@@ -115,9 +124,12 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 throw new InvalidOperationException("DbContext no está disponible");
             }
 
+            // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
             // Agregar método de pago
-            _context.MetodosPago.Add(metodoPago);
-            await _context.SaveChangesAsync(cancellationToken);
+            // _context.MetodosPago.Add(metodoPago);
+            // await _context.SaveChangesAsync(cancellationToken);
+            // TODO: Refactorizar para usar Clientes.MetodosPago
+            throw new InvalidOperationException("No se puede agregar método de pago. Tabla Ventas.MetodosPago fue eliminada, usar Clientes.MetodosPago");
 
             return metodoPago;
         }

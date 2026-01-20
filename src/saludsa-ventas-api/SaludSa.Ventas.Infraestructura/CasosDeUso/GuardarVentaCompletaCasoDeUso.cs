@@ -148,6 +148,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdVendedor = request.IdVendedor,
             IdJerarquiaZona = request.IdJerarquiaZona,
             IdLugar = request.IdLugar,
+            FechaVenta = request.FechaVenta,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -246,12 +247,17 @@ public class GuardarVentaCompletaCasoDeUso
                     FechaCreacion = DateTime.UtcNow,
                     UsuarioCreacion = usuarioAuditoria
                 };
-                await _context.MetodosPago.AddAsync(metodoPago, cancellationToken);
+                // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
+                // await _context.MetodosPago.AddAsync(metodoPago, cancellationToken);
+                // TODO: Refactorizar para usar Clientes.MetodosPago
+                return Resultado<List<MetodoPagoDto>>.Fallo("No se puede crear método de pago. Tabla Ventas.MetodosPago fue eliminada, usar Clientes.MetodosPago");
             }
             else
             {
-                var metodoPagoEncontrado = await _context.MetodosPago
-                    .FirstOrDefaultAsync(mp => mp.IdMetodosPago == metodoPagoRequest.IdMetodosPago.Value, cancellationToken);
+                // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
+                // var metodoPagoEncontrado = await _context.MetodosPago
+                //     .FirstOrDefaultAsync(mp => mp.IdMetodosPago == metodoPagoRequest.IdMetodosPago.Value, cancellationToken);
+                MetodoPago? metodoPagoEncontrado = null; // Temporalmente null
 
                 if (metodoPagoEncontrado == null)
                 {
@@ -535,6 +541,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdVendedor: venta.IdVendedor,
             IdJerarquiaZona: venta.IdJerarquiaZona,
             IdLugar: venta.IdLugar,
+            FechaVenta: venta.FechaVenta,
             Activo: venta.Activo,
             FechaCreacion: venta.FechaCreacion,
             FechaModificacion: venta.FechaModificacion,
@@ -645,10 +652,12 @@ public class GuardarVentaCompletaCasoDeUso
         ventaPadre.FechaModificacion = DateTime.UtcNow;
         ventaPadre.UsuarioModificacion = usuarioAuditoria;
 
+        // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
         // También desactivar los registros relacionados de la venta padre
-        var metodosPagoPadre = await _context.MetodosPago
-            .Where(mp => mp.IdVentas == idVentasPadre && mp.Activo)
-            .ToListAsync(cancellationToken);
+        // var metodosPagoPadre = await _context.MetodosPago
+        //     .Where(mp => mp.IdVentas == idVentasPadre && mp.Activo)
+        //     .ToListAsync(cancellationToken);
+        var metodosPagoPadre = new List<MetodoPago>(); // Lista vacía temporal
         
         foreach (var metodoPago in metodosPagoPadre)
         {

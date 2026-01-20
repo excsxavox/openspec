@@ -19,7 +19,6 @@ using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Core.Digitalizacion.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
-using SaludSa.Ventas.Core.ZonificacionVenta.Aplicacion.CasosDeUso;
 
 namespace SaludSa.Ventas.Core;
 
@@ -121,14 +120,6 @@ public static class InyeccionDependencias
         // Casos de uso de Ventas Affinity (registro directo en Affinity)
         services.AddScoped<IRegistrarPersonaAffinityCasoDeUso, RegistrarPersonaAffinityCasoDeUso>();
         services.AddScoped<IRegistrarPropiedadAffinityCasoDeUso, RegistrarPropiedadAffinityCasoDeUso>();
-
-        // Casos de uso de Zonificación de Venta
-        services.AddScoped<ConsultarZonificacionVentaCasoDeUso>();
-        services.AddScoped<ObtenerZonificacionVentaCasoDeUso>();
-        services.AddScoped<CrearZonificacionVentaCasoDeUso>();
-        services.AddScoped<ActualizarZonificacionVentaCasoDeUso>();
-        services.AddScoped<EliminarZonificacionVentaCasoDeUso>();
-        services.AddScoped<ObtenerZonificacionesPorUsuarioCasoDeUso>();
 
         return services;
     }

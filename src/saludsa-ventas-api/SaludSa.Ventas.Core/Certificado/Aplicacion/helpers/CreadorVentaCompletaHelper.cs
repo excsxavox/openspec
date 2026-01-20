@@ -137,6 +137,7 @@ public class CreadorVentaCompletaHelper
             IdVendedor = request.IdVendedor,
             IdJerarquiaZona = request.IdJerarquiaZona,
             IdLugar = request.IdLugar,
+            FechaVenta = request.FechaVenta,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -409,6 +410,7 @@ public class CreadorVentaCompletaHelper
             IdVendedor: venta.IdVendedor,
             IdJerarquiaZona: venta.IdJerarquiaZona,
             IdLugar: venta.IdLugar,
+            FechaVenta: venta.FechaVenta,
             Activo: venta.Activo,
             FechaCreacion: venta.FechaCreacion,
             FechaModificacion: venta.FechaModificacion,

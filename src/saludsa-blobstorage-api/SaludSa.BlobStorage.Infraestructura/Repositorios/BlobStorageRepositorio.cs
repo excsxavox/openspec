@@ -1,0 +1,219 @@
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
+using Microsoft.Extensions.Logging;
+using SaludSa.BlobStorage.Nucleo.BlobStorage.Dominio.Repositorios;
+using BlobInfoDominio = SaludSa.BlobStorage.Nucleo.BlobStorage.Dominio.Repositorios.BlobInfo;
+
+namespace SaludSa.BlobStorage.Infraestructura.Repositorios;
+
+/// <summary>
+/// Implementación del repositorio de Blob Storage usando Azure Blob Storage
+/// </summary>
+public class BlobStorageRepositorio : IBlobStorageRepositorio
+{
+    private readonly BlobServiceClient _blobServiceClient;
+    private readonly ILogger<BlobStorageRepositorio> _logger;
+
+    public BlobStorageRepositorio(
+        BlobServiceClient blobServiceClient,
+        ILogger<BlobStorageRepositorio> logger)
+    {
+        _blobServiceClient = blobServiceClient ?? throw new ArgumentNullException(nameof(blobServiceClient));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    public async Task<string> CrearAsync(
+        string contenedor,
+        string nombreBlob,
+        byte[] contenido,
+        string? tipoContenido = null,
+        Dictionary<string, string>? metadatos = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            
+            // Asegurar que el contenedor existe
+            await containerClient.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
+
+            var blobClient = containerClient.GetBlobClient(nombreBlob);
+
+            var options = new BlobUploadOptions();
+            
+            if (!string.IsNullOrWhiteSpace(tipoContenido))
+            {
+                options.HttpHeaders = new BlobHttpHeaders
+                {
+                    ContentType = tipoContenido
+                };
+            }
+
+            if (metadatos != null && metadatos.Count > 0)
+            {
+                options.Metadata = metadatos;
+            }
+
+            using var stream = new MemoryStream(contenido);
+            await blobClient.UploadAsync(stream, options, cancellationToken);
+
+            return blobClient.Uri.ToString();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al crear blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                contenedor, nombreBlob);
+            throw;
+        }
+    }
+
+    public async Task<bool> EliminarAsync(
+        string contenedor,
+        string nombreBlob,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobClient = containerClient.GetBlobClient(nombreBlob);
+
+            var resultado = await blobClient.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+            return resultado.Value;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al eliminar blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                contenedor, nombreBlob);
+            throw;
+        }
+    }
+
+    public async Task<string> ReemplazarAsync(
+        string contenedor,
+        string nombreBlob,
+        byte[] contenido,
+        string? tipoContenido = null,
+        Dictionary<string, string>? metadatos = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobClient = containerClient.GetBlobClient(nombreBlob);
+
+            var options = new BlobUploadOptions();
+
+            if (!string.IsNullOrWhiteSpace(tipoContenido))
+            {
+                options.HttpHeaders = new BlobHttpHeaders
+                {
+                    ContentType = tipoContenido
+                };
+            }
+
+            if (metadatos != null && metadatos.Count > 0)
+            {
+                options.Metadata = metadatos;
+            }
+
+            using var stream = new MemoryStream(contenido);
+            await blobClient.UploadAsync(stream, options, cancellationToken);
+
+            return blobClient.Uri.ToString();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al reemplazar blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                contenedor, nombreBlob);
+            throw;
+        }
+    }
+
+    public async Task<byte[]?> ObtenerContenidoAsync(
+        string contenedor,
+        string nombreBlob,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobClient = containerClient.GetBlobClient(nombreBlob);
+
+            if (!await blobClient.ExistsAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            var response = await blobClient.DownloadContentAsync(cancellationToken);
+            return response.Value.Content.ToArray();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al obtener contenido del blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                contenedor, nombreBlob);
+            throw;
+        }
+    }
+
+    public async Task<BlobInfoDominio?> ObtenerInformacionAsync(
+        string contenedor,
+        string nombreBlob,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobClient = containerClient.GetBlobClient(nombreBlob);
+
+            if (!await blobClient.ExistsAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            var propiedades = await blobClient.GetPropertiesAsync(cancellationToken: cancellationToken);
+
+            return new BlobInfoDominio
+            {
+                Uri = blobClient.Uri.ToString(),
+                TipoContenido = propiedades.Value.ContentType ?? string.Empty,
+                Tamanio = propiedades.Value.ContentLength,
+                FechaModificacion = propiedades.Value.LastModified,
+                Metadatos = propiedades.Value.Metadata != null 
+                    ? new Dictionary<string, string>(propiedades.Value.Metadata) 
+                    : new Dictionary<string, string>()
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al obtener información del blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                contenedor, nombreBlob);
+            throw;
+        }
+    }
+
+    public async Task<bool> ExisteAsync(
+        string contenedor,
+        string nombreBlob,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobClient = containerClient.GetBlobClient(nombreBlob);
+
+            return await blobClient.ExistsAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, 
+                "Error al verificar existencia del blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                contenedor, nombreBlob);
+            throw;
+        }
+    }
+}

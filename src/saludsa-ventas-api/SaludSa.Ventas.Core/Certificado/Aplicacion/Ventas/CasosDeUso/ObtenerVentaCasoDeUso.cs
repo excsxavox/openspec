@@ -80,6 +80,7 @@ public class ObtenerVentaCasoDeUso
             IdVendedor: venta.IdVendedor,
             IdJerarquiaZona: venta.IdJerarquiaZona,
             IdLugar: venta.IdLugar,
+            FechaVenta: venta.FechaVenta,
             Activo: venta.Activo,
             FechaCreacion: venta.FechaCreacion,
             FechaModificacion: venta.FechaModificacion,

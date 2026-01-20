@@ -30,6 +30,7 @@ public class ActualizarVentaCompletaRequest
     public Guid? IdVendedor { get; set; }
     public Guid? IdJerarquiaZona { get; set; }
     public Guid? IdLugar { get; set; }
+    public DateTime? FechaVenta { get; set; }
     
     // Listas OPCIONALES (solo se actualizan si vienen)
     // Si viene un item con ID → actualizar ese item

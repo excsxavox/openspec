@@ -22,6 +22,7 @@ public record VentaDto(
     Guid IdVendedor,
     Guid IdJerarquiaZona,
     Guid IdLugar,
+    DateTime? FechaVenta,
     bool Activo,
     DateTime FechaCreacion,
     DateTime? FechaModificacion,

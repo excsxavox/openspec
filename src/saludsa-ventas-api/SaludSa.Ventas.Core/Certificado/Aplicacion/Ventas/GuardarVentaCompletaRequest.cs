@@ -23,6 +23,7 @@ public record GuardarVentaCompletaRequest(
     Guid IdVendedor,
     Guid IdJerarquiaZona,
     Guid IdLugar,
+    DateTime? FechaVenta = null,  // Opcional: fecha de la venta
     string? IdCatEstado = null,  // Opcional: si no se envía, se establece "PENDIENTE" por defecto
     
     // OBLIGATORIO en creación, OPCIONAL en actualización
