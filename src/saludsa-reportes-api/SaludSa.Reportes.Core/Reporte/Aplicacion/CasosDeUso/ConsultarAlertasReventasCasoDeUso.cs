@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -32,7 +32,7 @@ public class ConsultarAlertasReventasCasoDeUso
         CancellationToken cancellationToken = default)
     {
         ValidarRequest(request);
-        var (fechaDesde, fechaHasta) = ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
@@ -67,30 +67,7 @@ public class ConsultarAlertasReventasCasoDeUso
 
     private static void ValidarRequest(ReporteAlertasReventasConsultaRequest request)
     {
-        // FechaDesde es opcional, solo validar FechaHasta
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
-    }
-
-    private static (DateTime? fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string? fechaDesdeStr, string fechaHastaStr)
-    {
-        DateTime? fechaDesde = null;
-        if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
-        {
-            fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
-                ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
-        }
-
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
-            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaHasta"));
-
-        if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({fechaDesdeStr}) no puede ser mayor que 'Hasta' ({fechaHastaStr})");
-        }
-
-        return (fechaDesde, fechaHasta);
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteAlertasReventasItemDto>> EjecutarConsultaSegunPaginacion(

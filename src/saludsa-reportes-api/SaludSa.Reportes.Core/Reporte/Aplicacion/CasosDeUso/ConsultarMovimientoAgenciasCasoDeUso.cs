@@ -1,9 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Aplicacion.Helpers;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -41,7 +40,7 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         CancellationToken cancellationToken = default)
     {
         ValidarRequest(request);
-        ConvertirYValidarFechas(request);
+        FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
@@ -58,51 +57,11 @@ public class ConsultarMovimientoAgenciasCasoDeUso
 
     private static void ValidarRequest(ReporteMovimientoAgenciasConsultaRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-        {
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
-        }
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
 
         if (request.Sponsors == null || request.Sponsors.Count == 0)
         {
             throw new ArgumentException("El campo 'Sponsors' es obligatorio y debe contener al menos un valor.", nameof(request));
-        }
-    }
-
-    private static void ConvertirYValidarFechas(
-        ReporteMovimientoAgenciasConsultaRequest request)
-    {
-        DateTime? fechaDesde = null;
-
-        if (!string.IsNullOrWhiteSpace(request.FechaDesde))
-        {
-            fechaDesde = ConvertirFecha(request.FechaDesde, "FechaDesde");
-        }
-
-        var fechaHasta = ConvertirFecha(request.FechaHasta, "FechaHasta");
-
-        if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que la fecha 'Hasta' ({request.FechaHasta}).",
-                nameof(request));
-        }
-    }
-
-    private static DateTime ConvertirFecha(string fechaStr, string nombreCampo)
-    {
-        try
-        {
-            var fechaNullable = Formato.StringToDateTime(fechaStr);
-            if (!fechaNullable.HasValue)
-            {
-                throw new ArgumentException($"El campo '{nombreCampo}' no pudo ser convertido a fecha válida.", nombreCampo);
-            }
-            return fechaNullable.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo '{nombreCampo}': {ex.Message}", nameof(nombreCampo), ex);
         }
     }
 

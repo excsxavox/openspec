@@ -1,0 +1,86 @@
+using SaludSa.Compartido.Aplicacion.Helpers;
+using SaludSa.Compartido.Utilities.Fecha;
+
+namespace Reportes.Aplicacion.Helpers;
+
+/// <summary>
+/// Helper compartido para validación y conversión de fechas en reportes.
+/// Elimina duplicación de código entre casos de uso.
+/// </summary>
+public static class FechaHelper
+{
+    /// <summary>
+    /// Valida que FechaHasta no sea null o vacío (es obligatoria)
+    /// </summary>
+    public static void ValidarFechaHastaObligatoria(string? fechaHasta, string parametroNombre = "request")
+    {
+        if (string.IsNullOrWhiteSpace(fechaHasta))
+        {
+            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, parametroNombre);
+        }
+    }
+
+    /// <summary>
+    /// Convierte y valida fechas para reportes.
+    /// FechaDesde es opcional, FechaHasta es obligatoria.
+    /// </summary>
+    /// <param name="fechaDesdeStr">Fecha desde (opcional, puede ser null o vacío)</param>
+    /// <param name="fechaHastaStr">Fecha hasta (obligatoria)</param>
+    /// <returns>Tupla con fechaDesde (nullable) y fechaHasta</returns>
+    /// <exception cref="ArgumentException">Si las fechas son inválidas o están fuera de rango</exception>
+    public static (DateTime? fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
+        string? fechaDesdeStr, 
+        string fechaHastaStr)
+    {
+        DateTime? fechaDesde = null;
+        
+        // Convertir FechaDesde solo si viene (es opcional)
+        if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
+        {
+            fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
+                ?? throw new ArgumentException(
+                    string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
+        }
+
+        // FechaHasta es obligatoria
+        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
+            ?? throw new ArgumentException(
+                string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaHasta"));
+
+        // Validar que FechaDesde <= FechaHasta (solo si FechaDesde viene)
+        if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
+        {
+            throw new ArgumentException(
+                $"La fecha 'Desde' ({fechaDesdeStr}) no puede ser mayor que 'Hasta' ({fechaHastaStr})");
+        }
+
+        return (fechaDesde, fechaHasta);
+    }
+
+    /// <summary>
+    /// Convierte una fecha string a DateTime usando Formato.StringToDateTime
+    /// </summary>
+    /// <param name="fechaStr">String de fecha a convertir</param>
+    /// <param name="nombreCampo">Nombre del campo para mensajes de error</param>
+    /// <returns>DateTime convertido</returns>
+    /// <exception cref="ArgumentException">Si la fecha no puede ser convertida</exception>
+    public static DateTime ConvertirFecha(string fechaStr, string nombreCampo)
+    {
+        try
+        {
+            var fechaConvertida = Formato.StringToDateTime(fechaStr);
+
+            if (!fechaConvertida.HasValue)
+            {
+                throw new ArgumentException(
+                    string.Format(MensajesValidacion.FormatoCampoFechaInvalido, nombreCampo));
+            }
+
+            return fechaConvertida.Value;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ArgumentException($"Error en el campo '{nombreCampo}': {ex.Message}", nombreCampo, ex);
+        }
+    }
+}

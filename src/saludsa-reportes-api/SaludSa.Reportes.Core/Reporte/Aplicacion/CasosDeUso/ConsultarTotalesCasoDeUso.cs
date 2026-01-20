@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -33,30 +33,9 @@ public class ConsultarTotalesCasoDeUso
                 "Consultando Reporte Total - Página: {Pagina}, Tamaño: {TamanoPagina}",
                 pagina, tamanoPagina);
 
-            // Validar FechaHasta (obligatoria)
-            if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            {
-                throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
-            }
-
-            // Validar formato y rango de fechas
-            DateTime? fechaDesde = null;
-            if (!string.IsNullOrWhiteSpace(request.FechaDesde))
-            {
-                fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-                    ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
-            }
-
-            var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
-                ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.", nameof(request));
-
-            // Validar que FechaDesde <= FechaHasta (solo si FechaDesde viene)
-            if (fechaDesde.HasValue && fechaDesde.Value > fechaHasta)
-            {
-                throw new ArgumentException(
-                    $"La fecha 'FechaDesde' ({request.FechaDesde}) debe ser menor o igual a 'FechaHasta' ({request.FechaHasta}).",
-                    nameof(request));
-            }
+            // Validar y convertir fechas usando helper compartido
+            FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
+            var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
             // Consultar datos
             var (datos, totalRegistros) = await _totalRepositorio.ConsultarTotalesAsync(
