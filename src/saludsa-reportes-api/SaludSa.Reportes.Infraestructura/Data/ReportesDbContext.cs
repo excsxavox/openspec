@@ -229,6 +229,43 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaUltimoPago)
                 .HasColumnName("FECHA_ULTIMO_PAGO")
                 .HasColumnType(TipoDate);
+
+            // Configuración explícita de campos de texto para asegurar que se lean correctamente
+            entity.Property(e => e.Sponsor)
+                .HasColumnName("SPONSOR");
+
+            entity.Property(e => e.Sucursal)
+                .HasColumnName("SUCURSAL");
+
+            entity.Property(e => e.IdentificacionTitular)
+                .HasColumnName("IDENTIFICACION_TITULAR");
+
+            entity.Property(e => e.NombreTitular)
+                .HasColumnName("NOMBRE_TITULAR");
+
+            entity.Property(e => e.IdentificacionVendedor)
+                .HasColumnName("IDENTIFICACION_VENDEDOR");
+
+            entity.Property(e => e.NombreVendedor)
+                .HasColumnName("NOMBRE_VENDEDOR");
+
+            entity.Property(e => e.MotivoCancelacion)
+                .HasColumnName("MOTIVO_CANCELACION");
+
+            entity.Property(e => e.IdentificacionContratante)
+                .HasColumnName("IDENTIFICACION_CONTRATANTE");
+
+            entity.Property(e => e.NombreContratante)
+                .HasColumnName("NOMBRE_CONTRATANTE");
+
+            entity.Property(e => e.CmpProducto)
+                .HasColumnName("CMP_PRODUCTO");
+
+            entity.Property(e => e.Plan)
+                .HasColumnName("PLAN");
+
+            entity.Property(e => e.CmpNombreGrupoProducto)
+                .HasColumnName("CMP_NOMBRE_GRUPO_PRODUCTO");
         });
 
         // Configurar la entidad MetricaVentaEjecutivo (vista/tabla pre-agregada)

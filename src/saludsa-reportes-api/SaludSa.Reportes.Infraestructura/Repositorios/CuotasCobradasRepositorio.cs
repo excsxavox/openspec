@@ -278,15 +278,23 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             NombreTitular = r.NombreTitular,
             IdentificacionVendedor = r.IdentificacionVendedor,
             NombreVendedor = r.NombreVendedor,
-            CuotasCobradas = r.CuotasCobradas ?? 0,
+            // Mapear CuotasCobradas directamente sin convertir null a 0 para preservar el valor real
+            CuotasCobradas = r.CuotasCobradas,
             FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+            FechaCoberturaHasta = Formato.DateTimeToString(r.FechaCoberturaHasta),
+            FechaPrimerPago = Formato.DateTimeToString(r.FechaPrimerPago),
             // Usar FechaUltimoPago como FechaRealUltimoPago
             FechaRealUltimoPago = Formato.DateTimeToString(r.FechaUltimoPago),
+            // Mapear NumCitas directamente para preservar el valor real
+            NumCitas = r.NumCitas,
             // Estado no está en la nueva tabla, dejar null
             Estado = null,
             MotivoCancelacion = r.MotivoCancelacion,
             IdentificacionContratante = r.IdentificacionContratante,
-            NombreContratante = r.NombreContratante
+            NombreContratante = r.NombreContratante,
+            Producto = r.CmpProducto,
+            Plan = r.Plan,
+            GrupoProducto = r.CmpNombreGrupoProducto
         };
 
         // Parsear DESCRIPCION_JSON y agregar campos dinámicos
