@@ -115,15 +115,29 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         int tamanoPagina,
         CancellationToken cancellationToken)
     {
-        var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(request.FechaDesde))
+        {
+            fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        }
+
         var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
 
-        var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable()
-            .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
+        var query = context.MetricasVentasEjecutivo.AsNoTracking().AsQueryable();
+        
+        // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(mv => mv.FechaVigencia >= fechaDesde.Value && mv.FechaVigencia < fechaHastaExclusiva);
+        }
+        else
+        {
+            query = query.Where(mv => mv.FechaVigencia < fechaHastaExclusiva);
+        }
 
         query = AplicarFiltroProductosMetricas(query, request.Productos);
         query = AplicarFiltroPlanesMetricas(query, request.Planes);
@@ -258,11 +272,16 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         return ProcesarResultadosMetricas(resultadosAgregados);
     }
 
-    private static (DateTime fechaDesde, DateTime fechaHastaExclusiva) ObtenerFechasConsulta(
+    private static (DateTime? fechaDesde, DateTime fechaHastaExclusiva) ObtenerFechasConsulta(
         ReporteVentasDesempenoConsultaRequest request)
     {
-        var fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(request.FechaDesde))
+        {
+            fechaDesde = Formato.StringToDateTime(request.FechaDesde) 
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        }
+
         var fechaHasta = Formato.StringToDateTime(request.FechaHasta) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
@@ -271,11 +290,20 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
 
     private static IQueryable<MetricaVentaEjecutivo> ConstruirQueryBaseMetricas(
         ReportesDbContext context,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHastaExclusiva)
     {
-        return context.MetricasVentasEjecutivo.AsNoTracking()
-            .Where(mv => mv.FechaVigencia >= fechaDesde && mv.FechaVigencia < fechaHastaExclusiva);
+        // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
+        if (fechaDesde.HasValue)
+        {
+            return context.MetricasVentasEjecutivo.AsNoTracking()
+                .Where(mv => mv.FechaVigencia >= fechaDesde.Value && mv.FechaVigencia < fechaHastaExclusiva);
+        }
+        else
+        {
+            return context.MetricasVentasEjecutivo.AsNoTracking()
+                .Where(mv => mv.FechaVigencia < fechaHastaExclusiva);
+        }
     }
 
     private static IQueryable<MetricaVentaEjecutivo> AplicarTodosLosFiltrosMetricas(

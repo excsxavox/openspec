@@ -136,7 +136,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     public async Task<(List<ReporteCuotasCobradasItemDto> Datos, int TotalRegistros)> ConsultarCuotasCobradasAsync(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -177,7 +177,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     public async Task<List<ReporteCuotasCobradasItemDto>> ConsultarCuotasCobradasParaExportarAsync(
         ReporteCuotasCobradasExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -186,13 +186,13 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var consultaRequest = new ReporteCuotasCobradasConsultaRequest(
-                Formato.DateTimeToString(fechaDesde) ?? string.Empty,
-                Formato.DateTimeToString(fechaHasta) ?? string.Empty,
-                request.Sponsors,
-                request.GruposProducto,
-                request.Productos,
-                request.Planes,
-                request.Zonificaciones
+                FechaHasta: Formato.DateTimeToString(fechaHasta) ?? string.Empty,
+                FechaDesde: fechaDesde.HasValue ? (Formato.DateTimeToString(fechaDesde.Value) ?? null) : null,
+                Sponsors: request.Sponsors,
+                GruposProducto: request.GruposProducto,
+                Productos: request.Productos,
+                Planes: request.Planes,
+                Zonificaciones: request.Zonificaciones
             )
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
@@ -235,7 +235,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     private static IQueryable<CuotaCobrada> ConstruirQueryCuotasCobradas(
         ReportesDbContext context,
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var query = context.CuotasCobradas
@@ -244,14 +244,23 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
         // Filtro por rango de fechas: incluir registros donde el rango completo de cobertura esté dentro del rango solicitado
         // Un registro se incluye si:
-        // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango)
+        // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango) - solo si fechaDesde viene
         // - FechaCoberturaHasta <= fechaHasta (el fin de la cobertura está dentro o antes del fin del rango)
         // Esta lógica coincide con la consulta SQL: WHERE FECHA_COBERTURA_DESDE >= fechaDesde AND FECHA_COBERTURA_HASTA <= fechaHasta
-        query = query.Where(c => 
-            c.FechaCoberturaDesde != null &&
-            c.FechaCoberturaDesde.Value >= fechaDesde &&
-            c.FechaCoberturaHasta != null &&
-            c.FechaCoberturaHasta.Value <= fechaHasta);
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(c => 
+                c.FechaCoberturaDesde != null &&
+                c.FechaCoberturaDesde.Value >= fechaDesde.Value &&
+                c.FechaCoberturaHasta != null &&
+                c.FechaCoberturaHasta.Value <= fechaHasta);
+        }
+        else
+        {
+            query = query.Where(c => 
+                c.FechaCoberturaHasta != null &&
+                c.FechaCoberturaHasta.Value <= fechaHasta);
+        }
 
         // Aplicar filtros
         query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);

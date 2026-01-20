@@ -24,7 +24,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<(List<ReporteAlertasReventasItemDto> Datos, int TotalRegistros)> ConsultarReventasAsync(
         ReporteAlertasReventasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -35,7 +35,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<List<ReporteAlertasReventasItemDto>> ConsultarReventasParaExportarAsync(
         ReporteAlertasReventasExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
 
@@ -48,7 +48,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<(List<ReporteAlertasCancelacionesCuota01ItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesCuota01Async(
         ReporteAlertasCancelacionesCuota01ConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -59,7 +59,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<List<ReporteAlertasCancelacionesCuota01ItemDto>> ConsultarCancelacionesCuota01ParaExportarAsync(
         ReporteAlertasCancelacionesCuota01ExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
 
@@ -72,7 +72,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<(List<ReporteAlertasCancelacionesVendedorItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesVendedorAsync(
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -83,7 +83,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<List<ReporteAlertasCancelacionesVendedorItemDto>> ConsultarCancelacionesVendedorParaExportarAsync(
         ReporteAlertasCancelacionesVendedorExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
 
@@ -96,7 +96,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<(List<ReporteAlertasDevolucionesItemDto> Datos, int TotalRegistros)> ConsultarDevolucionesAsync(
         ReporteAlertasDevolucionesConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -107,7 +107,7 @@ public interface IAlertasRepositorio
     /// </summary>
     Task<List<ReporteAlertasDevolucionesItemDto>> ConsultarDevolucionesParaExportarAsync(
         ReporteAlertasDevolucionesExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default);
 
