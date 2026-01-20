@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -32,7 +32,7 @@ public class ConsultarAlertasReventasCasoDeUso
         CancellationToken cancellationToken = default)
     {
         ValidarRequest(request);
-        var (fechaDesde, fechaHasta) = ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
@@ -67,32 +67,12 @@ public class ConsultarAlertasReventasCasoDeUso
 
     private static void ValidarRequest(ReporteAlertasReventasConsultaRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
-
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
-    }
-
-    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
-    {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
-            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
-            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaHasta"));
-
-        if (fechaDesde > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({fechaDesdeStr}) no puede ser mayor que 'Hasta' ({fechaHastaStr})");
-        }
-
-        return (fechaDesde, fechaHasta);
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteAlertasReventasItemDto>> EjecutarConsultaSegunPaginacion(
         ReporteAlertasReventasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int? pagina,
         int? tamanoPagina,
@@ -108,12 +88,12 @@ public class ConsultarAlertasReventasCasoDeUso
         }
 
         var exportRequest = new ReporteAlertasReventasExportarRequest(
-            request.FechaDesde,
-            request.FechaHasta,
-            request.Sponsors,
-            request.GruposProducto,
-            request.Productos,
-            request.Planes)
+            FechaHasta: request.FechaHasta,
+            FechaDesde: request.FechaDesde,  // Puede ser null
+            Sponsors: request.Sponsors,
+            GruposProducto: request.GruposProducto,
+            Productos: request.Productos,
+            Planes: request.Planes)
         {
             FiltrosDinamicos = request.FiltrosDinamicos
         };

@@ -114,15 +114,20 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     /// </summary>
     private static IQueryable<MovimientoAgencia> AplicarFiltrosMovimientoAgencias(
         ReportesDbContext context,
-        string fechaDesdeStr,
+        string? fechaDesdeStr,
         string fechaHastaStr,
         List<string> sponsors,
         List<string>? perfiles,
         string? nombreUsuario,
         Dictionary<string, JsonElement>? filtrosDinamicos)
     {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
+        {
+            fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        }
+
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
@@ -140,14 +145,22 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
     /// Aplica filtro de fechas usando solape (overlap).
     /// Un registro se incluye si su rango [FECHA_DESDE, FECHA_HASTA] se solapa con el rango del usuario [fechaDesde, fechaHasta].
     /// Solape: FECHA_DESDE <= fechaHasta AND FECHA_HASTA >= fechaDesde
+    /// Si fechaDesde es null, solo se filtra por fechaHasta: FECHA_DESDE <= fechaHasta
     /// </summary>
     private static IQueryable<MovimientoAgencia> AplicarFiltroFechaMovimientoAgencias(
         IQueryable<MovimientoAgencia> query,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        return query.Where(ma => ma.FechaDesde != null && ma.FechaHasta != null &&
-            ma.FechaDesde <= fechaHasta && ma.FechaHasta >= fechaDesde);
+        if (fechaDesde.HasValue)
+        {
+            return query.Where(ma => ma.FechaDesde != null && ma.FechaHasta != null &&
+                ma.FechaDesde <= fechaHasta && ma.FechaHasta >= fechaDesde.Value);
+        }
+        else
+        {
+            return query.Where(ma => ma.FechaDesde != null && ma.FechaHasta <= fechaHasta);
+        }
     }
 
     private static IQueryable<MovimientoAgencia> AplicarFiltroSponsorsMovimientoAgencias(
