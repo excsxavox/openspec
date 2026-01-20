@@ -578,11 +578,17 @@ public class ReporteCuotasCobradasItemDto
     public string? NombreVendedor { get; set; }
     public long? CuotasCobradas { get; set; }
     public string? FechaCoberturaDesde { get; set; }
+    public string? FechaCoberturaHasta { get; set; }
+    public string? FechaPrimerPago { get; set; }
     public string? FechaRealUltimoPago { get; set; }
+    public long? NumCitas { get; set; }
     public string? Estado { get; set; }
     public string? MotivoCancelacion { get; set; }
     public string? IdentificacionContratante { get; set; }
     public string? NombreContratante { get; set; }
+    public string? Producto { get; set; }
+    public string? Plan { get; set; }
+    public string? GrupoProducto { get; set; }
 
     /// <summary>
     /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON

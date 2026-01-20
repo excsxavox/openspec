@@ -73,8 +73,26 @@ public class ConsultarCuotasCobradasCasoDeUso
     private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
         ReporteCuotasCobradasConsultaRequest request)
     {
-        var fechaDesde = ConvertirFecha(request.FechaDesde, "FechaDesde");
-        var fechaHasta = ConvertirFecha(request.FechaHasta, "FechaHasta");
+        // Convertir fechas desde formato dd/MM/yyyy a DateTime
+        // Parsear directamente sin usar StringToDateTime para evitar problemas con la hora
+        if (!DateTime.TryParseExact(request.FechaDesde, "dd/MM/yyyy", 
+            System.Globalization.CultureInfo.InvariantCulture, 
+            System.Globalization.DateTimeStyles.None, out var fechaDesde))
+        {
+            throw new ArgumentException($"El formato de fecha 'FechaDesde' es incorrecto. Valor recibido: '{request.FechaDesde}'");
+        }
+
+        if (!DateTime.TryParseExact(request.FechaHasta, "dd/MM/yyyy", 
+            System.Globalization.CultureInfo.InvariantCulture, 
+            System.Globalization.DateTimeStyles.None, out var fechaHasta))
+        {
+            throw new ArgumentException($"El formato de fecha 'FechaHasta' es incorrecto. Valor recibido: '{request.FechaHasta}'");
+        }
+
+        // Establecer horas: fechaDesde a inicio del día (00:00:00) y fechaHasta a fin del día (23:59:59)
+        // Esto asegura que las comparaciones con campos DATE de SQL Server funcionen correctamente
+        fechaDesde = fechaDesde.Date; // 00:00:00
+        fechaHasta = fechaHasta.Date.AddHours(23).AddMinutes(59).AddSeconds(59); // 23:59:59
 
         if (fechaDesde > fechaHasta)
         {
