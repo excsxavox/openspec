@@ -1,6 +1,6 @@
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 
@@ -10,11 +10,11 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
 {
     private readonly IProveedorConfiguracionOAuth _proveedorConfig;
-    private readonly ILogger<ConstruitorUrlOAuthServicio> _logger;
+    private readonly ILoggerPort _logger;
 
     public ConstruitorUrlOAuthServicio(
         IProveedorConfiguracionOAuth proveedorConfig,
-        ILogger<ConstruitorUrlOAuthServicio> logger)
+        ILoggerPort logger)
     {
         _proveedorConfig = proveedorConfig;
         _logger = logger;
@@ -38,7 +38,8 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
             }
         }
         catch (Exception ex)
-        {   
+        {
+            _logger.Error($"Error al construir URL OAuth para tipo: {tipoUsuario}", ex);
             throw new ValidacionDominioExcepcion($"Error al construir URL OAuth para tipo: {tipoUsuario}");
         }
     }
@@ -69,10 +70,8 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         if (!string.IsNullOrEmpty(codeChallenge))
         {
             url += $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256";
-            _logger.LogInformation("PKCE habilitado para Entra ID (code_challenge agregado)");
         }
 
-        _logger.LogInformation("URL de Entra ID construida para usuario INTERNO");
         return url;
     }
 
@@ -104,10 +103,8 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
         if (!string.IsNullOrEmpty(codeChallenge))
         {
             url += $"&code_challenge={Uri.EscapeDataString(codeChallenge)}&code_challenge_method=S256";
-            _logger.LogInformation("PKCE habilitado para Entra External ID (code_challenge agregado)");
         }
 
-        _logger.LogInformation("URL de Entra External ID (CIAM) construida para usuario EXTERNO");
         return url;
     }
 }

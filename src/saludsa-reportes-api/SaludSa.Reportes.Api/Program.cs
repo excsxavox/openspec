@@ -140,4 +140,4 @@ app.MapGet("/api/reportes/salud", () => Results.Ok(new
 .WithTags("Info")
 .ExcludeFromDescription();
 
-app.Run();
+await app.RunAsync();
