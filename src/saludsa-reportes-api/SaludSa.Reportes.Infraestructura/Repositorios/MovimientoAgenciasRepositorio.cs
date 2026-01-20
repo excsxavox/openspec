@@ -159,7 +159,7 @@ public class MovimientoAgenciasRepositorio : IMovimientoAgenciasRepositorio
         }
         else
         {
-            return query.Where(ma => ma.FechaDesde != null && ma.FechaDesde <= fechaHasta);
+            return query.Where(ma => ma.FechaDesde != null && ma.FechaHasta <= fechaHasta);
         }
     }
 

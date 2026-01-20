@@ -41,12 +41,12 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         CancellationToken cancellationToken = default)
     {
         ValidarRequest(request);
-        var (fechaDesde, fechaHasta) = ConvertirYValidarFechas(request);
+        ConvertirYValidarFechas(request);
 
         try
         {
             return await EjecutarConsultaSegunPaginacion(
-                request, fechaDesde, fechaHasta, pagina, tamanoPagina, cancellationToken);
+                request, pagina, tamanoPagina, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -69,7 +69,7 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         }
     }
 
-    private static (DateTime? fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
+    private static void ConvertirYValidarFechas(
         ReporteMovimientoAgenciasConsultaRequest request)
     {
         DateTime? fechaDesde = null;
@@ -87,8 +87,6 @@ public class ConsultarMovimientoAgenciasCasoDeUso
                 $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que la fecha 'Hasta' ({request.FechaHasta}).",
                 nameof(request));
         }
-
-        return (fechaDesde, fechaHasta);
     }
 
     private static DateTime ConvertirFecha(string fechaStr, string nombreCampo)
@@ -110,8 +108,6 @@ public class ConsultarMovimientoAgenciasCasoDeUso
 
     private async Task<RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>> EjecutarConsultaSegunPaginacion(
         ReporteMovimientoAgenciasConsultaRequest request,
-        DateTime? fechaDesde,
-        DateTime fechaHasta,
         int? pagina,
         int? tamanoPagina,
         CancellationToken cancellationToken)
