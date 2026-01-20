@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Contratos;
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Puertos;
 
 namespace SaludSa.BlobStorage.Api.PuntosFinales.BlobStorage.v1;
@@ -21,7 +22,7 @@ public class ObtenerBlobControlador : ControllerBase
     /// Obtiene un blob existente
     /// </summary>
     [HttpGet("{contenedor}/{nombreBlob}")]
-    [ProducesResponseType(typeof(Aplicacion.Contratos.ObtenerBlobDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ObtenerBlobDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ObtenerBlob(
         [FromRoute] string contenedor,

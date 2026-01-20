@@ -39,8 +39,8 @@ public class CrearBlobControlador : ControllerBase
 
         return CreatedAtAction(
             nameof(ObtenerBlobControlador.ObtenerBlob),
-            controller: "ObtenerBlob",
-            routeValues: new { contenedor = dto.Contenedor, nombreBlob = dto.NombreBlob, nombreConexion = dto.NombreConexion },
-            value: resultado.Valor);
+            "ObtenerBlob",
+            new { contenedor = dto.Contenedor, nombreBlob = dto.NombreBlob, nombreConexion = dto.NombreConexion },
+            resultado.Valor);
     }
 }
