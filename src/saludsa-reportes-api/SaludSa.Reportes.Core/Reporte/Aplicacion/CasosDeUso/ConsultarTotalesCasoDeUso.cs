@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Utilities.Fecha;
 

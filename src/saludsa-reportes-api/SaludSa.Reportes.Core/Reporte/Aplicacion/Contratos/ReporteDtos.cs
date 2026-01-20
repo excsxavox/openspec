@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Reportes.Aplicacion.Contratos;
 
 namespace Reportes.Aplicacion.DTOs;
 
@@ -359,7 +360,7 @@ public record ReporteCancelacionesConsultaRequest(
     List<string>? Planes = null,          // Filtro opcional: lista de planes
     List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
     List<string>? Vendedores = null,     // Filtro opcional: lista de vendedores (IDs)
-    int? TipoReporte = null              // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado
+    int? TipoCancelacion = null          // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado (renombrado para evitar conflicto)
 )
 {
     /// <summary>
@@ -414,7 +415,7 @@ public record ReporteCancelacionesExportarRequest(
     List<string>? Planes = null,          // Filtro opcional: lista de planes
     List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
     List<string>? Vendedores = null,      // Filtro opcional: lista de vendedores (IDs)
-    int? TipoReporte = null               // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado
+    int? TipoCancelacion = null          // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado (renombrado para evitar conflicto)
 )
 {
     /// <summary>
@@ -653,12 +654,81 @@ public record ReporteAlertasFiltrosDto(
     List<VendedorFiltroDto> Vendedores
 );
 
+/// <summary>
+/// Request unificado para consultar cualquier tipo de reporte de alertas
+/// El tipo de reporte se especifica mediante el campo TipoReporte
+/// </summary>
+public record ReporteAlertasConsultaUnificadoRequest(
+    TipoReporteAlertas TipoReporte,
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Vendedores = null
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Request unificado para exportar cualquier tipo de reporte de alertas
+/// El tipo de reporte se especifica mediante el campo TipoReporte
+/// </summary>
+public record ReporteAlertasExportarUnificadoRequest(
+    TipoReporteAlertas TipoReporte,
+    string FechaDesde,
+    string FechaHasta,
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Vendedores = null
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Request para exportar reporte de alertas con tipo de reporte incluido
+/// </summary>
+public record ExportarReporteAlertasUnificadoRequest(
+    [property: System.Text.Json.Serialization.JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,
+    [property: System.Text.Json.Serialization.JsonPropertyName("tipoExportacion")]
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+    ExportType TipoExportacion,
+    [property: System.Text.Json.Serialization.JsonPropertyName("nombreReporte")]
+    string NombreReporte,
+    [property: System.Text.Json.Serialization.JsonPropertyName("nombreArchivo")]
+    string NombreArchivo,
+    [property: System.Text.Json.Serialization.JsonPropertyName("filtros")]
+    ReporteAlertasExportarUnificadoRequest Filtros,
+    [property: System.Text.Json.Serialization.JsonPropertyName("sponsorId")]
+    string? SponsorId = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("columnMappings")]
+    Dictionary<string, string>? ColumnMappings = null
+);
+
 #region Sub-reporte: Re-ventas
 
 /// <summary>
 /// Request para consultar el sub-reporte de Re-ventas
+/// El tipo de reporte se especifica mediante el campo tipoReporte usando los códigos del catálogo.
+/// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasConsultaRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Reventas
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,
@@ -700,8 +770,12 @@ public class ReporteAlertasReventasItemDto
 
 /// <summary>
 /// Request para exportar el sub-reporte de Re-ventas
+/// El tipo de reporte se especifica mediante el campo tipoReporte usando los códigos del catálogo.
+/// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasExportarRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Reventas
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,
@@ -722,6 +796,8 @@ public record ReporteAlertasReventasExportarRequest(
 /// Request para consultar el sub-reporte de Cancelaciones Cuota 0 y 1
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesCuota01
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,
@@ -765,6 +841,8 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
 /// Request para exportar el sub-reporte de Cancelaciones Cuota 0 y 1
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01ExportarRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesCuota01
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,
@@ -785,6 +863,8 @@ public record ReporteAlertasCancelacionesCuota01ExportarRequest(
 /// Request para consultar el sub-reporte de Cancelaciones por Vendedor
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorConsultaRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesVendedor
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,
@@ -827,6 +907,8 @@ public class ReporteAlertasCancelacionesVendedorItemDto
 /// Request para exportar el sub-reporte de Cancelaciones por Vendedor
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorExportarRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesVendedor
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,
@@ -848,6 +930,8 @@ public record ReporteAlertasCancelacionesVendedorExportarRequest(
 /// Request para consultar el sub-reporte de Devoluciones
 /// </summary>
 public record ReporteAlertasDevolucionesConsultaRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Devoluciones
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,
@@ -887,6 +971,8 @@ public class ReporteAlertasDevolucionesItemDto
 /// Request para exportar el sub-reporte de Devoluciones
 /// </summary>
 public record ReporteAlertasDevolucionesExportarRequest(
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Devoluciones
     string FechaDesde,
     string FechaHasta,
     List<string>? Sponsors = null,

@@ -32,7 +32,7 @@ public class ReporteCancelacionesDataProvider : IReporteDataProvider<ReporteCanc
             Planes: request.Planes,
             Sponsors: request.Sponsors,
             Vendedores: request.Vendedores,
-            TipoReporte: request.TipoReporte
+            TipoCancelacion: request.TipoCancelacion  // Campo renombrado para evitar conflicto
         )
         {
             FiltrosDinamicos = request.FiltrosDinamicos

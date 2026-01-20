@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Utilities.Fecha;
@@ -108,6 +109,7 @@ public class ConsultarAlertasCancelacionesVendedorCasoDeUso
         }
 
         var exportRequest = new ReporteAlertasCancelacionesVendedorExportarRequest(
+            TipoReporte: request.TipoReporte,
             request.FechaDesde,
             request.FechaHasta,
             request.Sponsors,
