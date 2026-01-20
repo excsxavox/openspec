@@ -13,7 +13,7 @@ public interface ICompaniaComponente
     /// <summary>
     /// Código de la compañía
     /// </summary>
-    string CodigoCompania { get; }
+    string? CodigoCompania { get; }
 
     /// <summary>
     /// Razón social de la compañía
