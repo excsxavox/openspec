@@ -775,22 +775,32 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 // Verificar si es tarjeta de crédito
                 if (root.TryGetProperty("NumeroTarjeta", out _))
                 {
+                    // Intentar obtener Ultimos4Digitos del JSON
+                    var ultimos4 = root.TryGetProperty("Ultimos4Digitos", out var ultimos4Prop) 
+                        ? ultimos4Prop.GetString() ?? string.Empty
+                        : string.Empty;
                     tarjetaCredito = new TarjetaCreditoClienteDto
                     {
                         NumeroTarjeta = root.GetProperty("NumeroTarjeta").GetString() ?? string.Empty,
                         TitularTarjeta = root.GetProperty("TitularTarjeta").GetString() ?? string.Empty,
                         FechaExpiracion = root.GetProperty("FechaExpiracion").GetString() ?? string.Empty,
-                        TipoTarjeta = root.GetProperty("TipoTarjeta").GetString() ?? string.Empty
+                        TipoTarjeta = root.GetProperty("TipoTarjeta").GetString() ?? string.Empty,
+                        Ultimos4Digitos = ultimos4
                     };
                 }
                 // Verificar si es transferencia bancaria
                 else if (root.TryGetProperty("NombreBanco", out _))
                 {
+                    // Intentar obtener Ultimos4Digitos del JSON
+                    var ultimos4Cuenta = root.TryGetProperty("Ultimos4Digitos", out var ultimos4CuentaProp)
+                        ? ultimos4CuentaProp.GetString() ?? string.Empty
+                        : string.Empty;
                     transferenciaBancaria = new TransferenciaBancariaClienteDto
                     {
                         NombreBanco = root.GetProperty("NombreBanco").GetString() ?? string.Empty,
                         NumeroCuenta = root.GetProperty("NumeroCuenta").GetString() ?? string.Empty,
-                        TipoCuenta = root.GetProperty("TipoCuenta").GetString() ?? string.Empty
+                        TipoCuenta = root.GetProperty("TipoCuenta").GetString() ?? string.Empty,
+                        Ultimos4Digitos = ultimos4Cuenta
                     };
                 }
             }

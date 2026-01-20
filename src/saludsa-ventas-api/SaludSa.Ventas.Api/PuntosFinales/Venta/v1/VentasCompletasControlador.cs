@@ -154,15 +154,31 @@ public class VentasCompletasControlador : ControllerBase
             _loggerEventGrid.Info("Consulta de ventas completas", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ConsultarVentas" },
-                { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() }
+                { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() },
+                { "NumeroIdentificacion", request?.NumeroIdentificacion ?? "null" },
+                { "Pagina", pagina?.ToString() ?? "null" },
+                { "TamanoPagina", tamanoPagina?.ToString() ?? "null" }
             });
 
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
 
             request = NormalizarRequest(request, idCompania);
 
+            _loggerEventGrid.Info("Request normalizado", new Dictionary<string, string>
+            {
+                { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
+                { "IdCompania", request.IdCompania.ToString() }
+            });
+
             var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
                 request, pagina, tamanoPagina, cancellationToken);
+
+            _loggerEventGrid.Info("Respuesta del caso de uso obtenida", new Dictionary<string, string>
+            {
+                { "TotalRegistros", respuestaRepositorio.TotalRegistros?.ToString() ?? "null" },
+                { "CantidadDatos", respuestaRepositorio.Datos?.Count.ToString() ?? "null" },
+                { "EsPaginada", respuestaRepositorio.EsPaginada.ToString() }
+            });
 
             return this.RespuestaDesdeRepositorio(respuestaRepositorio, "Consulta completada exitosamente");
         }
@@ -189,13 +205,18 @@ public class VentasCompletasControlador : ControllerBase
             return new ConsultarVentasCompletasRequest(IdCompania: idCompania);
         }
 
+        // Normalizar NumeroIdentificacion: trim y verificar si está vacío
+        var numeroIdentificacionNormalizado = string.IsNullOrWhiteSpace(request.NumeroIdentificacion) 
+            ? null 
+            : request.NumeroIdentificacion.Trim();
+
         if (request.IdCompania == Guid.Empty)
         {
             return new ConsultarVentasCompletasRequest(
                 IdCompania: idCompania,
                 IdVentas: request.IdVentas,
                 IdInterviniente: request.IdInterviniente,
-                NumeroIdentificacion: request.NumeroIdentificacion,
+                NumeroIdentificacion: numeroIdentificacionNormalizado,
                 IdClienteTipoContratante: request.IdClienteTipoContratante,
                 IdClienteTipoTitular: request.IdClienteTipoTitular,
                 IdCatEtapa: request.IdCatEtapa,

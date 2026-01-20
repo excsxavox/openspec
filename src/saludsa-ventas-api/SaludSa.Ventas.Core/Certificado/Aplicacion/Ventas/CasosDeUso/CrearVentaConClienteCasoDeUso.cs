@@ -90,7 +90,9 @@ public class CrearVentaConClienteCasoDeUso
 
         var clienteInfo = resultado.Valor!;
 
-        if (clienteRequest.IntervinienteCompleto != null && clienteInfo.ClienteCreado && clienteInfo.IntervinienteExistente == null)
+        // Si se necesita crear el cliente y hay datos del interviniente completo, guardar el cliente
+        // Esto incluye tanto el caso de interviniente nuevo como el caso de interviniente existente sin cliente
+        if (clienteRequest.IntervinienteCompleto != null && clienteInfo.ClienteCreado)
         {
             var resultadoGuardar = await GuardarClienteAsync(
                 clienteRequest.IntervinienteCompleto,
@@ -160,6 +162,16 @@ public class CrearVentaConClienteCasoDeUso
                 clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, validacion);
         }
 
+        // Validar que el cliente contratante tenga un ID válido antes de crear la venta
+        if (clientesInfo.Contratante.IdCliente == Guid.Empty)
+        {
+            return Resultado<CrearVentaConClienteResponse>.Fallo(
+                $"No se puede crear la venta porque el ID del cliente contratante es Guid.Empty. " +
+                $"ClienteCreado: {clientesInfo.Contratante.ClienteCreado}, " +
+                $"IdInterviniente: {clientesInfo.Contratante.IdInterviniente}. " +
+                "Esto indica que el cliente no se creó correctamente o no se asignó el ID correctamente.");
+        }
+
         var ventaRequest = CrearVentaRequestConIds(request.Venta, clientesInfo, idCompania);
         var resultadoVenta = await _creadorVentaCompleta.CrearVentaCompletaAsync(
             ventaRequest, clientesInfo.Contratante, idCompania, usuarioAuditoria, cancellationToken);
@@ -179,13 +191,74 @@ public class CrearVentaConClienteCasoDeUso
         (ClienteInfo Contratante, ClienteInfo Titular, ClienteInfo Facturacion) clientesInfo,
         Guid idCompania)
     {
+        // Si el titular es el mismo que el contratante (mismo IdInterviniente), usar el mismo IdCliente
+        Guid idClienteTitular;
+        if (clientesInfo.Titular.IdInterviniente == clientesInfo.Contratante.IdInterviniente &&
+            clientesInfo.Titular.IdInterviniente != Guid.Empty)
+        {
+            // Titular es el mismo que contratante, usar el mismo IdCliente
+            idClienteTitular = clientesInfo.Contratante.IdCliente;
+        }
+        else if (clientesInfo.Titular.IdCliente != Guid.Empty)
+        {
+            // Titular tiene su propio cliente
+            idClienteTitular = clientesInfo.Titular.IdCliente;
+        }
+        else
+        {
+            // Fallback: usar el del contratante si el titular no tiene cliente
+            idClienteTitular = clientesInfo.Contratante.IdCliente;
+        }
+
+        // Si la facturación es la misma que el contratante (mismo IdInterviniente), usar el mismo IdInterviniente
+        Guid idIntervinienteFacturacion;
+        if (clientesInfo.Facturacion.IdInterviniente == clientesInfo.Contratante.IdInterviniente &&
+            clientesInfo.Contratante.IdInterviniente != Guid.Empty)
+        {
+            // Facturación es la misma que contratante, usar el mismo IdInterviniente
+            idIntervinienteFacturacion = clientesInfo.Contratante.IdInterviniente;
+        }
+        else if (clientesInfo.Facturacion.IdInterviniente != Guid.Empty)
+        {
+            // Facturación tiene su propio interviniente
+            idIntervinienteFacturacion = clientesInfo.Facturacion.IdInterviniente;
+        }
+        else
+        {
+            // Fallback: usar el del contratante si facturación no tiene interviniente
+            idIntervinienteFacturacion = clientesInfo.Contratante.IdInterviniente;
+        }
+
+        // Validar que los IDs requeridos no sean Guid.Empty
+        if (clientesInfo.Contratante.IdCliente == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"No se puede crear la venta porque el ID del cliente contratante es Guid.Empty. " +
+                $"IdInterviniente: {clientesInfo.Contratante.IdInterviniente}");
+        }
+
+        if (idClienteTitular == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"No se puede crear la venta porque el ID del cliente titular es Guid.Empty. " +
+                $"IdInterviniente: {clientesInfo.Titular.IdInterviniente}, " +
+                $"IdIntervinienteContratante: {clientesInfo.Contratante.IdInterviniente}");
+        }
+
+        if (idIntervinienteFacturacion == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"No se puede crear la venta porque el ID del interviniente de facturación es Guid.Empty. " +
+                $"IdIntervinienteContratante: {clientesInfo.Contratante.IdInterviniente}");
+        }
+
         return new GuardarVentaCompletaRequest(
             IdVentas: ventaRequest.IdVentas,
             IdCompania: idCompania,
             IdVentasPadre: ventaRequest.IdVentasPadre,
             IdClienteTipoContratante: clientesInfo.Contratante.IdCliente,
-            IdClienteTipoTitular: clientesInfo.Titular.IdCliente,
-            IdIntervinienteTipoFacturacion: clientesInfo.Facturacion.IdInterviniente,
+            IdClienteTipoTitular: idClienteTitular,
+            IdIntervinienteTipoFacturacion: idIntervinienteFacturacion,
             IdGrupoProducto: ventaRequest.IdGrupoProducto,
             IdProducto: ventaRequest.IdProducto,
             IdPlan: ventaRequest.IdPlan,
@@ -260,19 +333,43 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        if (request.Cliente == null)
-        {
-            return clienteExistente;
-        }
-
+        // Si ya existe un cliente, retornarlo
         if (clienteExistente != null)
         {
             return clienteExistente;
         }
 
-        var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
-            request, idInterviniente, null, usuarioAuditoria);
-        return await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
+        // Si no hay request.Cliente, no crear cliente nuevo (retornar null)
+        // Esto es válido para algunos casos donde solo se necesita el interviniente
+        if (request.Cliente == null)
+        {
+            return null;
+        }
+
+        // Crear nuevo cliente
+        try
+        {
+            var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
+                request, idInterviniente, null, usuarioAuditoria);
+            var clienteCreado = await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
+            
+            // Validar que el cliente se creó correctamente con un ID válido
+            if (clienteCreado == null || clienteCreado.IdClientes == Guid.Empty)
+            {
+                throw new InvalidOperationException(
+                    "El cliente se intentó crear pero no se obtuvo un ID válido después de la creación.");
+            }
+            
+            return clienteCreado;
+        }
+        catch (Exception ex)
+        {
+            // Log del error y retornar null para que se maneje en el método llamador
+            // El método GuardarClienteAsync ya tiene validación para esto
+            throw new InvalidOperationException(
+                $"Error al crear el cliente: {ex.Message}. " +
+                $"Asegúrese de que todos los campos requeridos estén presentes.", ex);
+        }
     }
 
     private async Task<Resultado<ClienteInfo>?> ProcesarContactosAsync(
@@ -402,8 +499,35 @@ public class CrearVentaConClienteCasoDeUso
         var clienteExistente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
             interviniente.IdIntervinientes, cancellationToken);
 
+        // Validar que si se requiere crear cliente, el request.Cliente esté presente
+        if (clienteInfo.ClienteCreado && request.Cliente == null)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                "No se puede crear el cliente porque el objeto 'Cliente' no está presente en el request. " +
+                "Asegúrese de incluir el objeto 'Cliente' en el request, incluso si algunos campos están vacíos.");
+        }
+
         var cliente = await ObtenerOCrearClienteAsync(
             request, interviniente.IdIntervinientes, clienteExistente, usuarioAuditoria, cancellationToken);
+
+        // Validar que si se requiere crear cliente, se haya creado correctamente
+        if (clienteInfo.ClienteCreado && cliente == null)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                "No se pudo crear el cliente. El cliente se intentó crear pero retornó null. " +
+                "Esto puede deberse a un error en la creación del cliente o a campos requeridos faltantes. " +
+                $"Request.Cliente es null: {request.Cliente == null}");
+        }
+
+        // Validar que si se creó el cliente, tenga un ID válido ANTES de crear ClienteInfo
+        if (clienteInfo.ClienteCreado && cliente != null && cliente.IdClientes == Guid.Empty)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                $"El cliente se creó pero su IdClientes es Guid.Empty. " +
+                $"IdInterviniente: {interviniente.IdIntervinientes}, " +
+                $"Request.Cliente es null: {request.Cliente == null}. " +
+                "Esto indica un problema en la creación del cliente o en la asignación del ID.");
+        }
 
         if (request.Cliente?.Contactos != null && request.Cliente.Contactos.Count > 0 && cliente != null)
         {
@@ -415,7 +539,28 @@ public class CrearVentaConClienteCasoDeUso
             }
         }
 
-        return Resultado<ClienteInfo>.Exito(CrearClienteInfo(cliente, interviniente, clienteInfo));
+        // Asegurar que cliente no sea null antes de crear ClienteInfo
+        if (cliente == null)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                $"No se puede crear ClienteInfo porque cliente es null. " +
+                $"ClienteCreado: {clienteInfo.ClienteCreado}, " +
+                $"IdInterviniente: {interviniente.IdIntervinientes}");
+        }
+
+        var clienteInfoFinal = CrearClienteInfo(cliente, interviniente, clienteInfo);
+        
+        // Validar que si se creó el cliente, tenga un ID válido después de crear ClienteInfo
+        if (clienteInfo.ClienteCreado && clienteInfoFinal.IdCliente == Guid.Empty)
+        {
+            return Resultado<ClienteInfo>.Fallo(
+                $"El cliente se marcó para crear pero no se obtuvo un ID válido después de la creación. " +
+                $"Cliente.IdClientes: {cliente.IdClientes}, " +
+                $"ClienteInfoFinal.IdCliente: {clienteInfoFinal.IdCliente}, " +
+                $"IdInterviniente: {interviniente.IdIntervinientes}");
+        }
+
+        return Resultado<ClienteInfo>.Exito(clienteInfoFinal);
     }
 
     private static string? ValidarContacto(ContactoCompletoRequest request)

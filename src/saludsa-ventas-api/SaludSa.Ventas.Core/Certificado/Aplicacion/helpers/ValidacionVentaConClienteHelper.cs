@@ -47,29 +47,59 @@ public static class ValidacionVentaConClienteHelper
         if (request.Cliente == null)
             return;
 
-        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
-            camposFaltantes.Add("Cliente.IdCatGenero");
+        // Determinar si es cliente jurídico (empresa)
+        var esClienteJuridico = EsClienteJuridico(request);
 
-        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatEstadoCivil))
-            camposFaltantes.Add("Cliente.IdCatEstadoCivil");
+        // Los siguientes campos solo son obligatorios para personas naturales, no para empresas
+        if (!esClienteJuridico)
+        {
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
+                camposFaltantes.Add("Cliente.IdCatGenero");
 
-        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatNacionalidad))
-            camposFaltantes.Add("Cliente.IdCatNacionalidad");
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatEstadoCivil))
+                camposFaltantes.Add("Cliente.IdCatEstadoCivil");
 
-        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaNacimiento))
-            camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatNacionalidad))
+                camposFaltantes.Add("Cliente.IdCatNacionalidad");
 
-        if (request.Cliente.FechaNacimiento == default)
-            camposFaltantes.Add("Cliente.FechaNacimiento");
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaNacimiento))
+                camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
 
+            if (request.Cliente.FechaNacimiento == default)
+                camposFaltantes.Add("Cliente.FechaNacimiento");
+
+            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
+                camposFaltantes.Add("Cliente.IdCatOcupacion");
+        }
+
+        // Estos campos son obligatorios para todos los clientes (naturales y jurídicos)
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
             camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
 
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatCiudadResidencia))
             camposFaltantes.Add("Cliente.IdCatCiudadResidencia");
+    }
 
-        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
-            camposFaltantes.Add("Cliente.IdCatOcupacion");
+    /// <summary>
+    /// Determina si el request corresponde a un cliente jurídico (empresa)
+    /// basándose en el tipo de identificación (RUC) o si tiene razón social
+    /// </summary>
+    private static bool EsClienteJuridico(GuardarIntervinienteCompletaRequest request)
+    {
+        // Es cliente jurídico si el tipo de identificación es RUC
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion) &&
+            request.IdCatTipoIdentificacion.Equals("RUC", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // También es cliente jurídico si tiene razón social (aunque tenga otro tipo de identificación)
+        if (!string.IsNullOrWhiteSpace(request.RazonSocial))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     public static List<string> ValidarCamposObligatoriosInterviniente(GuardarIntervinienteCompletaRequest request)

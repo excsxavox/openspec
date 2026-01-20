@@ -27,6 +27,10 @@ public record TarjetaCreditoClienteDto
     public string TitularTarjeta { get; init; } = string.Empty;
     public string FechaExpiracion { get; init; } = string.Empty;
     public string TipoTarjeta { get; init; } = string.Empty;
+    /// <summary>
+    /// Últimos 4 dígitos de la tarjeta sin cifrar para mostrar al usuario
+    /// </summary>
+    public string Ultimos4Digitos { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -37,4 +41,8 @@ public record TransferenciaBancariaClienteDto
     public string NombreBanco { get; init; } = string.Empty;
     public string NumeroCuenta { get; init; } = string.Empty;
     public string TipoCuenta { get; init; } = string.Empty;
+    /// <summary>
+    /// Últimos 4 dígitos de la cuenta sin cifrar para mostrar al usuario
+    /// </summary>
+    public string Ultimos4Digitos { get; init; } = string.Empty;
 }
