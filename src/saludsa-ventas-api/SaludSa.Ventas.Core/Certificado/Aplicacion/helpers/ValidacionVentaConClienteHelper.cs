@@ -47,32 +47,39 @@ public static class ValidacionVentaConClienteHelper
         if (request.Cliente == null)
             return;
 
-        // Determinar si es cliente jurídico (empresa)
         var esClienteJuridico = EsClienteJuridico(request);
 
-        // Los siguientes campos solo son obligatorios para personas naturales, no para empresas
         if (!esClienteJuridico)
         {
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
-                camposFaltantes.Add("Cliente.IdCatGenero");
-
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatEstadoCivil))
-                camposFaltantes.Add("Cliente.IdCatEstadoCivil");
-
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatNacionalidad))
-                camposFaltantes.Add("Cliente.IdCatNacionalidad");
-
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaNacimiento))
-                camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
-
-            if (request.Cliente.FechaNacimiento == default)
-                camposFaltantes.Add("Cliente.FechaNacimiento");
-
-            if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
-                camposFaltantes.Add("Cliente.IdCatOcupacion");
+            ValidarCamposPersonaNatural(request, camposFaltantes);
         }
 
-        // Estos campos son obligatorios para todos los clientes (naturales y jurídicos)
+        ValidarCamposComunes(request, camposFaltantes);
+    }
+
+    private static void ValidarCamposPersonaNatural(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
+    {
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
+            camposFaltantes.Add("Cliente.IdCatGenero");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatEstadoCivil))
+            camposFaltantes.Add("Cliente.IdCatEstadoCivil");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatNacionalidad))
+            camposFaltantes.Add("Cliente.IdCatNacionalidad");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaNacimiento))
+            camposFaltantes.Add("Cliente.IdCatProvinciaNacimiento");
+
+        if (request.Cliente.FechaNacimiento == default)
+            camposFaltantes.Add("Cliente.FechaNacimiento");
+
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
+            camposFaltantes.Add("Cliente.IdCatOcupacion");
+    }
+
+    private static void ValidarCamposComunes(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
+    {
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
             camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
 

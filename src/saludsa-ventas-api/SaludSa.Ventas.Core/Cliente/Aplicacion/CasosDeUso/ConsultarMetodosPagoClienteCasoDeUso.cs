@@ -47,75 +47,8 @@ public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoCliente
         var metodosPagoDto = new List<MetodoPagoClienteDto>();
         foreach (var mp in metodosPago)
         {
-            TarjetaCreditoClienteDto? tarjetaCredito = null;
-            TransferenciaBancariaClienteDto? transferenciaBancaria = null;
-
-            // Intentar deserializar la información del método de pago
-            if (!string.IsNullOrWhiteSpace(mp.InformacionMetodoPago))
-            {
-                try
-                {
-                    // Intentar deserializar como tarjeta de crédito
-                    var tarjetaInfo = JsonSerializer.Deserialize<JsonElement>(mp.InformacionMetodoPago);
-                    if (tarjetaInfo.TryGetProperty("NumeroTarjeta", out _))
-                    {
-                        var tarjetaData = JsonSerializer.Deserialize<JsonElement>(mp.InformacionMetodoPago);
-                        var numeroTarjetaCifrado = tarjetaData.GetProperty("NumeroTarjeta").GetString() ?? string.Empty;
-                        
-                        // Intentar obtener Ultimos4Digitos del JSON
-                        var ultimos4 = tarjetaData.TryGetProperty("Ultimos4Digitos", out var ultimos4Prop) 
-                            ? ultimos4Prop.GetString() ?? string.Empty
-                            : string.Empty;
-                        
-                        // Si no existe Ultimos4Digitos, descifrar el número y extraerlos
-                        if (string.IsNullOrEmpty(ultimos4) && !string.IsNullOrEmpty(numeroTarjetaCifrado))
-                        {
-                            ultimos4 = await ExtraerUltimos4DigitosDesdeNumeroCifradoAsync(
-                                numeroTarjetaCifrado, cancellationToken);
-                        }
-                        
-                        tarjetaCredito = new TarjetaCreditoClienteDto
-                        {
-                            NumeroTarjeta = numeroTarjetaCifrado,
-                            TitularTarjeta = tarjetaData.GetProperty("TitularTarjeta").GetString() ?? string.Empty,
-                            FechaExpiracion = tarjetaData.GetProperty("FechaExpiracion").GetString() ?? string.Empty,
-                            TipoTarjeta = tarjetaData.GetProperty("TipoTarjeta").GetString() ?? string.Empty,
-                            Ultimos4Digitos = ultimos4
-                        };
-                    }
-                    // Intentar deserializar como transferencia bancaria
-                    else if (tarjetaInfo.TryGetProperty("NombreBanco", out _))
-                    {
-                        var transferenciaData = JsonSerializer.Deserialize<JsonElement>(mp.InformacionMetodoPago);
-                        var numeroCuentaCifrado = transferenciaData.GetProperty("NumeroCuenta").GetString() ?? string.Empty;
-                        
-                        // Intentar obtener Ultimos4Digitos del JSON
-                        var ultimos4Cuenta = transferenciaData.TryGetProperty("Ultimos4Digitos", out var ultimos4CuentaProp)
-                            ? ultimos4CuentaProp.GetString() ?? string.Empty
-                            : string.Empty;
-                        
-                        // Si no existe Ultimos4Digitos, descifrar el número y extraerlos
-                        if (string.IsNullOrEmpty(ultimos4Cuenta) && !string.IsNullOrEmpty(numeroCuentaCifrado))
-                        {
-                            ultimos4Cuenta = await ExtraerUltimos4DigitosDesdeNumeroCifradoAsync(
-                                numeroCuentaCifrado, cancellationToken);
-                        }
-                        
-                        transferenciaBancaria = new TransferenciaBancariaClienteDto
-                        {
-                            NombreBanco = transferenciaData.GetProperty("NombreBanco").GetString() ?? string.Empty,
-                            NumeroCuenta = numeroCuentaCifrado,
-                            TipoCuenta = transferenciaData.GetProperty("TipoCuenta").GetString() ?? string.Empty,
-                            Ultimos4Digitos = ultimos4Cuenta
-                        };
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Si falla la deserialización, se dejan como null
-                    _logger.LogWarning(ex, "Error al deserializar información de método de pago {IdMetodoPago}", mp.IdMetodosPago);
-                }
-            }
+            var (tarjetaCredito, transferenciaBancaria) = await DeserializarInformacionMetodoPagoAsync(
+                mp, cancellationToken);
 
             metodosPagoDto.Add(new MetodoPagoClienteDto
             {
@@ -139,11 +72,94 @@ public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoCliente
         return Resultado<ConsultarMetodosPagoClienteResponse>.Exito(response);
     }
 
+    private async Task<(TarjetaCreditoClienteDto?, TransferenciaBancariaClienteDto?)> DeserializarInformacionMetodoPagoAsync(
+        SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente metodoPago,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
+        {
+            return (null, null);
+        }
+
+        try
+        {
+            var tarjetaInfo = JsonSerializer.Deserialize<JsonElement>(metodoPago.InformacionMetodoPago);
+            if (tarjetaInfo.TryGetProperty("NumeroTarjeta", out _))
+            {
+                var tarjetaCredito = await DeserializarTarjetaCreditoAsync(metodoPago.InformacionMetodoPago, cancellationToken);
+                return (tarjetaCredito, null);
+            }
+
+            if (tarjetaInfo.TryGetProperty("NombreBanco", out _))
+            {
+                var transferenciaBancaria = await DeserializarTransferenciaBancariaAsync(metodoPago.InformacionMetodoPago, cancellationToken);
+                return (null, transferenciaBancaria);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error al deserializar información de método de pago {IdMetodoPago}", metodoPago.IdMetodosPago);
+        }
+
+        return (null, null);
+    }
+
+    private async Task<TarjetaCreditoClienteDto> DeserializarTarjetaCreditoAsync(
+        string informacionMetodoPago,
+        CancellationToken cancellationToken)
+    {
+        var tarjetaData = JsonSerializer.Deserialize<JsonElement>(informacionMetodoPago);
+        var numeroTarjetaCifrado = tarjetaData.GetProperty("NumeroTarjeta").GetString() ?? string.Empty;
+
+        var ultimos4 = tarjetaData.TryGetProperty("Ultimos4Digitos", out var ultimos4Prop)
+            ? ultimos4Prop.GetString() ?? string.Empty
+            : string.Empty;
+
+        if (string.IsNullOrEmpty(ultimos4) && !string.IsNullOrEmpty(numeroTarjetaCifrado))
+        {
+            ultimos4 = await ExtraerUltimos4DigitosDesdeNumeroCifradoAsync(numeroTarjetaCifrado, cancellationToken);
+        }
+
+        return new TarjetaCreditoClienteDto
+        {
+            NumeroTarjeta = numeroTarjetaCifrado,
+            TitularTarjeta = tarjetaData.GetProperty("TitularTarjeta").GetString() ?? string.Empty,
+            FechaExpiracion = tarjetaData.GetProperty("FechaExpiracion").GetString() ?? string.Empty,
+            TipoTarjeta = tarjetaData.GetProperty("TipoTarjeta").GetString() ?? string.Empty,
+            Ultimos4Digitos = ultimos4
+        };
+    }
+
+    private async Task<TransferenciaBancariaClienteDto> DeserializarTransferenciaBancariaAsync(
+        string informacionMetodoPago,
+        CancellationToken cancellationToken)
+    {
+        var transferenciaData = JsonSerializer.Deserialize<JsonElement>(informacionMetodoPago);
+        var numeroCuentaCifrado = transferenciaData.GetProperty("NumeroCuenta").GetString() ?? string.Empty;
+
+        var ultimos4Cuenta = transferenciaData.TryGetProperty("Ultimos4Digitos", out var ultimos4CuentaProp)
+            ? ultimos4CuentaProp.GetString() ?? string.Empty
+            : string.Empty;
+
+        if (string.IsNullOrEmpty(ultimos4Cuenta) && !string.IsNullOrEmpty(numeroCuentaCifrado))
+        {
+            ultimos4Cuenta = await ExtraerUltimos4DigitosDesdeNumeroCifradoAsync(numeroCuentaCifrado, cancellationToken);
+        }
+
+        return new TransferenciaBancariaClienteDto
+        {
+            NombreBanco = transferenciaData.GetProperty("NombreBanco").GetString() ?? string.Empty,
+            NumeroCuenta = numeroCuentaCifrado,
+            TipoCuenta = transferenciaData.GetProperty("TipoCuenta").GetString() ?? string.Empty,
+            Ultimos4Digitos = ultimos4Cuenta
+        };
+    }
+
     /// <summary>
     /// Extrae los últimos 4 dígitos de un número cifrado con Data Protection
     /// </summary>
     private async Task<string> ExtraerUltimos4DigitosDesdeNumeroCifradoAsync(
-        string numeroCifrado, 
+        string numeroCifrado,
         CancellationToken cancellationToken)
     {
         try
@@ -151,7 +167,7 @@ public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoCliente
             // Descifrar el número usando Data Protection
             var numeroPlano = await _seguridadGrpcClient.DesencriptarAsync(
                 numeroCifrado, PROPOSITO_DATOS_FINANCIEROS, cancellationToken);
-            
+
             // Extraer los últimos 4 dígitos
             return MetodoPagoJsonHelper.ExtraerUltimos4Digitos(numeroPlano);
         }
