@@ -75,12 +75,41 @@ static void ConfigurarKeyVault(WebApplicationBuilder builder)
     builder.Services.Configure<OpcionesKeyVault>(
         builder.Configuration.GetSection("KeyVault"));
         
-    // PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+    // PostConfigure para mapear propiedades de configuración (compatibilidad con shared-settings.json)
     builder.Services.PostConfigure<OpcionesKeyVault>(options =>
     {
+        // Mapear VaultUri a UrlKeyVault si es necesario
         if (string.IsNullOrEmpty(options.UrlKeyVault))
         {
             options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+        }
+
+        // Mapear credenciales de Entra ID para desarrollo local
+        if (string.IsNullOrWhiteSpace(options.TenantId))
+        {
+            options.TenantId = builder.Configuration["KeyVault:TenantId"];
+        }
+
+        if (string.IsNullOrWhiteSpace(options.ClientId))
+        {
+            options.ClientId = builder.Configuration["KeyVault:ClientId"];
+        }
+
+        if (string.IsNullOrWhiteSpace(options.ClientSecret))
+        {
+            options.ClientSecret = builder.Configuration["KeyVault:ClientSecret"];
+        }
+
+        // Configurar UsarManagedIdentity (por defecto false en desarrollo local)
+        var usarManagedIdentity = builder.Configuration["KeyVault:UsarManagedIdentity"];
+        if (!string.IsNullOrWhiteSpace(usarManagedIdentity) && bool.TryParse(usarManagedIdentity, out var usarManagedIdentityValue))
+        {
+            options.UsarManagedIdentity = usarManagedIdentityValue;
+        }
+        else if (builder.Environment.IsDevelopment())
+        {
+            // En desarrollo local, por defecto no usar Managed Identity
+            options.UsarManagedIdentity = false;
         }
     });
 

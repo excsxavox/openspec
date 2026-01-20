@@ -29,4 +29,10 @@ public class ReemplazarBlobDto
     /// Metadatos adicionales del blob, opcional
     /// </summary>
     public Dictionary<string, string>? Metadatos { get; set; }
+
+    /// <summary>
+    /// Nombre del secreto en Key Vault que contiene la cadena de conexión de Blob Storage (opcional, si es null usa la conexión por defecto).
+    /// El nombre debe ser exactamente como está almacenado en Key Vault.
+    /// </summary>
+    public string? NombreConexion { get; set; }
 }

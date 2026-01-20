@@ -1,6 +1,6 @@
 -- ============================================
 -- Script para agregar campos faltantes a Ventas.Ventas
--- Campos: FechaVenta, CoberturaHasta, CoberturaMesGracia, IdCatPeriodo
+-- Campos: FechaVenta, CoberturaHasta, CoberturaMesGracia, IdCatPeriodo, AceptacionManejoInformacion
 -- ============================================
 
 USE [DB-ventas-nexsa];
@@ -77,6 +77,23 @@ END
 ELSE
 BEGIN
     PRINT '   ⚠ Campo IdCatPeriodo ya existe';
+END
+GO
+
+-- Campo: AceptacionManejoInformacion
+IF NOT EXISTS (
+    SELECT * FROM sys.columns 
+    WHERE object_id = OBJECT_ID('Ventas.Ventas') 
+    AND name = 'AceptacionManejoInformacion'
+)
+BEGIN
+    ALTER TABLE [Ventas].[Ventas]
+    ADD [AceptacionManejoInformacion] varchar(100) NULL;
+    PRINT '   ✓ Campo AceptacionManejoInformacion agregado';
+END
+ELSE
+BEGIN
+    PRINT '   ⚠ Campo AceptacionManejoInformacion ya existe';
 END
 GO
 

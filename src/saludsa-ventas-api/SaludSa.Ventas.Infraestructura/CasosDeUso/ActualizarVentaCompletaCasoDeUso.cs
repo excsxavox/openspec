@@ -7,6 +7,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using ActualizarMetodoPagoRequest = SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.ActualizarMetodoPagoRequest;
 using ActualizarDocumentoRequest = SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.ActualizarDocumentoRequest;
@@ -181,17 +182,37 @@ public class ActualizarVentaCompletaCasoDeUso
 
     private async Task<List<MetodoPagoDto>> CargarMetodosPagoExistentesAsync(Guid idVentas, CancellationToken cancellationToken)
     {
-        // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada, ahora se usa Clientes.MetodosPago
-        // TODO: Refactorizar para usar Clientes.MetodosPago a través del cliente asociado a la venta
-        // var metodosPagoExistentes = await _context.MetodosPago
-        //     .Where(mp => mp.IdVentas == idVentas && mp.Activo)
-        //     .ToListAsync(cancellationToken);
-        var metodosPagoExistentes = new List<MetodoPago>(); // Lista vacía temporal
+        // Obtener la venta para acceder al ID del cliente asociado
+        var venta = await _context.Ventas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(v => v.IdVentas == idVentas, cancellationToken);
 
-        return metodosPagoExistentes.Select(mp => new MetodoPagoDto
+        if (venta == null)
+        {
+            return new List<MetodoPagoDto>();
+        }
+
+        // Obtener los métodos de pago del cliente contratante (quien generalmente paga)
+        // Si no hay métodos de pago del contratante, se pueden obtener del titular
+        var metodosPagoCliente = await _context.MetodosPagoClientes
+            .AsNoTracking()
+            .Where(mp => mp.IdClientes == venta.IdClienteTipoContratante && mp.Activo)
+            .ToListAsync(cancellationToken);
+
+        // Si no hay métodos de pago del contratante, intentar con el titular
+        if (!metodosPagoCliente.Any() && venta.IdClienteTipoContratante != venta.IdClienteTipoTitular)
+        {
+            metodosPagoCliente = await _context.MetodosPagoClientes
+                .AsNoTracking()
+                .Where(mp => mp.IdClientes == venta.IdClienteTipoTitular && mp.Activo)
+                .ToListAsync(cancellationToken);
+        }
+
+        // Mapear MetodoPagoCliente a MetodoPagoDto
+        return metodosPagoCliente.Select(mp => new MetodoPagoDto
         {
             IdMetodosPago = mp.IdMetodosPago,
-            IdVentas = mp.IdVentas,
+            IdVentas = idVentas, // Usar el idVentas del parámetro
             IdCatTipoMetodoPago = mp.IdCatTipoMetodoPago,
             InformacionMetodoPago = mp.InformacionMetodoPago,
             Observaciones = mp.Observaciones,
@@ -487,25 +508,40 @@ public class ActualizarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
-        // TODO: Refactorizar para usar Clientes.MetodosPago
         var idMetodoPago = request.IdMetodosPago!.Value;
-        // var metodoPago = await _context.MetodosPago
-        //     .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago, cancellationToken);
-        MetodoPago? metodoPago = null; // Temporalmente null
 
-        if (metodoPago == null)
+        // Obtener la venta para acceder al ID del cliente asociado
+        var venta = await _context.Ventas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(v => v.IdVentas == idVentas, cancellationToken);
+
+        if (venta == null)
         {
-            return Resultado<MetodoPagoDto>.Fallo($"No se encontró el método de pago con ID {request.IdMetodosPago}. Tabla Ventas.MetodosPago fue eliminada, usar Clientes.MetodosPago");
+            return Resultado<MetodoPagoDto>.Fallo($"No se encontró la venta con ID {idVentas}");
         }
 
-        if (metodoPago.IdVentas != idVentas)
+        // Buscar el método de pago en Clientes.MetodosPago del cliente contratante o titular
+        var metodoPagoCliente = await _context.MetodosPagoClientes
+            .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodoPago && 
+                (mp.IdClientes == venta.IdClienteTipoContratante || mp.IdClientes == venta.IdClienteTipoTitular) &&
+                mp.Activo, cancellationToken);
+
+        if (metodoPagoCliente == null)
         {
-            return Resultado<MetodoPagoDto>.Fallo("El método de pago no pertenece a esta venta");
+            return Resultado<MetodoPagoDto>.Fallo($"No se encontró el método de pago con ID {request.IdMetodosPago} asociado al cliente de la venta");
         }
 
-        AplicarActualizacionesMetodoPago(metodoPago, request, usuarioAuditoria);
-        return MapearMetodoPagoADto(metodoPago);
+        // Validar que el método de pago pertenezca al cliente de la venta
+        if (metodoPagoCliente.IdClientes != venta.IdClienteTipoContratante && 
+            metodoPagoCliente.IdClientes != venta.IdClienteTipoTitular)
+        {
+            return Resultado<MetodoPagoDto>.Fallo("El método de pago no pertenece al cliente asociado a esta venta");
+        }
+
+        AplicarActualizacionesMetodoPagoCliente(metodoPagoCliente, request, usuarioAuditoria);
+        await _context.SaveChangesAsync(cancellationToken);
+        
+        return MapearMetodoPagoClienteADto(metodoPagoCliente, idVentas);
     }
 
     private async Task<Resultado<MetodoPagoDto>> CrearNuevoMetodoPagoAsync(
@@ -520,11 +556,25 @@ public class ActualizarVentaCompletaCasoDeUso
             return Resultado<MetodoPagoDto>.Fallo(validacion);
         }
 
+        // Obtener la venta para acceder al ID del cliente asociado
+        var venta = await _context.Ventas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(v => v.IdVentas == idVentas, cancellationToken);
+
+        if (venta == null)
+        {
+            return Resultado<MetodoPagoDto>.Fallo($"No se encontró la venta con ID {idVentas}");
+        }
+
+        // Usar el cliente contratante (quien generalmente paga)
+        // Si es necesario, se puede usar el titular en casos específicos
+        var idCliente = venta.IdClienteTipoContratante;
+
         var informacionJson = ObtenerInformacionMetodoPagoJson(request);
-        var metodoPago = new MetodoPago
+        var metodoPagoCliente = new MetodoPagoCliente
         {
             IdMetodosPago = Guid.NewGuid(),
-            IdVentas = idVentas,
+            IdClientes = idCliente,
             IdCatTipoMetodoPago = request.IdCatTipoMetodoPago!,
             InformacionMetodoPago = informacionJson,
             Observaciones = request.Observaciones,
@@ -533,10 +583,10 @@ public class ActualizarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
-        // TEMPORAL: Tabla Ventas.MetodosPago fue eliminada
-        // await _context.MetodosPago.AddAsync(metodoPago, cancellationToken);
-        // TODO: Refactorizar para usar Clientes.MetodosPago
-        return Resultado<MetodoPagoDto>.Fallo("No se puede crear método de pago. Tabla Ventas.MetodosPago fue eliminada, usar Clientes.MetodosPago");
+        await _context.MetodosPagoClientes.AddAsync(metodoPagoCliente, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return MapearMetodoPagoClienteADto(metodoPagoCliente, idVentas);
     }
 
     private static void AplicarActualizacionesMetodoPago(
@@ -599,6 +649,44 @@ public class ActualizarVentaCompletaCasoDeUso
             Observaciones = metodoPago.Observaciones,
             Activo = metodoPago.Activo,
             FechaCreacion = metodoPago.FechaCreacion
+        });
+    }
+
+    private static void AplicarActualizacionesMetodoPagoCliente(
+        MetodoPagoCliente metodoPagoCliente,
+        ActualizarMetodoPagoRequest request,
+        string usuarioAuditoria)
+    {
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
+            metodoPagoCliente.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;
+
+        if (!string.IsNullOrWhiteSpace(request.InformacionMetodoPago))
+        {
+            metodoPagoCliente.InformacionMetodoPago = request.InformacionMetodoPago;
+        }
+        else if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
+        {
+            metodoPagoCliente.InformacionMetodoPago = SerializarInformacionMetodoPago(request);
+        }
+
+        if (request.Observaciones != null)
+            metodoPagoCliente.Observaciones = request.Observaciones;
+
+        metodoPagoCliente.FechaModificacion = DateTime.UtcNow;
+        metodoPagoCliente.UsuarioModificacion = usuarioAuditoria;
+    }
+
+    private static Resultado<MetodoPagoDto> MapearMetodoPagoClienteADto(MetodoPagoCliente metodoPagoCliente, Guid idVentas)
+    {
+        return Resultado<MetodoPagoDto>.Exito(new MetodoPagoDto
+        {
+            IdMetodosPago = metodoPagoCliente.IdMetodosPago,
+            IdVentas = idVentas, // Usar el idVentas del parámetro
+            IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
+            InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
+            Observaciones = metodoPagoCliente.Observaciones,
+            Activo = metodoPagoCliente.Activo,
+            FechaCreacion = metodoPagoCliente.FechaCreacion
         });
     }
 

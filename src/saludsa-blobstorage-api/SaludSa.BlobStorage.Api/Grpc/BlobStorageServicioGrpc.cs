@@ -11,6 +11,10 @@ namespace SaludSa.BlobStorage.Api.Grpc;
 /// </summary>
 public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
 {
+    private const string ErrorDesconocido = "Error desconocido";
+    private const string LogKeyContenedor = "Contenedor";
+    private const string LogKeyNombreBlob = "NombreBlob";
+    
     private readonly ICrearBlobCasoDeUso _crearBlob;
     private readonly IEliminarBlobCasoDeUso _eliminarBlob;
     private readonly IReemplazarBlobCasoDeUso _reemplazarBlob;
@@ -43,14 +47,15 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 NombreBlob = request.NombreBlob,
                 Contenido = request.Contenido.ToByteArray(),
                 TipoContenido = string.IsNullOrWhiteSpace(request.TipoContenido) ? null : request.TipoContenido,
-                Metadatos = request.Metadatos.Count > 0 ? request.Metadatos.ToDictionary(kvp => kvp.Key, kvp => kvp.Value) : null
+                Metadatos = request.Metadatos.Count > 0 ? request.Metadatos.ToDictionary(kvp => kvp.Key, kvp => kvp.Value) : null,
+                NombreConexion = string.IsNullOrWhiteSpace(request.NombreConexion) ? null : request.NombreConexion
             };
 
             var resultado = await _crearBlob.EjecutarAsync(dto, context.CancellationToken);
 
             if (!resultado.EsExitoso)
             {
-                throw new RpcException(new Status(StatusCode.InvalidArgument, resultado.Error ?? "Error desconocido"));
+                throw new RpcException(new Status(StatusCode.InvalidArgument, resultado.Error ?? ErrorDesconocido));
             }
 
             var blob = resultado.Valor!;
@@ -81,8 +86,8 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Contenedor", request.Contenedor },
-                    { "NombreBlob", request.NombreBlob }
+                    { LogKeyContenedor, request.Contenedor },
+                    { LogKeyNombreBlob, request.NombreBlob }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
@@ -97,14 +102,15 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
             var dto = new EliminarBlobDto
             {
                 Contenedor = request.Contenedor,
-                NombreBlob = request.NombreBlob
+                NombreBlob = request.NombreBlob,
+                NombreConexion = string.IsNullOrWhiteSpace(request.NombreConexion) ? null : request.NombreConexion
             };
 
             var resultado = await _eliminarBlob.EjecutarAsync(dto, context.CancellationToken);
 
             if (!resultado.EsExitoso)
             {
-                throw new RpcException(new Status(StatusCode.NotFound, resultado.Error ?? "Error desconocido"));
+                throw new RpcException(new Status(StatusCode.NotFound, resultado.Error ?? ErrorDesconocido));
             }
 
             return new EliminarBlobRespuesta
@@ -124,8 +130,8 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Contenedor", request.Contenedor },
-                    { "NombreBlob", request.NombreBlob }
+                    { LogKeyContenedor, request.Contenedor },
+                    { LogKeyNombreBlob, request.NombreBlob }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
@@ -143,14 +149,15 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 NombreBlob = request.NombreBlob,
                 Contenido = request.Contenido.ToByteArray(),
                 TipoContenido = string.IsNullOrWhiteSpace(request.TipoContenido) ? null : request.TipoContenido,
-                Metadatos = request.Metadatos.Count > 0 ? request.Metadatos.ToDictionary(kvp => kvp.Key, kvp => kvp.Value) : null
+                Metadatos = request.Metadatos.Count > 0 ? request.Metadatos.ToDictionary(kvp => kvp.Key, kvp => kvp.Value) : null,
+                NombreConexion = string.IsNullOrWhiteSpace(request.NombreConexion) ? null : request.NombreConexion
             };
 
             var resultado = await _reemplazarBlob.EjecutarAsync(dto, context.CancellationToken);
 
             if (!resultado.EsExitoso)
             {
-                throw new RpcException(new Status(StatusCode.InvalidArgument, resultado.Error ?? "Error desconocido"));
+                throw new RpcException(new Status(StatusCode.InvalidArgument, resultado.Error ?? ErrorDesconocido));
             }
 
             var blob = resultado.Valor!;
@@ -181,8 +188,8 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Contenedor", request.Contenedor },
-                    { "NombreBlob", request.NombreBlob }
+                    { LogKeyContenedor, request.Contenedor },
+                    { LogKeyNombreBlob, request.NombreBlob }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }
@@ -197,11 +204,12 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
             var resultado = await _obtenerBlob.EjecutarAsync(
                 request.Contenedor,
                 request.NombreBlob,
+                string.IsNullOrWhiteSpace(request.NombreConexion) ? null : request.NombreConexion,
                 context.CancellationToken);
 
             if (!resultado.EsExitoso)
             {
-                throw new RpcException(new Status(StatusCode.NotFound, resultado.Error ?? "Error desconocido"));
+                throw new RpcException(new Status(StatusCode.NotFound, resultado.Error ?? ErrorDesconocido));
             }
 
             var blob = resultado.Valor!;
@@ -233,8 +241,8 @@ public class BlobStorageServicioGrpc : BlobStorageGrpc.BlobStorageGrpcBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Contenedor", request.Contenedor },
-                    { "NombreBlob", request.NombreBlob }
+                    { LogKeyContenedor, request.Contenedor },
+                    { LogKeyNombreBlob, request.NombreBlob }
                 });
             throw new RpcException(new Status(StatusCode.Internal, $"Error: {ex.Message}"));
         }

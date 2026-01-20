@@ -44,7 +44,7 @@ public class CrearBlobCasoDeUso : ICrearBlobCasoDeUso
             }
 
             // Verificar si el blob ya existe
-            var existe = await _repositorio.ExisteAsync(dto.Contenedor, dto.NombreBlob, cancellationToken);
+            var existe = await _repositorio.ExisteAsync(dto.Contenedor, dto.NombreBlob, dto.NombreConexion, cancellationToken);
             if (existe)
             {
                 return Resultado<BlobDto>.Fallo($"El blob '{dto.NombreBlob}' ya existe en el contenedor '{dto.Contenedor}'. Use reemplazar en su lugar.");
@@ -57,12 +57,14 @@ public class CrearBlobCasoDeUso : ICrearBlobCasoDeUso
                 dto.Contenido,
                 dto.TipoContenido,
                 dto.Metadatos,
+                dto.NombreConexion,
                 cancellationToken);
 
             // Obtener información del blob creado
             var informacion = await _repositorio.ObtenerInformacionAsync(
                 dto.Contenedor,
                 dto.NombreBlob,
+                dto.NombreConexion,
                 cancellationToken);
 
             if (informacion == null)

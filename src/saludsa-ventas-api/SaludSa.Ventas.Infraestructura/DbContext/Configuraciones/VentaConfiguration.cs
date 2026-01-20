@@ -92,6 +92,10 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasMaxLength(100)
                .IsRequired(false);
 
+        builder.Property(v => v.AceptacionManejoInformacion)
+               .HasMaxLength(100)
+               .IsRequired(false);
+
         builder.Property(v => v.FechaCreacion)
                .IsRequired();
 
@@ -115,13 +119,6 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .WithOne(d => d.Venta)
                .HasForeignKey(d => d.IdVentas)
                .OnDelete(DeleteBehavior.Restrict);
-
-        // Relación con MetodosPago comentada temporalmente - tabla Ventas.MetodosPago fue eliminada
-        // Ahora se maneja a través de Clientes.MetodosPago
-        // builder.HasMany(v => v.MetodosPago)
-        //        .WithOne(mp => mp.Venta)
-        //        .HasForeignKey(mp => mp.IdVentas)
-        //        .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(v => v.Inmueble)
                .WithOne(i => i.Venta)

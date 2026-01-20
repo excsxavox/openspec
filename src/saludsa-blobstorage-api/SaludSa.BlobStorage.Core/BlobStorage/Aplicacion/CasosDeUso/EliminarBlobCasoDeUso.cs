@@ -39,7 +39,7 @@ public class EliminarBlobCasoDeUso : IEliminarBlobCasoDeUso
             }
 
             // Verificar si el blob existe
-            var existe = await _repositorio.ExisteAsync(dto.Contenedor, dto.NombreBlob, cancellationToken);
+            var existe = await _repositorio.ExisteAsync(dto.Contenedor, dto.NombreBlob, dto.NombreConexion, cancellationToken);
             if (!existe)
             {
                 return Resultado<bool>.Fallo($"El blob '{dto.NombreBlob}' no existe en el contenedor '{dto.Contenedor}'");
@@ -49,6 +49,7 @@ public class EliminarBlobCasoDeUso : IEliminarBlobCasoDeUso
             var eliminado = await _repositorio.EliminarAsync(
                 dto.Contenedor,
                 dto.NombreBlob,
+                dto.NombreConexion,
                 cancellationToken);
 
             if (!eliminado)

@@ -1,6 +1,7 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Logging;
+using SaludSa.BlobStorage.Infraestructura.Servicios;
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Dominio.Repositorios;
 using BlobInfoDominio = SaludSa.BlobStorage.Nucleo.BlobStorage.Dominio.Repositorios.BlobInfo;
 
@@ -11,14 +12,17 @@ namespace SaludSa.BlobStorage.Infraestructura.Repositorios;
 /// </summary>
 public class BlobStorageRepositorio : IBlobStorageRepositorio
 {
-    private readonly BlobServiceClient _blobServiceClient;
+    private const string LogPropertyContenedor = "Contenedor";
+    private const string LogPropertyNombreBlob = "NombreBlob";
+    
+    private readonly IBlobStorageConnectionFactory _connectionFactory;
     private readonly ILogger<BlobStorageRepositorio> _logger;
 
     public BlobStorageRepositorio(
-        BlobServiceClient blobServiceClient,
+        IBlobStorageConnectionFactory connectionFactory,
         ILogger<BlobStorageRepositorio> logger)
     {
-        _blobServiceClient = blobServiceClient ?? throw new ArgumentNullException(nameof(blobServiceClient));
+        _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -28,11 +32,13 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         byte[] contenido,
         string? tipoContenido = null,
         Dictionary<string, string>? metadatos = null,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobServiceClient = await _connectionFactory.ObtenerClienteAsync(nombreConexion);
+            var containerClient = blobServiceClient.GetBlobContainerClient(contenedor);
             
             // Asegurar que el contenedor existe
             await containerClient.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
@@ -62,20 +68,24 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al crear blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                "Error al crear blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
-            throw;
+            throw new InvalidOperationException(
+                $"Error al crear blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
+                ex);
         }
     }
 
     public async Task<bool> EliminarAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobServiceClient = await _connectionFactory.ObtenerClienteAsync(nombreConexion);
+            var containerClient = blobServiceClient.GetBlobContainerClient(contenedor);
             var blobClient = containerClient.GetBlobClient(nombreBlob);
 
             var resultado = await blobClient.DeleteIfExistsAsync(cancellationToken: cancellationToken);
@@ -84,9 +94,11 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al eliminar blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                "Error al eliminar blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
-            throw;
+            throw new InvalidOperationException(
+                $"Error al eliminar blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
+                ex);
         }
     }
 
@@ -96,11 +108,13 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         byte[] contenido,
         string? tipoContenido = null,
         Dictionary<string, string>? metadatos = null,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobServiceClient = await _connectionFactory.ObtenerClienteAsync(nombreConexion);
+            var containerClient = blobServiceClient.GetBlobContainerClient(contenedor);
             var blobClient = containerClient.GetBlobClient(nombreBlob);
 
             var options = new BlobUploadOptions();
@@ -126,20 +140,24 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al reemplazar blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                "Error al reemplazar blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
-            throw;
+            throw new InvalidOperationException(
+                $"Error al reemplazar blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
+                ex);
         }
     }
 
     public async Task<byte[]?> ObtenerContenidoAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobServiceClient = await _connectionFactory.ObtenerClienteAsync(nombreConexion);
+            var containerClient = blobServiceClient.GetBlobContainerClient(contenedor);
             var blobClient = containerClient.GetBlobClient(nombreBlob);
 
             if (!await blobClient.ExistsAsync(cancellationToken))
@@ -153,20 +171,24 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al obtener contenido del blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                "Error al obtener contenido del blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
-            throw;
+            throw new InvalidOperationException(
+                $"Error al obtener contenido del blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
+                ex);
         }
     }
 
     public async Task<BlobInfoDominio?> ObtenerInformacionAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobServiceClient = await _connectionFactory.ObtenerClienteAsync(nombreConexion);
+            var containerClient = blobServiceClient.GetBlobContainerClient(contenedor);
             var blobClient = containerClient.GetBlobClient(nombreBlob);
 
             if (!await blobClient.ExistsAsync(cancellationToken))
@@ -190,20 +212,24 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al obtener información del blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                "Error al obtener información del blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
-            throw;
+            throw new InvalidOperationException(
+                $"Error al obtener información del blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
+                ex);
         }
     }
 
     public async Task<bool> ExisteAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(contenedor);
+            var blobServiceClient = await _connectionFactory.ObtenerClienteAsync(nombreConexion);
+            var containerClient = blobServiceClient.GetBlobContainerClient(contenedor);
             var blobClient = containerClient.GetBlobClient(nombreBlob);
 
             return await blobClient.ExistsAsync(cancellationToken);
@@ -211,9 +237,11 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al verificar existencia del blob. Contenedor: {Contenedor}, Blob: {NombreBlob}", 
+                "Error al verificar existencia del blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
-            throw;
+            throw new InvalidOperationException(
+                $"Error al verificar existencia del blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
+                ex);
         }
     }
 }

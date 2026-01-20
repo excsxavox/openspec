@@ -31,9 +31,6 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         // Entidades del esquema Ventas
         public DbSet<Venta> Ventas { get; set; }
         public DbSet<Documento> Documentos { get; set; }
-        // DbSet<MetodoPago> MetodosPago comentado temporalmente - tabla Ventas.MetodosPago fue eliminada
-        // Ahora se maneja a través de Clientes.MetodosPago
-        // public DbSet<MetodoPago> MetodosPago { get; set; }
         public DbSet<Inmueble> Inmuebles { get; set; }
         public DbSet<ZonificacionVenta> ZonificacionesVenta { get; set; }
 

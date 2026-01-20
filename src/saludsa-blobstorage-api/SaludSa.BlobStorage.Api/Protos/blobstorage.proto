@@ -26,12 +26,14 @@ message CrearBlobSolicitud {
   bytes contenido = 3;
   string tipo_contenido = 4;  // Opcional, MIME type
   map<string, string> metadatos = 5;  // Opcional
+  string nombre_conexion = 6;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
 }
 
 // Solicitud para eliminar un blob
 message EliminarBlobSolicitud {
   string contenedor = 1;
   string nombre_blob = 2;
+  string nombre_conexion = 3;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
 }
 
 // Solicitud para reemplazar un blob
@@ -41,12 +43,14 @@ message ReemplazarBlobSolicitud {
   bytes contenido = 3;
   string tipo_contenido = 4;  // Opcional, MIME type
   map<string, string> metadatos = 5;  // Opcional
+  string nombre_conexion = 6;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
 }
 
 // Solicitud para obtener un blob
 message ObtenerBlobSolicitud {
   string contenedor = 1;
   string nombre_blob = 2;
+  string nombre_conexion = 3;  // Opcional, nombre del secreto en Key Vault que contiene la cadena de conexión
 }
 
 // Respuesta con información del blob

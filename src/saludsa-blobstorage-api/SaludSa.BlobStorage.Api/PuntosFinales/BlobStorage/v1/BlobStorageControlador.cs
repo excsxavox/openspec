@@ -58,9 +58,10 @@ public class BlobStorageControlador : ControllerBase
     public async Task<IActionResult> ObtenerBlob(
         [FromRoute] string contenedor,
         [FromRoute] string nombreBlob,
-        CancellationToken cancellationToken)
+        [FromQuery] string? nombreConexion = null,
+        CancellationToken cancellationToken = default)
     {
-        var resultado = await _obtenerBlob.EjecutarAsync(contenedor, nombreBlob, cancellationToken);
+        var resultado = await _obtenerBlob.EjecutarAsync(contenedor, nombreBlob, nombreConexion, cancellationToken);
 
         if (!resultado.EsExitoso)
         {
@@ -79,9 +80,10 @@ public class BlobStorageControlador : ControllerBase
     public async Task<IActionResult> DescargarBlob(
         [FromRoute] string contenedor,
         [FromRoute] string nombreBlob,
-        CancellationToken cancellationToken)
+        [FromQuery] string? nombreConexion = null,
+        CancellationToken cancellationToken = default)
     {
-        var resultado = await _obtenerBlob.EjecutarAsync(contenedor, nombreBlob, cancellationToken);
+        var resultado = await _obtenerBlob.EjecutarAsync(contenedor, nombreBlob, nombreConexion, cancellationToken);
 
         if (!resultado.EsExitoso)
         {
@@ -135,12 +137,14 @@ public class BlobStorageControlador : ControllerBase
     public async Task<IActionResult> EliminarBlob(
         [FromRoute] string contenedor,
         [FromRoute] string nombreBlob,
-        CancellationToken cancellationToken)
+        [FromQuery] string? nombreConexion = null,
+        CancellationToken cancellationToken = default)
     {
         var dto = new EliminarBlobDto
         {
             Contenedor = contenedor,
-            NombreBlob = nombreBlob
+            NombreBlob = nombreBlob,
+            NombreConexion = nombreConexion
         };
 
         var resultado = await _eliminarBlob.EjecutarAsync(dto, cancellationToken);

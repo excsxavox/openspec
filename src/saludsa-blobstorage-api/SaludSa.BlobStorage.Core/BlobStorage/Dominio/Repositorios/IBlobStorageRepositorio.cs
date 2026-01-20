@@ -14,6 +14,7 @@ public interface IBlobStorageRepositorio
         byte[] contenido,
         string? tipoContenido = null,
         Dictionary<string, string>? metadatos = null,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -22,6 +23,7 @@ public interface IBlobStorageRepositorio
     Task<bool> EliminarAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -33,6 +35,7 @@ public interface IBlobStorageRepositorio
         byte[] contenido,
         string? tipoContenido = null,
         Dictionary<string, string>? metadatos = null,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -41,6 +44,7 @@ public interface IBlobStorageRepositorio
     Task<byte[]?> ObtenerContenidoAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -49,6 +53,7 @@ public interface IBlobStorageRepositorio
     Task<SaludSa.BlobStorage.Nucleo.BlobStorage.Dominio.Repositorios.BlobInfo?> ObtenerInformacionAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -57,6 +62,7 @@ public interface IBlobStorageRepositorio
     Task<bool> ExisteAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default);
 }
 

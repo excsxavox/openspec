@@ -31,6 +31,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public DateTime? CoberturaHasta { get; set; }
         public int? CoberturaMesGracia { get; set; }
         public string IdCatPeriodo { get; set; } = string.Empty; // Catálogo: Periodo
+        public string? AceptacionManejoInformacion { get; set; } // Aceptación de manejo de información
         public DateTime FechaCreacion { get; set; }
         public DateTime? FechaModificacion { get; set; }
         public DateTime? FechaEliminacion { get; set; }

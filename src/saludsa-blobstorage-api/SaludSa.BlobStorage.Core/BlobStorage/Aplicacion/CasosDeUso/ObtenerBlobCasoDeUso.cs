@@ -25,6 +25,7 @@ public class ObtenerBlobCasoDeUso : IObtenerBlobCasoDeUso
     public async Task<Resultado<ObtenerBlobDto>> EjecutarAsync(
         string contenedor,
         string nombreBlob,
+        string? nombreConexion = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -40,15 +41,15 @@ public class ObtenerBlobCasoDeUso : IObtenerBlobCasoDeUso
             }
 
             // Verificar si el blob existe
-            var existe = await _repositorio.ExisteAsync(contenedor, nombreBlob, cancellationToken);
+            var existe = await _repositorio.ExisteAsync(contenedor, nombreBlob, nombreConexion, cancellationToken);
             if (!existe)
             {
                 return Resultado<ObtenerBlobDto>.Fallo($"El blob '{nombreBlob}' no existe en el contenedor '{contenedor}'");
             }
 
             // Obtener contenido e información del blob
-            var contenido = await _repositorio.ObtenerContenidoAsync(contenedor, nombreBlob, cancellationToken);
-            var informacion = await _repositorio.ObtenerInformacionAsync(contenedor, nombreBlob, cancellationToken);
+            var contenido = await _repositorio.ObtenerContenidoAsync(contenedor, nombreBlob, nombreConexion, cancellationToken);
+            var informacion = await _repositorio.ObtenerInformacionAsync(contenedor, nombreBlob, nombreConexion, cancellationToken);
 
             if (contenido == null || informacion == null)
             {
