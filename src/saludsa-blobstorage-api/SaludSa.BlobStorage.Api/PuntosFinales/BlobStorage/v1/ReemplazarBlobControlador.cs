@@ -5,21 +5,17 @@ using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Puertos;
 namespace SaludSa.BlobStorage.Api.PuntosFinales.BlobStorage.v1;
 
 /// <summary>
-/// Controlador REST para modificar y eliminar blobs
+/// Controlador REST para reemplazar blobs
 /// </summary>
 [ApiController]
 [Route("api/v1/[controller]")]
-public class ModificarBlobControlador : ControllerBase
+public class ReemplazarBlobControlador : ControllerBase
 {
     private readonly IReemplazarBlobCasoDeUso _reemplazarBlob;
-    private readonly IEliminarBlobCasoDeUso _eliminarBlob;
 
-    public ModificarBlobControlador(
-        IReemplazarBlobCasoDeUso reemplazarBlob,
-        IEliminarBlobCasoDeUso eliminarBlob)
+    public ReemplazarBlobControlador(IReemplazarBlobCasoDeUso reemplazarBlob)
     {
         _reemplazarBlob = reemplazarBlob ?? throw new ArgumentNullException(nameof(reemplazarBlob));
-        _eliminarBlob = eliminarBlob ?? throw new ArgumentNullException(nameof(eliminarBlob));
     }
 
     /// <summary>
@@ -51,34 +47,5 @@ public class ModificarBlobControlador : ControllerBase
         }
 
         return Ok(resultado.Valor);
-    }
-
-    /// <summary>
-    /// Elimina un blob
-    /// </summary>
-    [HttpDelete("{contenedor}/{nombreBlob}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> EliminarBlob(
-        [FromRoute] string contenedor,
-        [FromRoute] string nombreBlob,
-        [FromQuery] string? nombreConexion = null,
-        CancellationToken cancellationToken = default)
-    {
-        var dto = new EliminarBlobDto
-        {
-            Contenedor = contenedor,
-            NombreBlob = nombreBlob,
-            NombreConexion = nombreConexion
-        };
-
-        var resultado = await _eliminarBlob.EjecutarAsync(dto, cancellationToken);
-
-        if (!resultado.EsExitoso)
-        {
-            return NotFound(new { error = resultado.Error });
-        }
-
-        return NoContent();
     }
 }

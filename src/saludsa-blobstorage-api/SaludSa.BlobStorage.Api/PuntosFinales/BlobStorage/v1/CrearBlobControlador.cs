@@ -12,14 +12,10 @@ namespace SaludSa.BlobStorage.Api.PuntosFinales.BlobStorage.v1;
 public class CrearBlobControlador : ControllerBase
 {
     private readonly ICrearBlobCasoDeUso _crearBlob;
-    private readonly IObtenerBlobCasoDeUso _obtenerBlob;
 
-    public CrearBlobControlador(
-        ICrearBlobCasoDeUso crearBlob,
-        IObtenerBlobCasoDeUso obtenerBlob)
+    public CrearBlobControlador(ICrearBlobCasoDeUso crearBlob)
     {
         _crearBlob = crearBlob ?? throw new ArgumentNullException(nameof(crearBlob));
-        _obtenerBlob = obtenerBlob ?? throw new ArgumentNullException(nameof(obtenerBlob));
     }
 
     /// <summary>
