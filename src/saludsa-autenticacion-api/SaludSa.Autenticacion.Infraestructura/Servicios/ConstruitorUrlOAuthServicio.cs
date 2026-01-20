@@ -1,5 +1,6 @@
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 
@@ -37,9 +38,8 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
             }
         }
         catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error al construir URL OAuth para tipo: {Tipo}", tipoUsuario);
-            throw;
+        {   
+            throw new ValidacionDominioExcepcion($"Error al construir URL OAuth para tipo: {tipoUsuario}");
         }
     }
 

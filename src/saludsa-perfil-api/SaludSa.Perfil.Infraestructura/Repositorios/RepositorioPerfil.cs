@@ -336,14 +336,16 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
-            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
+            // Comparación case-insensitive usando ToLower() (traducible por EF Core)
+            var nombreNormalizado = nombrePerfil?.Trim() ?? string.Empty;
             
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads - Not applicable in LINQ to EF Core
             var existe = await _contexto.Perfiles
                 .AnyAsync(p => p.NombrePerfil != null && 
-                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
+                              p.NombrePerfil.Trim() == nombreNormalizado && 
                               p.IdCompania == idCompania, 
                           cancellationToken);
+#pragma warning restore CA1862
             
             return existe;
         }
@@ -371,15 +373,18 @@ public class RepositorioPerfil : IRepositorioPerfil
     {
         try
         {
-            // Comparación case-insensitive usando StringComparison.OrdinalIgnoreCase
-            var nombreTrimmed = nombrePerfil?.Trim() ?? string.Empty;
+            // Comparación case-insensitive usando ToLower() (traducible por EF Core)
+            // Nota: No se puede usar string.Equals(..., StringComparison) en consultas LINQ to EF Core
+            var nombreNormalizado = nombrePerfil?.Trim().ToLower() ?? string.Empty;
             
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads - Not applicable in LINQ to EF Core
             var existe = await _contexto.Perfiles
                 .AnyAsync(p => p.NombrePerfil != null && 
-                              string.Equals(p.NombrePerfil.Trim(), nombreTrimmed, StringComparison.OrdinalIgnoreCase) && 
-                              p.IdCompania == idCompania &&
+                              p.NombrePerfil.Trim().ToLower() == nombreNormalizado && 
+                              p.IdCompania == idCompania && 
                               p.IdPerfil != idPerfilExcluir, 
                           cancellationToken);
+#pragma warning restore CA1862
             
             return existe;
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,11 @@ public class GuardarVentaCompletaCasoDeUso
 
     #region Métodos Auxiliares para Refactorización
 
-    private static Resultado<GuardarVentaCompletaResponse>? ValidarCreacionRequest(GuardarVentaCompletaRequest request)
+    /// <summary>
+    /// Valida los campos obligatorios básicos para la creación de una venta
+    /// La validación de inmuebles se hace por separado basándose en el tipo de producto
+    /// </summary>
+    private static Resultado<GuardarVentaCompletaResponse>? ValidarCreacionRequestBasico(GuardarVentaCompletaRequest request)
     {
         if (request.MetodosPago == null || request.MetodosPago.Count == 0)
         {
@@ -40,13 +45,79 @@ public class GuardarVentaCompletaCasoDeUso
                 "Los métodos de pago son obligatorios en la creación");
         }
 
-        if (request.Inmuebles == null || request.Inmuebles.Count == 0)
+        // Nota: La validación de inmuebles se hace en ValidarInmueblesSegunTipoProducto
+        // basándose en si el producto es tipo BIENES (requiere inmuebles) o PERSONA (no requiere)
+
+        return null;
+    }
+
+    /// <summary>
+    /// Valida si los inmuebles son requeridos basándose en el tipo de producto.
+    /// Si tiene venta padre, hereda el requerimiento del padre.
+    /// Los productos tipo BIENES (hogar) requieren inmuebles.
+    /// Los productos tipo PERSONA (salud, dental, accidentes) no requieren inmuebles.
+    /// </summary>
+    private async Task<Resultado<GuardarVentaCompletaResponse>?> ValidarInmueblesSegunTipoProductoAsync(
+        GuardarVentaCompletaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var requiereInmuebles = false;
+
+        // Si tiene venta padre, verificar si el padre tiene inmuebles
+        if (request.IdVentasPadre.HasValue && request.IdVentasPadre.Value != Guid.Empty)
+        {
+            var ventaPadre = await _context.Ventas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.IdVentas == request.IdVentasPadre.Value, cancellationToken);
+
+            if (ventaPadre != null)
+            {
+                // Verificar si el padre tiene inmuebles
+                var padreConInmuebles = await _context.Inmuebles
+                    .AsNoTracking()
+                    .AnyAsync(i => i.IdVentas == request.IdVentasPadre.Value && i.Activo, cancellationToken);
+
+                requiereInmuebles = padreConInmuebles;
+            }
+        }
+        else
+        {
+            // Sin venta padre: determinar por grupo de producto
+            // Los grupos de producto tipo BIENES típicamente son: Hogar (IdGrupoProducto = 2)
+            // Esta lógica puede ajustarse según la configuración del catálogo
+            requiereInmuebles = EsProductoTipoBienes(request.IdGrupoProducto);
+        }
+
+        // Validar inmuebles solo si es requerido
+        if (requiereInmuebles && (request.Inmuebles == null || request.Inmuebles.Count == 0))
         {
             return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                "Los inmuebles son obligatorios en la creación");
+                "Los inmuebles son obligatorios para productos tipo BIENES (hogar)");
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Determina si un grupo de producto es de tipo BIENES (requiere inmuebles)
+    /// Los grupos de tipo BIENES típicamente incluyen: Hogar
+    /// Los grupos de tipo PERSONA incluyen: Salud, Dental, Accidentes, Vida
+    /// </summary>
+    /// <remarks>
+    /// Nota: Esta lógica se basa en la configuración del catálogo.
+    /// El IdGrupoProducto = 2 corresponde típicamente a Hogar.
+    /// Si se agregan más productos tipo BIENES, agregar sus IDs aquí.
+    /// </remarks>
+    private static bool EsProductoTipoBienes(int idGrupoProducto)
+    {
+        // IDs de grupos de producto que son tipo BIENES y requieren inmuebles
+        // Estos IDs deben coincidir con la configuración del catálogo
+        var gruposTipoBienes = new HashSet<int>
+        {
+            2  // Hogar (típicamente)
+        };
+
+        return gruposTipoBienes.Contains(idGrupoProducto);
     }
 
     private async Task<Venta> CrearVentaAsync(
@@ -82,8 +153,9 @@ public class GuardarVentaCompletaCasoDeUso
             UsuarioCreacion = usuarioAuditoria
         };
 
+        // Solo agregar al contexto, NO guardar aún.
+        // El SaveChangesAsync se hará al final de la transacción para garantizar atomicidad.
         await _context.Ventas.AddAsync(venta, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
 
         return venta;
     }
@@ -484,7 +556,9 @@ public class GuardarVentaCompletaCasoDeUso
 
         if (esCreacion)
         {
-            return ValidarCreacionRequest(request);
+            // Validación básica (métodos de pago)
+            // La validación de inmuebles se hace por separado de forma asíncrona
+            return ValidarCreacionRequestBasico(request);
         }
 
         return null;
@@ -548,6 +622,66 @@ public class GuardarVentaCompletaCasoDeUso
             Inmuebles: inmuebles);
     }
 
+    /// <summary>
+    /// Desactiva la venta padre cuando se crea una nueva venta con IdVentasPadre.
+    /// Esto es parte del flujo de cambio de plan: la venta original se marca como inactiva
+    /// y la nueva venta toma su lugar.
+    /// </summary>
+    private async Task<Resultado<bool>> DesactivarVentaPadreAsync(
+        Guid idVentasPadre,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var ventaPadre = await _context.Ventas
+            .FirstOrDefaultAsync(v => v.IdVentas == idVentasPadre, cancellationToken);
+
+        if (ventaPadre == null)
+        {
+            return Resultado<bool>.Fallo($"No se encontró la venta padre con ID {idVentasPadre}");
+        }
+
+        // Desactivar la venta padre
+        ventaPadre.Activo = false;
+        ventaPadre.FechaModificacion = DateTime.UtcNow;
+        ventaPadre.UsuarioModificacion = usuarioAuditoria;
+
+        // También desactivar los registros relacionados de la venta padre
+        var metodosPagoPadre = await _context.MetodosPago
+            .Where(mp => mp.IdVentas == idVentasPadre && mp.Activo)
+            .ToListAsync(cancellationToken);
+        
+        foreach (var metodoPago in metodosPagoPadre)
+        {
+            metodoPago.Activo = false;
+            metodoPago.FechaModificacion = DateTime.UtcNow;
+            metodoPago.UsuarioModificacion = usuarioAuditoria;
+        }
+
+        var documentosPadre = await _context.Documentos
+            .Where(d => d.IdVentas == idVentasPadre && d.Activo)
+            .ToListAsync(cancellationToken);
+        
+        foreach (var documento in documentosPadre)
+        {
+            documento.Activo = false;
+            documento.FechaModificacion = DateTime.UtcNow;
+            documento.UsuarioModificacion = usuarioAuditoria;
+        }
+
+        var inmueblesPadre = await _context.Inmuebles
+            .Where(i => i.IdVentas == idVentasPadre && i.Activo)
+            .ToListAsync(cancellationToken);
+        
+        foreach (var inmueble in inmueblesPadre)
+        {
+            inmueble.Activo = false;
+            inmueble.FechaModificacion = DateTime.UtcNow;
+            inmueble.UsuarioModificacion = usuarioAuditoria;
+        }
+
+        return Resultado<bool>.Exito(true);
+    }
+
     private async Task<Resultado<GuardarVentaCompletaResponse>> EjecutarTransaccionAsync(
         GuardarVentaCompletaRequest request,
         Guid idCompania,
@@ -560,6 +694,7 @@ public class GuardarVentaCompletaCasoDeUso
         {
             var esCreacion = !request.IdVentas.HasValue || request.IdVentas.Value == Guid.Empty;
 
+            // Validaciones ANTES de crear cualquier entidad (no necesitan rollback)
             var validacionInicial = ValidarRequestInicial(request, idCompania, esCreacion);
             if (validacionInicial != null)
             {
@@ -572,9 +707,22 @@ public class GuardarVentaCompletaCasoDeUso
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(validacionVenta);
             }
 
+            // Validar inmuebles según tipo de producto (solo en creación)
+            if (esCreacion)
+            {
+                var validacionInmuebles = await ValidarInmueblesSegunTipoProductoAsync(request, cancellationToken);
+                if (validacionInmuebles != null)
+                {
+                    return validacionInmuebles;
+                }
+            }
+
+            // A partir de aquí se crean entidades en el contexto, por lo que cualquier fallo
+            // requiere rollback para descartar los cambios pendientes
             var resultadoVenta = await ObtenerOCrearVentaAsync(request, idCompania, usuarioAuditoria, esCreacion, cancellationToken);
             if (!resultadoVenta.EsExitoso)
             {
+                await transaction.RollbackAsync(cancellationToken);
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoVenta.Error);
             }
 
@@ -582,9 +730,26 @@ public class GuardarVentaCompletaCasoDeUso
             var resultadoRelaciones = await ProcesarRelacionesAsync(request, venta, usuarioAuditoria, cancellationToken);
             if (!resultadoRelaciones.EsExitoso)
             {
+                await transaction.RollbackAsync(cancellationToken);
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoRelaciones.Error);
             }
 
+            // Si es creación y tiene venta padre, desactivar la venta padre (cambio de plan)
+            if (esCreacion && request.IdVentasPadre.HasValue && request.IdVentasPadre.Value != Guid.Empty)
+            {
+                var resultadoDesactivacion = await DesactivarVentaPadreAsync(
+                    request.IdVentasPadre.Value,
+                    usuarioAuditoria,
+                    cancellationToken);
+                
+                if (!resultadoDesactivacion.EsExitoso)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Resultado<GuardarVentaCompletaResponse>.Fallo(resultadoDesactivacion.Error);
+                }
+            }
+
+            // Solo aquí se persisten todos los cambios de forma atómica
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 

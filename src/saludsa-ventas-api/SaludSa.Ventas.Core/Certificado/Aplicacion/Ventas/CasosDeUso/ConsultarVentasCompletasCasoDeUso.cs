@@ -58,8 +58,8 @@ public class ConsultarVentasCompletasCasoDeUso
     {
         try
         {
-            // 1. Resolver IdInterviniente y IdCliente
-            var (idInterviniente, idCliente) = await ResolverIntervinienteYClienteAsync(
+            // 1. Resolver IdInterviniente y TODOS los IdsClientes asociados
+            var (idInterviniente, idsClientes) = await ResolverIntervinienteYClientesAsync(
                 request,
                 cancellationToken);
 
@@ -69,12 +69,32 @@ public class ConsultarVentasCompletasCasoDeUso
                 return CrearRespuestaVacia(pagina, tamanoPagina);
             }
 
+            // Si no hay clientes asociados al interviniente, retornar vacío
+            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && 
+                (idsClientes == null || idsClientes.Count == 0))
+            {
+                return CrearRespuestaVacia(pagina, tamanoPagina);
+            }
+
+            // NOTA: Cuando se busca por NumeroIdentificacion, NO filtrar por IdInterviniente
+            // porque el filtro por IdsClientes (contratante/titular) ya es suficiente.
+            // IdIntervinienteTipoFacturacion es un campo diferente que podría no coincidir.
+            var usarFiltroInterviniente = request.IdInterviniente.HasValue && 
+                                          string.IsNullOrWhiteSpace(request.NumeroIdentificacion);
+            
+            // NOTA: Cuando se busca por NumeroIdentificacion, NO filtrar por IdCompania
+            // porque el cliente/interviniente puede estar registrado con diferente compañía
+            var usarFiltroCompania = string.IsNullOrWhiteSpace(request.NumeroIdentificacion);
+            var idCompaniaFiltro = usarFiltroCompania ? request.IdCompania : (Guid?)null;
+
             // 2. Reutilizar ConsultarVentasCasoDeUso para obtener ventas base
+            // Cuando hay múltiples clientes, usar IdsClientes; de lo contrario usar IdCliente individual
             var consultarVentasRequest = new ConsultarVentasRequest(
-                IdCompania: request.IdCompania,
+                IdCompania: idCompaniaFiltro,
                 IdVentas: request.IdVentas,
-                IdCliente: idCliente,
-                IdInterviniente: idInterviniente,
+                IdCliente: null, // No usar filtro individual
+                IdsClientes: idsClientes, // Usar lista de clientes
+                IdInterviniente: usarFiltroInterviniente ? idInterviniente : null,
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,
                 IdCatTipoVenta: request.IdCatTipoVenta,
@@ -89,7 +109,7 @@ public class ConsultarVentasCompletasCasoDeUso
 
             var respuestaVentas = await _consultarVentasCasoDeUso.EjecutarAsync(
                 consultarVentasRequest,
-                request.IdCompania,
+                idCompaniaFiltro,
                 pagina,
                 tamanoPagina,
                 cancellationToken);
@@ -136,58 +156,79 @@ public class ConsultarVentasCompletasCasoDeUso
     }
 
     /// <summary>
-    /// Resuelve el IdInterviniente e IdCliente desde el request
+    /// Resuelve todos los IdsClientes asociados a un número de identificación
+    /// Busca TODOS los intervinientes con esa cédula y TODOS sus clientes
     /// </summary>
-    private async Task<(Guid? idInterviniente, Guid? idCliente)> ResolverIntervinienteYClienteAsync(
+    private async Task<(Guid? idInterviniente, List<Guid>? idsClientes)> ResolverIntervinienteYClientesAsync(
         ConsultarVentasCompletasRequest request,
         CancellationToken cancellationToken)
     {
         Guid? idInterviniente = request.IdInterviniente;
-        Guid? idCliente = null;
+        List<Guid>? idsClientes = null;
 
-        // Buscar interviniente por número de identificación si se proporcionó
+        // Buscar por número de identificación: obtener TODOS los intervinientes con esa cédula
         if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
         {
-            idInterviniente = await BuscarIntervinientePorNumeroAsync(
-                request.IdCompania,
+            var idsIntervinientes = await BuscarTodosIntervinientesPorNumeroAsync(
                 request.NumeroIdentificacion,
                 cancellationToken);
-        }
 
-        // Buscar cliente por IdInterviniente si se tiene
-        if (idInterviniente.HasValue)
-        {
-            var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
-                idInterviniente.Value,
-                cancellationToken);
-
-            if (cliente != null)
+            if (idsIntervinientes.Count > 0)
             {
-                idCliente = cliente.IdClientes;
+                // Tomar el primer interviniente para referencia (compatibilidad)
+                idInterviniente = idsIntervinientes[0];
+                
+                // Buscar TODOS los clientes de TODOS los intervinientes
+                idsClientes = new List<Guid>();
+                foreach (var idInterv in idsIntervinientes)
+                {
+                    var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterv);
+                    var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+                    var clientesActivos = clientes.Where(c => c.Activo).Select(c => c.IdClientes);
+                    idsClientes.AddRange(clientesActivos);
+                }
+                
+                // Eliminar duplicados
+                idsClientes = idsClientes.Distinct().ToList();
+            }
+        }
+        // Si se proporcionó IdInterviniente directamente
+        else if (idInterviniente.HasValue)
+        {
+            var filtrosCliente = new ConsultarClientesFiltros(IdInterviniente: idInterviniente.Value);
+            var clientes = await _clienteRepositorio.ConsultarTodosAsync(filtrosCliente, cancellationToken);
+            
+            if (clientes.Count != 0)
+            {
+                idsClientes = clientes.Where(c => c.Activo).Select(c => c.IdClientes).ToList();
             }
         }
 
-        return (idInterviniente, idCliente);
+        return (idInterviniente, idsClientes);
     }
 
     /// <summary>
-    /// Busca un interviniente por número de identificación
+    /// Busca TODOS los intervinientes por número de identificación
+    /// (puede haber duplicados en la base de datos)
     /// </summary>
-    private async Task<Guid?> BuscarIntervinientePorNumeroAsync(
-        Guid idCompania,
+    private async Task<List<Guid>> BuscarTodosIntervinientesPorNumeroAsync(
         string numeroIdentificacion,
         CancellationToken cancellationToken)
     {
+        // Buscar TODOS los intervinientes con este número de identificación
+        // porque puede haber duplicados en la base de datos
         var filtrosInterviniente = new ConsultarIntervinientesFiltros(
-            IdCompania: idCompania,
+            IdCompania: null, // Buscar en todas las compañías
             NumeroIdentificacion: numeroIdentificacion);
 
         var intervinientes = await _intervinienteRepositorio.ConsultarTodosAsync(
             filtrosInterviniente,
             cancellationToken);
 
-        var interviniente = intervinientes.FirstOrDefault(p => p.Activo);
-        return interviniente?.IdIntervinientes;
+        return intervinientes
+            .Where(p => p.Activo)
+            .Select(p => p.IdIntervinientes)
+            .ToList();
     }
 
     /// <summary>

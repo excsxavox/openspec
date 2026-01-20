@@ -1,7 +1,6 @@
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
-using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Perfil.Core;
 using SaludSa.Perfil.Infraestructura;
 
@@ -10,32 +9,16 @@ var builder = WebApplication.CreateBuilder(args);
 // ============================================
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
-builder.Configuration.AddJsonFile(
-    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "SaludSa.Compartido", "shared-settings.json"),
-    optional: true,
-    reloadOnChange: true);
-builder.Configuration.AddKeyVaultIfConfigured();
-
-// Registrar Key Vault service
-builder.Services.AddMemoryCache();
-builder.Services.Configure<OpcionesKeyVault>(
-    builder.Configuration.GetSection("KeyVault"));
-builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+builder.ConfigurarConfiguracionCompartida();
+builder.Services.ConfigurarKeyVault(builder.Configuration);
 
 // ============================================
-// SERVICIOS DE APLICACIÓN
+// SERVICIOS
 // ============================================
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-
-// Registrar Core y Infraestructura
-builder.Services.AgregarNucleoPerfil();
-builder.Services.AgregarInfraestructuraPerfil(builder.Configuration);
-
-// gRPC
 builder.Services.AddGrpc();
 builder.Services.AddGrpcReflection();
-
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -79,29 +62,27 @@ builder.Services.AddSwaggerGen(options =>
     }
 });
 
-// Logging y Auditoría con Event Grid
-var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Perfil.Api";
-builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+// ============================================
+// CAPAS DE LA APLICACIÓN
+// ============================================
+builder.Services.AgregarNucleoPerfil();
+builder.Services.AgregarInfraestructuraPerfil(builder.Configuration);
 
-// Autenticación JWT
+// ============================================
+// LOGGING, AUTENTICACIÓN Y CORS
+// ============================================
+builder.Services.ConfigurarLoggingEventGrid(builder.Configuration, "SaludSa.Perfil.Api");
+
 builder.Services.AgregarAutenticacionJwt(builder.Configuration);
-
-// Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("PermitirTodo", policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader()
-              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
-    });
-});
+builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowAngular", "Cors");
 
 var app = builder.Build();
 
+// ============================================
+// PIPELINE HTTP
+// ============================================
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -112,19 +93,11 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-
 app.UseRouting();
-
-app.UseCors("PermitirTodo");
-
-// Middleware de autenticación JWT (valida token en cada petición)
+app.UseCors("AllowAngular");
 app.UseAutenticacionJwt();
-
 app.UseAuthorization();
-
-// Mapear servicios gRPC (antes de MapControllers)
 app.MapGrpcService<SaludSa.Perfil.Api.Grpc.PerfilServicioGrpc>();
-
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new
@@ -139,3 +112,4 @@ app.MapGet("/", () => Results.Ok(new
 .ExcludeFromDescription();
 
 await app.RunAsync();
+

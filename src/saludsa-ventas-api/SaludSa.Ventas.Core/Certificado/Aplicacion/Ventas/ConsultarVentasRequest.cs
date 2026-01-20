@@ -9,6 +9,7 @@ public record ConsultarVentasRequest(
     Guid? IdCompania = null,
     Guid? IdVentas = null,
     Guid? IdCliente = null,
+    IEnumerable<Guid>? IdsClientes = null, // Para buscar por múltiples clientes (contratante o titular)
     Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
     string? IdCatEtapa = null,
     string? IdCatEstado = null,

@@ -13,7 +13,6 @@ namespace SaludSa.Autenticacion.Core.Autenticacion.Aplicacion.CasosDeUso;
 public class ValidarCorreoCasoDeUso
 {
     private readonly IValidadorCorreoServicio _validadorCorreo;
-    private readonly IServicioHash _servicioHash;
     private readonly IServicioClienteUsuarios _servicioClienteUsuarios;
     private readonly IServicioEstadoOAuth _servicioEstadoOAuth;
     private readonly IConstruitorUrlOAuthServicio _construitorUrlOAuth;
@@ -21,14 +20,12 @@ public class ValidarCorreoCasoDeUso
 
     public ValidarCorreoCasoDeUso(
         IValidadorCorreoServicio validadorCorreo,
-        IServicioHash servicioHash,
         IServicioClienteUsuarios servicioClienteUsuarios,
         IServicioEstadoOAuth servicioEstadoOAuth,
         IConstruitorUrlOAuthServicio construitorUrlOAuth,
         IProveedorConfiguracionOAuth proveedorConfig)
     {
         _validadorCorreo = validadorCorreo;
-        _servicioHash = servicioHash;
         _servicioClienteUsuarios = servicioClienteUsuarios;
         _servicioEstadoOAuth = servicioEstadoOAuth;
         _construitorUrlOAuth = construitorUrlOAuth;
