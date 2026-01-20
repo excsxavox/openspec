@@ -42,8 +42,17 @@ public class VentaRepositorio : IVentaRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
-                request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
+            var filtros = new FiltrosVentasConfig
+            {
+                FechaDesdeStr = request.FechaDesde,
+                FechaHastaStr = request.FechaHasta,
+                Productos = request.Productos,
+                Planes = request.Planes,
+                Sponsors = request.Sponsors,
+                Vendedores = request.Vendedores,
+                FiltrosDinamicos = request.FiltrosDinamicos
+            };
+            var query = AplicarFiltrosVentas(context, filtros);
 
             // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
@@ -79,8 +88,17 @@ public class VentaRepositorio : IVentaRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var query = AplicarFiltrosVentas(context, request.FechaDesde, request.FechaHasta, 
-                request.Productos, request.Planes, request.Sponsors, request.Vendedores, request.FiltrosDinamicos);
+            var filtros = new FiltrosVentasConfig
+            {
+                FechaDesdeStr = request.FechaDesde,
+                FechaHastaStr = request.FechaHasta,
+                Productos = request.Productos,
+                Planes = request.Planes,
+                Sponsors = request.Sponsors,
+                Vendedores = request.Vendedores,
+                FiltrosDinamicos = request.FiltrosDinamicos
+            };
+            var query = AplicarFiltrosVentas(context, filtros);
 
             var resultados = await query
                 .OrderByDescending(dv => dv.FechaVenta)
@@ -104,6 +122,20 @@ public class VentaRepositorio : IVentaRepositorio
     }
 
     /// <summary>
+    /// Configuración de filtros para el reporte de ventas
+    /// </summary>
+    private sealed class FiltrosVentasConfig
+    {
+        public string? FechaDesdeStr { get; set; }
+        public string FechaHastaStr { get; set; } = string.Empty;
+        public List<string>? Productos { get; set; }
+        public List<string>? Planes { get; set; }
+        public List<string>? Sponsors { get; set; }
+        public List<string>? Vendedores { get; set; }
+        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+    }
+
+    /// <summary>
     /// Centraliza la lógica de filtrado para el reporte de ventas.
     /// Esto evita la duplicación de código entre la consulta paginada y la de exportación.
     /// 
@@ -111,31 +143,25 @@ public class VentaRepositorio : IVentaRepositorio
     /// </summary>
     private IQueryable<DetalleVenta> AplicarFiltrosVentas(
         ReportesDbContext context,
-        string? fechaDesdeStr,
-        string fechaHastaStr,
-        List<string>? productos,
-        List<string>? planes,
-        List<string>? sponsors,
-        List<string>? vendedores,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
+        FiltrosVentasConfig filtros)
     {
         DateTime? fechaDesde = null;
-        if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
+        if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
         {
-            fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
+            fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr) 
                 ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
         }
 
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
+        var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
         var query = context.DetalleVentas.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaVentas(query, fechaDesde, fechaHasta);
-        query = AplicarFiltroProductosVentas(query, productos);
-        query = AplicarFiltroPlanesVentas(query, planes);
-        query = AplicarFiltroSponsorsVentas(query, sponsors);
-        query = AplicarFiltroVendedoresVentas(query, vendedores);
-        query = AplicarFiltrosDinamicosVentas(query, filtrosDinamicos);
+        query = AplicarFiltroProductosVentas(query, filtros.Productos);
+        query = AplicarFiltroPlanesVentas(query, filtros.Planes);
+        query = AplicarFiltroSponsorsVentas(query, filtros.Sponsors);
+        query = AplicarFiltroVendedoresVentas(query, filtros.Vendedores);
+        query = AplicarFiltrosDinamicosVentas(query, filtros.FiltrosDinamicos);
 
         return query;
     }

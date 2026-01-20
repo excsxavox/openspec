@@ -936,7 +936,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         // Si FechaDesde viene, aplicar filtro adicional
         if (fechaDesde.HasValue)
         {
-            query = query.Where(x => x.dev.UltimaFechaDevolucion >= fechaDesde.Value);
+            query = query.Where(x => x.dev != null && x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesde.Value);
         }
         
         return query;
