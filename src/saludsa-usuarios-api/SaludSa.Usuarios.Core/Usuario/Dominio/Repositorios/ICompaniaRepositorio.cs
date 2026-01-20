@@ -15,7 +15,7 @@ public interface ICompaniaRepositorio
     /// <summary>
     /// Obtiene una compañía por su código
     /// </summary>
-    Task<Compania?> ObtenerPorCodigoAsync(string codigoCompania, CancellationToken cancellationToken = default);
+    Task<Compania?> ObtenerPorCodigoAsync(string? codigoCompania, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Obtiene todas las compañías activas
@@ -50,7 +50,7 @@ public interface ICompaniaRepositorio
     /// <summary>
     /// Verifica si existe una compañía con el código especificado
     /// </summary>
-    Task<bool> ExistePorCodigoAsync(string codigoCompania, CancellationToken cancellationToken = default);
+    Task<bool> ExistePorCodigoAsync(string? codigoCompania, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Guarda los cambios pendientes
