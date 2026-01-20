@@ -304,9 +304,14 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasReventasConsultaRequest(
                 TipoReporte: request.TipoReporte,
-                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
+                request.FechaHasta,
                 request.FechaDesde,
                 request.Sponsors,
                 request.GruposProducto,
@@ -404,8 +409,6 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<ReventasProyeccionIntermedia> ProyectarReventasIntermedia(IQueryable<JoinResultReventas> queryBaseTyped)
     {
-        // IMPORTANTE: Usar proyección inline para que Entity Framework pueda traducir a SQL
-        // No usar métodos auxiliares dentro de Select porque EF no puede traducirlos
         return queryBaseTyped.Select(x => new ReventasProyeccionIntermedia
         {
             IdClientePlanProducto = x.hecho.IdClientePlanProducto,
@@ -419,7 +422,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             Identificacion = x.cli != null ? x.cli.Identificacion : null,
             NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
             Ciudad = x.cli != null ? x.cli.Ciudad : null,
-            CuotasCobradas = x.pag != null && x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
+            CuotasCobradas = x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
             CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
             EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null
         });
@@ -508,9 +511,14 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasCancelacionesCuota01ConsultaRequest(
                 TipoReporte: request.TipoReporte,
-                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
+                request.FechaHasta,
                 request.FechaDesde,
                 request.Sponsors,
                 request.GruposProducto,
@@ -601,8 +609,6 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<CancelacionesCuota01ProyeccionIntermedia> ProyectarCancelacionesCuota01Intermedia(IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        // IMPORTANTE: Usar proyección inline para que Entity Framework pueda traducir a SQL
-        // No usar métodos auxiliares dentro de Select porque EF no puede traducirlos
         return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
         {
             GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
@@ -613,7 +619,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
             FechaVenta = x.hecho.CmpFechaVenta,
             FechaCancelacion = x.hecho.FechaCancelacion,
-            CuotasCobradas = x.pag != null && x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
+            CuotasCobradas = x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
             IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
             NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
             Estado = x.hecho.Estado
@@ -690,9 +696,14 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasCancelacionesVendedorConsultaRequest(
                 TipoReporte: request.TipoReporte,
-                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
+                request.FechaHasta,
                 request.FechaDesde,
                 request.Sponsors,
                 request.GruposProducto,
@@ -792,9 +803,9 @@ public class AlertasRepositorio : IAlertasRepositorio
                 g.Key.Sucursal,
                 NumVentas = g.Count(),
                 Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                               (x.pag == null || x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
+                                               (!x.pag.CuotasCobradas.HasValue || x.pag.CuotasCobradas.Value <= 2)),
                 Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                 x.pag != null && x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
+                                                 x.pag.CuotasCobradas.HasValue && x.pag.CuotasCobradas.Value >= 3)
             })
             .OrderByDescending(x => x.NumVentas);
 
@@ -869,9 +880,14 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasDevolucionesConsultaRequest(
                 TipoReporte: request.TipoReporte,
-                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
+                request.FechaHasta,
                 request.FechaDesde,
                 request.Sponsors,
                 request.GruposProducto,

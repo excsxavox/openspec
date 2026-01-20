@@ -43,7 +43,9 @@ public class ReporteControlador : ControllerBase
     
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+        AllowTrailingCommas = true,
+        ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip
     };
     
     private readonly ILogger<ReporteControlador> _logger;
