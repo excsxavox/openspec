@@ -56,7 +56,7 @@ public class MetodoPagoRepositorio : IMetodoPagoRepositorio
                 .ToListAsync(cancellationToken);
 
             // Si no hay métodos de pago del contratante, intentar con el titular
-            if (!metodosPagoCliente.Any() && venta.IdClienteTipoContratante != venta.IdClienteTipoTitular)
+            if (metodosPagoCliente.Count == 0 && venta.IdClienteTipoContratante != venta.IdClienteTipoTitular)
             {
                 metodosPagoCliente = await _context.MetodosPagoClientes
                     .AsNoTracking()

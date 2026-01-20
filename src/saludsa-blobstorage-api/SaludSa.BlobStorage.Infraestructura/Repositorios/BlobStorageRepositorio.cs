@@ -14,6 +14,7 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
 {
     private const string LogPropertyContenedor = "Contenedor";
     private const string LogPropertyNombreBlob = "NombreBlob";
+    private const string LogTemplateSeparator = "}, Blob: {";
     
     private readonly IBlobStorageConnectionFactory _connectionFactory;
     private readonly ILogger<BlobStorageRepositorio> _logger;
@@ -68,7 +69,7 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al crear blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
+                "Error al crear blob. Contenedor: {" + LogPropertyContenedor + LogTemplateSeparator + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
             throw new InvalidOperationException(
                 $"Error al crear blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
@@ -94,7 +95,7 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al eliminar blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
+                "Error al eliminar blob. Contenedor: {" + LogPropertyContenedor + LogTemplateSeparator + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
             throw new InvalidOperationException(
                 $"Error al eliminar blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
@@ -140,7 +141,7 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al reemplazar blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
+                "Error al reemplazar blob. Contenedor: {" + LogPropertyContenedor + LogTemplateSeparator + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
             throw new InvalidOperationException(
                 $"Error al reemplazar blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
@@ -171,7 +172,7 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al obtener contenido del blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
+                "Error al obtener contenido del blob. Contenedor: {" + LogPropertyContenedor + LogTemplateSeparator + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
             throw new InvalidOperationException(
                 $"Error al obtener contenido del blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
@@ -212,7 +213,7 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al obtener información del blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
+                "Error al obtener información del blob. Contenedor: {" + LogPropertyContenedor + LogTemplateSeparator + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
             throw new InvalidOperationException(
                 $"Error al obtener información del blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 
@@ -237,7 +238,7 @@ public class BlobStorageRepositorio : IBlobStorageRepositorio
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error al verificar existencia del blob. Contenedor: {" + LogPropertyContenedor + "}, Blob: {" + LogPropertyNombreBlob + "}", 
+                "Error al verificar existencia del blob. Contenedor: {" + LogPropertyContenedor + LogTemplateSeparator + LogPropertyNombreBlob + "}", 
                 contenedor, nombreBlob);
             throw new InvalidOperationException(
                 $"Error al verificar existencia del blob en el contenedor '{contenedor}' con nombre '{nombreBlob}'. Ver excepción interna para más detalles.", 

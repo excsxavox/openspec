@@ -64,9 +64,13 @@ public class BlobStorageConnectionFactory : IBlobStorageConnectionFactory
             var nuevoCliente = new BlobServiceClient(connectionString);
 
             _clientesCache.TryAdd(claveCache, nuevoCliente);
-            _logger.LogInformation(
-                "Cliente de Blob Storage creado para secreto Key Vault: {NombreSecreto}",
-                claveCache);
+            
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Cliente de Blob Storage creado para secreto Key Vault: {NombreSecreto}",
+                    claveCache);
+            }
 
             return nuevoCliente;
         }
@@ -92,18 +96,27 @@ public class BlobStorageConnectionFactory : IBlobStorageConnectionFactory
             
             if (!string.IsNullOrWhiteSpace(connectionString))
             {
-                _logger.LogDebug("Cadena de conexión obtenida desde Key Vault con secreto: {NombreSecreto}", nombreSecretoKeyVault);
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug("Cadena de conexión obtenida desde Key Vault con secreto: {NombreSecreto}", nombreSecretoKeyVault);
+                }
                 return connectionString;
             }
         }
-        catch (KeyNotFoundException)
+        catch (KeyNotFoundException ex)
         {
             // Si no se encuentra en Key Vault, intentar buscar en configuración local como fallback
-            _logger.LogDebug("No se encontró el secreto '{NombreSecreto}' en Key Vault, intentando configuración local", nombreSecretoKeyVault);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug(ex, "No se encontró el secreto '{NombreSecreto}' en Key Vault, intentando configuración local", nombreSecretoKeyVault);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error al obtener secreto '{NombreSecreto}' desde Key Vault, intentando configuración local", nombreSecretoKeyVault);
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Error al obtener secreto '{NombreSecreto}' desde Key Vault, intentando configuración local", nombreSecretoKeyVault);
+            }
         }
 
         // Fallback: Buscar en configuración local
@@ -112,7 +125,10 @@ public class BlobStorageConnectionFactory : IBlobStorageConnectionFactory
 
         if (!string.IsNullOrWhiteSpace(connectionStringLocal))
         {
-            _logger.LogDebug("Usando cadena de conexión local para: {NombreSecreto}", nombreSecretoKeyVault);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Usando cadena de conexión local para: {NombreSecreto}", nombreSecretoKeyVault);
+            }
             return connectionStringLocal;
         }
 
@@ -129,7 +145,10 @@ public class BlobStorageConnectionFactory : IBlobStorageConnectionFactory
 
         if (!string.IsNullOrWhiteSpace(connectionStringLocal))
         {
-            _logger.LogDebug("Usando cadena de conexión local por defecto");
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Usando cadena de conexión local por defecto");
+            }
             return connectionStringLocal;
         }
 
@@ -148,7 +167,10 @@ public class BlobStorageConnectionFactory : IBlobStorageConnectionFactory
                     "Verifica que el Key Vault esté configurado correctamente o agrega 'AzureStorage:BlobStorage:ConnectionString' en appsettings.json para desarrollo local.");
             }
 
-            _logger.LogDebug("Cadena de conexión por defecto obtenida desde Key Vault");
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Cadena de conexión por defecto obtenida desde Key Vault");
+            }
             return connectionString;
         }
         catch (KeyNotFoundException)
