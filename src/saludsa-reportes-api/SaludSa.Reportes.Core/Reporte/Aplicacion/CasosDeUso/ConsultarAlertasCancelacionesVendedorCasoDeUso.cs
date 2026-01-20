@@ -90,8 +90,8 @@ public class ConsultarAlertasCancelacionesVendedorCasoDeUso
 
         var exportRequest = new ReporteAlertasCancelacionesVendedorExportarRequest(
             TipoReporte: request.TipoReporte,
+            request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
             request.FechaDesde,
-            request.FechaHasta,
             request.Sponsors,
             request.GruposProducto,
             request.Productos,

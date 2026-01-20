@@ -41,6 +41,11 @@ public class ReporteControlador : ControllerBase
     private const string AccionExportar = "Exportar";
     private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     
+    private static readonly JsonSerializerOptions JsonSerializerOptions = new()
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    };
+    
     private readonly ILogger<ReporteControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
@@ -776,9 +781,65 @@ public class ReporteControlador : ControllerBase
     /// Construye un ExportarReporteRequest desde el body JSON.
     /// Si los filtros vienen directamente en el body, los extrae y los coloca dentro de un objeto "filtros".
     /// </summary>
-    private ExportarReporteRequest ConstruirExportarReporteRequest(JsonElement body)
+    private static ExportarReporteRequest ConstruirExportarReporteRequest(JsonElement body)
     {
-        // Campos que pertenecen a ExportarReporteRequest (no son filtros)
+        // Si ya existe un objeto "filtros", usarlo directamente
+        if (body.TryGetProperty("filtros", out var filtrosElement) && filtrosElement.ValueKind == JsonValueKind.Object)
+        {
+            var campos = ExtraerCamposExportarRequest(body);
+            return new ExportarReporteRequest(
+                campos.TipoExportacion,
+                campos.NombreReporte,
+                campos.NombreArchivo,
+                filtrosElement,
+                campos.SponsorId,
+                campos.ColumnMappings
+            );
+        }
+
+        // Si no existe "filtros", construir el objeto filtros con todos los campos que no son parte de ExportarReporteRequest
+        var filtrosJsonElement = ConstruirFiltrosJsonElement(body);
+        var campos2 = ExtraerCamposExportarRequest(body);
+
+        return new ExportarReporteRequest(
+            campos2.TipoExportacion,
+            campos2.NombreReporte,
+            campos2.NombreArchivo,
+            filtrosJsonElement,
+            campos2.SponsorId,
+            campos2.ColumnMappings
+        );
+    }
+
+    private static (ExportType TipoExportacion, string NombreReporte, string NombreArchivo, string? SponsorId, Dictionary<string, string>? ColumnMappings) ExtraerCamposExportarRequest(JsonElement body)
+    {
+        var tipoExportacion = body.TryGetProperty("tipoExportacion", out var tipoExp) 
+            ? JsonSerializer.Deserialize<ExportType>(tipoExp.GetRawText(), JsonSerializerOptions)
+            : ExportType.Excel;
+        
+        var nombreReporte = body.TryGetProperty("nombreReporte", out var nomRep) 
+            ? nomRep.GetString() ?? string.Empty
+            : string.Empty;
+        
+        var nombreArchivo = body.TryGetProperty("nombreArchivo", out var nomArch) 
+            ? nomArch.GetString() ?? string.Empty
+            : string.Empty;
+        
+        var sponsorId = body.TryGetProperty("sponsorId", out var sponsor) 
+            ? sponsor.GetString()
+            : null;
+        
+        Dictionary<string, string>? columnMappings = null;
+        if (body.TryGetProperty("columnMappings", out var colMaps) && colMaps.ValueKind == JsonValueKind.Object)
+        {
+            columnMappings = JsonSerializer.Deserialize<Dictionary<string, string>>(colMaps.GetRawText());
+        }
+
+        return (tipoExportacion, nombreReporte, nombreArchivo, sponsorId, columnMappings);
+    }
+
+    private static JsonElement ConstruirFiltrosJsonElement(JsonElement body)
+    {
         var camposExportarRequest = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "tipoExportacion",
@@ -788,100 +849,24 @@ public class ReporteControlador : ControllerBase
             "columnMappings"
         };
 
-        // Si ya existe un objeto "filtros", usarlo directamente
-        if (body.TryGetProperty("filtros", out var filtrosElement) && filtrosElement.ValueKind == JsonValueKind.Object)
-        {
-            // El request ya tiene los filtros estructurados correctamente
-            var tipoExportacion = body.TryGetProperty("tipoExportacion", out var tipoExp) 
-                ? JsonSerializer.Deserialize<ExportType>(tipoExp.GetRawText(), new JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } })
-                : ExportType.Excel;
-            
-            var nombreReporte = body.TryGetProperty("nombreReporte", out var nomRep) 
-                ? nomRep.GetString() ?? string.Empty
-                : string.Empty;
-            
-            var nombreArchivo = body.TryGetProperty("nombreArchivo", out var nomArch) 
-                ? nomArch.GetString() ?? string.Empty
-                : string.Empty;
-            
-            var sponsorId = body.TryGetProperty("sponsorId", out var sponsor) 
-                ? sponsor.GetString()
-                : null;
-            
-            Dictionary<string, string>? columnMappings = null;
-            if (body.TryGetProperty("columnMappings", out var colMaps) && colMaps.ValueKind == JsonValueKind.Object)
-            {
-                columnMappings = JsonSerializer.Deserialize<Dictionary<string, string>>(colMaps.GetRawText());
-            }
-
-            return new ExportarReporteRequest(
-                tipoExportacion,
-                nombreReporte,
-                nombreArchivo,
-                filtrosElement,
-                sponsorId,
-                columnMappings
-            );
-        }
-
-        // Si no existe "filtros", construir el objeto filtros con todos los campos que no son parte de ExportarReporteRequest
-        // Usar un MemoryStream y Utf8JsonWriter para construir el JSON manualmente
         byte[] jsonBytes;
         using (var stream = new System.IO.MemoryStream())
         {
             using (var writer = new Utf8JsonWriter(stream))
             {
                 writer.WriteStartObject();
-                foreach (var prop in body.EnumerateObject())
+                foreach (var prop in body.EnumerateObject().Where(p => !camposExportarRequest.Contains(p.Name)))
                 {
-                    if (!camposExportarRequest.Contains(prop.Name))
-                    {
-                        writer.WritePropertyName(prop.Name);
-                        prop.Value.WriteTo(writer);
-                    }
+                    writer.WritePropertyName(prop.Name);
+                    prop.Value.WriteTo(writer);
                 }
                 writer.WriteEndObject();
             }
             jsonBytes = stream.ToArray();
         }
         
-        JsonElement filtrosJsonElement;
-        using (var doc = JsonDocument.Parse(jsonBytes))
-        {
-            filtrosJsonElement = doc.RootElement.Clone();
-        }
-
-        // Extraer los campos de ExportarReporteRequest
-        var tipoExportacion2 = body.TryGetProperty("tipoExportacion", out var tipoExp2) 
-            ? JsonSerializer.Deserialize<ExportType>(tipoExp2.GetRawText(), new JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } })
-            : ExportType.Excel;
-        
-        var nombreReporte2 = body.TryGetProperty("nombreReporte", out var nomRep2) 
-            ? nomRep2.GetString() ?? string.Empty
-            : string.Empty;
-        
-        var nombreArchivo2 = body.TryGetProperty("nombreArchivo", out var nomArch2) 
-            ? nomArch2.GetString() ?? string.Empty
-            : string.Empty;
-        
-        var sponsorId2 = body.TryGetProperty("sponsorId", out var sponsor2) 
-            ? sponsor2.GetString()
-            : null;
-        
-        Dictionary<string, string>? columnMappings2 = null;
-        if (body.TryGetProperty("columnMappings", out var colMaps2) && colMaps2.ValueKind == JsonValueKind.Object)
-        {
-            columnMappings2 = JsonSerializer.Deserialize<Dictionary<string, string>>(colMaps2.GetRawText());
-        }
-
-        return new ExportarReporteRequest(
-            tipoExportacion2,
-            nombreReporte2,
-            nombreArchivo2,
-            filtrosJsonElement,
-            sponsorId2,
-            columnMappings2
-        );
+        using var doc = JsonDocument.Parse(jsonBytes);
+        return doc.RootElement.Clone();
     }
 
     #endregion

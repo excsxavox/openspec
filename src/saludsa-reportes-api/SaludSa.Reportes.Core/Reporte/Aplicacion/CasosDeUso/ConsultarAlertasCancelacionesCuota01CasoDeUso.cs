@@ -90,8 +90,8 @@ public class ConsultarAlertasCancelacionesCuota01CasoDeUso
 
         var exportRequest = new ReporteAlertasCancelacionesCuota01ExportarRequest(
             TipoReporte: request.TipoReporte,
+            request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
             request.FechaDesde,
-            request.FechaHasta,
             request.Sponsors,
             request.GruposProducto,
             request.Productos,

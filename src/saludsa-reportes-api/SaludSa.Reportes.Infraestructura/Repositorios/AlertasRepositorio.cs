@@ -79,11 +79,11 @@ public class AlertasRepositorio : IAlertasRepositorio
         public string? NombreTitular { get; set; }
         public decimal ValoresDevueltos { get; set; }
         public string? Estado { get; set; }
-        public string? FechaCancelacion { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
         public string? DescripcionJson { get; set; }
-        public string? FechaUltimaDevolucion { get; set; }
+        public DateTime? FechaUltimaDevolucion { get; set; }
     }
 
     /// <summary>
@@ -306,8 +306,8 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             var consultaRequest = new ReporteAlertasReventasConsultaRequest(
                 TipoReporte: request.TipoReporte,
+                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
                 request.FechaDesde,
-                request.FechaHasta,
                 request.Sponsors,
                 request.GruposProducto,
                 request.Productos,
@@ -371,7 +371,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                   && prev.FechaCancelacion != null
                   && prev.FechaCancelacion < hecho.CmpFechaVenta
                   && hecho.IdClientePlanProducto != null
-                  && prev.IdClientePlanProducto.Value != hecho.IdClientePlanProducto.Value
+                  && prev.IdClientePlanProducto!.Value != hecho.IdClientePlanProducto!.Value
                select new JoinResultReventas { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag, prev = prev };
         
         // Si FechaDesde viene, aplicar filtro adicional
@@ -412,16 +412,16 @@ public class AlertasRepositorio : IAlertasRepositorio
             CmpFechaVenta = x.hecho.CmpFechaVenta,
             Estado = x.hecho.Estado,
             IdJson = x.hecho.IdJson,
-            FechaCancelacion = x.prev.FechaCancelacion != null ? x.prev.FechaCancelacion : (DateTime?)null,
-            GrupoProducto = x.pro.CmpNombreGrupoProducto != null ? x.pro.CmpNombreGrupoProducto : null,
-            Producto = x.pro.Producto != null ? x.pro.Producto : null,
-            Plan = x.pro.PlanProducto != null ? x.pro.PlanProducto : null,
-            Identificacion = x.cli.Identificacion != null ? x.cli.Identificacion : null,
-            NombresApellidos = x.cli.NombresApellidos != null ? x.cli.NombresApellidos : null,
-            Ciudad = x.cli.Ciudad != null ? x.cli.Ciudad : null,
-            CuotasCobradas = x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
-            CedulaEjecutivo = x.eje.CedulaEjecutivo != null ? x.eje.CedulaEjecutivo : null,
-            EjecutivoSponsor = x.eje.EjecutivoSponsor != null ? x.eje.EjecutivoSponsor : null
+            FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : null,
+            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+            Producto = x.pro != null ? x.pro.Producto : null,
+            Plan = x.pro != null ? x.pro.PlanProducto : null,
+            Identificacion = x.cli != null ? x.cli.Identificacion : null,
+            NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
+            Ciudad = x.cli != null ? x.cli.Ciudad : null,
+            CuotasCobradas = x.pag != null && x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
+            CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
+            EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null
         });
     }
 
@@ -433,7 +433,6 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static string? ObtenerIdentificacionCliente(DimCliente? cli) => cli?.Identificacion;
     private static string? ObtenerNombresApellidosCliente(DimCliente? cli) => cli?.NombresApellidos;
     private static string? ObtenerCiudadCliente(DimCliente? cli) => cli?.Ciudad;
-    private static decimal ObtenerCuotasCobradas(MetricaPago? pag) => pag?.CuotasCobradas.HasValue == true ? (decimal)pag.CuotasCobradas.Value : 0m;
     private static string? ObtenerCedulaEjecutivo(DimEjecutivo? eje) => eje?.CedulaEjecutivo;
     private static string? ObtenerEjecutivoSponsor(DimEjecutivo? eje) => eje?.EjecutivoSponsor;
 
@@ -511,8 +510,8 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             var consultaRequest = new ReporteAlertasCancelacionesCuota01ConsultaRequest(
                 TipoReporte: request.TipoReporte,
+                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
                 request.FechaDesde,
-                request.FechaHasta,
                 request.Sponsors,
                 request.GruposProducto,
                 request.Productos,
@@ -606,17 +605,17 @@ public class AlertasRepositorio : IAlertasRepositorio
         // No usar métodos auxiliares dentro de Select porque EF no puede traducirlos
         return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
         {
-            GrupoProducto = x.pro.CmpNombreGrupoProducto != null ? x.pro.CmpNombreGrupoProducto : null,
-            Producto = x.pro.Producto != null ? x.pro.Producto : null,
-            Plan = x.pro.PlanProducto != null ? x.pro.PlanProducto : null,
-            IdentificacionTitular = x.cli.Identificacion != null ? x.cli.Identificacion : null,
-            NombreTitular = x.cli.NombresApellidos != null ? x.cli.NombresApellidos : null,
-            DireccionInmueble = x.cli.Ciudad != null ? x.cli.Ciudad : null,
+            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+            Producto = x.pro != null ? x.pro.Producto : null,
+            Plan = x.pro != null ? x.pro.PlanProducto : null,
+            IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+            NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+            DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
             FechaVenta = x.hecho.CmpFechaVenta,
             FechaCancelacion = x.hecho.FechaCancelacion,
-            CuotasCobradas = x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
-            IdentificacionVendedor = x.eje.CedulaEjecutivo != null ? x.eje.CedulaEjecutivo : null,
-            NombreVendedor = x.eje.EjecutivoSponsor != null ? x.eje.EjecutivoSponsor : null,
+            CuotasCobradas = x.pag != null && x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
+            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
             Estado = x.hecho.Estado
         });
     }
@@ -693,8 +692,8 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             var consultaRequest = new ReporteAlertasCancelacionesVendedorConsultaRequest(
                 TipoReporte: request.TipoReporte,
+                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
                 request.FechaDesde,
-                request.FechaHasta,
                 request.Sponsors,
                 request.GruposProducto,
                 request.Productos,
@@ -776,11 +775,11 @@ public class AlertasRepositorio : IAlertasRepositorio
         var ventasAgrupadas = queryBaseTyped
             .GroupBy(x => new 
             { 
-                GrupoProducto = x.pro.CmpNombreGrupoProducto != null ? x.pro.CmpNombreGrupoProducto : null,
-                Producto = x.pro.Producto != null ? x.pro.Producto : null,
-                Plan = x.pro.PlanProducto != null ? x.pro.PlanProducto : null,
-                IdentificacionVendedor = x.eje.CedulaEjecutivo != null ? (x.eje.CedulaEjecutivo ?? string.Empty) : string.Empty,
-                NombreVendedor = x.eje.EjecutivoSponsor != null ? (x.eje.EjecutivoSponsor ?? string.Empty) : string.Empty,
+                GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+                Producto = x.pro != null ? x.pro.Producto : null,
+                Plan = x.pro != null ? x.pro.PlanProducto : null,
+                IdentificacionVendedor = x.eje != null ? (x.eje.CedulaEjecutivo ?? string.Empty) : string.Empty,
+                NombreVendedor = x.eje != null ? (x.eje.EjecutivoSponsor ?? string.Empty) : string.Empty,
                 Sucursal = x.hecho.IdJson ?? string.Empty
             })
             .Select(g => new
@@ -793,9 +792,9 @@ public class AlertasRepositorio : IAlertasRepositorio
                 g.Key.Sucursal,
                 NumVentas = g.Count(),
                 Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                               (x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
+                                               (x.pag == null || x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
                 Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                 x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
+                                                 x.pag != null && x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
             })
             .OrderByDescending(x => x.NumVentas);
 
@@ -872,8 +871,8 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             var consultaRequest = new ReporteAlertasDevolucionesConsultaRequest(
                 TipoReporte: request.TipoReporte,
+                request.FechaHasta ?? throw new ArgumentNullException(nameof(request.FechaHasta)),
                 request.FechaDesde,
-                request.FechaHasta,
                 request.Sponsors,
                 request.GruposProducto,
                 request.Productos,
@@ -936,7 +935,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         // Si FechaDesde viene, aplicar filtro adicional
         if (fechaDesde.HasValue)
         {
-            query = query.Where(x => x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesde.Value);
+            var fechaDesdeValue = fechaDesde.Value;
+            query = query.Where(x => x.dev != null && x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesdeValue);
         }
         
         return query;
@@ -958,15 +958,15 @@ public class AlertasRepositorio : IAlertasRepositorio
         return await queryBaseTyped
             .Select(x => new DevolucionProyeccion
             {
-                IdentificacionTitular = x.cli.Identificacion != null ? x.cli.Identificacion : null,
-                NombreTitular = x.cli.NombresApellidos != null ? x.cli.NombresApellidos : null,
-                ValoresDevueltos = x.dev.ValoresDevueltos != null ? (x.dev.ValoresDevueltos ?? 0m) : 0m,
+                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+                ValoresDevueltos = x.dev != null && x.dev.ValoresDevueltos != null ? x.dev.ValoresDevueltos.Value : 0m,
                 Estado = x.hecho.Estado,
-                FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
-                IdentificacionVendedor = x.eje.CedulaEjecutivo != null ? x.eje.CedulaEjecutivo : null,
-                NombreVendedor = x.eje.EjecutivoSponsor != null ? x.eje.EjecutivoSponsor : null,
+                FechaCancelacion = x.hecho.FechaCancelacion,
+                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
                 DescripcionJson = x.hecho.DescripcionJson,
-                FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
+                FechaUltimaDevolucion = x.dev != null ? x.dev.UltimaFechaDevolucion : null
             })
             .ToListAsync(cancellationToken);
     }
@@ -987,10 +987,10 @@ public class AlertasRepositorio : IAlertasRepositorio
             NombreTitular = x.NombreTitular,
             ValoresDevueltos = x.ValoresDevueltos,
             Estado = x.Estado,
-            FechaCancelacion = x.FechaCancelacion,
+            FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
-            FechaUltimaDevolucion = x.FechaUltimaDevolucion
+            FechaUltimaDevolucion = x.FechaUltimaDevolucion.HasValue ? Formato.DateTimeToString(x.FechaUltimaDevolucion.Value) : null
         };
 
         if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
