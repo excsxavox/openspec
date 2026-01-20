@@ -1,6 +1,7 @@
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Usuarios.Api.Grpc;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 
@@ -10,14 +11,14 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
 {
     private readonly UsuariosGrpc.UsuariosGrpcClient _cliente;
-    private readonly ILogger<ServicioClienteUsuariosGrpc> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public ServicioClienteUsuariosGrpc(
         UsuariosGrpc.UsuariosGrpcClient cliente,
-        ILogger<ServicioClienteUsuariosGrpc> logger)
+        ILoggerPort loggerEventGrid)
     {
         _cliente = cliente;
-        _logger = logger;
+        _loggerEventGrid = loggerEventGrid;
     }
 
     public async Task<UsuarioDto?> ObtenerPorCorreoAsync(
@@ -35,10 +36,6 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
 
             if (respuesta == null)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Usuarios.Service no devolvió datos para el correo proporcionado");
-                }
                 return null;
             }
 
@@ -58,20 +55,13 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Usuario no encontrado en Usuarios.Service");
-            }
             return null;
         }
         catch (Exception ex)
         {
             var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al comunicarse con Usuarios.Service vía gRPC: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}", ex);
+            throw new ValidacionDominioExcepcion($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}");
         }
     }
 
@@ -90,10 +80,6 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
 
             if (respuesta == null)
             {
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning("Usuarios.Service no devolvió datos para el ID proporcionado");
-                }
                 return null;
             }
 
@@ -113,20 +99,13 @@ public class ServicioClienteUsuariosGrpc : IServicioClienteUsuarios
         }
         catch (Grpc.Core.RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound)
         {
-            if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("Usuario no encontrado en Usuarios.Service");
-            }
             return null;
         }
         catch (Exception ex)
         {
             var mensaje = ex.Message;
-            if (_logger.IsEnabled(LogLevel.Error))
-            {
-                _logger.LogError(ex, "Error al comunicarse con Usuarios.Service vía gRPC: {Mensaje}", mensaje);
-            }
-            throw;
+            _loggerEventGrid.Error($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}", ex);
+            throw new ValidacionDominioExcepcion($"Error al comunicarse con Usuarios.Service vía gRPC: {mensaje}");
         }
     }
 }
