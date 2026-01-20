@@ -44,22 +44,18 @@ public class CreadorVentaCompletaHelper
 
     private const string PROPOSITO_DATOS_FINANCIEROS = "SaludSa.DatosFinancieros";
 
-    public CreadorVentaCompletaHelper(
-        IVentaRepositorio ventaRepositorio,
-        IDocumentoRepositorio documentoRepositorio,
-        IInmuebleRepositorio inmuebleRepositorio,
-        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
-        IAgregarMetodoPagoClienteCasoDeUso agregarMetodoPagoClienteCasoDeUso,
-        ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger<CreadorVentaCompletaHelper> logger)
+    public CreadorVentaCompletaHelper(CreadorVentaCompletaContext context)
     {
-        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
-        _inmuebleRepositorio = inmuebleRepositorio ?? throw new ArgumentNullException(nameof(inmuebleRepositorio));
-        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
-        _agregarMetodoPagoClienteCasoDeUso = agregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(agregarMetodoPagoClienteCasoDeUso));
-        _seguridadGrpcClient = seguridadGrpcClient ?? throw new ArgumentNullException(nameof(seguridadGrpcClient));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        if (context == null)
+            throw new ArgumentNullException(nameof(context));
+
+        _ventaRepositorio = context.VentaRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.VentaRepositorio));
+        _documentoRepositorio = context.DocumentoRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.DocumentoRepositorio));
+        _inmuebleRepositorio = context.InmuebleRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.InmuebleRepositorio));
+        _metodoPagoClienteRepositorio = context.MetodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.MetodoPagoClienteRepositorio));
+        _agregarMetodoPagoClienteCasoDeUso = context.AgregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.AgregarMetodoPagoClienteCasoDeUso));
+        _seguridadGrpcClient = context.SeguridadGrpcClient ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.SeguridadGrpcClient));
+        _logger = context.Logger ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.Logger));
     }
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
