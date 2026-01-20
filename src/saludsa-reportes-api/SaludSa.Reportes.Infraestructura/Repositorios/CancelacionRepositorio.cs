@@ -130,7 +130,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     /// </summary>
     private sealed class FiltrosCancelacionesConfig
     {
-        public string FechaDesdeStr { get; set; } = string.Empty;
+        public string? FechaDesdeStr { get; set; }
         public string FechaHastaStr { get; set; } = string.Empty;
         public List<string>? GruposProducto { get; set; }
         public List<string>? Productos { get; set; }
@@ -151,8 +151,13 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         ReportesDbContext context,
         FiltrosCancelacionesConfig filtros)
     {
-        var fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr)
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
+        {
+            fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr)
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        }
+
         var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
@@ -171,11 +176,20 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
     private static IQueryable<HechoCancelacion> AplicarFiltroFecha(
         IQueryable<HechoCancelacion> query,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        return query.Where(c => c.FechaRegistro >= fechaDesde && c.FechaRegistro < fechaHastaExclusiva);
+        
+        // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
+        if (fechaDesde.HasValue)
+        {
+            return query.Where(c => c.FechaRegistro >= fechaDesde.Value && c.FechaRegistro < fechaHastaExclusiva);
+        }
+        else
+        {
+            return query.Where(c => c.FechaRegistro < fechaHastaExclusiva);
+        }
     }
 
     private static IQueryable<HechoCancelacion> AplicarFiltroTipoCancelacion(

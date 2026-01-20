@@ -3,7 +3,6 @@ using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -40,56 +39,9 @@ public class ConsultarVentasDesempenoCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validar y convertir fechas obligatorias
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-        {
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorioYNoVacio, nameof(request));
-        }
-
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-        {
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
-        }
-
-        // Convertir strings a DateTime (valida formato, rango y fechas inválidas)
-        DateTime fechaDesde;
-        DateTime fechaHasta;
-
-        try
-        {
-            var fechaDesdeNullable = Formato.StringToDateTime(request.FechaDesde);
-            if (!fechaDesdeNullable.HasValue)
-            {
-                throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
-            }
-            fechaDesde = fechaDesdeNullable.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo 'FechaDesde': {ex.Message}", nameof(request), ex);
-        }
-
-        try
-        {
-            var fechaHastaNullable = Formato.StringToDateTime(request.FechaHasta);
-            if (!fechaHastaNullable.HasValue)
-            {
-                throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.", nameof(request));
-            }
-            fechaHasta = fechaHastaNullable.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo 'FechaHasta': {ex.Message}", nameof(request), ex);
-        }
-
-        // Validar lógica de negocio: FechaDesde no puede ser mayor que FechaHasta
-        if (fechaDesde > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que la fecha 'Hasta' ({request.FechaHasta}).",
-                nameof(request));
-        }
+        // Validar y convertir fechas usando helper compartido (solo para validación)
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
+        (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
@@ -113,8 +65,8 @@ public class ConsultarVentasDesempenoCasoDeUso
             else
             {
                 var requestExportar = new ReporteVentasDesempenoExportarRequest(
-                    FechaDesde: request.FechaDesde,
                     FechaHasta: request.FechaHasta,
+                    FechaDesde: request.FechaDesde,  // Puede ser null
                     Productos: request.Productos,
                     Planes: request.Planes,
                     Sponsors: request.Sponsors,

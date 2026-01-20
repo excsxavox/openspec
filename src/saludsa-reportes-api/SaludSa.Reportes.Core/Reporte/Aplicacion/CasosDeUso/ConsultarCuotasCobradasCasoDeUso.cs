@@ -3,7 +3,6 @@ using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -36,7 +35,7 @@ public class ConsultarCuotasCobradasCasoDeUso
     {
         // Validaciones separadas en métodos privados (reduce complejidad)
         ValidarRequest(request);
-        var (fechaDesde, fechaHasta) = ConvertirYValidarFechas(request);
+        var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
@@ -64,66 +63,12 @@ public class ConsultarCuotasCobradasCasoDeUso
 
     private static void ValidarRequest(ReporteCuotasCobradasConsultaRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
-
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
-    }
-
-    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
-        ReporteCuotasCobradasConsultaRequest request)
-    {
-        // Convertir fechas desde formato dd/MM/yyyy a DateTime
-        // Parsear directamente sin usar StringToDateTime para evitar problemas con la hora
-        if (!DateTime.TryParseExact(request.FechaDesde, "dd/MM/yyyy", 
-            System.Globalization.CultureInfo.InvariantCulture, 
-            System.Globalization.DateTimeStyles.None, out var fechaDesde))
-        {
-            throw new ArgumentException($"El formato de fecha 'FechaDesde' es incorrecto. Valor recibido: '{request.FechaDesde}'");
-        }
-
-        if (!DateTime.TryParseExact(request.FechaHasta, "dd/MM/yyyy", 
-            System.Globalization.CultureInfo.InvariantCulture, 
-            System.Globalization.DateTimeStyles.None, out var fechaHasta))
-        {
-            throw new ArgumentException($"El formato de fecha 'FechaHasta' es incorrecto. Valor recibido: '{request.FechaHasta}'");
-        }
-
-        // Establecer horas: fechaDesde a inicio del día (00:00:00) y fechaHasta a fin del día (23:59:59)
-        // Esto asegura que las comparaciones con campos DATE de SQL Server funcionen correctamente
-        fechaDesde = fechaDesde.Date; // 00:00:00
-        fechaHasta = fechaHasta.Date.AddHours(23).AddMinutes(59).AddSeconds(59); // 23:59:59
-
-        if (fechaDesde > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que 'Hasta' ({request.FechaHasta})");
-        }
-
-        return (fechaDesde, fechaHasta);
-    }
-
-    private static DateTime ConvertirFecha(string fecha, string nombreCampo)
-    {
-        try
-        {
-            var fechaConvertida = Formato.StringToDateTime(fecha);
-
-            if (!fechaConvertida.HasValue)
-                throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, nombreCampo));
-
-            return fechaConvertida.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo '{nombreCampo}': {ex.Message}", nombreCampo, ex);
-        }
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteCuotasCobradasItemDto>> EjecutarConsultaSegunPaginacion(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int? pagina,
         int? tamanoPagina,
@@ -140,7 +85,7 @@ public class ConsultarCuotasCobradasCasoDeUso
 
     private async Task<RespuestaConsultaRepositorio<ReporteCuotasCobradasItemDto>> ConsultarConPaginacion(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -155,18 +100,18 @@ public class ConsultarCuotasCobradasCasoDeUso
 
     private async Task<RespuestaConsultaRepositorio<ReporteCuotasCobradasItemDto>> ConsultarSinPaginacion(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken)
     {
         var exportRequest = new ReporteCuotasCobradasExportarRequest(
-            request.FechaDesde,
-            request.FechaHasta,
-            request.Sponsors,
-            request.GruposProducto,
-            request.Productos,
-            request.Planes,
-            request.Zonificaciones)
+            FechaHasta: request.FechaHasta,
+            FechaDesde: request.FechaDesde,  // Puede ser null
+            Sponsors: request.Sponsors,
+            GruposProducto: request.GruposProducto,
+            Productos: request.Productos,
+            Planes: request.Planes,
+            Zonificaciones: request.Zonificaciones)
         {
             FiltrosDinamicos = request.FiltrosDinamicos
         };
