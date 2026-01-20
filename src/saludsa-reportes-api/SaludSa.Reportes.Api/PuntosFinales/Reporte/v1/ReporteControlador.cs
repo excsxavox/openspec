@@ -1138,8 +1138,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasReventasConsultaRequest(
             TipoReporte: TipoReporteAlertas.Reventas,
-            request.FechaDesde,
             request.FechaHasta,
+            request.FechaDesde,
             request.Sponsors,
             request.GruposProducto,
             request.Productos,
@@ -1153,8 +1153,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasCancelacionesCuota01ConsultaRequest(
             TipoReporte: TipoReporteAlertas.CancelacionesCuota01,
-            request.FechaDesde,
             request.FechaHasta,
+            request.FechaDesde,
             request.Sponsors,
             request.GruposProducto,
             request.Productos,
@@ -1168,8 +1168,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasCancelacionesVendedorConsultaRequest(
             TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
-            request.FechaDesde,
             request.FechaHasta,
+            request.FechaDesde,
             request.Sponsors,
             request.GruposProducto,
             request.Productos,
@@ -1184,8 +1184,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasDevolucionesConsultaRequest(
             TipoReporte: TipoReporteAlertas.Devoluciones,
-            request.FechaDesde,
             request.FechaHasta,
+            request.FechaDesde,
             request.Sponsors,
             request.GruposProducto,
             request.Productos,
@@ -1281,8 +1281,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasReventasExportarRequest(
             TipoReporte: TipoReporteAlertas.Reventas,
-            filtros.FechaDesde,
             filtros.FechaHasta,
+            filtros.FechaDesde,
             filtros.Sponsors,
             filtros.GruposProducto,
             filtros.Productos,
@@ -1296,8 +1296,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasCancelacionesCuota01ExportarRequest(
             TipoReporte: TipoReporteAlertas.CancelacionesCuota01,
-            filtros.FechaDesde,
             filtros.FechaHasta,
+            filtros.FechaDesde,
             filtros.Sponsors,
             filtros.GruposProducto,
             filtros.Productos,
@@ -1311,8 +1311,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasCancelacionesVendedorExportarRequest(
             TipoReporte: TipoReporteAlertas.CancelacionesVendedor,
-            filtros.FechaDesde,
             filtros.FechaHasta,
+            filtros.FechaDesde,
             filtros.Sponsors,
             filtros.GruposProducto,
             filtros.Productos,
@@ -1327,8 +1327,8 @@ public class ReporteControlador : ControllerBase
     {
         return new ReporteAlertasDevolucionesExportarRequest(
             TipoReporte: TipoReporteAlertas.Devoluciones,
-            filtros.FechaDesde,
             filtros.FechaHasta,
+            filtros.FechaDesde,
             filtros.Sponsors,
             filtros.GruposProducto,
             filtros.Productos,

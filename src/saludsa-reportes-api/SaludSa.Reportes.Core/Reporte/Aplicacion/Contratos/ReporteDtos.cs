@@ -660,8 +660,8 @@ public record ReporteAlertasFiltrosDto(
 /// </summary>
 public record ReporteAlertasConsultaUnificadoRequest(
     TipoReporteAlertas TipoReporte,
-    string FechaDesde,
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -682,8 +682,8 @@ public record ReporteAlertasConsultaUnificadoRequest(
 /// </summary>
 public record ReporteAlertasExportarUnificadoRequest(
     TipoReporteAlertas TipoReporte,
-    string FechaDesde,
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -729,7 +729,6 @@ public record ExportarReporteAlertasUnificadoRequest(
 public record ReporteAlertasReventasConsultaRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Reventas
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
@@ -777,7 +776,6 @@ public class ReporteAlertasReventasItemDto
 public record ReporteAlertasReventasExportarRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Reventas
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
@@ -800,7 +798,6 @@ public record ReporteAlertasReventasExportarRequest(
 public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesCuota01
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
@@ -846,7 +843,6 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
 public record ReporteAlertasCancelacionesCuota01ExportarRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesCuota01
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
@@ -869,7 +865,6 @@ public record ReporteAlertasCancelacionesCuota01ExportarRequest(
 public record ReporteAlertasCancelacionesVendedorConsultaRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesVendedor
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
@@ -914,7 +909,6 @@ public class ReporteAlertasCancelacionesVendedorItemDto
 public record ReporteAlertasCancelacionesVendedorExportarRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesVendedor
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
@@ -938,7 +932,6 @@ public record ReporteAlertasCancelacionesVendedorExportarRequest(
 public record ReporteAlertasDevolucionesConsultaRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Devoluciones
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
@@ -980,7 +973,6 @@ public class ReporteAlertasDevolucionesItemDto
 public record ReporteAlertasDevolucionesExportarRequest(
     [property: JsonPropertyName("tipoReporte")]
     TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Devoluciones
-    string FechaDesde,
     string FechaHasta,
     string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,

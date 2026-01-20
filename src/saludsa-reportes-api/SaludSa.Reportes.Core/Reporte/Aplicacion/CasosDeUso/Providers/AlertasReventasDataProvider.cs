@@ -25,7 +25,6 @@ public class AlertasReventasDataProvider : IReporteDataProvider<ReporteAlertasRe
     {
         var consultaRequest = new ReporteAlertasReventasConsultaRequest(
             TipoReporte: request.TipoReporte,
-            FechaDesde: request.FechaDesde,
             FechaHasta: request.FechaHasta,
             FechaDesde: request.FechaDesde,  // Puede ser null
             Sponsors: request.Sponsors,
