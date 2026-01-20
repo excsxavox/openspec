@@ -28,8 +28,8 @@ public class ReporteVentasDataProvider : IReporteDataProvider<ReporteVentasExpor
         CancellationToken cancellationToken = default)
     {
         var consultaRequest = new ReporteVentasConsultaRequest(
-            FechaDesde: request.FechaDesde,
             FechaHasta: request.FechaHasta,
+            FechaDesde: request.FechaDesde,
             Productos: request.Productos,
             Planes: request.Planes,
             Sponsors: request.Sponsors,

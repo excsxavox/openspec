@@ -5,7 +5,7 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 /// </summary>
 public record CompaniaItemDto(
     Guid IdCompania,
-    string CodigoCompania,
+    string? CodigoCompania,
     string RazonSocial
 );
 
@@ -72,7 +72,7 @@ public record CompaniaNegocioConCompaniaDto(
     DateTime FechaCreacion,
     DateTime FechaModificacion,
     // Información de la compañía
-    string CodigoCompania,
+    string? CodigoCompania,
     string RazonSocial,
     int TipoCompania
 );

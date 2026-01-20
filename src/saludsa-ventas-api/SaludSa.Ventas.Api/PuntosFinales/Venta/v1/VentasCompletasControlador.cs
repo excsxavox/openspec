@@ -6,6 +6,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Infraestructura.CasosDeUso;
+using SaludSa.Ventas.Infraestructura.Servicios;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 
@@ -28,17 +29,20 @@ public class VentasCompletasControlador : ControllerBase
     private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
     private readonly ActualizarVentaCompletaCasoDeUso _actualizarVentaCompletaCasoDeUso;
     private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly ExcelExportVentasService _excelExportService;
 
     public VentasCompletasControlador(
         ILoggerPort loggerEventGrid,
         GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
         ActualizarVentaCompletaCasoDeUso actualizarVentaCompletaCasoDeUso,
-        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso)
+        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        ExcelExportVentasService excelExportService)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
         _actualizarVentaCompletaCasoDeUso = actualizarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarVentaCompletaCasoDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+        _excelExportService = excelExportService ?? throw new ArgumentNullException(nameof(excelExportService));
     }
 
     /// <summary>
@@ -245,5 +249,88 @@ public class VentasCompletasControlador : ControllerBase
         }
 
         return request;
+    }
+
+    /// <summary>
+    /// Exporta ventas a Excel con filtros aplicados
+    /// </summary>
+    /// <param name="request">Filtros de búsqueda (mismos que ConsultarVentas)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Archivo Excel con las ventas filtradas</returns>
+    [HttpPost("ventas/exportar")]
+    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarVentas(
+        [FromBody] ConsultarVentasCompletasRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Exportación de ventas a Excel", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ExportarVentas" }
+            });
+
+            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+
+            request = NormalizarRequest(request, idCompania);
+
+            // Consultar todas las ventas sin paginación para exportar
+            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
+                request,
+                pagina: null,
+                tamanoPagina: null,
+                cancellationToken);
+
+            var ventas = respuestaRepositorio.Datos ?? new List<VentaCompletaDto>();
+
+            if (ventas.Count == 0)
+            {
+                _loggerEventGrid.Info("No se encontraron ventas para exportar", new Dictionary<string, string>
+                {
+                    { ClaveLogAccion, "ExportarVentas" },
+                    { "Error", "No hay datos" }
+                });
+                return this.BadRequest("No se encontraron ventas para exportar", "No hay datos");
+            }
+
+            // Generar archivo Excel
+            var excelBytes = _excelExportService.ExportarVentas(ventas);
+
+            // Generar nombre de archivo con fecha y hora
+            var nombreArchivo = $"Ventas_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+
+            _loggerEventGrid.Info("Exportación completada", new Dictionary<string, string>
+            {
+                { ClaveLogAccion, "ExportarVentas" },
+                { "CantidadVentas", ventas.Count.ToString() }
+            });
+
+            return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _loggerEventGrid.Error(
+                $"{MensajeErrorAutorizacion} al exportar ventas",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al exportar ventas a Excel",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar ventas a Excel");
+        }
     }
 }

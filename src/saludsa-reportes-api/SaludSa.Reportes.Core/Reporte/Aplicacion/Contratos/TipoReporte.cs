@@ -48,7 +48,12 @@ public enum TipoReporte
     /// <summary>
     /// Reporte de Alertas - Devoluciones
     /// </summary>
-    AlertasDevoluciones
+    AlertasDevoluciones,
+
+    /// <summary>
+    /// Reporte de Movimiento de Agencias
+    /// </summary>
+    MovimientoAgencias
 }
 
 

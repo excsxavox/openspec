@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
 using SaludSa.Catalogos.Infraestructura.Adaptadores;
 using SaludSa.Catalogos.Nucleo;
@@ -8,115 +9,40 @@ using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Catalogos.Api.Grpc;
 using SaludSa.Catalogos.Api.Servicios;
 using SaludSa.Catalogos.Api.Configuracion;
+using CorsConfigOptions = SaludSa.Compartido.Infraestructura.CorsOptions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ============================================
 // CONFIGURACIÓN COMPARTIDA + KEY VAULT
 // ============================================
-builder.Configuration.AddJsonFile(
-    Path.Combine(builder.Environment.ContentRootPath, "..", "..", "SaludSa.Compartido", "shared-settings.json"),
-    optional: true,
-    reloadOnChange: true);
-builder.Configuration.AddKeyVaultIfConfigured();
+ConfigurarConfiguracionCompartida(builder);
 
 // ============================================
 // REGISTRAR SERVICIO DE KEY VAULT
 // ============================================
-builder.Services.AddMemoryCache();
-builder.Services.Configure<OpcionesKeyVault>(
-    builder.Configuration.GetSection("KeyVault"));
-    
-// PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
-builder.Services.PostConfigure<OpcionesKeyVault>(options =>
-{
-    if (string.IsNullOrEmpty(options.UrlKeyVault))
-    {
-        options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
-    }
-});
-
-builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+ConfigurarKeyVault(builder);
 
 // Configurar servicios
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
-        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
-        // Convertir floats a ints automáticamente (ej: 1.0 → 1, 13.0 → 13)
-        options.JsonSerializerOptions.Converters.Add(new ConvertidorJsonFlotanteAEntero());
-    });
+ConfigurarServicios(builder);
 
-// Configuración global de JsonSerializerOptions para servicios internos
-// (gRPC client, Affinity client, etc.)
-builder.Services.Configure<System.Text.Json.JsonSerializerOptions>(options =>
-{
-    options.PropertyNameCaseInsensitive = true;
-    options.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
-    options.Converters.Add(new ConvertidorJsonFlotanteAEntero());
-});
-
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new() { Title = "SaludSa Catálogos API", Version = "v1" });
-});
-
-// Configurar opciones de caché
-builder.Services.Configure<CacheOptions>(
-    builder.Configuration.GetSection(CacheOptions.SectionName));
-
-// Configurar opciones de precarga automática
-builder.Services.Configure<PrecargaOptions>(
-    builder.Configuration.GetSection(PrecargaOptions.SectionName));
-
-// Configurar opciones de catálogos de Affinity (Dictionary dinámico con CatalogoConfig)
-builder.Services.Configure<AffinityEndpointsOptions>(options =>
-{
-    options.Catalogos = builder.Configuration
-        .GetSection(AffinityEndpointsOptions.SectionName)
-        .Get<Dictionary<string, CatalogoConfig>>() ?? new Dictionary<string, CatalogoConfig>();
-});
-
-// Configurar credenciales de Affinity desde Key Vault
-builder.Services.Configure<AffinityCredencialesOptions>(options =>
-{
-    options.Username = builder.Configuration["Affinity:Username"] ?? "";
-    options.Password = builder.Configuration["Affinity:Password"] ?? "";
-    options.BaseUrl = builder.Configuration["Affinity:BaseUrl"] ?? "";
-});
+// Configurar opciones
+ConfigurarOpciones(builder);
 
 // Capas de la aplicación
-builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
-builder.Services.AgregarNucleoCatalogos();
-builder.Services.AgregarInfraestructuraCatalogos(builder.Configuration);
+ConfigurarCapasAplicacion(builder);
 
 // Logging y Auditoría con Event Grid
-var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Catalogos.Api";
-builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+ConfigurarLogging(builder);
 
 // gRPC
-builder.Services.AddGrpc();
-builder.Services.AddGrpcReflection();
+ConfigurarGrpc(builder);
 
-// Servicio de estado de precarga (Singleton para compartir estado)
-builder.Services.AddSingleton<IServicioEstadoPrecarga, ServicioEstadoPrecarga>();
+// Servicios de precarga
+ConfigurarServiciosPrecarga(builder);
 
-// Servicio de precarga automática en background (renovación cada 24h)
-builder.Services.AddHostedService<ServicioPrecargaCatalogos>();
-
-// CORS (para desarrollo y gRPC)
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("PermitirTodo", policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader()
-              .WithExposedHeaders("Grpc-Status", "Grpc-Message", "Grpc-Encoding", "Grpc-Accept-Encoding");
-    });
-});
+// CORS (configurado desde appsettings)
+ConfigurarCors(builder);
 
 var app = builder.Build();
 
@@ -292,6 +218,189 @@ static void ValidarConfiguracionPrecarga(PrecargaOptions precargaOptions)
             "Precarga:LimpiarCacheAntesDePrecarga no esta configurado. " +
             MensajesConfiguracion.VerificarSeccionPrecarga);
     }
+}
+
+static void ConfigurarConfiguracionCompartida(WebApplicationBuilder builder)
+{
+    builder.Configuration.AddJsonFile(
+        Path.Combine(builder.Environment.ContentRootPath, "..", "..", "SaludSa.Compartido", "shared-settings.json"),
+        optional: true,
+        reloadOnChange: true);
+    builder.Configuration.AddKeyVaultIfConfigured();
+}
+
+static void ConfigurarKeyVault(WebApplicationBuilder builder)
+{
+    builder.Services.AddMemoryCache();
+    builder.Services.Configure<OpcionesKeyVault>(
+        builder.Configuration.GetSection("KeyVault"));
+        
+    // PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
+    builder.Services.PostConfigure<OpcionesKeyVault>(options =>
+    {
+        if (string.IsNullOrEmpty(options.UrlKeyVault))
+        {
+            options.UrlKeyVault = builder.Configuration["KeyVault:VaultUri"] ?? string.Empty;
+        }
+    });
+
+    builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
+}
+
+static void ConfigurarServicios(WebApplicationBuilder builder)
+{
+    builder.Services.AddControllers()
+        .AddJsonOptions(options =>
+        {
+            options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+            options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+            // Convertir floats a ints automáticamente (ej: 1.0 → 1, 13.0 → 13)
+            options.JsonSerializerOptions.Converters.Add(new ConvertidorJsonFlotanteAEntero());
+        });
+
+    // Configuración global de JsonSerializerOptions para servicios internos
+    // (gRPC client, Affinity client, etc.)
+    builder.Services.Configure<System.Text.Json.JsonSerializerOptions>(options =>
+    {
+        options.PropertyNameCaseInsensitive = true;
+        options.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.Converters.Add(new ConvertidorJsonFlotanteAEntero());
+    });
+
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(c =>
+    {
+        c.SwaggerDoc("v1", new() { Title = "SaludSa Catálogos API", Version = "v1" });
+    });
+}
+
+static void ConfigurarOpciones(WebApplicationBuilder builder)
+{
+    // Configurar opciones de caché
+    builder.Services.Configure<CacheOptions>(
+        builder.Configuration.GetSection(CacheOptions.SectionName));
+
+    // Configurar opciones de precarga automática
+    builder.Services.Configure<PrecargaOptions>(
+        builder.Configuration.GetSection(PrecargaOptions.SectionName));
+
+    // Configurar opciones de CORS
+    builder.Services.Configure<CorsConfigOptions>(
+        builder.Configuration.GetSection(CorsConfigOptions.SectionName));
+
+    // Configurar opciones de catálogos de Affinity (Dictionary dinámico con CatalogoConfig)
+    builder.Services.Configure<AffinityEndpointsOptions>(options =>
+    {
+        options.Catalogos = builder.Configuration
+            .GetSection(AffinityEndpointsOptions.SectionName)
+            .Get<Dictionary<string, CatalogoConfig>>() ?? new Dictionary<string, CatalogoConfig>();
+    });
+
+    // Configurar credenciales de Affinity desde Key Vault
+    builder.Services.Configure<AffinityCredencialesOptions>(options =>
+    {
+        options.Username = builder.Configuration["Affinity:Username"] ?? "";
+        options.Password = builder.Configuration["Affinity:Password"] ?? "";
+        options.BaseUrl = builder.Configuration["Affinity:BaseUrl"] ?? "";
+    });
+}
+
+static void ConfigurarCapasAplicacion(WebApplicationBuilder builder)
+{
+    builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
+    builder.Services.AgregarNucleoCatalogos();
+    builder.Services.AgregarInfraestructuraCatalogos(builder.Configuration);
+}
+
+static void ConfigurarLogging(WebApplicationBuilder builder)
+{
+    var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Catalogos.Api";
+    builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+}
+
+static void ConfigurarGrpc(WebApplicationBuilder builder)
+{
+    builder.Services.AddGrpc();
+    builder.Services.AddGrpcReflection();
+}
+
+static void ConfigurarServiciosPrecarga(WebApplicationBuilder builder)
+{
+    // Servicio de estado de precarga (Singleton para compartir estado)
+    builder.Services.AddSingleton<IServicioEstadoPrecarga, ServicioEstadoPrecarga>();
+
+    // Servicio de precarga automática en background (renovación cada 24h)
+    builder.Services.AddHostedService<ServicioPrecargaCatalogos>();
+}
+
+static void ConfigurarCors(WebApplicationBuilder builder)
+{
+    builder.Services.AddCors(options =>
+    {
+        var corsOptions = builder.Configuration.GetSection(CorsConfigOptions.SectionName).Get<CorsConfigOptions>();
+        
+        options.AddPolicy("PermitirTodo", policy =>
+        {
+            if (TieneConfiguracionCorsValida(corsOptions))
+            {
+                ConfigurarCorsConOpciones(policy, corsOptions!);
+            }
+            else if (builder.Environment.IsDevelopment())
+            {
+                ConfigurarCorsDesarrollo(policy, corsOptions);
+            }
+            else
+            {
+                LanzarExcepcionCorsProduccion();
+            }
+        });
+    });
+}
+
+static bool TieneConfiguracionCorsValida(CorsConfigOptions? corsOptions)
+{
+    return corsOptions != null && 
+           corsOptions.AllowedOrigins != null && corsOptions.AllowedOrigins.Length > 0 &&
+           corsOptions.AllowedMethods != null && corsOptions.AllowedMethods.Length > 0 &&
+           corsOptions.AllowedHeaders != null && corsOptions.AllowedHeaders.Length > 0;
+}
+
+static void ConfigurarCorsConOpciones(CorsPolicyBuilder policy, CorsConfigOptions corsOptions)
+{
+    ArgumentNullException.ThrowIfNull(corsOptions);
+    
+    policy.WithOrigins(corsOptions.AllowedOrigins)
+          .WithMethods(corsOptions.AllowedMethods)
+          .WithHeaders(corsOptions.AllowedHeaders);
+
+    if (corsOptions.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+    {
+        policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+    }
+}
+
+static void ConfigurarCorsDesarrollo(CorsPolicyBuilder policy, CorsConfigOptions? corsOptions)
+{
+    policy.SetIsOriginAllowed(origin =>
+        {
+            var uri = new Uri(origin);
+            return uri.Host == "localhost" || uri.Host == "127.0.0.1";
+        })
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials();
+    
+    if (corsOptions?.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
+    {
+        policy.WithExposedHeaders(corsOptions.ExposedHeaders);
+    }
+}
+
+static void LanzarExcepcionCorsProduccion()
+{
+    throw new InvalidOperationException(
+        $"La sección '{CorsConfigOptions.SectionName}' debe estar configurada en appsettings.json con " +
+        "AllowedOrigins, AllowedMethods y AllowedHeaders para entornos de producción.");
 }
 
 static void ValidarCredencialesAffinity(AffinityCredencialesOptions affinityCredenciales)

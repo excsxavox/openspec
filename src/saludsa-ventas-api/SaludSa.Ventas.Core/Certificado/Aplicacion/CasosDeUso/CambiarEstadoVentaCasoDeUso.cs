@@ -82,7 +82,7 @@ public class CambiarEstadoVentaCasoDeUso : ICambiarEstadoVentaCasoDeUso
         }
     }
 
-    private bool EsCambioEstadoValido(string estadoActual, string nuevoEstado)
+    private static bool EsCambioEstadoValido(string estadoActual, string nuevoEstado)
     {
         // Reglas de negocio explícitas
         return estadoActual switch

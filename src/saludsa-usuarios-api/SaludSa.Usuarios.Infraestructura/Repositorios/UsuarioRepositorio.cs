@@ -75,6 +75,18 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             consultaBase = consultaBase.Where(u => u.Correo != null && u.Correo.Contains(opciones.Correo));
         }
 
+        // Filtrar por búsqueda general (nombres, apellidos, identificación y correo)
+        if (!string.IsNullOrWhiteSpace(opciones.Busqueda))
+        {
+            var busqueda = opciones.Busqueda.Trim();
+            consultaBase = consultaBase.Where(u =>
+                (u.Nombre != null && u.Nombre.Contains(busqueda)) ||
+                (u.Apellido != null && u.Apellido.Contains(busqueda)) ||
+                (u.Documento != null && u.Documento.Contains(busqueda)) ||
+                (u.Correo != null && u.Correo.Contains(busqueda))
+            );
+        }
+
         // IMPORTANTE: Obtener total ANTES de aplicar ordenamiento y paginación
         // Ejecutar el count directamente sobre la consulta filtrada (sin ordenamiento ni paginación)
         // El count debe ejecutarse ANTES de cualquier operación de ordenamiento o paginación
@@ -148,11 +160,15 @@ public class UsuarioRepositorio : IUsuarioRepositorio
 
     public async Task<bool> ExistePorCorreoAsync(string correo, CancellationToken cancellationToken = default)
     {
-        // Comparación case-insensitive usando EF.Functions para evitar duplicados con diferentes mayúsculas/minúsculas
+        // Comparación case-insensitive usando ToLower() que es traducible por EF Core
         // El correo ya viene normalizado desde el caso de uso, pero esta comparación asegura que funcione con datos existentes
+        // Nota: No se puede usar string.Equals(..., StringComparison) en consultas LINQ to EF Core
+        // porque no se traduce a SQL. ToLower() es la forma correcta para EF Core.
         var correoNormalizado = correo.ToLowerInvariant();
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads - Not applicable in LINQ to EF Core
         return await _contexto.Usuarios
-            .AnyAsync(u => string.Equals(u.Correo, correoNormalizado, StringComparison.OrdinalIgnoreCase), cancellationToken);
+            .AnyAsync(u => u.Correo.ToLower() == correoNormalizado, cancellationToken);
+#pragma warning restore CA1862
     }
 
     public async Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default)

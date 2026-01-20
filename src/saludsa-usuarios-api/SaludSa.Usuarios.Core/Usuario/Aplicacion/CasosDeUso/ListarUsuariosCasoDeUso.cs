@@ -12,16 +12,13 @@ public class ListarUsuariosCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly ILogger<ListarUsuariosCasoDeUso> _logger;
 
     public ListarUsuariosCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        ILogger<ListarUsuariosCasoDeUso> logger)
+        IServicioPerfilUsuario servicioPerfilUsuario)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
-        _logger = logger;
     }
 
     public async Task<UsuariosPaginadosRespuesta> EjecutarAsync(
@@ -64,7 +61,8 @@ public class ListarUsuariosCasoDeUso
             IdsUsuariosFiltrados: idsUsuariosFiltrados,  // Pre-filtered by Perfil API (already company-filtered)
             Estado: solicitud.Estado,
             Identificacion: solicitud.Identificacion,
-            Correo: solicitud.Correo
+            Correo: solicitud.Correo,
+            Busqueda: solicitud.Busqueda  // Búsqueda general que filtra por nombres, apellidos, identificación y correo
         );
         var (usuarios, total) = await _usuarioRepositorio.ObtenerConPaginacionAsync(opciones, cancellationToken);
         

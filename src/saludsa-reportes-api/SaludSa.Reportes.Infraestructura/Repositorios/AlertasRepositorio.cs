@@ -259,7 +259,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<(List<ReporteAlertasReventasItemDto> Datos, int TotalRegistros)> ConsultarReventasAsync(
         ReporteAlertasReventasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -296,7 +296,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<List<ReporteAlertasReventasItemDto>> ConsultarReventasParaExportarAsync(
         ReporteAlertasReventasExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -305,12 +305,12 @@ public class AlertasRepositorio : IAlertasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var consultaRequest = new ReporteAlertasReventasConsultaRequest(
-                request.FechaDesde,
-                request.FechaHasta,
-                request.Sponsors,
-                request.GruposProducto,
-                request.Productos,
-                request.Planes)
+                FechaHasta: request.FechaHasta,
+                FechaDesde: request.FechaDesde,  // Puede ser null
+                Sponsors: request.Sponsors,
+                GruposProducto: request.GruposProducto,
+                Productos: request.Productos,
+                Planes: request.Planes)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -336,7 +336,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static IQueryable<ReporteAlertasReventasItemDto> ConstruirQueryReventas(
         ReportesDbContext context,
         ReporteAlertasReventasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var queryBase = ConstruirQueryBaseReventas(context, fechaDesde, fechaHasta);
@@ -346,10 +346,10 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<JoinResultReventas> ConstruirQueryBaseReventas(
         ReportesDbContext context,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        return from hecho in context.HechosContratos.AsNoTracking()
+        var query = from hecho in context.HechosContratos.AsNoTracking()
                join cliente in context.DimClientes.AsNoTracking()
                    on hecho.IdCliente equals cliente.IdCliente into clienteGrp
                from cli in clienteGrp.DefaultIfEmpty()
@@ -365,13 +365,20 @@ public class AlertasRepositorio : IAlertasRepositorio
                join previo in context.HechosContratos.AsNoTracking()
                    on hecho.IdCliente equals previo.IdCliente into previoGrp
                from prev in previoGrp.DefaultIfEmpty()
-               where hecho.CmpFechaVenta >= fechaDesde
-                  && hecho.CmpFechaVenta <= fechaHasta
+               where hecho.CmpFechaVenta <= fechaHasta
                   && prev.FechaCancelacion != null
                   && prev.FechaCancelacion < hecho.CmpFechaVenta
                   && prev.IdClientePlanProducto != null
                   && prev.IdClientePlanProducto != hecho.IdClientePlanProducto
                select new JoinResultReventas { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag, prev = prev };
+        
+        // Si FechaDesde viene, aplicar filtro adicional
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(x => x.hecho.CmpFechaVenta >= fechaDesde.Value);
+        }
+        
+        return query;
     }
 
     private static IQueryable<JoinResultReventas> AplicarFiltrosReventas(
@@ -395,24 +402,40 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<ReventasProyeccionIntermedia> ProyectarReventasIntermedia(IQueryable<JoinResultReventas> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => new ReventasProyeccionIntermedia
+        return queryBaseTyped.Select(x => CrearReventasProyeccionIntermedia(x));
+    }
+
+    private static ReventasProyeccionIntermedia CrearReventasProyeccionIntermedia(JoinResultReventas x)
+    {
+        return new ReventasProyeccionIntermedia
         {
             IdClientePlanProducto = x.hecho.IdClientePlanProducto,
             CmpFechaVenta = x.hecho.CmpFechaVenta,
             Estado = x.hecho.Estado,
             IdJson = x.hecho.IdJson,
-            FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : (DateTime?)null,
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : (string?)null,
-            Producto = x.pro != null ? x.pro.Producto : (string?)null,
-            Plan = x.pro != null ? x.pro.PlanProducto : (string?)null,
-            Identificacion = x.cli != null ? x.cli.Identificacion : (string?)null,
-            NombresApellidos = x.cli != null ? x.cli.NombresApellidos : (string?)null,
-            Ciudad = x.cli != null ? x.cli.Ciudad : (string?)null,
-            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-            CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : (string?)null,
-            EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : (string?)null
-        });
+            FechaCancelacion = ObtenerFechaCancelacionPrevia(x.prev),
+            GrupoProducto = ObtenerGrupoProducto(x.pro),
+            Producto = ObtenerProducto(x.pro),
+            Plan = ObtenerPlan(x.pro),
+            Identificacion = ObtenerIdentificacionCliente(x.cli),
+            NombresApellidos = ObtenerNombresApellidosCliente(x.cli),
+            Ciudad = ObtenerCiudadCliente(x.cli),
+            CuotasCobradas = ObtenerCuotasCobradas(x.pag),
+            CedulaEjecutivo = ObtenerCedulaEjecutivo(x.eje),
+            EjecutivoSponsor = ObtenerEjecutivoSponsor(x.eje)
+        };
     }
+
+    private static DateTime? ObtenerFechaCancelacionPrevia(HechoContrato? prev) => prev?.FechaCancelacion;
+    private static string? ObtenerGrupoProducto(DimProducto? pro) => pro?.CmpNombreGrupoProducto;
+    private static string? ObtenerProducto(DimProducto? pro) => pro?.Producto;
+    private static string? ObtenerPlan(DimProducto? pro) => pro?.PlanProducto;
+    private static string? ObtenerIdentificacionCliente(DimCliente? cli) => cli?.Identificacion;
+    private static string? ObtenerNombresApellidosCliente(DimCliente? cli) => cli?.NombresApellidos;
+    private static string? ObtenerCiudadCliente(DimCliente? cli) => cli?.Ciudad;
+    private static decimal ObtenerCuotasCobradas(MetricaPago? pag) => pag?.CuotasCobradas ?? 0;
+    private static string? ObtenerCedulaEjecutivo(DimEjecutivo? eje) => eje?.CedulaEjecutivo;
+    private static string? ObtenerEjecutivoSponsor(DimEjecutivo? eje) => eje?.EjecutivoSponsor;
 
     private static IQueryable<ReporteAlertasReventasItemDto> ProyectarReventasFinal(IQueryable<ReventasProyeccionIntermedia> queryIntermedia)
     {
@@ -441,7 +464,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<(List<ReporteAlertasCancelacionesCuota01ItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesCuota01Async(
         ReporteAlertasCancelacionesCuota01ConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -478,7 +501,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<List<ReporteAlertasCancelacionesCuota01ItemDto>> ConsultarCancelacionesCuota01ParaExportarAsync(
         ReporteAlertasCancelacionesCuota01ExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -487,12 +510,12 @@ public class AlertasRepositorio : IAlertasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var consultaRequest = new ReporteAlertasCancelacionesCuota01ConsultaRequest(
-                request.FechaDesde,
-                request.FechaHasta,
-                request.Sponsors,
-                request.GruposProducto,
-                request.Productos,
-                request.Planes)
+                FechaHasta: request.FechaHasta,
+                FechaDesde: request.FechaDesde,  // Puede ser null
+                Sponsors: request.Sponsors,
+                GruposProducto: request.GruposProducto,
+                Productos: request.Productos,
+                Planes: request.Planes)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -518,7 +541,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ConstruirQueryCancelacionesCuota01(
         ReportesDbContext context,
         ReporteAlertasCancelacionesCuota01ConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var queryBase = ConstruirQueryBaseCancelacionesCuota01(context, fechaDesde, fechaHasta);
@@ -528,10 +551,10 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<JoinResultCancelacionesCuota01> ConstruirQueryBaseCancelacionesCuota01(
         ReportesDbContext context,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        return from hecho in context.HechosContratos.AsNoTracking()
+        var query = from hecho in context.HechosContratos.AsNoTracking()
                join cliente in context.DimClientes.AsNoTracking()
                    on hecho.IdCliente equals cliente.IdCliente into clienteGrp
                from cli in clienteGrp.DefaultIfEmpty()
@@ -544,11 +567,18 @@ public class AlertasRepositorio : IAlertasRepositorio
                join pago in context.MetricasPagos.AsNoTracking()
                    on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
                from pag in pagoGrp.DefaultIfEmpty()
-               where hecho.FechaCancelacion >= fechaDesde
-                  && hecho.FechaCancelacion <= fechaHasta
+               where hecho.FechaCancelacion <= fechaHasta
                   && hecho.FechaCancelacion != null
                   && (pag.CuotasCobradas == null || pag.CuotasCobradas == 0 || pag.CuotasCobradas == 1)
                select new JoinResultCancelacionesCuota01 { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag };
+        
+        // Si FechaDesde viene, aplicar filtro adicional
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(x => x.hecho.FechaCancelacion >= fechaDesde.Value);
+        }
+        
+        return query;
     }
 
     private static IQueryable<JoinResultCancelacionesCuota01> AplicarFiltrosCancelacionesCuota01(
@@ -571,21 +601,26 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<CancelacionesCuota01ProyeccionIntermedia> ProyectarCancelacionesCuota01Intermedia(IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
+        return queryBaseTyped.Select(x => CrearCancelacionesCuota01ProyeccionIntermedia(x));
+    }
+
+    private static CancelacionesCuota01ProyeccionIntermedia CrearCancelacionesCuota01ProyeccionIntermedia(JoinResultCancelacionesCuota01 x)
+    {
+        return new CancelacionesCuota01ProyeccionIntermedia
         {
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : (string?)null,
-            Producto = x.pro != null ? x.pro.Producto : (string?)null,
-            Plan = x.pro != null ? x.pro.PlanProducto : (string?)null,
-            IdentificacionTitular = x.cli != null ? x.cli.Identificacion : (string?)null,
-            NombreTitular = x.cli != null ? x.cli.NombresApellidos : (string?)null,
-            DireccionInmueble = x.cli != null ? x.cli.Ciudad : (string?)null,
+            GrupoProducto = ObtenerGrupoProducto(x.pro),
+            Producto = ObtenerProducto(x.pro),
+            Plan = ObtenerPlan(x.pro),
+            IdentificacionTitular = ObtenerIdentificacionCliente(x.cli),
+            NombreTitular = ObtenerNombresApellidosCliente(x.cli),
+            DireccionInmueble = ObtenerCiudadCliente(x.cli),
             FechaVenta = x.hecho.CmpFechaVenta,
             FechaCancelacion = x.hecho.FechaCancelacion,
-            CuotasCobradas = x.pag != null ? (x.pag.CuotasCobradas ?? 0) : 0,
-            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : (string?)null,
-            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : (string?)null,
+            CuotasCobradas = ObtenerCuotasCobradas(x.pag),
+            IdentificacionVendedor = ObtenerCedulaEjecutivo(x.eje),
+            NombreVendedor = ObtenerEjecutivoSponsor(x.eje),
             Estado = x.hecho.Estado
-        });
+        };
     }
 
     private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarCancelacionesCuota01Final(IQueryable<CancelacionesCuota01ProyeccionIntermedia> queryIntermedia)
@@ -613,7 +648,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<(List<ReporteAlertasCancelacionesVendedorItemDto> Datos, int TotalRegistros)> ConsultarCancelacionesVendedorAsync(
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -650,7 +685,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<List<ReporteAlertasCancelacionesVendedorItemDto>> ConsultarCancelacionesVendedorParaExportarAsync(
         ReporteAlertasCancelacionesVendedorExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -659,13 +694,13 @@ public class AlertasRepositorio : IAlertasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var consultaRequest = new ReporteAlertasCancelacionesVendedorConsultaRequest(
-                request.FechaDesde,
-                request.FechaHasta,
-                request.Sponsors,
-                request.GruposProducto,
-                request.Productos,
-                request.Planes,
-                request.Vendedores)
+                FechaHasta: request.FechaHasta,
+                FechaDesde: request.FechaDesde,  // Puede ser null
+                Sponsors: request.Sponsors,
+                GruposProducto: request.GruposProducto,
+                Productos: request.Productos,
+                Planes: request.Planes,
+                Vendedores: request.Vendedores)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -691,7 +726,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static IQueryable<ReporteAlertasCancelacionesVendedorItemDto> ConstruirQueryCancelacionesVendedor(
         ReportesDbContext context,
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var queryBase = ConstruirQueryBaseCancelacionesVendedor(context, fechaDesde, fechaHasta);
@@ -701,10 +736,10 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<JoinResultCancelacionesVendedor> ConstruirQueryBaseCancelacionesVendedor(
         ReportesDbContext context,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        return from hecho in context.HechosContratos.AsNoTracking()
+        var query = from hecho in context.HechosContratos.AsNoTracking()
                join producto in context.DimProductos.AsNoTracking()
                    on hecho.IdProducto equals producto.IdProducto into productoGrp
                from pro in productoGrp.DefaultIfEmpty()
@@ -714,10 +749,17 @@ public class AlertasRepositorio : IAlertasRepositorio
                join pago in context.MetricasPagos.AsNoTracking()
                    on hecho.IdClientePlanProducto equals pago.IdClientePlanProducto into pagoGrp
                from pag in pagoGrp.DefaultIfEmpty()
-               where hecho.CmpFechaVenta >= fechaDesde
-                  && hecho.CmpFechaVenta <= fechaHasta
+               where hecho.CmpFechaVenta <= fechaHasta
                   && eje.CedulaEjecutivo != null
                select new JoinResultCancelacionesVendedor { hecho = hecho, pro = pro, eje = eje, pag = pag };
+        
+        // Si FechaDesde viene, aplicar filtro adicional
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(x => x.hecho.CmpFechaVenta >= fechaDesde.Value);
+        }
+        
+        return query;
     }
 
     private static IQueryable<JoinResultCancelacionesVendedor> AplicarFiltrosCancelacionesVendedor(
@@ -784,7 +826,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<(List<ReporteAlertasDevolucionesItemDto> Datos, int TotalRegistros)> ConsultarDevolucionesAsync(
         ReporteAlertasDevolucionesConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -821,7 +863,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     public async Task<List<ReporteAlertasDevolucionesItemDto>> ConsultarDevolucionesParaExportarAsync(
         ReporteAlertasDevolucionesExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -830,12 +872,12 @@ public class AlertasRepositorio : IAlertasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var consultaRequest = new ReporteAlertasDevolucionesConsultaRequest(
-                request.FechaDesde,
-                request.FechaHasta,
-                request.Sponsors,
-                request.GruposProducto,
-                request.Productos,
-                request.Planes)
+                FechaHasta: request.FechaHasta,
+                FechaDesde: request.FechaDesde,  // Puede ser null
+                Sponsors: request.Sponsors,
+                GruposProducto: request.GruposProducto,
+                Productos: request.Productos,
+                Planes: request.Planes)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -860,7 +902,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static async Task<List<ReporteAlertasDevolucionesItemDto>> ConstruirQueryDevoluciones(
         ReportesDbContext context,
         ReporteAlertasDevolucionesConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -872,10 +914,10 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<JoinResultDevoluciones> ConstruirQueryBaseDevoluciones(
         ReportesDbContext context,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        return from hecho in context.HechosContratos.AsNoTracking()
+        var query = from hecho in context.HechosContratos.AsNoTracking()
                join cliente in context.DimClientes.AsNoTracking()
                    on hecho.IdCliente equals cliente.IdCliente into clienteGrp
                from cli in clienteGrp.DefaultIfEmpty()
@@ -888,9 +930,16 @@ public class AlertasRepositorio : IAlertasRepositorio
                where dev.ValoresDevueltos != null
                   && dev.ValoresDevueltos > 0
                   && dev.UltimaFechaDevolucion != null
-                  && dev.UltimaFechaDevolucion >= fechaDesde
                   && dev.UltimaFechaDevolucion <= fechaHasta
                select new JoinResultDevoluciones { hecho = hecho, cli = cli, eje = eje, dev = dev };
+        
+        // Si FechaDesde viene, aplicar filtro adicional
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(x => x.dev != null && x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesde.Value);
+        }
+        
+        return query;
     }
 
     private static IQueryable<JoinResultDevoluciones> AplicarFiltrosDevoluciones(

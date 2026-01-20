@@ -67,7 +67,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     g.IdGrupoProducto!.Value.ToString(),
                     g.IdGrupoProducto.Value.ToString(),
                     g.CmpNombreGrupoProducto!,
-                    g.IdSponsor != null ? g.IdSponsor.ToString() : ValorIdPorDefecto
+                    g.IdSponsor != null ? g.IdSponsor.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -87,7 +87,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     p.IdProducto!.Value.ToString(),
                     p.IdProducto.Value.ToString(),
                     p.CmpProducto!,
-                    p.IdGrupoProducto != null ? p.IdGrupoProducto.ToString() : ValorIdPorDefecto
+                    p.IdGrupoProducto != null ? p.IdGrupoProducto.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -106,7 +106,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
                     p.IdPlanProducto!.Value.ToString(),
                     p.IdPlanProducto.Value.ToString(),
                     p.Plan!,
-                    p.IdProducto != null ? p.IdProducto.ToString() : ValorIdPorDefecto
+                    p.IdProducto != null ? p.IdProducto.ToString()! : ValorIdPorDefecto
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -136,7 +136,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     public async Task<(List<ReporteCuotasCobradasItemDto> Datos, int TotalRegistros)> ConsultarCuotasCobradasAsync(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -177,7 +177,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     public async Task<List<ReporteCuotasCobradasItemDto>> ConsultarCuotasCobradasParaExportarAsync(
         ReporteCuotasCobradasExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -186,13 +186,13 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var consultaRequest = new ReporteCuotasCobradasConsultaRequest(
-                Formato.DateTimeToString(fechaDesde) ?? string.Empty,
-                Formato.DateTimeToString(fechaHasta) ?? string.Empty,
-                request.Sponsors,
-                request.GruposProducto,
-                request.Productos,
-                request.Planes,
-                request.Zonificaciones
+                FechaHasta: Formato.DateTimeToString(fechaHasta) ?? string.Empty,
+                FechaDesde: fechaDesde.HasValue ? (Formato.DateTimeToString(fechaDesde.Value) ?? null) : null,
+                Sponsors: request.Sponsors,
+                GruposProducto: request.GruposProducto,
+                Productos: request.Productos,
+                Planes: request.Planes,
+                Zonificaciones: request.Zonificaciones
             )
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
@@ -235,15 +235,32 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     private static IQueryable<CuotaCobrada> ConstruirQueryCuotasCobradas(
         ReportesDbContext context,
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var query = context.CuotasCobradas
             .AsNoTracking()
             .AsQueryable();
 
-        // Filtro por rango de fechas usando FECHA_COBERTURA_DESDE
-        query = query.Where(c => c.FechaCoberturaDesde >= fechaDesde && c.FechaCoberturaDesde <= fechaHasta);
+        // Filtro por rango de fechas: incluir registros donde el rango completo de cobertura esté dentro del rango solicitado
+        // Un registro se incluye si:
+        // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango) - solo si fechaDesde viene
+        // - FechaCoberturaHasta <= fechaHasta (el fin de la cobertura está dentro o antes del fin del rango)
+        // Esta lógica coincide con la consulta SQL: WHERE FECHA_COBERTURA_DESDE >= fechaDesde AND FECHA_COBERTURA_HASTA <= fechaHasta
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(c => 
+                c.FechaCoberturaDesde != null &&
+                c.FechaCoberturaDesde.Value >= fechaDesde.Value &&
+                c.FechaCoberturaHasta != null &&
+                c.FechaCoberturaHasta.Value <= fechaHasta);
+        }
+        else
+        {
+            query = query.Where(c => 
+                c.FechaCoberturaHasta != null &&
+                c.FechaCoberturaHasta.Value <= fechaHasta);
+        }
 
         // Aplicar filtros
         query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);
@@ -270,15 +287,23 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             NombreTitular = r.NombreTitular,
             IdentificacionVendedor = r.IdentificacionVendedor,
             NombreVendedor = r.NombreVendedor,
-            CuotasCobradas = r.CuotasCobradas ?? 0,
+            // Mapear CuotasCobradas directamente sin convertir null a 0 para preservar el valor real
+            CuotasCobradas = r.CuotasCobradas,
             FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+            FechaCoberturaHasta = Formato.DateTimeToString(r.FechaCoberturaHasta),
+            FechaPrimerPago = Formato.DateTimeToString(r.FechaPrimerPago),
             // Usar FechaUltimoPago como FechaRealUltimoPago
             FechaRealUltimoPago = Formato.DateTimeToString(r.FechaUltimoPago),
+            // Mapear NumCitas directamente para preservar el valor real
+            NumCitas = r.NumCitas,
             // Estado no está en la nueva tabla, dejar null
             Estado = null,
             MotivoCancelacion = r.MotivoCancelacion,
             IdentificacionContratante = r.IdentificacionContratante,
-            NombreContratante = r.NombreContratante
+            NombreContratante = r.NombreContratante,
+            Producto = r.CmpProducto,
+            Plan = r.Plan,
+            GrupoProducto = r.CmpNombreGrupoProducto
         };
 
         // Parsear DESCRIPCION_JSON y agregar campos dinámicos
@@ -326,6 +351,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             .ToList();
     }
 
+
     /// <summary>
     /// Aplica el filtro de sponsors a la query
     /// </summary>
@@ -336,7 +362,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         IQueryable<CuotaCobrada> query,
         List<string>? sponsors)
     {
-        var idsSponsors = ParsearIdsInt(sponsors);
+        var idsSponsors = ParsearIdsShort(sponsors);
         if (idsSponsors.Count > 0)
         {
             query = query.Where(c => c.IdSponsor != null && idsSponsors.Contains(c.IdSponsor.Value));

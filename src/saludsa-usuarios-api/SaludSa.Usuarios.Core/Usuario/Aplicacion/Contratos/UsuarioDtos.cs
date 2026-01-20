@@ -84,7 +84,8 @@ public record UsuarioRespuesta(
     ZonaJerarquiaDto? ZonaJerarquia, // Jerarquía de zona desde la hoja hacia arriba
     List<LugarJerarquiaDto> Lugares, // Lista de lugares con sus jerarquías hacia arriba
     Guid? TipoIdentificacion, // Tipo de identificación del usuario
-    string? CodigoIdentificacion // Código de identificación (CED, PAS, RUC, etc.)
+    string? CodigoIdentificacion, // Código de identificación (CED, PAS, RUC, etc.)
+    int? IdAffinity // IdAffinity del usuario (opcional)
 );
 
 /// <summary>
@@ -131,7 +132,8 @@ public record ListarUsuariosSolicitud(
     List<Guid>? IdPerfiles = null,  // Lista de IDs de perfiles para filtrar (opcional)
     string? Estado = null,
     string? Identificacion = null,
-    string? Correo = null
+    string? Correo = null,
+    string? Busqueda = null  // Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)
 );
 
 /// <summary>

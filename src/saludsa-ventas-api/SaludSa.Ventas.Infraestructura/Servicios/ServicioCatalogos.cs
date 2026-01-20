@@ -346,9 +346,23 @@ public class ServicioCatalogos : IServicioCatalogos
     /// </summary>
     private sealed class CoberturaAffinityDto
     {
-        public string? Name { get; init; }
-        public string? Limit { get; init; }
-        public string? InsuredCovered { get; init; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? Name { get; private set; }
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? Limit { get; private set; }
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? InsuredCovered { get; private set; }
     }
 }
 

@@ -15,6 +15,20 @@ using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 
 /// <summary>
+/// Contexto que encapsula las dependencias de CreadorVentaCompletaHelper
+/// para reducir el número de parámetros del constructor
+/// </summary>
+public sealed record CreadorVentaCompletaContext(
+    IVentaRepositorio VentaRepositorio,
+    IMetodoPagoRepositorio MetodoPagoRepositorio,
+    IDocumentoRepositorio DocumentoRepositorio,
+    IInmuebleRepositorio InmuebleRepositorio,
+    IMetodoPagoClienteRepositorio MetodoPagoClienteRepositorio,
+    IAgregarMetodoPagoClienteCasoDeUso AgregarMetodoPagoClienteCasoDeUso,
+    ISeguridadGrpcClient SeguridadGrpcClient,
+    ILogger<CreadorVentaCompletaHelper> Logger);
+
+/// <summary>
 /// Helper para crear una venta completa con todas sus relaciones
 /// Reutiliza GuardarVentaCompletaRequest para mantener consistencia
 /// </summary>
@@ -201,7 +215,7 @@ public class CreadorVentaCompletaHelper
 
         var (tarjetaCreditoProcesada, errorTarjeta) = await ProcesarTarjetaCreditoAsync(
             metodoPagoRequest, cancellationToken);
-        
+
         if (!string.IsNullOrEmpty(errorTarjeta))
             return Resultado<string>.Fallo(errorTarjeta);
 
@@ -249,10 +263,13 @@ public class CreadorVentaCompletaHelper
         var numeroTarjetaPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
             numeroTarjetaCifradoRSA, cancellationToken);
 
-        var numeroParaLog = numeroTarjetaPlano?.Length > 4
-            ? $"****{numeroTarjetaPlano.Substring(numeroTarjetaPlano.Length - 4)}"
-            : "****";
-        _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            var numeroParaLog = numeroTarjetaPlano?.Length > 4
+                ? $"****{numeroTarjetaPlano.Substring(numeroTarjetaPlano.Length - 4)}"
+                : "****";
+            _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
+        }
 
         if (string.IsNullOrWhiteSpace(numeroTarjetaPlano))
         {

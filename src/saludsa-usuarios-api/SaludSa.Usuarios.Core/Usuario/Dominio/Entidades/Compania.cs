@@ -13,9 +13,9 @@ public class Compania : EntidadAuditable
     public Guid IdCompania { get; private set; }
 
     /// <summary>
-    /// Código único de la compañía (Ej: ANDINA, BANCO_INT)
+    /// Código de la compañía (Ej: ANDINA, BANCO_INT)
     /// </summary>
-    public string CodigoCompania { get; private set; }
+    public string? CodigoCompania { get; private set; }
 
     /// <summary>
     /// Razón social de la compañía
@@ -30,7 +30,7 @@ public class Compania : EntidadAuditable
     // Constructor privado para Entity Framework
     private Compania()
     {
-        CodigoCompania = string.Empty;
+        CodigoCompania = null;
         RazonSocial = string.Empty;
     }
 
@@ -38,14 +38,11 @@ public class Compania : EntidadAuditable
     /// Constructor para crear una nueva compañía
     /// </summary>
     public Compania(
-        string codigoCompania,
+        string? codigoCompania,
         string razonSocial,
         TipoUsuario tipoCompania,
         string usuarioAuditoria)
     {
-        if (string.IsNullOrWhiteSpace(codigoCompania))
-            throw new ArgumentException("El código de la compañía es requerido", nameof(codigoCompania));
-
         if (string.IsNullOrWhiteSpace(razonSocial))
             throw new ArgumentException("La razón social de la compañía es requerida", nameof(razonSocial));
 

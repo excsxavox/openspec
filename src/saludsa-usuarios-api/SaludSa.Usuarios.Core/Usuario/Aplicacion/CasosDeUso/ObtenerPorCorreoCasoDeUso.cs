@@ -67,7 +67,8 @@ public class ObtenerPorCorreoCasoDeUso
             ZonaJerarquia: null, // No se construye jerarquía en este caso de uso (usado por autenticación)
             Lugares: new List<LugarJerarquiaDto>(), // No se construyen lugares en este caso de uso
             usuario.TipoIdentificacion,
-            usuario.CodigoIdentificacion
+            usuario.CodigoIdentificacion,
+            usuario.IdAffinity
         );
     }
 }

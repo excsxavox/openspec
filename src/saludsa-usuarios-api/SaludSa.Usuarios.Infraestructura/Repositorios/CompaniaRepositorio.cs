@@ -23,7 +23,7 @@ public class CompaniaRepositorio : ICompaniaRepositorio
             .FirstOrDefaultAsync(e => e.IdCompania == idCompania, cancellationToken);
     }
 
-    public async Task<Compania?> ObtenerPorCodigoAsync(string codigoCompania, CancellationToken cancellationToken = default)
+    public async Task<Compania?> ObtenerPorCodigoAsync(string? codigoCompania, CancellationToken cancellationToken = default)
     {
         return await _contexto.Companias
             .FirstOrDefaultAsync(e => e.CodigoCompania == codigoCompania, cancellationToken);
@@ -51,7 +51,7 @@ public class CompaniaRepositorio : ICompaniaRepositorio
         {
             consulta = consulta.Where(e =>
                 e.RazonSocial.Contains(terminoBusqueda) ||
-                e.CodigoCompania.Contains(terminoBusqueda));
+                (e.CodigoCompania != null && e.CodigoCompania.Contains(terminoBusqueda)));
         }
 
         // Filtrar por activas
@@ -90,7 +90,7 @@ public class CompaniaRepositorio : ICompaniaRepositorio
         return Task.CompletedTask;
     }
 
-    public async Task<bool> ExistePorCodigoAsync(string codigoCompania, CancellationToken cancellationToken = default)
+    public async Task<bool> ExistePorCodigoAsync(string? codigoCompania, CancellationToken cancellationToken = default)
     {
         return await _contexto.Companias
             .AnyAsync(e => e.CodigoCompania == codigoCompania, cancellationToken);

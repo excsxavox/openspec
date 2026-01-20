@@ -4,7 +4,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Infraestructura.Conexiones.Servicios;
-using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -19,7 +19,6 @@ public class ObtenerUsuarioCasoDeUso
     private readonly IJerarquiaZonaRepositorio _jerarquiaZonaRepositorio;
     private readonly ILugarRepositorio _lugarRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly ILogger<ObtenerUsuarioCasoDeUso> _logger;
 
     public ObtenerUsuarioCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
@@ -27,8 +26,7 @@ public class ObtenerUsuarioCasoDeUso
         IUsuarioLugarRepositorio usuarioLugarRepositorio,
         IJerarquiaZonaRepositorio jerarquiaZonaRepositorio,
         ILugarRepositorio lugarRepositorio,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        ILogger<ObtenerUsuarioCasoDeUso> logger)
+        IServicioPerfilUsuario servicioPerfilUsuario)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _usuarioZonaRepositorio = usuarioZonaRepositorio;
@@ -36,15 +34,12 @@ public class ObtenerUsuarioCasoDeUso
         _jerarquiaZonaRepositorio = jerarquiaZonaRepositorio;
         _lugarRepositorio = lugarRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
-        _logger = logger;
     }
 
     public async Task<UsuarioRespuesta> EjecutarAsync(
         Guid idUsuario,
         CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Obteniendo usuario con ID: {IdUsuario}", idUsuario);
-
         var usuario = await _usuarioRepositorio.ObtenerPorIdAsync(idUsuario, cancellationToken);
 
         if (usuario == null)
@@ -94,7 +89,8 @@ public class ObtenerUsuarioCasoDeUso
             zonaJerarquia,
             lugaresJerarquia,
             usuario.TipoIdentificacion,
-            usuario.CodigoIdentificacion
+            usuario.CodigoIdentificacion,
+            usuario.IdAffinity
         );
     }
 

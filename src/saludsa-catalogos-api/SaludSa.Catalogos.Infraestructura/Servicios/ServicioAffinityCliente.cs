@@ -385,9 +385,23 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// </summary>
     private sealed class AffinityRespuestaDinamica
     {
-        public bool Status { get; init; }
-        public System.Text.Json.JsonElement Data { get; init; }
-        public string? Message { get; init; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public bool Status { get; private set; }
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public System.Text.Json.JsonElement Data { get; private set; }
+
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? Message { get; private set; }
     }
 
     /// <summary>
@@ -396,6 +410,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     /// </summary>
     private sealed class TokenResponse
     {
-        public string? Token { get; init; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        public string? Token { get; private set; }
     }
 }
