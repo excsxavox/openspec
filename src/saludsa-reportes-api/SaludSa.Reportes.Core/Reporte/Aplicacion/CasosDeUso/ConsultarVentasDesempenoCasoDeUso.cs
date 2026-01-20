@@ -39,9 +39,9 @@ public class ConsultarVentasDesempenoCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validar y convertir fechas usando helper compartido
+        // Validar y convertir fechas usando helper compartido (solo para validación)
         FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-        var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {

@@ -33,9 +33,9 @@ public class ConsultarTotalesCasoDeUso
                 "Consultando Reporte Total - Página: {Pagina}, Tamaño: {TamanoPagina}",
                 pagina, tamanoPagina);
 
-            // Validar y convertir fechas usando helper compartido
+            // Validar y convertir fechas usando helper compartido (solo para validación)
             FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
-            var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+            (_, _) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
             // Consultar datos
             var (datos, totalRegistros) = await _totalRepositorio.ConsultarTotalesAsync(
