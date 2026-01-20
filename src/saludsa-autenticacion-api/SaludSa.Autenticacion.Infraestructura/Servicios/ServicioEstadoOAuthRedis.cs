@@ -302,11 +302,27 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
     // Clase auxiliar para deserialización JSON desde Redis
     // Nota: Los setters públicos son necesarios para JsonSerializer.Deserialize
     // SonarQube puede marcar estos setters como "no usados" pero son requeridos por el deserializador
-    private class SesionOAuthJson
+    private sealed class SesionOAuthJson
     {
         public string State { get; set; } = string.Empty;
         public string Nonce { get; set; } = string.Empty;
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al reconstruir la sesión desde Redis.")]
+        [SuppressMessage(
+            "Major Code Smell",
+            "S3459:Unassigned members should be removed",
+            Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public Guid IdUsuario { get; set; }
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al reconstruir la sesión desde Redis.")]
+        [SuppressMessage(
+            "Major Code Smell",
+            "S3459:Unassigned members should be removed",
+            Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public int Tipo { get; set; }
         [SuppressMessage(
             "Major Code Smell",
@@ -327,7 +343,23 @@ public class ServicioEstadoOAuthRedis : IServicioEstadoOAuth
             "S3459:Unassigned members should be removed",
             Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public string? CodeVerifier { get; set; }
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al reconstruir la sesión desde Redis.")]
+        [SuppressMessage(
+            "Major Code Smell",
+            "S3459:Unassigned members should be removed",
+            Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public long Timestamp { get; set; }
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad usada por JsonSerializer.Deserialize al reconstruir la sesión desde Redis.")]
+        [SuppressMessage(
+            "Major Code Smell",
+            "S3459:Unassigned members should be removed",
+            Justification = "Se asigna mediante deserialización JSON al leer la sesión desde Redis.")]
         public int TtlSegundos { get; set; }
     }
 }
