@@ -366,8 +366,7 @@ public class AlertasRepositorio : IAlertasRepositorio
                join previo in context.HechosContratos.AsNoTracking()
                    on hecho.IdCliente equals previo.IdCliente into previoGrp
                from prev in previoGrp.DefaultIfEmpty()
-               where hecho.CmpFechaVenta >= fechaDesde
-                  && hecho.CmpFechaVenta <= fechaHasta
+               where hecho.CmpFechaVenta <= fechaHasta
                   && prev.IdClientePlanProducto != null
                   && prev.FechaCancelacion != null
                   && prev.FechaCancelacion < hecho.CmpFechaVenta
@@ -937,7 +936,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         // Si FechaDesde viene, aplicar filtro adicional
         if (fechaDesde.HasValue)
         {
-            query = query.Where(x => x.dev != null && x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesde.Value);
+            query = query.Where(x => x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesde.Value);
         }
         
         return query;
