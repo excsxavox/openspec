@@ -55,6 +55,7 @@ public static class InyeccionDependencias
         // Casos de uso de Ventas
         services.AddScoped<ConsultarVentasCasoDeUso>();
         services.AddScoped<ConsultarVentasCompletasCasoDeUso>();
+        services.AddScoped<ConsultarMetricasVentasCasoDeUso>();
         services.AddScoped<ObtenerVentaCasoDeUso>();
         services.AddScoped<CrearVentaCasoDeUso>();
         services.AddScoped<ActualizarVentaCasoDeUso>();
