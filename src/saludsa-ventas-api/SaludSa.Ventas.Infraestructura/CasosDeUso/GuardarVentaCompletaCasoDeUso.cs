@@ -24,6 +24,8 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 /// </summary>
 public class GuardarVentaCompletaCasoDeUso
 {
+    private const string CLAVE_LOG_ID_VENTAS = "IdVentas";
+    
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
@@ -230,7 +232,7 @@ public class GuardarVentaCompletaCasoDeUso
             new Dictionary<string, string>
             {
                 { "CantidadMetodosPago", metodosPagoRequest?.Count.ToString() ?? "null" },
-                { "IdVentas", venta.IdVentas.ToString() },
+                { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
                 { "IdClienteTipoContratante", venta.IdClienteTipoContratante.ToString() }
             });
 
@@ -329,7 +331,7 @@ public class GuardarVentaCompletaCasoDeUso
                     {
                         { "IdMetodosPago", metodoPagoCliente.IdMetodosPago.ToString() },
                         { "IdClientes", metodoPagoCliente.IdClientes.ToString() },
-                        { "IdCatTipoMetodoPago", metodoPagoCliente.IdCatTipoMetodoPago }
+                        { "IdCatTipoMetodoPago", metodoPagoCliente.IdCatTipoMetodoPago ?? string.Empty }
                     });
 
                 metodoPagoClienteDto = MapearMetodoPagoClienteADto(metodoPagoCliente);
@@ -888,7 +890,7 @@ public class GuardarVentaCompletaCasoDeUso
                 "Guardando cambios en la base de datos",
                 new Dictionary<string, string>
                 {
-                    { "IdVentas", venta.IdVentas.ToString() },
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
                     { "CantidadMetodosPagoEnContexto", cambiosMetodosPago.Count.ToString() },
                     { "IdsMetodosPago", string.Join(", ", cambiosMetodosPago.Select(e => e.Entity.IdMetodosPago.ToString())) }
                 });
@@ -900,7 +902,7 @@ public class GuardarVentaCompletaCasoDeUso
                     "SaveChangesAsync completado exitosamente",
                     new Dictionary<string, string>
                     {
-                        { "IdVentas", venta.IdVentas.ToString() }
+                        { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() }
                     });
             }
             catch (Exception ex)
@@ -910,7 +912,7 @@ public class GuardarVentaCompletaCasoDeUso
                     ex,
                     new Dictionary<string, string>
                     {
-                        { "IdVentas", venta.IdVentas.ToString() },
+                        { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() },
                         { "Mensaje", ex.Message },
                         { "InnerException", ex.InnerException?.Message ?? string.Empty }
                     });
@@ -923,7 +925,7 @@ public class GuardarVentaCompletaCasoDeUso
                 "Transacción completada exitosamente",
                 new Dictionary<string, string>
                 {
-                    { "IdVentas", venta.IdVentas.ToString() }
+                    { CLAVE_LOG_ID_VENTAS, venta.IdVentas.ToString() }
                 });
 
             var (metodosPago, documentos, inmuebles) = resultadoRelaciones.Valor!;

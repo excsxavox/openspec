@@ -21,6 +21,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarVentasCompletasCasoDeUso
 {
+    private const string CLAVE_LOG_NUMERO_IDENTIFICACION = "NumeroIdentificacion";
+    
     private readonly ConsultarVentasCasoDeUso _consultarVentasCasoDeUso;
     private readonly ConsultarDocumentosCasoDeUso _consultarDocumentosCasoDeUso;
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
@@ -64,7 +66,7 @@ public class ConsultarVentasCompletasCasoDeUso
             if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && !idInterviniente.HasValue)
             {
                 _loggerEventGrid.Info("No se encontró interviniente para el número de identificación", 
-                    new Dictionary<string, string> { { "NumeroIdentificacion", request.NumeroIdentificacion } });
+                    new Dictionary<string, string> { { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion } });
                 return CrearRespuestaVacia(pagina, tamanoPagina);
             }
 
@@ -76,7 +78,7 @@ public class ConsultarVentasCompletasCasoDeUso
                 _loggerEventGrid.Info("No se encontraron clientes asociados al interviniente", 
                     new Dictionary<string, string> 
                     { 
-                        { "NumeroIdentificacion", request.NumeroIdentificacion },
+                        { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion },
                         { "IdInterviniente", idInterviniente?.ToString() ?? "null" }
                     });
                 return CrearRespuestaVacia(pagina, tamanoPagina);
@@ -184,7 +186,7 @@ public class ConsultarVentasCompletasCasoDeUso
                 _loggerEventGrid.Info("Búsqueda de intervinientes por número de identificación completada", 
                     new Dictionary<string, string> 
                     { 
-                        { "NumeroIdentificacion", request.NumeroIdentificacion },
+                        { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion },
                         { "CantidadIntervinientes", idsIntervinientes.Count.ToString() }
                     });
 
@@ -209,7 +211,7 @@ public class ConsultarVentasCompletasCasoDeUso
                     _loggerEventGrid.Info("Búsqueda de clientes asociados completada", 
                         new Dictionary<string, string> 
                         { 
-                            { "NumeroIdentificacion", request.NumeroIdentificacion },
+                            { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion },
                             { "CantidadClientes", idsClientes.Count.ToString() }
                         });
                 }
@@ -219,7 +221,7 @@ public class ConsultarVentasCompletasCasoDeUso
                 _loggerEventGrid.Error("Error al buscar intervinientes o clientes por número de identificación", ex,
                     new Dictionary<string, string> 
                     { 
-                        { "NumeroIdentificacion", request.NumeroIdentificacion }
+                        { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion }
                     });
                 throw;
             }

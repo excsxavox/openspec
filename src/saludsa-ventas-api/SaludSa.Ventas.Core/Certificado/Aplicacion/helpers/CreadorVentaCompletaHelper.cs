@@ -39,23 +39,18 @@ public class CreadorVentaCompletaHelper
     private readonly IInmuebleRepositorio _inmuebleRepositorio;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly IAgregarMetodoPagoClienteCasoDeUso _agregarMetodoPagoClienteCasoDeUso;
-    private readonly ISeguridadGrpcClient _seguridadGrpcClient;
     private readonly ILogger<CreadorVentaCompletaHelper> _logger;
-
-    private const string PROPOSITO_DATOS_FINANCIEROS = "SaludSa.DatosFinancieros";
 
     public CreadorVentaCompletaHelper(CreadorVentaCompletaContext context)
     {
-        if (context == null)
-            throw new ArgumentNullException(nameof(context));
+        ArgumentNullException.ThrowIfNull(context);
 
-        _ventaRepositorio = context.VentaRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.VentaRepositorio));
-        _documentoRepositorio = context.DocumentoRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.DocumentoRepositorio));
-        _inmuebleRepositorio = context.InmuebleRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.InmuebleRepositorio));
-        _metodoPagoClienteRepositorio = context.MetodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.MetodoPagoClienteRepositorio));
-        _agregarMetodoPagoClienteCasoDeUso = context.AgregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.AgregarMetodoPagoClienteCasoDeUso));
-        _seguridadGrpcClient = context.SeguridadGrpcClient ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.SeguridadGrpcClient));
-        _logger = context.Logger ?? throw new ArgumentNullException(nameof(CreadorVentaCompletaContext.Logger));
+        _ventaRepositorio = context.VentaRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.VentaRepositorio)} no puede ser null.");
+        _documentoRepositorio = context.DocumentoRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.DocumentoRepositorio)} no puede ser null.");
+        _inmuebleRepositorio = context.InmuebleRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.InmuebleRepositorio)} no puede ser null.");
+        _metodoPagoClienteRepositorio = context.MetodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.MetodoPagoClienteRepositorio)} no puede ser null.");
+        _agregarMetodoPagoClienteCasoDeUso = context.AgregarMetodoPagoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.AgregarMetodoPagoClienteCasoDeUso)} no puede ser null.");
+        _logger = context.Logger ?? throw new ArgumentNullException(nameof(context), $"El parámetro {nameof(context)}.{nameof(context.Logger)} no puede ser null.");
     }
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
@@ -145,149 +140,6 @@ public class CreadorVentaCompletaHelper
         };
 
         return await _ventaRepositorio.CrearAsync(venta, cancellationToken);
-    }
-
-
-    private async Task<Resultado<string>> ObtenerInformacionMetodoPagoAsync(
-        MetodoPagoCompletoRequest metodoPagoRequest,
-        GuardarVentaCompletaRequest request,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
-    {
-        if (metodoPagoRequest.IdMetodosPagoCliente.HasValue &&
-            metodoPagoRequest.IdMetodosPagoCliente.Value != Guid.Empty)
-        {
-            return await ObtenerInformacionDesdeMetodoPagoClienteAsync(
-                metodoPagoRequest, request, cancellationToken);
-        }
-
-        if (metodoPagoRequest.TarjetaCredito != null || metodoPagoRequest.TransferenciaBancaria != null)
-        {
-            return await CrearMetodoPagoClienteYObtenerInformacionAsync(
-                metodoPagoRequest, request, usuarioAuditoria, cancellationToken);
-        }
-
-        var informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
-        return Resultado<string>.Exito(informacionJson);
-    }
-
-    private async Task<Resultado<string>> ObtenerInformacionDesdeMetodoPagoClienteAsync(
-        MetodoPagoCompletoRequest metodoPagoRequest,
-        GuardarVentaCompletaRequest request,
-        CancellationToken cancellationToken)
-    {
-        var metodoPagoCliente = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
-            metodoPagoRequest.IdMetodosPagoCliente!.Value, cancellationToken);
-
-        if (metodoPagoCliente == null || !metodoPagoCliente.Activo)
-        {
-            return Resultado<string>.Fallo(
-                $"No se encontró el método de pago del cliente con ID {metodoPagoRequest.IdMetodosPagoCliente}");
-        }
-
-        if (metodoPagoCliente.IdClientes != request.IdClienteTipoContratante &&
-            metodoPagoCliente.IdClientes != request.IdClienteTipoTitular)
-        {
-            return Resultado<string>.Fallo(
-                "El método de pago del cliente no pertenece al cliente contratante ni al titular de esta venta");
-        }
-
-        return Resultado<string>.Exito(metodoPagoCliente.InformacionMetodoPago);
-    }
-
-    private async Task<Resultado<string>> CrearMetodoPagoClienteYObtenerInformacionAsync(
-        MetodoPagoCompletoRequest metodoPagoRequest,
-        GuardarVentaCompletaRequest request,
-        string usuarioAuditoria,
-        CancellationToken cancellationToken)
-    {
-        // Validar que el ID del cliente contratante esté disponible
-        if (request.IdClienteTipoContratante == Guid.Empty)
-        {
-            return Resultado<string>.Fallo(
-                "No se puede crear un método de pago del cliente porque el ID del cliente contratante no está disponible. " +
-                "Asegúrese de que el cliente se haya creado correctamente antes de crear el método de pago.");
-        }
-
-        var (tarjetaCreditoProcesada, errorTarjeta) = await ProcesarTarjetaCreditoAsync(
-            metodoPagoRequest, cancellationToken);
-
-        if (!string.IsNullOrEmpty(errorTarjeta))
-            return Resultado<string>.Fallo(errorTarjeta);
-
-        var agregarMetodoPagoClienteRequest = new AgregarMetodoPagoClienteRequest
-        {
-            IdClientes = request.IdClienteTipoContratante,
-            IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago,
-            UsuarioCreacion = usuarioAuditoria,
-            Observaciones = metodoPagoRequest.Observaciones,
-            TarjetaCredito = tarjetaCreditoProcesada ?? metodoPagoRequest.TarjetaCredito,
-            TransferenciaBancaria = metodoPagoRequest.TransferenciaBancaria
-        };
-
-        var resultadoMetodoPagoCliente = await _agregarMetodoPagoClienteCasoDeUso.EjecutarAsync(
-            agregarMetodoPagoClienteRequest, cancellationToken);
-
-        if (resultadoMetodoPagoCliente.EsFallido)
-        {
-            return Resultado<string>.Fallo(
-                $"Error al crear método de pago del cliente: {string.Join(", ", resultadoMetodoPagoCliente.Errores)}");
-        }
-
-        var metodoPagoClienteCreado = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
-            resultadoMetodoPagoCliente.Valor!.IdMetodosPago, cancellationToken);
-
-        if (metodoPagoClienteCreado == null)
-        {
-            return Resultado<string>.Fallo("Error al obtener el método de pago del cliente creado");
-        }
-
-        return Resultado<string>.Exito(metodoPagoClienteCreado.InformacionMetodoPago);
-    }
-
-    private async Task<(TarjetaCreditoRequest? Tarjeta, string? Error)> ProcesarTarjetaCreditoAsync(
-        MetodoPagoCompletoRequest metodoPagoRequest,
-        CancellationToken cancellationToken)
-    {
-        if (metodoPagoRequest.TarjetaCredito == null ||
-            string.IsNullOrWhiteSpace(metodoPagoRequest.TarjetaCredito.NumeroTarjeta))
-        {
-            return (null, null);
-        }
-
-        var numeroTarjetaCifradoRSA = metodoPagoRequest.TarjetaCredito.NumeroTarjeta;
-        var numeroTarjetaPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
-            numeroTarjetaCifradoRSA, cancellationToken);
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            var numeroParaLog = numeroTarjetaPlano?.Length > 4
-                ? $"****{numeroTarjetaPlano.Substring(numeroTarjetaPlano.Length - 4)}"
-                : "****";
-            _logger.LogInformation("Número de tarjeta desencriptado. Últimos 4: {Ultimos4}", numeroParaLog);
-        }
-
-        if (string.IsNullOrWhiteSpace(numeroTarjetaPlano))
-        {
-            return (null, "El número de tarjeta no puede estar vacío");
-        }
-
-        var validacion = ValidarFormatoTarjeta(numeroTarjetaPlano);
-        if (!string.IsNullOrEmpty(validacion))
-        {
-            _logger.LogWarning("Validación de tarjeta falló: {Validacion}", validacion);
-            return (null, $"Formato de tarjeta inválido: {validacion}");
-        }
-
-        var numeroTarjetaCifradoDP = await _seguridadGrpcClient.EncriptarAsync(
-            numeroTarjetaPlano, PROPOSITO_DATOS_FINANCIEROS, cancellationToken);
-
-        var tarjetaCreditoProcesada = metodoPagoRequest.TarjetaCredito with
-        {
-            NumeroTarjeta = numeroTarjetaCifradoDP
-        };
-
-        return (tarjetaCreditoProcesada, null);
     }
 
     private async Task CrearDocumentosAsync(
@@ -477,85 +329,5 @@ public class CreadorVentaCompletaHelper
             UsuarioEliminacion: venta.UsuarioEliminacion);
     }
 
-    private static string SerializarInformacionMetodoPago(MetodoPagoCompletoRequest request)
-    {
-        var informacion = new Dictionary<string, object>();
-
-        if (request.TarjetaCredito != null)
-        {
-            informacion["TarjetaCredito"] = new
-            {
-                request.TarjetaCredito.NumeroTarjeta,
-                request.TarjetaCredito.TitularTarjeta,
-                request.TarjetaCredito.FechaExpiracion
-            };
-        }
-
-        if (request.TransferenciaBancaria != null)
-        {
-            informacion["TransferenciaBancaria"] = new
-            {
-                request.TransferenciaBancaria.NumeroCuenta,
-                request.TransferenciaBancaria.NombreBanco,
-                request.TransferenciaBancaria.TipoCuenta
-            };
-        }
-
-        return JsonSerializer.Serialize(informacion);
-    }
-
-    /// <summary>
-    /// Valida el formato de un número de tarjeta usando algoritmo Luhn
-    /// </summary>
-    private static string? ValidarFormatoTarjeta(string numeroTarjeta)
-    {
-        if (string.IsNullOrWhiteSpace(numeroTarjeta))
-        {
-            return "El número de tarjeta no puede estar vacío";
-        }
-
-        // Remover todos los caracteres no numéricos (espacios, guiones, puntos, etc.)
-        var numeroLimpio = new string(numeroTarjeta.Where(char.IsDigit).ToArray());
-
-        if (string.IsNullOrEmpty(numeroLimpio))
-        {
-            return "El número de tarjeta debe contener al menos un dígito";
-        }
-
-        // Validar longitud (típicamente 13-19 dígitos)
-        if (numeroLimpio.Length < 13 || numeroLimpio.Length > 19)
-        {
-            return $"El número de tarjeta debe tener entre 13 y 19 dígitos (actual: {numeroLimpio.Length})";
-        }
-
-        // Validar algoritmo Luhn
-        var suma = 0;
-        var alternar = false;
-
-        // Recorrer de derecha a izquierda
-        for (int i = numeroLimpio.Length - 1; i >= 0; i--)
-        {
-            var digito = int.Parse(numeroLimpio[i].ToString());
-
-            if (alternar)
-            {
-                digito *= 2;
-                if (digito > 9)
-                {
-                    digito -= 9;
-                }
-            }
-
-            suma += digito;
-            alternar = !alternar;
-        }
-
-        if (suma % 10 != 0)
-        {
-            return $"El número de tarjeta no pasa la validación del algoritmo Luhn (suma: {suma}, módulo 10: {suma % 10})";
-        }
-
-        return null; // Válido
-    }
     #endregion
 }
