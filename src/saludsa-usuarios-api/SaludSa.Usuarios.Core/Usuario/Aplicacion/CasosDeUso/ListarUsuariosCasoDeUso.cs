@@ -61,7 +61,8 @@ public class ListarUsuariosCasoDeUso
             IdsUsuariosFiltrados: idsUsuariosFiltrados,  // Pre-filtered by Perfil API (already company-filtered)
             Estado: solicitud.Estado,
             Identificacion: solicitud.Identificacion,
-            Correo: solicitud.Correo
+            Correo: solicitud.Correo,
+            Busqueda: solicitud.Busqueda  // Búsqueda general que filtra por nombres, apellidos, identificación y correo
         );
         var (usuarios, total) = await _usuarioRepositorio.ObtenerConPaginacionAsync(opciones, cancellationToken);
         
