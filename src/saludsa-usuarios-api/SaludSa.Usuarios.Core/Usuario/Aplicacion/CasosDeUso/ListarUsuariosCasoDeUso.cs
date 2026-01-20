@@ -12,16 +12,13 @@ public class ListarUsuariosCasoDeUso
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IServicioPerfilUsuario _servicioPerfilUsuario;
-    private readonly ILogger<ListarUsuariosCasoDeUso> _logger;
 
     public ListarUsuariosCasoDeUso(
         IUsuarioRepositorio usuarioRepositorio,
-        IServicioPerfilUsuario servicioPerfilUsuario,
-        ILogger<ListarUsuariosCasoDeUso> logger)
+        IServicioPerfilUsuario servicioPerfilUsuario)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _servicioPerfilUsuario = servicioPerfilUsuario;
-        _logger = logger;
     }
 
     public async Task<UsuariosPaginadosRespuesta> EjecutarAsync(

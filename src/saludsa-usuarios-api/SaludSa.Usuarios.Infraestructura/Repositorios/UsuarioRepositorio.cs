@@ -148,11 +148,15 @@ public class UsuarioRepositorio : IUsuarioRepositorio
 
     public async Task<bool> ExistePorCorreoAsync(string correo, CancellationToken cancellationToken = default)
     {
-        // Comparación case-insensitive usando EF.Functions para evitar duplicados con diferentes mayúsculas/minúsculas
+        // Comparación case-insensitive usando ToLower() que es traducible por EF Core
         // El correo ya viene normalizado desde el caso de uso, pero esta comparación asegura que funcione con datos existentes
+        // Nota: No se puede usar string.Equals(..., StringComparison) en consultas LINQ to EF Core
+        // porque no se traduce a SQL. ToLower() es la forma correcta para EF Core.
         var correoNormalizado = correo.ToLowerInvariant();
+#pragma warning disable CA1862 // Use the 'StringComparison' method overloads - Not applicable in LINQ to EF Core
         return await _contexto.Usuarios
-            .AnyAsync(u => string.Equals(u.Correo, correoNormalizado, StringComparison.OrdinalIgnoreCase), cancellationToken);
+            .AnyAsync(u => u.Correo.ToLower() == correoNormalizado, cancellationToken);
+#pragma warning restore CA1862
     }
 
     public async Task<bool> ExistePorIdentificacionAsync(string identificacion, CancellationToken cancellationToken = default)
