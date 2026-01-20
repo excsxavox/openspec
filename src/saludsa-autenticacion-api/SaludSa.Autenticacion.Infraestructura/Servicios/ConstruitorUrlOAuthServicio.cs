@@ -1,5 +1,6 @@
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 
 namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 
@@ -9,10 +10,14 @@ namespace SaludSa.Autenticacion.Infraestructura.Servicios;
 public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
 {
     private readonly IProveedorConfiguracionOAuth _proveedorConfig;
+    private readonly ILoggerPort _logger;
 
-    public ConstruitorUrlOAuthServicio(IProveedorConfiguracionOAuth proveedorConfig)
+    public ConstruitorUrlOAuthServicio(
+        IProveedorConfiguracionOAuth proveedorConfig,
+        ILoggerPort logger)
     {
         _proveedorConfig = proveedorConfig;
+        _logger = logger;
     }
 
     public string ConstruirUrl(int tipoUsuario, string state, string nonce, string? codeChallenge = null)
@@ -33,8 +38,9 @@ public class ConstruitorUrlOAuthServicio : IConstruitorUrlOAuthServicio
             }
         }
         catch (Exception ex)
-        {   
-            throw new ValidacionDominioExcepcion($"Error al construir URL OAuth para tipo: {tipoUsuario}", ex);
+        {
+            _logger.Error($"Error al construir URL OAuth para tipo: {tipoUsuario}", ex);
+            throw new ValidacionDominioExcepcion($"Error al construir URL OAuth para tipo: {tipoUsuario}");
         }
     }
 
