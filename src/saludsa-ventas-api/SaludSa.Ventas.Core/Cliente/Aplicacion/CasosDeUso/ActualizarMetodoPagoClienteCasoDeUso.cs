@@ -8,6 +8,8 @@ using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
+using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDesencriptacionHelper;
+using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoValidacionHelper;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
 
@@ -51,10 +53,10 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
         CancellationToken cancellationToken)
     {
         // Validaciones
-        var validacion = ValidarRequest(request);
-        if (validacion != null)
+        var errorValidacion = ValidarRequestActualizar(request);
+        if (errorValidacion != null)
         {
-            return validacion;
+            return Resultado<ActualizarMetodoPagoClienteResponse>.Fallo(errorValidacion);
         }
 
         // Validar existencia y obtener método de pago
@@ -67,7 +69,12 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
         var metodoPagoParaActualizar = resultadoValidacion.Valor!;
 
         // Extraer últimos 4 dígitos desencriptando si es necesario
-        var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(request, cancellationToken);
+        var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+            request.TarjetaCredito,
+            request.TransferenciaBancaria,
+            _seguridadGrpcClient,
+            _logger,
+            cancellationToken);
 
         // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
         string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
@@ -113,25 +120,6 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
         return Resultado<ActualizarMetodoPagoClienteResponse>.Exito(response);
     }
 
-    /// <summary>
-    /// Valida los campos requeridos del request
-    /// </summary>
-    private static Resultado<ActualizarMetodoPagoClienteResponse>? ValidarRequest(ActualizarMetodoPagoClienteRequest request)
-    {
-        if (request.IdClientes == Guid.Empty)
-        {
-            return Resultado<ActualizarMetodoPagoClienteResponse>.Fallo(
-                "El ID de cliente es requerido");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
-        {
-            return Resultado<ActualizarMetodoPagoClienteResponse>.Fallo(
-                "El tipo de método de pago es requerido");
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// Valida la existencia del método de pago y lo obtiene con tracking
@@ -171,82 +159,6 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
         return Resultado<Dominio.Entidades.MetodoPagoCliente>.Exito(metodoPagoParaActualizar);
     }
 
-    /// <summary>
-    /// Extrae los últimos 4 dígitos de tarjeta y cuenta desencriptando si es necesario
-    /// </summary>
-    private async Task<(string? Tarjeta, string? Cuenta)> ExtraerUltimos4DigitosAsync(
-        ActualizarMetodoPagoClienteRequest request,
-        CancellationToken cancellationToken)
-    {
-        string? ultimos4DigitosTarjeta = null;
-        string? ultimos4DigitosCuenta = null;
-
-        if (request.TarjetaCredito != null && !string.IsNullOrWhiteSpace(request.TarjetaCredito.NumeroTarjeta))
-        {
-            ultimos4DigitosTarjeta = await ExtraerUltimos4DigitosTarjetaAsync(
-                request.TarjetaCredito.NumeroTarjeta, cancellationToken);
-        }
-
-        if (request.TransferenciaBancaria != null && !string.IsNullOrWhiteSpace(request.TransferenciaBancaria.NumeroCuenta))
-        {
-            ultimos4DigitosCuenta = await ExtraerUltimos4DigitosCuentaAsync(
-                request.TransferenciaBancaria.NumeroCuenta, cancellationToken);
-        }
-
-        return (ultimos4DigitosTarjeta, ultimos4DigitosCuenta);
-    }
-
-    /// <summary>
-    /// Extrae los últimos 4 dígitos de una tarjeta de crédito
-    /// </summary>
-    private async Task<string?> ExtraerUltimos4DigitosTarjetaAsync(
-        string numeroTarjeta,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Desencriptar el número de tarjeta cifrado con RSA
-            var numeroPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
-                numeroTarjeta, cancellationToken);
-            
-            // Extraer los últimos 4 dígitos del número desencriptado
-            return MetodoPagoJsonHelper.ExtraerUltimos4Digitos(numeroPlano);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, 
-                "No se pudo desencriptar el número de tarjeta para extraer los últimos 4 dígitos. " +
-                "Se intentará extraer del número cifrado directamente.");
-            // Si falla la desencriptación, intentar extraer del número cifrado (puede no funcionar correctamente)
-            return MetodoPagoJsonHelper.ExtraerUltimos4Digitos(numeroTarjeta);
-        }
-    }
-
-    /// <summary>
-    /// Extrae los últimos 4 dígitos de una cuenta bancaria
-    /// </summary>
-    private async Task<string?> ExtraerUltimos4DigitosCuentaAsync(
-        string numeroCuenta,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Desencriptar el número de cuenta cifrado con RSA
-            var numeroPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
-                numeroCuenta, cancellationToken);
-            
-            // Extraer los últimos 4 dígitos del número desencriptado
-            return MetodoPagoJsonHelper.ExtraerUltimos4Digitos(numeroPlano);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, 
-                "No se pudo desencriptar el número de cuenta para extraer los últimos 4 dígitos. " +
-                "Se intentará extraer del número cifrado directamente.");
-            // Si falla la desencriptación, intentar extraer del número cifrado (puede no funcionar correctamente)
-            return MetodoPagoJsonHelper.ExtraerUltimos4Digitos(numeroCuenta);
-        }
-    }
 
     /// <summary>
     /// Actualiza las propiedades del método de pago

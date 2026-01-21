@@ -9,6 +9,8 @@ using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
+using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDesencriptacionHelper;
+using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoValidacionHelper;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
 
@@ -33,70 +35,26 @@ public class AgregarMetodoPagoClienteCasoDeUso : IAgregarMetodoPagoClienteCasoDe
         CancellationToken cancellationToken = default)
     {
         // Validaciones
-        if (request.IdClientes == Guid.Empty)
+        var errorValidacion = ValidarRequestAgregar(request);
+        if (errorValidacion != null)
         {
-            return Resultado<AgregarMetodoPagoClienteResponse>.Fallo(
-                "El ID de cliente es requerido");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.IdCatTipoMetodoPago))
-        {
-            return Resultado<AgregarMetodoPagoClienteResponse>.Fallo(
-                "El tipo de método de pago es requerido");
+            return Resultado<AgregarMetodoPagoClienteResponse>.Fallo(errorValidacion);
         }
 
         // Extraer últimos 4 dígitos desencriptando si es necesario
-        string? ultimos4DigitosTarjeta = null;
-        string? ultimos4DigitosCuenta = null;
-
-        if (request.TarjetaCredito != null && !string.IsNullOrWhiteSpace(request.TarjetaCredito.NumeroTarjeta))
-        {
-            try
-            {
-                // Desencriptar el número de tarjeta cifrado con RSA
-                var numeroPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
-                    request.TarjetaCredito.NumeroTarjeta, cancellationToken);
-                
-                // Extraer los últimos 4 dígitos del número desencriptado
-                ultimos4DigitosTarjeta = MetodoPagoJsonHelper.ExtraerUltimos4Digitos(numeroPlano);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, 
-                    "No se pudo desencriptar el número de tarjeta para extraer los últimos 4 dígitos. " +
-                    "Se intentará extraer del número cifrado directamente.");
-                // Si falla la desencriptación, intentar extraer del número cifrado (puede no funcionar correctamente)
-                ultimos4DigitosTarjeta = MetodoPagoJsonHelper.ExtraerUltimos4Digitos(request.TarjetaCredito.NumeroTarjeta);
-            }
-        }
-
-        if (request.TransferenciaBancaria != null && !string.IsNullOrWhiteSpace(request.TransferenciaBancaria.NumeroCuenta))
-        {
-            try
-            {
-                // Desencriptar el número de cuenta cifrado con RSA
-                var numeroPlano = await _seguridadGrpcClient.DesencriptarRSAAsync(
-                    request.TransferenciaBancaria.NumeroCuenta, cancellationToken);
-                
-                // Extraer los últimos 4 dígitos del número desencriptado
-                ultimos4DigitosCuenta = MetodoPagoJsonHelper.ExtraerUltimos4Digitos(numeroPlano);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, 
-                    "No se pudo desencriptar el número de cuenta para extraer los últimos 4 dígitos. " +
-                    "Se intentará extraer del número cifrado directamente.");
-                // Si falla la desencriptación, intentar extraer del número cifrado (puede no funcionar correctamente)
-                ultimos4DigitosCuenta = MetodoPagoJsonHelper.ExtraerUltimos4Digitos(request.TransferenciaBancaria.NumeroCuenta);
-            }
-        }
+        var ultimos4Digitos = await ExtraerUltimos4DigitosAsync(
+            request.TarjetaCredito,
+            request.TransferenciaBancaria,
+            _seguridadGrpcClient,
+            _logger,
+            cancellationToken);
 
         // Serializar información específica a JSON usando helper compartido con los últimos 4 dígitos
         string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
             request.TransferenciaBancaria,
-            ultimos4DigitosTarjeta,
-            ultimos4DigitosCuenta);
+            ultimos4Digitos.Tarjeta,
+            ultimos4Digitos.Cuenta);
 
         // Crear entidad MetodoPagoCliente
         var metodoPago = new MetodoPagoCliente
