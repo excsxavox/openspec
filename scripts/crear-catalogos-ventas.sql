@@ -17,7 +17,7 @@
 BEGIN TRANSACTION;
 
 DECLARE @FechaActual DATETIME = GETUTCDATE();
-DECLARE @UsuarioMigracion NVARCHAR(100) = 'migración';
+DECLARE @UsuarioMigracion NVARCHAR(100) = 'sistema';
 
 -- Variables para almacenar IDs de catálogos creados
 DECLARE @IdOcupacion UNIQUEIDENTIFIER;
