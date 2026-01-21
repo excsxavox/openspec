@@ -14,7 +14,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Certificado.v1;
 public class CertificadoControlador : ControllerBase
 {
     private const string ExtensionPdf = ".pdf";
-    private const string EstadoPreventa = "PREVENTA";
     
     // GUIDs de catálogos para Documentos
     private const string IdCatTipoDocumentoCertificado = "c9e8b847-7730-4937-8287-879dbca74db8";
@@ -25,22 +24,19 @@ public class CertificadoControlador : ControllerBase
     private readonly IConfiguration _configuration;
     private readonly IServicioBlobStorage _servicioBlobStorage;
     private readonly IDocumentoRepositorio _documentoRepositorio;
-    private readonly IVentaRepositorio _ventaRepositorio;
 
     public CertificadoControlador(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
         IServicioPdf servicioPdf,
         IConfiguration configuration,
         IServicioBlobStorage servicioBlobStorage,
-        IDocumentoRepositorio documentoRepositorio,
-        IVentaRepositorio ventaRepositorio)
+        IDocumentoRepositorio documentoRepositorio)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _servicioPdf = servicioPdf;
         _configuration = configuration;
         _servicioBlobStorage = servicioBlobStorage;
         _documentoRepositorio = documentoRepositorio;
-        _ventaRepositorio = ventaRepositorio;
     }
 
     /// <summary>
@@ -57,126 +53,144 @@ public class CertificadoControlador : ControllerBase
         [FromBody] GenerarCertificadoRequest request,
         CancellationToken cancellationToken)
     {
-        // Obtener formato siempre desde la configuración (sin valores hardcodeados)
-        var formatoSalida = _configuration["Certificado:FormatoSalidaPorDefecto"];
-
-        // Si tiene NumeroCertificado (sin importar si es PREVENTA o no),
-        // verificar si ya existe en BD con Repositorio → descargar del blob
-        if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
+        // Si tiene NumeroCertificado, verificar si ya existe en BD con Repositorio → descargar del blob
+        var certificadoExistente = await IntentarObtenerCertificadoExistenteAsync(request, cancellationToken);
+        if (certificadoExistente != null)
         {
-            var pdfExistente = await ObtenerCertificadoExistenteAsync(
-                request.IdVentas,
-                request.NumeroCertificado,
-                cancellationToken);
-
-            if (pdfExistente != null)
-            {
-                var nombreArchivoExistente = $"{request.NumeroCertificado}{ExtensionPdf}";
-                return File(pdfExistente, "application/pdf", nombreArchivoExistente);
-            }
+            return certificadoExistente;
         }
 
         // 1. Generar certificado HTML usando el caso de uso existente
-        // Nota: El caso de uso ya maneja la marca de agua:
-        //   - SI es PREVENTA: SIN marca de agua
-        //   - NO es PREVENTA: CON marca de agua
         var resultado = await _generarCertificadoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.EsExitoso)
         {
-            return BadRequest(new
-            {
-                esExitoso = false,
-                mensaje = resultado.Error
-            });
+            return BadRequest(new { esExitoso = false, mensaje = resultado.Error });
         }
 
         var certificadoGenerado = resultado.Valor;
-
         if (certificadoGenerado == null)
         {
-            return BadRequest(new
-            {
-                esExitoso = false,
-                mensaje = "Error al generar el certificado"
-            });
+            return BadRequest(new { esExitoso = false, mensaje = "Error al generar el certificado" });
         }
 
-        // 2. Si el formato solicitado es PDF, convertir HTML a PDF directamente
+        // 2. Determinar formato de salida desde la configuración
+        var formatoSalida = _configuration["Certificado:FormatoSalidaPorDefecto"];
+        
         if (formatoSalida?.ToLowerInvariant() == "pdf")
         {
-            var plantillasHtml = certificadoGenerado.PlantillasHtml ?? new List<string>();
-            
-            if (plantillasHtml.Count == 0)
-            {
-                return BadRequest(new
-                {
-                    esExitoso = false,
-                    mensaje = "No se encontraron plantillas HTML para convertir a PDF"
-                });
-            }
-
-
-            try
-            {
-                // Enviar TODAS las plantillas - el servicio PDF las procesará como páginas separadas
-                // Las páginas [page] y [toPage] se calculan automáticamente por wkhtmltopdf
-                var pdfBytes = await _servicioPdf.ConvertirHtmlAPdfAsync(
-                    plantillasHtml, // Enviar todas las plantillas
-                    opciones: null, // Usar las del appsettings.json
-                    cancellationToken: cancellationToken);
-
-                // Guardar en Blob Storage y crear/actualizar documento SOLO si se proporciona NumeroCertificado
-                if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
-                {
-                    // Crear documento si no existe y se proporcionó IdVentas e IdGeneradoPorUsuario
-                    if (request.IdVentas.HasValue && request.IdVentas.Value != Guid.Empty &&
-                        request.IdGeneradoPorUsuario.HasValue && request.IdGeneradoPorUsuario.Value != Guid.Empty)
-                    {
-                        await CrearDocumentoSiNoExisteAsync(
-                            request.IdVentas.Value,
-                            request.NumeroCertificado,
-                            request.IdGeneradoPorUsuario.Value,
-                            cancellationToken);
-                    }
-
-                    // Guardar PDF en Blob Storage y actualizar documento
-                    _ = await GuardarCertificadoEnBlobAsync(
-                        pdfBytes, 
-                        request.NumeroCertificado,
-                        request.IdVentas,
-                        cancellationToken);
-                }
-
-                var nombreArchivo = !string.IsNullOrWhiteSpace(request.NumeroCertificado)
-                    ? $"{request.NumeroCertificado}{ExtensionPdf}"
-                    : $"certificado_{request.NumeroIdentificacion ?? "sin_identificacion"}_{DateTime.UtcNow:yyyyMMddHHmmss}{ExtensionPdf}";
-
-                // Retornar PDF como FileResult
-                return File(
-                    pdfBytes,
-                    "application/pdf",
-                    nombreArchivo);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        esExitoso = false,
-                        mensaje = $"Error al convertir certificado a PDF: {ex.Message}"
-                    });
-            }
+            return await ProcesarSalidaPdfAsync(request, certificadoGenerado, cancellationToken);
         }
 
         // 3. Si el formato es HTML (default), retornar JSON con las plantillas HTML
-        return Ok(new
+        return Ok(new { esExitoso = true, datos = certificadoGenerado, mensaje = "Certificado generado exitosamente" });
+    }
+
+    /// <summary>
+    /// Intenta obtener un certificado existente del blob storage si ya fue generado anteriormente
+    /// </summary>
+    private async Task<IActionResult?> IntentarObtenerCertificadoExistenteAsync(
+        GenerarCertificadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
         {
-            esExitoso = true,
-            datos = certificadoGenerado,
-            mensaje = "Certificado generado exitosamente"
-        });
+            return null;
+        }
+
+        var pdfExistente = await ObtenerCertificadoExistenteAsync(
+            request.IdVentas,
+            request.NumeroCertificado,
+            cancellationToken);
+
+        if (pdfExistente == null)
+        {
+            return null;
+        }
+
+        var nombreArchivoExistente = $"{request.NumeroCertificado}{ExtensionPdf}";
+        return File(pdfExistente, "application/pdf", nombreArchivoExistente);
+    }
+
+    /// <summary>
+    /// Procesa la generación del certificado en formato PDF
+    /// </summary>
+    private async Task<IActionResult> ProcesarSalidaPdfAsync(
+        GenerarCertificadoRequest request,
+        GenerarCertificadoResponse certificadoGenerado,
+        CancellationToken cancellationToken)
+    {
+        var plantillasHtml = certificadoGenerado.PlantillasHtml ?? new List<string>();
+        
+        if (plantillasHtml.Count == 0)
+        {
+            return BadRequest(new { esExitoso = false, mensaje = "No se encontraron plantillas HTML para convertir a PDF" });
+        }
+
+        try
+        {
+            var pdfBytes = await _servicioPdf.ConvertirHtmlAPdfAsync(
+                plantillasHtml,
+                opciones: null,
+                cancellationToken: cancellationToken);
+
+            await PersistirCertificadoSiCorrespondeAsync(request, pdfBytes, cancellationToken);
+
+            var nombreArchivo = ObtenerNombreArchivoPdf(request);
+            return File(pdfBytes, "application/pdf", nombreArchivo);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(
+                StatusCodes.Status500InternalServerError,
+                new { esExitoso = false, mensaje = $"Error al convertir certificado a PDF: {ex.Message}" });
+        }
+    }
+
+    /// <summary>
+    /// Persiste el certificado en blob storage y base de datos si corresponde
+    /// </summary>
+    private async Task PersistirCertificadoSiCorrespondeAsync(
+        GenerarCertificadoRequest request,
+        byte[] pdfBytes,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.NumeroCertificado))
+        {
+            return;
+        }
+
+        var tieneIdVentasValido = request.IdVentas.HasValue && request.IdVentas.Value != Guid.Empty;
+        var tieneIdUsuarioValido = request.IdGeneradoPorUsuario.HasValue && request.IdGeneradoPorUsuario.Value != Guid.Empty;
+
+        if (tieneIdVentasValido && tieneIdUsuarioValido)
+        {
+            await CrearDocumentoSiNoExisteAsync(
+                request.IdVentas!.Value,
+                request.NumeroCertificado,
+                request.IdGeneradoPorUsuario!.Value,
+                cancellationToken);
+        }
+
+        await GuardarCertificadoEnBlobAsync(
+            pdfBytes,
+            request.NumeroCertificado,
+            request.IdVentas,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Genera el nombre del archivo PDF basado en el request
+    /// </summary>
+    private string ObtenerNombreArchivoPdf(GenerarCertificadoRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
+        {
+            return $"{request.NumeroCertificado}{ExtensionPdf}";
+        }
+
+        var identificacion = request.NumeroIdentificacion ?? "sin_identificacion";
+        return $"certificado_{identificacion}_{DateTime.UtcNow:yyyyMMddHHmmss}{ExtensionPdf}";
     }
 
     /// <summary>
@@ -291,25 +305,6 @@ public class CertificadoControlador : ControllerBase
         }
 
         return urlRepositorio;
-    }
-
-    /// <summary>
-    /// Verifica si el estado de la venta es PREVENTA
-    /// </summary>
-    private static bool EsPreventa(string? estadoVentaCodigo)
-    {
-        return !string.IsNullOrWhiteSpace(estadoVentaCodigo) &&
-               estadoVentaCodigo.Equals(EstadoPreventa, StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// Obtiene el certificado PDF existente desde el blob si ya fue generado anteriormente
-    /// </summary>
-    private async Task<byte[]?> ObtenerCertificadoExistenteAsync(
-        string numeroCertificado,
-        CancellationToken cancellationToken)
-    {
-        return await ObtenerCertificadoExistenteAsync(null, numeroCertificado, cancellationToken);
     }
 
     /// <summary>

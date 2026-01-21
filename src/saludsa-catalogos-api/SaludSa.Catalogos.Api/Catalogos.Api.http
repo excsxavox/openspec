@@ -109,8 +109,8 @@ GET {{baseUrl}}/api/catalogos/v1/catalogo/periodicidadesPago
 ###
 
 ### 12. Obtener Ciudades por Provincia (requiere idProvincia como query param)
-# Ejemplos: idProvincia=1 (Azuay), idProvincia=7 (Guayas), idProvincia=11 (Pichincha)
-GET {{baseUrl}}/api/catalogos/v1/catalogo/ciudades?idProvincia=11
+# IDs REALES de Affinity: idProvincia=1 (Azuay), idProvincia=9 (Guayas), idProvincia=17 (Pichincha)
+GET {{baseUrl}}/api/catalogos/v1/catalogo/ciudades?idProvincia=17
 
 ###
 
