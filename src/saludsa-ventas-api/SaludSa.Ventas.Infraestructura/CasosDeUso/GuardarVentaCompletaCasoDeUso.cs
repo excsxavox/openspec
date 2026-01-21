@@ -11,6 +11,8 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
@@ -316,7 +318,9 @@ public class GuardarVentaCompletaCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
+        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            metodoPagoRequest.TarjetaCredito,
+            metodoPagoRequest.TransferenciaBancaria);
         var metodoPagoCliente = new MetodoPagoCliente
         {
             IdMetodosPago = Guid.NewGuid(),
@@ -350,7 +354,9 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         var metodoPagoCliente = resultadoBusqueda.Valor!;
-        var informacionJson = SerializarInformacionMetodoPago(metodoPagoRequest);
+        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            metodoPagoRequest.TarjetaCredito,
+            metodoPagoRequest.TransferenciaBancaria);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
         metodoPagoCliente.InformacionMetodoPago = informacionJson;
