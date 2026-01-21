@@ -104,7 +104,28 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Tipo intermedio para proyección de reventas - Paso 2: propiedades finales
+    /// Tipo intermedio para proyección de reventas - Paso 2: extraer propiedades de entidades
+    /// </summary>
+    private sealed class ReventasProyeccionPaso2
+    {
+        public int? IdClientePlanProducto { get; set; }
+        public DateTime? CmpFechaVenta { get; set; }
+        public string? Estado { get; set; }
+        public string? IdJson { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
+        public string? GrupoProducto { get; set; }
+        public string? Producto { get; set; }
+        public string? Plan { get; set; }
+        public string? Identificacion { get; set; }
+        public string? NombresApellidos { get; set; }
+        public string? Ciudad { get; set; }
+        public decimal CuotasCobradas { get; set; }
+        public string? CedulaEjecutivo { get; set; }
+        public string? EjecutivoSponsor { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo intermedio para proyección de reventas - Paso 3: propiedades finales
     /// </summary>
     private sealed class ReventasProyeccionIntermedia
     {
@@ -139,7 +160,26 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Tipo intermedio para proyección de cancelaciones cuota 01 - Paso 2: propiedades finales
+    /// Tipo intermedio para proyección de cancelaciones cuota 01 - Paso 2: extraer propiedades de entidades
+    /// </summary>
+    private sealed class CancelacionesCuota01ProyeccionPaso2
+    {
+        public DateTime? FechaVenta { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
+        public string? Estado { get; set; }
+        public string? GrupoProducto { get; set; }
+        public string? Producto { get; set; }
+        public string? Plan { get; set; }
+        public string? IdentificacionTitular { get; set; }
+        public string? NombreTitular { get; set; }
+        public string? DireccionInmueble { get; set; }
+        public decimal CuotasCobradas { get; set; }
+        public string? IdentificacionVendedor { get; set; }
+        public string? NombreVendedor { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo intermedio para proyección de cancelaciones cuota 01 - Paso 3: propiedades finales
     /// </summary>
     private sealed class CancelacionesCuota01ProyeccionIntermedia
     {
@@ -453,7 +493,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             Eje = x.eje
         });
 
-        return paso1.Select(x => new ReventasProyeccionIntermedia
+        var paso2 = paso1.Select(x => new ReventasProyeccionPaso2
         {
             IdClientePlanProducto = x.IdClientePlanProducto,
             CmpFechaVenta = x.CmpFechaVenta,
@@ -466,9 +506,27 @@ public class AlertasRepositorio : IAlertasRepositorio
             Identificacion = x.Cli != null ? x.Cli.Identificacion : null,
             NombresApellidos = x.Cli != null ? x.Cli.NombresApellidos : null,
             Ciudad = x.Cli != null ? x.Cli.Ciudad : null,
-            CuotasCobradas = (decimal)(x.Pag.CuotasCobradas ?? 0),
+            CuotasCobradas = (decimal)(x.Pag!.CuotasCobradas ?? 0),
             CedulaEjecutivo = x.Eje != null ? x.Eje.CedulaEjecutivo : null,
             EjecutivoSponsor = x.Eje != null ? x.Eje.EjecutivoSponsor : null
+        });
+
+        return paso2.Select(x => new ReventasProyeccionIntermedia
+        {
+            IdClientePlanProducto = x.IdClientePlanProducto,
+            CmpFechaVenta = x.CmpFechaVenta,
+            Estado = x.Estado,
+            IdJson = x.IdJson,
+            FechaCancelacion = x.FechaCancelacion,
+            GrupoProducto = x.GrupoProducto,
+            Producto = x.Producto,
+            Plan = x.Plan,
+            Identificacion = x.Identificacion,
+            NombresApellidos = x.NombresApellidos,
+            Ciudad = x.Ciudad,
+            CuotasCobradas = x.CuotasCobradas,
+            CedulaEjecutivo = x.CedulaEjecutivo,
+            EjecutivoSponsor = x.EjecutivoSponsor
         });
     }
 
@@ -664,19 +722,35 @@ public class AlertasRepositorio : IAlertasRepositorio
             Eje = x.eje
         });
 
-        return paso1.Select(x => new CancelacionesCuota01ProyeccionIntermedia
+        var paso2 = paso1.Select(x => new CancelacionesCuota01ProyeccionPaso2
         {
+            FechaVenta = x.FechaVenta,
+            FechaCancelacion = x.FechaCancelacion,
+            Estado = x.Estado,
             GrupoProducto = x.Pro != null ? x.Pro.CmpNombreGrupoProducto : null,
             Producto = x.Pro != null ? x.Pro.Producto : null,
             Plan = x.Pro != null ? x.Pro.PlanProducto : null,
             IdentificacionTitular = x.Cli != null ? x.Cli.Identificacion : null,
             NombreTitular = x.Cli != null ? x.Cli.NombresApellidos : null,
             DireccionInmueble = x.Cli != null ? x.Cli.Ciudad : null,
+            CuotasCobradas = (decimal)(x.Pag!.CuotasCobradas ?? 0),
+            IdentificacionVendedor = x.Eje != null ? x.Eje.CedulaEjecutivo : null,
+            NombreVendedor = x.Eje != null ? x.Eje.EjecutivoSponsor : null
+        });
+
+        return paso2.Select(x => new CancelacionesCuota01ProyeccionIntermedia
+        {
+            GrupoProducto = x.GrupoProducto,
+            Producto = x.Producto,
+            Plan = x.Plan,
+            IdentificacionTitular = x.IdentificacionTitular,
+            NombreTitular = x.NombreTitular,
+            DireccionInmueble = x.DireccionInmueble,
             FechaVenta = x.FechaVenta,
             FechaCancelacion = x.FechaCancelacion,
-            CuotasCobradas = (decimal)(x.Pag.CuotasCobradas ?? 0),
-            IdentificacionVendedor = x.Eje != null ? x.Eje.CedulaEjecutivo : null,
-            NombreVendedor = x.Eje != null ? x.Eje.EjecutivoSponsor : null,
+            CuotasCobradas = x.CuotasCobradas,
+            IdentificacionVendedor = x.IdentificacionVendedor,
+            NombreVendedor = x.NombreVendedor,
             Estado = x.Estado
         });
     }
@@ -844,8 +918,8 @@ public class AlertasRepositorio : IAlertasRepositorio
                 GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
                 Producto = x.pro != null ? x.pro.Producto : null,
                 Plan = x.pro != null ? x.pro.PlanProducto : null,
-                IdentificacionVendedor = x.eje.CedulaEjecutivo ?? string.Empty,
-                NombreVendedor = x.eje.EjecutivoSponsor ?? string.Empty,
+                IdentificacionVendedor = x.eje!.CedulaEjecutivo ?? string.Empty,
+                NombreVendedor = x.eje!.EjecutivoSponsor ?? string.Empty,
                 Sucursal = x.hecho.IdJson ?? string.Empty
             })
             .Select(g => new
@@ -858,9 +932,9 @@ public class AlertasRepositorio : IAlertasRepositorio
                 g.Key.Sucursal,
                 NumVentas = g.Count(),
                 Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                               (x.pag.CuotasCobradas == null || x.pag.CuotasCobradas.Value <= 2)),
+                                               (x.pag!.CuotasCobradas == null || x.pag!.CuotasCobradas.Value <= 2)),
                 Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                 x.pag.CuotasCobradas != null && x.pag.CuotasCobradas.Value >= 3)
+                                                 x.pag!.CuotasCobradas != null && x.pag!.CuotasCobradas.Value >= 3)
             })
             .OrderByDescending(x => x.NumVentas);
 
@@ -1007,7 +1081,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         if (fechaDesde.HasValue)
         {
             var fechaDesdeValue = fechaDesde.Value;
-            query = query.Where(x => x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesdeValue);
+            query = query.Where(x => x.dev!.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesdeValue);
         }
         
         return query;
@@ -1031,13 +1105,13 @@ public class AlertasRepositorio : IAlertasRepositorio
             {
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
                 NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-                ValoresDevueltos = x.dev.ValoresDevueltos != null ? x.dev.ValoresDevueltos.Value : 0m,
+                ValoresDevueltos = x.dev!.ValoresDevueltos != null ? x.dev!.ValoresDevueltos.Value : 0m,
                 Estado = x.hecho.Estado,
                 FechaCancelacion = x.hecho.FechaCancelacion,
-                IdentificacionVendedor = x.eje.CedulaEjecutivo,
-                NombreVendedor = x.eje.EjecutivoSponsor,
+                IdentificacionVendedor = x.eje!.CedulaEjecutivo,
+                NombreVendedor = x.eje!.EjecutivoSponsor,
                 DescripcionJson = x.hecho.DescripcionJson,
-                FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion
+                FechaUltimaDevolucion = x.dev!.UltimaFechaDevolucion
             })
             .ToListAsync(cancellationToken);
     }
