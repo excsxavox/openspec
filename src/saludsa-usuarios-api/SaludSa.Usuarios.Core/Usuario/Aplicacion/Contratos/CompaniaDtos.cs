@@ -11,11 +11,12 @@ public record CompaniaItemDto(
 
 /// <summary>
 /// DTO de respuesta para una relación de negocio (CompaniaNegocio)
+/// NOTA: IdCompaniaRelacionada ahora contiene IdTenant de otra CompaniaNegocio, no IdCompania directamente
 /// </summary>
 public record CompaniaNegocioDto(
     Guid IdTenant,
     Guid IdCompania,
-    Guid? IdCompaniaRelacionada,
+    Guid? IdCompaniaRelacionada, // IdTenant de otra CompaniaNegocio relacionada
     Guid IdCodigoRol,
     string CodigoRol,
     string NombreRol,
@@ -26,10 +27,11 @@ public record CompaniaNegocioDto(
 
 /// <summary>
 /// DTO para crear una nueva relación de negocio
+/// NOTA: IdCompaniaRelacionada debe ser IdTenant de otra CompaniaNegocio relacionada
 /// </summary>
 public record CrearCompaniaNegocioSolicitud(
     Guid IdCompania,
-    Guid? IdCompaniaRelacionada,
+    Guid? IdCompaniaRelacionada, // IdTenant de otra CompaniaNegocio relacionada
     Guid IdCodigoRol,
     string CodigoRol,
     string NombreRol
@@ -37,10 +39,11 @@ public record CrearCompaniaNegocioSolicitud(
 
 /// <summary>
 /// DTO para actualizar una relación de negocio existente
+/// NOTA: IdCompaniaRelacionada debe ser IdTenant de otra CompaniaNegocio relacionada
 /// </summary>
 public record ActualizarCompaniaNegocioSolicitud(
     Guid IdTenant,
-    Guid? IdCompaniaRelacionada,
+    Guid? IdCompaniaRelacionada, // IdTenant de otra CompaniaNegocio relacionada
     Guid IdCodigoRol,
     string CodigoRol,
     string NombreRol
@@ -48,11 +51,12 @@ public record ActualizarCompaniaNegocioSolicitud(
 
 /// <summary>
 /// DTO para respuesta de creación de relación de negocio
+/// NOTA: IdCompaniaRelacionada contiene IdTenant de otra CompaniaNegocio relacionada
 /// </summary>
 public record CompaniaNegocioCreadoDto(
     Guid IdTenant,
     Guid IdCompania,
-    Guid? IdCompaniaRelacionada,
+    Guid? IdCompaniaRelacionada, // IdTenant de otra CompaniaNegocio relacionada
     Guid IdCodigoRol,
     string CodigoRol,
     string NombreRol
@@ -60,11 +64,12 @@ public record CompaniaNegocioCreadoDto(
 
 /// <summary>
 /// DTO de respuesta para una relación de negocio con información de la compañía asociada
+/// NOTA: IdCompaniaRelacionada contiene IdTenant de otra CompaniaNegocio relacionada
 /// </summary>
 public record CompaniaNegocioConCompaniaDto(
     Guid IdTenant,
     Guid IdCompania,
-    Guid? IdCompaniaRelacionada,
+    Guid? IdCompaniaRelacionada, // IdTenant de otra CompaniaNegocio relacionada
     Guid IdCodigoRol,
     string CodigoRol,
     string NombreRol,
