@@ -19,7 +19,8 @@ public class CompaniaNegocio : EntidadAuditable
     public Guid IdCompania { get; private set; }
 
     /// <summary>
-    /// Identificador de la compañía relacionada (nullable - NULL si es la compañía principal)
+    /// Identificador del tenant relacionado (IdTenant de otra CompaniaNegocio) (nullable - NULL si es la compañía principal)
+    /// NOTA: Este campo referencia a IdTenant de CompaniaNegocio, no a IdCompania directamente
     /// </summary>
     public Guid? IdCompaniaRelacionada { get; private set; }
 

@@ -46,16 +46,24 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
             companiaRaiz.RazonSocial);
 
         // Construir la jerarquía recursivamente desde las relaciones de negocio
+        // NOTA: IdCompaniaRelacionada ahora contiene IdTenant, necesitamos obtener el IdCompania desde el CompaniaNegocio relacionado
         var companiasProcesadas = new HashSet<Guid> { idCompaniaRaiz };
         
-        var companiasRelacionadas = negociosRaiz
+        var tenantsRelacionados = negociosRaiz
             .Where(cn => cn.Activo && cn.IdCompaniaRelacionada.HasValue)
-            .Select(cn => cn.IdCompaniaRelacionada!.Value);
+            .Select(cn => cn.IdCompaniaRelacionada!.Value)
+            .ToList();
         
-        foreach (var idCompaniaRelacionada in companiasRelacionadas)
+        // Obtener todos los IDs de compañía relacionados en paralelo
+        var idsCompaniasRelacionadas = await Task.WhenAll(
+            tenantsRelacionados.Select(idTenant => ObtenerIdCompaniaDesdeTenantAsync(idTenant, cancellationToken))
+        );
+        
+        // Procesar solo los IDs válidos (no nulos) - debe ser secuencial por el HashSet compartido
+        foreach (var idCompaniaRelacionada in idsCompaniasRelacionadas.Where(id => id.HasValue))
         {
             await ConstruirJerarquiaDesdeCompaniaAsync(
-                idCompaniaRelacionada,
+                idCompaniaRelacionada!.Value,
                 raizComposite,
                 companiasProcesadas,
                 cancellationToken);
@@ -90,6 +98,7 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
         var negociosActivos = negocios.Where(cn => cn.Activo).ToList();
 
         // Verificar si tiene compañías relacionadas (hijos)
+        // NOTA: IdCompaniaRelacionada ahora contiene IdTenant, necesitamos obtener el IdCompania desde el CompaniaNegocio relacionado
         var tieneHijos = negociosActivos.Any(cn => cn.IdCompaniaRelacionada.HasValue);
 
         if (tieneHijos)
@@ -103,10 +112,21 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
             padreComposite.AgregarHijo(hijoComposite);
 
             // Construir recursivamente desde las compañías relacionadas
-            foreach (var negocio in negociosActivos.Where(cn => cn.IdCompaniaRelacionada.HasValue))
+            var tenantsHijos = negociosActivos
+                .Where(cn => cn.IdCompaniaRelacionada.HasValue)
+                .Select(cn => cn.IdCompaniaRelacionada!.Value)
+                .ToList();
+            
+            // Obtener todos los IDs de compañía relacionados en paralelo
+            var idsCompaniasHijos = await Task.WhenAll(
+                tenantsHijos.Select(idTenant => ObtenerIdCompaniaDesdeTenantAsync(idTenant, cancellationToken))
+            );
+            
+            // Procesar solo los IDs válidos (no nulos) - debe ser secuencial por el HashSet compartido
+            foreach (var idCompaniaHijo in idsCompaniasHijos.Where(id => id.HasValue))
             {
                 await ConstruirJerarquiaDesdeCompaniaAsync(
-                    negocio.IdCompaniaRelacionada!.Value,
+                    idCompaniaHijo!.Value,
                     hijoComposite,
                     companiasProcesadas,
                     cancellationToken);
@@ -121,6 +141,23 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
                 compania.RazonSocial);
             padreComposite.AgregarHijo(hoja);
         }
+    }
+
+    /// <summary>
+    /// Obtiene el IdCompania desde un IdTenant de CompaniaNegocio relacionado
+    /// Retorna null si el negocio no existe o no está activo
+    /// </summary>
+    private async Task<Guid?> ObtenerIdCompaniaDesdeTenantAsync(
+        Guid idTenant,
+        CancellationToken cancellationToken)
+    {
+        var negocioRelacionado = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idTenant, cancellationToken);
+        if (negocioRelacionado == null || !negocioRelacionado.Activo)
+        {
+            return null;
+        }
+
+        return negocioRelacionado.IdCompania;
     }
 }
 

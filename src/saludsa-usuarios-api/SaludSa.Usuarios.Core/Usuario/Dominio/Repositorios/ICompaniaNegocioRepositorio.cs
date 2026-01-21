@@ -18,7 +18,8 @@ public interface ICompaniaNegocioRepositorio
     Task<List<CompaniaNegocio>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todas las relaciones de negocio donde una compañía es la relacionada
+    /// Obtiene todas las relaciones de negocio donde un tenant (IdTenant) es el relacionado
+    /// NOTA: idCompaniaRelacionada ahora representa IdTenant de otra CompaniaNegocio
     /// </summary>
     Task<List<CompaniaNegocio>> ObtenerPorCompaniaRelacionadaAsync(Guid idCompaniaRelacionada, CancellationToken cancellationToken = default);
 
@@ -40,7 +41,8 @@ public interface ICompaniaNegocioRepositorio
     Task<CompaniaNegocio?> ObtenerPorCompaniaYRolAsync(Guid idCompania, Guid idCodigoRol, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene una relación específica con compañía relacionada
+    /// Obtiene una relación específica con tenant relacionado
+    /// NOTA: idCompaniaRelacionada ahora representa IdTenant de otra CompaniaNegocio
     /// </summary>
     Task<CompaniaNegocio?> ObtenerPorCompaniaRelacionadaYRolAsync(
         Guid idCompania, 
@@ -70,6 +72,7 @@ public interface ICompaniaNegocioRepositorio
 
     /// <summary>
     /// Verifica si existe una relación de negocio
+    /// NOTA: idCompaniaRelacionada ahora representa IdTenant de otra CompaniaNegocio
     /// </summary>
     Task<bool> ExisteAsync(Guid idCompania, Guid idCodigoRol, Guid? idCompaniaRelacionada = null, CancellationToken cancellationToken = default);
 

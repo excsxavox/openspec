@@ -83,11 +83,13 @@ public class CompaniaNegocioMapeoConfigurador : IEntityTypeConfiguration<Compani
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_CompaniaNegocios_Companias_IdCompania");
 
-        builder.HasOne<Compania>()
+        // IdCompaniaRelacionada ahora referencia a IdTenant de otra CompaniaNegocio (self-reference)
+        builder.HasOne<CompaniaNegocio>()
             .WithMany()
             .HasForeignKey(e => e.IdCompaniaRelacionada)
             .OnDelete(DeleteBehavior.Restrict)
-            .HasConstraintName("FK_CompaniaNegocios_Companias_IdCompaniaRelacionada");
+            .HasConstraintName("FK_CompaniaNegocios_CompaniaNegocios_IdCompaniaRelacionada")
+            .HasPrincipalKey(e => e.IdTenant);
 
         // NOTA: IdCodigoRol NO tiene relación FK, es solo un campo Guid sin referencia externa
 
