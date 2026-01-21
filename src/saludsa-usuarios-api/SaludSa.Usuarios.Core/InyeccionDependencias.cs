@@ -44,6 +44,8 @@ public static class InyeccionDependencias
         services.AddScoped<ListarUsuariosCasoDeUso>();
         services.AddScoped<ExportarUsuariosCasoDeUso>();
         services.AddScoped<ObtenerCompaniasJerarquicasCasoDeUso>();
+        services.AddScoped<IObtenerJerarquiaCompaniasCasoDeUso, ObtenerJerarquiaCompaniasCasoDeUso>();
+        services.AddScoped<IObtenerNegociosPorRolCasoDeUso, ObtenerNegociosPorRolCasoDeUso>();
         services.AddScoped<ObtenerJerarquiaZonasCasoDeUso>();
         services.AddScoped<ObtenerJerarquiaLugaresCasoDeUso>();
         services.AddScoped<ObtenerPlantillaUsuarioCasoDeUso>();
