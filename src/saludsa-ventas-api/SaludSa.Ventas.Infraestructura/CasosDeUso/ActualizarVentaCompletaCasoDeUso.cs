@@ -6,6 +6,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using ActualizarMetodoPagoRequest = SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.ActualizarMetodoPagoRequest;
@@ -23,13 +24,16 @@ public class ActualizarVentaCompletaCasoDeUso
 {
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
 
     public ActualizarVentaCompletaCasoDeUso(
         VentasDbContext context,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
     }
 
     /// <summary>
@@ -632,6 +636,27 @@ public class ActualizarVentaCompletaCasoDeUso
         }
 
         AplicarActualizacionesDocumento(documento, request, usuarioAuditoria);
+        
+        // Actualizar número de certificado en tablas de reportes si se proporcionó
+        if (!string.IsNullOrWhiteSpace(documento.NumeroCertificado))
+        {
+            try
+            {
+                await _actualizarNumeroCertificadoServicio.ActualizarNumeroCertificadoAsync(
+                    documento.IdVentas,
+                    documento.NumeroCertificado,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Log del error pero no fallar la actualización del documento
+                _loggerEventGrid.LogWarning(
+                    "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}: {Error}",
+                    documento.IdVentas,
+                    ex.Message);
+            }
+        }
+        
         return MapearDocumentoADto(documento);
     }
 
@@ -667,6 +692,27 @@ public class ActualizarVentaCompletaCasoDeUso
         };
 
         await _context.Documentos.AddAsync(documento, cancellationToken);
+        
+        // Actualizar número de certificado en tablas de reportes si se proporcionó
+        if (!string.IsNullOrWhiteSpace(documento.NumeroCertificado))
+        {
+            try
+            {
+                await _actualizarNumeroCertificadoServicio.ActualizarNumeroCertificadoAsync(
+                    documento.IdVentas,
+                    documento.NumeroCertificado,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Log del error pero no fallar la creación del documento
+                _loggerEventGrid.LogWarning(
+                    "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}: {Error}",
+                    documento.IdVentas,
+                    ex.Message);
+            }
+        }
+        
         return MapearDocumentoADto(documento);
     }
 

@@ -27,7 +27,9 @@ public record RegistrarPersonaAffinityRequest(
     string NumeroCuenta,
     bool AceptacionDigital,
     // Titular de la cuenta (opcional)
-    TitularAffinityRequest? Titular
+    TitularAffinityRequest? Titular,
+    // IdVentas para guardar el certificate_number en Ventas.Documentos
+    Guid? IdVentas = null
 );
 
 /// <summary>
@@ -169,13 +171,23 @@ public class HolderAffinityRequest
 /// <summary>
 /// Response de Affinity para registro de persona
 /// </summary>
-public record RegistrarPersonaAffinityResponse(
-    long? VentaId,
-    long? PersonaId,
-    string? NumeroPoliza,
-    string? NumeroCertificado,
-    string? Mensaje
-);
+public class RegistrarPersonaAffinityResponse
+{
+    [JsonPropertyName("contract_id")]
+    public long? VentaId { get; set; }
+
+    [JsonPropertyName("person_id")]
+    public long? PersonaId { get; set; }
+
+    [JsonPropertyName("policy_number")]
+    public string? NumeroPoliza { get; set; }
+
+    [JsonPropertyName("certificate_number")]
+    public string? NumeroCertificado { get; set; }
+
+    [JsonPropertyName("message")]
+    public string? Mensaje { get; set; }
+}
 
 /// <summary>
 /// Resultado de la operación de registrar persona
@@ -221,7 +233,9 @@ public record RegistrarPropiedadAffinityRequest(
     // Datos de facturación
     FacturacionAffinityRequest? Facturacion,
     // Sucursales
-    List<SucursalAffinityRequest>? Sucursales
+    List<SucursalAffinityRequest>? Sucursales,
+    // IdVentas para guardar el certificate_number en Ventas.Documentos
+    Guid? IdVentas = null
 );
 
 /// <summary>
@@ -422,12 +436,20 @@ public class AffinitySubsidiaryRequest
 /// <summary>
 /// Response de Affinity para registro de propiedad
 /// </summary>
-public record RegistrarPropiedadAffinityResponse(
-    long? ContratoId,
-    string? NumeroCertificado,
-    string? NumeroPoliza,
-    string? Mensaje
-);
+public class RegistrarPropiedadAffinityResponse
+{
+    [JsonPropertyName("contract_id")]
+    public long? ContratoId { get; set; }
+
+    [JsonPropertyName("certificate_number")]
+    public string? NumeroCertificado { get; set; }
+
+    [JsonPropertyName("policy_number")]
+    public string? NumeroPoliza { get; set; }
+
+    [JsonPropertyName("message")]
+    public string? Mensaje { get; set; }
+}
 
 /// <summary>
 /// Resultado de la operación de registrar propiedad

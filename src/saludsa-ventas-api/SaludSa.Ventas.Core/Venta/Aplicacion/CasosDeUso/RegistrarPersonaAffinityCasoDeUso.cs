@@ -1,4 +1,7 @@
 using Microsoft.Extensions.Logging;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Contratos;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
@@ -13,6 +16,9 @@ namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDeUso
 {
     private readonly IServicioVentaAffinity _servicioVentaAffinity;
+    private readonly IDocumentoRepositorio _documentoRepositorio;
+    private readonly IVentaRepositorio _ventaRepositorio;
+    private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ILogger<RegistrarPersonaAffinityCasoDeUso> _logger;
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -24,9 +30,15 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
 
     public RegistrarPersonaAffinityCasoDeUso(
         IServicioVentaAffinity servicioVentaAffinity,
+        IDocumentoRepositorio documentoRepositorio,
+        IVentaRepositorio ventaRepositorio,
+        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
         ILogger<RegistrarPersonaAffinityCasoDeUso> logger)
     {
         _servicioVentaAffinity = servicioVentaAffinity;
+        _documentoRepositorio = documentoRepositorio;
+        _ventaRepositorio = ventaRepositorio;
+        _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio;
         _logger = logger;
     }
 
@@ -83,6 +95,18 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 _logger.LogInformation(
                     "Persona registrada exitosamente - VentaId: {VentaId}, Certificado: {Certificado}",
                     ventaId, certificado);
+            }
+
+            // Guardar el certificate_number en Ventas.Documentos si se proporcionó IdVentas y el certificado
+            if (response != null && 
+                !string.IsNullOrWhiteSpace(response.NumeroCertificado) &&
+                request.IdVentas.HasValue &&
+                request.IdVentas.Value != Guid.Empty)
+            {
+                await GuardarDocumentoDesdeAffinityAsync(
+                    request.IdVentas.Value,
+                    response.NumeroCertificado,
+                    cancellationToken);
             }
 
             return new RegistrarPersonaAffinityResultado(
@@ -157,6 +181,98 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
         }
 
         return affinityRequest;
+    }
+
+    /// <summary>
+    /// Guarda el documento en Ventas.Documentos después de recibir el certificate_number de Affinity
+    /// </summary>
+    private async Task GuardarDocumentoDesdeAffinityAsync(
+        Guid idVentas,
+        string numeroCertificado,
+        RegistrarPersonaAffinityRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Validar que la venta exista
+            var venta = await _ventaRepositorio.ObtenerPorIdAsync(idVentas, cancellationToken);
+            if (venta == null)
+            {
+                _logger.LogWarning("No se encontró la venta con ID {IdVentas} para guardar el documento", idVentas);
+                return;
+            }
+
+            // Validar campos mínimos requeridos
+            if (string.IsNullOrWhiteSpace(request.IdCatTipoDocumento) ||
+                string.IsNullOrWhiteSpace(request.Repositorio) ||
+                string.IsNullOrWhiteSpace(request.NombreArchivo) ||
+                string.IsNullOrWhiteSpace(request.Extension) ||
+                !request.Tamanio.HasValue ||
+                request.Tamanio.Value <= 0 ||
+                string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento) ||
+                !request.IdGeneradoPorUsuario.HasValue)
+            {
+                _logger.LogWarning(
+                    "Faltan campos requeridos para guardar el documento. IdVentas: {IdVentas}, Certificado: {Certificado}",
+                    idVentas,
+                    numeroCertificado);
+                return;
+            }
+
+            // Crear el documento
+            var documento = new Documento
+            {
+                IdDocumentos = Guid.NewGuid(),
+                IdVentas = idVentas,
+                IdCatTipoDocumento = request.IdCatTipoDocumento,
+                NumeroCertificado = numeroCertificado,
+                Repositorio = request.Repositorio,
+                NombreArchivo = request.NombreArchivo,
+                Extension = request.Extension,
+                Tamanio = request.Tamanio.Value,
+                IdCatEstadoDocumento = request.IdCatEstadoDocumento,
+                IdGeneradoPorUsuario = request.IdGeneradoPorUsuario.Value,
+                FechaGeneracion = request.FechaGeneracion ?? DateTime.UtcNow,
+                ReferenciaExterna = request.ReferenciaExterna,
+                Activo = true,
+                FechaCreacion = DateTime.UtcNow,
+                UsuarioCreacion = !string.IsNullOrWhiteSpace(request.UsuarioCreacion) 
+                    ? request.UsuarioCreacion 
+                    : "SISTEMA_AFFINITY"
+            };
+
+            // Guardar documento
+            await _documentoRepositorio.CrearAsync(documento, cancellationToken);
+
+            // Actualizar número de certificado en tablas de reportes
+            try
+            {
+                await _actualizarNumeroCertificadoServicio.ActualizarNumeroCertificadoAsync(
+                    idVentas,
+                    numeroCertificado,
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex,
+                    "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}",
+                    idVentas);
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Documento guardado exitosamente para venta {IdVentas} con certificado {Certificado}",
+                    idVentas,
+                    numeroCertificado);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "Error al guardar documento desde Affinity para venta {IdVentas}",
+                idVentas);
+        }
     }
 }
 

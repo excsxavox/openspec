@@ -96,6 +96,9 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
 
+        // Servicio para actualizar número de certificado en tablas de reportes
+        services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesServicio>();
+
         // Casos de uso orquestados (requieren DbContext directamente)
         services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.ActualizarVentaCompletaCasoDeUso>();
