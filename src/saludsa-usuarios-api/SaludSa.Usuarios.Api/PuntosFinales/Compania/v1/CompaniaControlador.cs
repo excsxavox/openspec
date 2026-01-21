@@ -20,15 +20,18 @@ public class CompaniaControlador : ControllerBase
 {
     private readonly IObtenerJerarquiaCompaniasCasoDeUso _obtenerJerarquiaCompaniasCasoDeUso;
     private readonly IObtenerNegociosPorRolCasoDeUso _obtenerNegociosPorRolCasoDeUso;
+    private readonly IObtenerNegociosCasoDeUso _obtenerNegociosCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     private static class MensajesLogging
     {
         public const string AccionObtenerCompaniasJerarquia = "ObtenerCompaniasJerarquia";
         public const string AccionObtenerNegociosPorRol = "ObtenerNegociosPorRol";
+        public const string AccionObtenerNegocios = "ObtenerNegocios";
         public const string SolicitudCompaniasJerarquia = "Solicitud de compañías de la jerarquía";
         public const string CompaniasObtenidasExitosamente = "Compañías obtenidas exitosamente";
         public const string SolicitudRelacionesNegocioPorRol = "Solicitud de relaciones de negocio por rol";
+        public const string SolicitudRelacionesNegocio = "Solicitud de relaciones de negocio con filtros opcionales";
         public const string RelacionesNegocioObtenidasExitosamente = "Relaciones de negocio obtenidas exitosamente";
     }
 
@@ -48,10 +51,12 @@ public class CompaniaControlador : ControllerBase
     public CompaniaControlador(
         IObtenerJerarquiaCompaniasCasoDeUso obtenerJerarquiaCompaniasCasoDeUso,
         IObtenerNegociosPorRolCasoDeUso obtenerNegociosPorRolCasoDeUso,
+        IObtenerNegociosCasoDeUso obtenerNegociosCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _obtenerJerarquiaCompaniasCasoDeUso = obtenerJerarquiaCompaniasCasoDeUso;
         _obtenerNegociosPorRolCasoDeUso = obtenerNegociosPorRolCasoDeUso;
+        _obtenerNegociosCasoDeUso = obtenerNegociosCasoDeUso;
         _loggerEventGrid = loggerEventGrid;
     }
 
@@ -173,6 +178,111 @@ public class CompaniaControlador : ControllerBase
             });
 
             return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}");
+        }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequest(MensajesError.ParametroInvalido, ex.Message);
+        }
+        catch (EntidadNoEncontradaExcepcion ex)
+        {
+            return this.NotFound(MensajesError.RelacionNegocioNoEncontrada, new List<string> { ex.Message });
+        }
+        catch (ValidacionDominioExcepcion ex)
+        {
+            return this.BadRequest(MensajesError.ValidacionFallida, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return this.ErrorDesdeExcepcion(ex, MensajesError.ErrorObtenerRelacionesNegocio);
+        }
+    }
+
+    /// <summary>
+    /// Obtiene las relaciones de negocio activas con filtros opcionales (rol y Affinity) con información de compañía
+    /// Solo retorna las relaciones de negocio que pertenecen a la jerarquía del usuario autenticado
+    /// </summary>
+    /// <remarks>
+    /// Retorna todas las relaciones de negocio activas con filtros opcionales:
+    /// - Si se proporciona idCodigoRol: filtra por rol específico
+    /// - Si se proporciona idAffinity: filtra por Affinity específico
+    /// - Si se proporcionan ambos: filtra por rol Y Affinity (AND)
+    /// - Si no se proporcionan filtros: retorna todos los negocios de la jerarquía
+    /// Solo retorna relaciones que pertenecen a la jerarquía del usuario autenticado (desde su compañía hacia abajo).
+    /// Realiza un join con la tabla Compania para incluir información de la compañía asociada.
+    /// El token debe incluirse en el header: Authorization: Bearer {token}
+    /// </remarks>
+    /// <param name="idCodigoRol">Filtro opcional por ID de código de rol</param>
+    /// <param name="idAffinity">Filtro opcional por ID de Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de relaciones de negocio activas con información de compañía</returns>
+    /// <response code="200">Lista de relaciones de negocio obtenida exitosamente (puede estar vacía)</response>
+    /// <response code="401">Token inválido o no proporcionado</response>
+    /// <response code="404">No se encontró la relación de negocio (tenant) o la compañía del usuario</response>
+    /// <response code="500">Error interno del servidor</response>
+    [HttpGet("negocios")]
+    [ProducesResponseType(typeof(RespuestaApi<List<CompaniaNegocioConCompaniaDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerNegocios(
+        [FromQuery] Guid? idCodigoRol = null,
+        [FromQuery] int? idAffinity = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var idTenant = ObtenerIdTenantDelToken();
+            if (!idTenant.HasValue)
+            {
+                return this.BadRequest(MensajesError.TokenInvalido, MensajesError.NoInformacionTenant);
+            }
+
+            var filtrosInfo = new Dictionary<string, string>
+            {
+                { "Accion", MensajesLogging.AccionObtenerNegocios },
+                { "IdTenant", idTenant.Value.ToString() }
+            };
+
+            if (idCodigoRol.HasValue)
+            {
+                filtrosInfo["IdCodigoRol"] = idCodigoRol.Value.ToString();
+            }
+
+            if (idAffinity.HasValue)
+            {
+                filtrosInfo["IdAffinity"] = idAffinity.Value.ToString();
+            }
+
+            LogInfo(MensajesLogging.SolicitudRelacionesNegocio, filtrosInfo);
+
+            var resultado = await _obtenerNegociosCasoDeUso.EjecutarAsync(
+                idTenant.Value,
+                idCodigoRol,
+                idAffinity,
+                cancellationToken);
+
+            LogInfo(MensajesLogging.RelacionesNegocioObtenidasExitosamente, new Dictionary<string, string>
+            {
+                { "TotalNegocios", resultado.Count.ToString() },
+                { "IdCodigoRol", idCodigoRol?.ToString() ?? "null" },
+                { "IdAffinity", idAffinity?.ToString() ?? "null" }
+            });
+
+            var mensaje = "Relaciones de negocio obtenidas exitosamente";
+            if (idCodigoRol.HasValue && idAffinity.HasValue)
+            {
+                mensaje = $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol} y Affinity {idAffinity}";
+            }
+            else if (idCodigoRol.HasValue)
+            {
+                mensaje = $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}";
+            }
+            else if (idAffinity.HasValue)
+            {
+                mensaje = $"Relaciones de negocio obtenidas exitosamente para Affinity {idAffinity}";
+            }
+
+            return this.Ok(resultado, mensaje);
         }
         catch (ArgumentException ex)
         {

@@ -419,6 +419,152 @@
             "description": "Obtiene todas las compañías de la jerarquía desde la compañía del usuario autenticado hacia abajo. El ID de compañía se obtiene desde el token JWT. Requiere autenticación."
           },
           "response": []
+        },
+        {
+          "name": "Obtener Negocios por Rol",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/companias/v1/negocios/por-rol/{{id_codigo_rol}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "companias", "v1", "negocios", "por-rol", "{{id_codigo_rol}}"]
+            },
+            "description": "Obtiene las relaciones de negocio activas filtradas por ID de código de rol con información de compañía. Solo retorna las relaciones de negocio que pertenecen a la jerarquía del usuario autenticado. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Negocios (Todos - Sin Filtros)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/companias/v1/negocios",
+              "host": ["{{base_url}}"],
+              "path": ["api", "companias", "v1", "negocios"]
+            },
+            "description": "Obtiene todas las relaciones de negocio activas de la jerarquía del usuario autenticado (sin filtros). Solo retorna relaciones que pertenecen a la jerarquía del usuario. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Negocios (Filtro por Rol)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/companias/v1/negocios?idCodigoRol={{id_codigo_rol}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "companias", "v1", "negocios"],
+              "query": [
+                {
+                  "key": "idCodigoRol",
+                  "value": "{{id_codigo_rol}}",
+                  "description": "ID del código de rol para filtrar (opcional)"
+                }
+              ]
+            },
+            "description": "Obtiene las relaciones de negocio activas filtradas por ID de código de rol. Equivalente al endpoint por-rol pero usando el endpoint genérico. Solo retorna relaciones que pertenecen a la jerarquía del usuario. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Negocios (Filtro por Affinity)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/companias/v1/negocios?idAffinity=123",
+              "host": ["{{base_url}}"],
+              "path": ["api", "companias", "v1", "negocios"],
+              "query": [
+                {
+                  "key": "idAffinity",
+                  "value": "123",
+                  "description": "ID de Affinity para filtrar (opcional)"
+                }
+              ]
+            },
+            "description": "Obtiene las relaciones de negocio activas filtradas por ID de Affinity. Solo retorna relaciones que pertenecen a la jerarquía del usuario y tienen el IdAffinity especificado. Requiere autenticación JWT."
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener Negocios (Filtro por Rol y Affinity)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/companias/v1/negocios?idCodigoRol={{id_codigo_rol}}&idAffinity=123",
+              "host": ["{{base_url}}"],
+              "path": ["api", "companias", "v1", "negocios"],
+              "query": [
+                {
+                  "key": "idCodigoRol",
+                  "value": "{{id_codigo_rol}}",
+                  "description": "ID del código de rol para filtrar (opcional)"
+                },
+                {
+                  "key": "idAffinity",
+                  "value": "123",
+                  "description": "ID de Affinity para filtrar (opcional)"
+                }
+              ]
+            },
+            "description": "Obtiene las relaciones de negocio activas filtradas por ID de código de rol Y ID de Affinity (ambos filtros aplicados en conjunto - AND). Solo retorna relaciones que pertenecen a la jerarquía del usuario, tienen el rol especificado Y el Affinity especificado. Requiere autenticación JWT."
+          },
+          "response": []
         }
       ],
       "description": "Endpoints para gestión de compañías"
@@ -558,6 +704,12 @@
       "value": "",
       "type": "string",
       "description": "ID del job de carga masiva (se obtiene al crear un job)"
+    },
+    {
+      "key": "id_codigo_rol",
+      "value": "00000000-0000-0000-0000-000000000001",
+      "type": "string",
+      "description": "ID del código de rol (ej: SPONSOR, TPA, BROKER)"
     }
   ]
 }
