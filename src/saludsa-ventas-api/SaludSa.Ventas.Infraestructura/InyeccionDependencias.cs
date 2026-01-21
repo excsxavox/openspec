@@ -9,6 +9,7 @@ using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
 using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Infraestructura;
 
@@ -65,6 +66,10 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
 
         services.AddScoped<IServicioVentasRealizadas, ServicioVentasRealizadas>();
+        services.AddScoped<IServicioActividadReciente, ServicioActividadReciente>();
+        services.AddScoped<IServicioDatosClientePorSponsor, ServicioDatosClientePorSponsor>();
+        services.AddScoped<IServicioProductosCliente, ServicioProductosCliente>();
+        services.AddScoped<IServicioInfoCliente, ServicioInfoCliente>();
 
         services.AddScoped<IServicioVenta, ServicioVenta>();
         services.AddScoped<IServicioVentasPendientes, ServicioVentasPendientes>();        

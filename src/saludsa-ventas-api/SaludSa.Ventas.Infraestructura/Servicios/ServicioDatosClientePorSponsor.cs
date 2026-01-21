@@ -1,0 +1,216 @@
+using Microsoft.EntityFrameworkCore;
+using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
+using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Infraestructura.DbContext;
+
+namespace SaludSa.Ventas.Infraestructura.Servicios;
+
+/// <summary>
+/// Implementación del servicio de dominio para obtener datos de clientes agrupados por sponsor
+/// </summary>
+public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
+{
+    private readonly VentasDbContext _context;
+    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
+    private readonly IClienteRepositorio _clienteRepositorio;
+    private readonly IContactoRepositorio _contactoRepositorio;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    public ServicioDatosClientePorSponsor(
+        VentasDbContext context,
+        IIntervinienteRepositorio intervinienteRepositorio,
+        IClienteRepositorio clienteRepositorio,
+        IContactoRepositorio contactoRepositorio,
+        ILoggerPort loggerEventGrid)
+    {
+        _context = context ?? throw new ArgumentNullException(nameof(context));
+        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+        _contactoRepositorio = contactoRepositorio ?? throw new ArgumentNullException(nameof(contactoRepositorio));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    public async Task<IEnumerable<DatosClientePorSponsor>> ObtenerDatosAsync(
+        string? numeroIdentificacion,
+        Guid? idSponsor,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var resultados = new List<DatosClientePorSponsor>();
+
+            // Si se proporciona número de identificación, buscar por ese
+            if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
+            {
+                var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+                    numeroIdentificacion.Trim(), cancellationToken);
+
+                if (interviniente == null || !interviniente.Activo)
+                {
+                    return Enumerable.Empty<DatosClientePorSponsor>();
+                }
+
+                // Aplicar filtro por sponsor si se proporciona
+                if (idSponsor.HasValue && interviniente.IdCompania != idSponsor.Value)
+                {
+                    return Enumerable.Empty<DatosClientePorSponsor>();
+                }
+
+                var datos = await ConstruirDatosClientePorSponsorAsync(
+                    interviniente, cancellationToken);
+
+                if (datos != null)
+                {
+                    resultados.Add(datos);
+                }
+            }
+            else
+            {
+                // Si no se proporciona número de identificación, buscar todos los intervinientes
+                // que cumplan con el filtro de sponsor (si se proporciona)
+                var query = _context.Intervinientes
+                    .AsNoTracking()
+                    .Where(i => i.Activo);
+
+                if (idSponsor.HasValue)
+                {
+                    query = query.Where(i => i.IdCompania == idSponsor.Value);
+                }
+
+                var intervinientes = await query.ToListAsync(cancellationToken);
+
+                foreach (var interviniente in intervinientes)
+                {
+                    var datos = await ConstruirDatosClientePorSponsorAsync(
+                        interviniente, cancellationToken);
+
+                    if (datos != null)
+                    {
+                        resultados.Add(datos);
+                    }
+                }
+            }
+
+            return resultados;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener datos de cliente por sponsor",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
+                    { "IdSponsor", idSponsor?.ToString() ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            throw;
+        }
+    }
+
+    private async Task<DatosClientePorSponsor?> ConstruirDatosClientePorSponsorAsync(
+        Interviniente interviniente,
+        CancellationToken cancellationToken)
+    {
+        // Obtener cliente asociado al interviniente
+        var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
+            interviniente.IdIntervinientes, cancellationToken);
+
+        if (cliente == null || !cliente.Activo)
+        {
+            return null;
+        }
+
+        // Obtener contactos del cliente
+        var contactos = await _contactoRepositorio.ConsultarTodosAsync(
+            cliente.IdClientes,
+            new ConsultarContactosFiltros(),
+            cancellationToken);
+
+        var contactosActivos = contactos.Where(c => c.Activo).ToList();
+
+        // Construir ubicación desde provincia y ciudad
+        var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
+
+        // Obtener nombre del sponsor (por ahora usar el ID, se puede mejorar consultando catálogo)
+        var nombreSponsor = await ObtenerNombreSponsorAsync(interviniente.IdCompania, cancellationToken);
+
+        // Construir lista de contactos del dominio
+        // Cada contacto puede tener múltiples teléfonos, pero los agrupamos por tipo de contacto
+        var contactosDominio = contactosActivos.SelectMany(c => ExpandirContactosPorTelefono(c)).ToList();
+
+        return new DatosClientePorSponsor
+        {
+            IdSponsor = interviniente.IdCompania,
+            NombreSponsor = nombreSponsor,
+            NumeroIdentificacion = interviniente.NumeroIdentificacion ?? string.Empty,
+            Ubicacion = ubicacion,
+            Email = interviniente.CorreoElectronico,
+            Contactos = contactosDominio
+        };
+    }
+
+    private static string ConstruirUbicacion(string idCatProvincia, string idCatCiudad)
+    {
+        // Por ahora retornar un formato básico
+        // En el futuro se puede consultar el catálogo para obtener nombres reales
+        var provincia = !string.IsNullOrWhiteSpace(idCatProvincia) ? idCatProvincia : "N/A";
+        var ciudad = !string.IsNullOrWhiteSpace(idCatCiudad) ? idCatCiudad : "N/A";
+
+        return $"{ciudad}, {provincia} - Ecuador";
+    }
+
+    private async Task<string> ObtenerNombreSponsorAsync(Guid idCompania, CancellationToken cancellationToken)
+    {
+        // Por ahora retornar un nombre genérico basado en el ID
+        // En el futuro se puede consultar el catálogo de empresas vía gRPC
+        // o tener una tabla de sponsors en la base de datos
+        return $"Sponsor {idCompania.ToString().Substring(0, 8)}";
+    }
+
+    /// <summary>
+    /// Expande un contacto en múltiples contactos si tiene varios teléfonos
+    /// </summary>
+    private static IEnumerable<ContactoClienteDominio> ExpandirContactosPorTelefono(Contacto contacto)
+    {
+        var contactos = new List<ContactoClienteDominio>();
+
+        if (!string.IsNullOrWhiteSpace(contacto.Telefonos))
+        {
+            contactos.Add(new ContactoClienteDominio
+            {
+                TipoContacto = contacto.IdCatTipoContacto,
+                Telefono = contacto.Telefonos,
+                Telefono2 = null,
+                Telefono3 = null
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(contacto.Telefono2))
+        {
+            contactos.Add(new ContactoClienteDominio
+            {
+                TipoContacto = contacto.IdCatTipoContacto,
+                Telefono = contacto.Telefono2,
+                Telefono2 = null,
+                Telefono3 = null
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(contacto.Telefono3))
+        {
+            contactos.Add(new ContactoClienteDominio
+            {
+                TipoContacto = contacto.IdCatTipoContacto,
+                Telefono = contacto.Telefono3,
+                Telefono2 = null,
+                Telefono3 = null
+            });
+        }
+
+        return contactos;
+    }
+}

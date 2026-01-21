@@ -38,5 +38,6 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
         public DbSet<Interviniente> Intervinientes { get; set; }
         public DbSet<Contacto> Contactos { get; set; }
         public DbSet<MetodoPagoCliente> MetodosPagoClientes { get; set; }
+        public DbSet<ClienteDireccion> ClienteDirecciones { get; set; }
     }
 }

@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+
+namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+
+/// <summary>
+/// Response con datos de clientes agrupados por sponsor
+/// </summary>
+public record ConsultarDatosClientePorSponsorResponse
+{
+    public List<ClientePorSponsorDto> ClientesPorSponsor { get; init; } = new();
+}
+
+/// <summary>
+/// DTO que representa un cliente agrupado por sponsor
+/// </summary>
+public record ClientePorSponsorDto
+{
+    /// <summary>
+    /// ID del sponsor
+    /// </summary>
+    public string Id { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Nombre del sponsor
+    /// </summary>
+    public string Nombre { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Número de identificación del cliente
+    /// </summary>
+    public string Identificacion { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Ubicación del cliente (ciudad, provincia - país)
+    /// </summary>
+    public string Ubicacion { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Email del cliente
+    /// </summary>
+    public string Email { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Lista de contactos del cliente
+    /// </summary>
+    public List<ContactoClienteDto> Contactos { get; init; } = new();
+}
+
+/// <summary>
+/// DTO que representa un contacto del cliente
+/// </summary>
+public record ContactoClienteDto
+{
+    /// <summary>
+    /// Tipo de contacto (Titular, Cónyuge, Otro)
+    /// </summary>
+    public string Tipo { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Tipo de teléfono (Celular, Fijo)
+    /// </summary>
+    public string TipoTelefono { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Número de teléfono
+    /// </summary>
+    public string Numero { get; init; } = string.Empty;
+}
