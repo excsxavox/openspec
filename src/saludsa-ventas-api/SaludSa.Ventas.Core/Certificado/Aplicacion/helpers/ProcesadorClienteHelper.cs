@@ -82,12 +82,15 @@ public class ProcesadorClienteHelper
             var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
                 intervinienteExistente.IdIntervinientes, cancellationToken);
 
+            // Si el interviniente existe pero no tiene cliente asociado, se debe crear el cliente
+            bool necesitaCrearCliente = cliente == null || !cliente.Activo;
+
             return Resultado<ClienteInfo>.Exito(new ClienteInfo
             {
                 IdCliente = cliente?.IdClientes ?? Guid.Empty,
                 IdInterviniente = intervinienteExistente.IdIntervinientes,
-                ClienteCreado = false,
-                EsActualizacion = false, // No se actualiza, solo se usa el existente
+                ClienteCreado = necesitaCrearCliente, // true si no existe cliente o está inactivo
+                EsActualizacion = false,
                 IntervinienteExistente = intervinienteExistente,
                 Tipo = tipo
             });

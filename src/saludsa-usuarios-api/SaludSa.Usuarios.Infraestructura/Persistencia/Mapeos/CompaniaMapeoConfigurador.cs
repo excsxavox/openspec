@@ -24,8 +24,7 @@ public class CompaniaMapeoConfigurador : IEntityTypeConfiguration<Compania>
         // Propiedades
         builder.Property(e => e.CodigoCompania)
             .HasColumnName("CodigoCompania")
-            .HasMaxLength(50)
-            .IsRequired();
+            .HasMaxLength(50);
 
         builder.Property(e => e.RazonSocial)
             .HasColumnName("RazonSocial")
@@ -67,10 +66,6 @@ public class CompaniaMapeoConfigurador : IEntityTypeConfiguration<Compania>
             .HasMaxLength(100);
 
         // Índices
-        builder.HasIndex(e => e.CodigoCompania)
-            .IsUnique()
-            .HasDatabaseName("IX_Companias_CodigoCompania");
-
         builder.HasIndex(e => e.Activo)
             .HasDatabaseName("IX_Companias_Activo");
     }

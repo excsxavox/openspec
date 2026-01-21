@@ -222,6 +222,15 @@ public class VentaRepositorio : IVentaRepositorio
             query = query.Where(v => v.IdClienteTipoContratante == idCliente || v.IdClienteTipoTitular == idCliente);
         }
 
+        // Filtro por múltiples clientes (busca donde contratante O titular esté en la lista)
+        if (filtros.IdsClientes != null && filtros.IdsClientes.Any())
+        {
+            var idsClientesList = filtros.IdsClientes.ToList();
+            query = query.Where(v => 
+                idsClientesList.Contains(v.IdClienteTipoContratante) || 
+                idsClientesList.Contains(v.IdClienteTipoTitular));
+        }
+
         if (filtros.IdInterviniente.HasValue)
             query = query.Where(v => v.IdIntervinienteTipoFacturacion == filtros.IdInterviniente.Value);
 
@@ -363,6 +372,37 @@ public class VentaRepositorio : IVentaRepositorio
         {
             _loggerEventGrid.Error(
                 "Error al actualizar venta",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message }
+                });
+            throw;
+        }
+    }
+
+    public async Task<int> ContarVentasCompletadasAsync(
+        Guid idVendedor,
+        DateTime fechaDesde,
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Estado "COMPLETADA" o similar para ventas finalizadas
+            return await _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Activo &&
+                            v.IdVendedor == idVendedor &&
+                            v.FechaCreacion >= fechaDesde &&
+                            v.FechaCreacion <= fechaHasta &&
+                            (v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+                .CountAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al contar ventas completadas",
                 ex,
                 new Dictionary<string, string>
                 {

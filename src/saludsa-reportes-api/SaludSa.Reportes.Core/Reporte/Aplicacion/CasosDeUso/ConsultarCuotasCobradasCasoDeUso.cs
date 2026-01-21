@@ -1,8 +1,9 @@
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
+using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -35,7 +36,7 @@ public class ConsultarCuotasCobradasCasoDeUso
     {
         // Validaciones separadas en métodos privados (reduce complejidad)
         ValidarRequest(request);
-        var (fechaDesde, fechaHasta) = ConvertirYValidarFechas(request);
+        var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
@@ -63,48 +64,12 @@ public class ConsultarCuotasCobradasCasoDeUso
 
     private static void ValidarRequest(ReporteCuotasCobradasConsultaRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
-
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
-    }
-
-    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(
-        ReporteCuotasCobradasConsultaRequest request)
-    {
-        var fechaDesde = ConvertirFecha(request.FechaDesde, "FechaDesde");
-        var fechaHasta = ConvertirFecha(request.FechaHasta, "FechaHasta");
-
-        if (fechaDesde > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que 'Hasta' ({request.FechaHasta})");
-        }
-
-        return (fechaDesde, fechaHasta);
-    }
-
-    private static DateTime ConvertirFecha(string fecha, string nombreCampo)
-    {
-        try
-        {
-            var fechaConvertida = Formato.StringToDateTime(fecha);
-
-            if (!fechaConvertida.HasValue)
-                throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, nombreCampo));
-
-            return fechaConvertida.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo '{nombreCampo}': {ex.Message}", nombreCampo, ex);
-        }
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteCuotasCobradasItemDto>> EjecutarConsultaSegunPaginacion(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int? pagina,
         int? tamanoPagina,
@@ -121,7 +86,7 @@ public class ConsultarCuotasCobradasCasoDeUso
 
     private async Task<RespuestaConsultaRepositorio<ReporteCuotasCobradasItemDto>> ConsultarConPaginacion(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -136,18 +101,18 @@ public class ConsultarCuotasCobradasCasoDeUso
 
     private async Task<RespuestaConsultaRepositorio<ReporteCuotasCobradasItemDto>> ConsultarSinPaginacion(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken)
     {
         var exportRequest = new ReporteCuotasCobradasExportarRequest(
-            request.FechaDesde,
-            request.FechaHasta,
-            request.Sponsors,
-            request.GruposProducto,
-            request.Productos,
-            request.Planes,
-            request.Zonificaciones)
+            FechaHasta: request.FechaHasta,
+            FechaDesde: request.FechaDesde,  // Puede ser null
+            Sponsors: request.Sponsors,
+            GruposProducto: request.GruposProducto,
+            Productos: request.Productos,
+            Planes: request.Planes,
+            Zonificaciones: request.Zonificaciones)
         {
             FiltrosDinamicos = request.FiltrosDinamicos
         };

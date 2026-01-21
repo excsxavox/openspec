@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
+using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosDeUso;
 
@@ -32,7 +33,7 @@ public class ConsultarAlertasCancelacionesVendedorCasoDeUso
         CancellationToken cancellationToken = default)
     {
         ValidarRequest(request);
-        var (fechaDesde, fechaHasta) = ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
+        var (fechaDesde, fechaHasta) = FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
@@ -67,32 +68,12 @@ public class ConsultarAlertasCancelacionesVendedorCasoDeUso
 
     private static void ValidarRequest(ReporteAlertasCancelacionesVendedorConsultaRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorio, nameof(request));
-
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorio, nameof(request));
-    }
-
-    private static (DateTime fechaDesde, DateTime fechaHasta) ConvertirYValidarFechas(string fechaDesdeStr, string fechaHastaStr)
-    {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr)
-            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaDesde"));
-        var fechaHasta = Formato.StringToDateTime(fechaHastaStr)
-            ?? throw new ArgumentException(string.Format(MensajesValidacion.FormatoCampoFechaInvalido, "FechaHasta"));
-
-        if (fechaDesde > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({fechaDesdeStr}) no puede ser mayor que 'Hasta' ({fechaHastaStr})");
-        }
-
-        return (fechaDesde, fechaHasta);
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
     }
 
     private async Task<RespuestaConsultaRepositorio<ReporteAlertasCancelacionesVendedorItemDto>> EjecutarConsultaSegunPaginacion(
         ReporteAlertasCancelacionesVendedorConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int? pagina,
         int? tamanoPagina,
@@ -107,9 +88,15 @@ public class ConsultarAlertasCancelacionesVendedorCasoDeUso
                 datos, totalRegistros, pagina.Value, tamanoPagina.Value);
         }
 
+        if (request.FechaHasta == null)
+        {
+            throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+        }
+
         var exportRequest = new ReporteAlertasCancelacionesVendedorExportarRequest(
-            request.FechaDesde,
+            TipoReporte: request.TipoReporte,
             request.FechaHasta,
+            request.FechaDesde,
             request.Sponsors,
             request.GruposProducto,
             request.Productos,

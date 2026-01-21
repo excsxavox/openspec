@@ -51,7 +51,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
                 Vendedores = request.Vendedores,
-                TipoReporte = request.TipoReporte,
+                TipoCancelacion = request.TipoCancelacion,  // Campo renombrado para evitar conflicto
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
             var query = AplicarFiltrosCancelaciones(context, filtros);
@@ -99,7 +99,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
                 Vendedores = request.Vendedores,
-                TipoReporte = request.TipoReporte,
+                TipoCancelacion = request.TipoCancelacion,  // Campo renombrado para evitar conflicto
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
             var query = AplicarFiltrosCancelaciones(context, filtros);
@@ -130,14 +130,14 @@ public class CancelacionRepositorio : ICancelacionRepositorio
     /// </summary>
     private sealed class FiltrosCancelacionesConfig
     {
-        public string FechaDesdeStr { get; set; } = string.Empty;
+        public string? FechaDesdeStr { get; set; }
         public string FechaHastaStr { get; set; } = string.Empty;
         public List<string>? GruposProducto { get; set; }
         public List<string>? Productos { get; set; }
         public List<string>? Planes { get; set; }
         public List<string>? Sponsors { get; set; }
         public List<string>? Vendedores { get; set; }
-        public int? TipoReporte { get; set; }
+        public int? TipoCancelacion { get; set; }  // Renombrado para evitar conflicto con TipoReporte del enum
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
@@ -151,14 +151,19 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         ReportesDbContext context,
         FiltrosCancelacionesConfig filtros)
     {
-        var fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr)
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
+        {
+            fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr)
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        }
+
         var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr)
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
 
         var query = context.HechosCancelaciones.AsNoTracking().AsQueryable();
         query = AplicarFiltroFecha(query, fechaDesde, fechaHasta);
-        query = AplicarFiltroTipoCancelacion(query, filtros.TipoReporte);
+        query = AplicarFiltroTipoCancelacion(query, filtros.TipoCancelacion);
         query = AplicarFiltroGruposProducto(query, filtros.GruposProducto);
         query = AplicarFiltroProductos(query, filtros.Productos);
         query = AplicarFiltroPlanes(query, filtros.Planes);
@@ -171,11 +176,20 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
     private static IQueryable<HechoCancelacion> AplicarFiltroFecha(
         IQueryable<HechoCancelacion> query,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
-        return query.Where(c => c.FechaRegistro >= fechaDesde && c.FechaRegistro < fechaHastaExclusiva);
+        
+        // Si FechaDesde viene, aplicar filtro completo. Si no, solo filtrar por FechaHasta
+        if (fechaDesde.HasValue)
+        {
+            return query.Where(c => c.FechaRegistro >= fechaDesde.Value && c.FechaRegistro < fechaHastaExclusiva);
+        }
+        else
+        {
+            return query.Where(c => c.FechaRegistro < fechaHastaExclusiva);
+        }
     }
 
     private static IQueryable<HechoCancelacion> AplicarFiltroTipoCancelacion(

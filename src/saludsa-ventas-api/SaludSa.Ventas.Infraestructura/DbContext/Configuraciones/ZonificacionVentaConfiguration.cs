@@ -11,7 +11,7 @@ public class ZonificacionVentaConfiguration : IEntityTypeConfiguration<Zonificac
 {
     public void Configure(EntityTypeBuilder<ZonificacionVenta> builder)
     {
-        builder.ToTable("ZonificacionVenta");
+        builder.ToTable("ZonificacionVenta", "Ventas");
 
         builder.HasKey(z => z.IdZonificacionVenta);
 

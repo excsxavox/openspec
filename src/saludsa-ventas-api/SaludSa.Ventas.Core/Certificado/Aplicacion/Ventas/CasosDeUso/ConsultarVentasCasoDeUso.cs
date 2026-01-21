@@ -28,7 +28,7 @@ public class ConsultarVentasCasoDeUso
     /// </summary>
     public async Task<RespuestaConsultaRepositorio<VentaDto>> EjecutarAsync(
         ConsultarVentasRequest request,
-        Guid idCompania,
+        Guid? idCompania,
         int? pagina = null,
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
@@ -36,10 +36,12 @@ public class ConsultarVentasCasoDeUso
         try
         {
             // Convertir request a filtros del repositorio
+            // Nota: IdCompania puede ser null cuando se busca por número de identificación
             var filtros = new ConsultarVentasFiltros(
                 IdCompania: idCompania,
                 IdVentas: request.IdVentas,
                 IdCliente: request.IdCliente,
+                IdsClientes: request.IdsClientes, // Lista de clientes para búsqueda por número de identificación
                 IdInterviniente: request.IdInterviniente,  // Mantener compatibilidad hacia atrás
                 IdCatEtapa: request.IdCatEtapa,
                 IdCatEstado: request.IdCatEstado,

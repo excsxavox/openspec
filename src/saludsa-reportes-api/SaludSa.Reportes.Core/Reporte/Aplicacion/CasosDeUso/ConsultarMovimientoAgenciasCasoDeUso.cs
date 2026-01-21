@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
+using Reportes.Aplicacion.Helpers;
+using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Aplicacion.Helpers;
-using SaludSa.Compartido.Utilities.Fecha;
 
 namespace Reportes.Aplicacion.CasosUso;
 
@@ -40,104 +40,13 @@ public class ConsultarMovimientoAgenciasCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        // Validar y convertir fechas obligatorias
-        if (string.IsNullOrWhiteSpace(request.FechaDesde))
-        {
-            throw new ArgumentException(MensajesValidacion.CampoFechaDesdeObligatorioYNoVacio, nameof(request));
-        }
-
-        if (string.IsNullOrWhiteSpace(request.FechaHasta))
-        {
-            throw new ArgumentException(MensajesValidacion.CampoFechaHastaObligatorioYNoVacio, nameof(request));
-        }
-
-        // Validar que al menos un sponsor esté presente
-        if (request.Sponsors == null || request.Sponsors.Count == 0)
-        {
-            throw new ArgumentException("El campo 'Sponsors' es obligatorio y debe contener al menos un valor.", nameof(request));
-        }
-
-        // Convertir strings a DateTime (valida formato, rango y fechas inválidas)
-        DateTime fechaDesde;
-        DateTime fechaHasta;
+        ValidarRequest(request);
+        FechaHelper.ConvertirYValidarFechas(request.FechaDesde, request.FechaHasta);
 
         try
         {
-            var fechaDesdeNullable = Formato.StringToDateTime(request.FechaDesde);
-            if (!fechaDesdeNullable.HasValue)
-            {
-                throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.", nameof(request));
-            }
-            fechaDesde = fechaDesdeNullable.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo 'FechaDesde': {ex.Message}", nameof(request), ex);
-        }
-
-        try
-        {
-            var fechaHastaNullable = Formato.StringToDateTime(request.FechaHasta);
-            if (!fechaHastaNullable.HasValue)
-            {
-                throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.", nameof(request));
-            }
-            fechaHasta = fechaHastaNullable.Value;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new ArgumentException($"Error en el campo 'FechaHasta': {ex.Message}", nameof(request), ex);
-        }
-
-        // Validar lógica de negocio: FechaDesde no puede ser mayor que FechaHasta
-        if (fechaDesde > fechaHasta)
-        {
-            throw new ArgumentException(
-                $"La fecha 'Desde' ({request.FechaDesde}) no puede ser mayor que la fecha 'Hasta' ({request.FechaHasta}).",
-                nameof(request));
-        }
-
-        try
-        {
-            RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto> respuestaRepositorio;
-
-            if (pagina.HasValue && tamanoPagina.HasValue)
-            {
-                var (datos, totalRegistros) = await _repositorio.ConsultarMovimientoAgenciasAsync(
-                    request,
-                    pagina.Value,
-                    tamanoPagina.Value,
-                    cancellationToken);
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>.ConPaginacion(
-                    datos: datos,
-                    totalRegistros: totalRegistros,
-                    pagina: pagina.Value,
-                    tamanoPagina: tamanoPagina.Value
-                );
-            }
-            else
-            {
-                var requestExportar = new ReporteMovimientoAgenciasExportarRequest(
-                    FechaDesde: request.FechaDesde,
-                    FechaHasta: request.FechaHasta,
-                    Sponsors: request.Sponsors,
-                    Perfiles: request.Perfiles,
-                    NombreUsuario: request.NombreUsuario
-                )
-                {
-                    FiltrosDinamicos = request.FiltrosDinamicos
-                };
-
-                var datos = await _repositorio.ConsultarMovimientoAgenciasParaExportarAsync(
-                    requestExportar,
-                    cancellationToken
-                );
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>.SinPaginacion(datos);
-            }
-
-            return respuestaRepositorio;
+            return await EjecutarConsultaSegunPaginacion(
+                request, pagina, tamanoPagina, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -145,5 +54,72 @@ public class ConsultarMovimientoAgenciasCasoDeUso
                 request.FechaDesde, request.FechaHasta, string.Join(", ", request.Sponsors ?? new List<string>()));
             throw new InvalidOperationException($"Error al consultar movimientos de agencias. FechaDesde: {request.FechaDesde}, FechaHasta: {request.FechaHasta}", ex);
         }
+    }
+
+    private static void ValidarRequest(ReporteMovimientoAgenciasConsultaRequest request)
+    {
+        FechaHelper.ValidarFechaHastaObligatoria(request.FechaHasta, nameof(request));
+
+        if (request.Sponsors == null || request.Sponsors.Count == 0)
+        {
+            throw new ArgumentException("El campo 'Sponsors' es obligatorio y debe contener al menos un valor.", nameof(request));
+        }
+    }
+
+    private async Task<RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>> EjecutarConsultaSegunPaginacion(
+        ReporteMovimientoAgenciasConsultaRequest request,
+        int? pagina,
+        int? tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        if (pagina.HasValue && tamanoPagina.HasValue)
+        {
+            return await ConsultarConPaginacion(request, pagina.Value, tamanoPagina.Value, cancellationToken);
+        }
+
+        return await ConsultarSinPaginacion(request, cancellationToken);
+    }
+
+    private async Task<RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>> ConsultarConPaginacion(
+        ReporteMovimientoAgenciasConsultaRequest request,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken)
+    {
+        var (datos, totalRegistros) = await _repositorio.ConsultarMovimientoAgenciasAsync(
+            request,
+            pagina,
+            tamanoPagina,
+            cancellationToken);
+
+        return RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>.ConPaginacion(
+            datos: datos,
+            totalRegistros: totalRegistros,
+            pagina: pagina,
+            tamanoPagina: tamanoPagina
+        );
+    }
+
+    private async Task<RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>> ConsultarSinPaginacion(
+        ReporteMovimientoAgenciasConsultaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var requestExportar = new ReporteMovimientoAgenciasExportarRequest(
+            FechaHasta: request.FechaHasta,
+            Sponsors: request.Sponsors,
+            FechaDesde: request.FechaDesde,  // Puede ser null
+            Perfiles: request.Perfiles,
+            NombreUsuario: request.NombreUsuario
+        )
+        {
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+
+        var datos = await _repositorio.ConsultarMovimientoAgenciasParaExportarAsync(
+            requestExportar,
+            cancellationToken
+        );
+
+        return RespuestaConsultaRepositorio<ReporteMovimientoAgenciasItemDto>.SinPaginacion(datos);
     }
 }
