@@ -19,7 +19,8 @@ public class CrearBlobControlador : ControllerBase
     }
 
     /// <summary>
-    /// Crea un nuevo blob
+    /// Crea un nuevo blob en el contenedor especificado.
+    /// Si se proporciona nombreConexion, se buscará el secreto en Key Vault con ese nombre exacto.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(BlobDto), StatusCodes.Status201Created)]
