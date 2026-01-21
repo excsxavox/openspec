@@ -63,23 +63,17 @@ public class RequerimientosContextoDbFactory : IDesignTimeDbContextFactory<Reque
             catch (Exception ex)
             {
                 // Si falla Key Vault, intentar desde ConnectionStrings
-                connectionString = configuration.GetConnectionString("RequerimientosDatabase");
-                if (string.IsNullOrEmpty(connectionString))
-                {
-                    throw new InvalidOperationException(
+                connectionString = configuration.GetConnectionString("RequerimientosDatabase") 
+                    ?? throw new InvalidOperationException(
                         $"No se pudo obtener la cadena de conexión desde Key Vault ni desde ConnectionStrings. Error: {ex.Message}");
-                }
             }
         }
         else
         {
             // Usar ConnectionStrings directamente
-            connectionString = configuration.GetConnectionString("RequerimientosDatabase");
-            if (string.IsNullOrEmpty(connectionString))
-            {
-                throw new InvalidOperationException(
+            connectionString = configuration.GetConnectionString("RequerimientosDatabase") 
+                ?? throw new InvalidOperationException(
                     "No se encontró la configuración de conexión en ConnectionStrings:RequerimientosDatabase");
-            }
         }
 
         // Configurar DbContext con la cadena de conexión

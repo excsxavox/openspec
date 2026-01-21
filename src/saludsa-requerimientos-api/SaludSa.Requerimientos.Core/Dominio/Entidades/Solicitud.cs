@@ -16,8 +16,8 @@ public class Solicitud : EntidadAuditable
     public string? Observacion { get; private set; }
     public string IdCatEstadoSolicitud { get; private set; } = string.Empty;
     public Guid? IdUsuarioAsignado { get; private set; }
-    public DateTime? FechaResolucion { get; private set; }
-    public string? ObservacionResolucion { get; private set; }
+    public DateTime? FechaResolucion { get; }
+    public string? ObservacionResolucion { get; }
 
     // Navegación
     public ICollection<TelefonoContacto> TelefonosContacto { get; private set; } = new List<TelefonoContacto>();
@@ -29,12 +29,12 @@ public class Solicitud : EntidadAuditable
         Guid idClientes,
         string idCatTipoSolicitud,
         string idCatTipoSolicitante,
-        string? nombreSolicitante,
-        string? relacionConTitular,
-        string? observacion,
         string idCatEstadoSolicitud,
-        Guid? idUsuarioAsignado,
-        string usuarioAuditoria)
+        string usuarioAuditoria,
+        string? nombreSolicitante = null,
+        string? relacionConTitular = null,
+        string? observacion = null,
+        Guid? idUsuarioAsignado = null)
     {
         IdSolicitudes = Guid.NewGuid();
         IdClientes = idClientes;

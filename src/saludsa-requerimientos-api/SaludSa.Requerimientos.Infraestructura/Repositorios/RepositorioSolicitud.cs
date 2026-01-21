@@ -39,7 +39,7 @@ public class RepositorioSolicitud : IRepositorioSolicitud
             // Guardar cambios (EF Core manejará la transacción automáticamente)
             await _contexto.SaveChangesAsync(cancellationToken);
 
-            // Recargar la entidad con sus relaciones para asegurar que todo esté sincronizado
+            // Recargar la entidad con sus relaciones para asegurar la sincronización completa
             await _contexto.Entry(solicitud)
                 .Collection(s => s.TelefonosContacto)
                 .LoadAsync(cancellationToken);

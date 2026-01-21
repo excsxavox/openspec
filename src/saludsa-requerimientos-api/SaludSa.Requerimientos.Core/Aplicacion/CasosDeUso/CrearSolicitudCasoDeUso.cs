@@ -61,7 +61,14 @@ public class CrearSolicitudCasoDeUso
         }
     }
 
-    private void ValidarSolicitud(CrearSolicitudSolicitud solicitud)
+    private static void ValidarSolicitud(CrearSolicitudSolicitud solicitud)
+    {
+        ValidarCamposRequeridos(solicitud);
+        ValidarSolicitanteTipoOtro(solicitud);
+        ValidarTelefonosContacto(solicitud);
+    }
+
+    private static void ValidarCamposRequeridos(CrearSolicitudSolicitud solicitud)
     {
         if (solicitud.IdClientes == Guid.Empty)
         {
@@ -82,48 +89,41 @@ public class CrearSolicitudCasoDeUso
         {
             throw new ValidacionDominioExcepcion("El IdCatEstadoSolicitud es requerido");
         }
+    }
 
-        // Validar que si TipoSolicitante es "Otro", se proporcione NombreSolicitante y RelacionConTitular
-        if (solicitud.IdCatTipoSolicitante.Equals("T_STNTE_OTRO", StringComparison.OrdinalIgnoreCase) ||
-            solicitud.IdCatTipoSolicitante.Equals("Otro", StringComparison.OrdinalIgnoreCase))
+    private static void ValidarSolicitanteTipoOtro(CrearSolicitudSolicitud solicitud)
+    {
+        var esTipoOtro = solicitud.IdCatTipoSolicitante.Equals("T_STNTE_OTRO", StringComparison.OrdinalIgnoreCase) ||
+                         solicitud.IdCatTipoSolicitante.Equals("Otro", StringComparison.OrdinalIgnoreCase);
+
+        if (!esTipoOtro)
         {
-            if (string.IsNullOrWhiteSpace(solicitud.NombreSolicitante))
-            {
-                throw new ValidacionDominioExcepcion("El NombreSolicitante es requerido cuando TipoSolicitante es 'Otro'");
-            }
-
-            if (string.IsNullOrWhiteSpace(solicitud.RelacionConTitular))
-            {
-                throw new ValidacionDominioExcepcion("La RelacionConTitular es requerida cuando TipoSolicitante es 'Otro'");
-            }
+            return;
         }
 
-        // Validar que haya al menos un teléfono de contacto
+        if (string.IsNullOrWhiteSpace(solicitud.NombreSolicitante))
+        {
+            throw new ValidacionDominioExcepcion("El NombreSolicitante es requerido cuando TipoSolicitante es 'Otro'");
+        }
+
+        if (string.IsNullOrWhiteSpace(solicitud.RelacionConTitular))
+        {
+            throw new ValidacionDominioExcepcion("La RelacionConTitular es requerida cuando TipoSolicitante es 'Otro'");
+        }
+    }
+
+    private static void ValidarTelefonosContacto(CrearSolicitudSolicitud solicitud)
+    {
         if (solicitud.TelefonosContacto == null || solicitud.TelefonosContacto.Count == 0)
         {
             throw new ValidacionDominioExcepcion("Debe proporcionar al menos un teléfono de contacto");
         }
 
-        // Validar teléfonos
         foreach (var telefono in solicitud.TelefonosContacto)
         {
-            if (string.IsNullOrWhiteSpace(telefono.IdCatTipoContacto))
-            {
-                throw new ValidacionDominioExcepcion("El IdCatTipoContacto es requerido para todos los teléfonos");
-            }
-
-            if (string.IsNullOrWhiteSpace(telefono.CodigoPais))
-            {
-                throw new ValidacionDominioExcepcion("El CodigoPais es requerido para todos los teléfonos");
-            }
-
-            if (string.IsNullOrWhiteSpace(telefono.NumeroTelefono))
-            {
-                throw new ValidacionDominioExcepcion("El NumeroTelefono es requerido para todos los teléfonos");
-            }
+            ValidarTelefono(telefono);
         }
 
-        // Validar que solo haya un teléfono principal
         var telefonosPrincipales = solicitud.TelefonosContacto.Count(t => t.EsPrincipal);
         if (telefonosPrincipales > 1)
         {
@@ -131,21 +131,39 @@ public class CrearSolicitudCasoDeUso
         }
     }
 
-    private Solicitud CrearEntidadSolicitud(CrearSolicitudSolicitud solicitud, string usuarioAuditoria)
+    private static void ValidarTelefono(dynamic telefono)
+    {
+        if (string.IsNullOrWhiteSpace(telefono.IdCatTipoContacto))
+        {
+            throw new ValidacionDominioExcepcion("El IdCatTipoContacto es requerido para todos los teléfonos");
+        }
+
+        if (string.IsNullOrWhiteSpace(telefono.CodigoPais))
+        {
+            throw new ValidacionDominioExcepcion("El CodigoPais es requerido para todos los teléfonos");
+        }
+
+        if (string.IsNullOrWhiteSpace(telefono.NumeroTelefono))
+        {
+            throw new ValidacionDominioExcepcion("El NumeroTelefono es requerido para todos los teléfonos");
+        }
+    }
+
+    private static Solicitud CrearEntidadSolicitud(CrearSolicitudSolicitud solicitud, string usuarioAuditoria)
     {
         return new Solicitud(
             solicitud.IdClientes,
             solicitud.IdCatTipoSolicitud,
             solicitud.IdCatTipoSolicitante,
+            solicitud.IdCatEstadoSolicitud,
+            usuarioAuditoria,
             solicitud.NombreSolicitante,
             solicitud.RelacionConTitular,
             solicitud.Observacion,
-            solicitud.IdCatEstadoSolicitud,
-            solicitud.IdUsuarioAsignado,
-            usuarioAuditoria);
+            solicitud.IdUsuarioAsignado);
     }
 
-    private void AsignarTelefonosAlSolicitud(
+    private static void AsignarTelefonosAlSolicitud(
         Solicitud entidadSolicitud,
         CrearSolicitudSolicitud solicitud,
         string usuarioAuditoria)
@@ -168,7 +186,7 @@ public class CrearSolicitudCasoDeUso
         }
     }
 
-    private SolicitudCreadaDto CrearRespuesta(Solicitud solicitud)
+    private static SolicitudCreadaDto CrearRespuesta(Solicitud solicitud)
     {
         return new SolicitudCreadaDto(
             solicitud.IdSolicitudes,
