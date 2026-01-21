@@ -35,6 +35,9 @@ public class PerfilMapeoConfigurador : IEntityTypeConfiguration<Core.Dominio.Ent
             .HasColumnName("DescripcionPerfil")
             .HasMaxLength(500);
 
+        builder.Property(p => p.IdAffinity)
+            .HasColumnName("IdAffinity");
+
         builder.Property(p => p.IdCompania)
             .HasColumnName("IdCompania")
             .IsRequired();
