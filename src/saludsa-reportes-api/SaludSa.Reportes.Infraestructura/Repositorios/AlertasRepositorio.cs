@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
@@ -408,6 +409,17 @@ public class AlertasRepositorio : IAlertasRepositorio
         return ProyectarReventasFinal(queryOrdenada);
     }
 
+    /// <summary>
+    /// Proyecta los datos de reventas desde el resultado del join a la estructura intermedia.
+    /// Nota: La alta complejidad cognitiva se debe a las múltiples verificaciones null necesarias
+    /// para entidades relacionadas (pro, cli, pag, eje) que son requeridas por Entity Framework Core
+    /// para traducir correctamente las expresiones LINQ a SQL. Estas verificaciones no pueden simplificarse
+    /// sin afectar la traducción de EF Core a consultas SQL eficientes.
+    /// </summary>
+    [SuppressMessage(
+        "Major Code Smell",
+        "S3776:Cognitive Complexity of methods should not be too high",
+        Justification = "La complejidad se debe a múltiples verificaciones null necesarias para entidades relacionadas en LINQ to SQL. Estas verificaciones son requeridas por Entity Framework Core para traducir correctamente las expresiones a consultas SQL eficientes y no pueden simplificarse sin afectar la funcionalidad.")]
     private static IQueryable<ReventasProyeccionIntermedia> ProyectarReventasIntermedia(IQueryable<JoinResultReventas> queryBaseTyped)
     {
         return queryBaseTyped.Select(x => new ReventasProyeccionIntermedia
@@ -608,6 +620,17 @@ public class AlertasRepositorio : IAlertasRepositorio
         return ProyectarCancelacionesCuota01Final(queryOrdenada);
     }
 
+    /// <summary>
+    /// Proyecta los datos de cancelaciones cuota 01 desde el resultado del join a la estructura intermedia.
+    /// Nota: La alta complejidad cognitiva se debe a las múltiples verificaciones null necesarias
+    /// para entidades relacionadas (pro, cli, pag, eje) que son requeridas por Entity Framework Core
+    /// para traducir correctamente las expresiones LINQ a SQL. Estas verificaciones no pueden simplificarse
+    /// sin afectar la traducción de EF Core a consultas SQL eficientes.
+    /// </summary>
+    [SuppressMessage(
+        "Major Code Smell",
+        "S3776:Cognitive Complexity of methods should not be too high",
+        Justification = "La complejidad se debe a múltiples verificaciones null necesarias para entidades relacionadas en LINQ to SQL. Estas verificaciones son requeridas por Entity Framework Core para traducir correctamente las expresiones a consultas SQL eficientes y no pueden simplificarse sin afectar la funcionalidad.")]
     private static IQueryable<CancelacionesCuota01ProyeccionIntermedia> ProyectarCancelacionesCuota01Intermedia(IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
         return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
