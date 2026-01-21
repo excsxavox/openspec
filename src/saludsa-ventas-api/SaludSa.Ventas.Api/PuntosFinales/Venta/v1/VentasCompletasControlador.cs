@@ -352,13 +352,9 @@ public class VentasCompletasControlador : ControllerBase
             return;
         }
 
-        foreach (var direccion in resultadoDirecciones.Valor.Direcciones)
-        {
-            if (EsDireccionValida(direccion) && !direccionesBienes.Contains(direccion))
-            {
-                direccionesBienes.Add(direccion);
-            }
-        }
+        var direccionesValidas = resultadoDirecciones.Valor.Direcciones
+            .Where(d => EsDireccionValida(d) && !direccionesBienes.Contains(d));
+        direccionesBienes.AddRange(direccionesValidas);
     }
 
     /// <summary>
