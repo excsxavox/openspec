@@ -26,4 +26,14 @@ public interface IServicioBlobStorage
     Task<bool> ExisteCertificadoAsync(
         string nombreArchivo,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Descarga un certificado PDF desde el blob storage usando la URL completa
+    /// </summary>
+    /// <param name="urlRepositorio">URL completa del blob</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Contenido del PDF en bytes, o null si no existe</returns>
+    Task<byte[]?> DescargarCertificadoPdfAsync(
+        string urlRepositorio,
+        CancellationToken cancellationToken = default);
 }

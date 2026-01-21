@@ -200,7 +200,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         htmlProcesado = ReemplazarNumeroCertificado(htmlProcesado, request.NumeroCertificado);
         htmlProcesado = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(htmlProcesado, cancellationToken);
         htmlProcesado = CorregirTablaFirmas(htmlProcesado);
-        htmlProcesado = AgregarMarcaAguaSiEsPreventa(htmlProcesado, request.EstadoVentaCodigo);
+        htmlProcesado = AgregarMarcaAguaSiEsPreventa(htmlProcesado, request.EstadoVentaCodigo, _servicioImagenes.ObtenerUrlMarcaAgua());
 
         return htmlProcesado;
     }
@@ -432,7 +432,6 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 
     #region Número de Certificado y Marca de Agua
 
-    private const string UrlMarcaAgua = "https://blnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados/MarcaAgua.png";
     private const string EstadoPreventa = "PREVENTA";
 
     /// <summary>
@@ -460,33 +459,39 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         };
 
         var htmlResultado = html;
-        foreach (var patron in patrones)
+        foreach (var patron in patrones.Where(p => htmlResultado.Contains(p, StringComparison.OrdinalIgnoreCase)))
         {
-            if (htmlResultado.Contains(patron, StringComparison.OrdinalIgnoreCase))
-            {
-                htmlResultado = htmlResultado.Replace(
-                    patron, 
-                    $"Nro. de Certificado: {numeroCertificado}", 
-                    StringComparison.OrdinalIgnoreCase);
-            }
+            htmlResultado = htmlResultado.Replace(
+                patron, 
+                $"Nro. de Certificado: {numeroCertificado}", 
+                StringComparison.OrdinalIgnoreCase);
         }
 
         return htmlResultado;
     }
 
     /// <summary>
-    /// Agrega una marca de agua al HTML si el estado de la venta es PREVENTA.
+    /// Agrega una marca de agua al HTML si el estado de la venta es diferente de PREVENTA.
     /// La marca de agua se posiciona en el centro de cada página.
+    /// Solo los certificados con estado PREVENTA NO llevan marca de agua.
     /// </summary>
-    private static string AgregarMarcaAguaSiEsPreventa(string html, string? estadoVentaCodigo)
+    private static string AgregarMarcaAguaSiEsPreventa(string html, string? estadoVentaCodigo, string urlMarcaAgua)
     {
         if (string.IsNullOrEmpty(html))
         {
             return html;
         }
 
-        if (string.IsNullOrWhiteSpace(estadoVentaCodigo) || 
-            !estadoVentaCodigo.Equals(EstadoPreventa, StringComparison.OrdinalIgnoreCase))
+        // Si el estado ES "PREVENTA", NO agregar marca de agua
+        if (!string.IsNullOrWhiteSpace(estadoVentaCodigo) && 
+            estadoVentaCodigo.Equals(EstadoPreventa, StringComparison.OrdinalIgnoreCase))
+        {
+            return html;
+        }
+
+        // Si el estado es diferente de PREVENTA (o no viene), agregar marca de agua
+        // Si no hay URL de marca de agua configurada, no agregar nada
+        if (string.IsNullOrWhiteSpace(urlMarcaAgua))
         {
             return html;
         }
@@ -520,7 +525,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
 </style>";
 
         // Elemento HTML de la imagen de marca de agua
-        var imgMarcaAgua = $@"<img src=""{UrlMarcaAgua}"" class=""marca-agua-preventa"" alt=""PREVENTA"" />";
+        var imgMarcaAgua = $@"<img src=""{urlMarcaAgua}"" class=""marca-agua-preventa"" alt=""PREVENTA"" />";
 
         // Insertar el CSS después de <head> o al inicio del HTML
         if (html.Contains("<head>", StringComparison.OrdinalIgnoreCase))
@@ -540,7 +545,7 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // Insertar la imagen después de <body> o al final
         if (html.Contains("<body", StringComparison.OrdinalIgnoreCase))
         {
-            var indexBodyCierre = html.IndexOf(">", html.IndexOf("<body", StringComparison.OrdinalIgnoreCase), StringComparison.Ordinal);
+            var indexBodyCierre = html.IndexOf('>', html.IndexOf("<body", StringComparison.OrdinalIgnoreCase));
             if (indexBodyCierre > 0)
             {
                 html = html.Insert(indexBodyCierre + 1, imgMarcaAgua);

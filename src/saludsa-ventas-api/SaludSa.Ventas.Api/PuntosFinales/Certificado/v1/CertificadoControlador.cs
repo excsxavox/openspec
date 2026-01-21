@@ -13,6 +13,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Certificado.v1;
 public class CertificadoControlador : ControllerBase
 {
     private const string ExtensionPdf = ".pdf";
+    private const string EstadoPreventa = "PREVENTA";
 
     private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
     private readonly IServicioPdf _servicioPdf;
@@ -50,9 +51,24 @@ public class CertificadoControlador : ControllerBase
     {
         // Obtener formato siempre desde la configuración (sin valores hardcodeados)
         var formatoSalida = _configuration["Certificado:FormatoSalidaPorDefecto"];
+        var esPreventa = EsPreventa(request.EstadoVentaCodigo);
 
+        // Si tiene NumeroCertificado (sin importar si es PREVENTA o no),
+        // verificar si ya existe en BD con Repositorio → descargar del blob
+        if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
+        {
+            var pdfExistente = await ObtenerCertificadoExistenteAsync(request.NumeroCertificado, cancellationToken);
+            if (pdfExistente != null)
+            {
+                var nombreArchivoExistente = $"{request.NumeroCertificado}{ExtensionPdf}";
+                return File(pdfExistente, "application/pdf", nombreArchivoExistente);
+            }
+        }
 
         // 1. Generar certificado HTML usando el caso de uso existente
+        // Nota: El caso de uso ya maneja la marca de agua:
+        //   - SI es PREVENTA: SIN marca de agua
+        //   - NO es PREVENTA: CON marca de agua
         var resultado = await _generarCertificadoCasoDeUso.EjecutarAsync(request, cancellationToken);
 
         if (!resultado.EsExitoso)
@@ -99,11 +115,12 @@ public class CertificadoControlador : ControllerBase
                     opciones: null, // Usar las del appsettings.json
                     cancellationToken: cancellationToken);
 
-                // Si se proporciona NumeroCertificado, guardar en Blob Storage y actualizar documento
-                string? urlRepositorio = null;
+                // Guardar en Blob Storage y actualizar BD si tiene NumeroCertificado
+                // (ya verificamos arriba que no existe en BD, así que aquí siempre guardamos)
                 if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
                 {
-                    urlRepositorio = await GuardarCertificadoEnBlobAsync(
+                    // Ignoramos el valor de retorno porque solo necesitamos persistir el PDF
+                    _ = await GuardarCertificadoEnBlobAsync(
                         pdfBytes, 
                         request.NumeroCertificado, 
                         cancellationToken);
@@ -171,5 +188,40 @@ public class CertificadoControlador : ControllerBase
         }
 
         return urlRepositorio;
+    }
+
+    /// <summary>
+    /// Verifica si el estado de la venta es PREVENTA
+    /// </summary>
+    private static bool EsPreventa(string? estadoVentaCodigo)
+    {
+        return !string.IsNullOrWhiteSpace(estadoVentaCodigo) &&
+               estadoVentaCodigo.Equals(EstadoPreventa, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Obtiene el certificado PDF existente desde el blob si ya fue generado anteriormente
+    /// </summary>
+    private async Task<byte[]?> ObtenerCertificadoExistenteAsync(
+        string numeroCertificado,
+        CancellationToken cancellationToken)
+    {
+        // Buscar el documento en la BD por número de certificado
+        var documento = await _documentoRepositorio.ObtenerPorNumeroCertificadoConTrackingAsync(
+            numeroCertificado,
+            cancellationToken);
+
+        // Si no existe o no tiene Repositorio, retornar null para que se genere
+        if (documento == null || string.IsNullOrWhiteSpace(documento.Repositorio))
+        {
+            return null;
+        }
+
+        // Descargar el PDF desde el blob
+        var pdfBytes = await _servicioBlobStorage.DescargarCertificadoPdfAsync(
+            documento.Repositorio,
+            cancellationToken);
+
+        return pdfBytes;
     }
 }

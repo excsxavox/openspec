@@ -127,6 +127,81 @@ public class ServicioBlobStorage : IServicioBlobStorage
         }
     }
 
+    public async Task<byte[]?> DescargarCertificadoPdfAsync(
+        string urlRepositorio,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(urlRepositorio))
+        {
+            return null;
+        }
+
+        try
+        {
+            var connectionString = await ObtenerConnectionStringAsync();
+            var blobServiceClient = new BlobServiceClient(connectionString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(NombreContenedor);
+
+            // Extraer el nombre del blob de la URL
+            var nombreBlob = ExtraerNombreBlobDeUrl(urlRepositorio);
+            if (string.IsNullOrEmpty(nombreBlob))
+            {
+                return null;
+            }
+
+            var blobClient = containerClient.GetBlobClient(nombreBlob);
+
+            // Verificar si existe
+            var exists = await blobClient.ExistsAsync(cancellationToken);
+            if (!exists.Value)
+            {
+                return null;
+            }
+
+            // Descargar el contenido
+            using var memoryStream = new MemoryStream();
+            await blobClient.DownloadToAsync(memoryStream, cancellationToken);
+            return memoryStream.ToArray();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al descargar certificado PDF desde Blob Storage",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "UrlRepositorio", urlRepositorio }
+                });
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Extrae el nombre del blob de una URL completa
+    /// Ejemplo: https://blnexsadev.blob.core.windows.net/certificados/CERTIFICADOS/DESTINO/CERT-001.pdf
+    /// Retorna: CERTIFICADOS/DESTINO/CERT-001.pdf
+    /// </summary>
+    private static string? ExtraerNombreBlobDeUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return null;
+        }
+
+        // Los segmentos incluyen "/" como primer elemento y "/certificados/" como segundo
+        // El resto son las partes del path del blob
+        var segments = uri.Segments;
+        if (segments.Length < 3)
+        {
+            return null;
+        }
+
+        // Saltar el primer segmento ("/") y el contenedor ("certificados/")
+        // y unir el resto
+        var blobPath = string.Join("", segments.Skip(2));
+        return Uri.UnescapeDataString(blobPath);
+    }
+
     private async Task<string> ObtenerConnectionStringAsync()
     {
         if (!string.IsNullOrEmpty(_connectionStringCache))

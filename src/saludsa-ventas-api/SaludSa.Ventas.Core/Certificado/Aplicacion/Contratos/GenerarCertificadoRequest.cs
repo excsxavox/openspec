@@ -37,7 +37,8 @@ public record GenerarCertificadoRequest(
     string? DirectorioBase = null,
     
     /// <summary>
-    /// Estado de la venta. Si es "PREVENTA", se agrega marca de agua al certificado.
+    /// Estado de la venta. Si es "PREVENTA", NO se agrega marca de agua.
+    /// Para cualquier otro valor (o si no se envía), se agrega marca de agua al certificado.
     /// </summary>
     string? EstadoVentaCodigo = null,
     
