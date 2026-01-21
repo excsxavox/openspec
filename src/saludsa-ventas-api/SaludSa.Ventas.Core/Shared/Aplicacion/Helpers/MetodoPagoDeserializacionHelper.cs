@@ -3,8 +3,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
 namespace SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;

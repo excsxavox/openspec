@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
 
 namespace SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
