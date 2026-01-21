@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  sqlserver-requerimientos:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver-requerimientos
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Password123!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - requerimientos-db-data:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U SA -P Password123! -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  requerimientos-db-data:

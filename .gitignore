@@ -105,3 +105,4 @@ ejecutar-sonar.ps1
 sonar_report/*
 sonar_prompts/*
 test_grpc/*
+sonar/*
