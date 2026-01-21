@@ -554,6 +554,7 @@ public class GuardarVentaCompletaCasoDeUso
                     EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
                     CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
                     Observaciones = inmuebleRequest.Observaciones,
+                    DetalleEstructura = inmuebleRequest.DetalleEstructura,
                     Activo = true,
                     FechaCreacion = DateTime.UtcNow,
                     UsuarioCreacion = usuarioAuditoria
@@ -596,6 +597,7 @@ public class GuardarVentaCompletaCasoDeUso
                 inmueble.EsZonaUrbana = inmuebleRequest.EsZonaUrbana;
                 inmueble.CumpleValidaciones = inmuebleRequest.CumpleValidaciones;
                 inmueble.Observaciones = inmuebleRequest.Observaciones;
+                inmueble.DetalleEstructura = inmuebleRequest.DetalleEstructura;
                 inmueble.FechaModificacion = DateTime.UtcNow;
                 inmueble.UsuarioModificacion = usuarioAuditoria;
             }
@@ -617,9 +619,10 @@ public class GuardarVentaCompletaCasoDeUso
                 DistanciaMarMetros: inmueble.DistanciaMarMetros,
                 EsRegionInsular: inmueble.EsRegionInsular,
                 EsZonaUrbana: inmueble.EsZonaUrbana,
-                CumpleValidaciones: inmueble.CumpleValidaciones,
-                Observaciones: inmueble.Observaciones,
-                Activo: inmueble.Activo,
+            CumpleValidaciones: inmueble.CumpleValidaciones,
+            Observaciones: inmueble.Observaciones,
+            DetalleEstructura: inmueble.DetalleEstructura,
+            Activo: inmueble.Activo,
                 FechaCreacion: inmueble.FechaCreacion,
                 FechaModificacion: inmueble.FechaModificacion,
                 FechaEliminacion: inmueble.FechaEliminacion,

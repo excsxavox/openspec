@@ -351,6 +351,7 @@ public class ActualizarVentaCompletaCasoDeUso
             EsZonaUrbana: i.EsZonaUrbana,
             CumpleValidaciones: i.CumpleValidaciones,
             Observaciones: i.Observaciones,
+            DetalleEstructura: i.DetalleEstructura,
             Activo: i.Activo,
             FechaCreacion: i.FechaCreacion,
             FechaModificacion: i.FechaModificacion,
@@ -938,6 +939,7 @@ public class ActualizarVentaCompletaCasoDeUso
             EsZonaUrbana = request.EsZonaUrbana,
             CumpleValidaciones = request.CumpleValidaciones ?? false,
             Observaciones = request.Observaciones,
+            DetalleEstructura = request.DetalleEstructura,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -1007,6 +1009,9 @@ public class ActualizarVentaCompletaCasoDeUso
 
         if (request.Observaciones != null)
             inmueble.Observaciones = request.Observaciones;
+
+        if (request.DetalleEstructura != null)
+            inmueble.DetalleEstructura = request.DetalleEstructura;
     }
 
     private static void AplicarActualizacionesValidacionesInmueble(Inmueble inmueble, ActualizarInmuebleRequest request)
@@ -1062,6 +1067,7 @@ public class ActualizarVentaCompletaCasoDeUso
             EsZonaUrbana: inmueble.EsZonaUrbana,
             CumpleValidaciones: inmueble.CumpleValidaciones,
             Observaciones: inmueble.Observaciones,
+            DetalleEstructura: inmueble.DetalleEstructura,
             Activo: inmueble.Activo,
             FechaCreacion: inmueble.FechaCreacion,
             FechaModificacion: inmueble.FechaModificacion,

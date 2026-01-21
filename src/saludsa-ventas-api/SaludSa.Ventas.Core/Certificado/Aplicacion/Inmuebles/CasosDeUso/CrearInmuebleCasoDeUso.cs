@@ -97,6 +97,7 @@ public class CrearInmuebleCasoDeUso
                 EsZonaUrbana = request.EsZonaUrbana,
                 CumpleValidaciones = request.CumpleValidaciones,
                 Observaciones = request.Observaciones,
+                DetalleEstructura = request.DetalleEstructura,
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow,
                 UsuarioCreacion = usuarioAuditoria

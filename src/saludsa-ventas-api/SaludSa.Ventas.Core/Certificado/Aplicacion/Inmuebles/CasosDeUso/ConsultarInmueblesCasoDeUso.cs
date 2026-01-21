@@ -110,6 +110,7 @@ public class ConsultarInmueblesCasoDeUso
             EsZonaUrbana: inmueble.EsZonaUrbana,
             CumpleValidaciones: inmueble.CumpleValidaciones,
             Observaciones: inmueble.Observaciones,
+            DetalleEstructura: inmueble.DetalleEstructura,
             Activo: inmueble.Activo,
             FechaCreacion: inmueble.FechaCreacion,
             FechaModificacion: inmueble.FechaModificacion,

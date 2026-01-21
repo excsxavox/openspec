@@ -23,4 +23,5 @@ public record ActualizarInmuebleRequest(
     bool? EsRegionInsular = null,
     bool? EsZonaUrbana = null,
     bool CumpleValidaciones = false,
-    string? Observaciones = null);
+    string? Observaciones = null,
+    string? DetalleEstructura = null);
