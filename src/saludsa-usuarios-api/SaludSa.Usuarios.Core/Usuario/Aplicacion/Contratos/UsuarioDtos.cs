@@ -132,7 +132,8 @@ public record ListarUsuariosSolicitud(
     List<Guid>? IdPerfiles = null,  // Lista de IDs de perfiles para filtrar (opcional)
     string? Estado = null,
     string? Identificacion = null,
-    string? Correo = null
+    string? Correo = null,
+    string? Busqueda = null  // Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)
 );
 
 /// <summary>

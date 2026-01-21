@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
@@ -19,6 +20,7 @@ namespace Reportes.Infraestructura.Repositorios;
 public class AlertasRepositorio : IAlertasRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
+    private const string MensajeRequestCamposRequeridos = "El request debe tener todos los campos requeridos especificados";
     
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
@@ -79,11 +81,11 @@ public class AlertasRepositorio : IAlertasRepositorio
         public string? NombreTitular { get; set; }
         public decimal ValoresDevueltos { get; set; }
         public string? Estado { get; set; }
-        public string? FechaCancelacion { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
         public string? DescripcionJson { get; set; }
-        public string? FechaUltimaDevolucion { get; set; }
+        public DateTime? FechaUltimaDevolucion { get; set; }
     }
 
     /// <summary>
@@ -304,13 +306,19 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasReventasConsultaRequest(
-                FechaHasta: request.FechaHasta,
-                FechaDesde: request.FechaDesde,  // Puede ser null
-                Sponsors: request.Sponsors,
-                GruposProducto: request.GruposProducto,
-                Productos: request.Productos,
-                Planes: request.Planes)
+                TipoReporte: request.TipoReporte,
+                request.FechaHasta,
+                request.FechaDesde,
+                request.Sponsors,
+                request.GruposProducto,
+                request.Productos,
+                request.Planes)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -366,10 +374,11 @@ public class AlertasRepositorio : IAlertasRepositorio
                    on hecho.IdCliente equals previo.IdCliente into previoGrp
                from prev in previoGrp.DefaultIfEmpty()
                where hecho.CmpFechaVenta <= fechaHasta
+                  && prev.IdClientePlanProducto != null
                   && prev.FechaCancelacion != null
                   && prev.FechaCancelacion < hecho.CmpFechaVenta
-                  && prev.IdClientePlanProducto != null
-                  && prev.IdClientePlanProducto != hecho.IdClientePlanProducto
+                  && hecho.IdClientePlanProducto != null
+                  && prev.IdClientePlanProducto!.Value != hecho.IdClientePlanProducto!.Value
                select new JoinResultReventas { hecho = hecho, cli = cli, pro = pro, eje = eje, pag = pag, prev = prev };
         
         // Si FechaDesde viene, aplicar filtro adicional
@@ -400,32 +409,39 @@ public class AlertasRepositorio : IAlertasRepositorio
         return ProyectarReventasFinal(queryOrdenada);
     }
 
+    /// <summary>
+    /// Proyecta los datos de reventas desde el resultado del join a la estructura intermedia.
+    /// Nota: La alta complejidad cognitiva se debe a las múltiples verificaciones null necesarias
+    /// para entidades relacionadas (pro, cli, pag, eje) que son requeridas por Entity Framework Core
+    /// para traducir correctamente las expresiones LINQ a SQL. Estas verificaciones no pueden simplificarse
+    /// sin afectar la traducción de EF Core a consultas SQL eficientes.
+    /// </summary>
+    [SuppressMessage(
+        "Major Code Smell",
+        "S3776:Cognitive Complexity of methods should not be too high",
+        Justification = "La complejidad se debe a múltiples verificaciones null necesarias para entidades relacionadas en LINQ to SQL. Estas verificaciones son requeridas por Entity Framework Core para traducir correctamente las expresiones a consultas SQL eficientes y no pueden simplificarse sin afectar la funcionalidad.")]
     private static IQueryable<ReventasProyeccionIntermedia> ProyectarReventasIntermedia(IQueryable<JoinResultReventas> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => CrearReventasProyeccionIntermedia(x));
-    }
-
-    private static ReventasProyeccionIntermedia CrearReventasProyeccionIntermedia(JoinResultReventas x)
-    {
-        return new ReventasProyeccionIntermedia
+        return queryBaseTyped.Select(x => new ReventasProyeccionIntermedia
         {
             IdClientePlanProducto = x.hecho.IdClientePlanProducto,
             CmpFechaVenta = x.hecho.CmpFechaVenta,
             Estado = x.hecho.Estado,
             IdJson = x.hecho.IdJson,
-            FechaCancelacion = ObtenerFechaCancelacionPrevia(x.prev),
-            GrupoProducto = ObtenerGrupoProducto(x.pro),
-            Producto = ObtenerProducto(x.pro),
-            Plan = ObtenerPlan(x.pro),
-            Identificacion = ObtenerIdentificacionCliente(x.cli),
-            NombresApellidos = ObtenerNombresApellidosCliente(x.cli),
-            Ciudad = ObtenerCiudadCliente(x.cli),
-            CuotasCobradas = ObtenerCuotasCobradas(x.pag),
-            CedulaEjecutivo = ObtenerCedulaEjecutivo(x.eje),
-            EjecutivoSponsor = ObtenerEjecutivoSponsor(x.eje)
-        };
+            FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : null,
+            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+            Producto = x.pro != null ? x.pro.Producto : null,
+            Plan = x.pro != null ? x.pro.PlanProducto : null,
+            Identificacion = x.cli != null ? x.cli.Identificacion : null,
+            NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
+            Ciudad = x.cli != null ? x.cli.Ciudad : null,
+            CuotasCobradas = (decimal)(x.pag!.CuotasCobradas ?? 0),
+            CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
+            EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null
+        });
     }
 
+    // Métodos auxiliares mantenidos para uso fuera de LINQ (si se necesitan)
     private static DateTime? ObtenerFechaCancelacionPrevia(HechoContrato? prev) => prev?.FechaCancelacion;
     private static string? ObtenerGrupoProducto(DimProducto? pro) => pro?.CmpNombreGrupoProducto;
     private static string? ObtenerProducto(DimProducto? pro) => pro?.Producto;
@@ -433,7 +449,6 @@ public class AlertasRepositorio : IAlertasRepositorio
     private static string? ObtenerIdentificacionCliente(DimCliente? cli) => cli?.Identificacion;
     private static string? ObtenerNombresApellidosCliente(DimCliente? cli) => cli?.NombresApellidos;
     private static string? ObtenerCiudadCliente(DimCliente? cli) => cli?.Ciudad;
-    private static decimal ObtenerCuotasCobradas(MetricaPago? pag) => pag?.CuotasCobradas ?? 0;
     private static string? ObtenerCedulaEjecutivo(DimEjecutivo? eje) => eje?.CedulaEjecutivo;
     private static string? ObtenerEjecutivoSponsor(DimEjecutivo? eje) => eje?.EjecutivoSponsor;
 
@@ -509,13 +524,19 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasCancelacionesCuota01ConsultaRequest(
-                FechaHasta: request.FechaHasta,
-                FechaDesde: request.FechaDesde,  // Puede ser null
-                Sponsors: request.Sponsors,
-                GruposProducto: request.GruposProducto,
-                Productos: request.Productos,
-                Planes: request.Planes)
+                TipoReporte: request.TipoReporte,
+                request.FechaHasta,
+                request.FechaDesde,
+                request.Sponsors,
+                request.GruposProducto,
+                request.Productos,
+                request.Planes)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -599,28 +620,34 @@ public class AlertasRepositorio : IAlertasRepositorio
         return ProyectarCancelacionesCuota01Final(queryOrdenada);
     }
 
+    /// <summary>
+    /// Proyecta los datos de cancelaciones cuota 01 desde el resultado del join a la estructura intermedia.
+    /// Nota: La alta complejidad cognitiva se debe a las múltiples verificaciones null necesarias
+    /// para entidades relacionadas (pro, cli, pag, eje) que son requeridas por Entity Framework Core
+    /// para traducir correctamente las expresiones LINQ a SQL. Estas verificaciones no pueden simplificarse
+    /// sin afectar la traducción de EF Core a consultas SQL eficientes.
+    /// </summary>
+    [SuppressMessage(
+        "Major Code Smell",
+        "S3776:Cognitive Complexity of methods should not be too high",
+        Justification = "La complejidad se debe a múltiples verificaciones null necesarias para entidades relacionadas en LINQ to SQL. Estas verificaciones son requeridas por Entity Framework Core para traducir correctamente las expresiones a consultas SQL eficientes y no pueden simplificarse sin afectar la funcionalidad.")]
     private static IQueryable<CancelacionesCuota01ProyeccionIntermedia> ProyectarCancelacionesCuota01Intermedia(IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => CrearCancelacionesCuota01ProyeccionIntermedia(x));
-    }
-
-    private static CancelacionesCuota01ProyeccionIntermedia CrearCancelacionesCuota01ProyeccionIntermedia(JoinResultCancelacionesCuota01 x)
-    {
-        return new CancelacionesCuota01ProyeccionIntermedia
+        return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
         {
-            GrupoProducto = ObtenerGrupoProducto(x.pro),
-            Producto = ObtenerProducto(x.pro),
-            Plan = ObtenerPlan(x.pro),
-            IdentificacionTitular = ObtenerIdentificacionCliente(x.cli),
-            NombreTitular = ObtenerNombresApellidosCliente(x.cli),
-            DireccionInmueble = ObtenerCiudadCliente(x.cli),
+            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
+            Producto = x.pro != null ? x.pro.Producto : null,
+            Plan = x.pro != null ? x.pro.PlanProducto : null,
+            IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
+            NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
+            DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
             FechaVenta = x.hecho.CmpFechaVenta,
             FechaCancelacion = x.hecho.FechaCancelacion,
-            CuotasCobradas = ObtenerCuotasCobradas(x.pag),
-            IdentificacionVendedor = ObtenerCedulaEjecutivo(x.eje),
-            NombreVendedor = ObtenerEjecutivoSponsor(x.eje),
+            CuotasCobradas = (decimal)(x.pag!.CuotasCobradas ?? 0),
+            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
+            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
             Estado = x.hecho.Estado
-        };
+        });
     }
 
     private static IQueryable<ReporteAlertasCancelacionesCuota01ItemDto> ProyectarCancelacionesCuota01Final(IQueryable<CancelacionesCuota01ProyeccionIntermedia> queryIntermedia)
@@ -693,14 +720,20 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasCancelacionesVendedorConsultaRequest(
-                FechaHasta: request.FechaHasta,
-                FechaDesde: request.FechaDesde,  // Puede ser null
-                Sponsors: request.Sponsors,
-                GruposProducto: request.GruposProducto,
-                Productos: request.Productos,
-                Planes: request.Planes,
-                Vendedores: request.Vendedores)
+                TipoReporte: request.TipoReporte,
+                request.FechaHasta,
+                request.FechaDesde,
+                request.Sponsors,
+                request.GruposProducto,
+                request.Productos,
+                request.Planes,
+                request.Vendedores)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -780,8 +813,8 @@ public class AlertasRepositorio : IAlertasRepositorio
                 GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
                 Producto = x.pro != null ? x.pro.Producto : null,
                 Plan = x.pro != null ? x.pro.PlanProducto : null,
-                IdentificacionVendedor = x.eje != null ? (x.eje.CedulaEjecutivo ?? string.Empty) : string.Empty,
-                NombreVendedor = x.eje != null ? (x.eje.EjecutivoSponsor ?? string.Empty) : string.Empty,
+                IdentificacionVendedor = x.eje!.CedulaEjecutivo ?? string.Empty,
+                NombreVendedor = x.eje!.EjecutivoSponsor ?? string.Empty,
                 Sucursal = x.hecho.IdJson ?? string.Empty
             })
             .Select(g => new
@@ -794,9 +827,9 @@ public class AlertasRepositorio : IAlertasRepositorio
                 g.Key.Sucursal,
                 NumVentas = g.Count(),
                 Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                               (x.pag == null || x.pag.CuotasCobradas == null || x.pag.CuotasCobradas <= 2)),
+                                               (x.pag!.CuotasCobradas == null || x.pag!.CuotasCobradas.Value <= 2)),
                 Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                 x.pag != null && x.pag.CuotasCobradas != null && x.pag.CuotasCobradas >= 3)
+                                                 x.pag!.CuotasCobradas != null && x.pag!.CuotasCobradas.Value >= 3)
             })
             .OrderByDescending(x => x.NumVentas);
 
@@ -871,13 +904,19 @@ public class AlertasRepositorio : IAlertasRepositorio
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
+            if (request.FechaHasta == null)
+            {
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
+            }
+
             var consultaRequest = new ReporteAlertasDevolucionesConsultaRequest(
-                FechaHasta: request.FechaHasta,
-                FechaDesde: request.FechaDesde,  // Puede ser null
-                Sponsors: request.Sponsors,
-                GruposProducto: request.GruposProducto,
-                Productos: request.Productos,
-                Planes: request.Planes)
+                TipoReporte: request.TipoReporte,
+                request.FechaHasta,
+                request.FechaDesde,
+                request.Sponsors,
+                request.GruposProducto,
+                request.Productos,
+                request.Planes)
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
@@ -936,7 +975,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         // Si FechaDesde viene, aplicar filtro adicional
         if (fechaDesde.HasValue)
         {
-            query = query.Where(x => x.dev != null && x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesde.Value);
+            var fechaDesdeValue = fechaDesde.Value;
+            query = query.Where(x => x.dev!.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesdeValue);
         }
         
         return query;
@@ -960,13 +1000,13 @@ public class AlertasRepositorio : IAlertasRepositorio
             {
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
                 NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-                ValoresDevueltos = x.dev != null ? (x.dev.ValoresDevueltos ?? 0m) : 0m,
+                ValoresDevueltos = x.dev!.ValoresDevueltos != null ? x.dev!.ValoresDevueltos.Value : 0m,
                 Estado = x.hecho.Estado,
-                FechaCancelacion = x.hecho.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.hecho.FechaCancelacion.Value) : null,
-                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
-                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                FechaCancelacion = x.hecho.FechaCancelacion,
+                IdentificacionVendedor = x.eje!.CedulaEjecutivo,
+                NombreVendedor = x.eje!.EjecutivoSponsor,
                 DescripcionJson = x.hecho.DescripcionJson,
-                FechaUltimaDevolucion = x.dev != null && x.dev.UltimaFechaDevolucion.HasValue ? Formato.DateTimeToString(x.dev.UltimaFechaDevolucion.Value) : null
+                FechaUltimaDevolucion = x.dev!.UltimaFechaDevolucion
             })
             .ToListAsync(cancellationToken);
     }
@@ -987,10 +1027,10 @@ public class AlertasRepositorio : IAlertasRepositorio
             NombreTitular = x.NombreTitular,
             ValoresDevueltos = x.ValoresDevueltos,
             Estado = x.Estado,
-            FechaCancelacion = x.FechaCancelacion,
+            FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
-            FechaUltimaDevolucion = x.FechaUltimaDevolucion
+            FechaUltimaDevolucion = x.FechaUltimaDevolucion.HasValue ? Formato.DateTimeToString(x.FechaUltimaDevolucion.Value) : null
         };
 
         if (!string.IsNullOrWhiteSpace(x.DescripcionJson))

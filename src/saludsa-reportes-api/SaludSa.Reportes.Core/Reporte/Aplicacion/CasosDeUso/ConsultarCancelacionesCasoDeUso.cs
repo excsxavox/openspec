@@ -1,5 +1,6 @@
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
+using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -72,7 +73,7 @@ public class ConsultarCancelacionesCasoDeUso
                     Planes: request.Planes,
                     Sponsors: request.Sponsors,
                     Vendedores: request.Vendedores,
-                    TipoReporte: request.TipoReporte
+                    TipoCancelacion: request.TipoCancelacion  // Campo renombrado para evitar conflicto
                 )
                 {
                     FiltrosDinamicos = request.FiltrosDinamicos
