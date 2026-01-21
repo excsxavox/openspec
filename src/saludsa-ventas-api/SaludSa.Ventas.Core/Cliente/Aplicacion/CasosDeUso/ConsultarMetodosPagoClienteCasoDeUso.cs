@@ -1,21 +1,32 @@
 using System.Linq;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
+using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
+using static SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoDeserializacionHelper;
 
 namespace SaludSa.Ventas.Core.Cliente.Aplicacion.CasosDeUso;
 
 public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoClienteCasoDeUso
 {
     private readonly IMetodoPagoClienteRepositorio _repositorio;
+    private readonly ISeguridadGrpcClient _seguridadGrpcClient;
+    private readonly ILogger<ConsultarMetodosPagoClienteCasoDeUso> _logger;
 
-    public ConsultarMetodosPagoClienteCasoDeUso(IMetodoPagoClienteRepositorio repositorio)
+
+    public ConsultarMetodosPagoClienteCasoDeUso(
+        IMetodoPagoClienteRepositorio repositorio,
+        ISeguridadGrpcClient seguridadGrpcClient,
+        ILogger<ConsultarMetodosPagoClienteCasoDeUso> logger)
     {
         _repositorio = repositorio ?? throw new System.ArgumentNullException(nameof(repositorio));
+        _seguridadGrpcClient = seguridadGrpcClient ?? throw new System.ArgumentNullException(nameof(seguridadGrpcClient));
+        _logger = logger ?? throw new System.ArgumentNullException(nameof(logger));
     }
 
     public async Task<Resultado<ConsultarMetodosPagoClienteResponse>> EjecutarAsync(
@@ -31,48 +42,14 @@ public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoCliente
 
         var metodosPago = await _repositorio.ConsultarTodosAsync(filtros, cancellationToken);
 
-        var metodosPagoDto = metodosPago.Select(mp =>
+        // Mapear a DTOs con deserialización de información (async para descifrar números si es necesario)
+        var metodosPagoDto = new List<MetodoPagoClienteDto>();
+        foreach (var mp in metodosPago)
         {
-            TarjetaCreditoClienteDto? tarjetaCredito = null;
-            TransferenciaBancariaClienteDto? transferenciaBancaria = null;
+            var (tarjetaCredito, transferenciaBancaria) = await DeserializarInformacionMetodoPagoAsync(
+                mp, _seguridadGrpcClient, _logger, cancellationToken);
 
-            // Intentar deserializar la información del método de pago
-            if (!string.IsNullOrWhiteSpace(mp.InformacionMetodoPago))
-            {
-                try
-                {
-                    // Intentar deserializar como tarjeta de crédito
-                    var tarjetaInfo = JsonSerializer.Deserialize<JsonElement>(mp.InformacionMetodoPago);
-                    if (tarjetaInfo.TryGetProperty("NumeroTarjeta", out _))
-                    {
-                        var tarjetaData = JsonSerializer.Deserialize<JsonElement>(mp.InformacionMetodoPago);
-                        tarjetaCredito = new TarjetaCreditoClienteDto
-                        {
-                            NumeroTarjeta = tarjetaData.GetProperty("NumeroTarjeta").GetString() ?? string.Empty,
-                            TitularTarjeta = tarjetaData.GetProperty("TitularTarjeta").GetString() ?? string.Empty,
-                            FechaExpiracion = tarjetaData.GetProperty("FechaExpiracion").GetString() ?? string.Empty,
-                            TipoTarjeta = tarjetaData.GetProperty("TipoTarjeta").GetString() ?? string.Empty
-                        };
-                    }
-                    // Intentar deserializar como transferencia bancaria
-                    else if (tarjetaInfo.TryGetProperty("NombreBanco", out _))
-                    {
-                        var transferenciaData = JsonSerializer.Deserialize<JsonElement>(mp.InformacionMetodoPago);
-                        transferenciaBancaria = new TransferenciaBancariaClienteDto
-                        {
-                            NombreBanco = transferenciaData.GetProperty("NombreBanco").GetString() ?? string.Empty,
-                            NumeroCuenta = transferenciaData.GetProperty("NumeroCuenta").GetString() ?? string.Empty,
-                            TipoCuenta = transferenciaData.GetProperty("TipoCuenta").GetString() ?? string.Empty
-                        };
-                    }
-                }
-                catch
-                {
-                    // Si falla la deserialización, se dejan como null
-                }
-            }
-
-            return new MetodoPagoClienteDto
+            metodosPagoDto.Add(new MetodoPagoClienteDto
             {
                 IdMetodosPago = mp.IdMetodosPago,
                 IdClientes = mp.IdClientes,
@@ -83,8 +60,8 @@ public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoCliente
                 FechaCreacion = mp.FechaCreacion,
                 TarjetaCredito = tarjetaCredito,
                 TransferenciaBancaria = transferenciaBancaria
-            };
-        }).ToList();
+            });
+        }
 
         var response = new ConsultarMetodosPagoClienteResponse
         {
@@ -93,4 +70,5 @@ public class ConsultarMetodosPagoClienteCasoDeUso : IConsultarMetodosPagoCliente
 
         return Resultado<ConsultarMetodosPagoClienteResponse>.Exito(response);
     }
+
 }

@@ -128,7 +128,7 @@ public record VariantesPreciosDto(
     /// <summary>
     /// Precio para contenido + estructura (is_content_covered=true, is_structure_covered=true)
     /// </summary>
-    PreciosPorPeriodicidadDto? ContenidoYEstructura
+    PreciosPorPeriodicidadDto? ContenidoEstructura
 );
 
 /// <summary>
