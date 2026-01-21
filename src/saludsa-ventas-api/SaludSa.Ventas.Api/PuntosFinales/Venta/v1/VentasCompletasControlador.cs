@@ -29,7 +29,6 @@ public class VentasCompletasControlador : ControllerBase
     private const string MensajeErrorAutorizacion = "Error de autorización";
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
-    private const int ID_GRUPO_PRODUCTO_BIENES = 2;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
     private readonly ActualizarVentaCompletaCasoDeUso _actualizarVentaCompletaCasoDeUso;

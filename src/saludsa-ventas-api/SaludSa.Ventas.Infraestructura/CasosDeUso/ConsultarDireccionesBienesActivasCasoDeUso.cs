@@ -8,12 +8,13 @@ using SaludSa.Ventas.Infraestructura.DbContext;
 namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 /// <summary>
-/// Caso de uso para consultar direcciones de bienes con seguro activo para un cliente natural
+/// Caso de uso para consultar direcciones de bienes con seguro activo para un cliente.
+/// Aplica tanto para clientes naturales como jurídicos.
+/// La presencia de inmuebles determina si una venta es de tipo BIENES.
 /// </summary>
 public class ConsultarDireccionesBienesActivasCasoDeUso
 {
     private readonly VentasDbContext _context;
-    private const int ID_GRUPO_PRODUCTO_BIENES = 2;
 
     public ConsultarDireccionesBienesActivasCasoDeUso(VentasDbContext context)
     {
@@ -49,7 +50,6 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
 
             if (interviniente == null)
             {
-                // Si no existe el interviniente, no hay direcciones activas
                 return Resultado<ConsultarDireccionesBienesActivasResponse>.Exito(
                     new ConsultarDireccionesBienesActivasResponse
                     {
@@ -58,20 +58,9 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
                     });
             }
 
-            // Verificar si es cliente natural (sin razón social)
+            // Verificar si es cliente natural (sin razón social) o jurídico (con razón social)
             var esClienteNatural = string.IsNullOrWhiteSpace(interviniente.RazonSocial);
             
-            if (!esClienteNatural)
-            {
-                // Solo validar para clientes naturales
-                return Resultado<ConsultarDireccionesBienesActivasResponse>.Exito(
-                    new ConsultarDireccionesBienesActivasResponse
-                    {
-                        Direcciones = new List<string>(),
-                        EsClienteNatural = false
-                    });
-            }
-
             // Buscar el cliente asociado al interviniente
             var cliente = await _context.Clientes
                 .AsNoTracking()
@@ -82,48 +71,47 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
 
             if (cliente == null)
             {
-                // Si no existe el cliente, no hay direcciones activas
                 return Resultado<ConsultarDireccionesBienesActivasResponse>.Exito(
                     new ConsultarDireccionesBienesActivasResponse
                     {
                         Direcciones = new List<string>(),
-                        EsClienteNatural = true
+                        EsClienteNatural = esClienteNatural
                     });
             }
 
-            // Consultar ventas activas del cliente que sean de tipo bienes
-            var ventasActivasBienes = await _context.Ventas
+            // Consultar ventas activas del cliente
+            // No filtramos por IdGrupoProducto - la presencia de inmuebles determina si es tipo BIENES
+            var ventasActivasCliente = await _context.Ventas
                 .AsNoTracking()
                 .Where(v => v.Activo &&
                            v.IdCompania == request.IdCompania &&
-                           v.IdGrupoProducto == ID_GRUPO_PRODUCTO_BIENES &&
                            (v.IdClienteTipoContratante == cliente.IdClientes ||
                             v.IdClienteTipoTitular == cliente.IdClientes) &&
                            (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+                .Select(v => v.IdVentas)
                 .ToListAsync(cancellationToken);
 
-            if (ventasActivasBienes.Count == 0)
+            if (ventasActivasCliente.Count == 0)
             {
                 return Resultado<ConsultarDireccionesBienesActivasResponse>.Exito(
                     new ConsultarDireccionesBienesActivasResponse
                     {
                         Direcciones = new List<string>(),
-                        EsClienteNatural = true
+                        EsClienteNatural = esClienteNatural
                     });
             }
 
-            // Obtener los IDs de las ventas activas
-            var idsVentasActivas = ventasActivasBienes.Select(v => v.IdVentas).ToList();
-
-            // Obtener todos los inmuebles de las ventas activas
+            // Obtener todos los inmuebles activos de las ventas activas del cliente
+            // La presencia de inmuebles indica que es una venta de tipo BIENES
             var inmueblesActivos = await _context.Inmuebles
                 .AsNoTracking()
-                .Where(i => i.Activo && idsVentasActivas.Contains(i.IdVentas))
+                .Where(i => i.Activo && ventasActivasCliente.Contains(i.IdVentas))
                 .ToListAsync(cancellationToken);
 
             // Construir la lista de direcciones únicas
             var direcciones = inmueblesActivos
-                .Select(i => ConstruirDireccionCompleta(i))
+                .Select(ConstruirDireccionCompleta)
+                .Where(d => !string.IsNullOrWhiteSpace(d) && d != "DIRECCIÓN NO ESPECIFICADA")
                 .Distinct()
                 .OrderBy(d => d)
                 .ToList();
@@ -132,7 +120,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
                 new ConsultarDireccionesBienesActivasResponse
                 {
                     Direcciones = direcciones,
-                    EsClienteNatural = true
+                    EsClienteNatural = esClienteNatural
                 });
         }
         catch (Exception ex)
@@ -165,7 +153,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
         
         if (string.IsNullOrWhiteSpace(direccion))
         {
-            direccion = "DIRECCIÓN NO ESPECIFICADA";
+            return "DIRECCIÓN NO ESPECIFICADA";
         }
 
         return direccion;
