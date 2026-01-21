@@ -75,6 +75,18 @@ public class UsuarioRepositorio : IUsuarioRepositorio
             consultaBase = consultaBase.Where(u => u.Correo != null && u.Correo.Contains(opciones.Correo));
         }
 
+        // Filtrar por búsqueda general (nombres, apellidos, identificación y correo)
+        if (!string.IsNullOrWhiteSpace(opciones.Busqueda))
+        {
+            var busqueda = opciones.Busqueda.Trim();
+            consultaBase = consultaBase.Where(u =>
+                (u.Nombre != null && u.Nombre.Contains(busqueda)) ||
+                (u.Apellido != null && u.Apellido.Contains(busqueda)) ||
+                (u.Documento != null && u.Documento.Contains(busqueda)) ||
+                (u.Correo != null && u.Correo.Contains(busqueda))
+            );
+        }
+
         // IMPORTANTE: Obtener total ANTES de aplicar ordenamiento y paginación
         // Ejecutar el count directamente sobre la consulta filtrada (sin ordenamiento ni paginación)
         // El count debe ejecutarse ANTES de cualquier operación de ordenamiento o paginación

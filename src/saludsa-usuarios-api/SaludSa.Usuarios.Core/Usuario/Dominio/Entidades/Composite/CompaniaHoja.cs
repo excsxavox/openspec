@@ -6,10 +6,10 @@ namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Composite;
 public class CompaniaHoja : ICompaniaComponente
 {
     public Guid IdCompania { get; }
-    public string CodigoCompania { get; }
+    public string? CodigoCompania { get; }
     public string RazonSocial { get; }
 
-    public CompaniaHoja(Guid idCompania, string codigoCompania, string razonSocial)
+    public CompaniaHoja(Guid idCompania, string? codigoCompania, string razonSocial)
     {
         IdCompania = idCompania;
         CodigoCompania = codigoCompania;
