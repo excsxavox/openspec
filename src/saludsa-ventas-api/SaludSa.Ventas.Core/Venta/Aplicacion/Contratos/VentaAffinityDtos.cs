@@ -27,9 +27,7 @@ public record RegistrarPersonaAffinityRequest(
     string NumeroCuenta,
     bool AceptacionDigital,
     // Titular de la cuenta (opcional)
-    TitularAffinityRequest? Titular,
-    // IdVentas para guardar el certificate_number en Ventas.Documentos
-    Guid? IdVentas = null
+    TitularAffinityRequest? Titular
 );
 
 /// <summary>
@@ -233,9 +231,7 @@ public record RegistrarPropiedadAffinityRequest(
     // Datos de facturación
     FacturacionAffinityRequest? Facturacion,
     // Sucursales
-    List<SucursalAffinityRequest>? Sucursales,
-    // IdVentas para guardar el certificate_number en Ventas.Documentos
-    Guid? IdVentas = null
+    List<SucursalAffinityRequest>? Sucursales
 );
 
 /// <summary>

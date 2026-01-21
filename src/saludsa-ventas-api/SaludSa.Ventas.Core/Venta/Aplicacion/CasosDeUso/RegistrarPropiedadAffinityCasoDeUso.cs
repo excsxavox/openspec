@@ -1,7 +1,4 @@
 using Microsoft.Extensions.Logging;
-using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
-using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
-using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Contratos;
 using SaludSa.Ventas.Nucleo.Venta.Aplicacion.Puertos;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
@@ -12,13 +9,11 @@ namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para registrar una propiedad/venta en Affinity
 /// Llama al endpoint de Affinity: POST /api/sales/property
+/// Solo consulta a Affinity y retorna la respuesta sin guardar en BD
 /// </summary>
 public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCasoDeUso
 {
     private readonly IServicioVentaAffinity _servicioVentaAffinity;
-    private readonly IDocumentoRepositorio _documentoRepositorio;
-    private readonly IVentaRepositorio _ventaRepositorio;
-    private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ILogger<RegistrarPropiedadAffinityCasoDeUso> _logger;
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -30,15 +25,9 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
 
     public RegistrarPropiedadAffinityCasoDeUso(
         IServicioVentaAffinity servicioVentaAffinity,
-        IDocumentoRepositorio documentoRepositorio,
-        IVentaRepositorio ventaRepositorio,
-        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
         ILogger<RegistrarPropiedadAffinityCasoDeUso> logger)
     {
         _servicioVentaAffinity = servicioVentaAffinity;
-        _documentoRepositorio = documentoRepositorio;
-        _ventaRepositorio = ventaRepositorio;
-        _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio;
         _logger = logger;
     }
 
@@ -93,21 +82,8 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
                 var contratoId = response?.ContratoId;
                 var certificado = response?.NumeroCertificado;
                 _logger.LogInformation(
-                    "Propiedad registrada exitosamente - ContratoId: {ContratoId}, Certificado: {Certificado}",
+                    "Propiedad registrada exitosamente en Affinity - ContratoId: {ContratoId}, Certificado: {Certificado}",
                     contratoId, certificado);
-            }
-
-            // Guardar el certificate_number en Ventas.Documentos si se proporcionó IdVentas y el certificado
-            if (response != null && 
-                !string.IsNullOrWhiteSpace(response.NumeroCertificado) &&
-                request.IdVentas.HasValue &&
-                request.IdVentas.Value != Guid.Empty)
-            {
-                await GuardarDocumentoDesdeAffinityAsync(
-                    request.IdVentas.Value,
-                    response.NumeroCertificado,
-                    request.Identificacion,
-                    cancellationToken);
             }
 
             return new RegistrarPropiedadAffinityResultado(
@@ -200,79 +176,6 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
         }
 
         return affinityRequest;
-    }
-
-    /// <summary>
-    /// Guarda el documento en Ventas.Documentos después de recibir el certificate_number de Affinity
-    /// </summary>
-    private async Task GuardarDocumentoDesdeAffinityAsync(
-        Guid idVentas,
-        string numeroCertificado,
-        string identificacion,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            // Validar que la venta exista
-            var venta = await _ventaRepositorio.ObtenerPorIdAsync(idVentas, cancellationToken);
-            if (venta == null)
-            {
-                _logger.LogWarning("No se encontró la venta con ID {IdVentas} para guardar el documento", idVentas);
-                return;
-            }
-
-            // Crear el documento con valores por defecto para registro de Affinity
-            var documento = new Documento
-            {
-                IdDocumentos = Guid.NewGuid(),
-                IdVentas = idVentas,
-                IdCatTipoDocumento = "CERTIFICADO_AFFINITY",
-                NumeroCertificado = numeroCertificado,
-                Repositorio = "AFFINITY",
-                NombreArchivo = $"certificado_{identificacion}_{numeroCertificado}",
-                Extension = "pdf",
-                Tamanio = 0, // Documento generado en Affinity, no tenemos el tamaño
-                IdCatEstadoDocumento = "GENERADO",
-                IdGeneradoPorUsuario = venta.IdVendedor,
-                FechaGeneracion = DateTime.UtcNow,
-                ReferenciaExterna = numeroCertificado,
-                Activo = true,
-                FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = "SISTEMA_AFFINITY"
-            };
-
-            // Guardar documento
-            await _documentoRepositorio.CrearAsync(documento, cancellationToken);
-
-            // Actualizar número de certificado en tablas de reportes
-            try
-            {
-                await _actualizarNumeroCertificadoServicio.ActualizarNumeroCertificadoAsync(
-                    idVentas,
-                    numeroCertificado,
-                    cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex,
-                    "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}",
-                    idVentas);
-            }
-
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Documento guardado exitosamente para venta {IdVentas} con certificado {Certificado}",
-                    idVentas,
-                    numeroCertificado);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex,
-                "Error al guardar documento desde Affinity para venta {IdVentas}",
-                idVentas);
-        }
     }
 }
 

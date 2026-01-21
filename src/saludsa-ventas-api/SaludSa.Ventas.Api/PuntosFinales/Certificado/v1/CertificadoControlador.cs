@@ -5,6 +5,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Certificado.v1;
 
@@ -14,25 +15,32 @@ public class CertificadoControlador : ControllerBase
 {
     private const string ExtensionPdf = ".pdf";
     private const string EstadoPreventa = "PREVENTA";
+    
+    // GUIDs de catálogos para Documentos
+    private const string IdCatTipoDocumentoCertificado = "c9e8b847-7730-4937-8287-879dbca74db8";
+    private const string IdCatEstadoDocumentoGenerado = "e68729ab-9564-4896-b7b8-f5c5ac38acc7";
 
     private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
     private readonly IServicioPdf _servicioPdf;
     private readonly IConfiguration _configuration;
     private readonly IServicioBlobStorage _servicioBlobStorage;
     private readonly IDocumentoRepositorio _documentoRepositorio;
+    private readonly IVentaRepositorio _ventaRepositorio;
 
     public CertificadoControlador(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
         IServicioPdf servicioPdf,
         IConfiguration configuration,
         IServicioBlobStorage servicioBlobStorage,
-        IDocumentoRepositorio documentoRepositorio)
+        IDocumentoRepositorio documentoRepositorio,
+        IVentaRepositorio ventaRepositorio)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _servicioPdf = servicioPdf;
         _configuration = configuration;
         _servicioBlobStorage = servicioBlobStorage;
         _documentoRepositorio = documentoRepositorio;
+        _ventaRepositorio = ventaRepositorio;
     }
 
     /// <summary>
@@ -51,13 +59,16 @@ public class CertificadoControlador : ControllerBase
     {
         // Obtener formato siempre desde la configuración (sin valores hardcodeados)
         var formatoSalida = _configuration["Certificado:FormatoSalidaPorDefecto"];
-        var esPreventa = EsPreventa(request.EstadoVentaCodigo);
 
         // Si tiene NumeroCertificado (sin importar si es PREVENTA o no),
         // verificar si ya existe en BD con Repositorio → descargar del blob
         if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
         {
-            var pdfExistente = await ObtenerCertificadoExistenteAsync(request.NumeroCertificado, cancellationToken);
+            var pdfExistente = await ObtenerCertificadoExistenteAsync(
+                request.IdVentas,
+                request.NumeroCertificado,
+                cancellationToken);
+
             if (pdfExistente != null)
             {
                 var nombreArchivoExistente = $"{request.NumeroCertificado}{ExtensionPdf}";
@@ -115,14 +126,25 @@ public class CertificadoControlador : ControllerBase
                     opciones: null, // Usar las del appsettings.json
                     cancellationToken: cancellationToken);
 
-                // Guardar en Blob Storage y actualizar BD si tiene NumeroCertificado
-                // (ya verificamos arriba que no existe en BD, así que aquí siempre guardamos)
+                // Guardar en Blob Storage y crear/actualizar documento SOLO si se proporciona NumeroCertificado
                 if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
                 {
-                    // Ignoramos el valor de retorno porque solo necesitamos persistir el PDF
+                    // Crear documento si no existe y se proporcionó IdVentas e IdGeneradoPorUsuario
+                    if (request.IdVentas.HasValue && request.IdVentas.Value != Guid.Empty &&
+                        request.IdGeneradoPorUsuario.HasValue && request.IdGeneradoPorUsuario.Value != Guid.Empty)
+                    {
+                        await CrearDocumentoSiNoExisteAsync(
+                            request.IdVentas.Value,
+                            request.NumeroCertificado,
+                            request.IdGeneradoPorUsuario.Value,
+                            cancellationToken);
+                    }
+
+                    // Guardar PDF en Blob Storage y actualizar documento
                     _ = await GuardarCertificadoEnBlobAsync(
                         pdfBytes, 
-                        request.NumeroCertificado, 
+                        request.NumeroCertificado,
+                        request.IdVentas,
                         cancellationToken);
                 }
 
@@ -158,11 +180,63 @@ public class CertificadoControlador : ControllerBase
     }
 
     /// <summary>
+    /// Crea un documento en la tabla Documentos si no existe cuando se proporciona IdVentas y NumeroCertificado
+    /// </summary>
+    private async Task CrearDocumentoSiNoExisteAsync(
+        Guid idVentas,
+        string numeroCertificado,
+        Guid idGeneradoPorUsuario,
+        CancellationToken cancellationToken)
+    {
+        // Verificar si ya existe un documento con este IdVentas y NumeroCertificado
+        var documentosExistentes = await _documentoRepositorio.ConsultarTodosAsync(
+            new ConsultarDocumentosFiltros(
+                IdVentas: idVentas,
+                IdCatTipoDocumento: IdCatTipoDocumentoCertificado,
+                NumeroCertificado: numeroCertificado),
+            cancellationToken);
+
+        var documentoExistente = documentosExistentes
+            .FirstOrDefault(d => d.Activo && 
+                d.IdCatTipoDocumento == IdCatTipoDocumentoCertificado &&
+                d.NumeroCertificado == numeroCertificado);
+
+        if (documentoExistente != null)
+        {
+            // Ya existe, no hacer nada
+            return;
+        }
+
+        // Crear el documento con valores por defecto
+        var documento = new Documento
+        {
+            IdDocumentos = Guid.NewGuid(),
+            IdVentas = idVentas,
+            IdCatTipoDocumento = IdCatTipoDocumentoCertificado,
+            NumeroCertificado = numeroCertificado,
+            Repositorio = string.Empty, // Se actualizará cuando se guarde el PDF en Blob Storage
+            NombreArchivo = $"{numeroCertificado}{ExtensionPdf}",
+            Extension = "pdf",
+            Tamanio = 0, // Se actualizará cuando se guarde el PDF y se calcule su tamaño
+            IdCatEstadoDocumento = IdCatEstadoDocumentoGenerado,
+            IdGeneradoPorUsuario = idGeneradoPorUsuario,
+            FechaGeneracion = DateTime.UtcNow,
+            ReferenciaExterna = null, // Campo opcional, se puede actualizar después si es necesario
+            Activo = true,
+            FechaCreacion = DateTime.UtcNow,
+            UsuarioCreacion = "SISTEMA"
+        };
+
+        await _documentoRepositorio.CrearAsync(documento, cancellationToken);
+    }
+
+    /// <summary>
     /// Guarda el certificado PDF en Blob Storage y actualiza el campo Repositorio en la tabla Documentos
     /// </summary>
     private async Task<string?> GuardarCertificadoEnBlobAsync(
         byte[] pdfBytes,
         string numeroCertificado,
+        Guid? idVentas,
         CancellationToken cancellationToken)
     {
         // Subir el PDF a Blob Storage con el número de certificado como nombre
@@ -171,10 +245,39 @@ public class CertificadoControlador : ControllerBase
             numeroCertificado,
             cancellationToken);
 
-        // Buscar el documento existente por número de certificado y actualizar el Repositorio
-        var documentoExistente = await _documentoRepositorio.ObtenerPorNumeroCertificadoConTrackingAsync(
-            numeroCertificado,
-            cancellationToken);
+        // Buscar el documento existente para actualizar el Repositorio
+        Documento? documentoExistente = null;
+
+        if (idVentas.HasValue && idVentas.Value != Guid.Empty)
+        {
+            // Buscar por IdVentas y NumeroCertificado si se proporciona IdVentas
+            var documentos = await _documentoRepositorio.ConsultarTodosAsync(
+                new ConsultarDocumentosFiltros(
+                    IdVentas: idVentas.Value,
+                    IdCatTipoDocumento: IdCatTipoDocumentoCertificado,
+                    NumeroCertificado: numeroCertificado),
+                cancellationToken);
+
+            documentoExistente = documentos
+                .FirstOrDefault(d => d.Activo && 
+                    d.IdCatTipoDocumento == IdCatTipoDocumentoCertificado &&
+                    d.NumeroCertificado == numeroCertificado);
+
+            // Si encontramos el documento, necesitamos obtenerlo con tracking para actualizarlo
+            if (documentoExistente != null)
+            {
+                documentoExistente = await _documentoRepositorio.ObtenerPorIdConTrackingAsync(
+                    documentoExistente.IdDocumentos,
+                    cancellationToken);
+            }
+        }
+        else
+        {
+            // Buscar solo por número de certificado (comportamiento anterior)
+            documentoExistente = await _documentoRepositorio.ObtenerPorNumeroCertificadoConTrackingAsync(
+                numeroCertificado,
+                cancellationToken);
+        }
 
         if (documentoExistente != null)
         {
@@ -206,10 +309,39 @@ public class CertificadoControlador : ControllerBase
         string numeroCertificado,
         CancellationToken cancellationToken)
     {
-        // Buscar el documento en la BD por número de certificado
-        var documento = await _documentoRepositorio.ObtenerPorNumeroCertificadoConTrackingAsync(
-            numeroCertificado,
-            cancellationToken);
+        return await ObtenerCertificadoExistenteAsync(null, numeroCertificado, cancellationToken);
+    }
+
+    /// <summary>
+    /// Obtiene el certificado PDF existente desde el blob si ya fue generado anteriormente
+    /// Busca por IdVentas y NumeroCertificado si se proporciona IdVentas, o solo por NumeroCertificado si no
+    /// </summary>
+    private async Task<byte[]?> ObtenerCertificadoExistenteAsync(
+        Guid? idVentas,
+        string numeroCertificado,
+        CancellationToken cancellationToken)
+    {
+        Documento? documento = null;
+
+        if (idVentas.HasValue && idVentas.Value != Guid.Empty)
+        {
+            // Buscar por IdVentas y NumeroCertificado
+            var documentos = await _documentoRepositorio.ConsultarTodosAsync(
+                new ConsultarDocumentosFiltros(
+                    IdVentas: idVentas.Value,
+                    NumeroCertificado: numeroCertificado),
+                cancellationToken);
+
+            documento = documentos
+                .FirstOrDefault(d => d.Activo && d.NumeroCertificado == numeroCertificado);
+        }
+        else
+        {
+            // Buscar solo por número de certificado
+            documento = await _documentoRepositorio.ObtenerPorNumeroCertificadoConTrackingAsync(
+                numeroCertificado,
+                cancellationToken);
+        }
 
         // Si no existe o no tiene Repositorio, retornar null para que se genere
         if (documento == null || string.IsNullOrWhiteSpace(documento.Repositorio))
