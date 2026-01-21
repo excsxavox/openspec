@@ -877,6 +877,13 @@ public class GuardarVentaCompletaCasoDeUso
                 {
                     return validacionInmuebles;
                 }
+
+                // Validar que cliente natural no tenga venta activa de bienes con la misma dirección
+                var validacionDireccionDuplicada = await ValidarDireccionDuplicadaClienteNaturalAsync(request, idCompania, cancellationToken);
+                if (validacionDireccionDuplicada != null)
+                {
+                    return validacionDireccionDuplicada;
+                }
             }
 
             // A partir de aquí se crean entidades en el contexto, por lo que cualquier fallo
@@ -1095,6 +1102,161 @@ public class GuardarVentaCompletaCasoDeUso
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Valida que un cliente natural no tenga una venta activa de bienes con la misma dirección del inmueble
+    /// </summary>
+    private async Task<Resultado<GuardarVentaCompletaResponse>?> ValidarDireccionDuplicadaClienteNaturalAsync(
+        GuardarVentaCompletaRequest request,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        // Solo validar si es producto tipo bienes (IdGrupoProducto = 2)
+        if (!EsProductoTipoBienes(request.IdGrupoProducto))
+        {
+            return null;
+        }
+
+        // Verificar que tenga inmuebles para validar
+        if (request.Inmuebles == null || request.Inmuebles.Count == 0)
+        {
+            return null;
+        }
+
+        // Obtener el cliente contratante para verificar si es natural
+        var clienteContratante = await _context.Clientes
+            .AsNoTracking()
+            .Include(c => c.Interviniente)
+            .FirstOrDefaultAsync(c => c.IdClientes == request.IdClienteTipoContratante && c.Activo, cancellationToken);
+
+        if (clienteContratante == null || clienteContratante.Interviniente == null)
+        {
+            return null; // No se puede validar si no existe el cliente o interviniente
+        }
+
+        // Verificar si es cliente natural (sin razón social)
+        var esClienteNatural = string.IsNullOrWhiteSpace(clienteContratante.Interviniente.RazonSocial);
+        if (!esClienteNatural)
+        {
+            return null; // Solo validar para clientes naturales
+        }
+
+        // Consultar ventas activas del cliente que sean de tipo bienes
+        var ventasActivasBienes = await _context.Ventas
+            .AsNoTracking()
+            .Where(v => v.Activo &&
+                       v.IdCompania == idCompania &&
+                       v.IdGrupoProducto == request.IdGrupoProducto &&
+                       (v.IdClienteTipoContratante == request.IdClienteTipoContratante ||
+                        v.IdClienteTipoTitular == request.IdClienteTipoContratante) &&
+                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+            .ToListAsync(cancellationToken);
+
+        if (ventasActivasBienes.Count == 0)
+        {
+            return null; // No hay ventas activas de bienes para este cliente
+        }
+
+        // Obtener los IDs de las ventas activas
+        var idsVentasActivas = ventasActivasBienes.Select(v => v.IdVentas).ToList();
+
+        // Obtener todos los inmuebles de las ventas activas
+        var inmueblesExistentes = await _context.Inmuebles
+            .AsNoTracking()
+            .Where(i => i.Activo && idsVentasActivas.Contains(i.IdVentas))
+            .ToListAsync(cancellationToken);
+
+        // Comparar cada inmueble nuevo con los existentes
+        foreach (var inmuebleNuevo in request.Inmuebles)
+        {
+            var inmuebleDuplicado = inmueblesExistentes
+                .FirstOrDefault(i => SonDireccionesIguales(inmuebleNuevo, i));
+
+            if (inmuebleDuplicado != null)
+            {
+                // Construir la dirección completa para el mensaje de error
+                var direccionCompleta = ConstruirDireccionCompleta(inmuebleDuplicado);
+                
+                return Resultado<GuardarVentaCompletaResponse>.Fallo(
+                    $"El cliente ya dispone de un plan activo para el bien en la dirección: {direccionCompleta}. No puede continuar con la venta.");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Compara si dos inmuebles tienen la misma dirección
+    /// </summary>
+    private static bool SonDireccionesIguales(
+        InmuebleCompletoRequest inmueble1,
+        Inmueble inmueble2)
+    {
+        // Normalizar y comparar los campos principales de la dirección
+        var callePrincipal1 = NormalizarTexto(inmueble1.CallePrincipal ?? string.Empty);
+        var callePrincipal2 = NormalizarTexto(inmueble2.CallePrincipal ?? string.Empty);
+
+        var numeroCasa1 = NormalizarTexto(inmueble1.NumeroCasa ?? string.Empty);
+        var numeroCasa2 = NormalizarTexto(inmueble2.NumeroCasa ?? string.Empty);
+
+        var sector1 = NormalizarTexto(inmueble1.Sector ?? string.Empty);
+        var sector2 = NormalizarTexto(inmueble2.Sector ?? string.Empty);
+
+        // Comparar provincia y ciudad
+        var mismaProvincia = inmueble1.IdCatProvincia == inmueble2.IdCatProvincia;
+        var mismaCiudad = inmueble1.IdCatCiudad == inmueble2.IdCatCiudad;
+
+        // Dos direcciones son iguales si:
+        // - Misma provincia y ciudad
+        // - Misma calle principal
+        // - Mismo número de casa
+        // - Mismo sector (si ambos tienen sector)
+        return mismaProvincia &&
+               mismaCiudad &&
+               callePrincipal1 == callePrincipal2 &&
+               numeroCasa1 == numeroCasa2 &&
+               (string.IsNullOrWhiteSpace(sector1) || string.IsNullOrWhiteSpace(sector2) || sector1 == sector2);
+    }
+
+    /// <summary>
+    /// Normaliza un texto para comparación (mayúsculas, sin espacios extra)
+    /// </summary>
+    private static string NormalizarTexto(string texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            return string.Empty;
+
+        return texto.Trim().ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// Construye la dirección completa del inmueble para mostrar en el mensaje de error
+    /// </summary>
+    private static string ConstruirDireccionCompleta(Inmueble inmueble)
+    {
+        var partes = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CallePrincipal))
+            partes.Add(inmueble.CallePrincipal.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.NumeroCasa))
+            partes.Add(inmueble.NumeroCasa.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.Sector))
+            partes.Add(inmueble.Sector.ToUpperInvariant());
+
+        if (!string.IsNullOrWhiteSpace(inmueble.CalleSecundaria))
+            partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
+
+        var direccion = string.Join(" Y ", partes);
+        
+        if (string.IsNullOrWhiteSpace(direccion))
+        {
+            direccion = "DIRECCIÓN NO ESPECIFICADA";
+        }
+
+        return direccion;
     }
 
     #endregion
