@@ -20,4 +20,5 @@ public record ActualizarVentaRequest(
     string IdCatTipoVenta,
     Guid IdVendedor,
     Guid IdJerarquiaZona,
-    Guid IdLugar);
+    Guid IdLugar,
+    Guid? IdIntervinienteEmpresa = null);

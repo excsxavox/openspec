@@ -10,6 +10,7 @@ public record VentaDto(
     Guid IdClienteTipoContratante,
     Guid IdClienteTipoTitular,
     Guid IdIntervinienteTipoFacturacion,
+    Guid? IdIntervinienteEmpresa,
     int IdGrupoProducto,
     int IdProducto,
     int IdPlan,

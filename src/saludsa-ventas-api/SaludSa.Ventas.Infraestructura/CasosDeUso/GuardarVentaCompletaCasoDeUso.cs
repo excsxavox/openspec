@@ -144,6 +144,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdClienteTipoContratante = request.IdClienteTipoContratante,
             IdClienteTipoTitular = request.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa = request.IdIntervinienteEmpresa,
             IdGrupoProducto = request.IdGrupoProducto,
             IdProducto = request.IdProducto,
             IdPlan = request.IdPlan,
@@ -201,6 +202,7 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdClienteTipoContratante = request.IdClienteTipoContratante;
         venta.IdClienteTipoTitular = request.IdClienteTipoTitular;
         venta.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
+        venta.IdIntervinienteEmpresa = request.IdIntervinienteEmpresa;
         venta.IdGrupoProducto = request.IdGrupoProducto;
         venta.IdProducto = request.IdProducto;
         venta.IdPlan = request.IdPlan;
@@ -554,7 +556,7 @@ public class GuardarVentaCompletaCasoDeUso
                     EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
                     CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
                     Observaciones = inmuebleRequest.Observaciones,
-                    DetalleEstructura = inmuebleRequest.DetalleEstructura,
+                    DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura),
                     Activo = true,
                     FechaCreacion = DateTime.UtcNow,
                     UsuarioCreacion = usuarioAuditoria
@@ -597,7 +599,7 @@ public class GuardarVentaCompletaCasoDeUso
                 inmueble.EsZonaUrbana = inmuebleRequest.EsZonaUrbana;
                 inmueble.CumpleValidaciones = inmuebleRequest.CumpleValidaciones;
                 inmueble.Observaciones = inmuebleRequest.Observaciones;
-                inmueble.DetalleEstructura = inmuebleRequest.DetalleEstructura;
+                inmueble.DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura);
                 inmueble.FechaModificacion = DateTime.UtcNow;
                 inmueble.UsuarioModificacion = usuarioAuditoria;
             }
@@ -643,6 +645,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdClienteTipoContratante: venta.IdClienteTipoContratante,
             IdClienteTipoTitular: venta.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
             IdGrupoProducto: venta.IdGrupoProducto,
             IdProducto: venta.IdProducto,
             IdPlan: venta.IdPlan,
@@ -1089,9 +1092,12 @@ public class GuardarVentaCompletaCasoDeUso
             return "El monto debe ser mayor a cero";
         }
 
-        if (request.IdClienteTipoContratante == Guid.Empty)
+        // IdClienteTipoContratante puede ser Guid.Empty si viene Empresa (sin cliente contratante)
+        // En ese caso, se usa IdIntervinienteEmpresa en su lugar
+        if (request.IdClienteTipoContratante == Guid.Empty && 
+            (!request.IdIntervinienteEmpresa.HasValue || request.IdIntervinienteEmpresa.Value == Guid.Empty))
         {
-            return "El IdClienteTipoContratante es requerido";
+            return "Debe proporcionarse IdClienteTipoContratante o IdIntervinienteEmpresa";
         }
 
         if (request.IdClienteTipoTitular == Guid.Empty)

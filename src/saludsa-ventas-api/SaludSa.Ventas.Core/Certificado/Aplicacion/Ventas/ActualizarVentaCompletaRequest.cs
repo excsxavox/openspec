@@ -1,4 +1,5 @@
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
@@ -18,6 +19,7 @@ public class ActualizarVentaCompletaRequest
     public Guid? IdClienteTipoContratante { get; set; }
     public Guid? IdClienteTipoTitular { get; set; }
     public Guid? IdIntervinienteTipoFacturacion { get; set; }
+    public Guid? IdIntervinienteEmpresa { get; set; }
     public int? IdGrupoProducto { get; set; }
     public int? IdProducto { get; set; }
     public int? IdPlan { get; set; }
@@ -109,5 +111,5 @@ public class ActualizarInmuebleRequest
     public bool? EsZonaUrbana { get; set; }
     public bool? CumpleValidaciones { get; set; }
     public string? Observaciones { get; set; }
-    public string? DetalleEstructura { get; set; }
+    public List<DetalleEstructuraItemDto>? DetalleEstructura { get; set; }
 }

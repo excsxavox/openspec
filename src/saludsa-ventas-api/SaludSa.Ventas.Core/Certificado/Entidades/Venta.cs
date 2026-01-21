@@ -14,6 +14,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante
         public Guid IdClienteTipoTitular { get; set; } // Cliente Titular
         public Guid IdIntervinienteTipoFacturacion { get; set; } // Interviniente Facturacion
+        public Guid? IdIntervinienteEmpresa { get; set; } // Interviniente Empresa
         public int IdGrupoProducto { get; set; }
         public int IdProducto { get; set; }
         public int IdPlan { get; set; }

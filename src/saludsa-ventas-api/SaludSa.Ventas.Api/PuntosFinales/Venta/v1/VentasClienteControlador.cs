@@ -52,6 +52,7 @@ public class VentasClienteControlador : ControllerBase
             {
                 { ClaveLogAccion, "CrearVentaConCliente" },
                 { "Contratante", (request.Contratante != null).ToString() },
+                { "Empresa", (request.Empresa != null).ToString() },
                 { "Titular", (request.Titular != null).ToString() },
                 { "Facturacion", (request.Facturacion != null).ToString() },
                 { "Venta", (request.Venta != null).ToString() }

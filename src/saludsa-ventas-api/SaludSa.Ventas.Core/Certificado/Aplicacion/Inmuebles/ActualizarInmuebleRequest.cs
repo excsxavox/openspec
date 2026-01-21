@@ -24,4 +24,4 @@ public record ActualizarInmuebleRequest(
     bool? EsZonaUrbana = null,
     bool CumpleValidaciones = false,
     string? Observaciones = null,
-    string? DetalleEstructura = null);
+    List<DetalleEstructuraItemDto>? DetalleEstructura = null);

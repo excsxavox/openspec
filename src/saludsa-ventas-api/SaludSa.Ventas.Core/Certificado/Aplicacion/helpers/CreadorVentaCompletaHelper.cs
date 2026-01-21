@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Grpc.Clientes;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -55,7 +56,7 @@ public class CreadorVentaCompletaHelper
 
     public async Task<Resultado<VentaDto>> CrearVentaCompletaAsync(
         GuardarVentaCompletaRequest request,
-        ClienteInfo contratanteInfo,
+        ClienteInfo? contratanteInfo,
         Guid idCompania,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
@@ -122,6 +123,7 @@ public class CreadorVentaCompletaHelper
             IdClienteTipoContratante = request.IdClienteTipoContratante,
             IdClienteTipoTitular = request.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa = request.IdIntervinienteEmpresa,
             IdGrupoProducto = request.IdGrupoProducto,
             IdProducto = request.IdProducto,
             IdPlan = request.IdPlan,
@@ -208,6 +210,7 @@ public class CreadorVentaCompletaHelper
                 EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
                 CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
                 Observaciones = inmuebleRequest.Observaciones,
+                DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura),
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow,
                 UsuarioCreacion = usuarioAuditoria
@@ -225,11 +228,12 @@ public class CreadorVentaCompletaHelper
         if (request.MetodosPago == null || request.MetodosPago.Count == 0)
             return;
 
-        // Validar que el ID del cliente contratante esté disponible
-        if (request.IdClienteTipoContratante == Guid.Empty)
+        // Validar que el ID del cliente contratante o titular esté disponible
+        // Si viene Empresa (IdClienteTipoContratante = Guid.Empty), usar el titular para métodos de pago
+        if (request.IdClienteTipoContratante == Guid.Empty && request.IdClienteTipoTitular == Guid.Empty)
         {
             _logger.LogWarning(
-                "No se puede crear métodos de pago porque el ID del cliente contratante no está disponible");
+                "No se puede crear métodos de pago porque no hay cliente contratante ni titular disponible");
             return;
         }
 
@@ -288,9 +292,14 @@ public class CreadorVentaCompletaHelper
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
+        // Si viene Empresa (sin cliente contratante), usar el titular para métodos de pago
+        var idClienteParaMetodoPago = request.IdClienteTipoContratante != Guid.Empty 
+            ? request.IdClienteTipoContratante 
+            : request.IdClienteTipoTitular;
+        
         var agregarMetodoPagoClienteRequest = new AgregarMetodoPagoClienteRequest
         {
-            IdClientes = request.IdClienteTipoContratante,
+            IdClientes = idClienteParaMetodoPago,
             IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago,
             UsuarioCreacion = usuarioAuditoria,
             Observaciones = metodoPagoRequest.Observaciones,
@@ -318,6 +327,7 @@ public class CreadorVentaCompletaHelper
             IdClienteTipoContratante: venta.IdClienteTipoContratante,
             IdClienteTipoTitular: venta.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
             IdGrupoProducto: venta.IdGrupoProducto,
             IdProducto: venta.IdProducto,
             IdPlan: venta.IdPlan,

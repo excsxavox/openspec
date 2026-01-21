@@ -31,6 +31,10 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .HasColumnName("IdIntervinienteTipoFacturacion")
                .IsRequired();
 
+        builder.Property(v => v.IdIntervinienteEmpresa)
+               .HasColumnName("IdIntervinienteEmpresa")
+               .IsRequired(false);
+
         builder.Property(v => v.IdGrupoProducto)
                .IsRequired();
 

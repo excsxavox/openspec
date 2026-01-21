@@ -372,6 +372,7 @@ public class ActualizarVentaCompletaCasoDeUso
             IdClienteTipoContratante: venta.IdClienteTipoContratante,
             IdClienteTipoTitular: venta.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
             IdGrupoProducto: venta.IdGrupoProducto,
             IdProducto: venta.IdProducto,
             IdPlan: venta.IdPlan,
@@ -429,6 +430,9 @@ public class ActualizarVentaCompletaCasoDeUso
 
         if (request.IdIntervinienteTipoFacturacion.HasValue)
             venta.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion.Value;
+
+        if (request.IdIntervinienteEmpresa.HasValue)
+            venta.IdIntervinienteEmpresa = request.IdIntervinienteEmpresa.Value;
     }
 
     private static void ActualizarCamposProducto(Venta venta, ActualizarVentaCompletaRequest request)
@@ -939,7 +943,7 @@ public class ActualizarVentaCompletaCasoDeUso
             EsZonaUrbana = request.EsZonaUrbana,
             CumpleValidaciones = request.CumpleValidaciones ?? false,
             Observaciones = request.Observaciones,
-            DetalleEstructura = request.DetalleEstructura,
+            DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura),
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -1011,7 +1015,7 @@ public class ActualizarVentaCompletaCasoDeUso
             inmueble.Observaciones = request.Observaciones;
 
         if (request.DetalleEstructura != null)
-            inmueble.DetalleEstructura = request.DetalleEstructura;
+            inmueble.DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura);
     }
 
     private static void AplicarActualizacionesValidacionesInmueble(Inmueble inmueble, ActualizarInmuebleRequest request)
