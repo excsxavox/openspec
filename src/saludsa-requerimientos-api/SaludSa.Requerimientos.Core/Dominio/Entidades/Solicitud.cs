@@ -46,35 +46,6 @@ public class Solicitud : EntidadAuditable
     }
 
     /// <summary>
-    /// Constructor legacy con parámetros individuales (obsoleto - usar constructor con DTO)
-    /// Se mantiene como privado para compatibilidad con casos especiales
-    /// </summary>
-    [Obsolete("Usar constructor con SolicitudDatosCreacion para evitar muchos parámetros")]
-    private Solicitud(
-        Guid idClientes,
-        string idCatTipoSolicitud,
-        string idCatTipoSolicitante,
-        string idCatEstadoSolicitud,
-        string usuarioAuditoria,
-        string? nombreSolicitante = null,
-        string? relacionConTitular = null,
-        string? observacion = null,
-        Guid? idUsuarioAsignado = null)
-    {
-        IdSolicitudes = Guid.NewGuid();
-        IdClientes = idClientes;
-        IdCatTipoSolicitud = idCatTipoSolicitud;
-        IdCatTipoSolicitante = idCatTipoSolicitante;
-        NombreSolicitante = nombreSolicitante;
-        RelacionConTitular = relacionConTitular;
-        Observacion = observacion;
-        IdCatEstadoSolicitud = idCatEstadoSolicitud;
-        IdUsuarioAsignado = idUsuarioAsignado;
-
-        MarcarCreacion(usuarioAuditoria);
-    }
-
-    /// <summary>
     /// Agrega teléfonos de contacto a la solicitud
     /// </summary>
     public void AgregarTelefonosContacto(
