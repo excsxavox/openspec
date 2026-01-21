@@ -34,7 +34,6 @@ namespace SaludSa.Usuarios.Infraestructura.Migrations
                         .HasColumnName("Activo");
 
                     b.Property<string>("CodigoCompania")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("CodigoCompania");
@@ -82,10 +81,6 @@ namespace SaludSa.Usuarios.Infraestructura.Migrations
 
                     b.HasIndex("Activo")
                         .HasDatabaseName("IX_Companias_Activo");
-
-                    b.HasIndex("CodigoCompania")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Companias_CodigoCompania");
 
                     b.ToTable("Companias", (string)null);
                 });
@@ -610,11 +605,11 @@ namespace SaludSa.Usuarios.Infraestructura.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_CompaniaNegocios_Companias_IdCompania");
 
-                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.Compania", null)
+                    b.HasOne("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.CompaniaNegocio", null)
                         .WithMany()
                         .HasForeignKey("IdCompaniaRelacionada")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("FK_CompaniaNegocios_Companias_IdCompaniaRelacionada");
+                        .HasConstraintName("FK_CompaniaNegocios_CompaniaNegocios_IdCompaniaRelacionada");
                 });
 
             modelBuilder.Entity("SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades.JerarquiaZona", b =>

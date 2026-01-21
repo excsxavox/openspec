@@ -44,6 +44,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// <param name="estado">Filtro por estado: ACTIVO o INACTIVO (opcional)</param>
     /// <param name="identificacion">Filtro por identificación - búsqueda parcial (opcional)</param>
     /// <param name="correo">Filtro por correo - búsqueda parcial (opcional)</param>
+    /// <param name="busqueda">Búsqueda general que filtra por nombres, apellidos, identificación y correo (opcional)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Lista paginada de usuarios</returns>
     /// <response code="200">Lista de usuarios obtenida exitosamente</response>
@@ -55,12 +56,14 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// - Filtrar por perfil: GET /usuarios?idCompania=guid&idPerfiles=guid1&page=1&pageSize=10
     /// - Múltiples perfiles: GET /usuarios?idCompania=guid&idPerfiles=guid1&idPerfiles=guid2&page=1&pageSize=10
     /// - Todos los filtros: GET /usuarios?idCompania=guid&idPerfiles=guid1&estado=ACTIVO&identificacion=123&page=1&pageSize=10
+    /// - Búsqueda general: GET /usuarios?idCompania=guid&busqueda=Juan&page=1&pageSize=10
     /// 
     /// IMPORTANTE: El idCompania es obligatorio y se usa para:
     /// 1. Filtrar usuarios en la tabla Usuarios (Usuario API)
     /// 2. Filtrar perfiles en la tabla Perfil (Perfil API)
     /// 3. Filtrar relaciones usuario-perfil en la tabla PerfilUsuario (Perfil API)
     /// Si se proporciona idPerfiles, solo se retornarán usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.
+    /// El parámetro 'busqueda' realiza una búsqueda parcial en los campos: nombres, apellidos, identificación y correo electrónico.
     /// </remarks>
     [HttpGet]
     [ProducesResponseType(typeof(RespuestaApi<UsuariosPaginadosRespuesta>), StatusCodes.Status200OK)]

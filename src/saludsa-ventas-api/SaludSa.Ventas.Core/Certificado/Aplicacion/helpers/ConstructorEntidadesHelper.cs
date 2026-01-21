@@ -1,3 +1,4 @@
+using System;
 using SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 using ClienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using IntervinienteEntity = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
@@ -70,17 +71,34 @@ public static class ConstructorEntidadesHelper
             return clienteExistente;
         }
 
+        // Determinar si es cliente jurídico (empresa)
+        bool esClienteJuridico = EsClienteJuridico(request);
+
         // Creación nueva
         var configuracion = new ClienteEntity.ClienteConfiguracion
         {
-            IdCatGenero = clienteRequest.IdCatGenero,
-            IdCatEstadoCivil = clienteRequest.IdCatEstadoCivil,
-            IdCatNacionalidad = clienteRequest.IdCatNacionalidad,
-            IdCatProvinciaNacimiento = clienteRequest.IdCatProvinciaNacimiento,
-            FechaNacimiento = clienteRequest.FechaNacimiento,
-            IdCatProvinciaResidencia = clienteRequest.IdCatProvinciaResidencia,
-            IdCatCiudadResidencia = clienteRequest.IdCatCiudadResidencia,
-            IdCatOcupacion = clienteRequest.IdCatOcupacion,
+            // Para clientes jurídicos, estos campos no aplican y se dejan vacíos (string.Empty)
+            // Para personas naturales, usar los valores del request
+            IdCatGenero = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatGenero)
+                ? string.Empty // Vacío para clientes jurídicos (no aplica)
+                : clienteRequest.IdCatGenero ?? string.Empty,
+            IdCatEstadoCivil = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatEstadoCivil)
+                ? string.Empty // Vacío para clientes jurídicos (no aplica)
+                : clienteRequest.IdCatEstadoCivil ?? string.Empty,
+            IdCatNacionalidad = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatNacionalidad)
+                ? string.Empty // Vacío para clientes jurídicos (no aplica)
+                : clienteRequest.IdCatNacionalidad ?? string.Empty,
+            IdCatProvinciaNacimiento = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatProvinciaNacimiento)
+                ? clienteRequest.IdCatProvinciaResidencia ?? string.Empty // Usar provincia de residencia si está disponible
+                : clienteRequest.IdCatProvinciaNacimiento ?? string.Empty,
+            FechaNacimiento = esClienteJuridico && clienteRequest.FechaNacimiento == default
+                ? null // Null para clientes jurídicos (no aplica)
+                : clienteRequest.FechaNacimiento,
+            IdCatProvinciaResidencia = clienteRequest.IdCatProvinciaResidencia ?? string.Empty,
+            IdCatCiudadResidencia = clienteRequest.IdCatCiudadResidencia ?? string.Empty,
+            IdCatOcupacion = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatOcupacion)
+                ? string.Empty // Vacío para clientes jurídicos (no aplica)
+                : clienteRequest.IdCatOcupacion ?? string.Empty,
             NombreEmpresaTrabajo = clienteRequest.NombreEmpresaTrabajo,
             IdCatProvinciaTrabajo = clienteRequest.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo = clienteRequest.IdCatCiudadTrabajo,
@@ -88,5 +106,26 @@ public static class ConstructorEntidadesHelper
         };
         
         return new ClienteEntity(idIntervinientes, configuracion, usuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Determina si un request corresponde a un cliente jurídico (empresa)
+    /// </summary>
+    private static bool EsClienteJuridico(GuardarIntervinienteCompletaRequest request)
+    {
+        // Es cliente jurídico si el tipo de identificación es RUC
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion) &&
+            request.IdCatTipoIdentificacion.Equals("RUC", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // También es cliente jurídico si tiene razón social (aunque tenga otro tipo de identificación)
+        if (!string.IsNullOrWhiteSpace(request.RazonSocial))
+        {
+            return true;
+        }
+
+        return false;
     }
 }

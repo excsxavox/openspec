@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Logging.KeyVault;
 using Reportes.Aplicacion;
+using Reportes.Aplicacion.Contratos;
 using Reportes.Infraestructura;
 using Microsoft.OpenApi.Models;
 
@@ -31,7 +32,10 @@ builder.Services.AddSingleton<IServicioKeyVault, ServicioKeyVault>();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        // Configurar serialización de enums como strings
+        // IMPORTANTE: Agregar converters personalizados ANTES del JsonStringEnumConverter
+        // para que tengan prioridad en la deserialización
+        options.JsonSerializerOptions.Converters.Add(new TipoReporteAlertasJsonConverter());
+        // Configurar serialización de enums como strings para otros enums
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         // Permitir nombres de propiedades en camelCase
         options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;

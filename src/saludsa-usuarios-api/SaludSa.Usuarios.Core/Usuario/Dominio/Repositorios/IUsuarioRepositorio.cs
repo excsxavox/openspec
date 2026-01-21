@@ -12,7 +12,8 @@ public record ObtenerUsuariosOpciones(
     List<Guid>? IdsUsuariosFiltrados = null,
     string? Estado = null,
     string? Identificacion = null,
-    string? Correo = null
+    string? Correo = null,
+    string? Busqueda = null  // Búsqueda general que filtra por nombres, apellidos, identificación y correo
 );
 
 /// <summary>

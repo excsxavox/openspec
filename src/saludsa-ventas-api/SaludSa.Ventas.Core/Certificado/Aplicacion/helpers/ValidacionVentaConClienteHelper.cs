@@ -47,6 +47,18 @@ public static class ValidacionVentaConClienteHelper
         if (request.Cliente == null)
             return;
 
+        var esClienteJuridico = EsClienteJuridico(request);
+
+        if (!esClienteJuridico)
+        {
+            ValidarCamposPersonaNatural(request, camposFaltantes);
+        }
+
+        ValidarCamposComunes(request, camposFaltantes);
+    }
+
+    private static void ValidarCamposPersonaNatural(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
+    {
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
             camposFaltantes.Add("Cliente.IdCatGenero");
 
@@ -62,14 +74,39 @@ public static class ValidacionVentaConClienteHelper
         if (request.Cliente.FechaNacimiento == default)
             camposFaltantes.Add("Cliente.FechaNacimiento");
 
+        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
+            camposFaltantes.Add("Cliente.IdCatOcupacion");
+    }
+
+    private static void ValidarCamposComunes(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
+    {
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
             camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
 
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatCiudadResidencia))
             camposFaltantes.Add("Cliente.IdCatCiudadResidencia");
+    }
 
-        if (string.IsNullOrWhiteSpace(request.Cliente.IdCatOcupacion))
-            camposFaltantes.Add("Cliente.IdCatOcupacion");
+    /// <summary>
+    /// Determina si el request corresponde a un cliente jurídico (empresa)
+    /// basándose en el tipo de identificación (RUC) o si tiene razón social
+    /// </summary>
+    private static bool EsClienteJuridico(GuardarIntervinienteCompletaRequest request)
+    {
+        // Es cliente jurídico si el tipo de identificación es RUC
+        if (!string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion) &&
+            request.IdCatTipoIdentificacion.Equals("RUC", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // También es cliente jurídico si tiene razón social (aunque tenga otro tipo de identificación)
+        if (!string.IsNullOrWhiteSpace(request.RazonSocial))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     public static List<string> ValidarCamposObligatoriosInterviniente(GuardarIntervinienteCompletaRequest request)

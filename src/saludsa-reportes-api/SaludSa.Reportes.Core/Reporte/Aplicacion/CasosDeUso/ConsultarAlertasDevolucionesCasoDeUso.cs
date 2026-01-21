@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Aplicacion.Helpers;
+using Reportes.Aplicacion.Validaciones;
 using Reportes.Dominio.Repositorios;
 using SaludSa.Compartido.Aplicacion.Contratos;
 
@@ -87,13 +88,19 @@ public class ConsultarAlertasDevolucionesCasoDeUso
                 datos, totalRegistros, pagina.Value, tamanoPagina.Value);
         }
 
+        if (request.FechaHasta == null)
+        {
+            throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+        }
+
         var exportRequest = new ReporteAlertasDevolucionesExportarRequest(
-            FechaHasta: request.FechaHasta,
-            FechaDesde: request.FechaDesde,  // Puede ser null
-            Sponsors: request.Sponsors,
-            GruposProducto: request.GruposProducto,
-            Productos: request.Productos,
-            Planes: request.Planes)
+            TipoReporte: request.TipoReporte,
+            request.FechaHasta,
+            request.FechaDesde,
+            request.Sponsors,
+            request.GruposProducto,
+            request.Productos,
+            request.Planes)
         {
             FiltrosDinamicos = request.FiltrosDinamicos
         };

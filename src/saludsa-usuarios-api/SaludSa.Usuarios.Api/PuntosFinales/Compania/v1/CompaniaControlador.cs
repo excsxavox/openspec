@@ -1,13 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
-using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Compania.v1;
 
@@ -20,20 +18,40 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Compania.v1;
 [Authorize]
 public class CompaniaControlador : ControllerBase
 {
-    private readonly ObtenerCompaniasJerarquicasCasoDeUso _obtenerCompaniasJerarquicasCasoDeUso;
-    private readonly ICompaniaNegocioRepositorio _companiaNegocioRepositorio;
-    private readonly ILogger<CompaniaControlador> _logger;
+    private readonly IObtenerJerarquiaCompaniasCasoDeUso _obtenerJerarquiaCompaniasCasoDeUso;
+    private readonly IObtenerNegociosPorRolCasoDeUso _obtenerNegociosPorRolCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
+    private static class MensajesLogging
+    {
+        public const string AccionObtenerCompaniasJerarquia = "ObtenerCompaniasJerarquia";
+        public const string AccionObtenerNegociosPorRol = "ObtenerNegociosPorRol";
+        public const string SolicitudCompaniasJerarquia = "Solicitud de compañías de la jerarquía";
+        public const string CompaniasObtenidasExitosamente = "Compañías obtenidas exitosamente";
+        public const string SolicitudRelacionesNegocioPorRol = "Solicitud de relaciones de negocio por rol";
+        public const string RelacionesNegocioObtenidasExitosamente = "Relaciones de negocio obtenidas exitosamente";
+    }
+
+    private static class MensajesError
+    {
+        public const string TokenInvalido = "Token inválido o no proporcionado";
+        public const string NoInformacionTenant = "No se encontró información de tenant en el token";
+        public const string IdCodigoRolInvalido = "ID de código de rol inválido";
+        public const string IdCodigoRolVacio = "El ID de código de rol no puede estar vacío";
+        public const string ParametroInvalido = "Parámetro inválido";
+        public const string RelacionNegocioNoEncontrada = "Relación de negocio no encontrada";
+        public const string ValidacionFallida = "Validación fallida";
+        public const string ErrorObtenerCompaniasJerarquia = "Error al obtener las compañías de la jerarquía";
+        public const string ErrorObtenerRelacionesNegocio = "Error al obtener las relaciones de negocio";
+    }
+
     public CompaniaControlador(
-        ObtenerCompaniasJerarquicasCasoDeUso obtenerCompaniasJerarquicasCasoDeUso,
-        ICompaniaNegocioRepositorio companiaNegocioRepositorio,
-        ILogger<CompaniaControlador> logger,
+        IObtenerJerarquiaCompaniasCasoDeUso obtenerJerarquiaCompaniasCasoDeUso,
+        IObtenerNegociosPorRolCasoDeUso obtenerNegociosPorRolCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
-        _obtenerCompaniasJerarquicasCasoDeUso = obtenerCompaniasJerarquicasCasoDeUso;
-        _companiaNegocioRepositorio = companiaNegocioRepositorio;
-        _logger = logger;
+        _obtenerJerarquiaCompaniasCasoDeUso = obtenerJerarquiaCompaniasCasoDeUso;
+        _obtenerNegociosPorRolCasoDeUso = obtenerNegociosPorRolCasoDeUso;
         _loggerEventGrid = loggerEventGrid;
     }
 
@@ -59,71 +77,52 @@ public class CompaniaControlador : ControllerBase
     {
         try
         {
-            // Extraer IdTenant del token (el claim id_compania ahora contiene IdTenant)
-            var idTenant = User.ObtenerIdCompania();
-            
+            var idTenant = ObtenerIdTenantDelToken();
             if (!idTenant.HasValue)
             {
-                _logger.LogWarning("No se encontró IdTenant (id_compania) en el token del usuario");
-                return this.BadRequest("Token inválido o no proporcionado", "No se encontró información de tenant en el token");
+                return this.BadRequest(MensajesError.TokenInvalido, MensajesError.NoInformacionTenant);
             }
 
-            // Obtener CompaniaNegocio para extraer el IdCompania real
-            var companiaNegocio = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idTenant.Value, cancellationToken);
-            
-            if (companiaNegocio == null)
+            LogInfo(MensajesLogging.SolicitudCompaniasJerarquia, new Dictionary<string, string>
             {
-                _logger.LogWarning("No se encontró CompaniaNegocio con IdTenant: {IdTenant}", idTenant.Value);
-                return this.NotFound("Relación de negocio no encontrada", new List<string> { $"No se encontró la relación de negocio con IdTenant: {idTenant.Value}" });
-            }
-
-            if (!companiaNegocio.Activo)
-            {
-                _logger.LogWarning("La relación de negocio con IdTenant {IdTenant} no está activa", idTenant.Value);
-                return this.BadRequest("Relación de negocio inactiva", "La relación de negocio del usuario no está activa");
-            }
-
-            // Obtener el IdCompania real desde CompaniaNegocio
-            var idCompaniaReal = companiaNegocio.IdCompania;
-
-            _loggerEventGrid.Info("Solicitud de compañías de la jerarquía", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerCompaniasJerarquia" },
-                { "IdTenant", idTenant.Value.ToString() },
-                { "IdCompania", idCompaniaReal.ToString() }
+                { "Accion", MensajesLogging.AccionObtenerCompaniasJerarquia },
+                { "IdTenant", idTenant.Value.ToString() }
             });
 
-            var resultado = await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idCompaniaReal, cancellationToken);
+            var resultado = await _obtenerJerarquiaCompaniasCasoDeUso.EjecutarAsync(idTenant.Value, cancellationToken);
 
-            _loggerEventGrid.Info("Compañías obtenidas exitosamente", new Dictionary<string, string>
+            LogInfo(MensajesLogging.CompaniasObtenidasExitosamente, new Dictionary<string, string>
             {
                 { "TotalCompanias", resultado.Count.ToString() }
             });
 
-            return this.Ok(resultado, "Compañías obtenidas exitosamente");
+            return this.Ok(resultado, MensajesLogging.CompaniasObtenidasExitosamente);
         }
-        catch (UnauthorizedAccessException ex)
+        catch (ArgumentException ex)
         {
-            _logger.LogWarning(ex, "Acceso no autorizado al obtener compañías");
-            return this.BadRequest("Token inválido o no proporcionado", ex.Message);
+            return this.BadRequest(MensajesError.ParametroInvalido, ex.Message);
         }
         catch (EntidadNoEncontradaExcepcion ex)
         {
-            _logger.LogWarning(ex, "Compañía no encontrada");
-            return this.NotFound("Compañía no encontrada", new List<string> { ex.Message });
+            return this.NotFound(MensajesError.RelacionNegocioNoEncontrada, new List<string> { ex.Message });
+        }
+        catch (ValidacionDominioExcepcion ex)
+        {
+            return this.BadRequest(MensajesError.ValidacionFallida, ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener compañías de la jerarquía");
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener las compañías de la jerarquía");
+            return this.ErrorDesdeExcepcion(ex, MensajesError.ErrorObtenerCompaniasJerarquia);
         }
     }
 
     /// <summary>
     /// Obtiene las relaciones de negocio activas filtradas por ID de código de rol con información de compañía
+    /// Solo retorna las relaciones de negocio que pertenecen a la jerarquía del usuario autenticado
     /// </summary>
     /// <remarks>
-    /// Retorna todas las relaciones de negocio activas asociadas a un rol específico (IdCodigoRol).
+    /// Retorna todas las relaciones de negocio activas asociadas a un rol específico (IdCodigoRol)
+    /// que pertenecen a la jerarquía del usuario autenticado (desde su compañía hacia abajo).
     /// Realiza un join con la tabla Compania para incluir información de la compañía asociada.
     /// El token debe incluirse en el header: Authorization: Bearer {token}
     /// </remarks>
@@ -133,11 +132,13 @@ public class CompaniaControlador : ControllerBase
     /// <response code="200">Lista de relaciones de negocio obtenida exitosamente (puede estar vacía)</response>
     /// <response code="400">ID de código de rol inválido</response>
     /// <response code="401">Token inválido o no proporcionado</response>
+    /// <response code="404">No se encontró la relación de negocio (tenant) o la compañía del usuario</response>
     /// <response code="500">Error interno del servidor</response>
     [HttpGet("negocios/por-rol/{idCodigoRol:guid}")]
     [ProducesResponseType(typeof(RespuestaApi<List<CompaniaNegocioConCompaniaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerNegociosPorRol(
         Guid idCodigoRol,
@@ -147,35 +148,25 @@ public class CompaniaControlador : ControllerBase
         {
             if (idCodigoRol == Guid.Empty)
             {
-                _logger.LogWarning("Se recibió un ID de código de rol vacío");
-                return this.BadRequest("ID de código de rol inválido", "El ID de código de rol no puede estar vacío");
+                return this.BadRequest(MensajesError.IdCodigoRolInvalido, MensajesError.IdCodigoRolVacio);
             }
 
-            _loggerEventGrid.Info("Solicitud de relaciones de negocio por rol", new Dictionary<string, string>
+            var idTenant = ObtenerIdTenantDelToken();
+            if (!idTenant.HasValue)
             {
-                { "Accion", "ObtenerNegociosPorRol" },
-                { "IdCodigoRol", idCodigoRol.ToString() }
+                return this.BadRequest(MensajesError.TokenInvalido, MensajesError.NoInformacionTenant);
+            }
+
+            LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, new Dictionary<string, string>
+            {
+                { "Accion", MensajesLogging.AccionObtenerNegociosPorRol },
+                { "IdCodigoRol", idCodigoRol.ToString() },
+                { "IdTenant", idTenant.Value.ToString() }
             });
 
-            var negociosConCompania = await _companiaNegocioRepositorio.ObtenerPorRolConCompaniaAsync(idCodigoRol, cancellationToken);
+            var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, idCodigoRol, cancellationToken);
 
-            var resultado = negociosConCompania
-                .Select(tuple => new CompaniaNegocioConCompaniaDto(
-                    tuple.Negocio.IdTenant,
-                    tuple.Negocio.IdCompania,
-                    tuple.Negocio.IdCompaniaRelacionada,
-                    tuple.Negocio.IdCodigoRol,
-                    tuple.Negocio.CodigoRol,
-                    tuple.Negocio.NombreRol,
-                    tuple.Negocio.Activo,
-                    tuple.Negocio.FechaCreacion,
-                    tuple.Negocio.FechaModificacion,
-                    tuple.Compania.CodigoCompania,
-                    tuple.Compania.RazonSocial,
-                    (int)tuple.Compania.TipoCompania))
-                .ToList();
-
-            _loggerEventGrid.Info("Relaciones de negocio obtenidas exitosamente", new Dictionary<string, string>
+            LogInfo(MensajesLogging.RelacionesNegocioObtenidasExitosamente, new Dictionary<string, string>
             {
                 { "IdCodigoRol", idCodigoRol.ToString() },
                 { "TotalNegocios", resultado.Count.ToString() }
@@ -183,11 +174,32 @@ public class CompaniaControlador : ControllerBase
 
             return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}");
         }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequest(MensajesError.ParametroInvalido, ex.Message);
+        }
+        catch (EntidadNoEncontradaExcepcion ex)
+        {
+            return this.NotFound(MensajesError.RelacionNegocioNoEncontrada, new List<string> { ex.Message });
+        }
+        catch (ValidacionDominioExcepcion ex)
+        {
+            return this.BadRequest(MensajesError.ValidacionFallida, ex.Message);
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener las relaciones de negocio para el rol: {IdCodigoRol}", idCodigoRol);
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener las relaciones de negocio");
+            return this.ErrorDesdeExcepcion(ex, MensajesError.ErrorObtenerRelacionesNegocio);
         }
+    }
+
+    private Guid? ObtenerIdTenantDelToken()
+    {
+        return User.ObtenerIdCompania();
+    }
+
+    private void LogInfo(string mensaje, Dictionary<string, string> propiedades)
+    {
+        _loggerEventGrid.Info(mensaje, propiedades);
     }
 }
 

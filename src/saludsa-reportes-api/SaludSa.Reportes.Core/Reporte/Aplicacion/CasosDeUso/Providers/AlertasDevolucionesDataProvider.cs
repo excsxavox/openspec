@@ -24,6 +24,7 @@ public class AlertasDevolucionesDataProvider : IReporteDataProvider<ReporteAlert
         CancellationToken cancellationToken = default)
     {
         var consultaRequest = new ReporteAlertasDevolucionesConsultaRequest(
+            TipoReporte: request.TipoReporte,
             FechaHasta: request.FechaHasta,
             FechaDesde: request.FechaDesde,  // Puede ser null
             Sponsors: request.Sponsors,
