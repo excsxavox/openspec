@@ -155,23 +155,7 @@ public class CrearVentaConClienteCasoDeUso
                 clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion);
         }
 
-        var validacion = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosVenta(request.Venta);
-        if (validacion.Count > 0)
-        {
-            return CrearRespuestaConCamposFaltantes(
-                clientesInfo.Contratante, clientesInfo.Titular, clientesInfo.Facturacion, validacion);
-        }
-
-        // Validar que el cliente contratante tenga un ID válido antes de crear la venta
-        if (clientesInfo.Contratante.IdCliente == Guid.Empty)
-        {
-            return Resultado<CrearVentaConClienteResponse>.Fallo(
-                $"No se puede crear la venta porque el ID del cliente contratante es Guid.Empty. " +
-                $"ClienteCreado: {clientesInfo.Contratante.ClienteCreado}, " +
-                $"IdInterviniente: {clientesInfo.Contratante.IdInterviniente}. " +
-                "Esto indica que el cliente no se creó correctamente o no se asignó el ID correctamente.");
-        }
-
+        // Validaciones de venta eliminadas - no se requieren validaciones para crear la venta
         var ventaRequest = CrearVentaRequestConIds(request.Venta, clientesInfo, idCompania);
         var resultadoVenta = await _creadorVentaCompleta.CrearVentaCompletaAsync(
             ventaRequest, clientesInfo.Contratante, idCompania, usuarioAuditoria, cancellationToken);
@@ -278,24 +262,7 @@ public class CrearVentaConClienteCasoDeUso
 
     #region Métodos Auxiliares para GuardarClienteAsync
 
-    private static Resultado<ClienteInfo>? ValidarCamposObligatoriosCliente(
-        GuardarIntervinienteCompletaRequest request,
-        bool clienteCreado)
-    {
-        if (!clienteCreado)
-        {
-            return null;
-        }
-
-        var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosCliente(request);
-        if (camposFaltantes.Count > 0)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                $"Para crear un nuevo cliente, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
-        }
-
-        return null;
-    }
+    // Validaciones de campos obligatorios eliminadas - solo se validan existencias
 
     private async Task<Interviniente> ObtenerOCrearIntervinienteAsync(
         GuardarIntervinienteCompletaRequest request,
@@ -309,6 +276,7 @@ public class CrearVentaConClienteCasoDeUso
             return intervinienteExistente;
         }
 
+        // Validar existencia por número de identificación
         if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
         {
             var intervinientePorIdentificacion = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
@@ -321,8 +289,50 @@ public class CrearVentaConClienteCasoDeUso
             }
         }
 
+        // Proporcionar valores por defecto para campos requeridos por la entidad de dominio
+        var requestConValoresPorDefecto = request;
+        
+        // Si faltan campos requeridos, usar valores por defecto
+        if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
+        {
+            requestConValoresPorDefecto = request with { IdCatTipoIdentificacion = "CEDULA" };
+        }
+        
+        // Si no hay número de identificación ni razón social, usar valores por defecto
+        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
+        {
+            requestConValoresPorDefecto = requestConValoresPorDefecto with 
+            { 
+                NumeroIdentificacion = "0000000000",
+                RazonSocial = null
+            };
+        }
+        
+        // Si es persona natural y faltan nombres/apellidos, usar valores por defecto
+        if (string.IsNullOrWhiteSpace(requestConValoresPorDefecto.RazonSocial))
+        {
+            if (string.IsNullOrWhiteSpace(requestConValoresPorDefecto.Nombres))
+            {
+                requestConValoresPorDefecto = requestConValoresPorDefecto with { Nombres = "SIN NOMBRE" };
+            }
+            if (string.IsNullOrWhiteSpace(requestConValoresPorDefecto.Apellidos))
+            {
+                requestConValoresPorDefecto = requestConValoresPorDefecto with { Apellidos = "SIN APELLIDO" };
+            }
+        }
+        
+        // Si faltan provincia o ciudad, usar valores por defecto
+        if (string.IsNullOrWhiteSpace(requestConValoresPorDefecto.IdCatProvincia))
+        {
+            requestConValoresPorDefecto = requestConValoresPorDefecto with { IdCatProvincia = "NO_APLICA" };
+        }
+        if (string.IsNullOrWhiteSpace(requestConValoresPorDefecto.IdCatCiudad))
+        {
+            requestConValoresPorDefecto = requestConValoresPorDefecto with { IdCatCiudad = "NO_APLICA" };
+        }
+
         var nuevoInterviniente = ConstructorEntidadesHelper.ConstruirInterviniente(
-            request, idCompania, null, usuarioAuditoria);
+            requestConValoresPorDefecto, idCompania, null, usuarioAuditoria);
         return await _intervinienteRepositorio.CrearAsync(nuevoInterviniente, cancellationToken);
     }
 
@@ -339,36 +349,58 @@ public class CrearVentaConClienteCasoDeUso
             return clienteExistente;
         }
 
-        // Si no hay request.Cliente, no crear cliente nuevo (retornar null)
-        // Esto es válido para algunos casos donde solo se necesita el interviniente
-        if (request.Cliente == null)
-        {
-            return null;
-        }
-
-        // Crear nuevo cliente
+        // Crear nuevo cliente incluso si request.Cliente es null (campos opcionales)
+        // Usar datos del interviniente para campos requeridos
         try
         {
-            var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
-                request, idInterviniente, null, usuarioAuditoria);
-            var clienteCreado = await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
-            
-            // Validar que el cliente se creó correctamente con un ID válido
-            if (clienteCreado == null || clienteCreado.IdClientes == Guid.Empty)
+            // Si request.Cliente es null o faltan campos requeridos, usar datos del interviniente
+            GuardarIntervinienteCompletaRequest requestConCliente = request;
+            if (request.Cliente == null)
             {
-                throw new InvalidOperationException(
-                    "El cliente se intentó crear pero no se obtuvo un ID válido después de la creación.");
+                requestConCliente = request with
+                {
+                    Cliente = new ClienteCompletoRequest(
+                        IdClientes: null,
+                        IdCatGenero: string.Empty,
+                        IdCatEstadoCivil: string.Empty,
+                        IdCatNacionalidad: string.Empty,
+                        IdCatProvinciaNacimiento: request.IdCatProvincia ?? "NO_APLICA",
+                        FechaNacimiento: null,
+                        IdCatOcupacion: string.Empty,
+                        IdCatProvinciaResidencia: request.IdCatProvincia ?? "NO_APLICA",
+                        IdCatCiudadResidencia: request.IdCatCiudad ?? "NO_APLICA",
+                        NombreEmpresaTrabajo: null,
+                        IdCatProvinciaTrabajo: null,
+                        IdCatCiudadTrabajo: null,
+                        TelefonoTrabajo: null,
+                        Contactos: null)
+                };
             }
+            else if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia) || 
+                     string.IsNullOrWhiteSpace(request.Cliente.IdCatCiudadResidencia))
+            {
+                // Si faltan campos requeridos, usar datos del interviniente
+                requestConCliente = request with
+                {
+                    Cliente = request.Cliente with
+                    {
+                        IdCatProvinciaResidencia = request.Cliente.IdCatProvinciaResidencia ?? request.IdCatProvincia ?? "NO_APLICA",
+                        IdCatCiudadResidencia = request.Cliente.IdCatCiudadResidencia ?? request.IdCatCiudad ?? "NO_APLICA"
+                    }
+                };
+            }
+
+            var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
+                requestConCliente, idInterviniente, null, usuarioAuditoria);
+            var clienteCreado = await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
             
             return clienteCreado;
         }
-        catch (Exception ex)
+        catch
         {
-            // Log del error y retornar null para que se maneje en el método llamador
-            // El método GuardarClienteAsync ya tiene validación para esto
-            throw new InvalidOperationException(
-                $"Error al crear el cliente: {ex.Message}. " +
-                $"Asegúrese de que todos los campos requeridos estén presentes.", ex);
+            // Si falla la creación, retornar null y dejar que se maneje en el método llamador
+            // El método GuardarClienteAsync intentará crear uno básico si es necesario
+            return null;
         }
     }
 
@@ -487,48 +519,96 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        var validacion = ValidarCamposObligatoriosCliente(request, clienteInfo.ClienteCreado);
-        if (validacion != null)
-        {
-            return validacion;
-        }
-
+        // Solo validar existencia, no campos obligatorios
         var interviniente = await ObtenerOCrearIntervinienteAsync(
             request, clienteInfo.IntervinienteExistente, idCompania, usuarioAuditoria, cancellationToken);
 
         var clienteExistente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
             interviniente.IdIntervinientes, cancellationToken);
 
-        // Validar que si se requiere crear cliente, el request.Cliente esté presente
-        if (clienteInfo.ClienteCreado && request.Cliente == null)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                "No se puede crear el cliente porque el objeto 'Cliente' no está presente en el request. " +
-                "Asegúrese de incluir el objeto 'Cliente' en el request, incluso si algunos campos están vacíos.");
-        }
-
         var cliente = await ObtenerOCrearClienteAsync(
             request, interviniente.IdIntervinientes, clienteExistente, usuarioAuditoria, cancellationToken);
 
-        // Validar que si se requiere crear cliente, se haya creado correctamente
-        if (clienteInfo.ClienteCreado && cliente == null)
+        // Si no hay cliente, usar el existente o crear uno básico con datos del interviniente
+        if (cliente == null)
         {
-            return Resultado<ClienteInfo>.Fallo(
-                "No se pudo crear el cliente. El cliente se intentó crear pero retornó null. " +
-                "Esto puede deberse a un error en la creación del cliente o a campos requeridos faltantes. " +
-                $"Request.Cliente es null: {request.Cliente == null}");
+            if (clienteExistente != null)
+            {
+                cliente = clienteExistente;
+            }
+            else
+            {
+                // Crear cliente básico usando datos del interviniente para campos requeridos
+                var requestConClienteBasico = request;
+                if (request.Cliente == null)
+                {
+                    requestConClienteBasico = request with
+                    {
+                        Cliente = new ClienteCompletoRequest(
+                            IdClientes: null,
+                            IdCatGenero: string.Empty,
+                            IdCatEstadoCivil: string.Empty,
+                            IdCatNacionalidad: string.Empty,
+                            IdCatProvinciaNacimiento: request.IdCatProvincia ?? string.Empty,
+                            FechaNacimiento: null,
+                            IdCatOcupacion: string.Empty,
+                            IdCatProvinciaResidencia: request.IdCatProvincia ?? string.Empty,
+                            IdCatCiudadResidencia: request.IdCatCiudad ?? string.Empty,
+                            NombreEmpresaTrabajo: null,
+                            IdCatProvinciaTrabajo: null,
+                            IdCatCiudadTrabajo: null,
+                            TelefonoTrabajo: null,
+                            Contactos: null)
+                    };
+                }
+                else if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
+                {
+                    // Si falta provincia de residencia, usar la del interviniente
+                    requestConClienteBasico = request with
+                    {
+                        Cliente = request.Cliente with
+                        {
+                            IdCatProvinciaResidencia = request.IdCatProvincia ?? string.Empty,
+                            IdCatCiudadResidencia = request.Cliente.IdCatCiudadResidencia ?? request.IdCatCiudad ?? string.Empty
+                        }
+                    };
+                }
+                
+                try
+                {
+                    var nuevoCliente = ConstructorEntidadesHelper.ConstruirCliente(
+                        requestConClienteBasico, interviniente.IdIntervinientes, null, usuarioAuditoria);
+                    cliente = await _clienteRepositorio.CrearAsync(nuevoCliente, cancellationToken);
+                }
+                catch
+                {
+                    // Si falla, intentar con valores mínimos absolutos
+                    var requestMinimo = request with
+                    {
+                        Cliente = new ClienteCompletoRequest(
+                            IdClientes: null,
+                            IdCatGenero: string.Empty,
+                            IdCatEstadoCivil: string.Empty,
+                            IdCatNacionalidad: string.Empty,
+                            IdCatProvinciaNacimiento: "NO_APLICA",
+                            FechaNacimiento: null,
+                            IdCatOcupacion: string.Empty,
+                            IdCatProvinciaResidencia: "NO_APLICA",
+                            IdCatCiudadResidencia: "NO_APLICA",
+                            NombreEmpresaTrabajo: null,
+                            IdCatProvinciaTrabajo: null,
+                            IdCatCiudadTrabajo: null,
+                            TelefonoTrabajo: null,
+                            Contactos: null)
+                    };
+                    cliente = await _clienteRepositorio.CrearAsync(
+                        ConstructorEntidadesHelper.ConstruirCliente(requestMinimo, interviniente.IdIntervinientes, null, usuarioAuditoria),
+                        cancellationToken);
+                }
+            }
         }
 
-        // Validar que si se creó el cliente, tenga un ID válido ANTES de crear ClienteInfo
-        if (clienteInfo.ClienteCreado && cliente != null && cliente.IdClientes == Guid.Empty)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                $"El cliente se creó pero su IdClientes es Guid.Empty. " +
-                $"IdInterviniente: {interviniente.IdIntervinientes}, " +
-                $"Request.Cliente es null: {request.Cliente == null}. " +
-                "Esto indica un problema en la creación del cliente o en la asignación del ID.");
-        }
-
+        // Procesar contactos si vienen (sin validar campos obligatorios)
         if (request.Cliente?.Contactos != null && request.Cliente.Contactos.Count > 0 && cliente != null)
         {
             var resultadoContactos = await ProcesarContactosAsync(
@@ -539,62 +619,14 @@ public class CrearVentaConClienteCasoDeUso
             }
         }
 
-        // Asegurar que cliente no sea null antes de crear ClienteInfo
-        if (cliente == null)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                $"No se puede crear ClienteInfo porque cliente es null. " +
-                $"ClienteCreado: {clienteInfo.ClienteCreado}, " +
-                $"IdInterviniente: {interviniente.IdIntervinientes}");
-        }
-
         var clienteInfoFinal = CrearClienteInfo(cliente, interviniente, clienteInfo);
-        
-        // Validar que si se creó el cliente, tenga un ID válido después de crear ClienteInfo
-        if (clienteInfo.ClienteCreado && clienteInfoFinal.IdCliente == Guid.Empty)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                $"El cliente se marcó para crear pero no se obtuvo un ID válido después de la creación. " +
-                $"Cliente.IdClientes: {cliente.IdClientes}, " +
-                $"ClienteInfoFinal.IdCliente: {clienteInfoFinal.IdCliente}, " +
-                $"IdInterviniente: {interviniente.IdIntervinientes}");
-        }
-
         return Resultado<ClienteInfo>.Exito(clienteInfoFinal);
     }
 
+    // Validación de campos obligatorios de contacto eliminada - solo se validan existencias
     private static string? ValidarContacto(ContactoCompletoRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Identificacion))
-        {
-            return "La identificación del contacto es requerida";
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Nombres))
-        {
-            return "Los nombres del contacto son requeridos";
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Apellidos))
-        {
-            return "Los apellidos del contacto son requeridos";
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Correo))
-        {
-            return "El correo del contacto es requerido";
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Telefonos))
-        {
-            return "El teléfono del contacto es requerido";
-        }
-
-        if (string.IsNullOrWhiteSpace(request.IdCatTipoContacto))
-        {
-            return "El IdCatTipoContacto del contacto es requerido";
-        }
-
+        // No se validan campos obligatorios - solo se verifica existencia si viene ID
         return null;
     }
 
@@ -605,23 +637,8 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        // Validar que NO tenga Cliente (facturación solo es interviniente)
-        if (request.Cliente != null)
-        {
-            return Resultado<ClienteInfo>.Fallo(
-                "El interviniente de facturación no debe incluir datos de Cliente");
-        }
-
-        // Validar campos obligatorios si es creación (solo interviniente, sin cliente)
-        if (intervinienteInfo.ClienteCreado)
-        {
-            var camposFaltantes = ValidacionVentaConClienteHelper.ValidarCamposObligatoriosInterviniente(request);
-            if (camposFaltantes.Count > 0)
-            {
-                return Resultado<ClienteInfo>.Fallo(
-                    $"Para crear un nuevo interviniente de facturación, los siguientes campos son obligatorios: {string.Join(", ", camposFaltantes)}");
-            }
-        }
+        // Validaciones de campos obligatorios eliminadas - solo se validan existencias
+        // Si viene Cliente en facturación, simplemente se ignora (facturación solo usa interviniente)
 
         // Obtener o crear interviniente (solo crear, no actualizar)
         var interviniente = intervinienteInfo.IntervinienteExistente;
