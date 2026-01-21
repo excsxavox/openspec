@@ -19,6 +19,7 @@ namespace Reportes.Infraestructura.Repositorios;
 public class AlertasRepositorio : IAlertasRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
+    private const string MensajeRequestCamposRequeridos = "El request debe tener todos los campos requeridos especificados";
     
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
@@ -87,7 +88,23 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Tipo intermedio para proyección de reventas
+    /// Tipo intermedio para proyección de reventas - Paso 1: propiedades básicas
+    /// </summary>
+    private sealed class ReventasProyeccionPaso1
+    {
+        public int? IdClientePlanProducto { get; set; }
+        public DateTime? CmpFechaVenta { get; set; }
+        public string? Estado { get; set; }
+        public string? IdJson { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
+        public DimProducto? Pro { get; set; }
+        public DimCliente? Cli { get; set; }
+        public MetricaPago? Pag { get; set; }
+        public DimEjecutivo? Eje { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo intermedio para proyección de reventas - Paso 2: propiedades finales
     /// </summary>
     private sealed class ReventasProyeccionIntermedia
     {
@@ -108,7 +125,21 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Tipo intermedio para proyección de cancelaciones cuota 01
+    /// Tipo intermedio para proyección de cancelaciones cuota 01 - Paso 1: propiedades básicas
+    /// </summary>
+    private sealed class CancelacionesCuota01ProyeccionPaso1
+    {
+        public DateTime? FechaVenta { get; set; }
+        public DateTime? FechaCancelacion { get; set; }
+        public string? Estado { get; set; }
+        public DimProducto? Pro { get; set; }
+        public DimCliente? Cli { get; set; }
+        public MetricaPago? Pag { get; set; }
+        public DimEjecutivo? Eje { get; set; }
+    }
+
+    /// <summary>
+    /// Tipo intermedio para proyección de cancelaciones cuota 01 - Paso 2: propiedades finales
     /// </summary>
     private sealed class CancelacionesCuota01ProyeccionIntermedia
     {
@@ -306,7 +337,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (request.FechaHasta == null)
             {
-                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
             }
 
             var consultaRequest = new ReporteAlertasReventasConsultaRequest(
@@ -409,22 +440,35 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<ReventasProyeccionIntermedia> ProyectarReventasIntermedia(IQueryable<JoinResultReventas> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => new ReventasProyeccionIntermedia
+        var paso1 = queryBaseTyped.Select(x => new ReventasProyeccionPaso1
         {
             IdClientePlanProducto = x.hecho.IdClientePlanProducto,
             CmpFechaVenta = x.hecho.CmpFechaVenta,
             Estado = x.hecho.Estado,
             IdJson = x.hecho.IdJson,
             FechaCancelacion = x.prev != null ? x.prev.FechaCancelacion : null,
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-            Producto = x.pro != null ? x.pro.Producto : null,
-            Plan = x.pro != null ? x.pro.PlanProducto : null,
-            Identificacion = x.cli != null ? x.cli.Identificacion : null,
-            NombresApellidos = x.cli != null ? x.cli.NombresApellidos : null,
-            Ciudad = x.cli != null ? x.cli.Ciudad : null,
-            CuotasCobradas = x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
-            CedulaEjecutivo = x.eje != null ? x.eje.CedulaEjecutivo : null,
-            EjecutivoSponsor = x.eje != null ? x.eje.EjecutivoSponsor : null
+            Pro = x.pro,
+            Cli = x.cli,
+            Pag = x.pag,
+            Eje = x.eje
+        });
+
+        return paso1.Select(x => new ReventasProyeccionIntermedia
+        {
+            IdClientePlanProducto = x.IdClientePlanProducto,
+            CmpFechaVenta = x.CmpFechaVenta,
+            Estado = x.Estado,
+            IdJson = x.IdJson,
+            FechaCancelacion = x.FechaCancelacion,
+            GrupoProducto = x.Pro != null ? x.Pro.CmpNombreGrupoProducto : null,
+            Producto = x.Pro != null ? x.Pro.Producto : null,
+            Plan = x.Pro != null ? x.Pro.PlanProducto : null,
+            Identificacion = x.Cli != null ? x.Cli.Identificacion : null,
+            NombresApellidos = x.Cli != null ? x.Cli.NombresApellidos : null,
+            Ciudad = x.Cli != null ? x.Cli.Ciudad : null,
+            CuotasCobradas = (decimal)(x.Pag.CuotasCobradas ?? 0),
+            CedulaEjecutivo = x.Eje != null ? x.Eje.CedulaEjecutivo : null,
+            EjecutivoSponsor = x.Eje != null ? x.Eje.EjecutivoSponsor : null
         });
     }
 
@@ -513,7 +557,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (request.FechaHasta == null)
             {
-                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
             }
 
             var consultaRequest = new ReporteAlertasCancelacionesCuota01ConsultaRequest(
@@ -609,20 +653,31 @@ public class AlertasRepositorio : IAlertasRepositorio
 
     private static IQueryable<CancelacionesCuota01ProyeccionIntermedia> ProyectarCancelacionesCuota01Intermedia(IQueryable<JoinResultCancelacionesCuota01> queryBaseTyped)
     {
-        return queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionIntermedia
+        var paso1 = queryBaseTyped.Select(x => new CancelacionesCuota01ProyeccionPaso1
         {
-            GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
-            Producto = x.pro != null ? x.pro.Producto : null,
-            Plan = x.pro != null ? x.pro.PlanProducto : null,
-            IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
-            NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-            DireccionInmueble = x.cli != null ? x.cli.Ciudad : null,
             FechaVenta = x.hecho.CmpFechaVenta,
             FechaCancelacion = x.hecho.FechaCancelacion,
-            CuotasCobradas = x.pag.CuotasCobradas.HasValue ? (decimal)x.pag.CuotasCobradas.Value : 0m,
-            IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
-            NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
-            Estado = x.hecho.Estado
+            Estado = x.hecho.Estado,
+            Pro = x.pro,
+            Cli = x.cli,
+            Pag = x.pag,
+            Eje = x.eje
+        });
+
+        return paso1.Select(x => new CancelacionesCuota01ProyeccionIntermedia
+        {
+            GrupoProducto = x.Pro != null ? x.Pro.CmpNombreGrupoProducto : null,
+            Producto = x.Pro != null ? x.Pro.Producto : null,
+            Plan = x.Pro != null ? x.Pro.PlanProducto : null,
+            IdentificacionTitular = x.Cli != null ? x.Cli.Identificacion : null,
+            NombreTitular = x.Cli != null ? x.Cli.NombresApellidos : null,
+            DireccionInmueble = x.Cli != null ? x.Cli.Ciudad : null,
+            FechaVenta = x.FechaVenta,
+            FechaCancelacion = x.FechaCancelacion,
+            CuotasCobradas = (decimal)(x.Pag.CuotasCobradas ?? 0),
+            IdentificacionVendedor = x.Eje != null ? x.Eje.CedulaEjecutivo : null,
+            NombreVendedor = x.Eje != null ? x.Eje.EjecutivoSponsor : null,
+            Estado = x.Estado
         });
     }
 
@@ -698,7 +753,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (request.FechaHasta == null)
             {
-                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
             }
 
             var consultaRequest = new ReporteAlertasCancelacionesVendedorConsultaRequest(
@@ -789,8 +844,8 @@ public class AlertasRepositorio : IAlertasRepositorio
                 GrupoProducto = x.pro != null ? x.pro.CmpNombreGrupoProducto : null,
                 Producto = x.pro != null ? x.pro.Producto : null,
                 Plan = x.pro != null ? x.pro.PlanProducto : null,
-                IdentificacionVendedor = x.eje != null ? (x.eje.CedulaEjecutivo ?? string.Empty) : string.Empty,
-                NombreVendedor = x.eje != null ? (x.eje.EjecutivoSponsor ?? string.Empty) : string.Empty,
+                IdentificacionVendedor = x.eje.CedulaEjecutivo ?? string.Empty,
+                NombreVendedor = x.eje.EjecutivoSponsor ?? string.Empty,
                 Sucursal = x.hecho.IdJson ?? string.Empty
             })
             .Select(g => new
@@ -803,9 +858,9 @@ public class AlertasRepositorio : IAlertasRepositorio
                 g.Key.Sucursal,
                 NumVentas = g.Count(),
                 Cancelaciones02 = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                               (!x.pag.CuotasCobradas.HasValue || x.pag.CuotasCobradas.Value <= 2)),
+                                               (x.pag.CuotasCobradas == null || x.pag.CuotasCobradas.Value <= 2)),
                 Cancelaciones3Mas = g.Count(x => x.hecho.FechaCancelacion != null && 
-                                                 x.pag.CuotasCobradas.HasValue && x.pag.CuotasCobradas.Value >= 3)
+                                                 x.pag.CuotasCobradas != null && x.pag.CuotasCobradas.Value >= 3)
             })
             .OrderByDescending(x => x.NumVentas);
 
@@ -882,7 +937,7 @@ public class AlertasRepositorio : IAlertasRepositorio
 
             if (request.FechaHasta == null)
             {
-                throw new ArgumentException("El request debe tener todos los campos requeridos especificados", nameof(request));
+                throw new ArgumentException(MensajeRequestCamposRequeridos, nameof(request));
             }
 
             var consultaRequest = new ReporteAlertasDevolucionesConsultaRequest(
@@ -952,7 +1007,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         if (fechaDesde.HasValue)
         {
             var fechaDesdeValue = fechaDesde.Value;
-            query = query.Where(x => x.dev != null && x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesdeValue);
+            query = query.Where(x => x.dev.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesdeValue);
         }
         
         return query;
@@ -976,13 +1031,13 @@ public class AlertasRepositorio : IAlertasRepositorio
             {
                 IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
                 NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-                ValoresDevueltos = x.dev != null && x.dev.ValoresDevueltos != null ? x.dev.ValoresDevueltos.Value : 0m,
+                ValoresDevueltos = x.dev.ValoresDevueltos != null ? x.dev.ValoresDevueltos.Value : 0m,
                 Estado = x.hecho.Estado,
                 FechaCancelacion = x.hecho.FechaCancelacion,
-                IdentificacionVendedor = x.eje != null ? x.eje.CedulaEjecutivo : null,
-                NombreVendedor = x.eje != null ? x.eje.EjecutivoSponsor : null,
+                IdentificacionVendedor = x.eje.CedulaEjecutivo,
+                NombreVendedor = x.eje.EjecutivoSponsor,
                 DescripcionJson = x.hecho.DescripcionJson,
-                FechaUltimaDevolucion = x.dev != null ? x.dev.UltimaFechaDevolucion : null
+                FechaUltimaDevolucion = x.dev.UltimaFechaDevolucion
             })
             .ToListAsync(cancellationToken);
     }
