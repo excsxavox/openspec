@@ -1,4 +1,4 @@
-namespace Reportes.Aplicacion;
+namespace Reportes.Aplicacion.Validaciones;
 
 /// <summary>
 /// Constantes para mensajes de validación de reportes

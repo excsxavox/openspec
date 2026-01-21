@@ -1,5 +1,6 @@
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Utilities.Fecha;
+using Reportes.Aplicacion.Validaciones;
 
 namespace Reportes.Aplicacion.Helpers;
 

@@ -274,6 +274,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     /// <summary>
     /// Mapea una entidad CuotaCobrada a su DTO correspondiente manteniendo compatibilidad con el frontend
+    /// Los campos de zonificación (region, zona, agencia, etc.) se extraen del DESCRIPCION_JSON
+    /// y se agregan como campos dinámicos que se serializan como propiedades directas del JSON
     /// </summary>
     /// <param name="r">Entidad CuotaCobrada a mapear</param>
     /// <returns>DTO mapeado con todos los campos necesarios</returns>
@@ -306,7 +308,10 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             GrupoProducto = r.CmpNombreGrupoProducto
         };
 
-        // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+        // Parsear DESCRIPCION_JSON y agregar campos dinámicos (region, zona, agencia, etc.)
+        // Estos campos se serializarán como propiedades directas del JSON gracias a [JsonExtensionData]
+        // Ejemplo: {"region": "REGION 04", "zona": "ZONA SIERRA CENTRO", "agencia": "530 AG.ATAHUALPA"}
+        // se serializa como: "region": "REGION 04", "zona": "ZONA SIERRA CENTRO", "agencia": "530 AG.ATAHUALPA"
         if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
         {
             dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);

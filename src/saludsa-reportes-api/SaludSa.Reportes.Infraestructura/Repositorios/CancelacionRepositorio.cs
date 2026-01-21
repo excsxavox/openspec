@@ -51,7 +51,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
                 Vendedores = request.Vendedores,
-                TipoReporte = request.TipoReporte,
+                TipoCancelacion = request.TipoCancelacion,  // Campo renombrado para evitar conflicto
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
             var query = AplicarFiltrosCancelaciones(context, filtros);
@@ -99,7 +99,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
                 Planes = request.Planes,
                 Sponsors = request.Sponsors,
                 Vendedores = request.Vendedores,
-                TipoReporte = request.TipoReporte,
+                TipoCancelacion = request.TipoCancelacion,  // Campo renombrado para evitar conflicto
                 FiltrosDinamicos = request.FiltrosDinamicos
             };
             var query = AplicarFiltrosCancelaciones(context, filtros);
@@ -137,7 +137,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
         public List<string>? Planes { get; set; }
         public List<string>? Sponsors { get; set; }
         public List<string>? Vendedores { get; set; }
-        public int? TipoReporte { get; set; }
+        public int? TipoCancelacion { get; set; }  // Renombrado para evitar conflicto con TipoReporte del enum
         public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
     }
 
@@ -163,7 +163,7 @@ public class CancelacionRepositorio : ICancelacionRepositorio
 
         var query = context.HechosCancelaciones.AsNoTracking().AsQueryable();
         query = AplicarFiltroFecha(query, fechaDesde, fechaHasta);
-        query = AplicarFiltroTipoCancelacion(query, filtros.TipoReporte);
+        query = AplicarFiltroTipoCancelacion(query, filtros.TipoCancelacion);
         query = AplicarFiltroGruposProducto(query, filtros.GruposProducto);
         query = AplicarFiltroProductos(query, filtros.Productos);
         query = AplicarFiltroPlanes(query, filtros.Planes);
