@@ -190,15 +190,19 @@ public class AffinityApiCliente : IAffinityApiCliente
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        [JsonPropertyName("token")]
+        [JsonInclude]
         public string? Token { get; private set; }
     }
 
     private sealed class AffinityResponse
     {
         [JsonPropertyName("status")]
+        [JsonInclude]
         public bool Status { get; private set; }
 
         [JsonPropertyName("data")]
+        [JsonInclude]
         public AffinityData? Data { get; private set; }
 
         [SuppressMessage(
@@ -206,16 +210,19 @@ public class AffinityApiCliente : IAffinityApiCliente
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         [JsonPropertyName("error")]
+        [JsonInclude]
         public object? Error { get; private set; }
 
         [JsonPropertyName("message")]
+        [JsonInclude]
         public string? Message { get; private set; }
     }
 
     private sealed class AffinityData
     {
         [JsonPropertyName("html_content")]
-        public List<string> HtmlContent { get; set; } = new();
+        [JsonInclude]
+        public List<string> HtmlContent { get; private set; } = new();
     }
 
     /// <summary>
