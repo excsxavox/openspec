@@ -34,7 +34,6 @@ public static class InyeccionDependenciasInfraestructura
             });
         });
 
-        // Repositorios
         services.AddScoped<IRepositorioSolicitud, RepositorioSolicitud>();
 
         return services;
