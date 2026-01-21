@@ -1,4 +1,5 @@
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Contratos;
+using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Helpers;
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Puertos;
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
@@ -28,19 +29,11 @@ public class ReemplazarBlobCasoDeUso : IReemplazarBlobCasoDeUso
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(dto.Contenedor))
+            var validacion = BlobStorageValidacionHelper.ValidarBlobCompleto<BlobDto>(
+                dto.Contenedor, dto.NombreBlob, dto.Contenido);
+            if (validacion != null)
             {
-                return Resultado<BlobDto>.Fallo("El nombre del contenedor es requerido");
-            }
-
-            if (string.IsNullOrWhiteSpace(dto.NombreBlob))
-            {
-                return Resultado<BlobDto>.Fallo("El nombre del blob es requerido");
-            }
-
-            if (dto.Contenido == null || dto.Contenido.Length == 0)
-            {
-                return Resultado<BlobDto>.Fallo("El contenido del blob no puede estar vacío");
+                return validacion;
             }
 
             // Verificar si el blob existe
@@ -72,16 +65,8 @@ public class ReemplazarBlobCasoDeUso : IReemplazarBlobCasoDeUso
                 return Resultado<BlobDto>.Fallo("No se pudo obtener la información del blob actualizado");
             }
 
-            var blobDto = new BlobDto
-            {
-                Contenedor = dto.Contenedor,
-                NombreBlob = dto.NombreBlob,
-                Uri = uri,
-                TipoContenido = informacion.TipoContenido,
-                Tamanio = informacion.Tamanio,
-                FechaModificacion = informacion.FechaModificacion,
-                Metadatos = informacion.Metadatos
-            };
+            var blobDto = BlobStorageValidacionHelper.ConstruirBlobDto(
+                dto.Contenedor, dto.NombreBlob, uri, informacion);
 
             return Resultado<BlobDto>.Exito(blobDto);
         }

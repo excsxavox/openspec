@@ -1,4 +1,5 @@
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Contratos;
+using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Helpers;
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Aplicacion.Puertos;
 using SaludSa.BlobStorage.Nucleo.BlobStorage.Dominio.Repositorios;
 using SaludSa.Compartido.Dominio.Resultados;
@@ -30,14 +31,11 @@ public class ObtenerBlobCasoDeUso : IObtenerBlobCasoDeUso
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(contenedor))
+            var validacion = BlobStorageValidacionHelper.ValidarContenedorYNombreBlob<ObtenerBlobDto>(
+                contenedor, nombreBlob);
+            if (validacion != null)
             {
-                return Resultado<ObtenerBlobDto>.Fallo("El nombre del contenedor es requerido");
-            }
-
-            if (string.IsNullOrWhiteSpace(nombreBlob))
-            {
-                return Resultado<ObtenerBlobDto>.Fallo("El nombre del blob es requerido");
+                return validacion;
             }
 
             // Verificar si el blob existe
@@ -61,16 +59,8 @@ public class ObtenerBlobCasoDeUso : IObtenerBlobCasoDeUso
                 Contenedor = contenedor,
                 NombreBlob = nombreBlob,
                 Contenido = contenido,
-                Informacion = new BlobDto
-                {
-                    Contenedor = contenedor,
-                    NombreBlob = nombreBlob,
-                    Uri = informacion.Uri,
-                    TipoContenido = informacion.TipoContenido,
-                    Tamanio = informacion.Tamanio,
-                    FechaModificacion = informacion.FechaModificacion,
-                    Metadatos = informacion.Metadatos
-                }
+                Informacion = BlobStorageValidacionHelper.ConstruirBlobDto(
+                    contenedor, nombreBlob, informacion.Uri, informacion)
             };
 
             return Resultado<ObtenerBlobDto>.Exito(blobDto);
