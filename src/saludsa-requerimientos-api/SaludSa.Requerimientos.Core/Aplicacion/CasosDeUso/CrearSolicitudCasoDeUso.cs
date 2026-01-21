@@ -151,16 +151,20 @@ public class CrearSolicitudCasoDeUso
 
     private static Solicitud CrearEntidadSolicitud(CrearSolicitudSolicitud solicitud, string usuarioAuditoria)
     {
-        return new Solicitud(
-            solicitud.IdClientes,
-            solicitud.IdCatTipoSolicitud,
-            solicitud.IdCatTipoSolicitante,
-            solicitud.IdCatEstadoSolicitud,
-            usuarioAuditoria,
-            solicitud.NombreSolicitante,
-            solicitud.RelacionConTitular,
-            solicitud.Observacion,
-            solicitud.IdUsuarioAsignado);
+        var datosCreacion = new SolicitudDatosCreacion
+        {
+            IdClientes = solicitud.IdClientes,
+            IdCatTipoSolicitud = solicitud.IdCatTipoSolicitud,
+            IdCatTipoSolicitante = solicitud.IdCatTipoSolicitante,
+            IdCatEstadoSolicitud = solicitud.IdCatEstadoSolicitud,
+            UsuarioAuditoria = usuarioAuditoria,
+            NombreSolicitante = solicitud.NombreSolicitante,
+            RelacionConTitular = solicitud.RelacionConTitular,
+            Observacion = solicitud.Observacion,
+            IdUsuarioAsignado = solicitud.IdUsuarioAsignado
+        };
+
+        return new Solicitud(datosCreacion);
     }
 
     private static void AsignarTelefonosAlSolicitud(

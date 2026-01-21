@@ -1,4 +1,5 @@
 using SaludSa.Compartido.Dominio.Entidades;
+using SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 
 namespace SaludSa.Requerimientos.Core.Dominio.Entidades;
 
@@ -25,7 +26,31 @@ public class Solicitud : EntidadAuditable
     // Constructor para EF Core
     private Solicitud() { }
 
-    public Solicitud(
+    /// <summary>
+    /// Constructor principal usando DTO para reducir número de parámetros
+    /// Resuelve SonarQube S107 (constructor con muchos parámetros)
+    /// </summary>
+    public Solicitud(SolicitudDatosCreacion datos)
+    {
+        IdSolicitudes = Guid.NewGuid();
+        IdClientes = datos.IdClientes;
+        IdCatTipoSolicitud = datos.IdCatTipoSolicitud;
+        IdCatTipoSolicitante = datos.IdCatTipoSolicitante;
+        NombreSolicitante = datos.NombreSolicitante;
+        RelacionConTitular = datos.RelacionConTitular;
+        Observacion = datos.Observacion;
+        IdCatEstadoSolicitud = datos.IdCatEstadoSolicitud;
+        IdUsuarioAsignado = datos.IdUsuarioAsignado;
+
+        MarcarCreacion(datos.UsuarioAuditoria);
+    }
+
+    /// <summary>
+    /// Constructor legacy con parámetros individuales (obsoleto - usar constructor con DTO)
+    /// Se mantiene como privado para compatibilidad con casos especiales
+    /// </summary>
+    [Obsolete("Usar constructor con SolicitudDatosCreacion para evitar muchos parámetros")]
+    private Solicitud(
         Guid idClientes,
         string idCatTipoSolicitud,
         string idCatTipoSolicitante,
