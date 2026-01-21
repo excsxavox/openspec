@@ -16,11 +16,11 @@ public static class MetodoPagoDesencriptacionHelper
     /// <summary>
     /// Extrae los últimos 4 dígitos de tarjeta y cuenta desencriptando si es necesario
     /// </summary>
-    public static async Task<(string? Tarjeta, string? Cuenta)> ExtraerUltimos4DigitosAsync(
+    public static async Task<(string? Tarjeta, string? Cuenta)> ExtraerUltimos4DigitosAsync<T>(
         TarjetaCreditoRequest? tarjetaCredito,
         TransferenciaBancariaRequest? transferenciaBancaria,
         ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger logger,
+        ILogger<T> logger,
         CancellationToken cancellationToken)
     {
         string? ultimos4DigitosTarjeta = null;
@@ -44,10 +44,10 @@ public static class MetodoPagoDesencriptacionHelper
     /// <summary>
     /// Extrae los últimos 4 dígitos de una tarjeta de crédito
     /// </summary>
-    private static async Task<string?> ExtraerUltimos4DigitosTarjetaAsync(
+    private static async Task<string?> ExtraerUltimos4DigitosTarjetaAsync<T>(
         string numeroTarjeta,
         ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger logger,
+        ILogger<T> logger,
         CancellationToken cancellationToken)
     {
         try
@@ -72,10 +72,10 @@ public static class MetodoPagoDesencriptacionHelper
     /// <summary>
     /// Extrae los últimos 4 dígitos de una cuenta bancaria
     /// </summary>
-    private static async Task<string?> ExtraerUltimos4DigitosCuentaAsync(
+    private static async Task<string?> ExtraerUltimos4DigitosCuentaAsync<T>(
         string numeroCuenta,
         ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger logger,
+        ILogger<T> logger,
         CancellationToken cancellationToken)
     {
         try

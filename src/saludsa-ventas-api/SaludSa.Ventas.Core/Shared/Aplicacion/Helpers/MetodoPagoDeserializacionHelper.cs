@@ -20,10 +20,10 @@ public static class MetodoPagoDeserializacionHelper
     /// <summary>
     /// Deserializa la información del método de pago a DTOs
     /// </summary>
-    public static async Task<(TarjetaCreditoClienteDto?, TransferenciaBancariaClienteDto?)> DeserializarInformacionMetodoPagoAsync(
+    public static async Task<(TarjetaCreditoClienteDto?, TransferenciaBancariaClienteDto?)> DeserializarInformacionMetodoPagoAsync<T>(
         MetodoPagoCliente metodoPago,
         ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger logger,
+        ILogger<T> logger,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
@@ -59,10 +59,10 @@ public static class MetodoPagoDeserializacionHelper
     /// <summary>
     /// Deserializa información de tarjeta de crédito
     /// </summary>
-    private static async Task<TarjetaCreditoClienteDto> DeserializarTarjetaCreditoAsync(
+    private static async Task<TarjetaCreditoClienteDto> DeserializarTarjetaCreditoAsync<T>(
         string informacionMetodoPago,
         ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger logger,
+        ILogger<T> logger,
         CancellationToken cancellationToken)
     {
         var tarjetaData = JsonSerializer.Deserialize<JsonElement>(informacionMetodoPago);
@@ -91,10 +91,10 @@ public static class MetodoPagoDeserializacionHelper
     /// <summary>
     /// Deserializa información de transferencia bancaria
     /// </summary>
-    private static async Task<TransferenciaBancariaClienteDto> DeserializarTransferenciaBancariaAsync(
+    private static async Task<TransferenciaBancariaClienteDto> DeserializarTransferenciaBancariaAsync<T>(
         string informacionMetodoPago,
         ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger logger,
+        ILogger<T> logger,
         CancellationToken cancellationToken)
     {
         var transferenciaData = JsonSerializer.Deserialize<JsonElement>(informacionMetodoPago);
@@ -122,10 +122,10 @@ public static class MetodoPagoDeserializacionHelper
     /// <summary>
     /// Extrae los últimos 4 dígitos de un número cifrado con Data Protection
     /// </summary>
-    private static async Task<string> ExtraerUltimos4DigitosDesdeNumeroCifradoAsync(
+    private static async Task<string> ExtraerUltimos4DigitosDesdeNumeroCifradoAsync<T>(
         string numeroCifrado,
         ISeguridadGrpcClient seguridadGrpcClient,
-        ILogger logger,
+        ILogger<T> logger,
         CancellationToken cancellationToken)
     {
         try
