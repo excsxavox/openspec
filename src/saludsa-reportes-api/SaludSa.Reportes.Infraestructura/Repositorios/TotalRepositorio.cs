@@ -156,10 +156,15 @@ public class TotalRepositorio : ITotalRepositorio
                select new JoinResult { hechos = hechos, cli = cli, eje = eje, pro = pro, tit = tit, pag = pag, serv = serv, dev = dev };
     }
 
-    private static (DateTime fechaDesde, DateTime fechaHastaExclusiva) ConvertirFechas(string fechaDesdeStr, string fechaHastaStr)
+    private static (DateTime? fechaDesde, DateTime fechaHastaExclusiva) ConvertirFechas(string? fechaDesdeStr, string fechaHastaStr)
     {
-        var fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
-            ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        DateTime? fechaDesde = null;
+        if (!string.IsNullOrWhiteSpace(fechaDesdeStr))
+        {
+            fechaDesde = Formato.StringToDateTime(fechaDesdeStr) 
+                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+        }
+
         var fechaHasta = Formato.StringToDateTime(fechaHastaStr) 
             ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
         var fechaHastaExclusiva = fechaHasta.AddDays(1);
@@ -169,17 +174,31 @@ public class TotalRepositorio : ITotalRepositorio
     private static IQueryable<JoinResult> AplicarFiltroFecha(
         IQueryable<JoinResult> queryBase,
         TipoFecha tipoFecha,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHastaExclusiva)
     {
         if (tipoFecha == TipoFecha.FechaVenta)
         {
-            return queryBase.Where(x => x.hechos.CmpFechaVenta >= fechaDesde && x.hechos.CmpFechaVenta < fechaHastaExclusiva);
+            if (fechaDesde.HasValue)
+            {
+                return queryBase.Where(x => x.hechos.CmpFechaVenta >= fechaDesde.Value && x.hechos.CmpFechaVenta < fechaHastaExclusiva);
+            }
+            else
+            {
+                return queryBase.Where(x => x.hechos.CmpFechaVenta < fechaHastaExclusiva);
+            }
         }
         
         if (tipoFecha == TipoFecha.FechaCobro)
         {
-            return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago >= fechaDesde && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+            if (fechaDesde.HasValue)
+            {
+                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago >= fechaDesde.Value && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+            }
+            else
+            {
+                return queryBase.Where(x => x.pag != null && x.pag.FechaRealPrimerPago < fechaHastaExclusiva);
+            }
         }
 
         return queryBase;

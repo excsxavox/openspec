@@ -136,7 +136,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     public async Task<(List<ReporteCuotasCobradasItemDto> Datos, int TotalRegistros)> ConsultarCuotasCobradasAsync(
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         int pagina,
         int tamanoPagina,
@@ -177,7 +177,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     public async Task<List<ReporteCuotasCobradasItemDto>> ConsultarCuotasCobradasParaExportarAsync(
         ReporteCuotasCobradasExportarRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
@@ -186,13 +186,13 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
             var consultaRequest = new ReporteCuotasCobradasConsultaRequest(
-                Formato.DateTimeToString(fechaDesde) ?? string.Empty,
-                Formato.DateTimeToString(fechaHasta) ?? string.Empty,
-                request.Sponsors,
-                request.GruposProducto,
-                request.Productos,
-                request.Planes,
-                request.Zonificaciones
+                FechaHasta: Formato.DateTimeToString(fechaHasta) ?? string.Empty,
+                FechaDesde: fechaDesde.HasValue ? (Formato.DateTimeToString(fechaDesde.Value) ?? null) : null,
+                Sponsors: request.Sponsors,
+                GruposProducto: request.GruposProducto,
+                Productos: request.Productos,
+                Planes: request.Planes,
+                Zonificaciones: request.Zonificaciones
             )
             {
                 FiltrosDinamicos = request.FiltrosDinamicos
@@ -235,7 +235,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
     private static IQueryable<CuotaCobrada> ConstruirQueryCuotasCobradas(
         ReportesDbContext context,
         ReporteCuotasCobradasConsultaRequest request,
-        DateTime fechaDesde,
+        DateTime? fechaDesde,
         DateTime fechaHasta)
     {
         var query = context.CuotasCobradas
@@ -244,14 +244,23 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
         // Filtro por rango de fechas: incluir registros donde el rango completo de cobertura esté dentro del rango solicitado
         // Un registro se incluye si:
-        // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango)
+        // - FechaCoberturaDesde >= fechaDesde (el inicio de la cobertura está dentro o después del inicio del rango) - solo si fechaDesde viene
         // - FechaCoberturaHasta <= fechaHasta (el fin de la cobertura está dentro o antes del fin del rango)
         // Esta lógica coincide con la consulta SQL: WHERE FECHA_COBERTURA_DESDE >= fechaDesde AND FECHA_COBERTURA_HASTA <= fechaHasta
-        query = query.Where(c => 
-            c.FechaCoberturaDesde != null &&
-            c.FechaCoberturaDesde.Value >= fechaDesde &&
-            c.FechaCoberturaHasta != null &&
-            c.FechaCoberturaHasta.Value <= fechaHasta);
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(c => 
+                c.FechaCoberturaDesde != null &&
+                c.FechaCoberturaDesde.Value >= fechaDesde.Value &&
+                c.FechaCoberturaHasta != null &&
+                c.FechaCoberturaHasta.Value <= fechaHasta);
+        }
+        else
+        {
+            query = query.Where(c => 
+                c.FechaCoberturaHasta != null &&
+                c.FechaCoberturaHasta.Value <= fechaHasta);
+        }
 
         // Aplicar filtros
         query = AplicarFiltroSponsorsCuotas(query, request.Sponsors);
@@ -265,6 +274,8 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
 
     /// <summary>
     /// Mapea una entidad CuotaCobrada a su DTO correspondiente manteniendo compatibilidad con el frontend
+    /// Los campos de zonificación (region, zona, agencia, etc.) se extraen del DESCRIPCION_JSON
+    /// y se agregan como campos dinámicos que se serializan como propiedades directas del JSON
     /// </summary>
     /// <param name="r">Entidad CuotaCobrada a mapear</param>
     /// <returns>DTO mapeado con todos los campos necesarios</returns>
@@ -278,18 +289,29 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
             NombreTitular = r.NombreTitular,
             IdentificacionVendedor = r.IdentificacionVendedor,
             NombreVendedor = r.NombreVendedor,
-            CuotasCobradas = r.CuotasCobradas ?? 0,
+            // Mapear CuotasCobradas directamente sin convertir null a 0 para preservar el valor real
+            CuotasCobradas = r.CuotasCobradas,
             FechaCoberturaDesde = Formato.DateTimeToString(r.FechaCoberturaDesde),
+            FechaCoberturaHasta = Formato.DateTimeToString(r.FechaCoberturaHasta),
+            FechaPrimerPago = Formato.DateTimeToString(r.FechaPrimerPago),
             // Usar FechaUltimoPago como FechaRealUltimoPago
             FechaRealUltimoPago = Formato.DateTimeToString(r.FechaUltimoPago),
+            // Mapear NumCitas directamente para preservar el valor real
+            NumCitas = r.NumCitas,
             // Estado no está en la nueva tabla, dejar null
             Estado = null,
             MotivoCancelacion = r.MotivoCancelacion,
             IdentificacionContratante = r.IdentificacionContratante,
-            NombreContratante = r.NombreContratante
+            NombreContratante = r.NombreContratante,
+            Producto = r.CmpProducto,
+            Plan = r.Plan,
+            GrupoProducto = r.CmpNombreGrupoProducto
         };
 
-        // Parsear DESCRIPCION_JSON y agregar campos dinámicos
+        // Parsear DESCRIPCION_JSON y agregar campos dinámicos (region, zona, agencia, etc.)
+        // Estos campos se serializarán como propiedades directas del JSON gracias a [JsonExtensionData]
+        // Ejemplo: {"region": "REGION 04", "zona": "ZONA SIERRA CENTRO", "agencia": "530 AG.ATAHUALPA"}
+        // se serializa como: "region": "REGION 04", "zona": "ZONA SIERRA CENTRO", "agencia": "530 AG.ATAHUALPA"
         if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
         {
             dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);

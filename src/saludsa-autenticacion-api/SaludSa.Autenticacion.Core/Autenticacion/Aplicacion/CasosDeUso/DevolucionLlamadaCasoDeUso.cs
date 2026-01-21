@@ -72,7 +72,7 @@ public class DevolucionLlamadaCasoDeUso : ICasoDeUso<DevolucionLlamadaSolicitud,
                 return Resultado<TokenRespuesta>.Fallo(contexto.Errores);
             }
 
-            // 5. Validar que se completó todo el flujo
+            // 5. Validar que se completó el flujo
             if (string.IsNullOrEmpty(contexto.AccessToken) || 
                 string.IsNullOrEmpty(contexto.RefreshToken) || 
                 contexto.Usuario == null ||

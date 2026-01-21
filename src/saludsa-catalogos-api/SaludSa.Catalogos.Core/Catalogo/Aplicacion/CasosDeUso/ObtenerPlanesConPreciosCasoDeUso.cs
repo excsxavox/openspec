@@ -812,7 +812,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         }
 
         if (contenido && estructura)
-            return TipoCobertura.ContenidoYEstructura;
+            return TipoCobertura.ContenidoEstructura;
         if (contenido)
             return TipoCobertura.Contenido;
         if (estructura)
@@ -858,14 +858,14 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     {
         return plan.Variantes.Contenido?.Mensual != null ||
                plan.Variantes.Estructura?.Mensual != null ||
-               plan.Variantes.ContenidoYEstructura?.Mensual != null;
+               plan.Variantes.ContenidoEstructura?.Mensual != null;
     }
 
     private static bool TienePeriodicidadAnual(PlanAgrupadoDto plan)
     {
         return plan.Variantes.Contenido?.Anual != null ||
                plan.Variantes.Estructura?.Anual != null ||
-               plan.Variantes.ContenidoYEstructura?.Anual != null;
+               plan.Variantes.ContenidoEstructura?.Anual != null;
     }
 
     private async Task<(bool esValido, string mensaje, string? nombreSponsor)> ValidarSponsorAsync(
@@ -1048,7 +1048,7 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
     {
         Contenido,
         Estructura,
-        ContenidoYEstructura
+        ContenidoEstructura
     }
 
     private sealed class PlanInfoInterno
@@ -1088,8 +1088,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
         private DetallePrecioPlanDto? _contenidoAnual;
         private DetallePrecioPlanDto? _estructuraMensual;
         private DetallePrecioPlanDto? _estructuraAnual;
-        private DetallePrecioPlanDto? _contenidoYEstructuraMensual;
-        private DetallePrecioPlanDto? _contenidoYEstructuraAnual;
+        private DetallePrecioPlanDto? _contenidoEstructuraMensual;
+        private DetallePrecioPlanDto? _contenidoEstructuraAnual;
 
         public void AgregarPrecio(TipoCobertura tipo, string periodicidad, DetallePrecioPlanDto detalle)
         {
@@ -1109,11 +1109,11 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                     else
                         _estructuraAnual = detalle;
                     break;
-                case TipoCobertura.ContenidoYEstructura:
+                case TipoCobertura.ContenidoEstructura:
                     if (esMensual)
-                        _contenidoYEstructuraMensual = detalle;
+                        _contenidoEstructuraMensual = detalle;
                     else
-                        _contenidoYEstructuraAnual = detalle;
+                        _contenidoEstructuraAnual = detalle;
                     break;
             }
         }
@@ -1127,8 +1127,8 @@ public class ObtenerPlanesConPreciosCasoDeUso : IObtenerPlanesConPreciosCasoDeUs
                 Estructura: (_estructuraMensual != null || _estructuraAnual != null)
                     ? new PreciosPorPeriodicidadDto(_estructuraMensual, _estructuraAnual)
                     : null,
-                ContenidoYEstructura: (_contenidoYEstructuraMensual != null || _contenidoYEstructuraAnual != null)
-                    ? new PreciosPorPeriodicidadDto(_contenidoYEstructuraMensual, _contenidoYEstructuraAnual)
+                ContenidoEstructura: (_contenidoEstructuraMensual != null || _contenidoEstructuraAnual != null)
+                    ? new PreciosPorPeriodicidadDto(_contenidoEstructuraMensual, _contenidoEstructuraAnual)
                     : null
             );
 

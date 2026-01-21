@@ -130,7 +130,8 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
             var numeroIdentificacion = filtros.NumeroIdentificacion!;
-            query = query.Where(p => p.NumeroIdentificacion != null && p.NumeroIdentificacion.Contains(numeroIdentificacion));
+            // Comparación exacta para búsqueda por cédula (no Contains para evitar falsos positivos)
+            query = query.Where(p => p.NumeroIdentificacion == numeroIdentificacion);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.Nombres))

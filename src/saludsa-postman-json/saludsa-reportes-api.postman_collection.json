@@ -1450,7 +1450,7 @@
 					"response": []
 				},
 				{
-					"name": "Alertas - Re-ventas - Consultar",
+					"name": "Alertas - Consultar Unificado",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1472,7 +1472,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1480,7 +1480,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/reventas/consultar?pagina=1&tamanoPagina=25",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1488,7 +1488,7 @@
 								"api",
 								"reportes",
 								"v1",
-								"reventas",
+								"alertas",
 								"consultar"
 							],
 							"query": [
@@ -1502,12 +1502,12 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Re-ventas.\n\n**IMPORTANTE - Qué debe enviar el frontend:**\n1. **Obtener nombres de reportes:** Consultar `/api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS`\n2. **Sponsors:** Debe enviar IDs numéricos (ej: [\"9\"]), NO nombres (ej: NO [\"Banco Internacional\"])\n3. **Filtros dinámicos:** Puede incluir `zona`, `sucursal`, `agencia`, `region`, `provincia`, `ciudad` según la estructura del ID_JSON\n\n**Propósito:**\nIdentificar casos donde un cliente tuvo una venta, se canceló y se registró una nueva venta dentro de un período definido.\n\n**Reglas de negocio:**\n- RB1: Coincidencia por Identificación Cliente\n- RB2: Debe existir Fecha Venta y Fecha Cancelación de una venta previa\n- RB3: Debe existir una nueva venta del mismo cliente después de cancelación\n\n**13 Campos del reporte:**\n1. GRUPO PRODUCTO\n2. PRODUCTO\n3. PLAN\n4. IDENTIFICACIÓN TITULAR\n5. NOMBRE TITULAR\n6. DIRECCIÓN INMUEBLE\n7. FECHA VENTA\n8. FECHA CANCELACIÓN\n9. CUOTAS COBRADAS\n10. IDENTIFICACIÓN VENDEDOR\n11. NOMBRE VENDEDOR\n12. SUCURSAL\n13. ESTADO"
+						"description": "Consulta cualquier tipo de Reporte de Alertas usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Ejemplos de uso con códigos del catálogo:**\n\n**1. Re-ventas:**\n```json\n{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**2. Cancelaciones Cuota 0 y 1:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": [\"5\"],\n  \"planes\": [\"26\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**3. Cancelaciones por Vendedor:**\n```json\n{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**4. Devoluciones:**\n```json\n{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}\n```\n\n**Paginación:**\n- Si se proporcionan query params `?pagina=1&tamanoPagina=25`, la respuesta será paginada.\n- Si NO se proporcionan, se retornan todos los datos sin paginación.\n\n**Filtros dinámicos:**\nPuede incluir `zona`, `sucursal`, `agencia`, `region`, `provincia`, `ciudad` según la estructura del ID_JSON."
 					},
 					"response": []
 				},
 				{
-					"name": "Alertas - Re-ventas - Exportar",
+					"name": "Alertas - Exportar Unificado",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1529,7 +1529,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  }\n}",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"Reporte de Alertas - Re-ventas\",\n  \"nombreArchivo\": \"RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"REVENTAS\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1537,24 +1537,24 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/reventas/exportar",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
 							"host": [
 								"{{baseUrl}}"
 							],
-						"path": [
-							"api",
-							"reportes",
-							"v1",
-							"reventas",
-							"exportar"
-						]
-						},
-						"description": "Exporta el Reporte de Alertas - Re-ventas a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasReventas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasReventas_BancoInternacional_aleon_13012026_001.xlsx`"
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
+						}
 					},
+					"description": "Exporta cualquier tipo de Reporte de Alertas a Excel usando un endpoint unificado.\n\n**IMPORTANTE:**\nEl tipo de reporte se especifica mediante el campo `tipoReporte` en el body (tanto en el nivel raíz como dentro de `filtros`) usando los **códigos del catálogo**.\n\n**Códigos válidos del catálogo para `tipoReporte`:**\n- `\"REVENTAS\"` - Reporte de Re-ventas\n- `\"CANCELACIONES_CUOTA_01\"` - Reporte de Cancelaciones Cuota 0 y 1\n- `\"CANCELACIONES_VENDEDOR\"` - Reporte de Cancelaciones por Vendedor\n- `\"DEVOLUCIONES\"` - Reporte de Devoluciones\n\n**También acepta nombres descriptivos (compatibilidad):**\n- `\"Re-ventas\"`, `\"Cancelaciones Cuota 0 y 1\"`, `\"Cancelaciones por Vendedor\"`, `\"Devoluciones\"`\n\n**Nomenclatura del archivo:**\n`RptAlertas[TipoReporte]_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplos:\n- `RptAlertasReventas_BancoInternacional_aleon_13012026_001.xlsx`\n- `RptAlertasCancelacionesVendedor_BancoInternacional_aleon_13012026_001.xlsx`",
 					"response": []
 				},
 				{
-					"name": "Alertas - Cancelaciones Cuota 0 y 1 - Consultar",
+					"name": "REVENTAS - Consultar con Paginación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1576,7 +1576,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1584,7 +1584,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones-cuota01/consultar?pagina=1&tamanoPagina=25",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1592,7 +1592,7 @@
 								"api",
 								"reportes",
 								"v1",
-								"cancelaciones-cuota01",
+								"alertas",
 								"consultar"
 							],
 							"query": [
@@ -1606,12 +1606,59 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Cancelaciones Cuota 0 y 1.\n\n**Propósito:**\nListar ventas canceladas en cuota inicial (0) o cuota 1 para análisis de cancelaciones tempranas.\n\n**Reglas de negocio:**\n- RB1: Incluir planes cancelados con Nº Cuotas cobradas = 0 o 1\n\n**13 Campos del reporte:**\n1. GRUPO PRODUCTO\n2. PRODUCTO\n3. PLAN\n4. IDENTIFICACIÓN TITULAR\n5. NOMBRE TITULAR\n6. DIRECCIÓN INMUEBLE\n7. FECHA VENTA\n8. FECHA CANCELACIÓN\n9. CUOTAS COBRADAS\n10. IDENTIFICACIÓN VENDEDOR\n11. NOMBRE VENDEDOR\n12. SUCURSAL\n13. ESTADO"
+						"description": "Consulta el Reporte de Alertas - Re-ventas con paginación.\n\n**Propósito:**\nIdentificar ventas canceladas y nuevamente vendidas al mismo cliente dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"REVENTAS\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
 					},
 					"response": []
 				},
 				{
-					"name": "Alertas - Cancelaciones Cuota 0 y 1 - Exportar",
+					"name": "REVENTAS - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Re-ventas SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "REVENTAS - Exportar",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1633,7 +1680,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasCancelacionescuotas0y1_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  }\n}",
+							"raw": "{\n  \"tipoReporte\": \"REVENTAS\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - RE-VENTAS\",\n  \"nombreArchivo\": \"RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"REVENTAS\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1641,24 +1688,24 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones-cuota01/exportar",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
 							"host": [
 								"{{baseUrl}}"
 							],
-						"path": [
-							"api",
-							"reportes",
-							"v1",
-							"cancelaciones-cuota01",
-							"exportar"
-						]
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
 						},
-						"description": "Exporta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionescuotas0y1_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`"
+						"description": "Exporta el Reporte de Alertas - Re-ventas a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasReventas_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasReventas_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
 					},
 					"response": []
 				},
 				{
-					"name": "Alertas - Cancelaciones por Vendedor - Consultar",
+					"name": "CANCELACIONES_CUOTA_01 - Consultar con Paginación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1680,7 +1727,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": [\"1\"],\n  \"productos\": [\"5\"],\n  \"planes\": [\"26\"],\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1688,7 +1735,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones-vendedor/consultar?pagina=1&tamanoPagina=25",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1696,7 +1743,7 @@
 								"api",
 								"reportes",
 								"v1",
-								"cancelaciones-vendedor",
+								"alertas",
 								"consultar"
 							],
 							"query": [
@@ -1710,12 +1757,59 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor.\n\n**Propósito:**\nCalcular y exportar métricas de cancelación por vendedor en un período.\n\n**Reglas de negocio:**\n- RB1: Número de ventas = total de ventas del vendedor en el período seleccionado\n- RB2: Planes cancelados 0-2 cuotas = cancelaciones con cuotas pagadas 0 a 2\n- RB4: % CANCELACIONES CON 0 A 2 CUOTAS = (Cancelados 0-2 / Ventas) * 100\n- RB5: % CANCELACIONES CON 3 O MÁS CUOTAS = (Cancelados 3+ / Ventas) * 100\n\n**11 Campos del reporte:**\n1. GRUPO PRODUCTO\n2. PRODUCTO\n3. PLAN\n4. IDENTIFICACIÓN VENDEDOR\n5. NOMBRE VENDEDOR\n6. SUCURSAL\n7. NUM. VENTAS\n8. NUM. CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n9. % CANCELACIONES CON 0 A 2 CUOTAS PAGADAS\n10. NUM. CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS\n11. % CANCELACIONES CON 3 O MÁS CUOTAS PAGADAS"
+						"description": "Consulta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 con paginación.\n\n**Propósito:**\nIdentificar ventas canceladas en cuota inicial o primera cuota dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_CUOTA_01\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- `gruposProducto\": [\"1\"]\n- `productos\": [\"5\"]\n- `planes\": [\"26\"]\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
 					},
 					"response": []
 				},
 				{
-					"name": "Alertas - Cancelaciones por Vendedor - Exportar",
+					"name": "CANCELACIONES_CUOTA_01 - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_CUOTA_01 - Exportar",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1737,7 +1831,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasCancelacionVendedores_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  }\n}",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - CANCELACIONES CUOTA 0 Y 1\",\n  \"nombreArchivo\": \"RptAlertasCancelacionesCuota01_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"CANCELACIONES_CUOTA_01\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": [\"1\"],\n    \"productos\": [\"5\"],\n    \"planes\": [\"26\"],\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1745,24 +1839,24 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/cancelaciones-vendedor/exportar",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
 							"host": [
 								"{{baseUrl}}"
 							],
-						"path": [
-							"api",
-							"reportes",
-							"v1",
-							"cancelaciones-vendedor",
-							"exportar"
-						]
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
 						},
-						"description": "Exporta el Reporte de Alertas - Cancelaciones por Vendedor a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionVendedores_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`"
+						"description": "Exporta el Reporte de Alertas - Cancelaciones Cuota 0 y 1 a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionesCuota01_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasCancelacionesCuota01_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `gruposProducto`: [\"1\"]\n- `productos`: [\"5\"]\n- `planes`: [\"26\"]\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
 					},
 					"response": []
 				},
 				{
-					"name": "Alertas - Devoluciones - Consultar",
+					"name": "CANCELACIONES_VENDEDOR - Consultar con Paginación",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1784,7 +1878,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"],\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1792,7 +1886,7 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/devoluciones/consultar?pagina=1&tamanoPagina=25",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1800,7 +1894,7 @@
 								"api",
 								"reportes",
 								"v1",
-								"devoluciones",
+								"alertas",
 								"consultar"
 							],
 							"query": [
@@ -1814,12 +1908,59 @@
 								}
 							]
 						},
-						"description": "Consulta el Reporte de Alertas - Devoluciones.\n\n**Propósito:**\nExportar devoluciones/notas de crédito aplicadas a clientes (total o parcial) para control y auditoría.\n\n**Reglas de negocio:**\n- RB1: Incluir solo registros con devolución registrada\n- RB2: Valor devolución corresponde al monto aplicado\n\n**9 Campos del reporte:**\n1. IDENTIFICACIÓN TITULAR\n2. NOMBRE TITULAR\n3. VALORES DEVUELTOS\n4. ESTADO\n5. FECHA CANCELACIÓN\n6. IDENTIFICACIÓN VENDEDOR\n7. NOMBRE VENDEDOR\n8. SUCURSAL\n9. FECHA ÚLTIMA DEVOLUCIÓN"
+						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor con paginación.\n\n**Propósito:**\nIdentificar el porcentaje de cancelaciones por vendedor dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"CANCELACIONES_VENDEDOR\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- `vendedores\": [\"1234567890\", \"0987654321\"] (identificaciones de vendedores)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página\n\n**Nota:** Este reporte requiere el filtro `vendedores` para funcionar correctamente."
 					},
 					"response": []
 				},
 				{
-					"name": "Alertas - Devoluciones - Exportar",
+					"name": "CANCELACIONES_VENDEDOR - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": [\"1234567890\", \"0987654321\"]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Cancelaciones por Vendedor SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "CANCELACIONES_VENDEDOR - Exportar",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1841,7 +1982,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoExportacion\": \"Excel\",\n  \"nombreArchivo\": \"RptAlertasDevoluciones_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  }\n}",
+							"raw": "{\n  \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - CANCELACIONES POR VENDEDOR\",\n  \"nombreArchivo\": \"RptAlertasCancelacionesVendedor_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"CANCELACIONES_VENDEDOR\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"vendedores\": [\"1234567890\", \"0987654321\"],\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1849,24 +1990,175 @@
 							}
 						},
 						"url": {
-							"raw": "{{baseUrl}}/api/reportes/v1/devoluciones/exportar",
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
 							"host": [
 								"{{baseUrl}}"
 							],
-						"path": [
-							"api",
-							"reportes",
-							"v1",
-							"devoluciones",
-							"exportar"
-						]
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
 						},
-						"description": "Exporta el Reporte de Alertas - Devoluciones a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasDevoluciones_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`"
+						"description": "Exporta el Reporte de Alertas - Cancelaciones por Vendedor a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasCancelacionesVendedor_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasCancelacionesVendedor_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- `vendedores`: [\"1234567890\", \"0987654321\"] (identificaciones de vendedores)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
+					},
+					"response": []
+				},
+				{
+					"name": "DEVOLUCIONES - Consultar con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null,\n  \"zona\": \"14\",\n  \"sucursal\": \"38\",\n  \"agencia\": \"108\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Devoluciones con paginación.\n\n**Propósito:**\nIdentificar información de devoluciones a clientes dentro del período especificado.\n\n**Filtros aplicados:**\n- `tipoReporte`: \"DEVOLUCIONES\" (obligatorio)\n- `fechaDesde`: \"01/01/2025\" (obligatorio)\n- `fechaHasta\": \"31/12/2025\" (obligatorio)\n- `sponsors\": [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Paginación:**\n- Página 1 con 25 registros por página"
+					},
+					"response": []
+				},
+				{
+					"name": "DEVOLUCIONES - Consultar sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/12/2025\",\n  \"sponsors\": [\"9\"],\n  \"gruposProducto\": null,\n  \"productos\": null,\n  \"planes\": null,\n  \"vendedores\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/consultar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"consultar"
+							]
+						},
+						"description": "Consulta el Reporte de Alertas - Devoluciones SIN paginación (retorna todos los datos).\n\n**Útil para:**\n- Consultas masivas\n- Vista previa antes de exportar\n- Cuando necesitas todos los datos sin límites de página\n\n**IMPORTANTE:**\n- ⚠️ Usar con precaución en rangos grandes de fechas\n- ⚠️ Puede retornar miles de registros\n- ⚠️ Tiempo de respuesta puede ser mayor a 30 segundos para rangos de 1 año\n\n**Recomendación:**\n- Para consultas de más de 3 meses, usar paginación\n- Para exportación masiva, usar el endpoint `/exportar`"
+					},
+					"response": []
+				},
+				{
+					"name": "DEVOLUCIONES - Exportar",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+								"type": "text"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tipoReporte\": \"DEVOLUCIONES\",\n  \"tipoExportacion\": \"Excel\",\n  \"nombreReporte\": \"REPORTE DE ALERTAS - DEVOLUCIONES\",\n  \"nombreArchivo\": \"RptAlertasDevoluciones_BcoInternacional_aleon_13012026_001.xlsx\",\n  \"filtros\": {\n    \"tipoReporte\": \"DEVOLUCIONES\",\n    \"fechaDesde\": \"01/01/2025\",\n    \"fechaHasta\": \"31/12/2025\",\n    \"sponsors\": [\"9\"],\n    \"gruposProducto\": null,\n    \"productos\": null,\n    \"planes\": null,\n    \"zona\": \"14\",\n    \"sucursal\": \"38\",\n    \"agencia\": \"108\"\n  },\n  \"sponsorId\": null,\n  \"columnMappings\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reportes/v1/alertas/exportar",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"reportes",
+								"v1",
+								"alertas",
+								"exportar"
+							]
+						},
+						"description": "Exporta el Reporte de Alertas - Devoluciones a Excel.\n\n**Nomenclatura del archivo:**\n`RptAlertasDevoluciones_[NombreSponsor]_[usuario]_[fechaconsulta]_[num].xlsx`\n\nEjemplo: `RptAlertasDevoluciones_BcoInternacional_aleon_13012026_001.xlsx`\n\n**Filtros aplicados:**\n- `sponsors`: [\"9\"] (Banco Internacional)\n- Zonificación: Zona 14 > Sucursal 38 > Agencia 108\n\n**Nota:** Configurar Postman para \"Send and Download\" en las opciones del request."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints relacionados con el Reporte de Alertas.\n\n**Propósito:**\nCentralizar información crítica relacionada con reventas, cancelaciones tempranas (cuota 0 o 1), cancelaciones por vendedor y devoluciones.\n\n**4 Sub-reportes disponibles:**\n1. **Re-ventas:** Identificar ventas canceladas y nuevamente vendidas al mismo cliente\n2. **Cancelaciones Cuota 0 y 1:** Ventas canceladas en cuota inicial o primera cuota\n3. **Cancelaciones por Vendedor:** Porcentaje de cancelaciones por vendedor\n4. **Devoluciones:** Información de devoluciones a clientes\n\n**Características:**\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada exportación\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/alertas/filtros`)\n2. Seleccionar sub-reporte\n3. Consultar con paginación para vista previa\n4. Exportar a Excel"
+			"description": "Endpoints relacionados con el Reporte de Alertas.\n\n**IMPORTANTE:** Todos los reportes de alertas se consultan mediante endpoints UNIFICADOS que requieren el campo `tipoReporte`.\n\n**Endpoints disponibles:**\n- `GET /alertas/filtros` - Obtener filtros disponibles\n- `POST /alertas/consultar` - Consultar cualquier tipo de reporte (requiere `tipoReporte`)\n- `POST /alertas/exportar` - Exportar cualquier tipo de reporte (requiere `tipoReporte`)\n\n**4 Tipos de reporte disponibles (se especifican con `tipoReporte`):**\n1. **REVENTAS** - Identificar ventas canceladas y nuevamente vendidas al mismo cliente\n2. **CANCELACIONES_CUOTA_01** - Ventas canceladas en cuota inicial o primera cuota\n3. **CANCELACIONES_VENDEDOR** - Porcentaje de cancelaciones por vendedor\n4. **DEVOLUCIONES** - Información de devoluciones a clientes\n\n**Características:**\n- ✅ Endpoint unificado para todos los tipos de reporte\n- ✅ Consulta histórica sin límites de fecha\n- ✅ Paginación flexible (opcional)\n- ✅ Exportación a Excel con formato corporativo\n- ✅ Filtros dinámicos por zonificación\n- ✅ Control de acceso por perfil de usuario\n- ✅ Log de auditoría para cada exportación\n\n**Perfiles soportados:**\n1. **TPA:** Acceso total a todos los datos\n2. **Sponsor Administrador:** Datos de su sponsor\n3. **Aseguradora:** Sponsors asociados al usuario\n\n**Flujo recomendado:**\n1. Obtener filtros disponibles (`/alertas/filtros`)\n2. Consultar catálogo de tipos de reporte desde `/api/catalogos/v1/maestro-detalles?codigo=REPORTES_ALERTAS`\n3. Consultar con paginación usando `/alertas/consultar` con `tipoReporte` correspondiente\n4. Exportar a Excel usando `/alertas/exportar` con `tipoReporte` correspondiente"
 		},
 		{
 			"name": "Reporte de Movimiento de Agencias",

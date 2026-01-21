@@ -61,6 +61,15 @@ public interface IVentaRepositorio
     Task<Venta> ActualizarAsync(
         Venta venta,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cuenta las ventas completadas de un vendedor en un rango de fechas
+    /// </summary>
+    Task<int> ContarVentasCompletadasAsync(
+        Guid idVendedor,
+        DateTime fechaDesde,
+        DateTime fechaHasta,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -70,6 +79,7 @@ public record ConsultarVentasFiltros(
     Guid? IdCompania = null,
     Guid? IdVentas = null,
     Guid? IdCliente = null,
+    IEnumerable<Guid>? IdsClientes = null, // Para buscar por múltiples clientes (contratante o titular)
     Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
     string? IdCatEtapa = null,
     string? IdCatEstado = null,

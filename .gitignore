@@ -42,6 +42,10 @@ Thumbs.db
 .env.local
 .env.*.local
 
+## Archivos de configuración de desarrollo
+**/appsettings.Development.json
+**/PublishProfiles/**
+
 ## Logs
 logs/
 *.log
@@ -52,31 +56,6 @@ docker-compose.override.yml
 ## Build artifacts
 publish/
 dist/
-
-## Documentación local (no subir al repo)
-docs/
-*.md
-!README.md
-tools/SaludSaLoggingApi/*.md
-tools/scripts/
-
-## Archivos de configuración de desarrollo
-**/appsettings.Development.json
-**/PublishProfiles/**
-## Archivos temporales y de análisis (no subir)
-temp-analisis/
-
-## Configuración personal de IDE (no subir)
-.cursorignore
-.vscode/settings.json
-
-## Herramientas locales (no subir)
-LimpiarRedis/
-
-## Documentación local (no subir)
-ARQUITECTURA-HEXAGONAL-IMPLEMENTADA.md
-GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
-CONFIGURACION-GRPC-PRODUCCION.md
 
 ## Archivos temporales y de análisis (no subir)
 temp-analisis/
@@ -92,17 +71,19 @@ LimpiarRedis/
 scripts/seed-*.sql
 
 ## Documentación local (no subir)
+docs/
+*.md
+!README.md
+tools/SaludSaLoggingApi/*.md
+tools/scripts/
 ARQUITECTURA-HEXAGONAL-IMPLEMENTADA.md
 GUIA-IMPLEMENTACION-ENDPOINT-PRODUCTOS.md
 CONFIGURACION-GRPC-PRODUCCION.md
 
 ## Proyectos omitidos temporalmente de esta rama
-src/saludsa-digitalizacion-api/
-
-## Configuración del SonarQube
+src/saludsa-digitalizacion-api/## Configuración del SonarQube
 *.sonarqube/
 ejecutar-sonar.ps1
 sonar_report/*
 sonar_prompts/*
 test_grpc/*
-sonar/*

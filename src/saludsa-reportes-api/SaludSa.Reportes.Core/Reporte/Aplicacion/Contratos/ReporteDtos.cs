@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Reportes.Aplicacion.Contratos;
 
 namespace Reportes.Aplicacion.DTOs;
 
@@ -104,8 +105,8 @@ public record VendedorFiltroDto(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteVentasConsultaRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
@@ -162,8 +163,8 @@ public record ReporteVentasConsultaResponse(
 /// Request para exportar Reporte de Ventas
 /// </summary>
 public record ReporteVentasExportarRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
@@ -252,9 +253,9 @@ public record TipoFechaDto(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteTotalConsultaRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     TipoFecha TipoFecha,  // Obligatorio - Tipo de fecha para filtrar: FechaVenta (1) o FechaCobro (2)
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos
     List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors
@@ -272,9 +273,9 @@ public record ReporteTotalConsultaRequest(
 /// Request para exportar Reporte Total
 /// </summary>
 public record ReporteTotalExportarRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     TipoFecha TipoFecha,  // Obligatorio - Tipo de fecha para filtrar: FechaVenta (1) o FechaCobro (2)
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de IDs de productos
     List<string>? Planes = null,         // Filtro opcional: lista de IDs de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors
@@ -352,14 +353,14 @@ public record ReporteTotalConsultaResponse(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteCancelacionesConsultaRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? GruposProducto = null,  // Filtro opcional: lista de grupos de producto
     List<string>? Productos = null,       // Filtro opcional: lista de productos
     List<string>? Planes = null,          // Filtro opcional: lista de planes
     List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
     List<string>? Vendedores = null,     // Filtro opcional: lista de vendedores (IDs)
-    int? TipoReporte = null              // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado
+    int? TipoCancelacion = null          // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado (renombrado para evitar conflicto)
 )
 {
     /// <summary>
@@ -407,14 +408,14 @@ public class ReporteCancelacionesItemDto
 /// Request para exportar Reporte de Cancelaciones
 /// </summary>
 public record ReporteCancelacionesExportarRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? GruposProducto = null,  // Filtro opcional: lista de grupos de producto
     List<string>? Productos = null,       // Filtro opcional: lista de productos
     List<string>? Planes = null,          // Filtro opcional: lista de planes
     List<string>? Sponsors = null,        // Filtro opcional: lista de sponsors (IDs)
     List<string>? Vendedores = null,      // Filtro opcional: lista de vendedores (IDs)
-    int? TipoReporte = null               // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado
+    int? TipoCancelacion = null          // 1=Automáticas, 2=Retenidas, null/ambos=Consolidado (renombrado para evitar conflicto)
 )
 {
     /// <summary>
@@ -443,8 +444,8 @@ public record ReporteVentasDesempenoFiltrosDto(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteVentasDesempenoConsultaRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
@@ -495,8 +496,8 @@ public record ReporteVentasDesempenoConsultaResponse(
 /// Request para exportar Reporte de Ventas y Desempeño
 /// </summary>
 public record ReporteVentasDesempenoExportarRequest(
-    string FechaDesde,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Productos = null,      // Filtro opcional: lista de productos
     List<string>? Planes = null,         // Filtro opcional: lista de planes
     List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
@@ -552,8 +553,8 @@ public record ReporteCuotasCobradasFiltrosDto(
 /// Request para consultar Reporte de Cuotas Cobradas
 /// </summary>
 public record ReporteCuotasCobradasConsultaRequest(
-    string FechaDesde,
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -578,11 +579,17 @@ public class ReporteCuotasCobradasItemDto
     public string? NombreVendedor { get; set; }
     public long? CuotasCobradas { get; set; }
     public string? FechaCoberturaDesde { get; set; }
+    public string? FechaCoberturaHasta { get; set; }
+    public string? FechaPrimerPago { get; set; }
     public string? FechaRealUltimoPago { get; set; }
+    public long? NumCitas { get; set; }
     public string? Estado { get; set; }
     public string? MotivoCancelacion { get; set; }
     public string? IdentificacionContratante { get; set; }
     public string? NombreContratante { get; set; }
+    public string? Producto { get; set; }
+    public string? Plan { get; set; }
+    public string? GrupoProducto { get; set; }
 
     /// <summary>
     /// Captura campos dinámicos de zonificación parseados desde DESCRIPCION_JSON
@@ -604,8 +611,8 @@ public record ReporteCuotasCobradasConsultaResponse(
 /// Request para exportar Reporte de Cuotas Cobradas
 /// </summary>
 public record ReporteCuotasCobradasExportarRequest(
-    string FechaDesde,
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -647,14 +654,83 @@ public record ReporteAlertasFiltrosDto(
     List<VendedorFiltroDto> Vendedores
 );
 
+/// <summary>
+/// Request unificado para consultar cualquier tipo de reporte de alertas
+/// El tipo de reporte se especifica mediante el campo TipoReporte
+/// </summary>
+public record ReporteAlertasConsultaUnificadoRequest(
+    TipoReporteAlertas TipoReporte,
+    string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Vendedores = null
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Request unificado para exportar cualquier tipo de reporte de alertas
+/// El tipo de reporte se especifica mediante el campo TipoReporte
+/// </summary>
+public record ReporteAlertasExportarUnificadoRequest(
+    TipoReporteAlertas TipoReporte,
+    string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Sponsors = null,
+    List<string>? GruposProducto = null,
+    List<string>? Productos = null,
+    List<string>? Planes = null,
+    List<string>? Vendedores = null
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Request para exportar reporte de alertas con tipo de reporte incluido
+/// </summary>
+public record ExportarReporteAlertasUnificadoRequest(
+    [property: System.Text.Json.Serialization.JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,
+    [property: System.Text.Json.Serialization.JsonPropertyName("tipoExportacion")]
+    [property: System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+    ExportType TipoExportacion,
+    [property: System.Text.Json.Serialization.JsonPropertyName("nombreReporte")]
+    string NombreReporte,
+    [property: System.Text.Json.Serialization.JsonPropertyName("nombreArchivo")]
+    string NombreArchivo,
+    [property: System.Text.Json.Serialization.JsonPropertyName("filtros")]
+    ReporteAlertasExportarUnificadoRequest Filtros,
+    [property: System.Text.Json.Serialization.JsonPropertyName("sponsorId")]
+    string? SponsorId = null,
+    [property: System.Text.Json.Serialization.JsonPropertyName("columnMappings")]
+    Dictionary<string, string>? ColumnMappings = null
+);
+
 #region Sub-reporte: Re-ventas
 
 /// <summary>
 /// Request para consultar el sub-reporte de Re-ventas
+/// El tipo de reporte se especifica mediante el campo tipoReporte usando los códigos del catálogo.
+/// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasConsultaRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Reventas
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -694,10 +770,14 @@ public class ReporteAlertasReventasItemDto
 
 /// <summary>
 /// Request para exportar el sub-reporte de Re-ventas
+/// El tipo de reporte se especifica mediante el campo tipoReporte usando los códigos del catálogo.
+/// Códigos válidos: "REVENTAS" o nombres descriptivos como "Re-ventas"
 /// </summary>
 public record ReporteAlertasReventasExportarRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Reventas
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -716,8 +796,10 @@ public record ReporteAlertasReventasExportarRequest(
 /// Request para consultar el sub-reporte de Cancelaciones Cuota 0 y 1
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesCuota01
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -759,8 +841,10 @@ public class ReporteAlertasCancelacionesCuota01ItemDto
 /// Request para exportar el sub-reporte de Cancelaciones Cuota 0 y 1
 /// </summary>
 public record ReporteAlertasCancelacionesCuota01ExportarRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesCuota01
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -779,8 +863,10 @@ public record ReporteAlertasCancelacionesCuota01ExportarRequest(
 /// Request para consultar el sub-reporte de Cancelaciones por Vendedor
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorConsultaRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesVendedor
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -821,8 +907,10 @@ public class ReporteAlertasCancelacionesVendedorItemDto
 /// Request para exportar el sub-reporte de Cancelaciones por Vendedor
 /// </summary>
 public record ReporteAlertasCancelacionesVendedorExportarRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.CancelacionesVendedor
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -842,8 +930,10 @@ public record ReporteAlertasCancelacionesVendedorExportarRequest(
 /// Request para consultar el sub-reporte de Devoluciones
 /// </summary>
 public record ReporteAlertasDevolucionesConsultaRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Devoluciones
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -881,8 +971,10 @@ public class ReporteAlertasDevolucionesItemDto
 /// Request para exportar el sub-reporte de Devoluciones
 /// </summary>
 public record ReporteAlertasDevolucionesExportarRequest(
-    string FechaDesde,
+    [property: JsonPropertyName("tipoReporte")]
+    TipoReporteAlertas TipoReporte,  // Obligatorio - Identifica el tipo de reporte: TipoReporteAlertas.Devoluciones
     string FechaHasta,
+    string? FechaDesde = null,  // Opcional - Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Sponsors = null,
     List<string>? GruposProducto = null,
     List<string>? Productos = null,
@@ -902,9 +994,9 @@ public record ReporteAlertasDevolucionesExportarRequest(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteMovimientoAgenciasConsultaRequest(
-    string FechaDesde,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     List<string> Sponsors,          // Obligatorio (al menos uno)
+    string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
     string? NombreUsuario = null    // Opcional (búsqueda de texto)
 )
@@ -941,9 +1033,9 @@ public class ReporteMovimientoAgenciasItemDto
 /// Request para exportar Reporte de Movimiento de Agencias
 /// </summary>
 public record ReporteMovimientoAgenciasExportarRequest(
-    string FechaDesde,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     string FechaHasta,              // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
     List<string> Sponsors,          // Obligatorio (al menos uno)
+    string? FechaDesde = null,              // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
     List<string>? Perfiles = null,  // Opcional (default "Todos")
     string? NombreUsuario = null    // Opcional (búsqueda de texto)
 )
