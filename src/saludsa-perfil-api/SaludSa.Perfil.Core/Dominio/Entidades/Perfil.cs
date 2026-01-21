@@ -11,6 +11,7 @@ public class Perfil : EntidadAuditableConCompania
     public string CodigoPerfil { get; private set; } = string.Empty;
     public string NombrePerfil { get; private set; } = string.Empty;
     public string? DescripcionPerfil { get; private set; }
+    public int? IdAffinity { get; private set; }
 
     // Navegación
     public ICollection<PerfilComponenteUI> PerfilComponentesUI { get; private set; } = new List<PerfilComponenteUI>();
@@ -24,12 +25,14 @@ public class Perfil : EntidadAuditableConCompania
         string nombrePerfil,
         Guid idCompania,
         string? descripcionPerfil,
-        string usuarioAuditoria)
+        string usuarioAuditoria,
+        int? idAffinity = null)
     {
         IdPerfil = Guid.NewGuid();
         CodigoPerfil = codigoPerfil;
         NombrePerfil = nombrePerfil;
         DescripcionPerfil = descripcionPerfil;
+        IdAffinity = idAffinity;
         EstablecerCompania(idCompania);
 
         MarcarCreacion(usuarioAuditoria);
@@ -39,10 +42,12 @@ public class Perfil : EntidadAuditableConCompania
         string nombrePerfil,
         Guid idCompania,
         string? descripcionPerfil,
-        string usuarioAuditoria)
+        string usuarioAuditoria,
+        int? idAffinity = null)
     {
         NombrePerfil = nombrePerfil;
         DescripcionPerfil = descripcionPerfil;
+        IdAffinity = idAffinity;
         EstablecerCompania(idCompania);
 
         MarcarModificacion(usuarioAuditoria);

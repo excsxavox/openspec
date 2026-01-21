@@ -56,6 +56,10 @@ namespace SaludSa.Perfil.Infraestructura.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("FechaModificacion");
 
+                    b.Property<int?>("IdAffinity")
+                        .HasColumnType("int")
+                        .HasColumnName("IdAffinity");
+
                     b.Property<Guid>("IdCompania")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("IdCompania");
