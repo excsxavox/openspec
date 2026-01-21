@@ -110,6 +110,7 @@ public class ConsultarVentasCasoDeUso
             IdClienteTipoContratante: venta.IdClienteTipoContratante,
             IdClienteTipoTitular: venta.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
             IdGrupoProducto: venta.IdGrupoProducto,
             IdProducto: venta.IdProducto,
             IdPlan: venta.IdPlan,
