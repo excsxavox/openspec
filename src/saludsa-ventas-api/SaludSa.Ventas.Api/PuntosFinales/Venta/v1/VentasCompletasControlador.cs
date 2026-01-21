@@ -25,35 +25,43 @@ public class VentasCompletasControlador : ControllerBase
 {
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogAccion = "Accion";
+    private const string ClaveLogIdPlan = "IdPlan";
+    private const string ClaveLogIdProducto = "IdProducto";
     private const string UsuarioSistema = "sistema";
     private const string MensajeErrorAutorizacion = "Error de autorización";
+
+    // URL de fallback solo para desarrollo local - debe configurarse en appsettings para otros entornos
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "SonarLint", "S1075:URIs should not be hardcoded",
+        Justification = "URL de desarrollo local como fallback, se configura en appsettings para otros entornos")]
+    private const string UrlBaseLocalCatalogos = "http://localhost:7006";
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
-    private readonly ActualizarVentaCompletaCasoDeUso _actualizarVentaCompletaCasoDeUso;
-    private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly DependenciasCasosDeUsoVentas _casosDeUso;
     private readonly ExcelExportVentasService _excelExportService;
-    private readonly ConsultarDireccionesBienesActivasCasoDeUso _consultarDireccionesBienesActivasCasoDeUso;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
 
+    /// <summary>
+    /// Record para agrupar las dependencias de casos de uso del controlador
+    /// </summary>
+    public sealed record DependenciasCasosDeUsoVentas(
+        GuardarVentaCompletaCasoDeUso GuardarVentaCompleta,
+        ActualizarVentaCompletaCasoDeUso ActualizarVentaCompleta,
+        ConsultarVentasCompletasCasoDeUso ConsultarVentasCompletas,
+        ConsultarDireccionesBienesActivasCasoDeUso ConsultarDireccionesBienesActivas);
+
     public VentasCompletasControlador(
         ILoggerPort loggerEventGrid,
-        GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
-        ActualizarVentaCompletaCasoDeUso actualizarVentaCompletaCasoDeUso,
-        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        DependenciasCasosDeUsoVentas casosDeUso,
         ExcelExportVentasService excelExportService,
-        ConsultarDireccionesBienesActivasCasoDeUso consultarDireccionesBienesActivasCasoDeUso,
         IHttpClientFactory httpClientFactory,
         IConfiguration configuration)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
-        _actualizarVentaCompletaCasoDeUso = actualizarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarVentaCompletaCasoDeUso));
-        _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _excelExportService = excelExportService ?? throw new ArgumentNullException(nameof(excelExportService));
-        _consultarDireccionesBienesActivasCasoDeUso = consultarDireccionesBienesActivasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDireccionesBienesActivasCasoDeUso));
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
@@ -79,7 +87,7 @@ public class VentasCompletasControlador : ControllerBase
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
-            var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
+            var resultado = await _casosDeUso.GuardarVentaCompleta.EjecutarAsync(
                 request, idCompania, usuarioAuditoria, cancellationToken);
 
             if (resultado.EsFallido)
@@ -128,7 +136,7 @@ public class VentasCompletasControlador : ControllerBase
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
-            var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
+            var resultado = await _casosDeUso.ActualizarVentaCompleta.EjecutarAsync(
                 request, idCompania, usuarioAuditoria, cancellationToken);
 
             if (resultado.EsFallido)
@@ -186,7 +194,7 @@ public class VentasCompletasControlador : ControllerBase
                 { "IdCompania", request.IdCompania.ToString() }
             });
 
-            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarVentasCompletas.EjecutarAsync(
                 request, pagina, tamanoPagina, cancellationToken);
 
             _loggerEventGrid.Info("Respuesta del caso de uso obtenida", new Dictionary<string, string>
@@ -268,91 +276,125 @@ public class VentasCompletasControlador : ControllerBase
             return validaciones;
         }
 
-        // 1. Extraer direcciones de bienes de las ventas consultadas directamente
-        // Si una venta tiene inmuebles, es de tipo BIENES (independiente del IdGrupoProducto)
+        // 1. Procesar direcciones de bienes
+        var direccionesBienes = ExtraerDireccionesBienesDeVentas(ventas);
+        await CombinarDireccionesDelEndpointAsync(direccionesBienes, numeroIdentificacion, idCompania, cancellationToken);
+
+        validaciones.TieneDireccionesBienesActivas = direccionesBienes.Count > 0;
+        validaciones.DireccionesBienesActivas = direccionesBienes.OrderBy(d => d).ToList();
+
+        // 2. Calcular validaciones de ventas activas PERSONA/NATURAL (sin inmuebles)
+        await CalcularValidacionesPersonaNaturalAsync(validaciones, ventas, idSponsor, cancellationToken);
+
+        // 3. Calcular validaciones de ventas activas con inmuebles (BIENES)
+        validaciones.TieneVentasActivasPersonaJuridica = ventas.Any(EsVentaActivaConInmuebles);
+
+        return validaciones;
+    }
+
+    /// <summary>
+    /// Extrae las direcciones de bienes de las ventas que tienen inmuebles activos
+    /// </summary>
+    private static List<string> ExtraerDireccionesBienesDeVentas(List<VentaCompletaDto> ventas)
+    {
         var direccionesBienes = new List<string>();
-        var ventasConInmuebles = ventas
-            .Where(v => v.Venta.Activo && 
-                       v.Inmuebles != null && 
-                       v.Inmuebles.Count > 0)
-            .ToList();
+        var ventasConInmuebles = ventas.Where(EsVentaActivaConInmuebles);
 
         foreach (var venta in ventasConInmuebles)
         {
-            foreach (var inmueble in venta.Inmuebles)
-            {
-                var direccion = ConstruirDireccionCompleta(inmueble);
-                if (!string.IsNullOrWhiteSpace(direccion) && 
-                    direccion != "DIRECCIÓN NO ESPECIFICADA" &&
-                    !direccionesBienes.Contains(direccion))
-                {
-                    direccionesBienes.Add(direccion);
-                }
-            }
+            AgregarDireccionesDeInmuebles(direccionesBienes, venta.Inmuebles);
         }
 
-        // También consultar direcciones de bienes activas del endpoint (para ventas activas)
+        return direccionesBienes;
+    }
+
+    /// <summary>
+    /// Agrega las direcciones de los inmuebles a la lista evitando duplicados
+    /// </summary>
+    private static void AgregarDireccionesDeInmuebles(List<string> direccionesBienes, List<InmuebleDto> inmuebles)
+    {
+        foreach (var inmueble in inmuebles)
+        {
+            var direccion = ConstruirDireccionCompleta(inmueble);
+            if (EsDireccionValida(direccion) && !direccionesBienes.Contains(direccion))
+            {
+                direccionesBienes.Add(direccion);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Verifica si una dirección es válida para agregar a la lista
+    /// </summary>
+    private static bool EsDireccionValida(string direccion) =>
+        !string.IsNullOrWhiteSpace(direccion) && direccion != "DIRECCIÓN NO ESPECIFICADA";
+
+    /// <summary>
+    /// Consulta y combina las direcciones de bienes activas desde el endpoint
+    /// </summary>
+    private async Task CombinarDireccionesDelEndpointAsync(
+        List<string> direccionesBienes,
+        string numeroIdentificacion,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
         var requestDirecciones = new ConsultarDireccionesBienesActivasRequest
         {
             NumeroIdentificacion = numeroIdentificacion,
             IdCompania = idCompania
         };
 
-        var resultadoDirecciones = await _consultarDireccionesBienesActivasCasoDeUso.EjecutarAsync(
+        var resultadoDirecciones = await _casosDeUso.ConsultarDireccionesBienesActivas.EjecutarAsync(
             requestDirecciones, cancellationToken);
 
-        if (resultadoDirecciones.EsExitoso && resultadoDirecciones.Valor != null && 
-            resultadoDirecciones.Valor.Direcciones != null)
+        if (!resultadoDirecciones.EsExitoso || resultadoDirecciones.Valor?.Direcciones == null)
         {
-            // Combinar direcciones del endpoint con las extraídas de las ventas consultadas
-            foreach (var direccion in resultadoDirecciones.Valor.Direcciones)
+            return;
+        }
+
+        foreach (var direccion in resultadoDirecciones.Valor.Direcciones)
+        {
+            if (EsDireccionValida(direccion) && !direccionesBienes.Contains(direccion))
             {
-                if (!string.IsNullOrWhiteSpace(direccion) && !direccionesBienes.Contains(direccion))
-                {
-                    direccionesBienes.Add(direccion);
-                }
+                direccionesBienes.Add(direccion);
             }
         }
-
-        validaciones.TieneDireccionesBienesActivas = direccionesBienes.Count > 0;
-        validaciones.DireccionesBienesActivas = direccionesBienes.OrderBy(d => d).ToList();
-
-        // 2. Calcular validaciones de ventas activas PERSONA/NATURAL
-        // Una venta es de tipo PERSONA/NATURAL si:
-        // - Es activa (Activo = true)
-        // - NO tiene inmuebles (no es de tipo BIENES)
-        // La presencia de inmuebles determina si es BIENES, no el IdGrupoProducto
-        var ventasActivasPersonaNatural = ventas
-            .Where(v => v.Venta.Activo &&
-                       (v.Inmuebles == null || v.Inmuebles.Count == 0))
-            .ToList();
-
-        if (ventasActivasPersonaNatural.Count > 0)
-        {
-            validaciones.TieneVentasActivasPersonaNatural = true;
-            // Obtener el nombre del plan desde el API de catálogos usando el idPlan de la venta
-            var primeraVenta = ventasActivasPersonaNatural[0];
-            var idPlan = primeraVenta.Venta.IdPlan;
-            var idProducto = primeraVenta.Venta.IdProducto;
-            var nombrePlan = await ObtenerNombrePlanAsync(idPlan, idProducto, idSponsor, cancellationToken);
-            validaciones.NombreGrupoVentasActivasPersonaNatural = nombrePlan ?? $"Plan {idPlan}";
-        }
-
-        // 3. Calcular validaciones de ventas activas con inmuebles (BIENES)
-        // Si tiene inmuebles, es de tipo BIENES (independiente del IdGrupoProducto)
-        var ventasActivasConInmuebles = ventas
-            .Where(v => v.Venta.Activo &&
-                       v.Inmuebles != null && 
-                       v.Inmuebles.Count > 0)
-            .ToList();
-
-        if (ventasActivasConInmuebles.Count > 0)
-        {
-            validaciones.TieneVentasActivasPersonaJuridica = true;
-        }
-
-        return validaciones;
     }
+
+    /// <summary>
+    /// Calcula las validaciones para ventas activas de persona natural (sin inmuebles)
+    /// </summary>
+    private async Task CalcularValidacionesPersonaNaturalAsync(
+        ValidacionesVentasCliente validaciones,
+        List<VentaCompletaDto> ventas,
+        long? idSponsor,
+        CancellationToken cancellationToken)
+    {
+        var primeraVentaPersonaNatural = ventas.FirstOrDefault(EsVentaActivaSinInmuebles);
+
+        if (primeraVentaPersonaNatural == null)
+        {
+            return;
+        }
+
+        validaciones.TieneVentasActivasPersonaNatural = true;
+        var idPlan = primeraVentaPersonaNatural.Venta.IdPlan;
+        var idProducto = primeraVentaPersonaNatural.Venta.IdProducto;
+        var nombrePlan = await ObtenerNombrePlanAsync(idPlan, idProducto, idSponsor, cancellationToken);
+        validaciones.NombreGrupoVentasActivasPersonaNatural = nombrePlan ?? $"Plan {idPlan}";
+    }
+
+    /// <summary>
+    /// Determina si una venta está activa y tiene inmuebles (tipo BIENES)
+    /// </summary>
+    private static bool EsVentaActivaConInmuebles(VentaCompletaDto venta) =>
+        venta.Venta.Activo && venta.Inmuebles != null && venta.Inmuebles.Count > 0;
+
+    /// <summary>
+    /// Determina si una venta está activa y no tiene inmuebles (tipo PERSONA/NATURAL)
+    /// </summary>
+    private static bool EsVentaActivaSinInmuebles(VentaCompletaDto venta) =>
+        venta.Venta.Activo && (venta.Inmuebles == null || venta.Inmuebles.Count == 0);
 
     /// <summary>
     /// Construye la dirección completa del inmueble para mostrar
@@ -468,7 +510,7 @@ public class VentasCompletasControlador : ControllerBase
             request = NormalizarRequest(request, idCompania);
 
             // Consultar todas las ventas sin paginación para exportar
-            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
+            var respuestaRepositorio = await _casosDeUso.ConsultarVentasCompletas.EjecutarAsync(
                 request,
                 pagina: null,
                 tamanoPagina: null,
@@ -535,132 +577,14 @@ public class VentasCompletasControlador : ControllerBase
     {
         try
         {
-            var catalogosBaseUrl = _configuration["CatalogosApi:BaseUrl"] ?? "http://localhost:7006";
-            // Usar el idSponsor del request, o el valor por defecto de configuración
+            var catalogosBaseUrl = _configuration["CatalogosApi:BaseUrl"] ?? UrlBaseLocalCatalogos;
             var idSponsor = idSponsorRequest ?? _configuration.GetValue<long>("CatalogosApi:DefaultSponsorId", 9L);
             
-            _loggerEventGrid.Info(
-                "Iniciando consulta al API de catálogos para obtener nombre del plan",
-                new Dictionary<string, string>
-                {
-                    { "IdPlan", idPlan.ToString() },
-                    { "IdProducto", idProducto.ToString() },
-                    { "IdSponsorRequest", idSponsorRequest?.ToString() ?? "null (usando default)" },
-                    { "IdSponsorFinal", idSponsor.ToString() },
-                    { "CatalogosBaseUrl", catalogosBaseUrl }
-                });
+            RegistrarLogInicioCatalogos(idPlan, idProducto, idSponsorRequest, idSponsor, catalogosBaseUrl);
             
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.BaseAddress = new Uri(catalogosBaseUrl);
-            httpClient.Timeout = TimeSpan.FromSeconds(5); // Timeout corto para no bloquear
-
-            // Llamar al endpoint de planes con GET y query parameter idSponsor
-            var url = $"/api/catalogos/v1/catalogo/planes?idSponsor={idSponsor}";
-
-            _loggerEventGrid.Info(
-                "Enviando request al API de catálogos",
-                new Dictionary<string, string>
-                {
-                    { "Url", url },
-                    { "IdSponsor", idSponsor.ToString() }
-                });
-
-            var response = await httpClient.GetAsync(url, cancellationToken);
+            var response = await ConsultarPlanesDesdeApiAsync(catalogosBaseUrl, idSponsor, cancellationToken);
             
-            _loggerEventGrid.Info(
-                "Respuesta recibida del API de catálogos",
-                new Dictionary<string, string>
-                {
-                    { "StatusCode", ((int)response.StatusCode).ToString() },
-                    { "IsSuccessStatusCode", response.IsSuccessStatusCode.ToString() }
-                });
-
-            if (response.IsSuccessStatusCode)
-            {
-                var jsonOptions = new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                };
-                
-                // La respuesta es un RespuestaApi que contiene un array directo de planes en data
-                var respuestaApi = await response.Content.ReadFromJsonAsync<RespuestaApi<List<PlanDto>>>(jsonOptions, cancellationToken);
-                
-                _loggerEventGrid.Info(
-                    "Deserialización de respuesta del API de catálogos",
-                    new Dictionary<string, string>
-                    {
-                        { "RespuestaApiEsNull", (respuestaApi == null).ToString() },
-                        { "DataEsNull", (respuestaApi?.Data == null).ToString() },
-                        { "TotalPlanes", respuestaApi?.Data?.Count.ToString() ?? "0" }
-                    });
-                
-                if (respuestaApi?.Data != null && respuestaApi.Data.Count > 0)
-                {
-                    // Buscar el plan por plan_id (que es int en la respuesta)
-                    var plan = respuestaApi.Data.FirstOrDefault(p => p.PlanId == idPlan);
-                    
-                    _loggerEventGrid.Info(
-                        "Búsqueda del plan en la respuesta",
-                        new Dictionary<string, string>
-                        {
-                            { "IdPlanBuscado", idPlan.ToString() },
-                            { "PlanEncontrado", (plan != null).ToString() },
-                            { "NombrePlan", plan?.PlanName ?? "N/A" },
-                            { "IdsPlanesDisponibles", string.Join(",", respuestaApi.Data.Select(p => p.PlanId.ToString())) }
-                        });
-                    
-                    if (plan != null && !string.IsNullOrWhiteSpace(plan.PlanName))
-                    {
-                        _loggerEventGrid.Info(
-                            "Nombre del plan obtenido exitosamente",
-                            new Dictionary<string, string>
-                            {
-                                { "IdPlan", idPlan.ToString() },
-                                { "NombrePlan", plan.PlanName },
-                                { "IdProducto", idProducto.ToString() }
-                            });
-                        return plan.PlanName;
-                    }
-                    else
-                    {
-                        _loggerEventGrid.Warning(
-                            $"Plan con ID {idPlan} no encontrado en la respuesta del API de catálogos",
-                            new Dictionary<string, string>
-                            {
-                                { "IdPlan", idPlan.ToString() },
-                                { "IdProducto", idProducto.ToString() },
-                                { "TotalPlanes", respuestaApi.Data.Count.ToString() },
-                                { "IdsPlanesDisponibles", string.Join(",", respuestaApi.Data.Select(p => p.PlanId.ToString())) }
-                            });
-                    }
-                }
-                else
-                {
-                    var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                    _loggerEventGrid.Warning(
-                        "La respuesta del API de catálogos no contiene planes",
-                        new Dictionary<string, string>
-                        {
-                            { "IdPlan", idPlan.ToString() },
-                            { "IdProducto", idProducto.ToString() },
-                            { "ResponseContent", responseContent.Length > 500 ? responseContent.Substring(0, 500) : responseContent }
-                        });
-                }
-            }
-            else
-            {
-                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                _loggerEventGrid.Error(
-                    $"Error al consultar el API de catálogos. Status: {response.StatusCode}",
-                    null,
-                    new Dictionary<string, string>
-                    {
-                        { "IdPlan", idPlan.ToString() },
-                        { "IdProducto", idProducto.ToString() },
-                        { "StatusCode", ((int)response.StatusCode).ToString() },
-                        { "ErrorContent", errorContent.Length > 500 ? errorContent.Substring(0, 500) : errorContent }
-                    });
-            }
+            return await ProcesarRespuestaPlanesAsync(response, idPlan, idProducto, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -669,14 +593,205 @@ public class VentasCompletasControlador : ControllerBase
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "IdPlan", idPlan.ToString() },
-                    { "IdProducto", idProducto.ToString() },
+                    { ClaveLogIdPlan, idPlan.ToString() },
+                    { ClaveLogIdProducto, idProducto.ToString() },
                     { "IdSponsorRequest", idSponsorRequest?.ToString() ?? "null" }
                 });
         }
 
         return null;
     }
+
+    /// <summary>
+    /// Registra el log de inicio de la consulta al API de catálogos
+    /// </summary>
+    private void RegistrarLogInicioCatalogos(int idPlan, int idProducto, long? idSponsorRequest, long idSponsor, string catalogosBaseUrl)
+    {
+        _loggerEventGrid.Info(
+            "Iniciando consulta al API de catálogos para obtener nombre del plan",
+            new Dictionary<string, string>
+            {
+                { ClaveLogIdPlan, idPlan.ToString() },
+                { ClaveLogIdProducto, idProducto.ToString() },
+                { "IdSponsorRequest", idSponsorRequest?.ToString() ?? "null (usando default)" },
+                { "IdSponsorFinal", idSponsor.ToString() },
+                { "CatalogosBaseUrl", catalogosBaseUrl }
+            });
+    }
+
+    /// <summary>
+    /// Consulta los planes desde el API de catálogos
+    /// </summary>
+    private async Task<HttpResponseMessage> ConsultarPlanesDesdeApiAsync(
+        string catalogosBaseUrl,
+        long idSponsor,
+        CancellationToken cancellationToken)
+    {
+        var httpClient = _httpClientFactory.CreateClient();
+        httpClient.BaseAddress = new Uri(catalogosBaseUrl);
+        httpClient.Timeout = TimeSpan.FromSeconds(5);
+
+        var url = $"/api/catalogos/v1/catalogo/planes?idSponsor={idSponsor}";
+
+        _loggerEventGrid.Info(
+            "Enviando request al API de catálogos",
+            new Dictionary<string, string>
+            {
+                { "Url", url },
+                { "IdSponsor", idSponsor.ToString() }
+            });
+
+        var response = await httpClient.GetAsync(url, cancellationToken);
+        
+        _loggerEventGrid.Info(
+            "Respuesta recibida del API de catálogos",
+            new Dictionary<string, string>
+            {
+                { "StatusCode", ((int)response.StatusCode).ToString() },
+                { "IsSuccessStatusCode", response.IsSuccessStatusCode.ToString() }
+            });
+
+        return response;
+    }
+
+    /// <summary>
+    /// Procesa la respuesta del API de catálogos y extrae el nombre del plan
+    /// </summary>
+    private async Task<string?> ProcesarRespuestaPlanesAsync(
+        HttpResponseMessage response,
+        int idPlan,
+        int idProducto,
+        CancellationToken cancellationToken)
+    {
+        if (!response.IsSuccessStatusCode)
+        {
+            await RegistrarErrorRespuestaApiAsync(response, idPlan, idProducto, cancellationToken);
+            return null;
+        }
+
+        var respuestaApi = await DeserializarRespuestaPlanesAsync(response, cancellationToken);
+        
+        if (respuestaApi?.Data == null || respuestaApi.Data.Count == 0)
+        {
+            await RegistrarWarningRespuestaSinPlanesAsync(response, idPlan, idProducto, cancellationToken);
+            return null;
+        }
+
+        return BuscarNombrePlanEnRespuesta(respuestaApi.Data, idPlan, idProducto);
+    }
+
+    /// <summary>
+    /// Deserializa la respuesta JSON del API de catálogos
+    /// </summary>
+    private async Task<RespuestaApi<List<PlanDto>>?> DeserializarRespuestaPlanesAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var respuestaApi = await response.Content.ReadFromJsonAsync<RespuestaApi<List<PlanDto>>>(jsonOptions, cancellationToken);
+        
+        _loggerEventGrid.Info(
+            "Deserialización de respuesta del API de catálogos",
+            new Dictionary<string, string>
+            {
+                { "RespuestaApiEsNull", (respuestaApi == null).ToString() },
+                { "DataEsNull", (respuestaApi?.Data == null).ToString() },
+                { "TotalPlanes", respuestaApi?.Data?.Count.ToString() ?? "0" }
+            });
+
+        return respuestaApi;
+    }
+
+    /// <summary>
+    /// Busca el nombre del plan en la lista de planes deserializada
+    /// </summary>
+    private string? BuscarNombrePlanEnRespuesta(List<PlanDto> planes, int idPlan, int idProducto)
+    {
+        var plan = planes.FirstOrDefault(p => p.PlanId == idPlan);
+        
+        _loggerEventGrid.Info(
+            "Búsqueda del plan en la respuesta",
+            new Dictionary<string, string>
+            {
+                { "IdPlanBuscado", idPlan.ToString() },
+                { "PlanEncontrado", (plan != null).ToString() },
+                { "NombrePlan", plan?.PlanName ?? "N/A" },
+                { "IdsPlanesDisponibles", string.Join(",", planes.Select(p => p.PlanId.ToString())) }
+            });
+        
+        if (plan != null && !string.IsNullOrWhiteSpace(plan.PlanName))
+        {
+            _loggerEventGrid.Info(
+                "Nombre del plan obtenido exitosamente",
+                new Dictionary<string, string>
+                {
+                    { ClaveLogIdPlan, idPlan.ToString() },
+                    { "NombrePlan", plan.PlanName },
+                    { ClaveLogIdProducto, idProducto.ToString() }
+                });
+            return plan.PlanName;
+        }
+
+        _loggerEventGrid.Warning(
+            $"Plan con ID {idPlan} no encontrado en la respuesta del API de catálogos",
+            new Dictionary<string, string>
+            {
+                { ClaveLogIdPlan, idPlan.ToString() },
+                { ClaveLogIdProducto, idProducto.ToString() },
+                { "TotalPlanes", planes.Count.ToString() },
+                { "IdsPlanesDisponibles", string.Join(",", planes.Select(p => p.PlanId.ToString())) }
+            });
+
+        return null;
+    }
+
+    /// <summary>
+    /// Registra el error cuando el API de catálogos responde con código de error
+    /// </summary>
+    private async Task RegistrarErrorRespuestaApiAsync(
+        HttpResponseMessage response,
+        int idPlan,
+        int idProducto,
+        CancellationToken cancellationToken)
+    {
+        var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+        _loggerEventGrid.Error(
+            $"Error al consultar el API de catálogos. Status: {response.StatusCode}",
+            null,
+            new Dictionary<string, string>
+            {
+                { ClaveLogIdPlan, idPlan.ToString() },
+                { ClaveLogIdProducto, idProducto.ToString() },
+                { "StatusCode", ((int)response.StatusCode).ToString() },
+                { "ErrorContent", TruncarContenido(errorContent) }
+            });
+    }
+
+    /// <summary>
+    /// Registra warning cuando la respuesta del API no contiene planes
+    /// </summary>
+    private async Task RegistrarWarningRespuestaSinPlanesAsync(
+        HttpResponseMessage response,
+        int idPlan,
+        int idProducto,
+        CancellationToken cancellationToken)
+    {
+        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+        _loggerEventGrid.Warning(
+            "La respuesta del API de catálogos no contiene planes",
+            new Dictionary<string, string>
+            {
+                { ClaveLogIdPlan, idPlan.ToString() },
+                { ClaveLogIdProducto, idProducto.ToString() },
+                { "ResponseContent", TruncarContenido(responseContent) }
+            });
+    }
+
+    /// <summary>
+    /// Trunca el contenido a máximo 500 caracteres para logging
+    /// </summary>
+    private static string TruncarContenido(string contenido) =>
+        contenido.Length > 500 ? contenido[..500] : contenido;
 
     /// <summary>
     /// DTO temporal para deserializar la respuesta del API de catálogos
