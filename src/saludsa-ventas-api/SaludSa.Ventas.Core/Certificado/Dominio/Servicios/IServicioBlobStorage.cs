@@ -1,0 +1,29 @@
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+
+/// <summary>
+/// Servicio para operaciones con Azure Blob Storage
+/// </summary>
+public interface IServicioBlobStorage
+{
+    /// <summary>
+    /// Sube un archivo PDF al blob storage y retorna la URL completa
+    /// </summary>
+    /// <param name="pdfBytes">Contenido del PDF en bytes</param>
+    /// <param name="nombreArchivo">Nombre del archivo (sin extensión)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>URL completa del blob donde se guardó el archivo</returns>
+    Task<string> SubirCertificadoPdfAsync(
+        byte[] pdfBytes,
+        string nombreArchivo,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifica si un certificado existe en el blob storage
+    /// </summary>
+    /// <param name="nombreArchivo">Nombre del archivo</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>True si existe, false en caso contrario</returns>
+    Task<bool> ExisteCertificadoAsync(
+        string nombreArchivo,
+        CancellationToken cancellationToken = default);
+}

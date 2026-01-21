@@ -197,8 +197,10 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         // LUEGO reemplazar variables (ahora los corchetes están sin escapar)
         htmlProcesado = ReemplazarVariablesDinamicamente(htmlProcesado, catalogoVariables, request);
         htmlProcesado = ReemplazarVariablesEspeciales(htmlProcesado, request);
+        htmlProcesado = ReemplazarNumeroCertificado(htmlProcesado, request.NumeroCertificado);
         htmlProcesado = await _servicioImagenes.ProcesarImagenesEnHtmlAsync(htmlProcesado, cancellationToken);
         htmlProcesado = CorregirTablaFirmas(htmlProcesado);
+        htmlProcesado = AgregarMarcaAguaSiEsPreventa(htmlProcesado, request.EstadoVentaCodigo);
 
         return htmlProcesado;
     }
@@ -424,6 +426,133 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
             palabras.Add(palabraActual.ToString());
 
         return palabras;
+    }
+
+    #endregion
+
+    #region Número de Certificado y Marca de Agua
+
+    private const string UrlMarcaAgua = "https://blnexsadev.blob.core.windows.net/imagenes/ImagenesCertificados/MarcaAgua.png";
+    private const string EstadoPreventa = "PREVENTA";
+
+    /// <summary>
+    /// Reemplaza el placeholder del número de certificado en el HTML.
+    /// Busca "Nro. de Certificado: __________" y lo reemplaza con el número proporcionado.
+    /// </summary>
+    private static string ReemplazarNumeroCertificado(string html, string? numeroCertificado)
+    {
+        if (string.IsNullOrEmpty(html) || string.IsNullOrWhiteSpace(numeroCertificado))
+        {
+            return html;
+        }
+
+        // Patrones posibles del placeholder del número de certificado
+        var patrones = new[]
+        {
+            "Nro. de Certificado: __________",
+            "Nro. de Certificado:__________",
+            "Nro de Certificado: __________",
+            "Nro de Certificado:__________",
+            "N° de Certificado: __________",
+            "N° de Certificado:__________",
+            "No. de Certificado: __________",
+            "No. de Certificado:__________"
+        };
+
+        var htmlResultado = html;
+        foreach (var patron in patrones)
+        {
+            if (htmlResultado.Contains(patron, StringComparison.OrdinalIgnoreCase))
+            {
+                htmlResultado = htmlResultado.Replace(
+                    patron, 
+                    $"Nro. de Certificado: {numeroCertificado}", 
+                    StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        return htmlResultado;
+    }
+
+    /// <summary>
+    /// Agrega una marca de agua al HTML si el estado de la venta es PREVENTA.
+    /// La marca de agua se posiciona en el centro de cada página.
+    /// </summary>
+    private static string AgregarMarcaAguaSiEsPreventa(string html, string? estadoVentaCodigo)
+    {
+        if (string.IsNullOrEmpty(html))
+        {
+            return html;
+        }
+
+        if (string.IsNullOrWhiteSpace(estadoVentaCodigo) || 
+            !estadoVentaCodigo.Equals(EstadoPreventa, StringComparison.OrdinalIgnoreCase))
+        {
+            return html;
+        }
+
+        // CSS para la marca de agua centrada en cada página
+        var cssMarcaAgua = $@"
+<style>
+.marca-agua-preventa {{
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0.3;
+    z-index: 9999;
+    pointer-events: none;
+    width: 400px;
+    height: auto;
+}}
+@media print {{
+    .marca-agua-preventa {{
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        opacity: 0.3;
+        z-index: 9999;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }}
+}}
+</style>";
+
+        // Elemento HTML de la imagen de marca de agua
+        var imgMarcaAgua = $@"<img src=""{UrlMarcaAgua}"" class=""marca-agua-preventa"" alt=""PREVENTA"" />";
+
+        // Insertar el CSS después de <head> o al inicio del HTML
+        if (html.Contains("<head>", StringComparison.OrdinalIgnoreCase))
+        {
+            html = html.Replace("<head>", $"<head>{cssMarcaAgua}", StringComparison.OrdinalIgnoreCase);
+        }
+        else if (html.Contains("<html>", StringComparison.OrdinalIgnoreCase))
+        {
+            html = html.Replace("<html>", $"<html><head>{cssMarcaAgua}</head>", StringComparison.OrdinalIgnoreCase);
+        }
+        else
+        {
+            // Si no hay estructura HTML estándar, agregar al inicio
+            html = cssMarcaAgua + html;
+        }
+
+        // Insertar la imagen después de <body> o al final
+        if (html.Contains("<body", StringComparison.OrdinalIgnoreCase))
+        {
+            var indexBodyCierre = html.IndexOf(">", html.IndexOf("<body", StringComparison.OrdinalIgnoreCase), StringComparison.Ordinal);
+            if (indexBodyCierre > 0)
+            {
+                html = html.Insert(indexBodyCierre + 1, imgMarcaAgua);
+            }
+        }
+        else
+        {
+            // Si no hay <body>, agregar al final
+            html += imgMarcaAgua;
+        }
+
+        return html;
     }
 
     #endregion

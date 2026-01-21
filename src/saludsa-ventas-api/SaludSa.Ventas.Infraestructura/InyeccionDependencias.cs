@@ -59,6 +59,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
+        services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)

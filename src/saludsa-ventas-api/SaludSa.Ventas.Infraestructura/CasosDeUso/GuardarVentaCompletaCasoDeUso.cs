@@ -35,8 +35,7 @@ public class GuardarVentaCompletaCasoDeUso
     public GuardarVentaCompletaCasoDeUso(
         VentasDbContext context,
         ILoggerPort loggerEventGrid,
-        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio)
-        ILoggerPort loggerEventGrid,
+        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
@@ -558,10 +557,8 @@ public class GuardarVentaCompletaCasoDeUso
                 {
                     // Log del error pero no fallar el proceso de guardado del documento
                     // El número de certificado se guarda en Ventas.Documentos aunque falle la actualización en reportes
-                    _loggerEventGrid.LogWarning(
-                        "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}: {Error}",
-                        documento.IdVentas,
-                        ex.Message);
+                    _loggerEventGrid.Warning(
+                        $"No se pudo actualizar el número de certificado en tablas de reportes para venta {documento.IdVentas}: {ex.Message}");
                 }
             }
 

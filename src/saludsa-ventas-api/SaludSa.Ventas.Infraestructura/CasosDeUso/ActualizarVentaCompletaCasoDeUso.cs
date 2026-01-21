@@ -650,10 +650,8 @@ public class ActualizarVentaCompletaCasoDeUso
             catch (Exception ex)
             {
                 // Log del error pero no fallar la actualización del documento
-                _loggerEventGrid.LogWarning(
-                    "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}: {Error}",
-                    documento.IdVentas,
-                    ex.Message);
+                _loggerEventGrid.Warning(
+                    $"No se pudo actualizar el número de certificado en tablas de reportes para venta {documento.IdVentas}: {ex.Message}");
             }
         }
         
@@ -706,10 +704,8 @@ public class ActualizarVentaCompletaCasoDeUso
             catch (Exception ex)
             {
                 // Log del error pero no fallar la creación del documento
-                _loggerEventGrid.LogWarning(
-                    "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}: {Error}",
-                    documento.IdVentas,
-                    ex.Message);
+                _loggerEventGrid.Warning(
+                    $"No se pudo actualizar el número de certificado en tablas de reportes para venta {documento.IdVentas}: {ex.Message}");
             }
         }
         

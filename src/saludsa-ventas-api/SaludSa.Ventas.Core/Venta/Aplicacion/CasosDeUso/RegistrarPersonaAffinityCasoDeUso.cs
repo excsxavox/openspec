@@ -106,6 +106,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 await GuardarDocumentoDesdeAffinityAsync(
                     request.IdVentas.Value,
                     response.NumeroCertificado,
+                    request.Identificacion,
                     cancellationToken);
             }
 
@@ -189,7 +190,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
     private async Task GuardarDocumentoDesdeAffinityAsync(
         Guid idVentas,
         string numeroCertificado,
-        RegistrarPersonaAffinityRequest request,
+        string identificacion,
         CancellationToken cancellationToken)
     {
         try
@@ -202,43 +203,24 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 return;
             }
 
-            // Validar campos mínimos requeridos
-            if (string.IsNullOrWhiteSpace(request.IdCatTipoDocumento) ||
-                string.IsNullOrWhiteSpace(request.Repositorio) ||
-                string.IsNullOrWhiteSpace(request.NombreArchivo) ||
-                string.IsNullOrWhiteSpace(request.Extension) ||
-                !request.Tamanio.HasValue ||
-                request.Tamanio.Value <= 0 ||
-                string.IsNullOrWhiteSpace(request.IdCatEstadoDocumento) ||
-                !request.IdGeneradoPorUsuario.HasValue)
-            {
-                _logger.LogWarning(
-                    "Faltan campos requeridos para guardar el documento. IdVentas: {IdVentas}, Certificado: {Certificado}",
-                    idVentas,
-                    numeroCertificado);
-                return;
-            }
-
-            // Crear el documento
+            // Crear el documento con valores por defecto para registro de Affinity
             var documento = new Documento
             {
                 IdDocumentos = Guid.NewGuid(),
                 IdVentas = idVentas,
-                IdCatTipoDocumento = request.IdCatTipoDocumento,
+                IdCatTipoDocumento = "CERTIFICADO_AFFINITY",
                 NumeroCertificado = numeroCertificado,
-                Repositorio = request.Repositorio,
-                NombreArchivo = request.NombreArchivo,
-                Extension = request.Extension,
-                Tamanio = request.Tamanio.Value,
-                IdCatEstadoDocumento = request.IdCatEstadoDocumento,
-                IdGeneradoPorUsuario = request.IdGeneradoPorUsuario.Value,
-                FechaGeneracion = request.FechaGeneracion ?? DateTime.UtcNow,
-                ReferenciaExterna = request.ReferenciaExterna,
+                Repositorio = "AFFINITY",
+                NombreArchivo = $"certificado_{identificacion}_{numeroCertificado}",
+                Extension = "pdf",
+                Tamanio = 0, // Documento generado en Affinity, no tenemos el tamaño
+                IdCatEstadoDocumento = "GENERADO",
+                IdGeneradoPorUsuario = venta.IdVendedor,
+                FechaGeneracion = DateTime.UtcNow,
+                ReferenciaExterna = numeroCertificado,
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow,
-                UsuarioCreacion = !string.IsNullOrWhiteSpace(request.UsuarioCreacion) 
-                    ? request.UsuarioCreacion 
-                    : "SISTEMA_AFFINITY"
+                UsuarioCreacion = "SISTEMA_AFFINITY"
             };
 
             // Guardar documento
