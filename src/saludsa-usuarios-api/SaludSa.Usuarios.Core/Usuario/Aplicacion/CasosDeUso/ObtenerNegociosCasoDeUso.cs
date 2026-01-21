@@ -66,19 +66,24 @@ public class ObtenerNegociosCasoDeUso : IObtenerNegociosCasoDeUso
     {
         return negociosConCompania
             .Where(tuple => idsCompaniasJerarquia.Contains(tuple.Negocio.IdCompania))
-            .Select(tuple => new CompaniaNegocioConCompaniaDto(
-                tuple.Negocio.IdTenant,
-                tuple.Negocio.IdCompania,
-                tuple.Negocio.IdCompaniaRelacionada,
-                tuple.Negocio.IdCodigoRol,
-                tuple.Negocio.CodigoRol,
-                tuple.Negocio.NombreRol,
-                tuple.Negocio.Activo,
-                tuple.Negocio.FechaCreacion,
-                tuple.Negocio.FechaModificacion,
-                tuple.Compania.CodigoCompania,
-                tuple.Compania.RazonSocial,
-                (int)tuple.Compania.TipoCompania))
+            .Select(tuple => MapearNegocioADto(tuple.Negocio, tuple.Compania))
             .ToList();
+    }
+
+    private static CompaniaNegocioConCompaniaDto MapearNegocioADto(CompaniaNegocio negocio, Compania compania)
+    {
+        return new CompaniaNegocioConCompaniaDto(
+            negocio.IdTenant,
+            negocio.IdCompania,
+            negocio.IdCompaniaRelacionada,
+            negocio.IdCodigoRol,
+            negocio.CodigoRol,
+            negocio.NombreRol,
+            negocio.Activo,
+            negocio.FechaCreacion,
+            negocio.FechaModificacion,
+            compania.CodigoCompania,
+            compania.RazonSocial,
+            (int)compania.TipoCompania);
     }
 }

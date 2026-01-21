@@ -268,20 +268,7 @@ public class CompaniaControlador : ControllerBase
                 { "IdAffinity", idAffinity?.ToString() ?? "null" }
             });
 
-            var mensaje = "Relaciones de negocio obtenidas exitosamente";
-            if (idCodigoRol.HasValue && idAffinity.HasValue)
-            {
-                mensaje = $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol} y Affinity {idAffinity}";
-            }
-            else if (idCodigoRol.HasValue)
-            {
-                mensaje = $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}";
-            }
-            else if (idAffinity.HasValue)
-            {
-                mensaje = $"Relaciones de negocio obtenidas exitosamente para Affinity {idAffinity}";
-            }
-
+            var mensaje = ConstruirMensajeExito(idCodigoRol, idAffinity);
             return this.Ok(resultado, mensaje);
         }
         catch (ArgumentException ex)
@@ -310,6 +297,26 @@ public class CompaniaControlador : ControllerBase
     private void LogInfo(string mensaje, Dictionary<string, string> propiedades)
     {
         _loggerEventGrid.Info(mensaje, propiedades);
+    }
+
+    private static string ConstruirMensajeExito(Guid? idCodigoRol, int? idAffinity)
+    {
+        if (idCodigoRol.HasValue && idAffinity.HasValue)
+        {
+            return $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol} y Affinity {idAffinity}";
+        }
+
+        if (idCodigoRol.HasValue)
+        {
+            return $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}";
+        }
+
+        if (idAffinity.HasValue)
+        {
+            return $"Relaciones de negocio obtenidas exitosamente para Affinity {idAffinity}";
+        }
+
+        return "Relaciones de negocio obtenidas exitosamente";
     }
 }
 
