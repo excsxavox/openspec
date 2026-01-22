@@ -60,72 +60,36 @@ public class GuardarVentaCompletaCasoDeUso
     }
 
     /// <summary>
-    /// Valida si los inmuebles son requeridos basándose en el tipo de producto.
-    /// Si tiene venta padre, hereda el requerimiento del padre.
-    /// Los productos tipo BIENES (hogar) requieren inmuebles.
-    /// Los productos tipo PERSONA (salud, dental, accidentes) no requieren inmuebles.
+    /// Valida si los inmuebles son requeridos basándose en la venta padre.
+    /// Si tiene venta padre con inmuebles, la venta hija también requiere inmuebles.
+    /// Si no tiene venta padre, el frontend determina si envía inmuebles según el tipo de producto.
+    /// La presencia de inmuebles indica que es un producto tipo BIENES.
     /// </summary>
     private async Task<Resultado<GuardarVentaCompletaResponse>?> ValidarInmueblesSegunTipoProductoAsync(
         GuardarVentaCompletaRequest request,
         CancellationToken cancellationToken)
     {
-        var requiereInmuebles = false;
-
-        // Si tiene venta padre, verificar si el padre tiene inmuebles
+        // Si tiene venta padre, verificar si el padre tiene inmuebles (hereda el requerimiento)
         if (request.IdVentasPadre.HasValue && request.IdVentasPadre.Value != Guid.Empty)
         {
-            var ventaPadre = await _context.Ventas
+            var padreConInmuebles = await _context.Inmuebles
                 .AsNoTracking()
-                .FirstOrDefaultAsync(v => v.IdVentas == request.IdVentasPadre.Value, cancellationToken);
+                .AnyAsync(i => i.IdVentas == request.IdVentasPadre.Value && i.Activo, cancellationToken);
 
-            if (ventaPadre != null)
+            // Si el padre tiene inmuebles, la venta hija también debe tenerlos
+            if (padreConInmuebles && (request.Inmuebles == null || request.Inmuebles.Count == 0))
             {
-                // Verificar si el padre tiene inmuebles
-                var padreConInmuebles = await _context.Inmuebles
-                    .AsNoTracking()
-                    .AnyAsync(i => i.IdVentas == request.IdVentasPadre.Value && i.Activo, cancellationToken);
-
-                requiereInmuebles = padreConInmuebles;
+                return Resultado<GuardarVentaCompletaResponse>.Fallo(
+                    "Los inmuebles son obligatorios para ventas hijas de productos tipo BIENES");
             }
         }
-        else
-        {
-            // Sin venta padre: determinar por grupo de producto
-            // Los grupos de producto tipo BIENES típicamente son: Hogar (IdGrupoProducto = 2)
-            // Esta lógica puede ajustarse según la configuración del catálogo
-            requiereInmuebles = EsProductoTipoBienes(request.IdGrupoProducto);
-        }
 
-        // Validar inmuebles solo si es requerido
-        if (requiereInmuebles && (request.Inmuebles == null || request.Inmuebles.Count == 0))
-        {
-            return Resultado<GuardarVentaCompletaResponse>.Fallo(
-                "Los inmuebles son obligatorios para productos tipo BIENES (hogar)");
-        }
+        // Si no tiene venta padre, el frontend es responsable de enviar inmuebles
+        // según el tipo de producto seleccionado (BIENES requiere inmuebles, PERSONA no)
+        // No validamos aquí porque la lógica de qué productos requieren inmuebles
+        // está en el catálogo de planes y el frontend ya lo maneja
 
         return null;
-    }
-
-    /// <summary>
-    /// Determina si un grupo de producto es de tipo BIENES (requiere inmuebles)
-    /// Los grupos de tipo BIENES típicamente incluyen: Hogar
-    /// Los grupos de tipo PERSONA incluyen: Salud, Dental, Accidentes, Vida
-    /// </summary>
-    /// <remarks>
-    /// Nota: Esta lógica se basa en la configuración del catálogo.
-    /// El IdGrupoProducto = 2 corresponde típicamente a Hogar.
-    /// Si se agregan más productos tipo BIENES, agregar sus IDs aquí.
-    /// </remarks>
-    private static bool EsProductoTipoBienes(int idGrupoProducto)
-    {
-        // IDs de grupos de producto que son tipo BIENES y requieren inmuebles
-        // Estos IDs deben coincidir con la configuración del catálogo
-        var gruposTipoBienes = new HashSet<int>
-        {
-            2  // Hogar (típicamente)
-        };
-
-        return gruposTipoBienes.Contains(idGrupoProducto);
     }
 
     private async Task<Venta> CrearVentaAsync(
@@ -1188,20 +1152,15 @@ public class GuardarVentaCompletaCasoDeUso
     }
 
     /// <summary>
-    /// Valida que un cliente natural no tenga una venta activa de bienes con la misma dirección del inmueble
+    /// Valida que un cliente no tenga una venta activa de bienes con la misma dirección del inmueble.
+    /// La presencia de inmuebles en el request indica que es un producto tipo BIENES.
     /// </summary>
     private async Task<Resultado<GuardarVentaCompletaResponse>?> ValidarDireccionDuplicadaClienteNaturalAsync(
         GuardarVentaCompletaRequest request,
         Guid idCompania,
         CancellationToken cancellationToken)
     {
-        // Solo validar si es producto tipo bienes (IdGrupoProducto = 2)
-        if (!EsProductoTipoBienes(request.IdGrupoProducto))
-        {
-            return null;
-        }
-
-        // Verificar que tenga inmuebles para validar
+        // Solo validar si tiene inmuebles (indica que es producto tipo BIENES)
         if (request.Inmuebles == null || request.Inmuebles.Count == 0)
         {
             return null;
