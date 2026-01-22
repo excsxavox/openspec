@@ -75,7 +75,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                     NombrePerfil: p.NombrePerfil,
                     DescripcionPerfil: p.DescripcionPerfil,
                     Activo: p.Activo,
-                    IdCompania: p.IdCompania
+                    IdCompania: p.IdCompania,
+                    IdAffinity: p.IdAffinity
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -118,7 +119,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                     NombrePerfil: p.NombrePerfil,
                     DescripcionPerfil: p.DescripcionPerfil,
                     Activo: p.Activo,
-                    IdCompania: p.IdCompania
+                    IdCompania: p.IdCompania,
+                    IdAffinity: p.IdAffinity
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -196,7 +198,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                     NombrePerfil: p.NombrePerfil,
                     DescripcionPerfil: p.DescripcionPerfil,
                     Activo: p.Activo,
-                    IdCompania: p.IdCompania
+                    IdCompania: p.IdCompania,
+                    IdAffinity: p.IdAffinity
                 ))
                 .ToListAsync(cancellationToken);
 
@@ -253,7 +256,8 @@ public class RepositorioPerfil : IRepositorioPerfil
                     NombrePerfil: p.NombrePerfil,
                     DescripcionPerfil: p.DescripcionPerfil,
                     Activo: p.Activo,
-                    IdCompania: p.IdCompania
+                    IdCompania: p.IdCompania,
+                    IdAffinity: p.IdAffinity
                 ))
                 .ToListAsync(cancellationToken);
 
