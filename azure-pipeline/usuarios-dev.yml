@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - develop
+      - test
   paths:
     include:
       - src/saludsa-usuarios-api/**
@@ -14,16 +15,8 @@ pool:
 variables:
 - name: buildConfiguration
   value: 'Release'
-- name: appServiceName
-  value: 'app-usuarios-dev'
 - name: artifactZipName
   value: 'usuarios-$(Build.BuildId).zip'
-# - name: sonarQubeServiceConnection
-#   value: 'Sonarqube'
-# - name: sonarQubeProjectKey
-#   value: 'api-nexsa'
-# - name: sonarQubeProjectName
-#   value: 'api-nexsa'
 
 steps:
 # -------------------------------------------------
@@ -64,24 +57,6 @@ steps:
   displayName: 'Detect Usuarios API project'
 
 # -------------------------------------------------
-# Preparar SonarQube (solo API)
-# -------------------------------------------------
-# - task: SonarQubePrepare@5
-#   displayName: 'Preparar SonarQube'
-#   inputs:
-#     SonarQube: '$(sonarQubeServiceConnection)'
-#     scannerMode: 'MSBuild'
-#     projectKey: '$(sonarQubeProjectKey)'
-#     projectName: '$(sonarQubeProjectName)'
-#     projectVersion: '$(Build.BuildNumber)'
-#     extraProperties: |
-#       sonar.sources=src/saludsa-usuarios-api
-#       sonar.inclusions=src/saludsa-usuarios-api/**
-#       sonar.exclusions=**/bin/**,**/obj/**,**/*.csproj,**/*.sln,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**,**/Migrations/**
-#       sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/**/coverage.opencover.xml
-#       sonar.qualitygate.wait=true
-
-# -------------------------------------------------
 # Restore & Build (SOLO API)
 # -------------------------------------------------
 - script: |
@@ -89,20 +64,6 @@ steps:
     dotnet restore "$(UsuariosApiProject)"
     dotnet build "$(UsuariosApiProject)" -c $(buildConfiguration) --no-restore
   displayName: 'Restore & Build (API only)'
-
-# -------------------------------------------------
-# Sonar Analyze
-# -------------------------------------------------
-# - task: SonarQubeAnalyze@5
-#   displayName: 'Analizar con SonarQube'
-
-# -------------------------------------------------
-# Sonar Quality Gate
-# -------------------------------------------------
-# - task: SonarQubePublish@5
-#   displayName: 'Publicar SonarQube'
-#   inputs:
-#     pollingTimeoutSec: '300'
 
 # -------------------------------------------------
 # Publish API
@@ -137,12 +98,25 @@ steps:
     ArtifactName: 'drop'
 
 # -------------------------------------------------
-# Deploy Azure Web App (Linux)
+# Deploy Azure Web App (Linux) - Develop
 # -------------------------------------------------
 - task: AzureWebApp@1
   displayName: 'Deploy to app-usuarios-dev'
+  condition: ne(variables['Build.SourceBranch'], 'refs/heads/test')
   inputs:
     azureSubscription: 'Nexsa dev'
     appType: 'webAppLinux'
-    appName: '$(appServiceName)'
+    appName: 'app-usuarios-dev'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+
+# -------------------------------------------------
+# Deploy Azure Web App (Linux) - Test
+# -------------------------------------------------
+- task: AzureWebApp@1
+  displayName: 'Deploy to app-usuarios-nexsa-test'
+  condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+  inputs:
+    azureSubscription: 'Nexsa test'
+    appType: 'webAppLinux'
+    appName: 'app-usuarios-nexsa-test'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'

@@ -215,6 +215,31 @@ public class DocumentoRepositorio : IDocumentoRepositorio
         }
     }
 
+    public async Task<Documento?> ObtenerPorNumeroCertificadoConTrackingAsync(
+        string numeroCertificado,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _contexto.Documentos
+                .FirstOrDefaultAsync(
+                    d => d.NumeroCertificado == numeroCertificado && d.Activo, 
+                    cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener documento por numero de certificado",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { ClaveLogMensaje, ex.Message },
+                    { "NumeroCertificado", numeroCertificado }
+                });
+            throw;
+        }
+    }
+
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de documentos
     /// </summary>

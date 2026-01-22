@@ -13,8 +13,9 @@ public class ServicioVentaAffinity : IServicioVentaAffinity
     private readonly IAffinityApiCliente _affinityCliente;
     private readonly ILogger<ServicioVentaAffinity> _logger;
 
-    private const string EndpointRegistrarPersona = "/api/sales/person";
-    private const string EndpointRegistrarPropiedad = "/api/sales/property";
+    // Los endpoints NO incluyen /api/ porque el BaseAddress ya lo tiene
+    private const string EndpointRegistrarPersona = "sales/person";
+    private const string EndpointRegistrarPropiedad = "sales/property";
 
     public ServicioVentaAffinity(
         IAffinityApiCliente affinityCliente,

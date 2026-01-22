@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - develop
+      - test
   paths:
     include:
       - tools/SaludSaNotifyExportJobFunction/**
@@ -13,8 +14,6 @@ pool:
 variables:
 - name: buildConfiguration
   value: 'Release'
-- name: functionAppName
-  value: 'notificaciones'
 - name: artifactZipName
   value: 'notify-export-job-function-$(Build.BuildId).zip'
 
@@ -57,11 +56,22 @@ steps:
   displayName: 'Detect Notify Export Job Function project'
 
 # -------------------------------------------------
+# Clean NuGet cache (to avoid .NET 5 compatibility issues)
+# -------------------------------------------------
+- script: |
+    set -euo pipefail
+    echo "Cleaning NuGet cache..."
+    dotnet nuget locals all --clear
+  displayName: 'Clean NuGet cache'
+
+# -------------------------------------------------
 # Restore & Build
 # -------------------------------------------------
 - script: |
     set -euo pipefail
-    dotnet restore "$(NotifyExportJobFunctionProject)"
+    echo "Restoring packages..."
+    dotnet restore "$(NotifyExportJobFunctionProject)" --force
+    echo "Building project..."
     dotnet build "$(NotifyExportJobFunctionProject)" -c $(buildConfiguration) --no-restore
   displayName: 'Restore & Build'
 
@@ -98,13 +108,27 @@ steps:
     ArtifactName: 'drop'
 
 # -------------------------------------------------
-# Deploy Azure Function App (Linux)
+# Deploy Azure Function App (Linux) - Develop
 # -------------------------------------------------
 - task: AzureFunctionApp@2
   displayName: 'Deploy to notificaciones'
+  condition: ne(variables['Build.SourceBranch'], 'refs/heads/test')
   inputs:
     connectedServiceNameARM: 'Nexsa dev'
     appType: 'functionAppLinux'
-    appName: '$(functionAppName)'
+    appName: 'notificaciones'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+    deploymentMethod: 'auto'
+
+# -------------------------------------------------
+# Deploy Azure Function App (Linux) - Test
+# -------------------------------------------------
+- task: AzureFunctionApp@2
+  displayName: 'Deploy to fn-notifyexport-nexsa-test'
+  condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+  inputs:
+    connectedServiceNameARM: 'Nexsa test'
+    appType: 'functionAppLinux'
+    appName: 'fn-notifyexport-nexsa-test'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
     deploymentMethod: 'auto'

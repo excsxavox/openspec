@@ -24,6 +24,7 @@ public record InmuebleDto(
     bool? EsZonaUrbana,
     bool CumpleValidaciones,
     string? Observaciones,
+    string? DetalleEstructura,
     bool Activo,
     DateTime FechaCreacion,
     DateTime? FechaModificacion,

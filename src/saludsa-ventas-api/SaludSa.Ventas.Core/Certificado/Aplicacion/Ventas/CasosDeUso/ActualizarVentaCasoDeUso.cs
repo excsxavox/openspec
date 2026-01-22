@@ -65,6 +65,7 @@ public class ActualizarVentaCasoDeUso
             ventaParaActualizar.IdClienteTipoContratante = request.IdClienteTipoContratante;
             ventaParaActualizar.IdClienteTipoTitular = request.IdClienteTipoTitular;
             ventaParaActualizar.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
+            ventaParaActualizar.IdIntervinienteEmpresa = request.IdIntervinienteEmpresa;
             ventaParaActualizar.IdGrupoProducto = request.IdGrupoProducto;
             ventaParaActualizar.IdProducto = request.IdProducto;
             ventaParaActualizar.IdPlan = request.IdPlan;

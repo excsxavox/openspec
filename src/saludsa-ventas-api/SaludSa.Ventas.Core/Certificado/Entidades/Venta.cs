@@ -14,6 +14,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public Guid IdClienteTipoContratante { get; set; } // Cliente Contratante
         public Guid IdClienteTipoTitular { get; set; } // Cliente Titular
         public Guid IdIntervinienteTipoFacturacion { get; set; } // Interviniente Facturacion
+        public Guid? IdIntervinienteEmpresa { get; set; } // Interviniente Empresa
         public int IdGrupoProducto { get; set; }
         public int IdProducto { get; set; }
         public int IdPlan { get; set; }
@@ -27,6 +28,11 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public Guid IdVendedor { get; set; }
         public Guid IdJerarquiaZona { get; set; }
         public Guid IdLugar { get; set; }
+        public DateTime? FechaVenta { get; set; }
+        public DateTime? CoberturaHasta { get; set; }
+        public int? CoberturaMesGracia { get; set; }
+        public string IdCatPeriodo { get; set; } = string.Empty; // Catálogo: Periodo
+        public string? AceptacionManejoInformacion { get; set; } // Aceptación de manejo de información
         public DateTime FechaCreacion { get; set; }
         public DateTime? FechaModificacion { get; set; }
         public DateTime? FechaEliminacion { get; set; }

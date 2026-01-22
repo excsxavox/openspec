@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - develop
+      - test
   paths:
     include:
       - src/saludsa-menu-api/**
@@ -14,18 +15,8 @@ pool:
 variables:
 - name: buildConfiguration
   value: 'Release'
-- name: appServiceName
-  value: 'app-menu-dev'
 - name: artifactZipName
   value: 'menu-$(Build.BuildId).zip'
-# - name: sonarQubeServiceConnection
-#   value: 'Sonarqube'
-
-# Recomendado: key único por API (evita mezclar análisis)
-# - name: sonarQubeProjectKey
-#   value: 'api-nexsa-menu'
-# - name: sonarQubeProjectName
-#   value: 'api-nexsa-menu'
 
 steps:
 # -------------------------------------------------
@@ -61,35 +52,6 @@ steps:
   displayName: 'Detect Menu API project'
 
 # -------------------------------------------------
-# Diagnóstico: confirmar que hay .cs en las rutas esperadas
-# -------------------------------------------------
-- script: |
-    set -euo pipefail
-    echo "=== Conteo de archivos .cs ==="
-    echo "src/saludsa-menu-api:"
-    find src/saludsa-menu-api -type f -name "*.cs" | wc -l || true
-    echo "src/SaludSa.Compartido:"
-    find src/SaludSa.Compartido -type f -name "*.cs" | wc -l || true
-  displayName: 'Diagnóstico: conteo .cs'
-
-# -------------------------------------------------
-# Preparar SonarQube (MSBuild)
-# IMPORTANTE: NO uses sonar.sources ni sonar.inclusions en MSBuild.
-# Deja que MSBuild determine los archivos "MAIN".
-# -------------------------------------------------
-# - task: SonarQubePrepare@6
-#   displayName: 'Preparar SonarQube'
-#   inputs:
-#     SonarQube: '$(sonarQubeServiceConnection)'
-#     scannerMode: 'MSBuild'
-#     projectKey: '$(sonarQubeProjectKey)'
-#     projectName: '$(sonarQubeProjectName)'
-#     projectVersion: '$(Build.BuildNumber)'
-#     extraProperties: |
-#       sonar.exclusions=**/bin/**,**/obj/**,**/tests/**,**/tools/**,**/PruebasUnitarias/**,**/sonar/**,**/scripts/**,**/Migrations/**
-#       sonar.verbose=true
-
-# -------------------------------------------------
 # Restore & Build (SOLO API)
 # -------------------------------------------------
 - script: |
@@ -97,20 +59,6 @@ steps:
     dotnet restore "$(MenuApiProject)"
     dotnet build "$(MenuApiProject)" -c $(buildConfiguration) --no-restore
   displayName: 'Restore & Build (API only)'
-
-# -------------------------------------------------
-# Sonar Analyze
-# -------------------------------------------------
-# - task: SonarQubeAnalyze@6
-#   displayName: 'Analizar con SonarQube'
-
-# -------------------------------------------------
-# Publicar Quality Gate en Azure DevOps
-# -------------------------------------------------
-# - task: SonarQubePublish@6
-#   displayName: 'Publicar SonarQube (Quality Gate)'
-#   inputs:
-#     pollingTimeoutSec: '300'
 
 # -------------------------------------------------
 # Publish API
@@ -145,12 +93,25 @@ steps:
     ArtifactName: 'drop'
 
 # -------------------------------------------------
-# Deploy Azure Web App (Linux)
+# Deploy Azure Web App (Linux) - Develop
 # -------------------------------------------------
 - task: AzureWebApp@1
   displayName: 'Deploy to app-menu-dev'
+  condition: ne(variables['Build.SourceBranch'], 'refs/heads/test')
   inputs:
     azureSubscription: 'Nexsa dev'
     appType: 'webAppLinux'
-    appName: '$(appServiceName)'
+    appName: 'app-menu-dev'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+
+# -------------------------------------------------
+# Deploy Azure Web App (Linux) - Test
+# -------------------------------------------------
+- task: AzureWebApp@1
+  displayName: 'Deploy to app-menu-nexsa-test'
+  condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+  inputs:
+    azureSubscription: 'Nexsa test'
+    appType: 'webAppLinux'
+    appName: 'app-menu-nexsa-test'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'

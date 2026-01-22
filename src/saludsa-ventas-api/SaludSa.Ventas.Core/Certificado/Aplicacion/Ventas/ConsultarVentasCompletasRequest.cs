@@ -38,4 +38,7 @@ public record ConsultarVentasCompletasRequest(
     string? IdCatProvincia = null,
     string? IdCatCiudad = null,
     string? Sector = null,
-    bool? CumpleValidaciones = null);
+    bool? CumpleValidaciones = null,
+    
+    // ID del Sponsor para consultar catálogos (viene del frontend)
+    long? IdSponsor = null);
