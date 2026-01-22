@@ -39,6 +39,7 @@ public static class InyeccionDependencias
             sp.GetRequiredService<DatosCrearUsuarioCasoDeUso>()));
         services.AddScoped<ObtenerUsuarioCasoDeUso>();
         services.AddScoped<ObtenerPorCorreoCasoDeUso>();
+        services.AddScoped<ObtenerIdAffinityPorCompaniaCasoDeUso>();
         services.AddScoped<ActualizarUsuarioCasoDeUso>();
         services.AddScoped<CambiarEstadoUsuarioCasoDeUso>();
         services.AddScoped<ListarUsuariosCasoDeUso>();

@@ -12,15 +12,18 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
 {
     private readonly ObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly ObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
 
     public UsuariosServicioGrpc(
         ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        ObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
         ILogger<UsuariosServicioGrpc> logger)
     {
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
+        _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
         _logger = logger;
     }
 
@@ -69,6 +72,38 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
                 _logger.LogError(ex, "Error al obtener usuario por ID: {Mensaje}", mensaje);
             }
             throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+        }
+    }
+
+    public override async Task<ObtenerIdAffinityPorCompaniaRespuesta> ObtenerIdAffinityPorCompania(
+        ObtenerIdAffinityPorCompaniaSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdCompania, out var idCompania))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de compañía inválido"));
+            }
+
+            var (idAffinity, encontrado) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
+                idCompania, 
+                context.CancellationToken);
+
+            return new ObtenerIdAffinityPorCompaniaRespuesta
+            {
+                IdAffinity = idAffinity ?? 0, // gRPC no acepta null en int32
+                Encontrado = encontrado
+            };
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener IdAffinity por compañía: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
     }
 

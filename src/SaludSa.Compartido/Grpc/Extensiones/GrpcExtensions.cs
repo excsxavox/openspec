@@ -6,6 +6,7 @@ using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Documentos;
 using SaludSa.Compartido.Grpc.Seguridad;
+using SaludSa.Compartido.Grpc.Usuarios;
 
 namespace SaludSa.Compartido.Infraestructura;
 
@@ -289,6 +290,107 @@ public static class GrpcExtensions
         }
 
         return services.AgregarClienteGrpcSeguridad(grpcUrl);
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Usuarios en el contenedor de DI
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Usuarios (ej: http://localhost:5007)</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcUsuarios("http://localhost:5007");
+    /// 
+    /// // O desde configuración
+    /// builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcUsuarios(
+        this IServiceCollection services,
+        string grpcUrl)
+    {
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new ArgumentNullException(nameof(grpcUrl),
+                "La URL del servicio gRPC de Usuarios es requerida");
+        }
+
+        // Detectar si es HTTPS (Azure/producción) o HTTP (desarrollo local)
+        var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
+        // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
+        if (!isHttps)
+        {
+            AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        }
+
+        // Registrar el cliente gRPC generado por protobuf
+        services.AddGrpcClient<UsuariosGrpc.UsuariosGrpcClient>(options =>
+        {
+            options.Address = new Uri(grpcUrl);
+        })
+        .ConfigureChannel(options =>
+        {
+            var handler = new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5),
+                KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+                KeepAlivePingTimeout = TimeSpan.FromSeconds(30)
+            };
+
+            options.HttpHandler = handler;
+
+            // Para HTTP sin TLS, forzar HTTP/2
+            if (!isHttps)
+            {
+                options.HttpVersion = new Version(2, 0);
+            }
+        });
+
+        // Registrar el wrapper/cliente amigable
+        services.AddScoped<IUsuariosGrpcClient, UsuariosGrpcClient>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registra el cliente gRPC de Usuarios con configuración desde IConfiguration
+    /// </summary>
+    /// <param name="services">Colección de servicios</param>
+    /// <param name="configuration">Configuración de la aplicación</param>
+    /// <param name="configKey">Clave de configuración (default: "gRPC:UsuariosUrl")</param>
+    /// <returns>IServiceCollection para encadenamiento</returns>
+    /// <example>
+    /// <code>
+    /// // En appsettings.json
+    /// {
+    ///   "gRPC": {
+    ///     "UsuariosUrl": "http://localhost:5007"
+    ///   }
+    /// }
+    /// 
+    /// // En Program.cs
+    /// builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
+    /// </code>
+    /// </example>
+    public static IServiceCollection AgregarClienteGrpcUsuarios(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        string configKey = "gRPC:UsuariosUrl")
+    {
+        var grpcUrl = configuration[configKey];
+
+        if (string.IsNullOrWhiteSpace(grpcUrl))
+        {
+            throw new InvalidOperationException(
+                $"La configuración '{configKey}' no está definida en appsettings.json. " +
+                $"Agrega la sección: {{ \"gRPC\": {{ \"UsuariosUrl\": \"http://localhost:5007\" }} }}");
+        }
+
+        return services.AgregarClienteGrpcUsuarios(grpcUrl);
     }
 }
 

@@ -212,25 +212,23 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
             Mensaje: mensaje);
 
     /// <summary>
-    /// Orquesta el ciclo completo desde una venta existente
+    /// Orquesta el ciclo completo desde una venta existente.
+    /// El IdAffinity se obtiene automáticamente desde CompaniaNegocio usando el IdCompania de la venta mediante gRPC.
     /// </summary>
     public async Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
-        int? idAffinityDelToken,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            // 1. Enriquecer el request desde la venta
+            // 1. Enriquecer el request desde la venta (incluye obtener IdAffinity mediante gRPC)
             var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaAsync(
                 request,
-                idAffinityDelToken,
                 cancellationToken);
 
             // 2. Ejecutar el flujo normal con el request enriquecido
-            // Convertir int? a long? para compatibilidad con EjecutarAsync
-            long? idAffinityDelTokenLong = idAffinityDelToken.HasValue ? idAffinityDelToken.Value : null;
-            return await EjecutarAsync(requestEnriquecido, idAffinityDelTokenLong, cancellationToken);
+            // No se necesita idAffinityDelToken porque ya está en el request enriquecido
+            return await EjecutarAsync(requestEnriquecido, null, cancellationToken);
         }
         catch (Exception ex)
         {

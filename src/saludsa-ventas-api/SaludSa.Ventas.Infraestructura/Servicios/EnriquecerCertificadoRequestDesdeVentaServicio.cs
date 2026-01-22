@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Grpc.Core;
+using SaludSa.Compartido.Grpc.Clientes;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
@@ -18,46 +20,85 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 {
     private const string IdCatTipoDocumentoCertificado = "CERTIFICADO";
     
-    private readonly IVentaRepositorio _ventaRepositorio;
-    private readonly IClienteRepositorio _clienteRepositorio;
-    private readonly IIntervinienteRepositorio _intervinienteRepositorio;
-    private readonly IDocumentoRepositorio _documentoRepositorio;
-    private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
+    private readonly DependenciasRepositoriosVenta _repositorios;
     private readonly IServicioCatalogos _servicioCatalogos;
-    private readonly ILoggerPort _logger;
+    private readonly IUsuariosGrpcClient _usuariosGrpcClient;
+    private readonly ILoggerPort _loggerEventGrid;
 
     public EnriquecerCertificadoRequestDesdeVentaServicio(
-        IVentaRepositorio ventaRepositorio,
-        IClienteRepositorio clienteRepositorio,
-        IIntervinienteRepositorio intervinienteRepositorio,
-        IDocumentoRepositorio documentoRepositorio,
-        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
+        DependenciasRepositoriosVenta repositorios,
         IServicioCatalogos servicioCatalogos,
-        ILoggerPort logger)
+        IUsuariosGrpcClient usuariosGrpcClient,
+        ILoggerPort loggerEventGrid)
     {
-        _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
-        _clienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
-        _intervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
-        _documentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
-        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
+        _repositorios = repositorios ?? throw new ArgumentNullException(nameof(repositorios));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _usuariosGrpcClient = usuariosGrpcClient ?? throw new ArgumentNullException(nameof(usuariosGrpcClient));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+    }
+
+    /// <summary>
+    /// Dependencias agrupadas de repositorios para reducir parámetros del constructor
+    /// </summary>
+    public class DependenciasRepositoriosVenta
+    {
+        public IVentaRepositorio VentaRepositorio { get; }
+        public IClienteRepositorio ClienteRepositorio { get; }
+        public IIntervinienteRepositorio IntervinienteRepositorio { get; }
+        public IDocumentoRepositorio DocumentoRepositorio { get; }
+        public IMetodoPagoClienteRepositorio MetodoPagoClienteRepositorio { get; }
+
+        public DependenciasRepositoriosVenta(
+            IVentaRepositorio ventaRepositorio,
+            IClienteRepositorio clienteRepositorio,
+            IIntervinienteRepositorio intervinienteRepositorio,
+            IDocumentoRepositorio documentoRepositorio,
+            IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio)
+        {
+            VentaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
+            ClienteRepositorio = clienteRepositorio ?? throw new ArgumentNullException(nameof(clienteRepositorio));
+            IntervinienteRepositorio = intervinienteRepositorio ?? throw new ArgumentNullException(nameof(intervinienteRepositorio));
+            DocumentoRepositorio = documentoRepositorio ?? throw new ArgumentNullException(nameof(documentoRepositorio));
+            MetodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
+        }
     }
 
     public async Task<GenerarCertificadoRequest> EnriquecerDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
-        int? idEmpresaDelToken,
         CancellationToken cancellationToken = default)
     {
         // 1. Obtener la venta
-        var venta = await _ventaRepositorio.ObtenerPorIdAsync(request.IdVentas, cancellationToken);
+        var venta = await _repositorios.VentaRepositorio.ObtenerPorIdAsync(request.IdVentas, cancellationToken);
         if (venta == null)
         {
             throw new InvalidOperationException($"No se encontró la venta con ID {request.IdVentas}");
         }
 
-        // 2. Obtener idEmpresa (del request o del token)
-        var idEmpresa = request.idEmpresa ?? idEmpresaDelToken;
+        // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
+        int? idEmpresa = null;
+        try
+        {
+            var (idAffinity, encontrado) = await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(
+                venta.IdCompania,
+                cancellationToken);
+
+            if (encontrado && idAffinity.HasValue)
+            {
+                idEmpresa = idAffinity.Value;
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound || ex.StatusCode == StatusCode.Unavailable)
+        {
+            _loggerEventGrid.Warning(
+                "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
+                new Dictionary<string, string>
+                {
+                    { "IdVentas", request.IdVentas.ToString() },
+                    { "IdCompania", venta.IdCompania.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() }
+                });
+            // Continuar con idEmpresa null, el flujo manejará este caso
+        }
 
         // 3. Calcular idTipoCliente
         var idTipoCliente = CalcularIdTipoCliente(venta);
@@ -66,11 +107,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var datosTitular = await ObtenerDatosClienteAsync(venta.IdClienteTipoTitular, cancellationToken);
         
         // 5. Obtener datos del interviniente de facturación
-        var intervinienteFacturacion = await _intervinienteRepositorio.ObtenerPorIdAsync(
+        var intervinienteFacturacion = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
 
         // 6. Obtener documentos (buscar certificado)
-        var documentos = await _documentoRepositorio.ObtenerPorIdVentasAsync(request.IdVentas, cancellationToken);
+        var documentos = await _repositorios.DocumentoRepositorio.ObtenerPorIdVentasAsync(request.IdVentas, cancellationToken);
         var documentoCertificado = documentos.FirstOrDefault(d => 
             d.IdCatTipoDocumento == IdCatTipoDocumentoCertificado && d.Activo);
 
@@ -136,13 +177,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         Guid idCliente,
         CancellationToken cancellationToken)
     {
-        var cliente = await _clienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
+        var cliente = await _repositorios.ClienteRepositorio.ObtenerPorIdAsync(idCliente, cancellationToken);
         if (cliente == null)
         {
             throw new InvalidOperationException($"No se encontró el cliente con ID {idCliente}");
         }
 
-        var interviniente = await _intervinienteRepositorio.ObtenerPorIdAsync(
+        var interviniente = await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
             cliente.IdIntervinientes, cancellationToken);
         if (interviniente == null)
         {
@@ -179,14 +220,14 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             Activo = true
         };
 
-        var metodosPago = (await _metodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken))
+        var metodosPago = (await _repositorios.MetodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken))
             .ToList();
 
         // Si no hay métodos de pago del contratante, intentar con el titular
         if (metodosPago.Count == 0 && venta.IdClienteTipoContratante != venta.IdClienteTipoTitular)
         {
             filtros.IdClientes = venta.IdClienteTipoTitular;
-            metodosPago = (await _metodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken))
+            metodosPago = (await _repositorios.MetodoPagoClienteRepositorio.ConsultarTodosAsync(filtros, cancellationToken))
                 .ToList();
         }
 
@@ -272,8 +313,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
         catch (Exception ex)
         {
-            _logger.Error(
-                $"No se pudo obtener el nombre del plan {idPlan} desde el servicio de catálogos",
+            _loggerEventGrid.Error(
+                "Error al obtener el nombre del plan desde el servicio de catálogos",
                 ex,
                 new Dictionary<string, string>
                 {

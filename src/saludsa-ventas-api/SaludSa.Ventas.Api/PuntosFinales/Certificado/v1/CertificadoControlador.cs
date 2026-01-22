@@ -72,8 +72,9 @@ public class CertificadoControlador : ControllerBase
 
     /// <summary>
     /// Genera un certificado desde una venta existente.
-    /// Solo requiere el ID de la venta y opcionalmente el ID de la empresa.
+    /// Solo requiere el ID de la venta.
     /// Todos los demás datos se obtienen automáticamente desde la base de datos.
+    /// El IdAffinity se obtiene desde CompaniaNegocio usando el IdCompania de la venta mediante gRPC.
     /// </summary>
     [HttpPost("generar-desde-venta")]
     [ProducesResponseType(typeof(GenerarCertificadoResponse), StatusCodes.Status200OK)]
@@ -84,14 +85,10 @@ public class CertificadoControlador : ControllerBase
         [FromBody] GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken)
     {
-        // Obtener idAffinity del token (long?) y convertir a int? para el nuevo endpoint
-        var idAffinityDelTokenLong = User.ObtenerIdAffinity();
-        var idAffinityDelToken = idAffinityDelTokenLong.HasValue ? (int?)idAffinityDelTokenLong.Value : null;
-
         // Orquestar el caso de uso desde venta
+        // El IdAffinity se obtiene automáticamente desde CompaniaNegocio mediante gRPC
         var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaAsync(
             request,
-            idAffinityDelToken,
             cancellationToken);
 
         // Si no fue exitoso, retornar error

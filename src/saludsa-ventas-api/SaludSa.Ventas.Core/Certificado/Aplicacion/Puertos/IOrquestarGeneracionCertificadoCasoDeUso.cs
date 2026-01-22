@@ -16,11 +16,11 @@ public interface IOrquestarGeneracionCertificadoCasoDeUso
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Orquesta el ciclo completo desde una venta existente: obtener datos → enriquecer → generar → persistir
+    /// Orquesta el ciclo completo desde una venta existente: obtener datos → enriquecer → generar → persistir.
+    /// El IdAffinity se obtiene automáticamente desde CompaniaNegocio usando el IdCompania de la venta mediante gRPC.
     /// </summary>
     Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
-        int? idAffinityDelToken,
         CancellationToken cancellationToken = default);
 }
 

@@ -8,10 +8,10 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 public interface IEnriquecerCertificadoRequestDesdeVentaServicio
 {
     /// <summary>
-    /// Enriquece un GenerarCertificadoRequest con todos los datos obtenidos desde la venta y sus relaciones
+    /// Enriquece un GenerarCertificadoRequest con todos los datos obtenidos desde la venta y sus relaciones.
+    /// El IdAffinity se obtiene desde CompaniaNegocio usando el IdCompania de la venta mediante gRPC.
     /// </summary>
     Task<GenerarCertificadoRequest> EnriquecerDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
-        int? idEmpresaDelToken,
         CancellationToken cancellationToken = default);
 }

@@ -30,6 +30,10 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:SeguridadUrl
         services.AgregarClienteGrpcSeguridad(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Usuarios (obtener IdAffinity desde CompaniaNegocio)
+        // Usa la configuración compartida: gRPC:UsuariosUrl
+        services.AgregarClienteGrpcUsuarios(configuration);
+
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];
@@ -62,6 +66,16 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
+        
+        // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
+        services.AddScoped<EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta>(sp =>
+            new EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta(
+                sp.GetRequiredService<IVentaRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<IDocumentoRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
+        
         services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, EnriquecerCertificadoRequestDesdeVentaServicio>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)
