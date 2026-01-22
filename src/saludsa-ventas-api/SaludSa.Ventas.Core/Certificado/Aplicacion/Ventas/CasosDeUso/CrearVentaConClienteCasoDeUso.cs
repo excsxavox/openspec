@@ -84,7 +84,7 @@ public class CrearVentaConClienteCasoDeUso
         {
             // Procesar EMPRESA (solo crea interviniente, NO cliente)
             var empresa = await ProcesarEmpresaAsync(
-                request.Empresa, idCompania, usuarioAuditoria, cancellationToken);
+                request.Empresa, idCompania, cancellationToken);
             if (empresa.EsFallido)
                 return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(empresa.Errores);
 
@@ -131,7 +131,6 @@ public class CrearVentaConClienteCasoDeUso
     private async Task<Resultado<Guid>> ProcesarEmpresaAsync(
         IntervinienteFacturacionRequest empresaRequest,
         Guid idCompania,
-        string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
         // Si viene IdIntervinientes, usar ese
@@ -704,89 +703,13 @@ public class CrearVentaConClienteCasoDeUso
         Guid? idIntervinienteEmpresa,
         Guid idCompania)
     {
-        // Si viene Empresa (no Contratante), usar Guid.Empty para IdClienteTipoContratante
-        Guid idClienteContratante = Guid.Empty;
-        if (contratanteInfo != null && contratanteInfo.IdCliente != Guid.Empty)
-        {
-            idClienteContratante = contratanteInfo.IdCliente;
-        }
+        var idClienteContratante = ObtenerIdClienteContratante(contratanteInfo);
+        var idClienteTitular = ObtenerIdClienteTitular(contratanteInfo, titularInfo);
+        var idIntervinienteFacturacion = ObtenerIdIntervinienteFacturacion(
+            contratanteInfo, facturacionInfo, idIntervinienteEmpresa);
 
-        // Determinar el IdCliente del titular:
-        // - Si titular es la misma persona que contratante (mismo IdInterviniente), usar el mismo IdCliente
-        // - Si titular es diferente (tiene su propio IdInterviniente), usar su propio IdCliente
-        Guid idClienteTitular;
-        if (contratanteInfo != null &&
-            titularInfo.IdInterviniente == contratanteInfo.IdInterviniente &&
-            contratanteInfo.IdInterviniente != Guid.Empty)
-        {
-            // Es la misma persona, usar el cliente del contratante
-            idClienteTitular = contratanteInfo.IdCliente;
-        }
-        else if (titularInfo.IdCliente != Guid.Empty)
-        {
-            // Es persona diferente y tiene su propio cliente
-            idClienteTitular = titularInfo.IdCliente;
-        }
-        else if (contratanteInfo != null)
-        {
-            // Fallback: usar el del contratante si titular no tiene cliente
-            idClienteTitular = contratanteInfo.IdCliente;
-        }
-        else
-        {
-            // Si no hay contratante, el titular debe tener cliente
-            throw new InvalidOperationException(
-                "No se puede crear la venta porque el titular no tiene cliente y no hay contratante");
-        }
-
-        // Si la facturación es la misma que el contratante/empresa (mismo IdInterviniente), usar el mismo IdInterviniente
-        Guid idIntervinienteFacturacion;
-        Guid? idIntervinienteReferencia = contratanteInfo?.IdInterviniente ?? idIntervinienteEmpresa;
-        
-        if (idIntervinienteReferencia.HasValue &&
-            facturacionInfo.IdInterviniente == idIntervinienteReferencia.Value &&
-            idIntervinienteReferencia.Value != Guid.Empty)
-        {
-            // Facturación es la misma que contratante/empresa, usar el mismo IdInterviniente
-            idIntervinienteFacturacion = idIntervinienteReferencia.Value;
-        }
-        else if (facturacionInfo.IdInterviniente != Guid.Empty)
-        {
-            // Facturación tiene su propio interviniente
-            idIntervinienteFacturacion = facturacionInfo.IdInterviniente;
-        }
-        else if (idIntervinienteReferencia.HasValue)
-        {
-            // Fallback: usar el del contratante/empresa si facturación no tiene interviniente
-            idIntervinienteFacturacion = idIntervinienteReferencia.Value;
-        }
-        else
-        {
-            throw new InvalidOperationException(
-                "No se puede crear la venta porque el interviniente de facturación es Guid.Empty");
-        }
-
-        // Validar que los IDs requeridos no sean Guid.Empty
-        // Si viene Empresa, IdClienteTipoContratante puede ser Guid.Empty
-        if (contratanteInfo != null && idClienteContratante == Guid.Empty)
-        {
-            throw new InvalidOperationException(
-                $"No se puede crear la venta porque el ID del cliente contratante es Guid.Empty. " +
-                $"IdInterviniente: {contratanteInfo.IdInterviniente}");
-        }
-
-        if (idClienteTitular == Guid.Empty)
-        {
-            throw new InvalidOperationException(
-                $"No se puede crear la venta porque el ID del cliente titular es Guid.Empty. " +
-                $"IdInterviniente: {titularInfo.IdInterviniente}");
-        }
-
-        if (idIntervinienteFacturacion == Guid.Empty)
-        {
-            throw new InvalidOperationException(
-                $"No se puede crear la venta porque el ID del interviniente de facturación es Guid.Empty");
-        }
+        ValidarIdsVenta(contratanteInfo, idClienteContratante, idClienteTitular, 
+            titularInfo, idIntervinienteFacturacion);
 
         // Si viene Empresa, usar su IdInterviniente en lugar del que viene en ventaRequest
         var idIntervinienteEmpresaFinal = idIntervinienteEmpresa ?? ventaRequest.IdIntervinienteEmpresa;
@@ -815,6 +738,114 @@ public class CrearVentaConClienteCasoDeUso
             MetodosPago: ventaRequest.MetodosPago,
             Documentos: ventaRequest.Documentos,
             Inmuebles: ventaRequest.Inmuebles);
+    }
+
+    /// <summary>
+    /// Obtiene el ID del cliente contratante
+    /// </summary>
+    private static Guid ObtenerIdClienteContratante(ClienteInfo? contratanteInfo)
+    {
+        if (contratanteInfo != null && contratanteInfo.IdCliente != Guid.Empty)
+        {
+            return contratanteInfo.IdCliente;
+        }
+        return Guid.Empty;
+    }
+
+    /// <summary>
+    /// Obtiene el ID del cliente titular basado en la relación con el contratante
+    /// </summary>
+    private static Guid ObtenerIdClienteTitular(ClienteInfo? contratanteInfo, ClienteInfo titularInfo)
+    {
+        // Si titular es la misma persona que contratante (mismo IdInterviniente), usar el mismo IdCliente
+        if (contratanteInfo != null &&
+            titularInfo.IdInterviniente == contratanteInfo.IdInterviniente &&
+            contratanteInfo.IdInterviniente != Guid.Empty)
+        {
+            return contratanteInfo.IdCliente;
+        }
+
+        // Si titular tiene su propio cliente, usarlo
+        if (titularInfo.IdCliente != Guid.Empty)
+        {
+            return titularInfo.IdCliente;
+        }
+
+        // Fallback: usar el del contratante si titular no tiene cliente
+        if (contratanteInfo != null)
+        {
+            return contratanteInfo.IdCliente;
+        }
+
+        // Si no hay contratante, el titular debe tener cliente
+        throw new InvalidOperationException(
+            "No se puede crear la venta porque el titular no tiene cliente y no hay contratante");
+    }
+
+    /// <summary>
+    /// Obtiene el ID del interviniente de facturación basado en la relación con contratante/empresa
+    /// </summary>
+    private static Guid ObtenerIdIntervinienteFacturacion(
+        ClienteInfo? contratanteInfo,
+        ClienteInfo facturacionInfo,
+        Guid? idIntervinienteEmpresa)
+    {
+        var idIntervinienteReferencia = contratanteInfo?.IdInterviniente ?? idIntervinienteEmpresa;
+
+        // Si facturación es la misma que contratante/empresa (mismo IdInterviniente), usar el mismo
+        if (idIntervinienteReferencia.HasValue &&
+            facturacionInfo.IdInterviniente == idIntervinienteReferencia.Value &&
+            idIntervinienteReferencia.Value != Guid.Empty)
+        {
+            return idIntervinienteReferencia.Value;
+        }
+
+        // Si facturación tiene su propio interviniente, usarlo
+        if (facturacionInfo.IdInterviniente != Guid.Empty)
+        {
+            return facturacionInfo.IdInterviniente;
+        }
+
+        // Fallback: usar el del contratante/empresa si facturación no tiene interviniente
+        if (idIntervinienteReferencia.HasValue)
+        {
+            return idIntervinienteReferencia.Value;
+        }
+
+        throw new InvalidOperationException(
+            "No se puede crear la venta porque el interviniente de facturación es Guid.Empty");
+    }
+
+    /// <summary>
+    /// Valida que los IDs requeridos no sean Guid.Empty
+    /// </summary>
+    private static void ValidarIdsVenta(
+        ClienteInfo? contratanteInfo,
+        Guid idClienteContratante,
+        Guid idClienteTitular,
+        ClienteInfo titularInfo,
+        Guid idIntervinienteFacturacion)
+    {
+        // Si viene Empresa, IdClienteTipoContratante puede ser Guid.Empty
+        if (contratanteInfo != null && idClienteContratante == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"No se puede crear la venta porque el ID del cliente contratante es Guid.Empty. " +
+                $"IdInterviniente: {contratanteInfo.IdInterviniente}");
+        }
+
+        if (idClienteTitular == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"No se puede crear la venta porque el ID del cliente titular es Guid.Empty. " +
+                $"IdInterviniente: {titularInfo.IdInterviniente}");
+        }
+
+        if (idIntervinienteFacturacion == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                "No se puede crear la venta porque el ID del interviniente de facturación es Guid.Empty");
+        }
     }
 
     #region Métodos Auxiliares para GuardarClienteAsync
