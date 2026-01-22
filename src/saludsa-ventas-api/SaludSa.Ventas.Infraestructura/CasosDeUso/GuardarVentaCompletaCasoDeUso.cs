@@ -12,7 +12,6 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
-using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
@@ -28,18 +27,15 @@ public class GuardarVentaCompletaCasoDeUso
 
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
 
     public GuardarVentaCompletaCasoDeUso(
         VentasDbContext context,
         ILoggerPort loggerEventGrid,
-        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
     }
 

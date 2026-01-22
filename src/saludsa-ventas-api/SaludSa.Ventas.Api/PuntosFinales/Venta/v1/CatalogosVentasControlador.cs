@@ -64,15 +64,18 @@ public class CatalogosVentasControlador : ControllerBase
     /// </summary>
     /// <param name="tipo">Tipo de formulario: datosContratante, datosBien, datosFacturacion</param>
     /// <param name="tipoCliente">Tipo de cliente: NATURAL o JURIDICO (default: NATURAL)</param>
+    /// <param name="tipoProducto">Tipo de producto: PERSONA o BIENES. Solo aplica para cliente JURIDICO</param>
     [HttpGet("configuracion/formulario/{tipo}")]
     [ProducesResponseType(typeof(Resultado<FormularioDinamicoConfigRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ObtenerConfigFormulario(string tipo, [FromQuery] string tipoCliente = "NATURAL")
+    public async Task<IActionResult> ObtenerConfigFormulario(
+        string tipo, 
+        [FromQuery] string tipoCliente = "NATURAL",
+        [FromQuery] string? tipoProducto = null)
     {
-        
         try
         {
-            var config = await _configuracionServicio.ObtenerConfigFormularioAsync(tipo, tipoCliente);
+            var config = await _configuracionServicio.ObtenerConfigFormularioAsync(tipo, tipoCliente, tipoProducto);
             return Ok(Resultado<FormularioDinamicoConfigRespuesta>.Exito(config));
         }
         catch (ArgumentException ex)
