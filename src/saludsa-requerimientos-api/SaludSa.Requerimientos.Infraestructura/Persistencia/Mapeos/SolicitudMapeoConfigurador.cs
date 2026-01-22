@@ -56,6 +56,21 @@ public class SolicitudMapeoConfigurador : IEntityTypeConfiguration<Solicitud>
         builder.Property(s => s.IdUsuarioAsignado)
             .HasColumnName("IdUsuarioAsignado");
 
+        builder.Property(s => s.IdProducto)
+            .HasColumnName("IdProducto");
+
+        builder.Property(s => s.IdProductoAffinity)
+            .HasColumnName("IdProductoAffinity");
+
+        builder.Property(s => s.IdPlan)
+            .HasColumnName("IdPlan");
+
+        builder.Property(s => s.IdPlanAffinity)
+            .HasColumnName("IdPlanAffinity");
+
+        builder.Property(s => s.IdAffinity)
+            .HasColumnName("IdAffinity");
+
         builder.Property(s => s.FechaResolucion)
             .HasColumnName("FechaResolucion");
 

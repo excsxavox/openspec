@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Excepciones;
+using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Requerimientos.Core.Aplicacion.Contratos;
 using SaludSa.Requerimientos.Core.Dominio.Entidades;
 using SaludSa.Requerimientos.Core.Puertos;
@@ -8,18 +8,27 @@ namespace SaludSa.Requerimientos.Core.Aplicacion.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para crear una nueva solicitud con sus teléfonos de contacto relacionados
+/// EF Core maneja transacciones automáticamente cuando se guarda la solicitud con sus relaciones
 /// </summary>
 public class CrearSolicitudCasoDeUso
 {
     private readonly IRepositorioSolicitud _repositorio;
-    private readonly ILogger<CrearSolicitudCasoDeUso> _logger;
+    private readonly ILoggerPort _loggerEventGrid;
+
+    private const string ClaveAccion = "Accion";
+    private const string ClaveIdClientes = "IdClientes";
+    private const string ClaveIdSolicitud = "IdSolicitud";
+    private const string ClaveIdCatTipoSolicitud = "IdCatTipoSolicitud";
+    private const string ClaveTotalTelefonos = "TotalTelefonos";
+
+    private const string AccionCrearSolicitud = "CrearSolicitud";
 
     public CrearSolicitudCasoDeUso(
         IRepositorioSolicitud repositorio,
-        ILogger<CrearSolicitudCasoDeUso> logger)
+        ILoggerPort loggerEventGrid)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
     /// <summary>
@@ -35,30 +44,18 @@ public class CrearSolicitudCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken = default)
     {
-        LogInicioCreacion(solicitud);
-
         ValidarSolicitud(solicitud);
 
         var entidadSolicitud = CrearEntidadSolicitud(solicitud, usuarioAuditoria);
-
         AsignarTelefonosAlSolicitud(entidadSolicitud, solicitud, usuarioAuditoria);
 
+        // El repositorio maneja la transacción automáticamente con SaveChangesAsync
+        // EF Core envuelve automáticamente todas las operaciones en una transacción
         var solicitudCreada = await _repositorio.CrearAsync(entidadSolicitud, cancellationToken);
 
         LogSolicitudCreada(solicitudCreada);
 
         return CrearRespuesta(solicitudCreada);
-    }
-
-    private void LogInicioCreacion(CrearSolicitudSolicitud solicitud)
-    {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Creando solicitud para cliente: {IdClientes}, Tipo: {IdCatTipoSolicitud}",
-                solicitud.IdClientes,
-                solicitud.IdCatTipoSolicitud);
-        }
     }
 
     private static void ValidarSolicitud(CrearSolicitudSolicitud solicitud)
@@ -85,9 +82,11 @@ public class CrearSolicitudCasoDeUso
             throw new ValidacionDominioExcepcion("El IdCatTipoSolicitante es requerido");
         }
 
-        if (string.IsNullOrWhiteSpace(solicitud.IdCatEstadoSolicitud))
+        // IdCatEstadoSolicitud es opcional: si no se proporciona, se usará PROCESO por defecto
+        // Solo validamos que si se proporciona, no esté vacío
+        if (solicitud.IdCatEstadoSolicitud != null && string.IsNullOrWhiteSpace(solicitud.IdCatEstadoSolicitud))
         {
-            throw new ValidacionDominioExcepcion("El IdCatEstadoSolicitud es requerido");
+            throw new ValidacionDominioExcepcion("El IdCatEstadoSolicitud no puede estar vacío si se proporciona");
         }
     }
 
@@ -156,15 +155,22 @@ public class CrearSolicitudCasoDeUso
             IdClientes = solicitud.IdClientes,
             IdCatTipoSolicitud = solicitud.IdCatTipoSolicitud,
             IdCatTipoSolicitante = solicitud.IdCatTipoSolicitante,
+            // Si no se proporciona estado, se usará PROCESO por defecto en el constructor
             IdCatEstadoSolicitud = solicitud.IdCatEstadoSolicitud,
             UsuarioAuditoria = usuarioAuditoria,
             NombreSolicitante = solicitud.NombreSolicitante,
             RelacionConTitular = solicitud.RelacionConTitular,
             Observacion = solicitud.Observacion,
-            IdUsuarioAsignado = solicitud.IdUsuarioAsignado
+            IdUsuarioAsignado = solicitud.IdUsuarioAsignado,
+            IdProducto = solicitud.IdProducto,
+            IdProductoAffinity = solicitud.IdProductoAffinity,
+            IdPlan = solicitud.IdPlan,
+            IdPlanAffinity = solicitud.IdPlanAffinity,
+            IdAffinity = solicitud.IdAffinity
         };
 
-        return new Solicitud(datosCreacion);
+        // Usar el método estático Crear según el diagrama de clases
+        return Solicitud.Crear(datosCreacion);
     }
 
     private static void AsignarTelefonosAlSolicitud(
@@ -180,14 +186,15 @@ public class CrearSolicitudCasoDeUso
 
     private void LogSolicitudCreada(Solicitud solicitud)
     {
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Solicitud creada exitosamente: {IdSolicitud}, Cliente: {IdClientes}, Teléfonos: {TotalTelefonos}",
-                solicitud.IdSolicitudes,
-                solicitud.IdClientes,
-                solicitud.TelefonosContacto.Count);
-        }
+        _loggerEventGrid.Info(
+            "Solicitud creada exitosamente",
+            new Dictionary<string, string>
+            {
+                { ClaveAccion, AccionCrearSolicitud },
+                { ClaveIdSolicitud, solicitud.IdSolicitudes.ToString() },
+                { ClaveIdClientes, solicitud.IdClientes.ToString() },
+                { ClaveTotalTelefonos, solicitud.TelefonosContacto.Count.ToString() }
+            });
     }
 
     private static SolicitudCreadaDto CrearRespuesta(Solicitud solicitud)

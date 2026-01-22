@@ -71,6 +71,12 @@ public class RepositorioSolicitud : IRepositorioSolicitud
                 .Include(s => s.TelefonosContacto)
                 .FirstOrDefaultAsync(s => s.IdSolicitudes == idSolicitud, cancellationToken);
 
+            // Rehidratar el estado interno cuando se carga desde la base de datos
+            if (solicitud != null)
+            {
+                solicitud.RehidratarState();
+            }
+
             return solicitud;
         }
         catch (Exception ex)

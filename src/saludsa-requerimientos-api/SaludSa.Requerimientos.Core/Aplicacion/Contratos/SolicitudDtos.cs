@@ -20,8 +20,13 @@ public record CrearSolicitudSolicitud(
     string? NombreSolicitante,
     string? RelacionConTitular,
     string? Observacion,
-    string IdCatEstadoSolicitud,
+    string? IdCatEstadoSolicitud,
     Guid? IdUsuarioAsignado,
+    Guid? IdProducto,
+    int? IdProductoAffinity,
+    Guid? IdPlan,
+    int? IdPlanAffinity,
+    int? IdAffinity,
     List<TelefonoContactoDto> TelefonosContacto
 );
 
@@ -34,12 +39,17 @@ public record SolicitudDatosCreacion
     public required Guid IdClientes { get; init; }
     public required string IdCatTipoSolicitud { get; init; }
     public required string IdCatTipoSolicitante { get; init; }
-    public required string IdCatEstadoSolicitud { get; init; }
+    public string? IdCatEstadoSolicitud { get; init; }
     public required string UsuarioAuditoria { get; init; }
     public string? NombreSolicitante { get; init; }
     public string? RelacionConTitular { get; init; }
     public string? Observacion { get; init; }
     public Guid? IdUsuarioAsignado { get; init; }
+    public Guid? IdProducto { get; init; }
+    public int? IdProductoAffinity { get; init; }
+    public Guid? IdPlan { get; init; }
+    public int? IdPlanAffinity { get; init; }
+    public int? IdAffinity { get; init; }
 }
 
 /// <summary>
