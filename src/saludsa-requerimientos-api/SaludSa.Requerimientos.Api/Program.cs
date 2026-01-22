@@ -98,15 +98,8 @@ builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("PermitirTodo", policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
-});
+// CORS: Configuración segura desde appsettings
+builder.Services.ConfigurarCorsDesdeConfiguracion(builder.Configuration, "AllowRequerimientos", "Cors");
 
 var app = builder.Build();
 
@@ -122,7 +115,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 
-app.UseCors("PermitirTodo");
+app.UseCors("AllowRequerimientos");
 
 // Middleware de autenticación JWT (valida token en cada petición)
 app.UseAutenticacionJwt();
