@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - develop
+      - test
   paths:
     include:
       - tools/SaludSaNotifyExportJobFunction/**
@@ -13,8 +14,6 @@ pool:
 variables:
 - name: buildConfiguration
   value: 'Release'
-- name: functionAppName
-  value: 'notificaciones'
 - name: artifactZipName
   value: 'notify-export-job-function-$(Build.BuildId).zip'
 
@@ -33,6 +32,23 @@ steps:
   inputs:
     packageType: 'sdk'
     version: '10.x'
+
+# -------------------------------------------------
+# Configurar variables según la rama
+# -------------------------------------------------
+- script: |
+    set -euo pipefail
+    if [[ "$(Build.SourceBranch)" == "refs/heads/test" ]]; then
+      echo "##vso[task.setvariable variable=functionAppName]fn-notifyexport-nexsa-test"
+      echo "##vso[task.setvariable variable=azureSubscription]Nexsa test"
+    else
+      echo "##vso[task.setvariable variable=functionAppName]notificaciones"
+      echo "##vso[task.setvariable variable=azureSubscription]Nexsa dev"
+    fi
+    echo "Branch: $(Build.SourceBranch)"
+    echo "Function App: $(functionAppName)"
+    echo "Subscription: $(azureSubscription)"
+  displayName: 'Configurar variables según rama'
 
 # -------------------------------------------------
 # Detectar proyecto de la Function
@@ -112,9 +128,9 @@ steps:
 # Deploy Azure Function App (Linux)
 # -------------------------------------------------
 - task: AzureFunctionApp@2
-  displayName: 'Deploy to notificaciones'
+  displayName: 'Deploy to $(functionAppName)'
   inputs:
-    connectedServiceNameARM: 'Nexsa dev'
+    connectedServiceNameARM: '$(azureSubscription)'
     appType: 'functionAppLinux'
     appName: '$(functionAppName)'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
