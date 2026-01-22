@@ -189,7 +189,7 @@ public class ProcesarSalidaPdfCasoDeUso : IProcesarSalidaPdfCasoDeUso
     /// <summary>
     /// Crea un nuevo documento con los valores iniciales
     /// </summary>
-    private Documento CrearNuevoDocumento(
+    private static Documento CrearNuevoDocumento(
         string numeroCertificado,
         Guid idVentas,
         Guid idGeneradoPorUsuario)

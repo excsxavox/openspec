@@ -38,11 +38,15 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
             // 1. Enriquecer request: si idEmpresa es null, tomarlo del token (idAffinity)
             request = EnriquecerRequestDesdeToken(request, idAffinityDelToken);
 
-            // 2. Intentar obtener certificado existente
-            var certificadoExistente = await _obtenerCertificadoExistenteCasoDeUso.ObtenerAsync(
-                request.IdVentas,
-                request.NumeroCertificado,
-                cancellationToken);
+            // 2. Intentar obtener certificado existente (solo si numeroCertificado está informado)
+            byte[]? certificadoExistente = null;
+            if (!string.IsNullOrWhiteSpace(request.NumeroCertificado))
+            {
+                certificadoExistente = await _obtenerCertificadoExistenteCasoDeUso.ObtenerAsync(
+                    request.IdVentas,
+                    request.NumeroCertificado,
+                    cancellationToken);
+            }
 
             if (certificadoExistente != null)
             {

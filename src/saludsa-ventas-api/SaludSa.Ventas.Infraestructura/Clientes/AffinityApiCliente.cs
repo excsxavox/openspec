@@ -53,8 +53,8 @@ public class AffinityApiCliente : IAffinityApiCliente
             var baseUrl = _configuration["Affinity:BaseUrl"];
             if (!string.IsNullOrEmpty(baseUrl))
             {
-                var baseUri = baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/";
-                _httpClient.BaseAddress = new Uri(baseUri);
+                var baseUri = new Uri(baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/");
+                _httpClient.BaseAddress = baseUri;
             }
         }
     }
