@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Infraestructura.CasosDeUso;
 using SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -14,33 +15,38 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 /// Controlador para operaciones CRUD de ventas completas
 /// </summary>
 [ApiController]
+[Authorize]
 [ValidarPaginacion]
 [Route("api/ventas/v1")]
-[Produces("application/json")]
 public class VentasCompletasControlador : ControllerBase
 {
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogAccion = "Accion";
-    private const string UsuarioSistema = "sistema";
     private const string MensajeErrorAutorizacion = "Error de autorización";
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly GuardarVentaCompletaCasoDeUso _guardarVentaCompletaCasoDeUso;
-    private readonly ActualizarVentaCompletaCasoDeUso _actualizarVentaCompletaCasoDeUso;
-    private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly DependenciasCasosDeUsoVentas _casosDeUso;
+    private readonly IConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
     private readonly ExcelExportVentasService _excelExportService;
+
+    /// <summary>
+    /// Record para agrupar las dependencias de casos de uso del controlador
+    /// </summary>
+    public sealed record DependenciasCasosDeUsoVentas(
+        GuardarVentaCompletaCasoDeUso GuardarVentaCompleta,
+        ActualizarVentaCompletaCasoDeUso ActualizarVentaCompleta,
+        ConsultarVentasCompletasCasoDeUso ConsultarVentasCompletas,
+        ConsultarDireccionesBienesActivasCasoDeUso ConsultarDireccionesBienesActivas);
 
     public VentasCompletasControlador(
         ILoggerPort loggerEventGrid,
-        GuardarVentaCompletaCasoDeUso guardarVentaCompletaCasoDeUso,
-        ActualizarVentaCompletaCasoDeUso actualizarVentaCompletaCasoDeUso,
-        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        DependenciasCasosDeUsoVentas casosDeUso,
+        IConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
         ExcelExportVentasService excelExportService)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _guardarVentaCompletaCasoDeUso = guardarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(guardarVentaCompletaCasoDeUso));
-        _actualizarVentaCompletaCasoDeUso = actualizarVentaCompletaCasoDeUso ?? throw new ArgumentNullException(nameof(actualizarVentaCompletaCasoDeUso));
+        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
         _excelExportService = excelExportService ?? throw new ArgumentNullException(nameof(excelExportService));
     }
@@ -49,6 +55,7 @@ public class VentasCompletasControlador : ControllerBase
     /// Crea una venta completa con todas sus relaciones
     /// </summary>
     [HttpPost("ventas")]
+    [Produces("application/json")]
     [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
@@ -66,7 +73,7 @@ public class VentasCompletasControlador : ControllerBase
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
-            var resultado = await _guardarVentaCompletaCasoDeUso.EjecutarAsync(
+            var resultado = await _casosDeUso.GuardarVentaCompleta.EjecutarAsync(
                 request, idCompania, usuarioAuditoria, cancellationToken);
 
             if (resultado.EsFallido)
@@ -94,6 +101,7 @@ public class VentasCompletasControlador : ControllerBase
     /// Actualiza una venta completa con actualización parcial
     /// </summary>
     [HttpPut("ventas/{idVenta}")]
+    [Produces("application/json")]
     [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
@@ -115,7 +123,7 @@ public class VentasCompletasControlador : ControllerBase
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
             var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
 
-            var resultado = await _actualizarVentaCompletaCasoDeUso.EjecutarAsync(
+            var resultado = await _casosDeUso.ActualizarVentaCompleta.EjecutarAsync(
                 request, idCompania, usuarioAuditoria, cancellationToken);
 
             if (resultado.EsFallido)
@@ -140,9 +148,10 @@ public class VentasCompletasControlador : ControllerBase
     }
 
     /// <summary>
-    /// Consulta ventas completas con todas sus relaciones
+    /// Consulta ventas completas con todas sus relaciones y validaciones para mostrar modales
     /// </summary>
     [HttpPost("ventas/consultar")]
+    [Produces("application/json")]
     [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<VentaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi<List<VentaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
@@ -155,36 +164,26 @@ public class VentasCompletasControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Consulta de ventas completas", new Dictionary<string, string>
+            // Obtener IdCompania del token del usuario autenticado
+            var idCompaniaUsuario = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+
+            // Crear request para el caso de uso
+            var requestOrquestado = new ConsultarVentasCompletasOrquestadoRequest(
+                Filtros: request,
+                IdCompaniaUsuario: idCompaniaUsuario,
+                Pagina: pagina,
+                TamanoPagina: tamanoPagina);
+
+            // Ejecutar caso de uso
+            var resultado = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(requestOrquestado, cancellationToken);
+
+            // Retornar resultado
+            if (resultado.EsExitoso && resultado.Valor != null)
             {
-                { ClaveLogAccion, "ConsultarVentas" },
-                { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() },
-                { "NumeroIdentificacion", request?.NumeroIdentificacion ?? "null" },
-                { "Pagina", pagina?.ToString() ?? "null" },
-                { "TamanoPagina", tamanoPagina?.ToString() ?? "null" }
-            });
+                return this.Ok(resultado.Valor, "Consulta completada exitosamente");
+            }
 
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-
-            request = NormalizarRequest(request, idCompania);
-
-            _loggerEventGrid.Info("Request normalizado", new Dictionary<string, string>
-            {
-                { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
-                { "IdCompania", request.IdCompania.ToString() }
-            });
-
-            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
-                request, pagina, tamanoPagina, cancellationToken);
-
-            _loggerEventGrid.Info("Respuesta del caso de uso obtenida", new Dictionary<string, string>
-            {
-                { "TotalRegistros", respuestaRepositorio.TotalRegistros?.ToString() ?? "null" },
-                { "CantidadDatos", respuestaRepositorio.Datos?.Count.ToString() ?? "null" },
-                { "EsPaginada", respuestaRepositorio.EsPaginada.ToString() }
-            });
-
-            return this.RespuestaDesdeRepositorio(respuestaRepositorio, "Consulta completada exitosamente");
+            return this.BadRequest("Error al consultar ventas completas", resultado.MensajeError ?? "Error desconocido");
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -198,57 +197,6 @@ public class VentasCompletasControlador : ControllerBase
                 new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
         }
-    }
-
-    private static ConsultarVentasCompletasRequest NormalizarRequest(
-        ConsultarVentasCompletasRequest? request,
-        Guid idCompania)
-    {
-        if (request == null)
-        {
-            return new ConsultarVentasCompletasRequest(IdCompania: idCompania);
-        }
-
-        // Normalizar NumeroIdentificacion: trim y verificar si está vacío
-        var numeroIdentificacionNormalizado = string.IsNullOrWhiteSpace(request.NumeroIdentificacion) 
-            ? null 
-            : request.NumeroIdentificacion.Trim();
-
-        if (request.IdCompania == Guid.Empty)
-        {
-            return new ConsultarVentasCompletasRequest(
-                IdCompania: idCompania,
-                IdVentas: request.IdVentas,
-                IdInterviniente: request.IdInterviniente,
-                NumeroIdentificacion: numeroIdentificacionNormalizado,
-                IdClienteTipoContratante: request.IdClienteTipoContratante,
-                IdClienteTipoTitular: request.IdClienteTipoTitular,
-                IdCatEtapa: request.IdCatEtapa,
-                IdCatEstado: request.IdCatEstado,
-                IdCatTipoVenta: request.IdCatTipoVenta,
-                IdVendedor: request.IdVendedor,
-                IdGrupoProducto: request.IdGrupoProducto,
-                IdProducto: request.IdProducto,
-                IdPlan: request.IdPlan,
-                MontoMinimo: request.MontoMinimo,
-                MontoMaximo: request.MontoMaximo,
-                FechaCreacionDesde: request.FechaCreacionDesde,
-                FechaCreacionHasta: request.FechaCreacionHasta,
-                IdCatTipoMetodoPago: request.IdCatTipoMetodoPago,
-                IdCatTipoDocumento: request.IdCatTipoDocumento,
-                IdCatEstadoDocumento: request.IdCatEstadoDocumento,
-                NumeroCertificado: request.NumeroCertificado,
-                IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
-                FechaGeneracionDesde: request.FechaGeneracionDesde,
-                FechaGeneracionHasta: request.FechaGeneracionHasta,
-                IdCatTipoBien: request.IdCatTipoBien,
-                IdCatProvincia: request.IdCatProvincia,
-                IdCatCiudad: request.IdCatCiudad,
-                Sector: request.Sector,
-                CumpleValidaciones: request.CumpleValidaciones);
-        }
-
-        return request;
     }
 
     /// <summary>
@@ -273,18 +221,23 @@ public class VentasCompletasControlador : ControllerBase
                 { ClaveLogAccion, "ExportarVentas" }
             });
 
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
+            var idCompaniaUsuario = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
 
-            request = NormalizarRequest(request, idCompania);
+            // Usar el caso de uso para consultar todas las ventas sin paginación
+            var requestOrquestado = new ConsultarVentasCompletasOrquestadoRequest(
+                Filtros: request,
+                IdCompaniaUsuario: idCompaniaUsuario,
+                Pagina: null,
+                TamanoPagina: null);
 
-            // Consultar todas las ventas sin paginación para exportar
-            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
-                request,
-                pagina: null,
-                tamanoPagina: null,
-                cancellationToken);
+            var resultado = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(requestOrquestado, cancellationToken);
 
-            var ventas = respuestaRepositorio.Datos ?? new List<VentaCompletaDto>();
+            if (!resultado.EsExitoso || resultado.Valor == null)
+            {
+                return this.BadRequest("Error al consultar ventas", resultado.MensajeError ?? "Error desconocido");
+            }
+
+            var ventas = resultado.Valor.Datos ?? new List<VentaCompletaDto>();
 
             if (ventas.Count == 0)
             {
@@ -308,7 +261,10 @@ public class VentasCompletasControlador : ControllerBase
                 { "CantidadVentas", ventas.Count.ToString() }
             });
 
-            return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
+            return new FileContentResult(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            {
+                FileDownloadName = nombreArchivo
+            };
         }
         catch (UnauthorizedAccessException ex)
         {

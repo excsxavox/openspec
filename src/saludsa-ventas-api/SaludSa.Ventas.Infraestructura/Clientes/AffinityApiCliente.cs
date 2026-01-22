@@ -20,6 +20,7 @@ public class AffinityApiCliente : IAffinityApiCliente
 {
     private const string EsquemaAutenticacionBearer = "Bearer";
     private const string NombreApiExterna = "Affinity";
+    private const string SeparadorRutaUri = "/";
     
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
@@ -53,8 +54,12 @@ public class AffinityApiCliente : IAffinityApiCliente
             var baseUrl = _configuration["Affinity:BaseUrl"];
             if (!string.IsNullOrEmpty(baseUrl))
             {
-                var baseUri = baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/";
-                _httpClient.BaseAddress = new Uri(baseUri);
+                var uriBuilder = new UriBuilder(baseUrl);
+                if (!uriBuilder.Path.EndsWith(SeparadorRutaUri, StringComparison.Ordinal))
+                {
+                    uriBuilder.Path += SeparadorRutaUri;
+                }
+                _httpClient.BaseAddress = uriBuilder.Uri;
             }
         }
     }

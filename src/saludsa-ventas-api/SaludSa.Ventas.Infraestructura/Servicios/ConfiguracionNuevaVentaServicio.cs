@@ -13,6 +13,10 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 {
     private const string TipoClienteIndividual = "individual";
     private const string TipoClienteEmpresas = "empresas";
+    private const string ClaveLogTipoCliente = "TipoCliente";
+    private const string TipoFormularioDatosContratante = "datoscontratante";
+    private const string TipoFormularioDatosBien = "datosbien";
+    private const string TipoFormularioDatosFacturacion = "datosfacturacion";
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -212,7 +216,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "TipoCliente", tipoCliente }
+                    { ClaveLogTipoCliente, tipoCliente }
                 });
             throw;
         }
@@ -224,35 +228,25 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
 
     private sealed record AccordionItemJson(string Id, string Title, string Icon);
 
-    public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL")
+    public Task<FormularioDinamicoConfigRespuesta> ObtenerConfigFormularioAsync(string tipo, string tipoCliente = "NATURAL", string? tipoProducto = null)
     {
         try
         {
             var esJuridico = string.Equals(tipoCliente, "JURIDICO", StringComparison.OrdinalIgnoreCase);
+            var esProductoPersona = string.Equals(tipoProducto, "PERSONA", StringComparison.OrdinalIgnoreCase);
             
-            var nombreArchivo = tipo.ToLowerInvariant() switch
-            {
-                "datoscontratante" => esJuridico ? "datos-contratante-juridico.json" : "datos-contratante.json",
-                "datosbien" => "datos-bien.json",
-                "datosfacturacion" => "datos-facturacion.json",
-                _ => throw new ArgumentException($"Tipo de formulario '{tipo}' no es válido. Tipos válidos: datosContratante, datosBien, datosFacturacion", nameof(tipo))
-            };
+            var nombreArchivo = ObtenerNombreArchivoFormulario(tipo, esJuridico, esProductoPersona);
 
             var rutaArchivo = ObtenerRutaConfiguracion(nombreArchivo, "formularios");
             var jsonContent = File.ReadAllText(rutaArchivo);
             
             // Los archivos JSON de formularios tienen una estructura específica con "secciones"
             // Retornamos el JSON completo como configuración adicional
+            var titulo = ObtenerTituloFormulario(tipo, esJuridico, esProductoPersona);
             var respuesta = new FormularioDinamicoConfigRespuesta
             {
                 Tipo = tipo,
-                Titulo = tipo switch
-                {
-                    "datoscontratante" => esJuridico ? "Datos del Contratante (Jurídico)" : "Datos del Contratante",
-                    "datosbien" => "Datos del Bien",
-                    "datosfacturacion" => "Datos de Facturación",
-                    _ => string.Empty
-                },
+                Titulo = titulo,
                 Campos = new List<CampoFormulario>(),
                 Validaciones = new Dictionary<string, string>(),
                 ConfiguracionAdicional = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonContent, _jsonOptions) ?? new Dictionary<string, object>()
@@ -271,10 +265,82 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Tipo", tipo }
+                    { "Tipo", tipo },
+                    { ClaveLogTipoCliente, tipoCliente },
+                    { "TipoProducto", tipoProducto ?? "null" }
                 });
             throw;
         }
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del archivo de configuración según el tipo de formulario, cliente y producto
+    /// </summary>
+    private static string ObtenerNombreArchivoFormulario(string tipo, bool esJuridico, bool esProductoPersona)
+    {
+        var tipoNormalizado = tipo.ToLowerInvariant();
+
+        if (tipoNormalizado == TipoFormularioDatosContratante)
+        {
+            return ObtenerNombreArchivoDatosContratante(esJuridico, esProductoPersona);
+        }
+
+        if (tipoNormalizado == TipoFormularioDatosBien)
+        {
+            return "datos-bien.json";
+        }
+
+        if (tipoNormalizado == TipoFormularioDatosFacturacion)
+        {
+            return "datos-facturacion.json";
+        }
+
+        throw new ArgumentException($"Tipo de formulario '{tipo}' no es válido. Tipos válidos: datosContratante, datosBien, datosFacturacion", nameof(tipo));
+    }
+
+    /// <summary>
+    /// Obtiene el nombre del archivo para datos del contratante según el tipo de cliente y producto
+    /// </summary>
+    private static string ObtenerNombreArchivoDatosContratante(bool esJuridico, bool esProductoPersona)
+    {
+        if (!esJuridico)
+        {
+            return "datos-contratante.json";
+        }
+
+        // Cliente jurídico con producto PERSONA tiene un formulario simplificado
+        return esProductoPersona 
+            ? "datos-contratante-juridico-persona.json" 
+            : "datos-contratante-juridico.json";
+    }
+
+    /// <summary>
+    /// Obtiene el título del formulario según el tipo, cliente y producto
+    /// </summary>
+    private static string ObtenerTituloFormulario(string tipo, bool esJuridico, bool esProductoPersona)
+    {
+        var tipoNormalizado = tipo.ToLowerInvariant();
+
+        if (tipoNormalizado == TipoFormularioDatosContratante)
+        {
+            if (esJuridico && esProductoPersona)
+            {
+                return "Información del Cliente";
+            }
+            return esJuridico ? "Datos del Contratante (Jurídico)" : "Datos del Contratante";
+        }
+
+        if (tipoNormalizado == TipoFormularioDatosBien)
+        {
+            return "Datos del Bien";
+        }
+
+        if (tipoNormalizado == TipoFormularioDatosFacturacion)
+        {
+            return "Datos de Facturación";
+        }
+
+        return string.Empty;
     }
 
     public Task<List<PlanDisponibleRespuesta>> ObtenerPlanesDisponiblesAsync(string tipoCliente)
@@ -326,7 +392,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "TipoCliente", tipoCliente }
+                    { ClaveLogTipoCliente, tipoCliente }
                 });
             throw;
         }
@@ -382,7 +448,7 @@ public class ConfiguracionNuevaVentaServicio : IConfiguracionNuevaVentaServicio
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "TipoCliente", tipoCliente }
+                    { ClaveLogTipoCliente, tipoCliente }
                 });
             throw;
         }
