@@ -9,7 +9,7 @@ namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.Contratos;
 /// Request que recibe del frontend para registrar una persona en Affinity
 /// </summary>
 public record RegistrarPersonaAffinityRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     [Required] string Identificacion,
     [Required] string Nombre,
     [Required] string Apellido,
@@ -21,6 +21,7 @@ public record RegistrarPersonaAffinityRequest(
     int CiudadId,
     string Direccion,
     string Telefono,
+    [Required] string TipoTelefonoAcronimo,
     string Email,
     int DetallePlanId,
     int TipoCuentaId,
@@ -34,7 +35,7 @@ public record RegistrarPersonaAffinityRequest(
 /// Datos del titular de la cuenta (frontend)
 /// </summary>
 public record TitularAffinityRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     string Identificacion,
     string Nombre,
     string Apellido,
@@ -44,6 +45,7 @@ public record TitularAffinityRequest(
     int CiudadId,
     string Direccion,
     string Telefono,
+    [Required] string TipoTelefonoAcronimo,
     string Email
 );
 
@@ -205,7 +207,7 @@ public record RegistrarPersonaAffinityResultado(
 /// Request que recibe del frontend para registrar una propiedad en Affinity
 /// </summary>
 public record RegistrarPropiedadAffinityRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     [Required] string Identificacion,
     [Required] string Nombre,
     [Required] string Apellido,
@@ -225,7 +227,7 @@ public record RegistrarPropiedadAffinityRequest(
     string? AnoConstruccion,
     int? NumeroPisos,
     string Telefono,
-    int? TipoTelefonoId,
+    [Required] int TipoTelefonoId,
     string? CallesPrincipales,
     string? Numeracion,
     // Datos de facturación
@@ -238,7 +240,7 @@ public record RegistrarPropiedadAffinityRequest(
 /// Datos de facturación para propiedad (frontend)
 /// </summary>
 public record FacturacionAffinityRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     string Identificacion,
     string Nombre,
     string Apellido,
@@ -459,27 +461,4 @@ public record RegistrarPropiedadAffinityResultado(
 
 #endregion
 
-#region Mapeo TipoIdentificacion
-
-/// <summary>
-/// Mapeo de IDs de tipo de identificación a códigos de Affinity
-/// </summary>
-public static class TipoIdentificacionMapper
-{
-    private static readonly Dictionary<int, string> _mapeo = new()
-    {
-        { 1, "CI" },      // Cédula de Identidad
-        { 2, "PAS" },     // Pasaporte
-        { 3, "RUC" }      // RUC
-    };
-
-    public static string ObtenerCodigo(int tipoIdentificacionId)
-    {
-        return _mapeo.TryGetValue(tipoIdentificacionId, out var codigo) 
-            ? codigo 
-            : "CI"; // Por defecto Cédula
-    }
-}
-
-#endregion
 

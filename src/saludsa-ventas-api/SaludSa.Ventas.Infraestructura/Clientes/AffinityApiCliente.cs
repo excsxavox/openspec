@@ -302,8 +302,11 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (!response.IsSuccessStatusCode)
             {
+                // Intentar extraer el mensaje de error de Affinity del responseContent
+                var errorHttpMessage = ExtraerMensajeErrorAffinity(responseContent) 
+                    ?? $"Error HTTP {(int)response.StatusCode}: {response.StatusCode}";
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(urlRequest, "POST", jsonBody, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-                return (false, responseContent, $"Error HTTP {(int)response.StatusCode}: {response.StatusCode}");
+                return (false, responseContent, errorHttpMessage);
             }
 
             // Deserializar para verificar status de Affinity
@@ -318,7 +321,8 @@ public class AffinityApiCliente : IAffinityApiCliente
                     { "RespuestaCompleta", responseContent.Length > 2000 ? responseContent.Substring(0, 2000) : responseContent }
                 });
                 
-                var errorMessage = resultado?.Message ?? $"Error desconocido de Affinity. Respuesta: {responseContent}";
+                // Devolver el mensaje exacto de Affinity (message o error)
+                var errorMessage = ExtraerMensajeErrorDeRespuesta(resultado, responseContent);
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(urlRequest, "POST", jsonBody, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 return (false, responseContent, errorMessage);
             }
@@ -416,6 +420,81 @@ public class AffinityApiCliente : IAffinityApiCliente
         // Limitar tamaño del payload para evitar problemas con Table Storage (máx 1MB por entidad)
         const int maxLength = 50000; // ~50KB para dejar espacio para otros campos
         return payload.Length > maxLength ? string.Concat(payload.AsSpan(0, maxLength), "... [TRUNCADO]") : payload;
+    }
+
+    /// <summary>
+    /// Extrae el mensaje de error de una respuesta JSON de Affinity (para errores HTTP)
+    /// Prioriza error.message (mensaje detallado) sobre message (mensaje genérico)
+    /// </summary>
+    private static string? ExtraerMensajeErrorAffinity(string? responseContent)
+    {
+        if (string.IsNullOrEmpty(responseContent))
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(responseContent);
+            var root = doc.RootElement;
+
+            // Primero: intentar obtener error.message (mensaje detallado)
+            if (root.TryGetProperty("error", out var errorElement) &&
+                errorElement.ValueKind == JsonValueKind.Object)
+            {
+                if (errorElement.TryGetProperty("message", out var errorMessage) &&
+                    errorMessage.ValueKind == JsonValueKind.String)
+                {
+                    var mensaje = errorMessage.GetString();
+                    if (!string.IsNullOrEmpty(mensaje))
+                        return mensaje;
+                }
+            }
+
+            // Segundo: intentar obtener el campo "message" del nivel raíz
+            if (root.TryGetProperty("message", out var messageElement) && 
+                messageElement.ValueKind == JsonValueKind.String)
+            {
+                var message = messageElement.GetString();
+                if (!string.IsNullOrEmpty(message))
+                    return message;
+            }
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Extrae el mensaje de error de la respuesta deserializada de Affinity
+    /// Prioriza error.message (mensaje detallado) sobre message (mensaje genérico)
+    /// </summary>
+    private static string ExtraerMensajeErrorDeRespuesta(AffinityPostResponse? resultado, string responseContent)
+    {
+        // Primero intentar obtener el mensaje detallado de error.message
+        if (resultado?.Error.HasValue == true && 
+            resultado.Error.Value.ValueKind == JsonValueKind.Object)
+        {
+            if (resultado.Error.Value.TryGetProperty("message", out var errorMessage) &&
+                errorMessage.ValueKind == JsonValueKind.String)
+            {
+                var mensaje = errorMessage.GetString();
+                if (!string.IsNullOrEmpty(mensaje))
+                {
+                    return mensaje;
+                }
+            }
+        }
+
+        // Fallback: usar el campo message del nivel raíz
+        if (!string.IsNullOrEmpty(resultado?.Message))
+        {
+            return resultado.Message;
+        }
+
+        // Último fallback: intentar extraer de responseContent
+        return ExtraerMensajeErrorAffinity(responseContent) ?? "Error en Affinity";
     }
 
     private sealed class AffinityPostResponse

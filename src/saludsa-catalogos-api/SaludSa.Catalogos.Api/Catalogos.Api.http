@@ -237,7 +237,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-persona
 Content-Type: {{contentType}}
 
 {
-  "tipoIdentificacionId": 1,
+  "codigoIdentificacion": "CED",
   "identificacion": "0912345678",
   "nombre": "Juan Carlos",
   "apellido": "Pérez López",
@@ -249,6 +249,7 @@ Content-Type: {{contentType}}
   "ciudadId": 1,
   "direccion": "Av. Principal 123",
   "telefono": "0991234567",
+  "tipoTelefonoAcronimo": "CEL",
   "email": "juan.perez@email.com",
   "detallePlanId": 26,
   "tipoCuentaId": 1,
@@ -266,7 +267,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-persona
 Content-Type: {{contentType}}
 
 {
-  "tipoIdentificacionId": 1,
+  "codigoIdentificacion": "CED",
   "identificacion": "0912345678",
   "nombre": "Juan Carlos",
   "apellido": "Pérez López",
@@ -284,7 +285,7 @@ Content-Type: {{contentType}}
   "numeroCuenta": "1234567890",
   "aceptacionDigital": true,
   "titular": {
-    "tipoIdentificacionId": 1,
+    "codigoIdentificacion": "CED",
     "identificacion": "0998765432",
     "nombre": "María",
     "apellido": "González",
@@ -294,6 +295,7 @@ Content-Type: {{contentType}}
     "ciudadId": 1,
     "direccion": "Av. Secundaria 456",
     "telefono": "0991234568",
+    "tipoTelefonoAcronimo": "CEL",
     "email": "maria.gonzalez@email.com"
   }
 }
@@ -307,8 +309,8 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
 Content-Type: {{contentType}}
 
 {
-  "tipoIdentificacionId": 1,
-  "identificacion": "1721884474",
+  "codigoIdentificacion": "RUC",
+  "identificacion": "1721884474001",
   "nombre": "Comercial El Exito",
   "apellido": "pRUEBAS",
   "fechaNacimiento": "2010-03-20T00:00:00Z",
@@ -331,7 +333,7 @@ Content-Type: {{contentType}}
   "callesPrincipales": "Av. Amazonas",
   "numeracion": "N24-03",
   "facturacion": {
-    "tipoIdentificacionId": 3,
+    "codigoIdentificacion": "RUC",
     "identificacion": "1792345678001",
     "nombre": "Comercial El Éxito",
     "apellido": "Cía. Ltda.",
