@@ -59,6 +59,7 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
+        services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)
@@ -95,6 +96,9 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionArchivo, ServicioValidacionArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioAlmacenamientoArchivo, ServicioAlmacenamientoArchivo>();
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioEtapaVenta, ServicioEtapaVenta>();
+
+        // Servicio para actualizar número de certificado en tablas de reportes
+        services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesServicio>();
 
         // Casos de uso orquestados (requieren DbContext directamente)
         services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();

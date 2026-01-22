@@ -113,6 +113,9 @@ public static class InyeccionDependencias
         
         // Casos de uso de Certificados
         services.AddScoped<IGenerarCertificadoCasoDeUso, GenerarCertificadoCasoDeUso>();
+        services.AddScoped<IObtenerCertificadoExistenteCasoDeUso, ObtenerCertificadoExistenteCasoDeUso>();
+        services.AddScoped<IProcesarSalidaPdfCasoDeUso, ProcesarSalidaPdfCasoDeUso>();
+        services.AddScoped<IOrquestarGeneracionCertificadoCasoDeUso, OrquestarGeneracionCertificadoCasoDeUso>();
         
         // Casos de uso de Digitalización (con puerto de entrada)
         services.AddScoped<ICargarCertificadoFirmadoCasoDeUso, CargarCertificadoFirmadoCasoDeUso>();

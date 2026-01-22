@@ -34,5 +34,30 @@ public record GenerarCertificadoRequest(
     string? HtmlCoberturas = null,
     string? TipoCuenta = null,
     string? NumeroCuenta = null,
-    string? DirectorioBase = null
+    string? DirectorioBase = null,
+    
+    /// <summary>
+    /// Estado de la venta. Si es "PREVENTA", NO se agrega marca de agua.
+    /// Para cualquier otro valor (o si no se envía), se agrega marca de agua al certificado.
+    /// </summary>
+    string? EstadoVentaCodigo = null,
+    
+    /// <summary>
+    /// Número de certificado para reemplazar en las plantillas.
+    /// Reemplaza el placeholder "Nro. de Certificado: __________"
+    /// Si se proporciona, el PDF se guardará en Blob Storage y se actualizará el campo Repositorio en la tabla Documentos.
+    /// </summary>
+    string? NumeroCertificado = null,
+    
+    /// <summary>
+    /// ID de la venta asociada al certificado.
+    /// Si se proporciona junto con NumeroCertificado, se creará o actualizará el registro en la tabla Documentos.
+    /// </summary>
+    Guid? IdVentas = null,
+    
+    /// <summary>
+    /// ID del usuario que genera el certificado.
+    /// Se utilizará en el campo IdGeneradoPorUsuario de la tabla Documentos.
+    /// </summary>
+    Guid? IdGeneradoPorUsuario = null
 );

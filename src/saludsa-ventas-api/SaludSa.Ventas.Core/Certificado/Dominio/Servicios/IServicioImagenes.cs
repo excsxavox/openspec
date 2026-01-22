@@ -12,6 +12,11 @@ public interface IServicioImagenes
     string ObtenerUrlBaseCdn();
 
     /// <summary>
+    /// Obtiene la URL de la imagen de marca de agua para certificados
+    /// </summary>
+    string ObtenerUrlMarcaAgua();
+
+    /// <summary>
     /// Descarga una imagen desde una URL y la convierte a Base64
     /// </summary>
     /// <param name="urlImagen">URL de la imagen a descargar</param>

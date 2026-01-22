@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 
@@ -11,13 +12,16 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
 public class ActualizarDocumentoCasoDeUso
 {
     private readonly IDocumentoRepositorio _repositorio;
+    private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ILogger<ActualizarDocumentoCasoDeUso> _logger;
 
     public ActualizarDocumentoCasoDeUso(
         IDocumentoRepositorio repositorio,
+        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
         ILogger<ActualizarDocumentoCasoDeUso> logger)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
+        _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -78,10 +82,51 @@ public class ActualizarDocumentoCasoDeUso
             // Guardar cambios
             var documentoActualizado = await _repositorio.ActualizarAsync(documentoParaActualizar, cancellationToken);
 
-            // Mapear a DTO
-            var response = new ActualizarDocumentoResponse(
+            // Actualizar número de certificado en tablas de reportes si se proporcionó
+            if (!string.IsNullOrWhiteSpace(documentoActualizado.NumeroCertificado))
+            {
+                try
+                {
+                    await _actualizarNumeroCertificadoServicio.ActualizarNumeroCertificadoAsync(
+                        documentoActualizado.IdVentas,
+                        documentoActualizado.NumeroCertificado,
+                        cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    // Log del error pero no fallar la actualización del documento
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning(ex,
+                            "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}",
+                            documentoActualizado.IdVentas);
+                    }
+                }
+            }
+
+            // Mapear a DTO completo para el frontend
+            var documentoDto = new DocumentoDto(
                 IdDocumentos: documentoActualizado.IdDocumentos,
-                FechaModificacion: documentoActualizado.FechaModificacion!.Value            );
+                IdVentas: documentoActualizado.IdVentas,
+                IdCatTipoDocumento: documentoActualizado.IdCatTipoDocumento,
+                NumeroCertificado: documentoActualizado.NumeroCertificado,
+                Repositorio: documentoActualizado.Repositorio,
+                NombreArchivo: documentoActualizado.NombreArchivo,
+                Extension: documentoActualizado.Extension,
+                Tamanio: documentoActualizado.Tamanio,
+                IdCatEstadoDocumento: documentoActualizado.IdCatEstadoDocumento,
+                IdGeneradoPorUsuario: documentoActualizado.IdGeneradoPorUsuario,
+                FechaGeneracion: documentoActualizado.FechaGeneracion,
+                ReferenciaExterna: documentoActualizado.ReferenciaExterna,
+                Activo: documentoActualizado.Activo,
+                FechaCreacion: documentoActualizado.FechaCreacion,
+                FechaModificacion: documentoActualizado.FechaModificacion,
+                FechaEliminacion: documentoActualizado.FechaEliminacion,
+                UsuarioCreacion: documentoActualizado.UsuarioCreacion,
+                UsuarioModificacion: documentoActualizado.UsuarioModificacion,
+                UsuarioEliminacion: documentoActualizado.UsuarioEliminacion);
+
+            var response = new ActualizarDocumentoResponse(Documento: documentoDto);
 
             return Resultado<ActualizarDocumentoResponse>.Exito(response);
         }
