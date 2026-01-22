@@ -24,13 +24,4 @@ public class EstadoProcesoState : ISolicitudState
     {
         return EstadoSolicitud.PROCESO;
     }
-
-    /// <summary>
-    /// Indica si la solicitud puede ser modificada en este estado
-    /// </summary>
-    /// <returns>true - Las solicitudes en proceso pueden ser modificadas</returns>
-    public static bool PuedeModificar()
-    {
-        return true;
-    }
 }
