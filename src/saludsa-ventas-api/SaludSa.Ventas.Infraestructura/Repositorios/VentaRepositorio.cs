@@ -134,6 +134,69 @@ public class VentaRepositorio : IVentaRepositorio
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
 
+            // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
+            if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+            {
+                try
+                {
+                    // Primero verificar qué IdCompanias existen en la BD
+                    var idCompaniasEnBD = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo)
+                        .Select(v => v.IdCompania)
+                        .Distinct()
+                        .Take(10)
+                        .ToListAsync(cancellationToken);
+
+                    var existeIdCompania = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
+
+                    // Contar total de ventas activas sin filtro de compañía
+                    var totalVentasActivas = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo)
+                        .CountAsync(cancellationToken);
+
+                    // Contar ventas con la compañía buscada
+                    var ventasConCompania = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
+                        .CountAsync(cancellationToken);
+
+                    var valoresReales = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
+                        .Select(v => new { v.IdCatEstado })
+                        .Distinct()
+                        .ToListAsync(cancellationToken);
+
+                    var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
+                    _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
+                    {
+                        { "IdCompania", filtros.IdCompania.Value.ToString() },
+                        { "IdCatEstadoBuscado", filtros.IdCatEstado },
+                        { "ValoresEncontrados", valoresEncontrados },
+                        { "CantidadValoresDistintos", valoresReales.Count.ToString() }
+                    });
+
+                    // Contar cuántas ventas hay con el estado buscado
+                    var countConEstado = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value && v.IdCatEstado == filtros.IdCatEstado)
+                        .CountAsync(cancellationToken);
+
+                    _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
+                    {
+                        { "CountConEstado", countConEstado.ToString() },
+                        { "IdCompania", filtros.IdCompania.Value.ToString() },
+                        { "IdCatEstado", filtros.IdCatEstado }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    _loggerEventGrid.Error("Error en consulta de diagnóstico", ex, new Dictionary<string, string>());
+                }
+            }
+
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
@@ -195,7 +258,7 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de ventas
     /// </summary>
-    private static IQueryable<Venta> AplicarFiltros(
+    private IQueryable<Venta> AplicarFiltros(
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
@@ -249,18 +312,24 @@ public class VentaRepositorio : IVentaRepositorio
         return query;
     }
 
-    private static IQueryable<Venta> AplicarFiltrosCatalogos(
+    private IQueryable<Venta> AplicarFiltrosCatalogos(
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
+        {
             query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
+        }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+        {
             query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
+        }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
+        {
             query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta);
+        }
 
         return query;
     }
@@ -389,14 +458,14 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            // Estado "COMPLETADA" o similar para ventas finalizadas
+            // Estado "COMPLETADO" (con 'O') o similar para ventas finalizadas
             return await _context.Ventas
                 .AsNoTracking()
                 .Where(v => v.Activo &&
                             v.IdVendedor == idVendedor &&
                             v.FechaCreacion >= fechaDesde &&
                             v.FechaCreacion <= fechaHasta &&
-                            (v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+                            (v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
                 .CountAsync(cancellationToken);
         }
         catch (Exception ex)

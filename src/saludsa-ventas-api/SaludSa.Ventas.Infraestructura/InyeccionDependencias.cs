@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
@@ -107,6 +108,9 @@ public static class InyeccionDependencias
         services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
         services.AddScoped<CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
+        
+        // Caso de uso orquestado con interfaz (Puerto)
+        services.AddScoped<IConsultarVentasCompletasCasoDeUso, CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
 
         // Servicio de exportación a Excel
         services.AddScoped<ExcelExportVentasService>();

@@ -1265,7 +1265,7 @@ public class GuardarVentaCompletaCasoDeUso
                        v.IdGrupoProducto == request.IdGrupoProducto &&
                        (v.IdClienteTipoContratante == request.IdClienteTipoContratante ||
                         v.IdClienteTipoTitular == request.IdClienteTipoContratante) &&
-                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
             .ToListAsync(cancellationToken);
 
         if (ventasActivasBienes.Count == 0)

@@ -95,6 +95,16 @@ public class ConsultarVentasCompletasCasoDeUso
             var usarFiltroCompania = string.IsNullOrWhiteSpace(request.NumeroIdentificacion);
             var idCompaniaFiltro = usarFiltroCompania ? request.IdCompania : (Guid?)null;
 
+            // Si hay IdClienteTipoContratante o IdClienteTipoTitular en el request, agregarlos a la lista de clientes
+            if (idsClientes == null && (request.IdClienteTipoContratante.HasValue || request.IdClienteTipoTitular.HasValue))
+            {
+                idsClientes = new List<Guid>();
+                if (request.IdClienteTipoContratante.HasValue)
+                    idsClientes.Add(request.IdClienteTipoContratante.Value);
+                if (request.IdClienteTipoTitular.HasValue && request.IdClienteTipoTitular != request.IdClienteTipoContratante)
+                    idsClientes.Add(request.IdClienteTipoTitular.Value);
+            }
+
             // 2. Reutilizar ConsultarVentasCasoDeUso para obtener ventas base
             // Cuando hay múltiples clientes, usar IdsClientes; de lo contrario usar IdCliente individual
             var consultarVentasRequest = new ConsultarVentasRequest(
