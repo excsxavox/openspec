@@ -49,18 +49,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     }
 
     /// <summary>
-    /// Tipo interno que representa el resultado del join para devoluciones
-    /// </summary>
-    private sealed class JoinResultDevoluciones
-    {
-        public HechoContrato hecho { get; set; } = null!;
-        public DimCliente? cli { get; set; }
-        public DimEjecutivo? eje { get; set; }
-        public MetricaDevolucion? dev { get; set; }
-    }
-
-    /// <summary>
-    /// Tipo intermedio para proyección de devoluciones
+    /// Tipo intermedio para proyección de devoluciones desde la tabla pre-agregada
     /// </summary>
     private sealed class DevolucionProyeccion
     {
@@ -72,7 +61,7 @@ public class AlertasRepositorio : IAlertasRepositorio
         public string? IdentificacionVendedor { get; set; }
         public string? NombreVendedor { get; set; }
         public string? DescripcionJson { get; set; }
-        public DateTime? FechaUltimaDevolucion { get; set; }
+        public string? FechaUltimaDevolucion { get; set; }
     }
 
     /// <summary>
@@ -1195,68 +1184,144 @@ public class AlertasRepositorio : IAlertasRepositorio
         DateTime fechaHasta,
         CancellationToken cancellationToken = default)
     {
-        var queryBase = ConstruirQueryBaseDevoluciones(context, fechaDesde, fechaHasta);
-        queryBase = AplicarFiltrosDevoluciones(queryBase, request);
+        var queryBase = ConstruirQueryBaseDevoluciones(context, request, fechaDesde, fechaHasta);
         var datosAnonimos = await ProyectarQueryDevoluciones(queryBase, cancellationToken);
         return ProcesarResultadosDevoluciones(datosAnonimos);
     }
 
-    private static IQueryable<JoinResultDevoluciones> ConstruirQueryBaseDevoluciones(
+    private static IQueryable<AlertaDevolucion> ConstruirQueryBaseDevoluciones(
         ReportesDbContext context,
+        ReporteAlertasDevolucionesConsultaRequest request,
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        var query = from hecho in context.HechosContratos.AsNoTracking()
-               join cliente in context.DimClientes.AsNoTracking()
-                   on hecho.IdCliente equals cliente.IdCliente into clienteGrp
-               from cli in clienteGrp.DefaultIfEmpty()
-               join ejecutivo in context.DimEjecutivos.AsNoTracking()
-                   on hecho.IdVendedor equals ejecutivo.IdVendedor into ejecutivoGrp
-               from eje in ejecutivoGrp.DefaultIfEmpty()
-               join devolucion in context.MetricasDevolucion.AsNoTracking()
-                   on hecho.IdClientePlanProducto equals devolucion.IdClientePlanProducto into devolucionGrp
-               from dev in devolucionGrp.DefaultIfEmpty()
-               where dev.ValoresDevueltos != null
-                  && dev.ValoresDevueltos > 0
-                  && dev.UltimaFechaDevolucion != null
-                  && dev.UltimaFechaDevolucion <= fechaHasta
-               select new JoinResultDevoluciones { hecho = hecho, cli = cli, eje = eje, dev = dev };
-        
-        // Si FechaDesde viene, aplicar filtro adicional
-        if (fechaDesde.HasValue)
-        {
-            var fechaDesdeValue = fechaDesde.Value;
-            query = query.Where(x => x.dev!.UltimaFechaDevolucion != null && x.dev.UltimaFechaDevolucion >= fechaDesdeValue);
-        }
-        
+        var query = context.AlertasDevoluciones.AsNoTracking().AsQueryable();
+
+        // Aplicar filtros de fecha basados en FECHA_CANCELACION
+        // Nota: FECHA_ULTIMA_DEVOLUCION es un string con formato "2020-08-21 (2)", 
+        // pero usamos FECHA_CANCELACION para filtrado de fechas
+        query = AplicarFiltrosFechaDevoluciones(query, fechaDesde, fechaHasta);
+
+        // Aplicar filtros de sponsors
+        query = AplicarFiltroSponsorsDevoluciones(query, request.Sponsors);
+
+        // Aplicar filtros de grupos de producto
+        query = AplicarFiltroGruposProductoDevoluciones(query, request.GruposProducto);
+
+        // Aplicar filtros de planes
+        query = AplicarFiltroPlanesDevoluciones(query, request.Planes);
+
+        // Aplicar filtros dinámicos de zonificación
+        query = AplicarFiltrosDinamicosDevoluciones(query, request.FiltrosDinamicos);
+
         return query;
     }
 
-    private static IQueryable<JoinResultDevoluciones> AplicarFiltrosDevoluciones(
-        IQueryable<JoinResultDevoluciones> queryBase,
-        ReporteAlertasDevolucionesConsultaRequest request)
+    private static IQueryable<AlertaDevolucion> AplicarFiltrosFechaDevoluciones(
+        IQueryable<AlertaDevolucion> query,
+        DateTime? fechaDesde,
+        DateTime fechaHasta)
     {
-        queryBase = AplicarFiltroSponsorsDevoluciones(queryBase, request.Sponsors);
-        queryBase = AplicarFiltrosDinamicosDevoluciones(queryBase, request.FiltrosDinamicos);
-        return queryBase;
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(x => x.FechaCancelacion != null && x.FechaCancelacion >= fechaDesde.Value);
+        }
+
+        query = query.Where(x => x.FechaCancelacion != null && x.FechaCancelacion <= fechaHasta);
+
+        return query;
+    }
+
+    private static IQueryable<AlertaDevolucion> AplicarFiltroSponsorsDevoluciones(
+        IQueryable<AlertaDevolucion> query,
+        List<string>? sponsors)
+    {
+        if (sponsors == null || sponsors.Count == 0)
+            return query;
+
+        var sponsorIds = sponsors
+            .Where(s => short.TryParse(s, out _))
+            .Select(short.Parse)
+            .ToList();
+
+        if (sponsorIds.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
+    }
+
+    private static IQueryable<AlertaDevolucion> AplicarFiltroGruposProductoDevoluciones(
+        IQueryable<AlertaDevolucion> query,
+        List<string>? gruposProducto)
+    {
+        if (gruposProducto == null || gruposProducto.Count == 0)
+            return query;
+
+        var grupoIds = gruposProducto
+            .Where(g => short.TryParse(g, out _))
+            .Select(short.Parse)
+            .ToList();
+
+        if (grupoIds.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
+    }
+
+    private static IQueryable<AlertaDevolucion> AplicarFiltroPlanesDevoluciones(
+        IQueryable<AlertaDevolucion> query,
+        List<string>? planes)
+    {
+        if (planes == null || planes.Count == 0)
+            return query;
+
+        var planIds = planes
+            .Where(p => int.TryParse(p, out _))
+            .Select(int.Parse)
+            .ToList();
+
+        if (planIds.Count == 0)
+            return query;
+
+        return query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
+    }
+
+    private static IQueryable<AlertaDevolucion> AplicarFiltrosDinamicosDevoluciones(
+        IQueryable<AlertaDevolucion> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos)
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
+        {
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
+            {
+                var patternValue = pattern; // Capturar en variable local
+                query = query.Where(x => x.IdJson != null && EF.Functions.Like(x.IdJson, patternValue));
+            }
+        }
+
+        return query;
     }
 
     private static async Task<List<DevolucionProyeccion>> ProyectarQueryDevoluciones(
-        IQueryable<JoinResultDevoluciones> queryBaseTyped,
+        IQueryable<AlertaDevolucion> queryBaseTyped,
         CancellationToken cancellationToken)
     {
         return await queryBaseTyped
             .Select(x => new DevolucionProyeccion
             {
-                IdentificacionTitular = x.cli != null ? x.cli.Identificacion : null,
-                NombreTitular = x.cli != null ? x.cli.NombresApellidos : null,
-                ValoresDevueltos = x.dev!.ValoresDevueltos != null ? x.dev!.ValoresDevueltos.Value : 0m,
-                Estado = x.hecho.Estado,
-                FechaCancelacion = x.hecho.FechaCancelacion,
-                IdentificacionVendedor = x.eje!.CedulaEjecutivo,
-                NombreVendedor = x.eje!.EjecutivoSponsor,
-                DescripcionJson = x.hecho.DescripcionJson,
-                FechaUltimaDevolucion = x.dev!.UltimaFechaDevolucion
+                IdentificacionTitular = x.IdentificacionTitular,
+                NombreTitular = x.NombreTitular,
+                ValoresDevueltos = x.ValoresDevueltos ?? 0m,
+                Estado = x.Estado,
+                FechaCancelacion = x.FechaCancelacion,
+                IdentificacionVendedor = x.IdentificacionVendedor,
+                NombreVendedor = x.NombreVendedor,
+                DescripcionJson = x.DescripcionJson,
+                FechaUltimaDevolucion = x.FechaUltimaDevolucion
             })
             .ToListAsync(cancellationToken);
     }
@@ -1265,7 +1330,7 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         return datosAnonimos
             .Select(x => CrearDtoDevolucion(x))
-            .OrderByDescending(x => x.FechaUltimaDevolucion)
+            .OrderByDescending(x => ExtraerFechaUltimaDevolucionParaOrdenar(x.FechaUltimaDevolucion))
             .ToList();
     }
 
@@ -1280,7 +1345,7 @@ public class AlertasRepositorio : IAlertasRepositorio
             FechaCancelacion = x.FechaCancelacion.HasValue ? Formato.DateTimeToString(x.FechaCancelacion.Value) : null,
             IdentificacionVendedor = x.IdentificacionVendedor,
             NombreVendedor = x.NombreVendedor,
-            FechaUltimaDevolucion = x.FechaUltimaDevolucion.HasValue ? Formato.DateTimeToString(x.FechaUltimaDevolucion.Value) : null
+            FechaUltimaDevolucion = x.FechaUltimaDevolucion // Mantener como string ya que viene en formato "2020-08-21 (2)"
         };
 
         if (!string.IsNullOrWhiteSpace(x.DescripcionJson))
@@ -1290,6 +1355,39 @@ public class AlertasRepositorio : IAlertasRepositorio
         }
 
         return dto;
+    }
+
+    /// <summary>
+    /// Extrae la fecha de FECHA_ULTIMA_DEVOLUCION para ordenamiento
+    /// Formato esperado: "2020-08-21 (2)" o "2024-12-20 (1); 2025-01-06 (2)"
+    /// </summary>
+    private static DateTime? ExtraerFechaUltimaDevolucionParaOrdenar(string? fechaUltimaDevolucion)
+    {
+        if (string.IsNullOrWhiteSpace(fechaUltimaDevolucion))
+            return null;
+
+        // Si contiene ";", tomar la primera fecha (mas reciente)
+        var fechaParte = ExtraerPrimeraFechaDeString(fechaUltimaDevolucion);
+        if (string.IsNullOrWhiteSpace(fechaParte))
+            return null;
+
+        // Extraer la parte de la fecha antes del "("
+        var fechaString = ExtraerFechaAntesDeParentesis(fechaParte);
+        if (string.IsNullOrWhiteSpace(fechaString))
+            return null;
+
+        // Intentar parsear como fecha
+        return DateTime.TryParse(fechaString, out var fecha) ? fecha : null;
+    }
+
+    private static string? ExtraerPrimeraFechaDeString(string fechaUltimaDevolucion)
+    {
+        return fechaUltimaDevolucion.Split(';').FirstOrDefault()?.Trim();
+    }
+
+    private static string? ExtraerFechaAntesDeParentesis(string fechaParte)
+    {
+        return fechaParte.Split('(').FirstOrDefault()?.Trim();
     }
 
     #endregion
@@ -1388,49 +1486,6 @@ public class AlertasRepositorio : IAlertasRepositorio
         return queryBase;
     }
 
-    /// <summary>
-    /// Aplica filtro de sponsors a una query base de devoluciones
-    /// </summary>
-    private static IQueryable<JoinResultDevoluciones> AplicarFiltroSponsorsDevoluciones(
-        IQueryable<JoinResultDevoluciones> queryBase,
-        List<string>? sponsors)
-    {
-        if (sponsors == null || sponsors.Count == 0)
-            return queryBase;
-
-        var sponsorIds = sponsors
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
-
-        if (sponsorIds.Count == 0)
-            return queryBase;
-
-        return queryBase.Where(x => x.hecho.IdSponsor != null && sponsorIds.Contains(x.hecho.IdSponsor.Value));
-    }
-
-    /// <summary>
-    /// Aplica filtros dinámicos de zonificación (ID_JSON) a una query base de devoluciones
-    /// </summary>
-    private static IQueryable<JoinResultDevoluciones> AplicarFiltrosDinamicosDevoluciones(
-        IQueryable<JoinResultDevoluciones> queryBase,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return queryBase;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                var patternValue = pattern; // Capturar en variable local
-                queryBase = queryBase.Where(x => x.hecho.IdJson != null && EF.Functions.Like(x.hecho.IdJson, patternValue));
-            }
-        }
-
-        return queryBase;
-    }
 
     #endregion
 }
