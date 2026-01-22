@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-option csharp_namespace = "SaludSa.Usuarios.Api.Grpc";
+option csharp_namespace = "SaludSa.Compartido.Grpc.Usuarios";
 
 package usuarios;
 
@@ -11,6 +11,12 @@ service UsuariosGrpc {
   
   // Obtiene un usuario por su ID
   rpc ObtenerPorId (ObtenerPorIdSolicitud) returns (UsuarioRespuestaGrpc);
+  
+  // Obtiene un lugar por su ID
+  rpc ObtenerLugarPorId (ObtenerLugarPorIdSolicitud) returns (LugarRespuestaGrpc);
+  
+  // Obtiene una zona por su ID
+  rpc ObtenerZonaPorId (ObtenerZonaPorIdSolicitud) returns (ZonaRespuestaGrpc);
 }
 
 // Solicitud para obtener usuario por correo
@@ -35,4 +41,38 @@ message UsuarioRespuestaGrpc {
   string fecha_creacion = 8;
   string fecha_modificacion = 9;
   int32 id_affinity = 10; // IdAffinity del usuario (opcional, puede ser 0 si no tiene)
+}
+
+// Solicitud para obtener lugar por ID
+message ObtenerLugarPorIdSolicitud {
+  string id_lugar = 1;
+}
+
+// Respuesta con datos de lugar
+message LugarRespuestaGrpc {
+  string id_lugar = 1;
+  string id_compania = 2;
+  string id_zona = 3;
+  string id_lugar_padre = 4; // Puede estar vacío si es raíz
+  string codigo_lugar = 5;
+  string nombre_lugar = 6;
+  bool activo = 7;
+  int32 id_affinity = 8; // IdAffinity del lugar (opcional, puede ser 0 si no tiene)
+}
+
+// Solicitud para obtener zona por ID
+message ObtenerZonaPorIdSolicitud {
+  string id_zona = 1;
+}
+
+// Respuesta con datos de zona
+message ZonaRespuestaGrpc {
+  string id_zona = 1;
+  string id_compania = 2;
+  string id_zona_padre = 3; // Puede estar vacío si es raíz
+  string tipo_zona = 4;
+  string nombre_zona = 5;
+  string ruta_zona = 6;
+  int32 nivel = 7;
+  bool activo = 8;
 }

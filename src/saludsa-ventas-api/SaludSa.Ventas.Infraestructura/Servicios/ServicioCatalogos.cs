@@ -319,6 +319,123 @@ public class ServicioCatalogos : IServicioCatalogos
         }
     }
 
+    public async Task<Dictionary<int, PlanCompletoInfo>> ObtenerPlanesCompletosAsync(
+        long sponsorId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuesta = await _catalogosGrpcClient.ObtenerPlanesAsync<PlanCompletoAffinityDto>(
+                sponsorId,
+                cancellationToken);
+
+            if (!respuesta.Exito || respuesta.Datos == null || respuesta.Datos.Count == 0)
+            {
+                return new Dictionary<int, PlanCompletoInfo>();
+            }
+
+            var planesDict = respuesta.Datos
+                .Where(p => p.Id > 0)
+                .GroupBy(p => (int)p.Id)
+                .ToDictionary(
+                    g => g.Key,
+                    g => new PlanCompletoInfo
+                    {
+                        PlanId = g.First().Id,
+                        PlanNombre = g.First().Name ?? string.Empty,
+                        ProductoId = g.First().ProductId,
+                        ProductoNombre = g.First().ProductName,
+                        GrupoProductoId = g.First().ProductGroupId,
+                        GrupoProductoNombre = g.First().ProductGroupName
+                    });
+
+            return planesDict;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener planes completos vía gRPC",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "SponsorId", sponsorId.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return new Dictionary<int, PlanCompletoInfo>();
+        }
+    }
+
+    public async Task<(Dictionary<Guid, string> NombresZonas, Dictionary<Guid, string> NombresLugares)> ObtenerNombresZonificacionAsync(
+        IEnumerable<Guid> idsZonas,
+        IEnumerable<Guid> idsLugares,
+        long sponsorId,
+        CancellationToken cancellationToken = default)
+    {
+        var nombresZonas = new Dictionary<Guid, string>();
+        var nombresLugares = new Dictionary<Guid, string>();
+
+        try
+        {
+            // Obtener zonificación desde el catálogo vía gRPC
+            var respuesta = await _catalogosGrpcClient.ObtenerCatalogoAsync(
+                "zonificacion",
+                sponsorId,
+                cancellationToken);
+
+            if (!respuesta.Exito || string.IsNullOrEmpty(respuesta.DatosJson))
+            {
+                _loggerEventGrid.Warning("No se pudo obtener zonificación del catálogo", new Dictionary<string, string>
+                {
+                    { "SponsorId", sponsorId.ToString() },
+                    { ClaveLogMensaje, respuesta.Mensaje ?? "Sin datos" }
+                });
+                return (nombresZonas, nombresLugares);
+            }
+
+            // Deserializar la respuesta de zonificación
+            var zonificaciones = JsonSerializer.Deserialize<List<ZonificacionDto>>(respuesta.DatosJson, JsonOptions);
+            
+            if (zonificaciones == null || zonificaciones.Count == 0)
+            {
+                _loggerEventGrid.Warning("Zonificación vacía del catálogo", new Dictionary<string, string>
+                {
+                    { "SponsorId", sponsorId.ToString() }
+                });
+                return (nombresZonas, nombresLugares);
+            }
+
+            // El catálogo de zonificación devuelve IDs numéricos, pero las ventas usan GUIDs
+            // Por ahora, no podemos mapear directamente sin conocer la relación
+            // Log para debugging
+            _loggerEventGrid.Info("Zonificación obtenida del catálogo", new Dictionary<string, string>
+            {
+                { "SponsorId", sponsorId.ToString() },
+                { "TotalZonificaciones", zonificaciones.Count.ToString() },
+                { "IdsZonasSolicitadas", string.Join(", ", idsZonas.Take(5)) },
+                { "IdsLugaresSolicitados", string.Join(", ", idsLugares.Take(5)) }
+            });
+
+            // NOTA: Los GUIDs de IdJerarquiaZona e IdLugar en la venta no se pueden mapear
+            // directamente a los IDs numéricos del catálogo de zonificación sin una tabla de relación.
+            // Se necesita obtener esta información desde el API de usuarios que maneja las jerarquías.
+            // Por ahora retornamos diccionarios vacíos.
+            
+            return (nombresZonas, nombresLugares);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener nombres de zonificación desde catálogo",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "SponsorId", sponsorId.ToString() },
+                    { ClaveLogMensaje, ex.Message }
+                });
+            return (nombresZonas, nombresLugares);
+        }
+    }
+
     // DTOs para parsear la respuesta de Affinity
     private sealed class PlanAffinityDto
     {
@@ -338,6 +455,52 @@ public class ServicioCatalogos : IServicioCatalogos
         // Usar JsonElement para manejar ambos casos dinámicamente
         [System.Text.Json.Serialization.JsonPropertyName("coverages")]
         public System.Text.Json.JsonElement? Coverages { get; set; }
+    }
+
+    /// <summary>
+    /// DTO extendido para obtener información completa de planes con productos y grupos
+    /// </summary>
+    private sealed class PlanCompletoAffinityDto
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
+        public long Id { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
+        public string? Name { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_id")]
+        public int ProductId { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_name")]
+        public string? ProductName { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_group_id")]
+        public int? ProductGroupId { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("product_group_name")]
+        public string? ProductGroupName { get; set; }
+    }
+
+    /// <summary>
+    /// DTO para deserializar la respuesta de zonificación del catálogo
+    /// </summary>
+    private sealed class ZonificacionDto
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public int Id { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("code")]
+        public string? Code { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("sponsor_id")]
+        public long SponsorId { get; set; }
+
+        // Campos adicionales que pueden venir en la respuesta
+        [System.Text.Json.Serialization.JsonPropertyName("hierarchy_code")]
+        public string? HierarchyCode { get; set; }
     }
 
     /// <summary>

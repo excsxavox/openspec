@@ -29,6 +29,17 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:SeguridadUrl
         services.AgregarClienteGrpcSeguridad(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Usuarios
+        // Usa la configuración compartida: gRPC:UsuariosUrl
+        try
+        {
+            services.AgregarClienteGrpcUsuarios(configuration);
+        }
+        catch (InvalidOperationException)
+        {
+            // Si no está configurado, continuar sin gRPC (usará HTTP)
+        }
+
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];
@@ -55,9 +66,34 @@ public static class InyeccionDependencias
             });
         }
 
+        // Cliente HTTP para consumir el microservicio de Usuarios
+        // Usa la configuración: Usuarios:BaseUrl (puerto 5109 para HTTP REST)
+        // NO usar gRPC:UsuariosUrl aquí porque es para gRPC (puerto 5012)
+        var usuariosBaseUrl = configuration["Usuarios:BaseUrl"] ?? "http://localhost:5109";
+        
+        if (!string.IsNullOrEmpty(usuariosBaseUrl))
+        {
+            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
+            {
+                client.BaseAddress = new Uri(usuariosBaseUrl.TrimEnd('/') + "/");
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            });
+        }
+        else
+        {
+            // En desarrollo, si Usuarios no está configurado, registrar sin BaseAddress
+            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.Add("Accept", "application/json");
+            });
+        }
+
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioUsuarios, ServicioUsuarios>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();

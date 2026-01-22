@@ -73,9 +73,9 @@ public class CrearVentaConClienteCasoDeUso
         if (request.Contratante != null)
         {
             // Procesar CONTRATANTE (crea interviniente + cliente)
-            var contratante = await ProcesarYGuardarClienteAsync(
-                request.Contratante, TipoCliente.Contratante, idCompania, usuarioAuditoria, cancellationToken);
-            if (contratante.EsFallido)
+        var contratante = await ProcesarYGuardarClienteAsync(
+            request.Contratante, TipoCliente.Contratante, idCompania, usuarioAuditoria, cancellationToken);
+        if (contratante.EsFallido)
                 return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(contratante.Errores);
 
             contratanteInfo = contratante.Valor!;
@@ -1066,8 +1066,8 @@ public class CrearVentaConClienteCasoDeUso
         {
             // Si request.Cliente es null o faltan campos requeridos, usar datos del interviniente
             GuardarIntervinienteCompletaRequest requestConCliente = request;
-            if (request.Cliente == null)
-            {
+        if (request.Cliente == null)
+        {
                 requestConCliente = request with
                 {
                     Cliente = new ClienteCompletoRequest(

@@ -20,15 +20,18 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Lugar.v1;
 public class LugarControlador : ControllerBase
 {
     private readonly ObtenerJerarquiaLugaresCasoDeUso _obtenerJerarquiaLugaresCasoDeUso;
+    private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
     private readonly ILogger<LugarControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
 
     public LugarControlador(
         ObtenerJerarquiaLugaresCasoDeUso obtenerJerarquiaLugaresCasoDeUso,
+        ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
         ILogger<LugarControlador> logger,
         ILoggerPort loggerEventGrid)
     {
         _obtenerJerarquiaLugaresCasoDeUso = obtenerJerarquiaLugaresCasoDeUso;
+        _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
         _logger = logger;
         _loggerEventGrid = loggerEventGrid;
     }
@@ -109,6 +112,57 @@ public class LugarControlador : ControllerBase
         {
             _logger.LogError(ex, "Error al obtener jerarquía de lugares");
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la jerarquía de lugares");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene un lugar por su ID con su información completa
+    /// </summary>
+    /// <param name="idLugar">ID del lugar</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Detalle del lugar</returns>
+    /// <response code="200">Lugar obtenido exitosamente</response>
+    /// <response code="404">Lugar no encontrado</response>
+    [HttpGet("{idLugar}")]
+    [ProducesResponseType(typeof(RespuestaApi<LugarDetalleDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerLugarPorId(
+        [FromRoute] Guid idLugar,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Solicitud de lugar por ID", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerLugarPorId" },
+                { "IdLugar", idLugar.ToString() }
+            });
+
+            var resultado = await _obtenerLugarPorIdCasoDeUso.EjecutarAsync(idLugar, cancellationToken);
+
+            _loggerEventGrid.Info("Lugar obtenido exitosamente", new Dictionary<string, string>
+            {
+                { "IdLugar", idLugar.ToString() },
+                { "NombreLugar", resultado.NombreLugar }
+            });
+
+            return this.Ok(resultado, "Lugar obtenido exitosamente");
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Error de validación al obtener lugar por ID");
+            return this.BadRequest("Error de validación", new List<string> { ex.Message });
+        }
+        catch (EntidadNoEncontradaExcepcion ex)
+        {
+            _logger.LogWarning(ex, "Lugar no encontrado");
+            return this.NotFound("Lugar no encontrado", new List<string> { ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error al obtener lugar por ID");
+            return this.ErrorDesdeExcepcion(ex, "Error al obtener el lugar");
         }
     }
 }
