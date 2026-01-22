@@ -106,6 +106,7 @@ public static class InyeccionDependencias
         services.AddScoped<CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
+        services.AddScoped<CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
 
         // Servicio de exportación a Excel
         services.AddScoped<ExcelExportVentasService>();
