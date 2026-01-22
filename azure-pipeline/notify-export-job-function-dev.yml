@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - develop
+      - test
   paths:
     include:
       - tools/SaludSaNotifyExportJobFunction/**
@@ -13,8 +14,6 @@ pool:
 variables:
 - name: buildConfiguration
   value: 'Release'
-- name: functionAppName
-  value: 'notificaciones'
 - name: artifactZipName
   value: 'notify-export-job-function-$(Build.BuildId).zip'
 
@@ -109,13 +108,27 @@ steps:
     ArtifactName: 'drop'
 
 # -------------------------------------------------
-# Deploy Azure Function App (Linux)
+# Deploy Azure Function App (Linux) - Develop
 # -------------------------------------------------
 - task: AzureFunctionApp@2
   displayName: 'Deploy to notificaciones'
+  condition: ne(variables['Build.SourceBranch'], 'refs/heads/test')
   inputs:
     connectedServiceNameARM: 'Nexsa dev'
     appType: 'functionAppLinux'
-    appName: '$(functionAppName)'
+    appName: 'notificaciones'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+    deploymentMethod: 'auto'
+
+# -------------------------------------------------
+# Deploy Azure Function App (Linux) - Test
+# -------------------------------------------------
+- task: AzureFunctionApp@2
+  displayName: 'Deploy to fn-notifyexport-nexsa-test'
+  condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+  inputs:
+    connectedServiceNameARM: 'Nexsa test'
+    appType: 'functionAppLinux'
+    appName: 'fn-notifyexport-nexsa-test'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
     deploymentMethod: 'auto'

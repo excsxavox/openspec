@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - develop
+      - test
   paths:
     include:
       - tools/SaludSaLoggingFunction/**
@@ -98,13 +99,27 @@ steps:
     ArtifactName: 'drop'
 
 # -------------------------------------------------
-# Deploy Azure Function App (Linux)
+# Deploy Azure Function App (Linux) - Develop
 # -------------------------------------------------
 - task: AzureFunctionApp@2
   displayName: 'Deploy to fn-auditoria-dev'
+  condition: ne(variables['Build.SourceBranch'], 'refs/heads/test')
   inputs:
     connectedServiceNameARM: 'Nexsa dev'
     appType: 'functionAppLinux'
-    appName: '$(functionAppName)'
+    appName: 'fn-auditoria-dev'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+    deploymentMethod: 'auto'
+
+# -------------------------------------------------
+# Deploy Azure Function App (Linux) - Test
+# -------------------------------------------------
+- task: AzureFunctionApp@2
+  displayName: 'Deploy to fn-auditoria-nexsa-test'
+  condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+  inputs:
+    connectedServiceNameARM: 'Nexsa test'
+    appType: 'functionAppLinux'
+    appName: 'fn-auditoria-nexsa-test'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
     deploymentMethod: 'auto'
