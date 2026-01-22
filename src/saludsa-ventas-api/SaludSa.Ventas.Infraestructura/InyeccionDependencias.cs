@@ -125,7 +125,6 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
-        services.AddScoped<ICatalogosApiCliente, CatalogosApiCliente>();
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();

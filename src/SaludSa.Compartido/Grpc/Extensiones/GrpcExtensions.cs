@@ -87,19 +87,7 @@ public static class GrpcExtensions
     /// <param name="configuration">Configuracion de la aplicacion</param>
     /// <param name="configKey">Clave de configuracion (default: "gRPC:CatalogosUrl")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
-    /// <example>
-    /// <code>
-    /// // En appsettings.json
-    /// {
-    ///   "gRPC": {
-    ///     "CatalogosUrl": "http://localhost:5006"
-    ///   }
-    /// }
-    /// 
-    /// // En Program.cs
-    /// builder.Services.AgregarClienteGrpcCatalogos(builder.Configuration);
-    /// </code>
-    /// </example>
+
     public static IServiceCollection AgregarClienteGrpcCatalogos(
         this IServiceCollection services,
         Microsoft.Extensions.Configuration.IConfiguration configuration,
@@ -125,29 +113,6 @@ public static class GrpcExtensions
     /// <param name="configKey">Clave de configuración (default: "gRPC:DocumentosUrl")</param>
     /// <param name="opcionesSection">Sección de configuración para opciones PDF (default: "Pdf")</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
-    /// <example>
-    /// <code>
-    /// // En appsettings.json
-    /// {
-    ///   "gRPC": {
-    ///     "DocumentosUrl": "http://localhost:5010"
-    ///   },
-    ///   "Pdf": {
-    ///     "Orientacion": "Portrait",
-    ///     "TamanoPapel": "A4",
-    ///     "MargenSuperior": 10,
-    ///     "MargenInferior": 10,
-    ///     "MargenIzquierdo": 10,
-    ///     "MargenDerecho": 10,
-    ///     "IncluirHeader": true,
-    ///     "IncluirFooter": true
-    ///   }
-    /// }
-    /// 
-    /// // En Program.cs
-    /// builder.Services.AgregarClienteGrpcDocumentos(builder.Configuration);
-    /// </code>
-    /// </example>
     public static IServiceCollection AgregarClienteGrpcDocumentos(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -190,21 +155,6 @@ public static class GrpcExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registra el cliente gRPC de Seguridad en el contenedor de DI
-    /// </summary>
-    /// <param name="services">Colección de servicios</param>
-    /// <param name="grpcUrl">URL del servicio gRPC de Seguridad (ej: http://localhost:5009)</param>
-    /// <returns>IServiceCollection para encadenamiento</returns>
-    /// <example>
-    /// <code>
-    /// // En Program.cs
-    /// builder.Services.AgregarClienteGrpcSeguridad("http://localhost:5009");
-    /// 
-    /// // O desde configuración
-    /// builder.Services.AgregarClienteGrpcSeguridad(builder.Configuration);
-    /// </code>
-    /// </example>
     public static IServiceCollection AgregarClienteGrpcSeguridad(
         this IServiceCollection services,
         string grpcUrl)
