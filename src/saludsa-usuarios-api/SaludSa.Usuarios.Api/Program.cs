@@ -1,7 +1,6 @@
 using SaludSa.Usuarios.Api.Grpc;
 using SaludSa.Usuarios.Nucleo;
 using SaludSa.Usuarios.Infraestructura;
-using SaludSa.Usuarios.Api.Infraestructura;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Compartido.Infraestructura.Autenticacion;
 using Microsoft.OpenApi.Models;
@@ -114,23 +113,6 @@ builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 // Validación de sesiones activas vía gRPC contra autenticacion-api
 builder.Services.AgregarValidacionSesionGrpc(builder.Configuration);
 
-// En desarrollo, permitir todas las peticiones sin autenticación
-if (builder.Environment.IsDevelopment())
-{
-    // Configurar autenticación por defecto que siempre tenga éxito en desarrollo
-    builder.Services.AddAuthentication("Development")
-        .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, DesarrolloAuthHandler>(
-            "Development", options => { });
-    
-    // Configurar autorización para permitir todo en desarrollo
-    builder.Services.AddAuthorization(options =>
-    {
-        options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder("Development")
-            .RequireAssertion(_ => true)
-            .Build();
-    });
-}
-
 // CORS (para desarrollo y producción)
 builder.Services.AddCors(options =>
 {
@@ -169,11 +151,7 @@ app.UseCors("AllowAll");
 app.MapHub<SaludSa.Usuarios.Infraestructura.Servicios.BulkLoadJobHub>("/hubs/bulk-load");
 
 // Middleware de autenticación JWT (valida token en cada petición)
-// Desactivado temporalmente en desarrollo
-if (!app.Environment.IsDevelopment())
-{
-    app.UseAutenticacionJwt();
-}
+app.UseAutenticacionJwt();
 
 // Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
 app.UseAuthentication();
