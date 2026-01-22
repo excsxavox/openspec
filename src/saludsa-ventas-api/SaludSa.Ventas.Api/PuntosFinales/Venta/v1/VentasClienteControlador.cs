@@ -59,14 +59,14 @@ public class VentasClienteControlador : ControllerBase
             });
 
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            
+
             // Obtener ID del usuario desde el token JWT enviado por el frontend
             string usuarioAuditoria;
             try
             {
                 var idUsuario = User.ObtenerIdUsuario();
                 usuarioAuditoria = idUsuario.ToString();
-                
+
                 _loggerEventGrid.Info("Usuario obtenido del token JWT", new Dictionary<string, string>
                 {
                     { "IdUsuario", usuarioAuditoria },
@@ -85,7 +85,7 @@ public class VentasClienteControlador : ControllerBase
                     { "CantidadClaims", claimsDisponibles.Count.ToString() },
                     { "EstaAutenticado", (User.Identity?.IsAuthenticated ?? false).ToString() }
                 });
-                
+
                 // Si no se puede obtener el ID del usuario del token, usar valor por defecto
                 usuarioAuditoria = UsuarioSistema;
             }
@@ -99,8 +99,8 @@ public class VentasClienteControlador : ControllerBase
             }
 
             var response = resultado.Valor!;
-            return response.Venta != null 
-                ? this.Created(response, response.Mensaje) 
+            return response.Venta != null
+                ? this.Created(response, response.Mensaje)
                 : this.Ok(response, response.Mensaje);
         }
         catch (Exception ex)
