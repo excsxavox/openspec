@@ -122,7 +122,7 @@ public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompl
                 { "TieneVentasActivasPersonaJuridica", respuestaConValidaciones.Validaciones.TieneVentasActivasPersonaJuridica.ToString() }
             });
 
-            return Resultado<ConsultarVentasCompletasResponseDto>.Exitoso(respuestaConValidaciones);
+            return Resultado<ConsultarVentasCompletasResponseDto>.Exito(respuestaConValidaciones);
         }
         catch (Exception ex)
         {

@@ -72,4 +72,65 @@ public static class DescripcionJsonHelper
             return null;
         }
     }
+
+    /// <summary>
+    /// Concatena los valores de zonificación desde DESCRIPCION_JSON en un solo campo
+    /// Formato: "REGION 04 SIERRA CENTRO / ZONA SIERRA CENTRO / 530 AG.ATAHUALPA"
+    /// </summary>
+    /// <param name="descripcionJson">JSON string desde DESCRIPCION_JSON (ej: {"region": "REGION 04 SIERRA CENTRO", "zona": "ZONA SIERRA CENTRO", "agencia": "530 AG.ATAHUALPA"})</param>
+    /// <param name="logger">Logger opcional para registrar errores</param>
+    /// <returns>String concatenado con " / " como separador, o null si el JSON es inválido o vacío</returns>
+    public static string? ConcatenarZonificacion(string? descripcionJson, ILogger? logger = null)
+    {
+        if (string.IsNullOrWhiteSpace(descripcionJson))
+        {
+            return null;
+        }
+
+        var trimmed = descripcionJson.Trim();
+        
+        // Verificar que sea JSON válido (debe empezar con {)
+        if (!trimmed.StartsWith('{'))
+        {
+            logger?.LogWarning("DESCRIPCION_JSON no es un JSON válido (no empieza con {{): {Json}", descripcionJson);
+            return null;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(descripcionJson);
+            var root = doc.RootElement;
+
+            var valoresZonificacion = new List<string>();
+
+            foreach (var propiedad in root.EnumerateObject())
+            {
+                var valor = propiedad.Value;
+
+                // Solo tomar valores string (las descripciones de zonificación son strings)
+                if (valor.ValueKind == JsonValueKind.String)
+                {
+                    var valorString = valor.GetString();
+                    if (!string.IsNullOrWhiteSpace(valorString))
+                    {
+                        valoresZonificacion.Add(valorString);
+                    }
+                }
+            }
+
+            return valoresZonificacion.Count > 0 
+                ? string.Join(" / ", valoresZonificacion) 
+                : null;
+        }
+        catch (JsonException ex)
+        {
+            logger?.LogError(ex, "Error al parsear DESCRIPCION_JSON para concatenar zonificación: {Json}", descripcionJson);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            logger?.LogError(ex, "Error inesperado al parsear DESCRIPCION_JSON para concatenar zonificación: {Json}", descripcionJson);
+            return null;
+        }
+    }
 }

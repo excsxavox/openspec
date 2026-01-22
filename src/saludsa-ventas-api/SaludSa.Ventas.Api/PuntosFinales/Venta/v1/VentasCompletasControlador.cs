@@ -6,6 +6,7 @@ using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 using SaludSa.Ventas.Infraestructura.CasosDeUso;
 using SaludSa.Ventas.Infraestructura.Servicios;
 
@@ -23,6 +24,7 @@ public class VentasCompletasControlador : ControllerBase
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogAccion = "Accion";
     private const string MensajeErrorAutorizacion = "Error de autorización";
+    private const string UsuarioSistema = "sistema";
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private readonly ILoggerPort _loggerEventGrid;
@@ -81,6 +83,11 @@ public class VentasCompletasControlador : ControllerBase
                 return this.BadRequest("Error al guardar venta completa", resultado.Errores);
             }
 
+            if (resultado.Valor == null)
+            {
+                return this.BadRequest("Error al guardar venta completa", "No se pudo crear la venta completa");
+            }
+
             return this.Created(resultado.Valor, "Venta completa creada exitosamente");
         }
         catch (UnauthorizedAccessException ex)
@@ -129,6 +136,11 @@ public class VentasCompletasControlador : ControllerBase
             if (resultado.EsFallido)
             {
                 return this.BadRequest("Error al actualizar venta completa", resultado.Errores);
+            }
+
+            if (resultado.Valor == null)
+            {
+                return this.BadRequest("Error al actualizar venta completa", "No se pudo actualizar la venta completa");
             }
 
             return this.Ok(resultado.Valor, "Venta completa actualizada exitosamente");
@@ -183,7 +195,7 @@ public class VentasCompletasControlador : ControllerBase
                 return this.Ok(resultado.Valor, "Consulta completada exitosamente");
             }
 
-            return this.BadRequest("Error al consultar ventas completas", resultado.MensajeError ?? "Error desconocido");
+            return this.BadRequest("Error al consultar ventas completas", resultado.Error ?? "Error desconocido");
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -234,10 +246,10 @@ public class VentasCompletasControlador : ControllerBase
 
             if (!resultado.EsExitoso || resultado.Valor == null)
             {
-                return this.BadRequest("Error al consultar ventas", resultado.MensajeError ?? "Error desconocido");
+                return this.BadRequest("Error al consultar ventas", resultado.Error ?? "Error desconocido");
             }
 
-            var ventas = resultado.Valor.Datos ?? new List<VentaCompletaDto>();
+            var ventas = resultado.Valor!.Datos ?? new List<VentaCompletaDto>();
 
             if (ventas.Count == 0)
             {
