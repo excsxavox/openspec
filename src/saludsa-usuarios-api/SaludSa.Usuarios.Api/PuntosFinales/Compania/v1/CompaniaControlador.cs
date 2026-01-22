@@ -35,6 +35,16 @@ public class CompaniaControlador : ControllerBase
         public const string RelacionesNegocioObtenidasExitosamente = "Relaciones de negocio obtenidas exitosamente";
     }
 
+    private static class ClavesLogging
+    {
+        public const string IdCodigoRol = "IdCodigoRol";
+        public const string IdAffinity = "IdAffinity";
+        public const string IdTenant = "IdTenant";
+        public const string Accion = "Accion";
+        public const string TotalNegocios = "TotalNegocios";
+        public const string TotalCompanias = "TotalCompanias";
+    }
+
     private static class MensajesError
     {
         public const string TokenInvalido = "Token inválido o no proporcionado";
@@ -90,15 +100,15 @@ public class CompaniaControlador : ControllerBase
 
             LogInfo(MensajesLogging.SolicitudCompaniasJerarquia, new Dictionary<string, string>
             {
-                { "Accion", MensajesLogging.AccionObtenerCompaniasJerarquia },
-                { "IdTenant", idTenant.Value.ToString() }
+                { ClavesLogging.Accion, MensajesLogging.AccionObtenerCompaniasJerarquia },
+                { ClavesLogging.IdTenant, idTenant.Value.ToString() }
             });
 
             var resultado = await _obtenerJerarquiaCompaniasCasoDeUso.EjecutarAsync(idTenant.Value, cancellationToken);
 
             LogInfo(MensajesLogging.CompaniasObtenidasExitosamente, new Dictionary<string, string>
             {
-                { "TotalCompanias", resultado.Count.ToString() }
+                { ClavesLogging.TotalCompanias, resultado.Count.ToString() }
             });
 
             return this.Ok(resultado, MensajesLogging.CompaniasObtenidasExitosamente);
@@ -164,17 +174,17 @@ public class CompaniaControlador : ControllerBase
 
             LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, new Dictionary<string, string>
             {
-                { "Accion", MensajesLogging.AccionObtenerNegociosPorRol },
-                { "IdCodigoRol", idCodigoRol.ToString() },
-                { "IdTenant", idTenant.Value.ToString() }
+                { ClavesLogging.Accion, MensajesLogging.AccionObtenerNegociosPorRol },
+                { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
+                { ClavesLogging.IdTenant, idTenant.Value.ToString() }
             });
 
             var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, idCodigoRol, cancellationToken);
 
             LogInfo(MensajesLogging.RelacionesNegocioObtenidasExitosamente, new Dictionary<string, string>
             {
-                { "IdCodigoRol", idCodigoRol.ToString() },
-                { "TotalNegocios", resultado.Count.ToString() }
+                { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
+                { ClavesLogging.TotalNegocios, resultado.Count.ToString() }
             });
 
             return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}");
@@ -239,18 +249,18 @@ public class CompaniaControlador : ControllerBase
 
             var filtrosInfo = new Dictionary<string, string>
             {
-                { "Accion", MensajesLogging.AccionObtenerNegocios },
-                { "IdTenant", idTenant.Value.ToString() }
+                { ClavesLogging.Accion, MensajesLogging.AccionObtenerNegocios },
+                { ClavesLogging.IdTenant, idTenant.Value.ToString() }
             };
 
             if (idCodigoRol.HasValue)
             {
-                filtrosInfo["IdCodigoRol"] = idCodigoRol.Value.ToString();
+                filtrosInfo[ClavesLogging.IdCodigoRol] = idCodigoRol.Value.ToString();
             }
 
             if (idAffinity.HasValue)
             {
-                filtrosInfo["IdAffinity"] = idAffinity.Value.ToString();
+                filtrosInfo[ClavesLogging.IdAffinity] = idAffinity.Value.ToString();
             }
 
             LogInfo(MensajesLogging.SolicitudRelacionesNegocio, filtrosInfo);
@@ -263,9 +273,9 @@ public class CompaniaControlador : ControllerBase
 
             LogInfo(MensajesLogging.RelacionesNegocioObtenidasExitosamente, new Dictionary<string, string>
             {
-                { "TotalNegocios", resultado.Count.ToString() },
-                { "IdCodigoRol", idCodigoRol?.ToString() ?? "null" },
-                { "IdAffinity", idAffinity?.ToString() ?? "null" }
+                { ClavesLogging.TotalNegocios, resultado.Count.ToString() },
+                { ClavesLogging.IdCodigoRol, idCodigoRol?.ToString() ?? "null" },
+                { ClavesLogging.IdAffinity, idAffinity?.ToString() ?? "null" }
             });
 
             var mensaje = ConstruirMensajeExito(idCodigoRol, idAffinity);
