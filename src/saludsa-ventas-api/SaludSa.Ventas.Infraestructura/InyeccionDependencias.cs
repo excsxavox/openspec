@@ -138,14 +138,10 @@ public static class InyeccionDependencias
 
         // Casos de uso orquestados (requieren DbContext directamente)
         services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.ActualizarVentaCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
         services.AddScoped<CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
-
-        // Servicio de exportación a Excel
-        services.AddScoped<ExcelExportVentasService>();
 
         return services;
     }
