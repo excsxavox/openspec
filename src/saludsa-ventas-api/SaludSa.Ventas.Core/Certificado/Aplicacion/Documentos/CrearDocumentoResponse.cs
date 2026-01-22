@@ -4,6 +4,4 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 /// Response para crear un documento
 /// </summary>
 public record CrearDocumentoResponse(
-    Guid IdDocumentos,
-    Guid IdVentas,
-    DateTime FechaCreacion);
+    DocumentoDto Documento);

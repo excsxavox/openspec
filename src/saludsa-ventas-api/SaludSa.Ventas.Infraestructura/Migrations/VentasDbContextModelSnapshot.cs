@@ -337,6 +337,10 @@ namespace SaludSa.Ventas.Infraestructura.Migrations
                     b.Property<Guid>("IdLugar")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("IdIntervinienteTipoFacturacion")
+                        .HasColumnName("IdIntervinienteTipoFacturacion")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("IdPlan")
                         .HasColumnType("int");
 

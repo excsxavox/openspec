@@ -24,12 +24,13 @@ namespace SaludSa.Ventas.Infraestructura.DbContext
             modelBuilder.Ignore<Usuario>();
             modelBuilder.Ignore<Ubicacion>();
             modelBuilder.Ignore<Catalogo>();
+            // Ignorar MetodoPago del esquema Ventas - tabla fue eliminada, ahora se usa Clientes.MetodosPago
+            modelBuilder.Ignore<MetodoPago>();
         }
 
         // Entidades del esquema Ventas
         public DbSet<Venta> Ventas { get; set; }
         public DbSet<Documento> Documentos { get; set; }
-        public DbSet<MetodoPago> MetodosPago { get; set; }
         public DbSet<Inmueble> Inmuebles { get; set; }
         public DbSet<ZonificacionVenta> ZonificacionesVenta { get; set; }
 

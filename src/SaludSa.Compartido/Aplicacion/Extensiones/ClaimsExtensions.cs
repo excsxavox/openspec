@@ -117,6 +117,22 @@ public static class ClaimsExtensions
     }
 
     /// <summary>
+    /// Obtiene el ID de Affinity del usuario desde los claims del token JWT (puede ser null)
+    /// </summary>
+    /// <returns>IdAffinity si existe en el token, null en caso contrario</returns>
+    public static long? ObtenerIdAffinity(this ClaimsPrincipal user)
+    {
+        var claim = user.FindFirst("id_affinity");
+        
+        if (claim == null || string.IsNullOrEmpty(claim.Value))
+        {
+            return null;
+        }
+
+        return long.TryParse(claim.Value, out var idAffinity) ? idAffinity : null;
+    }
+
+    /// <summary>
     /// Verifica si el usuario está autenticado y tiene un ID válido
     /// </summary>
     public static bool EstaAutenticado(this ClaimsPrincipal user)

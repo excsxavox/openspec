@@ -57,6 +57,13 @@ public interface IDocumentoRepositorio
     Task<Documento> ActualizarAsync(
         Documento documento,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene un documento por número de certificado con tracking (para actualizaciones)
+    /// </summary>
+    Task<Documento?> ObtenerPorNumeroCertificadoConTrackingAsync(
+        string numeroCertificado,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

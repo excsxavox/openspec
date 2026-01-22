@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos.CasosDeUso;
@@ -13,15 +14,18 @@ public class CrearDocumentoCasoDeUso
 {
     private readonly IDocumentoRepositorio _repositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
+    private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
     private readonly ILogger<CrearDocumentoCasoDeUso> _logger;
 
     public CrearDocumentoCasoDeUso(
         IDocumentoRepositorio repositorio,
         IVentaRepositorio ventaRepositorio,
+        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
         ILogger<CrearDocumentoCasoDeUso> logger)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
+        _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -94,11 +98,51 @@ public class CrearDocumentoCasoDeUso
             // Guardar en repositorio
             var documentoGuardado = await _repositorio.CrearAsync(documento, cancellationToken);
 
-            // Mapear a DTO
-            var response = new CrearDocumentoResponse(
+            // Actualizar número de certificado en tablas de reportes si se proporcionó
+            if (!string.IsNullOrWhiteSpace(documentoGuardado.NumeroCertificado))
+            {
+                try
+                {
+                    await _actualizarNumeroCertificadoServicio.ActualizarNumeroCertificadoAsync(
+                        documentoGuardado.IdVentas,
+                        documentoGuardado.NumeroCertificado,
+                        cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    // Log del error pero no fallar la creación del documento
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning(ex,
+                            "No se pudo actualizar el número de certificado en tablas de reportes para venta {IdVentas}",
+                            documentoGuardado.IdVentas);
+                    }
+                }
+            }
+
+            // Mapear a DTO completo para el frontend
+            var documentoDto = new DocumentoDto(
                 IdDocumentos: documentoGuardado.IdDocumentos,
                 IdVentas: documentoGuardado.IdVentas,
-                FechaCreacion: documentoGuardado.FechaCreacion            );
+                IdCatTipoDocumento: documentoGuardado.IdCatTipoDocumento,
+                NumeroCertificado: documentoGuardado.NumeroCertificado,
+                Repositorio: documentoGuardado.Repositorio,
+                NombreArchivo: documentoGuardado.NombreArchivo,
+                Extension: documentoGuardado.Extension,
+                Tamanio: documentoGuardado.Tamanio,
+                IdCatEstadoDocumento: documentoGuardado.IdCatEstadoDocumento,
+                IdGeneradoPorUsuario: documentoGuardado.IdGeneradoPorUsuario,
+                FechaGeneracion: documentoGuardado.FechaGeneracion,
+                ReferenciaExterna: documentoGuardado.ReferenciaExterna,
+                Activo: documentoGuardado.Activo,
+                FechaCreacion: documentoGuardado.FechaCreacion,
+                FechaModificacion: documentoGuardado.FechaModificacion,
+                FechaEliminacion: documentoGuardado.FechaEliminacion,
+                UsuarioCreacion: documentoGuardado.UsuarioCreacion,
+                UsuarioModificacion: documentoGuardado.UsuarioModificacion,
+                UsuarioEliminacion: documentoGuardado.UsuarioEliminacion);
+
+            var response = new CrearDocumentoResponse(Documento: documentoDto);
 
             return Resultado<CrearDocumentoResponse>.Exito(response);
         }
