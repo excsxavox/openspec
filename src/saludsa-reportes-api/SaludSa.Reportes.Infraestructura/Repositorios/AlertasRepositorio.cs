@@ -922,8 +922,13 @@ public class AlertasRepositorio : IAlertasRepositorio
     {
         var query = context.AlertasCancelacionesAsesor.AsNoTracking().AsQueryable();
 
-        // Nota: La tabla no tiene campos de fecha, así que no aplicamos filtros de fecha aquí
-        // Si se necesitan filtros de fecha, deberían aplicarse en la consulta base de la tabla
+        // Aplicar filtros de fecha según el período seleccionado (DESDE/HASTA)
+        // RB1: "Número de ventas" = total de ventas del vendedor en el período seleccionado
+        if (fechaDesde.HasValue)
+        {
+            query = query.Where(x => x.FechaCarga >= fechaDesde.Value);
+        }
+        query = query.Where(x => x.FechaCarga <= fechaHasta);
 
         // Aplicar filtros de sponsors
         if (request.Sponsors != null && request.Sponsors.Count > 0)
