@@ -19,4 +19,5 @@ public record CrearVentaRequest(
     Guid IdVendedor,
     Guid IdJerarquiaZona,
     Guid IdLugar,
+    Guid? IdIntervinienteEmpresa = null,
     string? IdCatEstado = null);  // Opcional: si no se envía, se establece "PENDIENTE" por defecto

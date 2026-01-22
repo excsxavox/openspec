@@ -9,6 +9,7 @@ namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para registrar una persona/venta en Affinity
 /// Llama al endpoint de Affinity: POST /api/sales/person
+/// Solo consulta a Affinity y retorna la respuesta sin guardar en BD
 /// </summary>
 public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDeUso
 {
@@ -81,7 +82,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 var ventaId = response?.VentaId;
                 var certificado = response?.NumeroCertificado;
                 _logger.LogInformation(
-                    "Persona registrada exitosamente - VentaId: {VentaId}, Certificado: {Certificado}",
+                    "Persona registrada exitosamente en Affinity - VentaId: {VentaId}, Certificado: {Certificado}",
                     ventaId, certificado);
             }
 

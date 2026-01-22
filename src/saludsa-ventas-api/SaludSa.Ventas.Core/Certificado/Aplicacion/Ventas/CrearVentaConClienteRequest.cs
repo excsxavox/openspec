@@ -4,19 +4,25 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
 /// <summary>
-/// Request para crear venta con contratante, titular y facturación
+/// Request para crear venta con contratante o empresa, titular y facturación
 /// Si solo se envía idIntervinientes, el cliente ya existe y se usa ese ID
 /// (Renombrado de Persona para mejor entendimiento de negocio)
 /// </summary>
 public record CrearVentaConClienteRequest(
-    // Contratante (OBLIGATORIO - puede ser nuevo o existente por idIntervinientes)
-    ClienteIntervinienteRequest Contratante,
-    
     // Titular (OBLIGATORIO - puede ser nuevo o existente por idIntervinientes)
     ClienteIntervinienteRequest Titular,
     
     // Facturación (OBLIGATORIO - puede ser nuevo o existente por idIntervinientes)
     IntervinienteFacturacionRequest Facturacion,
+    
+    // Contratante (OPCIONAL - puede ser nuevo o existente por idIntervinientes)
+    // Si se envía, crea interviniente + cliente
+    ClienteIntervinienteRequest? Contratante = null,
+    
+    // Empresa (OPCIONAL - puede ser nuevo o existente por idIntervinientes)
+    // Si se envía, crea solo interviniente (sin cliente) y se guarda en IdIntervinienteEmpresa
+    // Debe venir Contratante O Empresa (al menos uno)
+    IntervinienteFacturacionRequest? Empresa = null,
     
     // Datos de la Venta (OPCIONAL - reutiliza DTO existente)
     GuardarVentaCompletaRequest? Venta = null);

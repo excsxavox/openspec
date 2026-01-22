@@ -54,15 +54,18 @@ public class ConfiguracionControlador : ControllerBase
     /// Obtiene la configuración del formulario de datos del contratante
     /// </summary>
     /// <param name="tipoCliente">Tipo de cliente: NATURAL o JURIDICO (default: NATURAL)</param>
+    /// <param name="tipoProducto">Tipo de producto: PERSONA o BIENES (default: PERSONA). Solo aplica para cliente JURIDICO</param>
     /// <returns>Configuración del formulario de datos del contratante</returns>
     [HttpGet("formulario/datosContratante")]
     [ProducesResponseType(typeof(Resultado<FormularioDinamicoConfigRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Resultado<string>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ObtenerConfigFormularioDatosContratante([FromQuery] string tipoCliente = "NATURAL")
+    public async Task<IActionResult> ObtenerConfigFormularioDatosContratante(
+        [FromQuery] string tipoCliente = "NATURAL",
+        [FromQuery] string? tipoProducto = null)
     {
         try
         {
-            var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosContratante", tipoCliente);
+            var config = await _configuracionServicio.ObtenerConfigFormularioAsync("datosContratante", tipoCliente, tipoProducto);
             return Ok(Resultado<FormularioDinamicoConfigRespuesta>.Exito(config));
         }
         catch (ArgumentException ex)

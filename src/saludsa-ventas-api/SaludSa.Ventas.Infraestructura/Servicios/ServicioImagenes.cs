@@ -16,6 +16,7 @@ public class ServicioImagenes : IServicioImagenes
 {
     private readonly ILoggerPort _loggerEventGrid;
     private readonly string _urlBaseCdn;
+    private readonly string _urlMarcaAgua;
 
     public ServicioImagenes(
         IConfiguration configuration,
@@ -23,9 +24,12 @@ public class ServicioImagenes : IServicioImagenes
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _urlBaseCdn = configuration["CDN:BaseUrl"] ?? string.Empty;
+        _urlMarcaAgua = configuration["BlobStorage:UrlMarcaAgua"] ?? string.Empty;
     }
 
     public string ObtenerUrlBaseCdn() => _urlBaseCdn;
+
+    public string ObtenerUrlMarcaAgua() => _urlMarcaAgua;
 
     public async Task<string> DescargarImagenComoBase64Async(
         string urlImagen, 

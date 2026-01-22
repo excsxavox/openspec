@@ -64,6 +64,9 @@ public class InmuebleConfiguration : IEntityTypeConfiguration<Inmueble>
         builder.Property(i => i.Observaciones)
                .HasMaxLength(1000);
 
+        builder.Property(i => i.DetalleEstructura)
+               .HasMaxLength(int.MaxValue);
+
         builder.Property(i => i.Activo)
                .IsRequired()
                .HasDefaultValue(true);

@@ -20,6 +20,7 @@ public class AffinityApiCliente : IAffinityApiCliente
 {
     private const string EsquemaAutenticacionBearer = "Bearer";
     private const string NombreApiExterna = "Affinity";
+    private const string SeparadorRutaUri = "/";
     
     private readonly HttpClient _httpClient;
     private readonly IConfiguration _configuration;
@@ -45,6 +46,22 @@ public class AffinityApiCliente : IAffinityApiCliente
         {
             PropertyNameCaseInsensitive = true
         };
+        
+        // Configurar BaseAddress desde Key Vault si no está configurado
+        // Igual que hace ServicioAffinityCliente en Catálogos
+        if (_httpClient.BaseAddress == null)
+        {
+            var baseUrl = _configuration["Affinity:BaseUrl"];
+            if (!string.IsNullOrEmpty(baseUrl))
+            {
+                var uriBuilder = new UriBuilder(baseUrl);
+                if (!uriBuilder.Path.EndsWith(SeparadorRutaUri, StringComparison.Ordinal))
+                {
+                    uriBuilder.Path += SeparadorRutaUri;
+                }
+                _httpClient.BaseAddress = uriBuilder.Uri;
+            }
+        }
     }
 
     /// <summary>
@@ -87,10 +104,11 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
             var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(responseContent, _jsonOptions);
+            var tokenObtenido = tokenResponse?.ObtenerToken();
 
-            if (!string.IsNullOrEmpty(tokenResponse?.Token))
+            if (!string.IsNullOrEmpty(tokenObtenido))
             {
-                _token = tokenResponse.Token;
+                _token = tokenObtenido;
                 return _token;
             }
 
@@ -190,15 +208,32 @@ public class AffinityApiCliente : IAffinityApiCliente
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
+        [JsonPropertyName("token")]
+        [JsonInclude]
         public string? Token { get; private set; }
+        
+        [SuppressMessage(
+            "Major Code Smell",
+            "S1144:Unused private types or members should be removed",
+            Justification = "Propiedad alternativa para tokens con formato access_token.")]
+        [JsonPropertyName("access_token")]
+        [JsonInclude]
+        public string? AccessToken { get; private set; }
+        
+        /// <summary>
+        /// Obtiene el token disponible (Token o AccessToken)
+        /// </summary>
+        public string? ObtenerToken() => Token ?? AccessToken;
     }
 
     private sealed class AffinityResponse
     {
         [JsonPropertyName("status")]
+        [JsonInclude]
         public bool Status { get; private set; }
 
         [JsonPropertyName("data")]
+        [JsonInclude]
         public AffinityData? Data { get; private set; }
 
         [SuppressMessage(
@@ -206,16 +241,19 @@ public class AffinityApiCliente : IAffinityApiCliente
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         [JsonPropertyName("error")]
+        [JsonInclude]
         public object? Error { get; private set; }
 
         [JsonPropertyName("message")]
+        [JsonInclude]
         public string? Message { get; private set; }
     }
 
     private sealed class AffinityData
     {
         [JsonPropertyName("html_content")]
-        public List<string> HtmlContent { get; set; } = new();
+        [JsonInclude]
+        public List<string>? HtmlContent { get; private set; }
     }
 
     /// <summary>
@@ -278,7 +316,14 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (resultado?.Status != true)
             {
-                var errorMessage = resultado?.Message ?? "Error desconocido de Affinity";
+                // Log detallado para diagnóstico
+                _loggerEventGrid.Error("Error de Affinity - Request y Respuesta", null, new Dictionary<string, string>
+                {
+                    { "RequestEnviado", jsonBody.Length > 2000 ? jsonBody.Substring(0, 2000) : jsonBody },
+                    { "RespuestaCompleta", responseContent.Length > 2000 ? responseContent.Substring(0, 2000) : responseContent }
+                });
+                
+                var errorMessage = resultado?.Message ?? $"Error desconocido de Affinity. Respuesta: {responseContent}";
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(urlRequest, "POST", jsonBody, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 return (false, responseContent, errorMessage);
             }
@@ -381,9 +426,11 @@ public class AffinityApiCliente : IAffinityApiCliente
     private sealed class AffinityPostResponse
     {
         [JsonPropertyName("status")]
+        [JsonInclude]
         public bool Status { get; private set; }
 
         [JsonPropertyName("data")]
+        [JsonInclude]
         public JsonElement Data { get; private set; }
 
         [SuppressMessage(
@@ -391,9 +438,11 @@ public class AffinityApiCliente : IAffinityApiCliente
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
         [JsonPropertyName("error")]
+        [JsonInclude]
         public JsonElement? Error { get; private set; }
 
         [JsonPropertyName("message")]
+        [JsonInclude]
         public string? Message { get; private set; }
     }
 }

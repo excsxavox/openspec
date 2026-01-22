@@ -28,7 +28,12 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
                .IsRequired();
 
         builder.Property(v => v.IdIntervinienteTipoFacturacion)
+               .HasColumnName("IdIntervinienteTipoFacturacion")
                .IsRequired();
+
+        builder.Property(v => v.IdIntervinienteEmpresa)
+               .HasColumnName("IdIntervinienteEmpresa")
+               .IsRequired(false);
 
         builder.Property(v => v.IdGrupoProducto)
                .IsRequired();
@@ -76,6 +81,25 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.Property(v => v.IdLugar)
                .IsRequired();
 
+        builder.Property(v => v.FechaVenta)
+               .HasColumnType("datetime2")
+               .IsRequired(false);
+
+        builder.Property(v => v.CoberturaHasta)
+               .HasColumnType("datetime2")
+               .IsRequired(false);
+
+        builder.Property(v => v.CoberturaMesGracia)
+               .IsRequired(false);
+
+        builder.Property(v => v.IdCatPeriodo)
+               .HasMaxLength(100)
+               .IsRequired(false);
+
+        builder.Property(v => v.AceptacionManejoInformacion)
+               .HasMaxLength(100)
+               .IsRequired(false);
+
         builder.Property(v => v.FechaCreacion)
                .IsRequired();
 
@@ -98,11 +122,6 @@ public class VentaConfiguration : IEntityTypeConfiguration<Venta>
         builder.HasMany(v => v.Documentos)
                .WithOne(d => d.Venta)
                .HasForeignKey(d => d.IdVentas)
-               .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasMany(v => v.MetodosPago)
-               .WithOne(mp => mp.Venta)
-               .HasForeignKey(mp => mp.IdVentas)
                .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(v => v.Inmueble)

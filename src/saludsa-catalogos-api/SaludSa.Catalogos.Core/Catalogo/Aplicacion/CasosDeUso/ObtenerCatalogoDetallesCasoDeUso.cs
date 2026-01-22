@@ -74,7 +74,9 @@ public class ObtenerCatalogoDetallesCasoDeUso : IObtenerCatalogoDetallesCasoDeUs
                 UsuarioCreacion = d.UsuarioCreacion,
                 UsuarioModificacion = d.UsuarioModificacion,
                 UsuarioEliminacion = d.UsuarioEliminacion,
-                CodigoCatalogo = catalogo.Codigo
+                CodigoCatalogo = catalogo.Codigo,
+                CodigoAffinity = d.CodigoAffinity,
+                JsonAffinity = d.JsonAffinity
             }).ToList();
 
             var catalogoCompleto = new CatalogoCompletoDto
