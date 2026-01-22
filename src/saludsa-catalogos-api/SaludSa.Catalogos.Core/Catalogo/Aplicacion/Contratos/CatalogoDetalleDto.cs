@@ -19,6 +19,8 @@ public record CatalogoDetalleDto
     public string UsuarioModificacion { get; init; } = string.Empty;
     public string? UsuarioEliminacion { get; init; }
     public string? CodigoCatalogo { get; init; }
+    public string? CodigoAffinity { get; init; }
+    public string? JsonAffinity { get; init; }
 }
 
 /// <summary>

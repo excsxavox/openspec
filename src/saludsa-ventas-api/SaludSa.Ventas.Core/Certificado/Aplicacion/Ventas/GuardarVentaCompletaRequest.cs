@@ -1,4 +1,5 @@
 using SaludSa.Ventas.Core.Shared.Aplicacion.MetodosPago;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 
@@ -23,6 +24,8 @@ public record GuardarVentaCompletaRequest(
     Guid IdVendedor,
     Guid IdJerarquiaZona,
     Guid IdLugar,
+    Guid? IdIntervinienteEmpresa = null,
+    DateTime? FechaVenta = null,  // Opcional: fecha de la venta
     string? IdCatEstado = null,  // Opcional: si no se envía, se establece "PENDIENTE" por defecto
     
     // OBLIGATORIO en creación, OPCIONAL en actualización
@@ -77,4 +80,5 @@ public record InmuebleCompletoRequest(
     bool? EsRegionInsular = null,
     bool? EsZonaUrbana = null,
     bool CumpleValidaciones = false,
-    string? Observaciones = null);
+    string? Observaciones = null,
+    List<DetalleEstructuraItemDto>? DetalleEstructura = null);

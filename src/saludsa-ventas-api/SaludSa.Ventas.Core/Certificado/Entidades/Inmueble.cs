@@ -26,6 +26,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public bool? EsZonaUrbana { get; set; }
         public bool CumpleValidaciones { get; set; }
         public string? Observaciones { get; set; }
+        public string? DetalleEstructura { get; set; }
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }
         public DateTime? FechaModificacion { get; set; }

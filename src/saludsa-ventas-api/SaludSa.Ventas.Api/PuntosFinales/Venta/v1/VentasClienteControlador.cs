@@ -52,13 +52,43 @@ public class VentasClienteControlador : ControllerBase
             {
                 { ClaveLogAccion, "CrearVentaConCliente" },
                 { "Contratante", (request.Contratante != null).ToString() },
+                { "Empresa", (request.Empresa != null).ToString() },
                 { "Titular", (request.Titular != null).ToString() },
                 { "Facturacion", (request.Facturacion != null).ToString() },
                 { "Venta", (request.Venta != null).ToString() }
             });
 
             var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
+            
+            // Obtener ID del usuario desde el token JWT enviado por el frontend
+            string usuarioAuditoria;
+            try
+            {
+                var idUsuario = User.ObtenerIdUsuario();
+                usuarioAuditoria = idUsuario.ToString();
+                
+                _loggerEventGrid.Info("Usuario obtenido del token JWT", new Dictionary<string, string>
+                {
+                    { "IdUsuario", usuarioAuditoria },
+                    { "IdCompania", idCompania.ToString() },
+                    { "EstaAutenticado", (User.Identity?.IsAuthenticated ?? false).ToString() }
+                });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                // Log detallado para diagnosticar el problema
+                var claimsDisponibles = User.Claims.Select(c => $"{c.Type}={c.Value}").ToList();
+                _loggerEventGrid.Warning("No se pudo obtener ID del usuario del token", new Dictionary<string, string>
+                {
+                    { "Error", ex.Message },
+                    { "ClaimsDisponibles", string.Join("; ", claimsDisponibles) },
+                    { "CantidadClaims", claimsDisponibles.Count.ToString() },
+                    { "EstaAutenticado", (User.Identity?.IsAuthenticated ?? false).ToString() }
+                });
+                
+                // Si no se puede obtener el ID del usuario del token, usar valor por defecto
+                usuarioAuditoria = UsuarioSistema;
+            }
 
             var resultado = await _crearVentaConClienteCasoDeUso.EjecutarAsync(
                 request, idCompania, usuarioAuditoria, cancellationToken);
