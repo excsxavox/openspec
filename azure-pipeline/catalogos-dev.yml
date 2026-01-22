@@ -35,23 +35,6 @@ steps:
     version: '10.x'
 
 # -------------------------------------------------
-# Configurar variables según la rama
-# -------------------------------------------------
-- script: |
-    set -euo pipefail
-    if [[ "$(Build.SourceBranch)" == "refs/heads/test" ]]; then
-      echo "##vso[task.setvariable variable=appServiceName]app-catalogos-nexsa-test"
-      echo "##vso[task.setvariable variable=azureSubscription]Nexsa test"
-    else
-      echo "##vso[task.setvariable variable=appServiceName]app-catalogos-dev"
-      echo "##vso[task.setvariable variable=azureSubscription]Nexsa dev"
-    fi
-    echo "Branch: $(Build.SourceBranch)"
-    echo "App Service: $(appServiceName)"
-    echo "Subscription: $(azureSubscription)"
-  displayName: 'Configurar variables según rama'
-
-# -------------------------------------------------
 # Detectar proyecto del API (NO solución)
 # -------------------------------------------------
 - script: |
@@ -115,12 +98,25 @@ steps:
     ArtifactName: 'drop'
 
 # -------------------------------------------------
-# Deploy Azure Web App (Linux)
+# Deploy Azure Web App (Linux) - Develop
 # -------------------------------------------------
 - task: AzureWebApp@1
-  displayName: 'Deploy to $(appServiceName)'
+  displayName: 'Deploy to app-catalogos-dev'
+  condition: ne(variables['Build.SourceBranch'], 'refs/heads/test')
   inputs:
-    azureSubscription: '$(azureSubscription)'
+    azureSubscription: 'Nexsa dev'
     appType: 'webAppLinux'
-    appName: '$(appServiceName)'
+    appName: 'app-catalogos-dev'
+    package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+
+# -------------------------------------------------
+# Deploy Azure Web App (Linux) - Test
+# -------------------------------------------------
+- task: AzureWebApp@1
+  displayName: 'Deploy to app-catalogos-nexsa-test'
+  condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+  inputs:
+    azureSubscription: 'Nexsa test'
+    appType: 'webAppLinux'
+    appName: 'app-catalogos-nexsa-test'
     package: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
