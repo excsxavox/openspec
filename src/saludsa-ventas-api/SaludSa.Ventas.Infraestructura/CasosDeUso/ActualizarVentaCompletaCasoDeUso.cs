@@ -1130,6 +1130,7 @@ public class ActualizarVentaCompletaCasoDeUso
     {
         return SaludSa.Ventas.Core.Shared.Aplicacion.Helpers.MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
-            request.TransferenciaBancaria);
+            request.TransferenciaBancaria,
+            request.IdCatTipoMetodoPago);
     }
 }

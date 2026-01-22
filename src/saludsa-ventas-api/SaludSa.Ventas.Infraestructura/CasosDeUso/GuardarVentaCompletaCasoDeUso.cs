@@ -286,7 +286,8 @@ public class GuardarVentaCompletaCasoDeUso
     {
         var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             metodoPagoRequest.TarjetaCredito,
-            metodoPagoRequest.TransferenciaBancaria);
+            metodoPagoRequest.TransferenciaBancaria,
+            metodoPagoRequest.IdCatTipoMetodoPago);
         var metodoPagoCliente = new MetodoPagoCliente
         {
             IdMetodosPago = Guid.NewGuid(),
@@ -322,7 +323,8 @@ public class GuardarVentaCompletaCasoDeUso
         var metodoPagoCliente = resultadoBusqueda.Valor!;
         var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             metodoPagoRequest.TarjetaCredito,
-            metodoPagoRequest.TransferenciaBancaria);
+            metodoPagoRequest.TransferenciaBancaria,
+            metodoPagoRequest.IdCatTipoMetodoPago);
 
         metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
         metodoPagoCliente.InformacionMetodoPago = informacionJson;
