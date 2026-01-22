@@ -83,8 +83,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         }
     }
 
-    public override async Task<ObtenerIdAffinityPorCompaniaRespuesta> ObtenerIdAffinityPorCompania(
-        ObtenerIdAffinityPorCompaniaSolicitud request,
+    public override async Task<UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta> ObtenerIdAffinityPorCompania(
+        UsuariosGrpc.ObtenerIdAffinityPorCompaniaSolicitud request,
         ServerCallContext context)
     {
         try
@@ -98,7 +98,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 idCompania, 
                 context.CancellationToken);
 
-            return new ObtenerIdAffinityPorCompaniaRespuesta
+            return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
             {
                 IdAffinity = idAffinity ?? 0, // gRPC no acepta null en int32
                 Encontrado = encontrado

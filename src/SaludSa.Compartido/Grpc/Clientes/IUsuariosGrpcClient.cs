@@ -16,6 +16,8 @@ public interface IUsuariosGrpcClient
     Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default);
+    
+    /// <summary>
     /// Obtiene un lugar por su ID
     /// </summary>
     Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default);

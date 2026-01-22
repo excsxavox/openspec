@@ -1,11 +1,7 @@
 using Grpc.Core;
-using SaludSa.Compartido.Grpc.Usuarios;
-using SaludSa.Compartido.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
-using System.Text.Json;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
 
