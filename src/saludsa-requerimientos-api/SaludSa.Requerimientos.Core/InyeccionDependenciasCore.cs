@@ -10,7 +10,6 @@ public static class InyeccionDependenciasCore
 {
     public static IServiceCollection AgregarNucleoRequerimientos(this IServiceCollection services)
     {
-        // Casos de uso
         services.AddScoped<CrearSolicitudCasoDeUso>();
 
         return services;
