@@ -46,3 +46,31 @@ public record JerarquiaLugaresRespuesta(
     List<JerarquiaLugarDto> Lugares
 );
 
+/// <summary>
+/// DTO de detalle de un lugar (sin jerarquía)
+/// </summary>
+public record LugarDetalleDto(
+    Guid IdLugar,
+    Guid IdCompania,
+    Guid IdZona,
+    Guid? IdLugarPadre,
+    string CodigoLugar,
+    string NombreLugar,
+    bool Activo,
+    int? IdAffinity
+);
+
+/// <summary>
+/// DTO de detalle de una zona (sin jerarquía)
+/// </summary>
+public record ZonaDetalleDto(
+    Guid IdZona,
+    Guid IdCompania,
+    Guid? IdZonaPadre,
+    string TipoZona,
+    string NombreZona,
+    string RutaZona,
+    int Nivel,
+    bool Activo
+);
+

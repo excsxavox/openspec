@@ -19,6 +19,35 @@ public interface IServicioCatalogos
         long planId,
         long empresaId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene información completa de planes con productos y grupos de productos por sponsorId
+    /// </summary>
+    Task<Dictionary<int, PlanCompletoInfo>> ObtenerPlanesCompletosAsync(
+        long sponsorId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los nombres de zonas y lugares por sus IDs desde el catálogo de zonificación
+    /// </summary>
+    Task<(Dictionary<Guid, string> NombresZonas, Dictionary<Guid, string> NombresLugares)> ObtenerNombresZonificacionAsync(
+        IEnumerable<Guid> idsZonas,
+        IEnumerable<Guid> idsLugares,
+        long sponsorId,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Información completa de un plan incluyendo producto y grupo de producto
+/// </summary>
+public record PlanCompletoInfo
+{
+    public long PlanId { get; init; }
+    public string PlanNombre { get; init; } = string.Empty;
+    public int ProductoId { get; init; }
+    public string? ProductoNombre { get; init; }
+    public int? GrupoProductoId { get; init; }
+    public string? GrupoProductoNombre { get; init; }
 }
 
 /// <summary>

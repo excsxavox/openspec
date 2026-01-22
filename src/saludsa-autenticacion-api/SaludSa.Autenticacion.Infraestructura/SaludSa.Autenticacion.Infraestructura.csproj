@@ -37,9 +37,6 @@
     <ProjectReference Include="..\SaludSa.Autenticacion.Core\SaludSa.Autenticacion.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- ✅ Solo incluir el archivo .proto para generar el cliente gRPC -->
-    <Protobuf Include="..\..\saludsa-usuarios-api\SaludSa.Usuarios.Api\Protos\usuarios.proto" GrpcServices="Client" Link="Protos\usuarios.proto" />
-  </ItemGroup>
+  <!-- No incluir el proto aquí - usar los tipos generados desde SaludSa.Compartido -->
 
 </Project>

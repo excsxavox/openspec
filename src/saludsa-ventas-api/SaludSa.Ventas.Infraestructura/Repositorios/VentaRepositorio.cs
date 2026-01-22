@@ -131,6 +131,19 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
+            // Contar ventas activas antes de aplicar filtros
+            var totalActivas = await query.CountAsync(cancellationToken);
+            
+            // Logging de filtros aplicados
+            _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
+            {
+                { "IdCompania", filtros.IdCompania?.ToString() ?? "null" },
+                { "IdCatEstado", filtros.IdCatEstado ?? "null" },
+                { "TotalVentasActivas", totalActivas.ToString() },
+                { "Pagina", pagina.ToString() },
+                { "TamanoPagina", tamanoPagina.ToString() }
+            });
+
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
 
@@ -188,6 +201,11 @@ public class VentaRepositorio : IVentaRepositorio
 
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+            
+            _loggerEventGrid.Info("ConsultarAsync - Después de filtros", new Dictionary<string, string>
+            {
+                { "TotalRegistros", totalRegistros.ToString() }
+            });
 
             // Aplicar ordenamiento y paginación
             var resultados = await query
@@ -195,6 +213,11 @@ public class VentaRepositorio : IVentaRepositorio
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
+
+            _loggerEventGrid.Info("ConsultarAsync - Resultados finales", new Dictionary<string, string>
+            {
+                { "TotalResultados", resultados.Count.ToString() }
+            });
 
             return (resultados, totalRegistros);
         }
@@ -221,13 +244,37 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
+            // Contar ventas activas antes de aplicar filtros
+            var totalActivas = await query.CountAsync(cancellationToken);
+            
+            // Logging de filtros aplicados
+            _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
+            {
+                { "IdCompania", filtros.IdCompania?.ToString() ?? "null" },
+                { "IdCatEstado", filtros.IdCatEstado ?? "null" },
+                { "TotalVentasActivas", totalActivas.ToString() }
+            });
+
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
+
+            // Contar después de aplicar filtros
+            var totalDespuesFiltros = await query.CountAsync(cancellationToken);
+            
+            _loggerEventGrid.Info("ConsultarTodosAsync - Después de filtros", new Dictionary<string, string>
+            {
+                { "TotalDespuesFiltros", totalDespuesFiltros.ToString() }
+            });
 
             // Aplicar ordenamiento
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
+
+            _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
+            {
+                { "TotalResultados", resultados.Count.ToString() }
+            });
 
             return resultados;
         }

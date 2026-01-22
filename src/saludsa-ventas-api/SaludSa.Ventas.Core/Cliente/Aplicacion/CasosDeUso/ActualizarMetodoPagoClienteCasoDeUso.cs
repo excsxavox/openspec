@@ -80,6 +80,7 @@ public class ActualizarMetodoPagoClienteCasoDeUso : IActualizarMetodoPagoCliente
         string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
             request.TransferenciaBancaria,
+            request.IdCatTipoMetodoPago,
             ultimos4Digitos.Tarjeta,
             ultimos4Digitos.Cuenta);
 

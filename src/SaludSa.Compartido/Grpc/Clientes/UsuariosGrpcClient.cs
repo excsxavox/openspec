@@ -1,4 +1,5 @@
 using Grpc.Core;
+using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -22,6 +23,83 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
     }
 
     /// <inheritdoc />
+    public async Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(
+        Guid idLugar,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerLugarPorIdSolicitud
+            {
+                IdLugar = idLugar.ToString()
+            };
+
+            var respuesta = await _cliente.ObtenerLugarPorIdAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new LugarRespuestaDto(
+                IdLugar: Guid.Parse(respuesta.IdLugar),
+                IdCompania: Guid.Parse(respuesta.IdCompania),
+                IdZona: Guid.Parse(respuesta.IdZona),
+                IdLugarPadre: string.IsNullOrEmpty(respuesta.IdLugarPadre) ? null : Guid.Parse(respuesta.IdLugarPadre),
+                CodigoLugar: respuesta.CodigoLugar,
+                NombreLugar: respuesta.NombreLugar,
+                Activo: respuesta.Activo,
+                IdAffinity: respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener lugar por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdLugar", idLugar.ToString() },
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ZonaRespuestaDto> ObtenerZonaPorIdAsync(
+        Guid idZona,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerZonaPorIdSolicitud
+            {
+                IdZona = idZona.ToString()
+            };
+
+            var respuesta = await _cliente.ObtenerZonaPorIdAsync(solicitud, cancellationToken: cancellationToken);
+
+            return new ZonaRespuestaDto(
+                IdZona: Guid.Parse(respuesta.IdZona),
+                IdCompania: Guid.Parse(respuesta.IdCompania),
+                IdZonaPadre: string.IsNullOrEmpty(respuesta.IdZonaPadre) ? null : Guid.Parse(respuesta.IdZonaPadre),
+                TipoZona: respuesta.TipoZona,
+                NombreZona: respuesta.NombreZona,
+                RutaZona: respuesta.RutaZona,
+                Nivel: respuesta.Nivel,
+                Activo: respuesta.Activo
+            );
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener zona por ID",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdZona", idZona.ToString() },
+                    { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
     public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default)

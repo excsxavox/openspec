@@ -33,11 +33,27 @@ public static class InyeccionDependencias
 
         services.AddDbContext<UsuarioContextoDb>((sp, options) =>
         {
-            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"] ?? "UsuariosDatabase";
-            var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
-                .GetAwaiter()
-                .GetResult();
+            string cadenaConexion;
+            
+            // En desarrollo, usar configuración local; en producción, usar Key Vault
+            var entorno = sp.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+            var esDesarrollo = entorno.EnvironmentName == "Development";
+            
+            // Intentar primero obtener desde configuración local (desarrollo)
+            var cadenaLocal = configuration.GetConnectionString("UsuariosDatabase");
+            if (!string.IsNullOrEmpty(cadenaLocal) && esDesarrollo)
+            {
+                cadenaConexion = cadenaLocal;
+            }
+            else
+            {
+                // En producción o si no hay configuración local, usar Key Vault
+                var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+                var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"] ?? "UsuariosDatabase";
+                cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+                    .GetAwaiter()
+                    .GetResult();
+            }
 
             options.UseSqlServer(cadenaConexion, sqlOptions =>
             {

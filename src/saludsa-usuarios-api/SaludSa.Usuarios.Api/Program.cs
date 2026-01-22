@@ -19,6 +19,25 @@ builder.Configuration.AddJsonFile(
 builder.Configuration.AddKeyVaultIfConfigured();
 
 // ============================================
+// CONFIGURACIÓN DE KESTREL PARA gRPC (HTTP/2)
+// ============================================
+if (builder.Environment.IsDevelopment())
+{
+    // Habilitar HTTP/2 sin TLS a nivel de aplicación (requerido para gRPC en desarrollo)
+    AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+    
+    // Configurar Kestrel para permitir HTTP/2 sin TLS
+    builder.WebHost.ConfigureKestrel(options =>
+    {
+        options.ConfigureEndpointDefaults(listenOptions =>
+        {
+            // Permitir HTTP/1 y HTTP/2 en el mismo endpoint
+            listenOptions.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2;
+        });
+    });
+}
+
+// ============================================
 // REGISTRAR SERVICIO DE KEY VAULT
 // ============================================
 builder.Services.AddMemoryCache();
@@ -138,10 +157,12 @@ app.UseAutenticacionJwt();
 app.UseAuthentication();
 
 app.UseAuthorization();
-app.MapControllers();
 
-// Mapear servicios gRPC
+// IMPORTANTE: Mapear servicios gRPC ANTES de MapControllers para evitar conflictos
+// gRPC necesita estar en el pipeline antes de los controladores REST
 app.MapGrpcService<UsuariosServicioGrpc>();
+
+app.MapControllers();
 
 // Endpoint de salud para gRPC
 app.MapGet("/", () => "Usuarios API con gRPC en puerto 5012. Use un cliente gRPC para conectarse.");

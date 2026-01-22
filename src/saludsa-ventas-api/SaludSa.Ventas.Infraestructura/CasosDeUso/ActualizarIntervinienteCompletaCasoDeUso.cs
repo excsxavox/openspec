@@ -813,7 +813,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
         var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
-            request.TransferenciaBancaria);
+            request.TransferenciaBancaria,
+            request.IdCatTipoMetodoPago);
 
         var metodoPago = new MetodoPagoCliente
         {
@@ -847,9 +848,12 @@ public class ActualizarIntervinienteCompletaCasoDeUso
     {
         if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
         {
+            // Usar el IdCatTipoMetodoPago del request si viene, sino del método de pago existente
+            var idCatTipoMetodoPago = request.IdCatTipoMetodoPago ?? metodoPago.IdCatTipoMetodoPago;
             return MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
                 request.TarjetaCredito,
-                request.TransferenciaBancaria);
+                request.TransferenciaBancaria,
+                idCatTipoMetodoPago);
         }
 
         return metodoPago.InformacionMetodoPago;

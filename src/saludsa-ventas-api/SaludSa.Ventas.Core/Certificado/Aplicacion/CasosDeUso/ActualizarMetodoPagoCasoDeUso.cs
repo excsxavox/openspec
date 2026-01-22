@@ -74,7 +74,8 @@ public class ActualizarMetodoPagoCasoDeUso : IActualizarMetodoPagoCasoDeUso
             // Serializar información específica a JSON usando helper compartido
             string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
                 request.TarjetaCredito,
-                request.TransferenciaBancaria);
+                request.TransferenciaBancaria,
+                request.IdCatTipoMetodoPago);
 
             // Actualizar propiedades
             metodoPagoParaActualizar.IdCatTipoMetodoPago = request.IdCatTipoMetodoPago;
