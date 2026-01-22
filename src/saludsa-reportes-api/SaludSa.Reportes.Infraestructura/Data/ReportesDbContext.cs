@@ -60,6 +60,8 @@ public class ReportesDbContext : DbContext
     private const string TipoInt = "int";
     private const string TipoDatetime2 = "datetime2";
     private const string TipoDate = "date";
+    private const string ColumnaFechaCarga = "FECHA_CARGA";
+    private const string ColumnaIdPlan = "ID_PLAN";
 
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
@@ -222,7 +224,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna FECHA_CARGA como datetime2
             entity.Property(e => e.FechaCarga)
-                .HasColumnName("FECHA_CARGA")
+                .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
 
             // Configuración explícita de los campos date
@@ -337,7 +339,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna ID_PLAN como int
             entity.Property(e => e.IdPlan)
-                .HasColumnName("ID_PLAN")
+                .HasColumnName(ColumnaIdPlan)
                 .HasColumnType(TipoInt);
 
             // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
@@ -362,7 +364,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna FECHA_CARGA como datetime2
             entity.Property(e => e.FechaCarga)
-                .HasColumnName("FECHA_CARGA")
+                .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
         });
 
@@ -389,7 +391,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna ID_PLAN como int
             entity.Property(e => e.IdPlan)
-                .HasColumnName("ID_PLAN")
+                .HasColumnName(ColumnaIdPlan)
                 .HasColumnType(TipoInt);
 
             // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
@@ -419,7 +421,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna FECHA_CARGA como datetime2
             entity.Property(e => e.FechaCarga)
-                .HasColumnName("FECHA_CARGA")
+                .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
         });
 
@@ -446,7 +448,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna ID_PLAN como int
             entity.Property(e => e.IdPlan)
-                .HasColumnName("ID_PLAN")
+                .HasColumnName(ColumnaIdPlan)
                 .HasColumnType(TipoInt);
 
             // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
@@ -481,7 +483,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna FECHA_CARGA como datetime2
             entity.Property(e => e.FechaCarga)
-                .HasColumnName("FECHA_CARGA")
+                .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
         });
 
@@ -533,7 +535,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna ID_PLAN como int
             entity.Property(e => e.IdPlan)
-                .HasColumnName("ID_PLAN")
+                .HasColumnName(ColumnaIdPlan)
                 .HasColumnType(TipoInt);
 
             // Configuración explícita del tipo de columna ID_CLIENTE_PLAN_PRODUCTO como int
@@ -548,7 +550,7 @@ public class ReportesDbContext : DbContext
 
             // Configuración explícita del tipo de columna FECHA_CARGA como datetime2
             entity.Property(e => e.FechaCarga)
-                .HasColumnName("FECHA_CARGA")
+                .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
         });
     }

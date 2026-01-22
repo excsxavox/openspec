@@ -21,6 +21,38 @@ public class AlertasRepositorio : IAlertasRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
     private const string MensajeRequestCamposRequeridos = "El request debe tener todos los campos requeridos especificados";
+
+    #region Helpers de parseo de filtros
+    
+    /// <summary>
+    /// Parsea una lista de strings a una lista de shorts (para sponsors y grupos de producto)
+    /// </summary>
+    private static List<short> ParsearFiltrosShort(List<string>? filtros)
+    {
+        if (filtros == null || filtros.Count == 0)
+            return new List<short>();
+        
+        return filtros
+            .Where(s => short.TryParse(s, out _))
+            .Select(short.Parse)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Parsea una lista de strings a una lista de ints (para planes)
+    /// </summary>
+    private static List<int> ParsearFiltrosInt(List<string>? filtros)
+    {
+        if (filtros == null || filtros.Count == 0)
+            return new List<int>();
+        
+        return filtros
+            .Where(p => int.TryParse(p, out _))
+            .Select(int.Parse)
+            .ToList();
+    }
+
+    #endregion
     
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
@@ -352,60 +384,54 @@ public class AlertasRepositorio : IAlertasRepositorio
 
         // Aplicar filtros de fecha
         if (fechaDesde.HasValue)
-        {
             query = query.Where(x => x.FechaVenta >= fechaDesde.Value);
-        }
         query = query.Where(x => x.FechaVenta <= fechaHasta);
 
-        // Aplicar filtros de sponsors
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => short.TryParse(s, out _))
-                .Select(short.Parse)
-                .ToList();
-            if (sponsorIds.Count > 0)
-            {
-                query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
-            }
-        }
+        // Aplicar filtros usando helpers
+        var sponsorIds = ParsearFiltrosShort(request.Sponsors);
+        if (sponsorIds.Count > 0)
+            query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
 
-        // Aplicar filtros de grupos de producto
-        if (request.GruposProducto != null && request.GruposProducto.Count > 0)
-        {
-            var grupoIds = request.GruposProducto
-                .Where(g => short.TryParse(g, out _))
-                .Select(short.Parse)
-                .ToList();
-            if (grupoIds.Count > 0)
-            {
-                query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
-            }
-        }
+        var grupoIds = ParsearFiltrosShort(request.GruposProducto);
+        if (grupoIds.Count > 0)
+            query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
 
-        // Aplicar filtros de planes
-        if (request.Planes != null && request.Planes.Count > 0)
-        {
-            var planIds = request.Planes
-                .Where(p => int.TryParse(p, out _))
-                .Select(int.Parse)
-                .ToList();
-            if (planIds.Count > 0)
-            {
-                query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
-            }
-        }
+        var planIds = ParsearFiltrosInt(request.Planes);
+        if (planIds.Count > 0)
+            query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
 
         // Aplicar filtros dinámicos de zonificación
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
+        query = AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson);
+
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica filtros dinámicos de zonificación a una query
+    /// </summary>
+    private static IQueryable<T> AplicarFiltrosDinamicos<T>(
+        IQueryable<T> query,
+        Dictionary<string, JsonElement>? filtrosDinamicos,
+        System.Linq.Expressions.Expression<Func<T, string?>> idJsonSelector) where T : class
+    {
+        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
+            return query;
+
+        foreach (var filtro in filtrosDinamicos)
         {
-            foreach (var filtro in request.FiltrosDinamicos)
+            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
+            if (pattern != null)
             {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    query = query.Where(x => x.IdJson != null && EF.Functions.Like(x.IdJson, pattern));
-                }
+                // Construir la expresión dinámicamente para EF
+                var param = idJsonSelector.Parameters[0];
+                var body = idJsonSelector.Body;
+                var notNullCheck = System.Linq.Expressions.Expression.NotEqual(body, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
+                var likeMethod = typeof(DbFunctionsExtensions).GetMethod("Like", new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+                var efFunctions = System.Linq.Expressions.Expression.Property(null, typeof(EF), "Functions");
+                var likeCall = System.Linq.Expressions.Expression.Call(likeMethod, efFunctions, body, System.Linq.Expressions.Expression.Constant(pattern));
+                var combined = System.Linq.Expressions.Expression.AndAlso(notNullCheck, likeCall);
+                var lambda = System.Linq.Expressions.Expression.Lambda<Func<T, bool>>(combined, param);
+                query = query.Where(lambda);
             }
         }
 
@@ -572,62 +598,24 @@ public class AlertasRepositorio : IAlertasRepositorio
 
         // Aplicar filtros de fecha
         if (fechaDesde.HasValue)
-        {
             query = query.Where(x => x.FechaCancelacion >= fechaDesde.Value);
-        }
         query = query.Where(x => x.FechaCancelacion <= fechaHasta);
 
-        // Aplicar filtros de sponsors
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => short.TryParse(s, out _))
-                .Select(short.Parse)
-                .ToList();
-            if (sponsorIds.Count > 0)
-            {
-                query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
-            }
-        }
+        // Aplicar filtros usando helpers
+        var sponsorIds = ParsearFiltrosShort(request.Sponsors);
+        if (sponsorIds.Count > 0)
+            query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
 
-        // Aplicar filtros de grupos de producto
-        if (request.GruposProducto != null && request.GruposProducto.Count > 0)
-        {
-            var grupoIds = request.GruposProducto
-                .Where(g => short.TryParse(g, out _))
-                .Select(short.Parse)
-                .ToList();
-            if (grupoIds.Count > 0)
-            {
-                query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
-            }
-        }
+        var grupoIds = ParsearFiltrosShort(request.GruposProducto);
+        if (grupoIds.Count > 0)
+            query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
 
-        // Aplicar filtros de planes
-        if (request.Planes != null && request.Planes.Count > 0)
-        {
-            var planIds = request.Planes
-                .Where(p => int.TryParse(p, out _))
-                .Select(int.Parse)
-                .ToList();
-            if (planIds.Count > 0)
-            {
-                query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
-            }
-        }
+        var planIds = ParsearFiltrosInt(request.Planes);
+        if (planIds.Count > 0)
+            query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
 
         // Aplicar filtros dinámicos de zonificación
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    query = query.Where(x => x.IdJson != null && EF.Functions.Like(x.IdJson, pattern));
-                }
-            }
-        }
+        query = AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson);
 
         return query;
     }
@@ -912,77 +900,29 @@ public class AlertasRepositorio : IAlertasRepositorio
         var query = context.AlertasCancelacionesAsesor.AsNoTracking().AsQueryable();
 
         // Aplicar filtros de fecha según el período seleccionado (DESDE/HASTA)
-        // RB1: "Número de ventas" = total de ventas del vendedor en el período seleccionado
         if (fechaDesde.HasValue)
-        {
             query = query.Where(x => x.FechaCarga >= fechaDesde.Value);
-        }
         query = query.Where(x => x.FechaCarga <= fechaHasta);
 
-        // Aplicar filtros de sponsors
-        if (request.Sponsors != null && request.Sponsors.Count > 0)
-        {
-            var sponsorIds = request.Sponsors
-                .Where(s => short.TryParse(s, out _))
-                .Select(short.Parse)
-                .ToList();
-            if (sponsorIds.Count > 0)
-            {
-                query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
-            }
-        }
+        // Aplicar filtros usando helpers
+        var sponsorIds = ParsearFiltrosShort(request.Sponsors);
+        if (sponsorIds.Count > 0)
+            query = query.Where(x => x.IdSponsor != null && sponsorIds.Contains(x.IdSponsor.Value));
 
-        // Aplicar filtros de grupos de producto
-        if (request.GruposProducto != null && request.GruposProducto.Count > 0)
-        {
-            var grupoIds = request.GruposProducto
-                .Where(g => short.TryParse(g, out _))
-                .Select(short.Parse)
-                .ToList();
-            if (grupoIds.Count > 0)
-            {
-                query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
-            }
-        }
+        var grupoIds = ParsearFiltrosShort(request.GruposProducto);
+        if (grupoIds.Count > 0)
+            query = query.Where(x => x.IdGrupoProducto != null && grupoIds.Contains(x.IdGrupoProducto.Value));
 
-        // Aplicar filtros de planes
-        if (request.Planes != null && request.Planes.Count > 0)
-        {
-            var planIds = request.Planes
-                .Where(p => int.TryParse(p, out _))
-                .Select(int.Parse)
-                .ToList();
-            if (planIds.Count > 0)
-            {
-                query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
-            }
-        }
+        var planIds = ParsearFiltrosInt(request.Planes);
+        if (planIds.Count > 0)
+            query = query.Where(x => x.IdPlan != null && planIds.Contains(x.IdPlan.Value));
 
-        // Aplicar filtros de vendedores
-        if (request.Vendedores != null && request.Vendedores.Count > 0)
-        {
-            var vendedorIds = request.Vendedores
-                .Where(v => short.TryParse(v, out _))
-                .Select(short.Parse)
-                .ToList();
-            if (vendedorIds.Count > 0)
-            {
-                query = query.Where(x => x.IdVendedor != null && vendedorIds.Contains(x.IdVendedor.Value));
-            }
-        }
+        var vendedorIds = ParsearFiltrosShort(request.Vendedores);
+        if (vendedorIds.Count > 0)
+            query = query.Where(x => x.IdVendedor != null && vendedorIds.Contains(x.IdVendedor.Value));
 
         // Aplicar filtros dinámicos de zonificación
-        if (request.FiltrosDinamicos != null && request.FiltrosDinamicos.Count > 0)
-        {
-            foreach (var filtro in request.FiltrosDinamicos)
-            {
-                var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-                if (pattern != null)
-                {
-                    query = query.Where(x => x.IdJson != null && EF.Functions.Like(x.IdJson, pattern));
-                }
-            }
-        }
+        query = AplicarFiltrosDinamicos(query, request.FiltrosDinamicos, x => x.IdJson);
 
         return query;
     }
@@ -1376,8 +1316,8 @@ public class AlertasRepositorio : IAlertasRepositorio
         if (string.IsNullOrWhiteSpace(fechaString))
             return null;
 
-        // Intentar parsear como fecha
-        return DateTime.TryParse(fechaString, out var fecha) ? fecha : null;
+        // Intentar parsear como fecha con formato de cultura invariante
+        return DateTime.TryParse(fechaString, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var fecha) ? fecha : null;
     }
 
     private static string? ExtraerPrimeraFechaDeString(string fechaUltimaDevolucion)

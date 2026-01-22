@@ -493,24 +493,22 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             // Primero: intentar obtener error.message (mensaje detallado)
             if (root.TryGetProperty("error", out var errorElement) &&
-                errorElement.ValueKind == JsonValueKind.Object)
+                errorElement.ValueKind == JsonValueKind.Object &&
+                errorElement.TryGetProperty("message", out var errorMessage) &&
+                errorMessage.ValueKind == JsonValueKind.String &&
+                errorMessage.GetString() is { } mensaje &&
+                !string.IsNullOrEmpty(mensaje))
             {
-                if (errorElement.TryGetProperty("message", out var errorMessage) &&
-                    errorMessage.ValueKind == JsonValueKind.String)
-                {
-                    var mensaje = errorMessage.GetString();
-                    if (!string.IsNullOrEmpty(mensaje))
-                        return mensaje;
-                }
+                return mensaje;
             }
 
             // Segundo: intentar obtener el campo "message" del nivel raíz
             if (root.TryGetProperty("message", out var messageElement) && 
-                messageElement.ValueKind == JsonValueKind.String)
+                messageElement.ValueKind == JsonValueKind.String &&
+                messageElement.GetString() is { } message &&
+                !string.IsNullOrEmpty(message))
             {
-                var message = messageElement.GetString();
-                if (!string.IsNullOrEmpty(message))
-                    return message;
+                return message;
             }
 
             return null;
@@ -529,17 +527,13 @@ public class AffinityApiCliente : IAffinityApiCliente
     {
         // Primero intentar obtener el mensaje detallado de error.message
         if (resultado?.Error.HasValue == true && 
-            resultado.Error.Value.ValueKind == JsonValueKind.Object)
+            resultado.Error.Value.ValueKind == JsonValueKind.Object &&
+            resultado.Error.Value.TryGetProperty("message", out var errorMessage) &&
+            errorMessage.ValueKind == JsonValueKind.String &&
+            errorMessage.GetString() is { } mensaje &&
+            !string.IsNullOrEmpty(mensaje))
         {
-            if (resultado.Error.Value.TryGetProperty("message", out var errorMessage) &&
-                errorMessage.ValueKind == JsonValueKind.String)
-            {
-                var mensaje = errorMessage.GetString();
-                if (!string.IsNullOrEmpty(mensaje))
-                {
-                    return mensaje;
-                }
-            }
+            return mensaje;
         }
 
         // Fallback: usar el campo message del nivel raíz

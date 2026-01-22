@@ -24,6 +24,8 @@ public class VentasCompletasControlador : ControllerBase
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogAccion = "Accion";
     private const string MensajeErrorAutorizacion = "Error de autorización";
+    private const string MensajeErrorGuardarVenta = "Error al guardar venta completa";
+    private const string MensajeErrorActualizarVenta = "Error al actualizar venta completa";
     private const string UsuarioSistema = "sistema";
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
@@ -80,12 +82,12 @@ public class VentasCompletasControlador : ControllerBase
 
             if (resultado.EsFallido)
             {
-                return this.BadRequest("Error al guardar venta completa", resultado.Errores);
+                return this.BadRequest(MensajeErrorGuardarVenta, resultado.Errores);
             }
 
             if (resultado.Valor == null)
             {
-                return this.BadRequest("Error al guardar venta completa", "No se pudo crear la venta completa");
+                return this.BadRequest(MensajeErrorGuardarVenta, "No se pudo crear la venta completa");
             }
 
             return this.Created(resultado.Valor, "Venta completa creada exitosamente");
@@ -98,9 +100,9 @@ public class VentasCompletasControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al guardar venta completa", ex,
+            _loggerEventGrid.Error(MensajeErrorGuardarVenta, ex,
                 new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al guardar venta completa");
+            return this.ErrorDesdeExcepcion(ex, MensajeErrorGuardarVenta);
         }
     }
 
@@ -135,12 +137,12 @@ public class VentasCompletasControlador : ControllerBase
 
             if (resultado.EsFallido)
             {
-                return this.BadRequest("Error al actualizar venta completa", resultado.Errores);
+                return this.BadRequest(MensajeErrorActualizarVenta, resultado.Errores);
             }
 
             if (resultado.Valor == null)
             {
-                return this.BadRequest("Error al actualizar venta completa", "No se pudo actualizar la venta completa");
+                return this.BadRequest(MensajeErrorActualizarVenta, "No se pudo actualizar la venta completa");
             }
 
             return this.Ok(resultado.Valor, "Venta completa actualizada exitosamente");
@@ -153,9 +155,9 @@ public class VentasCompletasControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al actualizar venta completa", ex,
+            _loggerEventGrid.Error(MensajeErrorActualizarVenta, ex,
                 new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al actualizar venta completa");
+            return this.ErrorDesdeExcepcion(ex, MensajeErrorActualizarVenta);
         }
     }
 

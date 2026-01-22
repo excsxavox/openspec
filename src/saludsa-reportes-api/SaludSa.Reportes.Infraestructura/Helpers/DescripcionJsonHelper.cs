@@ -101,22 +101,13 @@ public static class DescripcionJsonHelper
             using var doc = JsonDocument.Parse(descripcionJson);
             var root = doc.RootElement;
 
-            var valoresZonificacion = new List<string>();
-
-            foreach (var propiedad in root.EnumerateObject())
-            {
-                var valor = propiedad.Value;
-
-                // Solo tomar valores string (las descripciones de zonificación son strings)
-                if (valor.ValueKind == JsonValueKind.String)
-                {
-                    var valorString = valor.GetString();
-                    if (!string.IsNullOrWhiteSpace(valorString))
-                    {
-                        valoresZonificacion.Add(valorString);
-                    }
-                }
-            }
+            // Extraer todos los valores string no vacíos de las propiedades
+            var valoresZonificacion = root.EnumerateObject()
+                .Select(propiedad => propiedad.Value)
+                .Where(valor => valor.ValueKind == JsonValueKind.String)
+                .Select(valor => valor.GetString())
+                .Where(valorString => !string.IsNullOrWhiteSpace(valorString))
+                .ToList();
 
             return valoresZonificacion.Count > 0 
                 ? string.Join(" / ", valoresZonificacion) 

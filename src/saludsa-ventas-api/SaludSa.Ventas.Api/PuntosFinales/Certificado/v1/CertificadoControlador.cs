@@ -13,6 +13,9 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Certificado.v1;
 [Route("api/ventas/v1/certificado")]
 public class CertificadoControlador : ControllerBase
 {
+    private const string MensajeErrorIndeterminado = "Error indeterminado al generar certificado";
+    private const string ContentTypePdf = "application/pdf";
+    
     private readonly IOrquestarGeneracionCertificadoCasoDeUso _orquestarGeneracionCertificadoCasoDeUso;
 
     public CertificadoControlador(
@@ -33,41 +36,13 @@ public class CertificadoControlador : ControllerBase
         [FromBody] GenerarCertificadoRequest request,
         CancellationToken cancellationToken)
     {
-        // Obtener idAffinity del token
         var idAffinityDelToken = User.ObtenerIdAffinity();
-
-        // Orquestar el caso de uso
         var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarAsync(
             request,
             idAffinityDelToken,
             cancellationToken);
 
-        // Si no fue exitoso, retornar error
-        if (!resultado.EsExitoso)
-        {
-            return BadRequest(new { esExitoso = false, mensaje = resultado.Mensaje });
-        }
-
-        // Si hay PDF, retornar como archivo
-        if (resultado.PdfBytes != null)
-        {
-            return File(resultado.PdfBytes, "application/pdf", resultado.NombreArchivoPdf);
-        }
-
-        // Si hay certificado generado (HTML), retornar como JSON
-        if (resultado.CertificadoGenerado != null)
-        {
-            return Ok(new
-            {
-                esExitoso = true,
-                datos = resultado.CertificadoGenerado,
-                mensaje = resultado.Mensaje
-            });
-        }
-
-        return StatusCode(
-            StatusCodes.Status500InternalServerError,
-            new { esExitoso = false, mensaje = "Error indeterminado al generar certificado" });
+        return ProcesarResultadoCertificado(resultado);
     }
 
     /// <summary>
@@ -85,25 +60,28 @@ public class CertificadoControlador : ControllerBase
         [FromBody] GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken)
     {
-        // Orquestar el caso de uso desde venta
-        // El IdAffinity se obtiene automáticamente desde CompaniaNegocio mediante gRPC
         var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaAsync(
             request,
             cancellationToken);
 
-        // Si no fue exitoso, retornar error
+        return ProcesarResultadoCertificado(resultado);
+    }
+
+    /// <summary>
+    /// Procesa el resultado del caso de uso y retorna la respuesta HTTP apropiada
+    /// </summary>
+    private IActionResult ProcesarResultadoCertificado(OrquestarGeneracionCertificadoResponse resultado)
+    {
         if (!resultado.EsExitoso)
         {
             return BadRequest(new { esExitoso = false, mensaje = resultado.Mensaje });
         }
 
-        // Si hay PDF, retornar como archivo
         if (resultado.PdfBytes != null)
         {
-            return File(resultado.PdfBytes, "application/pdf", resultado.NombreArchivoPdf);
+            return File(resultado.PdfBytes, ContentTypePdf, resultado.NombreArchivoPdf);
         }
 
-        // Si hay certificado generado (HTML), retornar como JSON
         if (resultado.CertificadoGenerado != null)
         {
             return Ok(new
@@ -116,6 +94,6 @@ public class CertificadoControlador : ControllerBase
 
         return StatusCode(
             StatusCodes.Status500InternalServerError,
-            new { esExitoso = false, mensaje = "Error indeterminado al generar certificado" });
+            new { esExitoso = false, mensaje = MensajeErrorIndeterminado });
     }
 }

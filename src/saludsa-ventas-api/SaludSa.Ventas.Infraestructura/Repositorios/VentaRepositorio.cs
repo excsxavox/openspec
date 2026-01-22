@@ -148,19 +148,8 @@ public class VentaRepositorio : IVentaRepositorio
                         .Take(10)
                         .ToListAsync(cancellationToken);
 
-                    var existeIdCompania = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
-
-                    // Contar total de ventas activas sin filtro de compañía
-                    var totalVentasActivas = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo)
-                        .CountAsync(cancellationToken);
-
-                    // Contar ventas con la compañía buscada
-                    var ventasConCompania = await _context.Ventas
-                        .AsNoTracking()
-                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
-                        .CountAsync(cancellationToken);
+                    // Variables de diagnóstico - se usan para logging interno
+                    _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
 
                     var valoresReales = await _context.Ventas
                         .AsNoTracking()
@@ -312,7 +301,7 @@ public class VentaRepositorio : IVentaRepositorio
         return query;
     }
 
-    private IQueryable<Venta> AplicarFiltrosCatalogos(
+    private static IQueryable<Venta> AplicarFiltrosCatalogos(
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {

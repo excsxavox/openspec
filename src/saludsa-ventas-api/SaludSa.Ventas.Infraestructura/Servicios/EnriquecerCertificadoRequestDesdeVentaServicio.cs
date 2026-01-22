@@ -252,12 +252,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
             // Extraer idTipoPago
             long idTipoPago = 1; // Valor por defecto
-            if (root.TryGetProperty("idTipoPago", out var idTipoPagoElement))
+            if (root.TryGetProperty("idTipoPago", out var idTipoPagoElement) &&
+                idTipoPagoElement.ValueKind == JsonValueKind.Number)
             {
-                if (idTipoPagoElement.ValueKind == JsonValueKind.Number)
-                {
-                    idTipoPago = idTipoPagoElement.GetInt64();
-                }
+                idTipoPago = idTipoPagoElement.GetInt64();
             }
 
             // Extraer TipoCuenta y NumeroCuenta si es transferencia bancaria
@@ -328,7 +326,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Datos del cliente para construir el request
     /// </summary>
-    private class DatosCliente
+    private sealed class DatosCliente
     {
         public string? Nombres { get; set; }
         public string? Apellidos { get; set; }
