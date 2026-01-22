@@ -14,12 +14,12 @@ public static class EstadoSolicitudFactory
     /// <param name="estado">Enum que representa el estado deseado</param>
     /// <returns>Instancia de ISolicitudState correspondiente al estado</returns>
     /// <exception cref="ArgumentException">Si el estado no es reconocido</exception>
-    public static ISolicitudState Crear(EstadoSolicitudEnum estado)
+    public static ISolicitudState Crear(EstadoSolicitud estado)
     {
         return estado switch
         {
-            EstadoSolicitudEnum.PROCESO => new EstadoProcesoState(),
-            EstadoSolicitudEnum.RESUELTO => throw new NotImplementedException("EstadoResueltoState será implementado en otro hito"),
+            EstadoSolicitud.PROCESO => new EstadoProcesoState(),
+            EstadoSolicitud.RESUELTO => throw new NotImplementedException("EstadoResueltoState será implementado en otro hito"),
             _ => throw new ArgumentException($"Estado no reconocido: {estado}", nameof(estado))
         };
     }

@@ -15,6 +15,6 @@ public interface ISolicitudState
     /// <summary>
     /// Obtiene el enum que representa este estado
     /// </summary>
-    /// <returns>Valor del enum EstadoSolicitudEnum</returns>
-    EstadoSolicitudEnum ObtenerEnum();
+    /// <returns>Valor del enum EstadoSolicitud</returns>
+    EstadoSolicitud ObtenerEnum();
 }

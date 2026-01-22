@@ -18,7 +18,6 @@ public class CrearSolicitudCasoDeUso
     private const string ClaveAccion = "Accion";
     private const string ClaveIdClientes = "IdClientes";
     private const string ClaveIdSolicitud = "IdSolicitud";
-    private const string ClaveIdCatTipoSolicitud = "IdCatTipoSolicitud";
     private const string ClaveTotalTelefonos = "TotalTelefonos";
 
     private const string AccionCrearSolicitud = "CrearSolicitud";

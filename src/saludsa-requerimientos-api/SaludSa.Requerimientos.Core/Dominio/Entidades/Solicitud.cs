@@ -63,7 +63,7 @@ public class Solicitud : EntidadAuditable
         else
         {
             // Por defecto, las nuevas solicitudes nacen en estado PROCESO
-            _state = EstadoSolicitudFactory.Crear(EstadoSolicitudEnum.PROCESO);
+            _state = EstadoSolicitudFactory.Crear(EstadoSolicitud.PROCESO);
         }
 
         IdCatEstadoSolicitud = _state.CodigoCatalogo();
@@ -91,7 +91,7 @@ public class Solicitud : EntidadAuditable
         if (string.IsNullOrWhiteSpace(IdCatEstadoSolicitud))
         {
             // Si no hay código de estado, usar PROCESO por defecto
-            _state = EstadoSolicitudFactory.Crear(EstadoSolicitudEnum.PROCESO);
+            _state = EstadoSolicitudFactory.Crear(EstadoSolicitud.PROCESO);
             IdCatEstadoSolicitud = _state.CodigoCatalogo();
         }
         else

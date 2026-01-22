@@ -19,17 +19,17 @@ public class EstadoProcesoState : ISolicitudState
     /// <summary>
     /// Retorna el enum que representa el estado PROCESO
     /// </summary>
-    /// <returns>EstadoSolicitudEnum.PROCESO</returns>
-    public EstadoSolicitudEnum ObtenerEnum()
+    /// <returns>EstadoSolicitud.PROCESO</returns>
+    public EstadoSolicitud ObtenerEnum()
     {
-        return EstadoSolicitudEnum.PROCESO;
+        return EstadoSolicitud.PROCESO;
     }
 
     /// <summary>
     /// Indica si la solicitud puede ser modificada en este estado
     /// </summary>
     /// <returns>true - Las solicitudes en proceso pueden ser modificadas</returns>
-    public bool PuedeModificar()
+    public static bool PuedeModificar()
     {
         return true;
     }

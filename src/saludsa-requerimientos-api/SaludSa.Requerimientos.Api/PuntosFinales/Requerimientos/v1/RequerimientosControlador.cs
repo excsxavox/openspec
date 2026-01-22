@@ -22,8 +22,6 @@ public class RequerimientosControlador : ControllerBase
     private readonly ILoggerPort _loggerEventGrid;
 
     private const string ClaveAccion = "Accion";
-    private const string ClaveIdSolicitud = "IdSolicitud";
-    private const string ClaveIdClientes = "IdClientes";
     private const string ClaveMensaje = "Mensaje";
     private const string ClaveError = "Error";
 
