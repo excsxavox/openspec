@@ -59,6 +59,34 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
         return resultados.Select(r => (r.Negocio, r.Compania)).ToList();
     }
 
+    public async Task<List<(CompaniaNegocio Negocio, Compania Compania)>> ObtenerConFiltrosOpcionalesAsync(
+        Guid? idCodigoRol = null,
+        int? idAffinity = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = from negocio in _contexto.CompaniaNegocios
+                    join compania in _contexto.Companias
+                        on negocio.IdCompania equals compania.IdCompania
+                    where negocio.Activo
+                    select new { Negocio = negocio, Compania = compania };
+
+        // Aplicar filtro por rol si se proporciona
+        if (idCodigoRol.HasValue)
+        {
+            query = query.Where(x => x.Negocio.IdCodigoRol == idCodigoRol.Value);
+        }
+
+        // Aplicar filtro por Affinity si se proporciona
+        if (idAffinity.HasValue)
+        {
+            query = query.Where(x => x.Negocio.IdAffinity == idAffinity.Value);
+        }
+
+        var resultados = await query.ToListAsync(cancellationToken);
+        
+        return resultados.Select(r => (r.Negocio, r.Compania)).ToList();
+    }
+
     public async Task<CompaniaNegocio?> ObtenerPorCompaniaYRolAsync(Guid idCompania, Guid idCodigoRol, CancellationToken cancellationToken = default)
     {
         return await _contexto.CompaniaNegocios

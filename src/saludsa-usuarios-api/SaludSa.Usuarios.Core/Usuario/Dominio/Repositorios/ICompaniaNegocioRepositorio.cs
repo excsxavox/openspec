@@ -36,6 +36,18 @@ public interface ICompaniaNegocioRepositorio
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtiene todas las relaciones de negocio activas con filtros opcionales (rol y Affinity) con información de la compañía asociada
+    /// </summary>
+    /// <param name="idCodigoRol">Filtro opcional por ID de código de rol</param>
+    /// <param name="idAffinity">Filtro opcional por ID de Affinity</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista de relaciones de negocio activas con información de compañía</returns>
+    Task<List<(CompaniaNegocio Negocio, Compania Compania)>> ObtenerConFiltrosOpcionalesAsync(
+        Guid? idCodigoRol = null,
+        int? idAffinity = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Obtiene una relación específica compañía-rol (sin compañía relacionada)
     /// </summary>
     Task<CompaniaNegocio?> ObtenerPorCompaniaYRolAsync(Guid idCompania, Guid idCodigoRol, CancellationToken cancellationToken = default);
