@@ -1452,4 +1452,128 @@ public class ReporteControlador : ControllerBase
     }
 
     #endregion
+
+    #region Endpoints - Reporte de Siniestros
+
+    /// <summary>
+    /// Consulta el Reporte de Siniestros con los filtros especificados. Y parametros de paginación opcionales.
+    /// </summary>
+    [HttpPost("siniestros/consultar")]
+    [Tags("Siniestros")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ReporteSiniestrosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<ReporteSiniestrosItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ConsultarReporteSiniestros(
+        [FromBody] ReporteSiniestrosConsultaRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var respuestaRepositorio = await _casosDeUso.Siniestros.ConsultarSiniestros.EjecutarAsync(
+                request,
+                pagina,
+                tamanoPagina,
+                cancellationToken);
+
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning("Validación fallida en consulta de siniestros", new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al consultar siniestros", ex);
+            _logger.LogError(ex, "Error al consultar siniestros: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Siniestros");
+        }
+    }
+
+    /// <summary>
+    /// Exporta el Reporte de Siniestros a Excel
+    /// </summary>
+    [HttpPost("siniestros/exportar")]
+    [Tags("Siniestros")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ExportarReporteSiniestros(
+        [FromBody] ExportarReporteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Exportación de reporte de siniestros iniciada", new Dictionary<string, string>
+            {
+                { ClaveReporte, "Siniestros" },
+                { ClaveAccion, AccionExportar },
+                { ClaveFormato, request.TipoExportacion.ToString() },
+                { ClaveNombreArchivo, request.NombreArchivo }
+            });
+
+            // Validar que el tipo de exportación sea Excel (por ahora)
+            if (request.TipoExportacion != ExportType.Excel)
+            {
+                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
+                {
+                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
+                });
+                return this.BadRequest(MensajeTipoExportacionNoSoportado);
+            }
+
+            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+            {
+                return this.BadRequest(MensajeNombreArchivoRequerido);
+            }
+
+            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+            {
+                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
+            }
+
+            var tipoReporte = TipoReporte.Siniestros;
+
+            var archivoBytes = await _exportService.ExportAsync<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>(
+                tipoReporte,
+                request,
+                cancellationToken);
+
+            _loggerEventGrid.Info("Exportación de reporte de siniestros completada", new Dictionary<string, string>
+            {
+                { ClaveReporte, "Siniestros" },
+                { ClaveNombreArchivo, request.NombreArchivo },
+                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
+            });
+
+            return File(
+                archivoBytes,
+                ContentTypeExcel,
+                request.NombreArchivo);
+        }
+        catch (ArgumentException ex)
+        {
+            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
+            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
+            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al exportar reporte de siniestros", ex);
+            _logger.LogError(ex, "Error al exportar reporte de siniestros: {Mensaje}", ex.Message);
+            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Siniestros");
+        }
+    }
+
+    #endregion
 }
