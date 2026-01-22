@@ -84,6 +84,7 @@ public class ActualizarInmuebleCasoDeUso
             inmuebleParaActualizar.EsZonaUrbana = request.EsZonaUrbana;
             inmuebleParaActualizar.CumpleValidaciones = request.CumpleValidaciones;
             inmuebleParaActualizar.Observaciones = request.Observaciones;
+            inmuebleParaActualizar.DetalleEstructura = DetalleEstructuraHelper.Serializar(request.DetalleEstructura);
             inmuebleParaActualizar.FechaModificacion = DateTime.UtcNow;
             inmuebleParaActualizar.UsuarioModificacion = usuarioAuditoria;
 

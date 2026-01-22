@@ -10,8 +10,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Entidades;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.MetodosPago;
-using SaludSa.Ventas.Core.Cliente.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -25,7 +24,7 @@ namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 public class GuardarVentaCompletaCasoDeUso
 {
     private const string CLAVE_LOG_ID_VENTAS = "IdVentas";
-    
+
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
@@ -109,6 +108,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdClienteTipoContratante = request.IdClienteTipoContratante,
             IdClienteTipoTitular = request.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa = request.IdIntervinienteEmpresa,
             IdGrupoProducto = request.IdGrupoProducto,
             IdProducto = request.IdProducto,
             IdPlan = request.IdPlan,
@@ -121,6 +121,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdVendedor = request.IdVendedor,
             IdJerarquiaZona = request.IdJerarquiaZona,
             IdLugar = request.IdLugar,
+            FechaVenta = request.FechaVenta,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -165,6 +166,7 @@ public class GuardarVentaCompletaCasoDeUso
         venta.IdClienteTipoContratante = request.IdClienteTipoContratante;
         venta.IdClienteTipoTitular = request.IdClienteTipoTitular;
         venta.IdIntervinienteTipoFacturacion = request.IdIntervinienteTipoFacturacion;
+        venta.IdIntervinienteEmpresa = request.IdIntervinienteEmpresa;
         venta.IdGrupoProducto = request.IdGrupoProducto;
         venta.IdProducto = request.IdProducto;
         venta.IdPlan = request.IdPlan;
@@ -206,6 +208,8 @@ public class GuardarVentaCompletaCasoDeUso
             return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
         }
 
+        var idCliente = venta.IdClienteTipoContratante;
+
         foreach (var metodoPagoRequest in metodosPagoRequest)
         {
             _loggerEventGrid.Info(
@@ -231,90 +235,64 @@ public class GuardarVentaCompletaCasoDeUso
                 return Resultado<List<MetodoPagoDto>>.Fallo(validacionMetodoPago);
             }
 
-            var resultadoMetodoPago = await ProcesarMetodoPagoIndividualAsync(
-                metodoPagoRequest, venta, usuarioAuditoria, cancellationToken);
+            var resultadoMetodoPago = await ObtenerOCrearMetodoPagoClienteAsync(
+                metodoPagoRequest,
+                venta,
+                idCliente,
+                usuarioAuditoria,
+                cancellationToken);
 
             if (!resultadoMetodoPago.EsExitoso)
             {
                 return Resultado<List<MetodoPagoDto>>.Fallo(resultadoMetodoPago.Error);
             }
 
-            var metodoPagoClienteDto = resultadoMetodoPago.Valor!;
-            var metodoPagoDto = MapearMetodoPagoClienteDtoAMetodoPagoDto(metodoPagoClienteDto, venta.IdVentas);
+            var metodoPagoCliente = resultadoMetodoPago.Valor!;
+            var metodoPagoDto = CrearMetodoPagoDto(metodoPagoCliente, venta.IdVentas);
             metodosPagoDto.Add(metodoPagoDto);
         }
 
         return Resultado<List<MetodoPagoDto>>.Exito(metodosPagoDto);
     }
 
-    private async Task<Resultado<MetodoPagoClienteDto>> ProcesarMetodoPagoIndividualAsync(
+    private async Task<Resultado<MetodoPagoCliente>> ObtenerOCrearMetodoPagoClienteAsync(
         MetodoPagoCompletoRequest metodoPagoRequest,
         Venta venta,
+        Guid idCliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        if (metodoPagoRequest.IdMetodosPagoCliente.HasValue &&
-            metodoPagoRequest.IdMetodosPagoCliente.Value != Guid.Empty)
+        if (metodoPagoRequest.IdMetodosPago == null || metodoPagoRequest.IdMetodosPago == Guid.Empty)
         {
-            return await ProcesarMetodoPagoExistenteAsync(metodoPagoRequest, venta, cancellationToken);
+            return await CrearNuevoMetodoPagoClienteAsync(
+                metodoPagoRequest,
+                idCliente,
+                usuarioAuditoria,
+                cancellationToken);
         }
 
-        if (metodoPagoRequest.TarjetaCredito != null || metodoPagoRequest.TransferenciaBancaria != null)
-        {
-            return await CrearNuevoMetodoPagoAsync(metodoPagoRequest, venta, usuarioAuditoria, cancellationToken);
-        }
-
-        return Resultado<MetodoPagoClienteDto>.Fallo(
-            "Debe proporcionar IdMetodosPagoCliente o información de TarjetaCredito/TransferenciaBancaria");
+        return await ActualizarMetodoPagoClienteAsync(
+            metodoPagoRequest,
+            venta,
+            usuarioAuditoria,
+            cancellationToken);
     }
 
-    private async Task<Resultado<MetodoPagoClienteDto>> ProcesarMetodoPagoExistenteAsync(
+    private async Task<Resultado<MetodoPagoCliente>> CrearNuevoMetodoPagoClienteAsync(
         MetodoPagoCompletoRequest metodoPagoRequest,
-        Venta venta,
-        CancellationToken cancellationToken)
-    {
-        var metodoPagoCliente = await _metodoPagoClienteRepositorio.ObtenerPorIdAsync(
-            metodoPagoRequest.IdMetodosPagoCliente!.Value, cancellationToken);
-
-        if (metodoPagoCliente == null || !metodoPagoCliente.Activo)
-        {
-            return Resultado<MetodoPagoClienteDto>.Fallo(
-                $"No se encontró el método de pago del cliente con ID {metodoPagoRequest.IdMetodosPagoCliente}");
-        }
-
-        if (metodoPagoCliente.IdClientes != venta.IdClienteTipoContratante &&
-            metodoPagoCliente.IdClientes != venta.IdClienteTipoTitular)
-        {
-            return Resultado<MetodoPagoClienteDto>.Fallo(
-                "El método de pago del cliente no pertenece al cliente contratante ni al titular de esta venta");
-        }
-
-        var metodoPagoClienteDto = MapearMetodoPagoClienteADto(metodoPagoCliente);
-        return Resultado<MetodoPagoClienteDto>.Exito(metodoPagoClienteDto);
-    }
-
-    private async Task<Resultado<MetodoPagoClienteDto>> CrearNuevoMetodoPagoAsync(
-        MetodoPagoCompletoRequest metodoPagoRequest,
-        Venta venta,
+        Guid idCliente,
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        if (venta.IdClienteTipoContratante == Guid.Empty)
-        {
-            return Resultado<MetodoPagoClienteDto>.Fallo(
-                "No se puede crear un método de pago del cliente porque el ID del cliente contratante no está disponible");
-        }
-
-        string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             metodoPagoRequest.TarjetaCredito,
             metodoPagoRequest.TransferenciaBancaria);
-
-        var metodoPagoCliente = new SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente
+        var metodoPagoCliente = new MetodoPagoCliente
         {
             IdMetodosPago = Guid.NewGuid(),
-            IdClientes = venta.IdClienteTipoContratante,
+            IdClientes = idCliente,
             IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago,
-            InformacionMetodoPago = informacionMetodoPagoJson,
+            InformacionMetodoPago = informacionJson,
             Observaciones = metodoPagoRequest.Observaciones,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
@@ -322,106 +300,76 @@ public class GuardarVentaCompletaCasoDeUso
         };
 
         await _context.MetodosPagoClientes.AddAsync(metodoPagoCliente, cancellationToken);
-
-        _loggerEventGrid.Info(
-            "Método de pago agregado al contexto",
-            new Dictionary<string, string>
-            {
-                { "IdMetodosPago", metodoPagoCliente.IdMetodosPago.ToString() },
-                { "IdClientes", metodoPagoCliente.IdClientes.ToString() },
-                { "IdCatTipoMetodoPago", metodoPagoCliente.IdCatTipoMetodoPago ?? string.Empty }
-            });
-
-        var metodoPagoClienteDto = MapearMetodoPagoClienteADto(metodoPagoCliente);
-        return Resultado<MetodoPagoClienteDto>.Exito(metodoPagoClienteDto);
+        return Resultado<MetodoPagoCliente>.Exito(metodoPagoCliente);
     }
 
-    private static MetodoPagoDto MapearMetodoPagoClienteDtoAMetodoPagoDto(
-        MetodoPagoClienteDto metodoPagoClienteDto,
-        Guid idVentas)
+    private async Task<Resultado<MetodoPagoCliente>> ActualizarMetodoPagoClienteAsync(
+        MetodoPagoCompletoRequest metodoPagoRequest,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var resultadoBusqueda = await BuscarMetodoPagoClienteAsync(
+            metodoPagoRequest.IdMetodosPago!.Value,
+            venta,
+            cancellationToken);
+
+        if (!resultadoBusqueda.EsExitoso)
+        {
+            return Resultado<MetodoPagoCliente>.Fallo(resultadoBusqueda.Error);
+        }
+
+        var metodoPagoCliente = resultadoBusqueda.Valor!;
+        var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
+            metodoPagoRequest.TarjetaCredito,
+            metodoPagoRequest.TransferenciaBancaria);
+
+        metodoPagoCliente.IdCatTipoMetodoPago = metodoPagoRequest.IdCatTipoMetodoPago;
+        metodoPagoCliente.InformacionMetodoPago = informacionJson;
+        metodoPagoCliente.Observaciones = metodoPagoRequest.Observaciones;
+        metodoPagoCliente.FechaModificacion = DateTime.UtcNow;
+        metodoPagoCliente.UsuarioModificacion = usuarioAuditoria;
+
+        return Resultado<MetodoPagoCliente>.Exito(metodoPagoCliente);
+    }
+
+    private async Task<Resultado<MetodoPagoCliente>> BuscarMetodoPagoClienteAsync(
+        Guid idMetodosPago,
+        Venta venta,
+        CancellationToken cancellationToken)
+    {
+        var metodoPagoEncontrado = await _context.MetodosPagoClientes
+            .FirstOrDefaultAsync(mp => mp.IdMetodosPago == idMetodosPago &&
+                (mp.IdClientes == venta.IdClienteTipoContratante || mp.IdClientes == venta.IdClienteTipoTitular) &&
+                mp.Activo, cancellationToken);
+
+        if (metodoPagoEncontrado == null)
+        {
+            return Resultado<MetodoPagoCliente>.Fallo(
+                $"No se encontró el método de pago con ID {idMetodosPago} asociado al cliente de la venta");
+        }
+
+        if (metodoPagoEncontrado.IdClientes != venta.IdClienteTipoContratante &&
+            metodoPagoEncontrado.IdClientes != venta.IdClienteTipoTitular)
+        {
+            return Resultado<MetodoPagoCliente>.Fallo(
+                "El método de pago no pertenece al cliente asociado a esta venta");
+        }
+
+        return Resultado<MetodoPagoCliente>.Exito(metodoPagoEncontrado);
+    }
+
+    private static MetodoPagoDto CrearMetodoPagoDto(MetodoPagoCliente metodoPagoCliente, Guid idVentas)
     {
         return new MetodoPagoDto
         {
-            IdMetodosPago = metodoPagoClienteDto.IdMetodosPago,
-            IdVentas = idVentas, // Asociar con la venta para compatibilidad
-            IdCatTipoMetodoPago = metodoPagoClienteDto.IdCatTipoMetodoPago,
-            InformacionMetodoPago = metodoPagoClienteDto.InformacionMetodoPago,
-            Observaciones = metodoPagoClienteDto.Observaciones,
-            Activo = metodoPagoClienteDto.Activo,
-            FechaCreacion = metodoPagoClienteDto.FechaCreacion,
-            TarjetaCredito = metodoPagoClienteDto.TarjetaCredito != null ? new TarjetaCreditoDto
-            {
-                NumeroTarjeta = metodoPagoClienteDto.TarjetaCredito.NumeroTarjeta,
-                TitularTarjeta = metodoPagoClienteDto.TarjetaCredito.TitularTarjeta,
-                FechaExpiracion = metodoPagoClienteDto.TarjetaCredito.FechaExpiracion,
-                TipoTarjeta = metodoPagoClienteDto.TarjetaCredito.TipoTarjeta
-            } : null,
-            TransferenciaBancaria = metodoPagoClienteDto.TransferenciaBancaria != null ? new TransferenciaBancariaDto
-            {
-                NombreBanco = metodoPagoClienteDto.TransferenciaBancaria.NombreBanco,
-                NumeroCuenta = metodoPagoClienteDto.TransferenciaBancaria.NumeroCuenta,
-                TipoCuenta = metodoPagoClienteDto.TransferenciaBancaria.TipoCuenta
-            } : null
-        };
-    }
-
-    private static MetodoPagoClienteDto MapearMetodoPagoClienteADto(
-        SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente metodoPago)
-    {
-        TarjetaCreditoClienteDto? tarjetaCredito = null;
-        TransferenciaBancariaClienteDto? transferenciaBancaria = null;
-
-        if (!string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
-        {
-            try
-            {
-                var informacion = JsonSerializer.Deserialize<JsonElement>(metodoPago.InformacionMetodoPago);
-                
-                if (informacion.TryGetProperty("NumeroTarjeta", out _))
-                {
-                    var tarjetaData = JsonSerializer.Deserialize<JsonElement>(metodoPago.InformacionMetodoPago);
-                    tarjetaCredito = new TarjetaCreditoClienteDto
-                    {
-                        NumeroTarjeta = tarjetaData.GetProperty("NumeroTarjeta").GetString() ?? string.Empty,
-                        TitularTarjeta = tarjetaData.GetProperty("TitularTarjeta").GetString() ?? string.Empty,
-                        FechaExpiracion = tarjetaData.GetProperty("FechaExpiracion").GetString() ?? string.Empty,
-                        TipoTarjeta = tarjetaData.GetProperty("TipoTarjeta").GetString() ?? string.Empty,
-                        Ultimos4Digitos = tarjetaData.TryGetProperty("Ultimos4Digitos", out var ultimos4Prop)
-                            ? ultimos4Prop.GetString() ?? string.Empty
-                            : string.Empty
-                    };
-                }
-                else if (informacion.TryGetProperty("NombreBanco", out _))
-                {
-                    var transferenciaData = JsonSerializer.Deserialize<JsonElement>(metodoPago.InformacionMetodoPago);
-                    transferenciaBancaria = new TransferenciaBancariaClienteDto
-                    {
-                        NombreBanco = transferenciaData.GetProperty("NombreBanco").GetString() ?? string.Empty,
-                        NumeroCuenta = transferenciaData.GetProperty("NumeroCuenta").GetString() ?? string.Empty,
-                        TipoCuenta = transferenciaData.GetProperty("TipoCuenta").GetString() ?? string.Empty,
-                        Ultimos4Digitos = transferenciaData.TryGetProperty("Ultimos4Digitos", out var ultimos4Prop)
-                            ? ultimos4Prop.GetString() ?? string.Empty
-                            : string.Empty
-                    };
-                }
-            }
-            catch
-            {
-                // Si falla la deserialización, se dejan como null
-            }
-        }
-
-        return new MetodoPagoClienteDto
-        {
-            IdMetodosPago = metodoPago.IdMetodosPago,
-            IdClientes = metodoPago.IdClientes,
-            IdCatTipoMetodoPago = metodoPago.IdCatTipoMetodoPago,
-            InformacionMetodoPago = metodoPago.InformacionMetodoPago,
-            Observaciones = metodoPago.Observaciones,
-            Activo = metodoPago.Activo,
-            FechaCreacion = metodoPago.FechaCreacion,
-            TarjetaCredito = tarjetaCredito,
-            TransferenciaBancaria = transferenciaBancaria
+            IdMetodosPago = metodoPagoCliente.IdMetodosPago,
+            IdVentas = idVentas,
+            IdCatTipoMetodoPago = metodoPagoCliente.IdCatTipoMetodoPago,
+            InformacionMetodoPago = metodoPagoCliente.InformacionMetodoPago,
+            Observaciones = metodoPagoCliente.Observaciones,
+            Activo = metodoPagoCliente.Activo,
+            FechaCreacion = metodoPagoCliente.FechaCreacion
         };
     }
 
@@ -572,6 +520,7 @@ public class GuardarVentaCompletaCasoDeUso
                     EsZonaUrbana = inmuebleRequest.EsZonaUrbana,
                     CumpleValidaciones = inmuebleRequest.CumpleValidaciones,
                     Observaciones = inmuebleRequest.Observaciones,
+                    DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura),
                     Activo = true,
                     FechaCreacion = DateTime.UtcNow,
                     UsuarioCreacion = usuarioAuditoria
@@ -614,6 +563,7 @@ public class GuardarVentaCompletaCasoDeUso
                 inmueble.EsZonaUrbana = inmuebleRequest.EsZonaUrbana;
                 inmueble.CumpleValidaciones = inmuebleRequest.CumpleValidaciones;
                 inmueble.Observaciones = inmuebleRequest.Observaciones;
+                inmueble.DetalleEstructura = DetalleEstructuraHelper.Serializar(inmuebleRequest.DetalleEstructura);
                 inmueble.FechaModificacion = DateTime.UtcNow;
                 inmueble.UsuarioModificacion = usuarioAuditoria;
             }
@@ -635,9 +585,10 @@ public class GuardarVentaCompletaCasoDeUso
                 DistanciaMarMetros: inmueble.DistanciaMarMetros,
                 EsRegionInsular: inmueble.EsRegionInsular,
                 EsZonaUrbana: inmueble.EsZonaUrbana,
-                CumpleValidaciones: inmueble.CumpleValidaciones,
-                Observaciones: inmueble.Observaciones,
-                Activo: inmueble.Activo,
+            CumpleValidaciones: inmueble.CumpleValidaciones,
+            Observaciones: inmueble.Observaciones,
+            DetalleEstructura: inmueble.DetalleEstructura,
+            Activo: inmueble.Activo,
                 FechaCreacion: inmueble.FechaCreacion,
                 FechaModificacion: inmueble.FechaModificacion,
                 FechaEliminacion: inmueble.FechaEliminacion,
@@ -658,6 +609,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdClienteTipoContratante: venta.IdClienteTipoContratante,
             IdClienteTipoTitular: venta.IdClienteTipoTitular,
             IdIntervinienteTipoFacturacion: venta.IdIntervinienteTipoFacturacion,
+            IdIntervinienteEmpresa: venta.IdIntervinienteEmpresa,
             IdGrupoProducto: venta.IdGrupoProducto,
             IdProducto: venta.IdProducto,
             IdPlan: venta.IdPlan,
@@ -670,6 +622,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdVendedor: venta.IdVendedor,
             IdJerarquiaZona: venta.IdJerarquiaZona,
             IdLugar: venta.IdLugar,
+            FechaVenta: venta.FechaVenta,
             Activo: venta.Activo,
             FechaCreacion: venta.FechaCreacion,
             FechaModificacion: venta.FechaModificacion,
@@ -780,13 +733,26 @@ public class GuardarVentaCompletaCasoDeUso
         ventaPadre.FechaModificacion = DateTime.UtcNow;
         ventaPadre.UsuarioModificacion = usuarioAuditoria;
 
-        // NOTA: Los métodos de pago ahora están en Clientes.MetodosPago y no se desactivan
-        // cuando se desactiva una venta padre, ya que pertenecen al cliente, no a la venta.
+        // Desactivar los métodos de pago del cliente asociado a la venta padre
+        // Nota: Los métodos de pago están asociados al cliente, no directamente a la venta
+        // Se desactivan los métodos de pago del cliente contratante o titular de la venta padre
+        var metodosPagoClientePadre = await _context.MetodosPagoClientes
+            .Where(mp => (mp.IdClientes == ventaPadre.IdClienteTipoContratante ||
+                         mp.IdClientes == ventaPadre.IdClienteTipoTitular) &&
+                         mp.Activo)
+            .ToListAsync(cancellationToken);
+
+        foreach (var metodoPagoCliente in metodosPagoClientePadre)
+        {
+            metodoPagoCliente.Activo = false;
+            metodoPagoCliente.FechaModificacion = DateTime.UtcNow;
+            metodoPagoCliente.UsuarioModificacion = usuarioAuditoria;
+        }
 
         var documentosPadre = await _context.Documentos
             .Where(d => d.IdVentas == idVentasPadre && d.Activo)
             .ToListAsync(cancellationToken);
-        
+
         foreach (var documento in documentosPadre)
         {
             documento.Activo = false;
@@ -797,7 +763,7 @@ public class GuardarVentaCompletaCasoDeUso
         var inmueblesPadre = await _context.Inmuebles
             .Where(i => i.IdVentas == idVentasPadre && i.Activo)
             .ToListAsync(cancellationToken);
-        
+
         foreach (var inmueble in inmueblesPadre)
         {
             inmueble.Activo = false;
@@ -849,7 +815,7 @@ public class GuardarVentaCompletaCasoDeUso
         // Crear y procesar venta
         var resultadoProcesamiento = await CrearYProcesarVentaAsync(
             request, idCompania, usuarioAuditoria, esCreacion, transaction, cancellationToken);
-        
+
         if (!resultadoProcesamiento.EsExitoso)
         {
             return ConvertirResultadoProcesamiento(resultadoProcesamiento);
@@ -860,7 +826,7 @@ public class GuardarVentaCompletaCasoDeUso
         // Desactivar venta padre si es necesario
         var resultadoDesactivacion = await ProcesarDesactivacionVentaPadreAsync(
             request, esCreacion, usuarioAuditoria, transaction, cancellationToken);
-        
+
         if (!resultadoDesactivacion.EsExitoso)
         {
             return resultadoDesactivacion;
@@ -982,7 +948,7 @@ public class GuardarVentaCompletaCasoDeUso
             request.IdVentasPadre.Value,
             usuarioAuditoria,
             cancellationToken);
-        
+
         if (!resultadoDesactivacion.EsExitoso)
         {
             await transaction.RollbackAsync(cancellationToken);
@@ -1004,7 +970,7 @@ public class GuardarVentaCompletaCasoDeUso
         var cambiosMetodosPago = _context.ChangeTracker.Entries<SaludSa.Ventas.Core.Cliente.Dominio.Entidades.MetodoPagoCliente>()
             .Where(e => e.State == Microsoft.EntityFrameworkCore.EntityState.Added)
             .ToList();
-        
+
         _loggerEventGrid.Info(
             "Guardando cambios en la base de datos",
             new Dictionary<string, string>
@@ -1090,9 +1056,12 @@ public class GuardarVentaCompletaCasoDeUso
             return "El monto debe ser mayor a cero";
         }
 
-        if (request.IdClienteTipoContratante == Guid.Empty)
+        // IdClienteTipoContratante puede ser Guid.Empty si viene Empresa (sin cliente contratante)
+        // En ese caso, se usa IdIntervinienteEmpresa en su lugar
+        if (request.IdClienteTipoContratante == Guid.Empty && 
+            (!request.IdIntervinienteEmpresa.HasValue || request.IdIntervinienteEmpresa.Value == Guid.Empty))
         {
-            return "El IdClienteTipoContratante es requerido";
+            return "Debe proporcionarse IdClienteTipoContratante o IdIntervinienteEmpresa";
         }
 
         if (request.IdClienteTipoTitular == Guid.Empty)
@@ -1250,7 +1219,7 @@ public class GuardarVentaCompletaCasoDeUso
             {
                 // Construir la dirección completa para el mensaje de error
                 var direccionCompleta = ConstruirDireccionCompleta(inmuebleDuplicado);
-                
+
                 return Resultado<GuardarVentaCompletaResponse>.Fallo(
                     $"El cliente ya dispone de un plan activo para el bien en la dirección: {direccionCompleta}. No puede continuar con la venta.");
             }
@@ -1323,7 +1292,7 @@ public class GuardarVentaCompletaCasoDeUso
             partes.Add(inmueble.CalleSecundaria.ToUpperInvariant());
 
         var direccion = string.Join(" Y ", partes);
-        
+
         if (string.IsNullOrWhiteSpace(direccion))
         {
             direccion = "DIRECCIÓN NO ESPECIFICADA";

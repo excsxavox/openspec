@@ -4,11 +4,11 @@ using SaludSa.Compartido.Infraestructura;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
+using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.Repositorios;
 using SaludSa.Ventas.Infraestructura.Servicios;
 using SaludSa.Ventas.Infraestructura.Clientes;
 using SaludSa.Ventas.Nucleo.Venta.Dominio.Servicios;
-using SaludSa.Ventas.Core.ZonificacionVenta.Dominio.Repositorios;
 
 namespace SaludSa.Ventas.Infraestructura;
 
@@ -82,8 +82,8 @@ public static class InyeccionDependencias
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio, Repositorios.ContactoRepositorio>();
         services.AddScoped<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio, Repositorios.MetodoPagoClienteRepositorio>();
 
-        // Repositorio de Zonificación de Venta
-        services.AddScoped<IZonificacionVentaRepositorio, ZonificacionVentaRepositorio>();
+        // Repositorios de Zonificación de Venta
+        services.AddScoped<IZonificacionVentaRepositorio, Repositorios.ZonificacionVentaRepositorio>();
 
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();

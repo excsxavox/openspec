@@ -20,7 +20,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 [ApiController]
 [ValidarPaginacion]
 [Route("api/ventas/v1")]
-[Produces("application/json")]
 public class VentasCompletasControlador : ControllerBase
 {
     private const string ClaveLogMensaje = "Mensaje";
@@ -70,6 +69,7 @@ public class VentasCompletasControlador : ControllerBase
     /// Crea una venta completa con todas sus relaciones
     /// </summary>
     [HttpPost("ventas")]
+    [Produces("application/json")]
     [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
@@ -115,6 +115,7 @@ public class VentasCompletasControlador : ControllerBase
     /// Actualiza una venta completa con actualización parcial
     /// </summary>
     [HttpPut("ventas/{idVenta}")]
+    [Produces("application/json")]
     [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
@@ -164,7 +165,9 @@ public class VentasCompletasControlador : ControllerBase
     /// Consulta ventas completas con todas sus relaciones y validaciones para mostrar modales
     /// </summary>
     [HttpPost("ventas/consultar")]
-    [ProducesResponseType(typeof(RespuestaApi<ConsultarVentasCompletasResponseDto>), StatusCodes.Status200OK)]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<VentaCompletaDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<VentaCompletaDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ConsultarVentas(
@@ -536,7 +539,10 @@ public class VentasCompletasControlador : ControllerBase
                 { "CantidadVentas", ventas.Count.ToString() }
             });
 
-            return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreArchivo);
+            return new FileContentResult(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            {
+                FileDownloadName = nombreArchivo
+            };
         }
         catch (UnauthorizedAccessException ex)
         {

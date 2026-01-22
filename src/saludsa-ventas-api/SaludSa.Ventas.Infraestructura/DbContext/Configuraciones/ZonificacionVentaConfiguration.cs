@@ -42,7 +42,7 @@ public class ZonificacionVentaConfiguration : IEntityTypeConfiguration<Zonificac
 
         builder.Property(z => z.UsuarioModificacion)
                .HasMaxLength(100)
-               .IsRequired();
+               .IsRequired(false);
 
         builder.Property(z => z.UsuarioEliminacion)
                .HasMaxLength(100)

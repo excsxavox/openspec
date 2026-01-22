@@ -22,4 +22,5 @@ public record CrearInmuebleRequest(
     bool? EsRegionInsular = null,
     bool? EsZonaUrbana = null,
     bool CumpleValidaciones = false,
-    string? Observaciones = null);
+    string? Observaciones = null,
+    List<DetalleEstructuraItemDto>? DetalleEstructura = null);
