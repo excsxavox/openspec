@@ -25,8 +25,7 @@
     <ProjectReference Include="..\SaludSa.Usuarios.Infraestructura\SaludSa.Usuarios.Infraestructura.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Protobuf Include="Protos\usuarios.proto" GrpcServices="Server" />
-  </ItemGroup>
+  <!-- No incluir el .proto aquí - usar los tipos generados desde SaludSa.Compartido -->
+  <!-- El servicio base UsuariosGrpcBase viene de SaludSa.Compartido -->
 
 </Project>

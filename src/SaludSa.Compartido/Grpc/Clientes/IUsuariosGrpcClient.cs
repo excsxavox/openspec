@@ -1,3 +1,5 @@
+using SaludSa.Compartido.Grpc.Contratos;
+
 namespace SaludSa.Compartido.Grpc.Clientes;
 
 /// <summary>
@@ -14,4 +16,12 @@ public interface IUsuariosGrpcClient
     Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
         Guid idCompania,
         CancellationToken cancellationToken = default);
+    /// Obtiene un lugar por su ID
+    /// </summary>
+    Task<LugarRespuestaDto> ObtenerLugarPorIdAsync(Guid idLugar, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene una zona por su ID
+    /// </summary>
+    Task<ZonaRespuestaDto> ObtenerZonaPorIdAsync(Guid idZona, CancellationToken cancellationToken = default);
 }

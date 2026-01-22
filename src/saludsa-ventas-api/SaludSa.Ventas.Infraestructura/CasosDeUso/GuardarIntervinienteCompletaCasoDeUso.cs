@@ -470,7 +470,8 @@ public class GuardarIntervinienteCompletaCasoDeUso
     {
         var informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
-            request.TransferenciaBancaria);
+            request.TransferenciaBancaria,
+            request.IdCatTipoMetodoPago);
 
         var esCreacion = request.IdMetodosPago == null || request.IdMetodosPago == Guid.Empty;
 
