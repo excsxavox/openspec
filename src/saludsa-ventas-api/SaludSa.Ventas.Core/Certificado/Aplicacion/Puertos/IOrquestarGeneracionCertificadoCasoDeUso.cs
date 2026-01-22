@@ -14,6 +14,14 @@ public interface IOrquestarGeneracionCertificadoCasoDeUso
         GenerarCertificadoRequest request,
         long? idAffinityDelToken,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Orquesta el ciclo completo desde una venta existente: obtener datos → enriquecer → generar → persistir
+    /// </summary>
+    Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaAsync(
+        GenerarCertificadoDesdeVentaRequest request,
+        int? idAffinityDelToken,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

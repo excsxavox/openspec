@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -134,55 +135,20 @@ public class AffinityApiCliente : IAffinityApiCliente
     {
         try
         {
-            if (_token == null)
-            {
-                var token = await AutenticarAsync(cancellationToken);
-                if (token == null)
-                {
-                    return null;
-                }
-            }
-
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
-
-            var queryParams = new Dictionary<string, string>
-            {
-                { "client_type_id", clientTypeId.ToString() },
-                { "plan_id", planId.ToString() },
-                { "payment_type_id", paymentTypeId.ToString() }
-            };
-            
-            var queryString = string.Join("&", 
-                queryParams.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
-            var url = $"sales/certificate?{queryString}";
-
-            var response = await _httpClient.GetAsync(url, cancellationToken);
-
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            {
-                var token = await AutenticarAsync(cancellationToken);
-                if (token == null)
-                {
-                    return null;
-                }
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
-                response = await _httpClient.GetAsync(url, cancellationToken);
-            }
-
-            if (!response.IsSuccessStatusCode)
+            if (!await AsegurarAutenticacionAsync(cancellationToken))
             {
                 return null;
             }
 
-            var contenido = await response.Content.ReadAsStringAsync(cancellationToken);
-            var affinityResponse = JsonSerializer.Deserialize<AffinityResponse>(contenido, _jsonOptions);
+            var url = ConstruirUrlPlantillasCertificado(clientTypeId, planId, paymentTypeId);
+            var response = await EjecutarRequestConReintentoAutenticacionAsync(url, cancellationToken);
 
-            if (affinityResponse?.Status != true || affinityResponse.Data?.HtmlContent == null || affinityResponse.Data.HtmlContent.Count == 0)
+            if (response == null || !response.IsSuccessStatusCode)
             {
                 return null;
             }
 
-            return affinityResponse.Data.HtmlContent;
+            return await ValidarYExtraerPlantillasAsync(response, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -196,6 +162,90 @@ public class AffinityApiCliente : IAffinityApiCliente
             });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Asegura que existe un token de autenticación válido
+    /// </summary>
+    private async Task<bool> AsegurarAutenticacionAsync(CancellationToken cancellationToken)
+    {
+        if (_token != null)
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
+            return true;
+        }
+
+        var token = await AutenticarAsync(cancellationToken);
+        if (token == null)
+        {
+            return false;
+        }
+
+        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
+        return true;
+    }
+
+    /// <summary>
+    /// Construye la URL para obtener plantillas de certificado
+    /// </summary>
+    private static string ConstruirUrlPlantillasCertificado(long clientTypeId, long planId, long paymentTypeId)
+    {
+        var queryParams = new Dictionary<string, string>
+        {
+            { "client_type_id", clientTypeId.ToString() },
+            { "plan_id", planId.ToString() },
+            { "payment_type_id", paymentTypeId.ToString() }
+        };
+        
+        var queryString = string.Join("&", 
+            queryParams.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+        
+        return $"sales/certificate?{queryString}";
+    }
+
+    /// <summary>
+    /// Ejecuta el request HTTP con reintento automático de autenticación si es necesario
+    /// </summary>
+    private async Task<HttpResponseMessage?> EjecutarRequestConReintentoAutenticacionAsync(
+        string url,
+        CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.GetAsync(url, cancellationToken);
+
+        if (response.StatusCode != System.Net.HttpStatusCode.Unauthorized)
+        {
+            return response;
+        }
+
+        // Reintentar autenticación y volver a ejecutar el request
+        var token = await AutenticarAsync(cancellationToken);
+        if (token == null)
+        {
+            return null;
+        }
+
+        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
+        return await _httpClient.GetAsync(url, cancellationToken);
+    }
+
+    /// <summary>
+    /// Valida la respuesta de Affinity y extrae las plantillas HTML
+    /// </summary>
+    private async Task<List<string>?> ValidarYExtraerPlantillasAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var contenido = await response.Content.ReadAsStringAsync(cancellationToken);
+        var affinityResponse = JsonSerializer.Deserialize<AffinityResponse>(contenido, _jsonOptions);
+
+        if (affinityResponse?.Status != true || 
+            affinityResponse.Data?.HtmlContent == null || 
+            affinityResponse.Data.HtmlContent.Count == 0)
+        {
+            return null;
+        }
+
+        return affinityResponse.Data.HtmlContent;
     }
 
     /// <summary>

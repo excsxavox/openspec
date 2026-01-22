@@ -39,10 +39,10 @@ public partial class GenerarCertificadoCasoDeUso : IGenerarCertificadoCasoDeUso
         try
         {
             var htmlTemplates = await ObtenerPlantillasAsync(request, cancellationToken);
-            if (htmlTemplates == null)
+            if (htmlTemplates == null || htmlTemplates.Count == 0)
             {
                 return Resultado<GenerarCertificadoResponse>.Fallo(
-                    "No se pudieron obtener las plantillas del certificado desde Affinity");
+                    "No se encontraron plantillas de certificado configuradas para esta venta. Por favor, contacte al administrador del sistema.");
             }
 
             var catalogoVariables = await ObtenerCatalogoVariablesAsync(cancellationToken);

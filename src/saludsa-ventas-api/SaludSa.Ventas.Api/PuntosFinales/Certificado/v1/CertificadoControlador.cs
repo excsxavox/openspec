@@ -69,4 +69,56 @@ public class CertificadoControlador : ControllerBase
             StatusCodes.Status500InternalServerError,
             new { esExitoso = false, mensaje = "Error indeterminado al generar certificado" });
     }
+
+    /// <summary>
+    /// Genera un certificado desde una venta existente.
+    /// Solo requiere el ID de la venta y opcionalmente el ID de la empresa.
+    /// Todos los demás datos se obtienen automáticamente desde la base de datos.
+    /// </summary>
+    [HttpPost("generar-desde-venta")]
+    [ProducesResponseType(typeof(GenerarCertificadoResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GenerarCertificadoDesdeVenta(
+        [FromBody] GenerarCertificadoDesdeVentaRequest request,
+        CancellationToken cancellationToken)
+    {
+        // Obtener idAffinity del token (long?) y convertir a int? para el nuevo endpoint
+        var idAffinityDelTokenLong = User.ObtenerIdAffinity();
+        var idAffinityDelToken = idAffinityDelTokenLong.HasValue ? (int?)idAffinityDelTokenLong.Value : null;
+
+        // Orquestar el caso de uso desde venta
+        var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaAsync(
+            request,
+            idAffinityDelToken,
+            cancellationToken);
+
+        // Si no fue exitoso, retornar error
+        if (!resultado.EsExitoso)
+        {
+            return BadRequest(new { esExitoso = false, mensaje = resultado.Mensaje });
+        }
+
+        // Si hay PDF, retornar como archivo
+        if (resultado.PdfBytes != null)
+        {
+            return File(resultado.PdfBytes, "application/pdf", resultado.NombreArchivoPdf);
+        }
+
+        // Si hay certificado generado (HTML), retornar como JSON
+        if (resultado.CertificadoGenerado != null)
+        {
+            return Ok(new
+            {
+                esExitoso = true,
+                datos = resultado.CertificadoGenerado,
+                mensaje = resultado.Mensaje
+            });
+        }
+
+        return StatusCode(
+            StatusCodes.Status500InternalServerError,
+            new { esExitoso = false, mensaje = "Error indeterminado al generar certificado" });
+    }
 }
