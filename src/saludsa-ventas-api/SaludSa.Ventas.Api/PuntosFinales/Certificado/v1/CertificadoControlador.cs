@@ -1,33 +1,28 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using SaludSa.Compartido.Infraestructura.Servicios;
+using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 
 namespace SaludSa.Ventas.Api.PuntosFinales.Certificado.v1;
 
+/// <summary>
+/// Controlador adaptador para la generación de certificados
+/// Responsabilidad única: adaptar requests HTTP a casos de uso y retornar respuestas HTTP
+/// </summary>
 [ApiController]
 [Route("api/ventas/v1/certificado")]
 public class CertificadoControlador : ControllerBase
 {
-    private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
-    private readonly IServicioPdf _servicioPdf;
-    private readonly IConfiguration _configuration;
+    private readonly IOrquestarGeneracionCertificadoCasoDeUso _orquestarGeneracionCertificadoCasoDeUso;
 
     public CertificadoControlador(
-        IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
-        IServicioPdf servicioPdf,
-        IConfiguration configuration)
+        IOrquestarGeneracionCertificadoCasoDeUso orquestarGeneracionCertificadoCasoDeUso)
     {
-        _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
-        _servicioPdf = servicioPdf;
-        _configuration = configuration;
+        _orquestarGeneracionCertificadoCasoDeUso = orquestarGeneracionCertificadoCasoDeUso;
     }
 
     /// <summary>
     /// Genera un certificado con datos reales del cliente
-    /// El formato de salida (HTML o PDF) se determina desde la configuración (appsettings.json)
-    /// Si hay múltiples plantillas y se solicita PDF, cada plantilla será una página separada
     /// </summary>
     [HttpPost("generar")]
     [ProducesResponseType(typeof(GenerarCertificadoResponse), StatusCodes.Status200OK)]
@@ -38,84 +33,40 @@ public class CertificadoControlador : ControllerBase
         [FromBody] GenerarCertificadoRequest request,
         CancellationToken cancellationToken)
     {
-        // Obtener formato siempre desde la configuración (sin valores hardcodeados)
-        var formatoSalida = _configuration["Certificado:FormatoSalidaPorDefecto"];
+        // Obtener idAffinity del token
+        var idAffinityDelToken = User.ObtenerIdAffinity();
 
+        // Orquestar el caso de uso
+        var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarAsync(
+            request,
+            idAffinityDelToken,
+            cancellationToken);
 
-        // 1. Generar certificado HTML usando el caso de uso existente
-        var resultado = await _generarCertificadoCasoDeUso.EjecutarAsync(request, cancellationToken);
-
+        // Si no fue exitoso, retornar error
         if (!resultado.EsExitoso)
         {
-            return BadRequest(new
+            return BadRequest(new { esExitoso = false, mensaje = resultado.Mensaje });
+        }
+
+        // Si hay PDF, retornar como archivo
+        if (resultado.PdfBytes != null)
+        {
+            return File(resultado.PdfBytes, "application/pdf", resultado.NombreArchivoPdf);
+        }
+
+        // Si hay certificado generado (HTML), retornar como JSON
+        if (resultado.CertificadoGenerado != null)
+        {
+            return Ok(new
             {
-                esExitoso = false,
-                mensaje = resultado.Error
+                esExitoso = true,
+                datos = resultado.CertificadoGenerado,
+                mensaje = resultado.Mensaje
             });
         }
 
-        var certificadoGenerado = resultado.Valor;
-
-        if (certificadoGenerado == null)
-        {
-            return BadRequest(new
-            {
-                esExitoso = false,
-                mensaje = "Error al generar el certificado"
-            });
-        }
-
-        // 2. Si el formato solicitado es PDF, convertir HTML a PDF directamente
-        if (formatoSalida?.ToLowerInvariant() == "pdf")
-        {
-            var plantillasHtml = certificadoGenerado.PlantillasHtml ?? new List<string>();
-            
-            if (plantillasHtml.Count == 0)
-            {
-                return BadRequest(new
-                {
-                    esExitoso = false,
-                    mensaje = "No se encontraron plantillas HTML para convertir a PDF"
-                });
-            }
-
-
-            try
-            {
-                // Enviar TODAS las plantillas - el servicio PDF las procesará como páginas separadas
-                // Las páginas [page] y [toPage] se calculan automáticamente por wkhtmltopdf
-                var pdfBytes = await _servicioPdf.ConvertirHtmlAPdfAsync(
-                    plantillasHtml, // Enviar todas las plantillas
-                    opciones: null, // Usar las del appsettings.json
-                    cancellationToken: cancellationToken);
-
-                var nombreArchivo = $"certificado_{request.NumeroIdentificacion ?? "sin_identificacion"}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
-
-
-                // Retornar PDF como FileResult
-                return File(
-                    pdfBytes,
-                    "application/pdf",
-                    nombreArchivo);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(
-                    StatusCodes.Status500InternalServerError,
-                    new
-                    {
-                        esExitoso = false,
-                        mensaje = $"Error al convertir certificado a PDF: {ex.Message}"
-                    });
-            }
-        }
-
-        // 3. Si el formato es HTML (default), retornar JSON con las plantillas HTML
-        return Ok(new
-        {
-            esExitoso = true,
-            datos = certificadoGenerado,
-            mensaje = "Certificado generado exitosamente"
-        });
+        return StatusCode(
+            StatusCodes.Status500InternalServerError,
+            new { esExitoso = false, mensaje = "Error indeterminado al generar certificado" });
     }
 }

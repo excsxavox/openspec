@@ -9,6 +9,7 @@ using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.MetodosPago;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
+using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
@@ -28,15 +29,18 @@ public class GuardarVentaCompletaCasoDeUso
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IMetodoPagoClienteRepositorio _metodoPagoClienteRepositorio;
+    private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
 
     public GuardarVentaCompletaCasoDeUso(
         VentasDbContext context,
         ILoggerPort loggerEventGrid,
-        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio)
+        IMetodoPagoClienteRepositorio metodoPagoClienteRepositorio,
+        IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _metodoPagoClienteRepositorio = metodoPagoClienteRepositorio ?? throw new ArgumentNullException(nameof(metodoPagoClienteRepositorio));
+        _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
     }
 
     #region Métodos Auxiliares para Refactorización
@@ -388,92 +392,161 @@ public class GuardarVentaCompletaCasoDeUso
 
         foreach (var documentoRequest in documentosRequest)
         {
-            var validacionDocumento = ValidarDocumento(documentoRequest);
-            if (validacionDocumento != null)
+            var resultadoDocumento = await ProcesarDocumentoIndividualAsync(
+                documentoRequest, venta, usuarioAuditoria, cancellationToken);
+
+            if (!resultadoDocumento.EsExitoso)
             {
-                return Resultado<List<DocumentoDto>>.Fallo(validacionDocumento);
+                return Resultado<List<DocumentoDto>>.Fallo(resultadoDocumento.Error);
             }
 
-            Documento documento;
-            if (documentoRequest.IdDocumentos == null || documentoRequest.IdDocumentos == Guid.Empty)
-            {
-                documento = new Documento
-                {
-                    IdDocumentos = Guid.NewGuid(),
-                    IdVentas = venta.IdVentas,
-                    IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento,
-                    NumeroCertificado = documentoRequest.NumeroCertificado,
-                    Repositorio = documentoRequest.Repositorio,
-                    NombreArchivo = documentoRequest.NombreArchivo,
-                    Extension = documentoRequest.Extension,
-                    Tamanio = documentoRequest.Tamanio,
-                    IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento,
-                    IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
-                    FechaGeneracion = documentoRequest.FechaGeneracion,
-                    ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
-                    Activo = true,
-                    FechaCreacion = DateTime.UtcNow,
-                    UsuarioCreacion = usuarioAuditoria
-                };
-                await _context.Documentos.AddAsync(documento, cancellationToken);
-            }
-            else
-            {
-                var idDocumento = documentoRequest.IdDocumentos!.Value;
-                var documentoEncontrado = await _context.Documentos
-                    .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
-
-                if (documentoEncontrado == null)
-                {
-                    return Resultado<List<DocumentoDto>>.Fallo(
-                        $"No se encontró el documento con ID {idDocumento}");
-                }
-
-                documento = documentoEncontrado;
-
-                if (documento.IdVentas != venta.IdVentas)
-                {
-                    return Resultado<List<DocumentoDto>>.Fallo(
-                        "El documento no pertenece a esta venta");
-                }
-
-                documento.IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento;
-                documento.NumeroCertificado = documentoRequest.NumeroCertificado;
-                documento.Repositorio = documentoRequest.Repositorio;
-                documento.NombreArchivo = documentoRequest.NombreArchivo;
-                documento.Extension = documentoRequest.Extension;
-                documento.Tamanio = documentoRequest.Tamanio;
-                documento.IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento;
-                documento.IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario;
-                documento.FechaGeneracion = documentoRequest.FechaGeneracion;
-                documento.ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty;
-                documento.FechaModificacion = DateTime.UtcNow;
-                documento.UsuarioModificacion = usuarioAuditoria;
-            }
-
-            documentosDto.Add(new DocumentoDto(
-                IdDocumentos: documento.IdDocumentos,
-                IdVentas: documento.IdVentas,
-                IdCatTipoDocumento: documento.IdCatTipoDocumento,
-                NumeroCertificado: documento.NumeroCertificado,
-                Repositorio: documento.Repositorio,
-                NombreArchivo: documento.NombreArchivo,
-                Extension: documento.Extension,
-                Tamanio: documento.Tamanio,
-                IdCatEstadoDocumento: documento.IdCatEstadoDocumento,
-                IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
-                FechaGeneracion: documento.FechaGeneracion,
-                ReferenciaExterna: documento.ReferenciaExterna,
-                Activo: documento.Activo,
-                FechaCreacion: documento.FechaCreacion,
-                FechaModificacion: documento.FechaModificacion,
-                FechaEliminacion: documento.FechaEliminacion,
-                UsuarioCreacion: documento.UsuarioCreacion,
-                UsuarioModificacion: documento.UsuarioModificacion,
-                UsuarioEliminacion: documento.UsuarioEliminacion));
+            documentosDto.Add(resultadoDocumento.Valor!);
         }
 
         return Resultado<List<DocumentoDto>>.Exito(documentosDto);
+    }
+
+    private async Task<Resultado<DocumentoDto>> ProcesarDocumentoIndividualAsync(
+        DocumentoCompletoRequest documentoRequest,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var validacionDocumento = ValidarDocumento(documentoRequest);
+        if (validacionDocumento != null)
+        {
+            return Resultado<DocumentoDto>.Fallo(validacionDocumento);
+        }
+
+        var esNuevoDocumento = documentoRequest.IdDocumentos == null || documentoRequest.IdDocumentos == Guid.Empty;
+        var resultadoDocumento = esNuevoDocumento
+            ? await CrearDocumentoNuevoAsync(documentoRequest, venta, usuarioAuditoria, cancellationToken)
+            : await ActualizarDocumentoExistenteAsync(documentoRequest, venta, usuarioAuditoria, cancellationToken);
+
+        if (!resultadoDocumento.EsExitoso)
+        {
+            return Resultado<DocumentoDto>.Fallo(resultadoDocumento.Error);
+        }
+
+        var documento = resultadoDocumento.Valor!;
+
+        await ActualizarNumeroCertificadoEnReportesAsync(documento, cancellationToken);
+
+        return Resultado<DocumentoDto>.Exito(MapearDocumentoADto(documento));
+    }
+
+    private async Task<Resultado<Documento>> CrearDocumentoNuevoAsync(
+        DocumentoCompletoRequest documentoRequest,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var documento = new Documento
+        {
+            IdDocumentos = Guid.NewGuid(),
+            IdVentas = venta.IdVentas,
+            IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento,
+            NumeroCertificado = documentoRequest.NumeroCertificado,
+            Repositorio = documentoRequest.Repositorio,
+            NombreArchivo = documentoRequest.NombreArchivo,
+            Extension = documentoRequest.Extension,
+            Tamanio = documentoRequest.Tamanio,
+            IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento,
+            IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
+            FechaGeneracion = documentoRequest.FechaGeneracion,
+            ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
+            Activo = true,
+            FechaCreacion = DateTime.UtcNow,
+            UsuarioCreacion = usuarioAuditoria
+        };
+
+        await _context.Documentos.AddAsync(documento, cancellationToken);
+        return Resultado<Documento>.Exito(documento);
+    }
+
+    private async Task<Resultado<Documento>> ActualizarDocumentoExistenteAsync(
+        DocumentoCompletoRequest documentoRequest,
+        Venta venta,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var idDocumento = documentoRequest.IdDocumentos!.Value;
+        var documento = await _context.Documentos
+            .FirstOrDefaultAsync(d => d.IdDocumentos == idDocumento, cancellationToken);
+
+        if (documento == null)
+        {
+            return Resultado<Documento>.Fallo($"No se encontró el documento con ID {idDocumento}");
+        }
+
+        if (documento.IdVentas != venta.IdVentas)
+        {
+            return Resultado<Documento>.Fallo("El documento no pertenece a esta venta");
+        }
+
+        documento.IdCatTipoDocumento = documentoRequest.IdCatTipoDocumento;
+        documento.NumeroCertificado = documentoRequest.NumeroCertificado;
+        documento.Repositorio = documentoRequest.Repositorio;
+        documento.NombreArchivo = documentoRequest.NombreArchivo;
+        documento.Extension = documentoRequest.Extension;
+        documento.Tamanio = documentoRequest.Tamanio;
+        documento.IdCatEstadoDocumento = documentoRequest.IdCatEstadoDocumento;
+        documento.IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario;
+        documento.FechaGeneracion = documentoRequest.FechaGeneracion;
+        documento.ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty;
+        documento.FechaModificacion = DateTime.UtcNow;
+        documento.UsuarioModificacion = usuarioAuditoria;
+
+        return Resultado<Documento>.Exito(documento);
+    }
+
+    private async Task ActualizarNumeroCertificadoEnReportesAsync(
+        Documento documento,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(documento.NumeroCertificado))
+        {
+            return;
+        }
+
+        try
+        {
+            await _actualizarNumeroCertificadoServicio.ActualizarNumeroCertificadoAsync(
+                documento.IdVentas,
+                documento.NumeroCertificado,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            // Log del error pero no fallar el proceso de guardado del documento
+            // El número de certificado se guarda en Ventas.Documentos aunque falle la actualización en reportes
+            _loggerEventGrid.Warning(
+                $"No se pudo actualizar el número de certificado en tablas de reportes para venta {documento.IdVentas}: {ex.Message}");
+        }
+    }
+
+    private static DocumentoDto MapearDocumentoADto(Documento documento)
+    {
+        return new DocumentoDto(
+            IdDocumentos: documento.IdDocumentos,
+            IdVentas: documento.IdVentas,
+            IdCatTipoDocumento: documento.IdCatTipoDocumento,
+            NumeroCertificado: documento.NumeroCertificado,
+            Repositorio: documento.Repositorio,
+            NombreArchivo: documento.NombreArchivo,
+            Extension: documento.Extension,
+            Tamanio: documento.Tamanio,
+            IdCatEstadoDocumento: documento.IdCatEstadoDocumento,
+            IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
+            FechaGeneracion: documento.FechaGeneracion,
+            ReferenciaExterna: documento.ReferenciaExterna,
+            Activo: documento.Activo,
+            FechaCreacion: documento.FechaCreacion,
+            FechaModificacion: documento.FechaModificacion,
+            FechaEliminacion: documento.FechaEliminacion,
+            UsuarioCreacion: documento.UsuarioCreacion,
+            UsuarioModificacion: documento.UsuarioModificacion,
+            UsuarioEliminacion: documento.UsuarioEliminacion);
     }
 
     private async Task<Resultado<List<InmuebleDto>>> ProcesarInmueblesAsync(

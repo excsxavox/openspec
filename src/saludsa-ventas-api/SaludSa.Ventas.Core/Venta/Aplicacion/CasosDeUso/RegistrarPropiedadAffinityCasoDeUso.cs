@@ -9,6 +9,7 @@ namespace SaludSa.Ventas.Nucleo.Venta.Aplicacion.CasosDeUso;
 /// <summary>
 /// Caso de uso para registrar una propiedad/venta en Affinity
 /// Llama al endpoint de Affinity: POST /api/sales/property
+/// Solo consulta a Affinity y retorna la respuesta sin guardar en BD
 /// </summary>
 public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCasoDeUso
 {
@@ -81,7 +82,7 @@ public class RegistrarPropiedadAffinityCasoDeUso : IRegistrarPropiedadAffinityCa
                 var contratoId = response?.ContratoId;
                 var certificado = response?.NumeroCertificado;
                 _logger.LogInformation(
-                    "Propiedad registrada exitosamente - ContratoId: {ContratoId}, Certificado: {Certificado}",
+                    "Propiedad registrada exitosamente en Affinity - ContratoId: {ContratoId}, Certificado: {Certificado}",
                     contratoId, certificado);
             }
 
