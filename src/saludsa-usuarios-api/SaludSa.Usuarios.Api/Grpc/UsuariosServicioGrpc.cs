@@ -91,11 +91,17 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
         {
             if (!Guid.TryParse(request.IdCompania, out var idCompania))
             {
-                _logger.LogWarning("ID de compañía inválido recibido: {IdCompania}", request.IdCompania);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("ID de compañía inválido recibido: {IdCompania}", request.IdCompania);
+                }
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de compañía inválido"));
             }
 
-            _logger.LogInformation("Consultando IdAffinity para IdCompania: {IdCompania}", idCompania);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Consultando IdAffinity para IdCompania: {IdCompania}", idCompania);
+            }
 
             var (idAffinity, encontrado) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
                 idCompania,
@@ -103,12 +109,16 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 
             var idAffinityRespuesta = idAffinity ?? 0; // gRPC no acepta null en int32
 
-            _logger.LogInformation(
-                "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}",
-                idCompania,
-                idAffinity?.ToString() ?? "null",
-                encontrado,
-                idAffinityRespuesta);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idAffinityString = idAffinity?.ToString() ?? "null";
+                _logger.LogInformation(
+                    "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}",
+                    idCompania,
+                    idAffinityString,
+                    encontrado,
+                    idAffinityRespuesta);
+            }
 
             return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
             {

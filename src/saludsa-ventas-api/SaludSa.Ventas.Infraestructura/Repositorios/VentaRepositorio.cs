@@ -16,6 +16,7 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class VentaRepositorio : IVentaRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
+    private const string LogKeyIdCompania = "IdCompania";
     
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
@@ -137,7 +138,7 @@ public class VentaRepositorio : IVentaRepositorio
             // Logging de filtros aplicados
             _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
             {
-                { "IdCompania", filtros.IdCompania?.ToString() ?? "null" },
+                { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
                 { "IdCatEstado", filtros.IdCatEstado ?? "null" },
                 { "TotalVentasActivas", totalActivas.ToString() },
                 { "Pagina", pagina.ToString() },
@@ -174,7 +175,7 @@ public class VentaRepositorio : IVentaRepositorio
                     var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
                     _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
                     {
-                        { "IdCompania", filtros.IdCompania.Value.ToString() },
+                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
                         { "IdCatEstadoBuscado", filtros.IdCatEstado },
                         { "ValoresEncontrados", valoresEncontrados },
                         { "CantidadValoresDistintos", valoresReales.Count.ToString() }
@@ -189,7 +190,7 @@ public class VentaRepositorio : IVentaRepositorio
                     _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
                     {
                         { "CountConEstado", countConEstado.ToString() },
-                        { "IdCompania", filtros.IdCompania.Value.ToString() },
+                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
                         { "IdCatEstado", filtros.IdCatEstado }
                     });
                 }
@@ -250,7 +251,7 @@ public class VentaRepositorio : IVentaRepositorio
             // Logging de filtros aplicados
             _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
             {
-                { "IdCompania", filtros.IdCompania?.ToString() ?? "null" },
+                { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
                 { "IdCatEstado", filtros.IdCatEstado ?? "null" },
                 { "TotalVentasActivas", totalActivas.ToString() }
             });
@@ -294,7 +295,7 @@ public class VentaRepositorio : IVentaRepositorio
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de ventas
     /// </summary>
-    private IQueryable<Venta> AplicarFiltros(
+    private static IQueryable<Venta> AplicarFiltros(
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {

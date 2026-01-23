@@ -76,7 +76,7 @@ public static class ConstructorEntidadesHelper
 
         // Creación nueva - TODOS LOS CAMPOS SON OPCIONALES
         // Usar fecha por defecto si FechaNacimiento es null (la BD requiere un valor)
-        var fechaNacimientoPorDefecto = new DateTime(1900, 1, 1);
+        var fechaNacimientoPorDefecto = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
         
         var configuracion = new ClienteEntity.ClienteConfiguracion
         {

@@ -13,6 +13,8 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 /// </summary>
 public class ConsultarVentasConClienteCasoDeUso
 {
+    private const string LogKeyIdCompania = "IdCompania";
+
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
     private readonly IServicioCatalogos _servicioCatalogos;
@@ -68,7 +70,7 @@ public class ConsultarVentasConClienteCasoDeUso
             // Logging detallado de filtros aplicados
             _loggerEventGrid.Info("Filtros aplicados para consulta de ventas", new Dictionary<string, string>
             {
-                { "IdCompania", idCompania?.ToString() ?? "null" },
+                { LogKeyIdCompania, idCompania?.ToString() ?? "null" },
                 { "IdCompaniaFiltro", idCompania.HasValue ? "SÍ (filtrará por este idCompania)" : "NO (no filtrará por compañía)" },
                 { "IdCatEstado", request.IdCatEstado ?? "null" },
                 { "IdVentas", request.IdVentas?.ToString() ?? "null" },
@@ -110,7 +112,7 @@ public class ConsultarVentasConClienteCasoDeUso
             });
 
             // Obtener información de clientes para todas las ventas (optimizado)
-            var ventasConCliente = await MapearVentasConClienteAsync(ventas, idCompania, cancellationToken);
+            var ventasConCliente = await MapearVentasConClienteAsync(ventas, cancellationToken);
 
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
@@ -146,7 +148,6 @@ public class ConsultarVentasConClienteCasoDeUso
     /// </summary>
     private async Task<List<VentaConClienteDto>> MapearVentasConClienteAsync(
         List<EntidadesVenta.Venta> ventas,
-        Guid? idCompania,
         CancellationToken cancellationToken)
     {
         if (ventas.Count == 0)
@@ -181,7 +182,7 @@ public class ConsultarVentasConClienteCasoDeUso
             {
                 _loggerEventGrid.Info("Consultando IdAffinity por IdTenant (idCompania de venta) mediante gRPC", new Dictionary<string, string>
                 {
-                    { "IdCompania", idCompaniaVenta.ToString() },
+                    { LogKeyIdCompania, idCompaniaVenta.ToString() },
                     { "Nota", "Este idCompania es IdTenant de CompaniaNegocio" }
                 });
 
@@ -195,7 +196,7 @@ public class ConsultarVentasConClienteCasoDeUso
 
                 var logData = new Dictionary<string, string>
                 {
-                    { "IdCompania", idCompaniaVenta.ToString() },
+                    { LogKeyIdCompania, idCompaniaVenta.ToString() },
                     { "IdAffinityObtenido", idAffinity?.ToString() ?? "null" },
                     { "Encontrado", encontrado.ToString() },
                     { "SponsorIdFinal", sponsorId.ToString() },
@@ -224,7 +225,7 @@ public class ConsultarVentasConClienteCasoDeUso
                     ex,
                     new Dictionary<string, string>
                     {
-                        { "IdCompania", idCompaniaVenta.ToString() },
+                        { LogKeyIdCompania, idCompaniaVenta.ToString() },
                         { "SponsorIdDefault", sponsorIdDefault.ToString() },
                         { "TipoExcepcion", ex.GetType().Name },
                         { "Mensaje", ex.Message }
@@ -311,7 +312,7 @@ public class ConsultarVentasConClienteCasoDeUso
             _loggerEventGrid.Info("Mapeando venta con sponsorId obtenido", new Dictionary<string, string>
             {
                 { "IdVentas", venta.IdVentas.ToString() },
-                { "IdCompania", venta.IdCompania.ToString() },
+                { LogKeyIdCompania, venta.IdCompania.ToString() },
                 { "SponsorIdUsado", sponsorIdVenta.ToString() },
                 { "IdProducto", venta.IdProducto.ToString() },
                 { "IdGrupoProducto", venta.IdGrupoProducto.ToString() },

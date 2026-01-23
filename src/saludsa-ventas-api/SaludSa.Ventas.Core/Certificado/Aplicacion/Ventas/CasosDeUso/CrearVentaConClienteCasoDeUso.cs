@@ -59,7 +59,39 @@ public class CrearVentaConClienteCasoDeUso
         string usuarioAuditoria,
         CancellationToken cancellationToken)
     {
-        // Validar que venga Contratante O Empresa (al menos uno)
+        var validacionInicial = ValidarContratanteOEmpresa(request);
+        if (validacionInicial != null)
+            return validacionInicial;
+
+        var esMismoInterviniente = EsMismoIntervinienteEnTodos(request);
+
+        var resultadoContratante = await ProcesarContratanteOEmpresaAsync(
+            request, idCompania, usuarioAuditoria, cancellationToken);
+        if (resultadoContratante.EsFallido)
+            return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(resultadoContratante.Errores);
+
+        var (contratanteInfo, idIntervinienteEmpresa) = resultadoContratante.Valor!;
+
+        var titularInfo = await ProcesarTitularConReutilizacionAsync(
+            request, contratanteInfo, esMismoInterviniente, idCompania, usuarioAuditoria, cancellationToken);
+        if (titularInfo.EsFallido)
+            return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(titularInfo.Errores);
+
+        var facturacionInfo = await ProcesarFacturacionConReutilizacionAsync(
+            request, contratanteInfo, esMismoInterviniente, idCompania, usuarioAuditoria, cancellationToken);
+        if (facturacionInfo.EsFallido)
+            return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(facturacionInfo.Errores);
+
+        return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Exito(
+            (contratanteInfo, titularInfo.Valor!, facturacionInfo.Valor!, idIntervinienteEmpresa));
+    }
+
+    /// <summary>
+    /// Valida que venga Contratante O Empresa (al menos uno)
+    /// </summary>
+    private static Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>? ValidarContratanteOEmpresa(
+        CrearVentaConClienteRequest request)
+    {
         if (request.Contratante == null && request.Empresa == null)
         {
             return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Exito(
@@ -68,118 +100,158 @@ public class CrearVentaConClienteCasoDeUso
                  new ClienteInfo { IdCliente = Guid.Empty, IdInterviniente = Guid.Empty, Tipo = TipoCliente.Facturacion },
                  null));
         }
+        return null;
+    }
 
-        ClienteInfo? contratanteInfo = null;
-        Guid? idIntervinienteEmpresa = null;
-
-        // Detectar si todos tienen el mismo numeroIdentificacion ANTES de procesar
-        var esMismoInterviniente = EsMismoIntervinienteEnTodos(request);
-
-        // 1. Procesar CONTRATANTE O EMPRESA
+    /// <summary>
+    /// Procesa el contratante o empresa según lo que venga en el request
+    /// </summary>
+    private async Task<Resultado<(ClienteInfo? ContratanteInfo, Guid? IdIntervinienteEmpresa)>> ProcesarContratanteOEmpresaAsync(
+        CrearVentaConClienteRequest request,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
         if (request.Contratante != null)
         {
-            // Procesar CONTRATANTE (crea interviniente + cliente)
-            var contratante = await ProcesarYGuardarClienteAsync(
-                request.Contratante, TipoCliente.Contratante, idCompania, usuarioAuditoria, cancellationToken);
-            if (contratante.EsFallido)
-                return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(contratante.Errores);
-
-            contratanteInfo = contratante.Valor!;
+            return await ProcesarContratanteAsync(request.Contratante, idCompania, usuarioAuditoria, cancellationToken);
         }
-        else if (request.Empresa != null)
+
+        if (request.Empresa != null)
         {
-            // Procesar EMPRESA (solo crea interviniente, NO cliente)
-            var empresa = await ProcesarEmpresaAsync(
-                request.Empresa, idCompania, cancellationToken);
-            if (empresa.EsFallido)
-                return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(empresa.Errores);
-
-            idIntervinienteEmpresa = empresa.Valor!;
-            
-            // Cargar el interviniente existente para usarlo como referencia en procesamiento de titular/facturación
-            var intervinienteEmpresa = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                idIntervinienteEmpresa.Value, cancellationToken);
-            
-            // Crear un ClienteInfo vacío para usar como referencia en procesamiento de titular/facturación
-            contratanteInfo = new ClienteInfo
-            {
-                IdCliente = Guid.Empty,
-                IdInterviniente = idIntervinienteEmpresa.Value,
-                ClienteCreado = false,
-                EsActualizacion = false,
-                IntervinienteExistente = intervinienteEmpresa,
-                Tipo = TipoCliente.Contratante
-            };
+            return await ProcesarEmpresaComoContratanteAsync(request.Empresa, idCompania, cancellationToken);
         }
 
-        // 2. Procesar TITULAR
-        // Si es el mismo interviniente que contratante, reutilizar el mismo interviniente y cliente
-        ClienteInfo titularInfo;
+        return Resultado<(ClienteInfo?, Guid?)>.Fallo("Debe proporcionarse Contratante o Empresa");
+    }
+
+    /// <summary>
+    /// Procesa el contratante (crea interviniente + cliente)
+    /// </summary>
+    private async Task<Resultado<(ClienteInfo? ContratanteInfo, Guid? IdIntervinienteEmpresa)>> ProcesarContratanteAsync(
+        ClienteIntervinienteRequest contratanteRequest,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
+        var contratante = await ProcesarYGuardarClienteAsync(
+            contratanteRequest, TipoCliente.Contratante, idCompania, usuarioAuditoria, cancellationToken);
+        
+        if (contratante.EsFallido)
+            return Resultado<(ClienteInfo?, Guid?)>.Fallo(contratante.Errores);
+
+        return Resultado<(ClienteInfo?, Guid?)>.Exito((contratante.Valor!, null));
+    }
+
+    /// <summary>
+    /// Procesa la empresa como contratante (solo crea interviniente, NO cliente)
+    /// </summary>
+    private async Task<Resultado<(ClienteInfo? ContratanteInfo, Guid? IdIntervinienteEmpresa)>> ProcesarEmpresaComoContratanteAsync(
+        IntervinienteFacturacionRequest empresaRequest,
+        Guid idCompania,
+        CancellationToken cancellationToken)
+    {
+        var empresa = await ProcesarEmpresaAsync(empresaRequest, idCompania, cancellationToken);
+        if (empresa.EsFallido)
+            return Resultado<(ClienteInfo?, Guid?)>.Fallo(empresa.Errores);
+
+        var idIntervinienteEmpresa = empresa.Valor!;
+        var intervinienteEmpresa = await _intervinienteRepositorio.ObtenerPorIdAsync(
+            idIntervinienteEmpresa, cancellationToken);
+        
+        var contratanteInfo = new ClienteInfo
+        {
+            IdCliente = Guid.Empty,
+            IdInterviniente = idIntervinienteEmpresa,
+            ClienteCreado = false,
+            EsActualizacion = false,
+            IntervinienteExistente = intervinienteEmpresa,
+            Tipo = TipoCliente.Contratante
+        };
+
+        return Resultado<(ClienteInfo?, Guid?)>.Exito((contratanteInfo, idIntervinienteEmpresa));
+    }
+
+    /// <summary>
+    /// Procesa el titular con lógica de reutilización si es el mismo interviniente
+    /// </summary>
+    private async Task<Resultado<ClienteInfo>> ProcesarTitularConReutilizacionAsync(
+        CrearVentaConClienteRequest request,
+        ClienteInfo? contratanteInfo,
+        bool esMismoInterviniente,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
         if (esMismoInterviniente && contratanteInfo != null)
         {
-            // Asegurar que el interviniente esté cargado
-            var intervinienteParaTitular = contratanteInfo.IntervinienteExistente;
-            if (intervinienteParaTitular == null && contratanteInfo.IdInterviniente != Guid.Empty)
-            {
-                intervinienteParaTitular = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                    contratanteInfo.IdInterviniente, cancellationToken);
-            }
-            
-            // Reutilizar el mismo interviniente y cliente del contratante
-            titularInfo = new ClienteInfo
-            {
-                IdCliente = contratanteInfo.IdCliente,
-                IdInterviniente = contratanteInfo.IdInterviniente,
-                ClienteCreado = false,
-                EsActualizacion = false,
-                IntervinienteExistente = intervinienteParaTitular,
-                Tipo = TipoCliente.Titular
-            };
-        }
-        else
-        {
-            var titular = await ProcesarTitularAsync(
-                request.Titular, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
-            if (titular.EsFallido)
-                return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(titular.Errores);
-            titularInfo = titular.Valor!;
+            var intervinienteCargado = await AsegurarIntervinienteCargadoAsync(contratanteInfo, cancellationToken);
+            return Resultado<ClienteInfo>.Exito(CrearClienteInfoReutilizado(
+                contratanteInfo, intervinienteCargado, TipoCliente.Titular));
         }
 
-        // 3. Procesar FACTURACIÓN
-        // Si es el mismo interviniente que contratante, reutilizar el mismo interviniente y cliente
-        ClienteInfo facturacionInfo;
+        return await ProcesarTitularAsync(
+            request.Titular, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+    }
+
+    /// <summary>
+    /// Procesa la facturación con lógica de reutilización si es el mismo interviniente
+    /// </summary>
+    private async Task<Resultado<ClienteInfo>> ProcesarFacturacionConReutilizacionAsync(
+        CrearVentaConClienteRequest request,
+        ClienteInfo? contratanteInfo,
+        bool esMismoInterviniente,
+        Guid idCompania,
+        string usuarioAuditoria,
+        CancellationToken cancellationToken)
+    {
         if (esMismoInterviniente && contratanteInfo != null)
         {
-            // Asegurar que el interviniente esté cargado
-            var intervinienteParaFacturacion = contratanteInfo.IntervinienteExistente;
-            if (intervinienteParaFacturacion == null && contratanteInfo.IdInterviniente != Guid.Empty)
-            {
-                intervinienteParaFacturacion = await _intervinienteRepositorio.ObtenerPorIdAsync(
-                    contratanteInfo.IdInterviniente, cancellationToken);
-            }
-            
-            // Reutilizar el mismo interviniente y cliente del contratante
-            facturacionInfo = new ClienteInfo
-            {
-                IdCliente = contratanteInfo.IdCliente,
-                IdInterviniente = contratanteInfo.IdInterviniente,
-                ClienteCreado = false,
-                EsActualizacion = false,
-                IntervinienteExistente = intervinienteParaFacturacion,
-                Tipo = TipoCliente.Facturacion
-            };
-        }
-        else
-        {
-            var facturacion = await ProcesarFacturacionAsync(
-                request.Facturacion, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
-            if (facturacion.EsFallido)
-                return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Fallo(facturacion.Errores);
-            facturacionInfo = facturacion.Valor!;
+            var intervinienteCargado = await AsegurarIntervinienteCargadoAsync(contratanteInfo, cancellationToken);
+            return Resultado<ClienteInfo>.Exito(CrearClienteInfoReutilizado(
+                contratanteInfo, intervinienteCargado, TipoCliente.Facturacion));
         }
 
-        return Resultado<(ClienteInfo?, ClienteInfo, ClienteInfo, Guid?)>.Exito(
-            (contratanteInfo, titularInfo, facturacionInfo, idIntervinienteEmpresa));
+        return await ProcesarFacturacionAsync(
+            request.Facturacion, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+    }
+
+    /// <summary>
+    /// Asegura que el interviniente esté cargado en memoria
+    /// </summary>
+    private async Task<Interviniente?> AsegurarIntervinienteCargadoAsync(
+        ClienteInfo contratanteInfo,
+        CancellationToken cancellationToken)
+    {
+        if (contratanteInfo.IntervinienteExistente != null)
+            return contratanteInfo.IntervinienteExistente;
+
+        if (contratanteInfo.IdInterviniente != Guid.Empty)
+        {
+            return await _intervinienteRepositorio.ObtenerPorIdAsync(
+                contratanteInfo.IdInterviniente, cancellationToken);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Crea un ClienteInfo reutilizando el interviniente del contratante
+    /// </summary>
+    private static ClienteInfo CrearClienteInfoReutilizado(
+        ClienteInfo contratanteInfo,
+        Interviniente? intervinienteCargado,
+        TipoCliente tipoCliente)
+    {
+        return new ClienteInfo
+        {
+            IdCliente = contratanteInfo.IdCliente,
+            IdInterviniente = contratanteInfo.IdInterviniente,
+            ClienteCreado = false,
+            EsActualizacion = false,
+            IntervinienteExistente = intervinienteCargado,
+            Tipo = tipoCliente
+        };
     }
 
     /// <summary>
@@ -1361,7 +1433,7 @@ public class CrearVentaConClienteCasoDeUso
                             IdCatEstadoCivil: string.Empty,
                             IdCatNacionalidad: string.Empty,
                             IdCatProvinciaNacimiento: request.IdCatProvincia ?? string.Empty,
-                            FechaNacimiento: new DateTime(1900, 1, 1), // Valor por defecto para BD que requiere fecha
+                            FechaNacimiento: new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), // Valor por defecto para BD que requiere fecha
                             IdCatOcupacion: string.Empty,
                             IdCatProvinciaResidencia: request.IdCatProvincia ?? string.Empty,
                             IdCatCiudadResidencia: request.IdCatCiudad ?? string.Empty,
@@ -1402,7 +1474,7 @@ public class CrearVentaConClienteCasoDeUso
                             IdCatEstadoCivil: string.Empty,
                             IdCatNacionalidad: string.Empty,
                             IdCatProvinciaNacimiento: ValorPorDefectoNoAplica,
-                            FechaNacimiento: new DateTime(1900, 1, 1), // Valor por defecto para BD que requiere fecha
+                            FechaNacimiento: new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), // Valor por defecto para BD que requiere fecha
                             IdCatOcupacion: string.Empty,
                             IdCatProvinciaResidencia: ValorPorDefectoNoAplica,
                             IdCatCiudadResidencia: ValorPorDefectoNoAplica,
