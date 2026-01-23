@@ -1270,8 +1270,8 @@ public class ReporteControlador : ControllerBase
     /// <summary>
     /// Valida las condiciones comunes de un request de exportación
     /// </summary>
-    /// <returns>IActionResult con el error si la validación falla, null si es válido</returns>
-    private IActionResult? ValidarRequestExportacion(ExportarReporteRequest request)
+    /// <returns>BadRequestObjectResult con el error si la validación falla, null si es válido</returns>
+    private BadRequestObjectResult? ValidarRequestExportacion(ExportarReporteRequest request)
     {
         if (request.TipoExportacion != ExportType.Excel)
         {

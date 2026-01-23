@@ -280,6 +280,7 @@ public class ActualizarVentaCompletaCasoDeUso
             IdGeneradoPorUsuario: d.IdGeneradoPorUsuario,
             FechaGeneracion: d.FechaGeneracion,
             ReferenciaExterna: d.ReferenciaExterna,
+            IdContratoAffinity: d.IdContratoAffinity,
             Activo: d.Activo,
             FechaCreacion: d.FechaCreacion,
             FechaModificacion: d.FechaModificacion,
@@ -789,6 +790,7 @@ public class ActualizarVentaCompletaCasoDeUso
             IdGeneradoPorUsuario = request.IdGeneradoPorUsuario!.Value,
             FechaGeneracion = request.FechaGeneracion,
             ReferenciaExterna = request.ReferenciaExterna,
+            IdContratoAffinity = request.IdContratoAffinity,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -852,6 +854,9 @@ public class ActualizarVentaCompletaCasoDeUso
         if (request.ReferenciaExterna != null)
             documento.ReferenciaExterna = request.ReferenciaExterna;
 
+        if (request.IdContratoAffinity.HasValue)
+            documento.IdContratoAffinity = request.IdContratoAffinity.Value;
+
         documento.FechaModificacion = DateTime.UtcNow;
         documento.UsuarioModificacion = usuarioAuditoria;
     }
@@ -900,6 +905,7 @@ public class ActualizarVentaCompletaCasoDeUso
             IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
             FechaGeneracion: documento.FechaGeneracion,
             ReferenciaExterna: documento.ReferenciaExterna,
+            IdContratoAffinity: documento.IdContratoAffinity,
             Activo: documento.Activo,
             FechaCreacion: documento.FechaCreacion,
             FechaModificacion: documento.FechaModificacion,

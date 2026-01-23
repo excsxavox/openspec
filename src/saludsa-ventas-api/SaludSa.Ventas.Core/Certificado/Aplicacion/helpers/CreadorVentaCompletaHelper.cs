@@ -170,6 +170,7 @@ public class CreadorVentaCompletaHelper
                 IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
                 FechaGeneracion = documentoRequest.FechaGeneracion ?? DateTime.UtcNow,
                 ReferenciaExterna = documentoRequest.ReferenciaExterna,
+                IdContratoAffinity = documentoRequest.IdContratoAffinity,
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow,
                 UsuarioCreacion = usuarioAuditoria
