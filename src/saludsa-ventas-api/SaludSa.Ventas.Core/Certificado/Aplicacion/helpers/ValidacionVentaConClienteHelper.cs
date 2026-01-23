@@ -59,6 +59,9 @@ public static class ValidacionVentaConClienteHelper
 
     private static void ValidarCamposPersonaNatural(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
     {
+        if (request.Cliente == null)
+            return;
+
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
             camposFaltantes.Add("Cliente.IdCatGenero");
 
@@ -80,6 +83,9 @@ public static class ValidacionVentaConClienteHelper
 
     private static void ValidarCamposComunes(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
     {
+        if (request.Cliente == null)
+            return;
+
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
             camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
 

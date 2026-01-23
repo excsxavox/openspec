@@ -512,6 +512,37 @@ public class ServicioUsuarios : IServicioUsuarios
         return nombresDict;
     }
 
+    /// <inheritdoc />
+    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        // Intentar usar gRPC primero si está disponible
+        if (_usuariosGrpcClient != null)
+        {
+            try
+            {
+                return await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener IdAffinity por compañía mediante gRPC",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdCompania, idCompania.ToString() },
+                        { ClaveLogMensaje, ex.Message }
+                    });
+                throw;
+            }
+        }
+
+        // Si gRPC no está disponible, lanzar excepción ya que no hay fallback HTTP para este método
+        throw new InvalidOperationException(
+            "El cliente gRPC no está configurado. No se puede obtener IdAffinity por compañía sin gRPC.");
+    }
+
     // DTOs para deserializar las respuestas de la API de usuarios
     private sealed record RespuestaApi<T>(T? Datos, bool Exito, string? Mensaje, List<string>? Errores);
     

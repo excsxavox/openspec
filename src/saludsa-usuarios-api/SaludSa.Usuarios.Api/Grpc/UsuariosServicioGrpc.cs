@@ -36,7 +36,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     }
 
     public override async Task<UsuariosGrpc.UsuarioRespuestaGrpc> ObtenerPorCorreo(
-        UsuariosGrpc.ObtenerPorCorreoSolicitud request, asdssadsaadasdasd
+        UsuariosGrpc.ObtenerPorCorreoSolicitud request,
         ServerCallContext context)
     {
         try

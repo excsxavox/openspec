@@ -53,15 +53,6 @@ public class VentasControlador : ControllerBase
         try
         {
             var idCompania = User.ObtenerIdCompania();
-            
-            _loggerEventGrid.Info("Consulta de ventas con cliente", new Dictionary<string, string>
-            {
-                { ClaveLogAccion, "ConsultarVentas" },
-                { "IdCatEstado", idCatEstado ?? "Todos" },
-                { "IdCompania", idCompania?.ToString() ?? "null (sin filtro)" },
-                { "Pagina", pagina?.ToString() ?? "Sin paginación" },
-                { "TamanoPagina", tamanoPagina?.ToString() ?? "Sin paginación" }
-            });
 
             var request = new ConsultarVentasRequest(
                 IdCatEstado: idCatEstado);

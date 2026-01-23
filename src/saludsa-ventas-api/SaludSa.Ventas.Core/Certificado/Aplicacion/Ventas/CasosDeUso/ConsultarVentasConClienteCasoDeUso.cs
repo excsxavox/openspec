@@ -139,6 +139,7 @@ public class ConsultarVentasConClienteCasoDeUso
     /// <summary>
     /// Mapea las ventas agregando información de clientes y catálogos
     /// Optimizado para evitar consultas N+1 usando Include
+    /// Obtiene el IdAffinity (idSponsor) desde la tabla de ventas mediante gRPC de usuarios
     /// </summary>
     private async Task<List<VentaConClienteDto>> MapearVentasConClienteAsync(
         List<EntidadesVenta.Venta> ventas,
@@ -152,20 +153,105 @@ public class ConsultarVentasConClienteCasoDeUso
 
         const long sponsorIdDefault = 9L;
 
+        // Obtener los idCompania únicos de las ventas (desde la tabla de ventas)
+        var idsCompaniasUnicos = ventas
+            .Select(v => v.IdCompania)
+            .Distinct()
+            .ToList();
+
+        // Obtener IdAffinity (idSponsor) para cada idCompania único mediante gRPC
+        var companiaSponsorDict = new Dictionary<Guid, long>();
+        var tareasObtenerAffinity = idsCompaniasUnicos.Select(async idCompaniaVenta =>
+        {
+            try
+            {
+                var (idAffinity, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
+                    idCompaniaVenta,
+                    cancellationToken);
+
+                var sponsorId = encontrado && idAffinity.HasValue 
+                    ? idAffinity.Value 
+                    : sponsorIdDefault;
+
+                return (idCompaniaVenta, sponsorId);
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener IdAffinity por compañía, usando valor por defecto",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { "IdCompania", idCompaniaVenta.ToString() },
+                        { "SponsorIdDefault", sponsorIdDefault.ToString() }
+                    });
+                return (idCompaniaVenta, sponsorIdDefault);
+            }
+        });
+
+        var resultadosAffinity = await Task.WhenAll(tareasObtenerAffinity);
+        foreach (var (idCompaniaVenta, sponsorId) in resultadosAffinity)
+        {
+            companiaSponsorDict[idCompaniaVenta] = sponsorId;
+        }
+
+        // Obtener los sponsorId únicos para consultar catálogos
+        var sponsorIdsUnicos = companiaSponsorDict.Values.Distinct().ToList();
+
         // Cargar datos necesarios en paralelo
         var clientesDict = await ObtenerClientesAsync(ventas, cancellationToken);
-        var (productosDict, gruposProductoDict, planesCompletosDict) = await ObtenerInformacionCatalogosAsync(sponsorIdDefault, cancellationToken);
-        var (nombresZonasDict, nombresLugaresDict) = await ObtenerNombresZonificacionAsync(ventas, idCompania, sponsorIdDefault, cancellationToken);
+        
+        // Consultar catálogos para cada sponsorId único
+        var catalogosPorSponsor = new Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)>();
+        var tareasCatalogos = sponsorIdsUnicos.Select(async sponsorId =>
+        {
+            var catalogos = await ObtenerInformacionCatalogosAsync(sponsorId, cancellationToken);
+            return (sponsorId, catalogos);
+        });
 
-        // Mapear cada venta
-        return ventas.Select(venta => MapearVentaIndividual(
-            venta,
-            clientesDict,
-            productosDict,
-            gruposProductoDict,
-            planesCompletosDict,
-            nombresZonasDict,
-            nombresLugaresDict)).ToList();
+        var resultadosCatalogos = await Task.WhenAll(tareasCatalogos);
+        foreach (var (sponsorId, catalogos) in resultadosCatalogos)
+        {
+            catalogosPorSponsor[sponsorId] = catalogos;
+        }
+
+        // Crear diccionario inverso: sponsorId -> primer idCompania (para fallback HTTP si es necesario)
+        var sponsorIdCompaniaDict = companiaSponsorDict
+            .GroupBy(kvp => kvp.Value)
+            .ToDictionary(g => g.Key, g => g.First().Key);
+
+        // Consultar zonificación para cada sponsorId único
+        var zonificacionPorSponsor = new Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)>();
+        var tareasZonificacion = sponsorIdsUnicos.Select(async sponsorId =>
+        {
+            // Usar el primer idCompania correspondiente a este sponsorId para el fallback HTTP
+            var idCompaniaParaFallback = sponsorIdCompaniaDict.GetValueOrDefault(sponsorId);
+            var zonificacion = await ObtenerNombresZonificacionAsync(ventas, idCompaniaParaFallback, sponsorId, cancellationToken);
+            return (sponsorId, zonificacion);
+        });
+
+        var resultadosZonificacion = await Task.WhenAll(tareasZonificacion);
+        foreach (var (sponsorId, zonificacion) in resultadosZonificacion)
+        {
+            zonificacionPorSponsor[sponsorId] = zonificacion;
+        }
+
+        // Mapear cada venta usando los catálogos correspondientes a su sponsorId
+        return ventas.Select(venta =>
+        {
+            var sponsorIdVenta = companiaSponsorDict[venta.IdCompania];
+            var (productosDict, gruposProductoDict, planesCompletosDict) = catalogosPorSponsor[sponsorIdVenta];
+            var (nombresZonasDict, nombresLugaresDict) = zonificacionPorSponsor[sponsorIdVenta];
+
+            return MapearVentaIndividual(
+                venta,
+                clientesDict,
+                productosDict,
+                gruposProductoDict,
+                planesCompletosDict,
+                nombresZonasDict,
+                nombresLugaresDict);
+        }).ToList();
     }
 
     /// <summary>
@@ -188,14 +274,15 @@ public class ConsultarVentasConClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene información de catálogos (planes, productos y grupos de productos)
+    /// Obtiene información de catálogos (planes, productos y grupos de productos) mediante gRPC usando el sponsorId
     /// </summary>
     private async Task<(Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> ObtenerInformacionCatalogosAsync(
-        long sponsorIdDefault,
+        long sponsorId,
         CancellationToken cancellationToken)
     {
+        // Consultar planes mediante gRPC de catálogos usando el sponsorId obtenido del gRPC de usuarios
         var planesCompletosDict = await _servicioCatalogos.ObtenerPlanesCompletosAsync(
-            sponsorIdDefault,
+            sponsorId,
             cancellationToken);
 
         var productosDict = planesCompletosDict.Values
@@ -212,12 +299,12 @@ public class ConsultarVentasConClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene los nombres de zonas y lugares desde catálogos o servicio de usuarios
+    /// Obtiene los nombres de zonas y lugares desde catálogos o servicio de usuarios mediante gRPC usando el sponsorId
     /// </summary>
     private async Task<(Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)> ObtenerNombresZonificacionAsync(
         List<EntidadesVenta.Venta> ventas,
         Guid? idCompania,
-        long sponsorIdDefault,
+        long sponsorId,
         CancellationToken cancellationToken)
     {
         var idsZonas = ventas
@@ -235,7 +322,7 @@ public class ConsultarVentasConClienteCasoDeUso
         var (nombresZonasDictCatalogo, nombresLugaresDictCatalogo) = await _servicioCatalogos.ObtenerNombresZonificacionAsync(
             idsZonas,
             idsLugares,
-            sponsorIdDefault,
+            sponsorId,
             cancellationToken);
 
         var nombresZonasDict = nombresZonasDictCatalogo.Count > 0
