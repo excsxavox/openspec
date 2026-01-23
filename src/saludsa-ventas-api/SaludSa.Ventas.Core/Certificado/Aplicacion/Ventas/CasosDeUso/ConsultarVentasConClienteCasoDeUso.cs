@@ -150,28 +150,54 @@ public class ConsultarVentasConClienteCasoDeUso
             return new List<VentaConClienteDto>();
         }
 
-        // Obtener todos los IDs de clientes únicos
+        const long sponsorIdDefault = 9L;
+
+        // Cargar datos necesarios en paralelo
+        var clientesDict = await ObtenerClientesAsync(ventas, cancellationToken);
+        var (productosDict, gruposProductoDict, planesCompletosDict) = await ObtenerInformacionCatalogosAsync(sponsorIdDefault, cancellationToken);
+        var (nombresZonasDict, nombresLugaresDict) = await ObtenerNombresZonificacionAsync(ventas, idCompania, sponsorIdDefault, cancellationToken);
+
+        // Mapear cada venta
+        return ventas.Select(venta => MapearVentaIndividual(
+            venta,
+            clientesDict,
+            productosDict,
+            gruposProductoDict,
+            planesCompletosDict,
+            nombresZonasDict,
+            nombresLugaresDict)).ToList();
+    }
+
+    /// <summary>
+    /// Obtiene los clientes únicos de las ventas
+    /// </summary>
+    private async Task<Dictionary<Guid, EntidadesCliente.Cliente>> ObtenerClientesAsync(
+        List<EntidadesVenta.Venta> ventas,
+        CancellationToken cancellationToken)
+    {
         var idsClientes = ventas
             .Select(v => v.IdClienteTipoTitular)
             .Distinct()
             .ToList();
 
-        // Cargar todos los clientes con sus intervinientes de una vez (optimizado)
         var clientesConInterviniente = await _clienteRepositorio.ObtenerPorIdsConIntervinienteAsync(
             idsClientes,
             cancellationToken);
 
-        var clientesDict = clientesConInterviniente
-            .ToDictionary(c => c.IdClientes, c => c);
+        return clientesConInterviniente.ToDictionary(c => c.IdClientes, c => c);
+    }
 
-        // Obtener información de catálogos (productos, grupos de productos y planes)
-        // Usar un sponsorId por defecto (9L es el valor común en el sistema)
-        const long sponsorIdDefault = 9L;
+    /// <summary>
+    /// Obtiene información de catálogos (planes, productos y grupos de productos)
+    /// </summary>
+    private async Task<(Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)> ObtenerInformacionCatalogosAsync(
+        long sponsorIdDefault,
+        CancellationToken cancellationToken)
+    {
         var planesCompletosDict = await _servicioCatalogos.ObtenerPlanesCompletosAsync(
             sponsorIdDefault,
             cancellationToken);
 
-        // Crear diccionarios para búsqueda rápida por ID
         var productosDict = planesCompletosDict.Values
             .Where(p => p.ProductoId > 0)
             .GroupBy(p => p.ProductoId)
@@ -182,7 +208,18 @@ public class ConsultarVentasConClienteCasoDeUso
             .GroupBy(p => p.GrupoProductoId!.Value)
             .ToDictionary(g => g.Key, g => g.First().GrupoProductoNombre ?? string.Empty);
 
-        // Obtener todos los IDs únicos de zonas y lugares para optimizar las consultas
+        return (productosDict, gruposProductoDict, planesCompletosDict);
+    }
+
+    /// <summary>
+    /// Obtiene los nombres de zonas y lugares desde catálogos o servicio de usuarios
+    /// </summary>
+    private async Task<(Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)> ObtenerNombresZonificacionAsync(
+        List<EntidadesVenta.Venta> ventas,
+        Guid? idCompania,
+        long sponsorIdDefault,
+        CancellationToken cancellationToken)
+    {
         var idsZonas = ventas
             .Where(v => v.IdJerarquiaZona != Guid.Empty)
             .Select(v => v.IdJerarquiaZona)
@@ -195,77 +232,102 @@ public class ConsultarVentasConClienteCasoDeUso
             .Distinct()
             .ToList();
 
-        // Obtener nombres de zonas y lugares
-        // Primero intentar desde el catálogo de zonificación, luego desde usuarios si es necesario
         var (nombresZonasDictCatalogo, nombresLugaresDictCatalogo) = await _servicioCatalogos.ObtenerNombresZonificacionAsync(
             idsZonas,
             idsLugares,
-            sponsorIdDefault, // Reutilizar la constante definida arriba
+            sponsorIdDefault,
             cancellationToken);
 
-        // Si el catálogo no devolvió nombres (porque usa IDs numéricos diferentes a los GUIDs),
-        // obtener desde el servicio de usuarios que maneja las jerarquías con GUIDs
-        var nombresZonasDict = nombresZonasDictCatalogo.Count > 0 
-            ? nombresZonasDictCatalogo 
+        var nombresZonasDict = nombresZonasDictCatalogo.Count > 0
+            ? nombresZonasDictCatalogo
             : await _servicioUsuarios.ObtenerNombresZonasAsync(idsZonas, idCompania, cancellationToken);
 
-        var nombresLugaresDict = nombresLugaresDictCatalogo.Count > 0 
-            ? nombresLugaresDictCatalogo 
+        var nombresLugaresDict = nombresLugaresDictCatalogo.Count > 0
+            ? nombresLugaresDictCatalogo
             : await _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken);
 
-        // Mapear ventas con información de clientes, catálogos, zonas y lugares
-        var ventasConCliente = new List<VentaConClienteDto>();
+        return (nombresZonasDict, nombresLugaresDict);
+    }
 
-        foreach (var venta in ventas)
-        {
-            var cliente = clientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
-            var nombreCliente = ObtenerNombreCliente(cliente);
+    /// <summary>
+    /// Mapea una venta individual agregando información de clientes, catálogos, zonas y lugares
+    /// </summary>
+    private VentaConClienteDto MapearVentaIndividual(
+        EntidadesVenta.Venta venta,
+        Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
+        Dictionary<int, string> productosDict,
+        Dictionary<int, string> gruposProductoDict,
+        Dictionary<int, PlanCompletoInfo> planesCompletosDict,
+        Dictionary<Guid, string> nombresZonasDict,
+        Dictionary<Guid, string> nombresLugaresDict)
+    {
+        var cliente = clientesDict.GetValueOrDefault(venta.IdClienteTipoTitular);
+        var nombreCliente = ObtenerNombreCliente(cliente);
 
-            // Obtener información de catálogos
-            var nombreProducto = venta.IdProducto > 0 && productosDict.TryGetValue(venta.IdProducto, out var prodNombre)
-                ? prodNombre
-                : null;
+        var nombreProducto = ObtenerNombreProducto(venta.IdProducto, productosDict);
+        var nombreGrupoProducto = ObtenerNombreGrupoProducto(venta.IdGrupoProducto, gruposProductoDict);
+        var nombrePlan = ObtenerNombrePlan(venta.IdPlan, planesCompletosDict);
+        var nombreZona = ObtenerNombreZona(venta.IdJerarquiaZona, nombresZonasDict);
+        var nombreLugar = ObtenerNombreLugar(venta.IdLugar, nombresLugaresDict);
 
-            var nombreGrupoProducto = venta.IdGrupoProducto > 0 && gruposProductoDict.TryGetValue(venta.IdGrupoProducto, out var grupoNombre)
-                ? grupoNombre
-                : null;
+        return new VentaConClienteDto(
+            IdVentas: venta.IdVentas,
+            IdProducto: venta.IdProducto,
+            NombreProducto: nombreProducto,
+            FechaVenta: venta.FechaVenta,
+            IdGrupoProducto: venta.IdGrupoProducto,
+            NombreGrupoProducto: nombreGrupoProducto,
+            IdPlan: venta.IdPlan,
+            NombrePlan: nombrePlan,
+            IdVendedor: venta.IdVendedor,
+            NombreVendedor: venta.UsuarioCreacion,
+            IdCliente: venta.IdClienteTipoTitular,
+            NombreCliente: nombreCliente,
+            IdCatEstado: venta.IdCatEstado,
+            IdJerarquiaZona: venta.IdJerarquiaZona,
+            NombreJerarquiaZona: nombreZona,
+            IdLugar: venta.IdLugar,
+            NombreLugar: nombreLugar);
+    }
 
-            var nombrePlan = venta.IdPlan > 0 && planesCompletosDict.TryGetValue(venta.IdPlan, out var planInfo)
-                ? planInfo.PlanNombre
-                : null;
+    /// <summary>
+    /// Obtiene el nombre del producto desde el diccionario
+    /// </summary>
+    private static string? ObtenerNombreProducto(int idProducto, Dictionary<int, string> productosDict)
+    {
+        return idProducto > 0 && productosDict.TryGetValue(idProducto, out var nombre) ? nombre : null;
+    }
 
-            // Obtener nombres de zona y lugar desde el servicio de usuarios
-            var nombreZona = venta.IdJerarquiaZona != Guid.Empty && nombresZonasDict.TryGetValue(venta.IdJerarquiaZona, out var zonaNombre)
-                ? zonaNombre
-                : null;
+    /// <summary>
+    /// Obtiene el nombre del grupo de producto desde el diccionario
+    /// </summary>
+    private static string? ObtenerNombreGrupoProducto(int idGrupoProducto, Dictionary<int, string> gruposProductoDict)
+    {
+        return idGrupoProducto > 0 && gruposProductoDict.TryGetValue(idGrupoProducto, out var nombre) ? nombre : null;
+    }
 
-            var nombreLugar = venta.IdLugar != Guid.Empty && nombresLugaresDict.TryGetValue(venta.IdLugar, out var lugarNombre)
-                ? lugarNombre
-                : null;
+    /// <summary>
+    /// Obtiene el nombre del plan desde el diccionario
+    /// </summary>
+    private static string? ObtenerNombrePlan(int idPlan, Dictionary<int, PlanCompletoInfo> planesCompletosDict)
+    {
+        return idPlan > 0 && planesCompletosDict.TryGetValue(idPlan, out var planInfo) ? planInfo.PlanNombre : null;
+    }
 
-            var ventaConCliente = new VentaConClienteDto(
-                IdVentas: venta.IdVentas,
-                IdProducto: venta.IdProducto,                    // ID del catálogo Producto
-                NombreProducto: nombreProducto,                  // Nombre del producto (obtenido del catálogo)
-                FechaVenta: venta.FechaVenta,                    // Fecha de la venta
-                IdGrupoProducto: venta.IdGrupoProducto,         // ID del catálogo GrupoPlan
-                NombreGrupoProducto: nombreGrupoProducto,        // Nombre del grupo de producto (obtenido del catálogo)
-                IdPlan: venta.IdPlan,                            // ID del catálogo Plan
-                NombrePlan: nombrePlan,                          // Nombre del plan (obtenido del catálogo)
-                IdVendedor: venta.IdVendedor,                   // ID del vendedor
-                NombreVendedor: venta.UsuarioCreacion,          // Nombre del vendedor (es el mismo que UsuarioCreacion)
-                IdCliente: venta.IdClienteTipoTitular,          // ID del cliente
-                NombreCliente: nombreCliente,                    // Nombre del cliente (si existe relación)
-                IdCatEstado: venta.IdCatEstado,                 // Estado de la venta
-                IdJerarquiaZona: venta.IdJerarquiaZona,         // ID de jerarquía de zona
-                NombreJerarquiaZona: nombreZona,                // Nombre de jerarquía de zona (obtenido del servicio de usuarios)
-                IdLugar: venta.IdLugar,                         // ID de lugar
-                NombreLugar: nombreLugar);                       // Nombre del lugar (obtenido del servicio de usuarios)
+    /// <summary>
+    /// Obtiene el nombre de la zona desde el diccionario
+    /// </summary>
+    private static string? ObtenerNombreZona(Guid idJerarquiaZona, Dictionary<Guid, string> nombresZonasDict)
+    {
+        return idJerarquiaZona != Guid.Empty && nombresZonasDict.TryGetValue(idJerarquiaZona, out var nombre) ? nombre : null;
+    }
 
-            ventasConCliente.Add(ventaConCliente);
-        }
-
-        return ventasConCliente;
+    /// <summary>
+    /// Obtiene el nombre del lugar desde el diccionario
+    /// </summary>
+    private static string? ObtenerNombreLugar(Guid idLugar, Dictionary<Guid, string> nombresLugaresDict)
+    {
+        return idLugar != Guid.Empty && nombresLugaresDict.TryGetValue(idLugar, out var nombre) ? nombre : null;
     }
 
     /// <summary>

@@ -14,6 +14,29 @@ namespace SaludSa.Ventas.Infraestructura;
 
 public static class InyeccionDependencias
 {
+    private const string HeaderAccept = "Accept";
+    private const string ContentTypeApplicationJson = "application/json";
+
+    /// <summary>
+    /// Normaliza una URL base asegurando que termine con '/' para que las rutas relativas funcionen correctamente
+    /// </summary>
+    private static Uri NormalizarBaseUri(string baseUrl)
+    {
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            throw new ArgumentException("La URL base no puede ser nula o vacía", nameof(baseUrl));
+        }
+
+        // Asegurar que la URL termine con '/'
+        var normalizedUrl = baseUrl.TrimEnd();
+        if (!normalizedUrl.EndsWith('/', StringComparison.Ordinal))
+        {
+            normalizedUrl += '/';
+        }
+
+        return new Uri(normalizedUrl, UriKind.Absolute);
+    }
+
     /// <summary>
     /// Registra servicios de la capa de Infraestructura
     /// </summary>
@@ -48,11 +71,9 @@ public static class InyeccionDependencias
         {
             services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
             {
-                // IMPORTANTE: BaseAddress DEBE terminar con '/' para que las rutas relativas funcionen correctamente
-                var baseUri = affinityBaseUrl.EndsWith('/') ? affinityBaseUrl : affinityBaseUrl + "/";
-                client.BaseAddress = new Uri(baseUri);
+                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
                 client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
         else
@@ -62,22 +83,22 @@ public static class InyeccionDependencias
             services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
 
         // Cliente HTTP para consumir el microservicio de Usuarios
         // Usa la configuración: Usuarios:BaseUrl (puerto 5109 para HTTP REST)
         // NO usar gRPC:UsuariosUrl aquí porque es para gRPC (puerto 5012)
-        var usuariosBaseUrl = configuration["Usuarios:BaseUrl"] ?? "http://localhost:5109";
+        var usuariosBaseUrl = configuration["Usuarios:BaseUrl"];
         
         if (!string.IsNullOrEmpty(usuariosBaseUrl))
         {
             services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
             {
-                client.BaseAddress = new Uri(usuariosBaseUrl.TrimEnd('/') + "/");
+                client.BaseAddress = NormalizarBaseUri(usuariosBaseUrl);
                 client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
         else
@@ -86,7 +107,7 @@ public static class InyeccionDependencias
             services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(30);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
 

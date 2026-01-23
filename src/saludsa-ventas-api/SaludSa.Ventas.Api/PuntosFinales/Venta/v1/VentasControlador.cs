@@ -19,9 +19,7 @@ public class VentasControlador : ControllerBase
 {
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogAccion = "Accion";
-    private const string UsuarioSistema = "sistema";
     private const string MensajeErrorAutorizacion = "Error de autorización";
-    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
