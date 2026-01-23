@@ -122,9 +122,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         // 8. Extraer datos del método de pago (JSON)
         var (idTipoPago, tipoCuenta, numeroCuenta) = ExtraerDatosMetodoPago(metodoPagoActivo);
 
-        // 9. Construir NumeroPoliza
-        var numeroPoliza = documentoCertificado?.NumeroCertificado != null
-            ? $"POL-{documentoCertificado.NumeroCertificado}"
+        // 9. Construir NumeroPoliza desde IdContratoAffinity (contract_id de Affinity)
+        var numeroPoliza = documentoCertificado?.IdContratoAffinity != null
+            ? documentoCertificado.IdContratoAffinity.Value.ToString()
             : null;
 
         // 10. Obtener NombrePlan desde servicio externo
