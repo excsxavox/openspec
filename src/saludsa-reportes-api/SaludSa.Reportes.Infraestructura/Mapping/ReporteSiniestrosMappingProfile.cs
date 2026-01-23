@@ -51,7 +51,7 @@ public class ReporteSiniestrosMappingProfile : Profile
     /// <summary>
     /// Converter para convertir Poliza de int? a string?
     /// </summary>
-    private class PolizaConverter : IValueConverter<int?, string?>
+    private sealed class PolizaConverter : IValueConverter<int?, string?>
     {
         public string? Convert(int? sourceMember, ResolutionContext context)
         {
@@ -62,7 +62,7 @@ public class ReporteSiniestrosMappingProfile : Profile
     /// <summary>
     /// Converter para convertir NumeroDiasAseguradora de string a int?
     /// </summary>
-    private class NumeroDiasAseguradoraConverter : IValueConverter<string?, int?>
+    private sealed class NumeroDiasAseguradoraConverter : IValueConverter<string?, int?>
     {
         public int? Convert(string? sourceMember, ResolutionContext context)
         {

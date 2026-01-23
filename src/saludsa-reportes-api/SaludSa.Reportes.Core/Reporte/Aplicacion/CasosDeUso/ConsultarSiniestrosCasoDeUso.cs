@@ -107,7 +107,7 @@ public class ConsultarSiniestrosCasoDeUso
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al consultar siniestros: {Mensaje}", ex.Message);
-            throw;
+            throw new InvalidOperationException($"Error al consultar el reporte de siniestros: {ex.Message}", ex);
         }
     }
 

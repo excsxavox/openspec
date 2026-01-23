@@ -51,28 +51,32 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         int tamanoPagina,
         CancellationToken cancellationToken = default)
     {
+        return await EjecutarConsultaConPaginacionAsync(request, pagina, tamanoPagina, cancellationToken);
+    }
+
+    public async Task<List<ReporteSiniestrosItemDto>> ConsultarSiniestrosParaExportarAsync(
+        ReporteSiniestrosExportarRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return await EjecutarConsultaSinPaginacionAsync(request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Ejecuta la consulta con paginación
+    /// </summary>
+    private async Task<(List<ReporteSiniestrosItemDto> Datos, int TotalRegistros)> EjecutarConsultaConPaginacionAsync(
+        ReporteSiniestrosConsultaRequest request,
+        int pagina,
+        int tamanoPagina,
+        CancellationToken cancellationToken)
+    {
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var filtros = new FiltrosSiniestrosConfig
-            {
-                FechaDesdeStr = request.FechaDesde,
-                FechaHastaStr = request.FechaHasta,
-                Sponsors = request.Sponsors,
-                GruposProducto = request.GruposProducto,
-                Productos = request.Productos,
-                Planes = request.Planes,
-                IdentificacionTitular = request.IdentificacionTitular,
-                NombreTitular = request.NombreTitular,
-                GrupoEstado = request.GrupoEstado,
-                Transaccion = request.Transaccion,
-                EstadoTransaccion = request.EstadoTransaccion,
-                FiltrosDinamicos = request.FiltrosDinamicos
-            };
+            var filtros = CrearFiltrosConfig(request);
             var query = AplicarFiltrosSiniestros(context, filtros);
 
-            // Optimización: Usar helper centralizado para COUNT optimizado
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
 
             var resultados = await query
@@ -87,61 +91,94 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar siniestros",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveMensaje, ex.Message }
-                });
+            LogErrorYRelanzar("Error al consultar siniestros", ex);
             throw;
         }
     }
 
-    public async Task<List<ReporteSiniestrosItemDto>> ConsultarSiniestrosParaExportarAsync(
+    /// <summary>
+    /// Ejecuta la consulta sin paginación (para exportación)
+    /// </summary>
+    private async Task<List<ReporteSiniestrosItemDto>> EjecutarConsultaSinPaginacionAsync(
         ReporteSiniestrosExportarRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         try
         {
             await using var context = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-            var filtros = new FiltrosSiniestrosConfig
-            {
-                FechaDesdeStr = request.FechaDesde,
-                FechaHastaStr = request.FechaHasta,
-                Sponsors = request.Sponsors,
-                GruposProducto = request.GruposProducto,
-                Productos = request.Productos,
-                Planes = request.Planes,
-                IdentificacionTitular = request.IdentificacionTitular,
-                NombreTitular = request.NombreTitular,
-                GrupoEstado = request.GrupoEstado,
-                Transaccion = request.Transaccion,
-                EstadoTransaccion = request.EstadoTransaccion,
-                FiltrosDinamicos = request.FiltrosDinamicos
-            };
+            var filtros = CrearFiltrosConfig(request);
             var query = AplicarFiltrosSiniestros(context, filtros);
 
             var resultados = await query
                 .OrderByDescending(ds => ds.FechaSiniestro ?? ds.FechaNotificacionSiniestro ?? DateTime.MinValue)
                 .ToListAsync(cancellationToken);
 
-            var datos = _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
-
-            return datos;
+            return _mapper.Map<List<ReporteSiniestrosItemDto>>(resultados);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar siniestros para exportar",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveMensaje, ex.Message }
-                });
+            LogErrorYRelanzar("Error al consultar siniestros para exportar", ex);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Crea la configuración de filtros desde un request de consulta
+    /// </summary>
+    private static FiltrosSiniestrosConfig CrearFiltrosConfig(ReporteSiniestrosConsultaRequest request)
+    {
+        return new FiltrosSiniestrosConfig
+        {
+            FechaDesdeStr = request.FechaDesde,
+            FechaHastaStr = request.FechaHasta,
+            Sponsors = request.Sponsors,
+            GruposProducto = request.GruposProducto,
+            Productos = request.Productos,
+            Planes = request.Planes,
+            IdentificacionTitular = request.IdentificacionTitular,
+            NombreTitular = request.NombreTitular,
+            GrupoEstado = request.GrupoEstado,
+            Transaccion = request.Transaccion,
+            EstadoTransaccion = request.EstadoTransaccion,
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+    }
+
+    /// <summary>
+    /// Crea la configuración de filtros desde un request de exportación
+    /// </summary>
+    private static FiltrosSiniestrosConfig CrearFiltrosConfig(ReporteSiniestrosExportarRequest request)
+    {
+        return new FiltrosSiniestrosConfig
+        {
+            FechaDesdeStr = request.FechaDesde,
+            FechaHastaStr = request.FechaHasta,
+            Sponsors = request.Sponsors,
+            GruposProducto = request.GruposProducto,
+            Productos = request.Productos,
+            Planes = request.Planes,
+            IdentificacionTitular = request.IdentificacionTitular,
+            NombreTitular = request.NombreTitular,
+            GrupoEstado = request.GrupoEstado,
+            Transaccion = request.Transaccion,
+            EstadoTransaccion = request.EstadoTransaccion,
+            FiltrosDinamicos = request.FiltrosDinamicos
+        };
+    }
+
+    /// <summary>
+    /// Registra el error y relanza la excepción
+    /// </summary>
+    private void LogErrorYRelanzar(string mensaje, Exception ex)
+    {
+        _loggerEventGrid.Error(
+            mensaje,
+            ex,
+            new Dictionary<string, string>
+            {
+                { ClaveMensaje, ex.Message }
+            });
     }
 
     /// <summary>
@@ -169,7 +206,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     /// 
     /// REGLA: Si algún campo de filtro llega en null, ese filtro NO se aplica.
     /// </summary>
-    private IQueryable<DetalleSiniestro> AplicarFiltrosSiniestros(
+    private static IQueryable<DetalleSiniestro> AplicarFiltrosSiniestros(
         ReportesDbContext context,
         FiltrosSiniestrosConfig filtros)
     {
