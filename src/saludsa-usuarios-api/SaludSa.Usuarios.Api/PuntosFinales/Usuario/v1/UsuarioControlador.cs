@@ -41,6 +41,8 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// <param name="idCompania">ID de la compañía (requerido). Filtra usuarios en Usuario API y perfiles en Perfil API (tablas Perfil y PerfilUsuario)</param>
     /// <param name="idPerfiles">Filtro por IDs de perfiles (opcional). Acepta múltiples valores.
     /// Ejemplo: ?idPerfiles=guid1&idPerfiles=guid2 o ?idPerfiles=guid1,guid2</param>
+    /// <param name="perfil">Alias para idPerfiles (opcional). Si se proporciona, se convierte a idPerfiles.
+    /// Ejemplo: ?perfil=guid1</param>
     /// <param name="estado">Filtro por estado: ACTIVO o INACTIVO (opcional)</param>
     /// <param name="identificacion">Filtro por identificación - búsqueda parcial (opcional)</param>
     /// <param name="correo">Filtro por correo - búsqueda parcial (opcional)</param>
@@ -54,6 +56,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// 
     /// - Listar todos: GET /usuarios?idCompania=guid&page=1&pageSize=10
     /// - Filtrar por perfil: GET /usuarios?idCompania=guid&idPerfiles=guid1&page=1&pageSize=10
+    /// - Filtrar por perfil (alias): GET /usuarios?idCompania=guid&perfil=guid1&page=1&pageSize=10
     /// - Múltiples perfiles: GET /usuarios?idCompania=guid&idPerfiles=guid1&idPerfiles=guid2&page=1&pageSize=10
     /// - Todos los filtros: GET /usuarios?idCompania=guid&idPerfiles=guid1&estado=ACTIVO&identificacion=123&page=1&pageSize=10
     /// - Búsqueda general: GET /usuarios?idCompania=guid&busqueda=Juan&page=1&pageSize=10
@@ -62,7 +65,7 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     /// 1. Filtrar usuarios en la tabla Usuarios (Usuario API)
     /// 2. Filtrar perfiles en la tabla Perfil (Perfil API)
     /// 3. Filtrar relaciones usuario-perfil en la tabla PerfilUsuario (Perfil API)
-    /// Si se proporciona idPerfiles, solo se retornarán usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.
+    /// Si se proporciona idPerfiles o perfil, solo se retornarán usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.
     /// El parámetro 'busqueda' realiza una búsqueda parcial en los campos: nombres, apellidos, identificación y correo electrónico.
     /// </remarks>
     [HttpGet]
@@ -70,10 +73,30 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Listar(
         [FromQuery] ListarUsuariosSolicitud solicitud,
+        [FromQuery] Guid? perfil = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            // Si se proporciona el parámetro 'perfil' (alias) y no hay idPerfiles, mapearlo
+            if (perfil.HasValue && perfil.Value != Guid.Empty)
+            {
+                if (solicitud.IdPerfiles == null || solicitud.IdPerfiles.Count == 0)
+                {
+                    // Crear nueva solicitud con el perfil mapeado a IdPerfiles
+                    solicitud = solicitud with { IdPerfiles = new List<Guid> { perfil.Value } };
+                }
+                else
+                {
+                    // Si ya hay idPerfiles, agregar el perfil si no está duplicado
+                    if (!solicitud.IdPerfiles.Contains(perfil.Value))
+                    {
+                        var perfilesActualizados = new List<Guid>(solicitud.IdPerfiles) { perfil.Value };
+                        solicitud = solicitud with { IdPerfiles = perfilesActualizados };
+                    }
+                }
+            }
+
             if (solicitud.Page < 1)
             {
                 return this.BadRequest("El número de página debe ser mayor a 0", "Parámetro 'page' inválido");
