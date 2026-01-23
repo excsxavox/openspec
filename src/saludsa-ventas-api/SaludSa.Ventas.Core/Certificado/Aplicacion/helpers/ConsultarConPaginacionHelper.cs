@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -29,7 +30,12 @@ public static class ConsultarConPaginacionHelper
 
     /// <summary>
     /// Funciones de consulta y mapeo
+    /// TFiltros se usa para mantener type safety aunque no aparezca directamente en las propiedades
     /// </summary>
+    [SuppressMessage(
+        "Major Code Smell",
+        "S2326:Unused type parameters should be removed",
+        Justification = "TFiltros es necesario para mantener el type safety en el método EjecutarConsultaAsync y para la inferencia de tipos. Aunque no se use directamente en las propiedades de la clase, es requerido para el casting seguro de las funciones almacenadas como object.")]
     public sealed class FuncionesConsulta<TFiltros>
     {
         internal object ConsultarPaginado { get; set; } = null!;
