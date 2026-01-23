@@ -49,22 +49,8 @@ stages:
     displayName: 'Deploy to Dev'
     condition: and(succeeded(), eq(resources.pipeline.ci.sourceBranch, 'refs/heads/develop'))
     jobs:
-      - job: WaitForApproval_Dev
-        displayName: 'Esperar aprobacion Dev'
-        pool: server
-        steps:
-          - task: ManualValidation@0
-            displayName: 'Aprobar despliegue a Dev'
-            inputs:
-              instructions: |
-                Aprobar despliegue a Dev para ${{ parameters.serviceName }}.
-                Branch: $(resources.pipeline.ci.sourceBranch)
-                Build: $(resources.pipeline.ci.runName)
-            timeoutInMinutes: 4320
-
       - deployment: Deploy_Dev
         displayName: 'Deploy Dev'
-        dependsOn: WaitForApproval_Dev
         environment: ${{ parameters.environmentDev }}
         strategy:
           runOnce:
