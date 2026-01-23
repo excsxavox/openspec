@@ -1332,9 +1332,7 @@ public class CrearVentaConClienteCasoDeUso
             Nombres = contactoRequest.Nombres,
             Apellidos = contactoRequest.Apellidos,
             Correo = contactoRequest.Correo,
-            Telefonos = contactoRequest.Telefonos,
-            Telefono2 = contactoRequest.Telefono2,
-            Telefono3 = contactoRequest.Telefono3
+            Telefonos = contactoRequest.Telefonos
         };
         
         var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
@@ -1369,9 +1367,7 @@ public class CrearVentaConClienteCasoDeUso
             Nombres = contactoRequest.Nombres,
             Apellidos = contactoRequest.Apellidos,
             Correo = contactoRequest.Correo,
-            Telefonos = contactoRequest.Telefonos,
-            Telefono2 = contactoRequest.Telefono2,
-            Telefono3 = contactoRequest.Telefono3
+            Telefonos = contactoRequest.Telefonos
         };
 
         contacto.Actualizar(configuracion, usuarioAuditoria);

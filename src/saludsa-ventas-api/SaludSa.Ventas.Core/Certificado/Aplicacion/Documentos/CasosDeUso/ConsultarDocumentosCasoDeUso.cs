@@ -86,6 +86,7 @@ public class ConsultarDocumentosCasoDeUso
             FechaGeneracion: documento.FechaGeneracion,
             ReferenciaExterna: documento.ReferenciaExterna,
             IdContratoAffinity: documento.IdContratoAffinity,
+            CodigoDigitalizacion: documento.CodigoDigitalizacion,
             Activo: documento.Activo,
             FechaCreacion: documento.FechaCreacion,
             FechaModificacion: documento.FechaModificacion,
