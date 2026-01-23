@@ -1,0 +1,11 @@
+extends:
+  template: ../templates/ci-dotnet.yml
+  parameters:
+    serviceName: 'Logging Function'
+    projectPath: 'tools/SaludSaLoggingFunction'
+    projectPattern: '*.Function.csproj'
+    artifactName: 'logging-function'
+    triggerPaths:
+      - tools/SaludSaLoggingFunction/**
+      - azure-pipeline/ci/logging-function-ci.yml
+      - azure-pipeline/templates/**

@@ -1,0 +1,117 @@
+parameters:
+  - name: serviceName
+    type: string
+  - name: ciPipeline
+    type: string
+  - name: branches
+    type: object
+    default:
+      - develop
+      - test
+  - name: azureSubscriptionDev
+    type: string
+  - name: azureSubscriptionTest
+    type: string
+    default: ''
+  - name: functionAppDev
+    type: string
+  - name: functionAppTest
+    type: string
+    default: ''
+  - name: environmentDev
+    type: string
+  - name: environmentTest
+    type: string
+    default: ''
+  - name: enableTest
+    type: boolean
+    default: true
+
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: ${{ parameters.ciPipeline }}
+      trigger:
+        branches:
+          include: ${{ parameters.branches }}
+
+stages:
+  - stage: Deploy_Dev
+    displayName: 'Deploy to Dev'
+    condition: and(succeeded(), eq(resources.pipeline.ci.sourceBranch, 'refs/heads/develop'))
+    jobs:
+      - job: WaitForApproval_Dev
+        displayName: 'Esperar aprobacion Dev'
+        pool: server
+        steps:
+          - task: ManualValidation@0
+            displayName: 'Aprobar despliegue a Dev'
+            inputs:
+              instructions: |
+                Aprobar despliegue a Dev para ${{ parameters.serviceName }}.
+                Branch: $(resources.pipeline.ci.sourceBranch)
+                Build: $(resources.pipeline.ci.runName)
+            timeoutInMinutes: 4320
+
+      - deployment: Deploy_Dev
+        displayName: 'Deploy Dev'
+        dependsOn: WaitForApproval_Dev
+        environment: ${{ parameters.environmentDev }}
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: ci
+                  artifact: drop
+                  patterns: '**/*.zip'
+
+                - task: AzureFunctionApp@2
+                  displayName: 'Deploy function app (Dev)'
+                  inputs:
+                    connectedServiceNameARM: ${{ parameters.azureSubscriptionDev }}
+                    appType: 'functionAppLinux'
+                    appName: ${{ parameters.functionAppDev }}
+                    package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                    deploymentMethod: 'auto'
+
+  - ${{ if eq(parameters.enableTest, true) }}:
+      - stage: Deploy_Test
+        displayName: 'Deploy to Test'
+        condition: and(succeeded(), eq(resources.pipeline.ci.sourceBranch, 'refs/heads/test'))
+        jobs:
+          - job: WaitForApproval_Test
+            displayName: 'Esperar aprobacion Test'
+            pool: server
+            steps:
+              - task: ManualValidation@0
+                displayName: 'Aprobar despliegue a Test'
+                inputs:
+                  instructions: |
+                    Aprobar despliegue a Test para ${{ parameters.serviceName }}.
+                    Branch: $(resources.pipeline.ci.sourceBranch)
+                    Build: $(resources.pipeline.ci.runName)
+                timeoutInMinutes: 4320
+
+          - deployment: Deploy_Test
+            displayName: 'Deploy Test'
+            dependsOn: WaitForApproval_Test
+            environment: ${{ parameters.environmentTest }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - download: ci
+                      artifact: drop
+                      patterns: '**/*.zip'
+
+                    - task: AzureFunctionApp@2
+                      displayName: 'Deploy function app (Test)'
+                      inputs:
+                        connectedServiceNameARM: ${{ parameters.azureSubscriptionTest }}
+                        appType: 'functionAppLinux'
+                        appName: ${{ parameters.functionAppTest }}
+                        package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                        deploymentMethod: 'auto'

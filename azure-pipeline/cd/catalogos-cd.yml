@@ -1,0 +1,11 @@
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Catalogos API'
+    ciPipeline: 'catalogos-ci'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-catalogos-dev'
+    appNameTest: 'app-catalogos-nexsa-test'
+    environmentDev: 'app-catalogos-dev'
+    environmentTest: 'app-catalogos-nexsa-test'

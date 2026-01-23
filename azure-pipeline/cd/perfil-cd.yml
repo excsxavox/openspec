@@ -1,0 +1,11 @@
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Perfil API'
+    ciPipeline: 'perfil-ci'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-perfil-dev'
+    appNameTest: 'app-perfil-nexsa-test'
+    environmentDev: 'app-perfil-dev'
+    environmentTest: 'app-perfil-nexsa-test'

@@ -1,0 +1,111 @@
+parameters:
+  - name: serviceName
+    type: string
+  - name: projectPath
+    type: string
+  - name: projectPattern
+    type: string
+  - name: artifactName
+    type: string
+  - name: triggerPaths
+    type: object
+  - name: branches
+    type: object
+    default:
+      - develop
+      - test
+  - name: sdkVersion
+    type: string
+    default: '10.x'
+  - name: restoreArguments
+    type: string
+    default: ''
+  - name: buildArguments
+    type: string
+    default: ''
+  - name: preBuildSteps
+    type: stepList
+    default: []
+  - name: postPublishSteps
+    type: stepList
+    default: []
+
+trigger:
+  branches:
+    include: ${{ parameters.branches }}
+  paths:
+    include: ${{ parameters.triggerPaths }}
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - name: buildConfiguration
+    value: 'Release'
+  - name: artifactZipName
+    value: '${{ parameters.artifactName }}-$(Build.BuildId).zip'
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - task: UseDotNet@2
+    displayName: 'Use .NET SDK ${{ parameters.sdkVersion }}'
+    inputs:
+      packageType: 'sdk'
+      version: ${{ parameters.sdkVersion }}
+
+  - script: |
+      set -euo pipefail
+      echo "Detecting project for ${{ parameters.serviceName }}..."
+      PROJECT=$(find ${{ parameters.projectPath }} -type f -name "${{ parameters.projectPattern }}" | head -n 1)
+
+      if [ -z "$PROJECT" ]; then
+        echo "##vso[task.logissue type=error]Project not found under ${{ parameters.projectPath }}"
+        exit 1
+      fi
+
+      echo "Found project: $PROJECT"
+      echo "##vso[task.setvariable variable=ProjectPath]$PROJECT"
+    displayName: 'Detect project'
+
+  - ${{ each step in parameters.preBuildSteps }}:
+      ${{ step }}
+
+  - script: |
+      set -euo pipefail
+      dotnet restore "$(ProjectPath)" ${{ parameters.restoreArguments }}
+    displayName: 'Restore'
+
+  - script: |
+      set -euo pipefail
+      dotnet build "$(ProjectPath)" -c $(buildConfiguration) --no-restore ${{ parameters.buildArguments }}
+    displayName: 'Build'
+
+  - script: |
+      set -euo pipefail
+      dotnet publish "$(ProjectPath)" \
+        -c $(buildConfiguration) \
+        -o "$(Build.ArtifactStagingDirectory)/publish" \
+        --no-build
+    displayName: 'Publish'
+
+  - ${{ each step in parameters.postPublishSteps }}:
+      ${{ step }}
+
+  - task: ArchiveFiles@2
+    displayName: 'Zip artifact'
+    inputs:
+      rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/publish'
+      includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+      replaceExistingArchive: true
+
+  - task: PublishBuildArtifacts@1
+    displayName: 'Publish artifact'
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)/$(artifactZipName)'
+      ArtifactName: 'drop'

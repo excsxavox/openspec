@@ -1,0 +1,11 @@
+extends:
+  template: ../templates/cd-function.yml
+  parameters:
+    serviceName: 'Logging Function'
+    ciPipeline: 'logging-function-ci'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    functionAppDev: 'fn-auditoria-dev'
+    functionAppTest: 'fn-auditoria-nexsa-test'
+    environmentDev: 'fn-auditoria-dev'
+    environmentTest: 'fn-auditoria-nexsa-test'

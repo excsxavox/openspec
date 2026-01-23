@@ -1,0 +1,11 @@
+extends:
+  template: ../templates/cd-function.yml
+  parameters:
+    serviceName: 'Notify Export Job Function'
+    ciPipeline: 'notify-export-job-function-ci'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    functionAppDev: 'notificaciones'
+    functionAppTest: 'fn-notifyexport-nexsa-test'
+    environmentDev: 'notificaciones'
+    environmentTest: 'fn-notifyexport-nexsa-test'
