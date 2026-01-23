@@ -1,0 +1,20 @@
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'catalogos-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Catalogos API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-catalogos-dev'
+    appNameTest: 'app-catalogos-nexsa-test'
+    environmentDev: 'app-catalogos-dev'
+    environmentTest: 'app-catalogos-nexsa-test'
