@@ -1,6 +1,7 @@
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
@@ -32,62 +33,26 @@ public class ConsultarDocumentosCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            // Convertir request a filtros del repositorio
-            var filtros = new ConsultarDocumentosFiltros(
-                IdVentas: request.IdVentas,
-                IdCatTipoDocumento: request.IdCatTipoDocumento,
-                IdCatEstadoDocumento: request.IdCatEstadoDocumento,
-                NumeroCertificado: request.NumeroCertificado,
-                IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
-                FechaGeneracionDesde: request.FechaGeneracionDesde,
-                FechaGeneracionHasta: request.FechaGeneracionHasta);
+        // Convertir request a filtros del repositorio
+        var filtros = new ConsultarDocumentosFiltros(
+            IdVentas: request.IdVentas,
+            IdCatTipoDocumento: request.IdCatTipoDocumento,
+            IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+            NumeroCertificado: request.NumeroCertificado,
+            IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
+            FechaGeneracionDesde: request.FechaGeneracionDesde,
+            FechaGeneracionHasta: request.FechaGeneracionHasta);
 
-            RespuestaConsultaRepositorio<DocumentoDto> respuestaRepositorio;
-
-            if (pagina.HasValue && tamanoPagina.HasValue)
-            {
-                // Consulta paginada
-                var (documentos, totalRegistros) = await _repositorio.ConsultarAsync(
-                    filtros,
-                    pagina.Value,
-                    tamanoPagina.Value,
-                    cancellationToken);
-
-                var documentosDto = documentos.Select(d => MapearADto(d)).ToList();
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<DocumentoDto>.ConPaginacion(
-                    datos: documentosDto,
-                    totalRegistros: totalRegistros,
-                    pagina: pagina.Value,
-                    tamanoPagina: tamanoPagina.Value);
-            }
-            else
-            {
-                // Consulta sin paginación (todos los registros)
-                var documentos = await _repositorio.ConsultarTodosAsync(
-                    filtros,
-                    cancellationToken);
-
-                var documentosDto = documentos.Select(d => MapearADto(d)).ToList();
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<DocumentoDto>.SinPaginacion(documentosDto);
-            }
-
-            return respuestaRepositorio;
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al consultar documentos",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
-            throw;
-        }
+        return await ConsultarConPaginacionHelper.EjecutarConsultaAsync(
+            filtros: filtros,
+            pagina: pagina,
+            tamanoPagina: tamanoPagina,
+            consultarPaginado: (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
+            consultarTodos: (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
+            mapearADto: MapearADto,
+            logger: _loggerEventGrid,
+            nombreEntidad: "documentos",
+            cancellationToken: cancellationToken);
     }
 
     private static DocumentoDto MapearADto(Documento documento)
