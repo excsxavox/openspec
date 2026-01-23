@@ -49,12 +49,10 @@ public class ConsultarInmueblesCasoDeUso
             TamanoPagina = tamanoPagina
         };
 
-        var funcionesConsulta = new ConsultarConPaginacionHelper.FuncionesConsulta<Inmueble, InmuebleDto, ConsultarInmueblesFiltros>
-        {
-            ConsultarPaginado = (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
-            ConsultarTodos = (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
-            MapearADto = MapearADto
-        };
+        var funcionesConsulta = ConsultarConPaginacionHelper.FuncionesConsultaFactory.Crear<Inmueble, InmuebleDto, ConsultarInmueblesFiltros>(
+            consultarPaginado: (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
+            consultarTodos: (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
+            mapearADto: MapearADto);
 
         var loggingContext = new ConsultarConPaginacionHelper.LoggingContext
         {
@@ -62,7 +60,7 @@ public class ConsultarInmueblesCasoDeUso
             NombreEntidad = "inmuebles"
         };
 
-        return await ConsultarConPaginacionHelper.EjecutarConsultaAsync(
+        return await ConsultarConPaginacionHelper.EjecutarConsultaAsync<Inmueble, InmuebleDto, ConsultarInmueblesFiltros>(
             configuracionConsulta: configuracionConsulta,
             funcionesConsulta: funcionesConsulta,
             loggingContext: loggingContext,

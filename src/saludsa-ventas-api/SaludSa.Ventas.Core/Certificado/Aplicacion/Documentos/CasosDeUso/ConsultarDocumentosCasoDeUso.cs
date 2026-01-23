@@ -50,12 +50,10 @@ public class ConsultarDocumentosCasoDeUso
             TamanoPagina = tamanoPagina
         };
 
-        var funcionesConsulta = new ConsultarConPaginacionHelper.FuncionesConsulta<Documento, DocumentoDto, ConsultarDocumentosFiltros>
-        {
-            ConsultarPaginado = (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
-            ConsultarTodos = (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
-            MapearADto = MapearADto
-        };
+        var funcionesConsulta = ConsultarConPaginacionHelper.FuncionesConsultaFactory.Crear<Documento, DocumentoDto, ConsultarDocumentosFiltros>(
+            consultarPaginado: (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
+            consultarTodos: (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
+            mapearADto: MapearADto);
 
         var loggingContext = new ConsultarConPaginacionHelper.LoggingContext
         {
@@ -63,7 +61,7 @@ public class ConsultarDocumentosCasoDeUso
             NombreEntidad = "documentos"
         };
 
-        return await ConsultarConPaginacionHelper.EjecutarConsultaAsync(
+        return await ConsultarConPaginacionHelper.EjecutarConsultaAsync<Documento, DocumentoDto, ConsultarDocumentosFiltros>(
             configuracionConsulta: configuracionConsulta,
             funcionesConsulta: funcionesConsulta,
             loggingContext: loggingContext,

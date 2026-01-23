@@ -20,13 +20,40 @@ public static class ConsultarConPaginacionHelper
     }
 
     /// <summary>
+    /// Encapsula el par Entity/Dto para reducir parámetros genéricos
+    /// </summary>
+    public sealed class ConsultaMapeable<TEntity, TDto>
+    {
+        public Func<TEntity, TDto> MapearADto { get; set; } = null!;
+    }
+
+    /// <summary>
     /// Funciones de consulta y mapeo
     /// </summary>
-    public sealed class FuncionesConsulta<TEntity, TDto, TFiltros>
+    public sealed class FuncionesConsulta<TFiltros>
     {
-        public Func<TFiltros, int, int, CancellationToken, Task<(List<TEntity> Datos, int TotalRegistros)>> ConsultarPaginado { get; set; } = null!;
-        public Func<TFiltros, CancellationToken, Task<List<TEntity>>> ConsultarTodos { get; set; } = null!;
-        public Func<TEntity, TDto> MapearADto { get; set; } = null!;
+        internal object ConsultarPaginado { get; set; } = null!;
+        internal object ConsultarTodos { get; set; } = null!;
+        internal object ConsultaMapeable { get; set; } = null!;
+    }
+
+    /// <summary>
+    /// Factory para crear FuncionesConsulta con type safety
+    /// </summary>
+    public static class FuncionesConsultaFactory
+    {
+        public static FuncionesConsulta<TFiltros> Crear<TEntity, TDto, TFiltros>(
+            Func<TFiltros, int, int, CancellationToken, Task<(List<TEntity> Datos, int TotalRegistros)>> consultarPaginado,
+            Func<TFiltros, CancellationToken, Task<List<TEntity>>> consultarTodos,
+            Func<TEntity, TDto> mapearADto)
+        {
+            return new FuncionesConsulta<TFiltros>
+            {
+                ConsultarPaginado = consultarPaginado,
+                ConsultarTodos = consultarTodos,
+                ConsultaMapeable = new ConsultaMapeable<TEntity, TDto> { MapearADto = mapearADto }
+            };
+        }
     }
 
     /// <summary>
@@ -51,24 +78,28 @@ public static class ConsultarConPaginacionHelper
     /// <returns>Respuesta con datos paginados o sin paginación</returns>
     public static async Task<RespuestaConsultaRepositorio<TDto>> EjecutarConsultaAsync<TEntity, TDto, TFiltros>(
         ConfiguracionConsulta<TFiltros> configuracionConsulta,
-        FuncionesConsulta<TEntity, TDto, TFiltros> funcionesConsulta,
+        FuncionesConsulta<TFiltros> funcionesConsulta,
         LoggingContext loggingContext,
         CancellationToken cancellationToken = default)
     {
         try
         {
+            var consultarPaginado = (Func<TFiltros, int, int, CancellationToken, Task<(List<TEntity> Datos, int TotalRegistros)>>)funcionesConsulta.ConsultarPaginado;
+            var consultarTodos = (Func<TFiltros, CancellationToken, Task<List<TEntity>>>)funcionesConsulta.ConsultarTodos;
+            var consultaMapeable = (ConsultaMapeable<TEntity, TDto>)funcionesConsulta.ConsultaMapeable;
+
             RespuestaConsultaRepositorio<TDto> respuestaRepositorio;
 
             if (configuracionConsulta.Pagina.HasValue && configuracionConsulta.TamanoPagina.HasValue)
             {
                 // Consulta paginada
-                var (entidades, totalRegistros) = await funcionesConsulta.ConsultarPaginado(
+                var (entidades, totalRegistros) = await consultarPaginado(
                     configuracionConsulta.Filtros,
                     configuracionConsulta.Pagina.Value,
                     configuracionConsulta.TamanoPagina.Value,
                     cancellationToken);
 
-                var dtos = entidades.Select(funcionesConsulta.MapearADto).ToList();
+                var dtos = entidades.Select(consultaMapeable.MapearADto).ToList();
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<TDto>.ConPaginacion(
                     datos: dtos,
@@ -79,11 +110,11 @@ public static class ConsultarConPaginacionHelper
             else
             {
                 // Consulta sin paginación (todos los registros)
-                var entidades = await funcionesConsulta.ConsultarTodos(
+                var entidades = await consultarTodos(
                     configuracionConsulta.Filtros,
                     cancellationToken);
 
-                var dtos = entidades.Select(funcionesConsulta.MapearADto).ToList();
+                var dtos = entidades.Select(consultaMapeable.MapearADto).ToList();
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<TDto>.SinPaginacion(dtos);
             }

@@ -14,6 +14,14 @@ namespace SaludSa.Usuarios.Api.PuntosFinales;
 public abstract class JerarquiaControladorBase<TController> : ControllerBase
     where TController : ControllerBase
 {
+    private const string ClaveAccion = "Accion";
+    private const string ClaveController = "Controller";
+    private const string ClaveExceptionType = "ExceptionType";
+    private const string ClaveExceptionMessage = "ExceptionMessage";
+    private const string ClaveIdCompania = "IdCompania";
+    private const string ClaveTotalRaices = "TotalRaices";
+    private const string ClaveEntidad = "Entidad";
+    
     protected readonly ILoggerPort _loggerEventGrid;
 
     protected JerarquiaControladorBase(
@@ -62,10 +70,10 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
     {
         _loggerEventGrid.Warning("Error de validación al {Accion}", new Dictionary<string, string>
         {
-            { "Accion", accion },
-            { "Controller", typeof(TController).Name },
-            { "ExceptionType", ex.GetType().Name },
-            { "ExceptionMessage", ex.Message }
+            { ClaveAccion, accion },
+            { ClaveController, typeof(TController).Name },
+            { ClaveExceptionType, ex.GetType().Name },
+            { ClaveExceptionMessage, ex.Message }
         });
     }
 
@@ -76,10 +84,10 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
     {
         _loggerEventGrid.Warning("{Entidad} no encontrada", new Dictionary<string, string>
         {
-            { "Entidad", entidad },
-            { "Controller", typeof(TController).Name },
-            { "ExceptionType", ex.GetType().Name },
-            { "ExceptionMessage", ex.Message }
+            { ClaveEntidad, entidad },
+            { ClaveController, typeof(TController).Name },
+            { ClaveExceptionType, ex.GetType().Name },
+            { ClaveExceptionMessage, ex.Message }
         });
     }
 
@@ -90,10 +98,10 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
     {
         _loggerEventGrid.Error("Error al {Accion}", ex, new Dictionary<string, string>
         {
-            { "Accion", accion },
-            { "Controller", typeof(TController).Name },
-            { "ExceptionType", ex.GetType().Name },
-            { "ExceptionMessage", ex.Message }
+            { ClaveAccion, accion },
+            { ClaveController, typeof(TController).Name },
+            { ClaveExceptionType, ex.GetType().Name },
+            { ClaveExceptionMessage, ex.Message }
         });
     }
 
@@ -125,16 +133,16 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
 
             _loggerEventGrid.Info(mensajeSolicitud, new Dictionary<string, string>
             {
-                { "Accion", accion },
-                { "IdCompania", idCompaniaFinal.ToString() }
+                { ClaveAccion, accion },
+                { ClaveIdCompania, idCompaniaFinal.ToString() }
             });
 
             var resultado = await ejecutarCasoDeUso(idCompaniaFinal, cancellationToken);
 
             _loggerEventGrid.Info($"{mensajeExito} exitosamente", new Dictionary<string, string>
             {
-                { "IdCompania", idCompaniaFinal.ToString() },
-                { "TotalRaices", obtenerTotalRaices(resultado).ToString() }
+                { ClaveIdCompania, idCompaniaFinal.ToString() },
+                { ClaveTotalRaices, obtenerTotalRaices(resultado).ToString() }
             });
 
             return this.Ok(resultado, $"{mensajeExito} exitosamente");
@@ -174,7 +182,7 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
         {
             _loggerEventGrid.Info($"Solicitud de {nombreEntidad} por ID", new Dictionary<string, string>
             {
-                { "Accion", accion },
+                { ClaveAccion, accion },
                 { $"Id{nombreEntidad}", idEntidad.ToString() }
             });
 
