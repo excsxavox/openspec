@@ -4,9 +4,9 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
-using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
+using SaludSa.Usuarios.Api.PuntosFinales;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Zona.v1;
 
@@ -17,23 +17,20 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Zona.v1;
 [Route("api/zonas/v1")]
 [Produces("application/json")]
 [Authorize]
-public class ZonaControlador : ControllerBase
+public class ZonaControlador : JerarquiaControladorBase<ZonaControlador>
 {
     private readonly ObtenerJerarquiaZonasCasoDeUso _obtenerJerarquiaZonasCasoDeUso;
     private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
-    private readonly ILogger<ZonaControlador> _logger;
-    private readonly ILoggerPort _loggerEventGrid;
 
     public ZonaControlador(
         ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
         ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
         ILogger<ZonaControlador> logger,
         ILoggerPort loggerEventGrid)
+        : base(logger, loggerEventGrid)
     {
         _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
         _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
@@ -60,27 +57,7 @@ public class ZonaControlador : ControllerBase
     {
         try
         {
-            // Si no viene idCompania en la ruta, obtenerlo del token
-            Guid idCompaniaFinal;
-            
-            if (idCompania.HasValue && idCompania.Value != Guid.Empty)
-            {
-                idCompaniaFinal = idCompania.Value;
-            }
-            else
-            {
-                var idCompaniaDelToken = User.ObtenerIdCompania();
-                
-                if (!idCompaniaDelToken.HasValue)
-                {
-                    _logger.LogWarning("No se encontró IdCompania ni en la ruta ni en el token del usuario");
-                    return this.BadRequest(
-                        "IdCompania requerido", 
-                        "No se encontró información de compañía en el token y no se proporcionó en la ruta");
-                }
-                
-                idCompaniaFinal = idCompaniaDelToken.Value;
-            }
+            var idCompaniaFinal = ObtenerIdCompania(idCompania);
 
             _loggerEventGrid.Info("Solicitud de jerarquía de zonas", new Dictionary<string, string>
             {
@@ -100,18 +77,12 @@ public class ZonaControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _logger.LogWarning(ex, "Error de validación al obtener jerarquía de zonas");
-            return this.BadRequest("Error de validación", new List<string> { ex.Message });
-        }
-        catch (EntidadNoEncontradaExcepcion ex)
-        {
-            _logger.LogWarning(ex, "Zonas no encontradas");
-            return this.NotFound("Zonas no encontradas", new List<string> { ex.Message });
+            LogWarningValidacion(ex, "obtener jerarquía de zonas");
+            return this.BadRequest("IdCompania requerido", ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener jerarquía de zonas");
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener la jerarquía de zonas");
+            return ManejarExcepcion(ex, "Error al obtener la jerarquía de zonas");
         }
     }
 
@@ -149,20 +120,9 @@ public class ZonaControlador : ControllerBase
 
             return this.Ok(resultado, "Zona obtenida exitosamente");
         }
-        catch (ArgumentException ex)
-        {
-            _logger.LogWarning(ex, "Error de validación al obtener zona por ID");
-            return this.BadRequest("Error de validación", new List<string> { ex.Message });
-        }
-        catch (EntidadNoEncontradaExcepcion ex)
-        {
-            _logger.LogWarning(ex, "Zona no encontrada");
-            return this.NotFound("Zona no encontrada", new List<string> { ex.Message });
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener zona por ID");
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener la zona");
+            return ManejarExcepcion(ex, "Error al obtener la zona");
         }
     }
 }

@@ -29,7 +29,7 @@ public static class InyeccionDependencias
 
         // Asegurar que la URL termine con '/'
         var normalizedUrl = baseUrl.TrimEnd();
-        if (!normalizedUrl.EndsWith('/', StringComparison.Ordinal))
+        if (!normalizedUrl.EndsWith("/", StringComparison.Ordinal))
         {
             normalizedUrl += '/';
         }

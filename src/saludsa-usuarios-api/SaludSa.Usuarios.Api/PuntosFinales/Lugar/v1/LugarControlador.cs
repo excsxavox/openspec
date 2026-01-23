@@ -4,9 +4,9 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
-using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
+using SaludSa.Usuarios.Api.PuntosFinales;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Lugar.v1;
 
@@ -17,23 +17,20 @@ namespace SaludSa.Usuarios.Api.PuntosFinales.Lugar.v1;
 [Route("api/lugares/v1")]
 [Produces("application/json")]
 [Authorize]
-public class LugarControlador : ControllerBase
+public class LugarControlador : JerarquiaControladorBase<LugarControlador>
 {
     private readonly ObtenerJerarquiaLugaresCasoDeUso _obtenerJerarquiaLugaresCasoDeUso;
     private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
-    private readonly ILogger<LugarControlador> _logger;
-    private readonly ILoggerPort _loggerEventGrid;
 
     public LugarControlador(
         ObtenerJerarquiaLugaresCasoDeUso obtenerJerarquiaLugaresCasoDeUso,
         ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
         ILogger<LugarControlador> logger,
         ILoggerPort loggerEventGrid)
+        : base(logger, loggerEventGrid)
     {
         _obtenerJerarquiaLugaresCasoDeUso = obtenerJerarquiaLugaresCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
-        _logger = logger;
-        _loggerEventGrid = loggerEventGrid;
     }
 
     /// <summary>
@@ -60,27 +57,7 @@ public class LugarControlador : ControllerBase
     {
         try
         {
-            // Si no viene idCompania en la ruta, obtenerlo del token
-            Guid idCompaniaFinal;
-            
-            if (idCompania.HasValue && idCompania.Value != Guid.Empty)
-            {
-                idCompaniaFinal = idCompania.Value;
-            }
-            else
-            {
-                var idCompaniaDelToken = User.ObtenerIdCompania();
-                
-                if (!idCompaniaDelToken.HasValue)
-                {
-                    _logger.LogWarning("No se encontró IdCompania ni en la ruta ni en el token del usuario");
-                    return this.BadRequest(
-                        "IdCompania requerido", 
-                        "No se encontró información de compañía en el token y no se proporcionó en la ruta");
-                }
-                
-                idCompaniaFinal = idCompaniaDelToken.Value;
-            }
+            var idCompaniaFinal = ObtenerIdCompania(idCompania);
 
             _loggerEventGrid.Info("Solicitud de jerarquía de lugares", new Dictionary<string, string>
             {
@@ -100,18 +77,12 @@ public class LugarControlador : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            _logger.LogWarning(ex, "Error de validación al obtener jerarquía de lugares");
-            return this.BadRequest("Error de validación", new List<string> { ex.Message });
-        }
-        catch (EntidadNoEncontradaExcepcion ex)
-        {
-            _logger.LogWarning(ex, "Lugares no encontrados");
-            return this.NotFound("Lugares no encontrados", new List<string> { ex.Message });
+            LogWarningValidacion(ex, "obtener jerarquía de lugares");
+            return this.BadRequest("IdCompania requerido", ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener jerarquía de lugares");
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener la jerarquía de lugares");
+            return ManejarExcepcion(ex, "Error al obtener la jerarquía de lugares");
         }
     }
 
@@ -149,20 +120,9 @@ public class LugarControlador : ControllerBase
 
             return this.Ok(resultado, "Lugar obtenido exitosamente");
         }
-        catch (ArgumentException ex)
-        {
-            _logger.LogWarning(ex, "Error de validación al obtener lugar por ID");
-            return this.BadRequest("Error de validación", new List<string> { ex.Message });
-        }
-        catch (EntidadNoEncontradaExcepcion ex)
-        {
-            _logger.LogWarning(ex, "Lugar no encontrado");
-            return this.NotFound("Lugar no encontrado", new List<string> { ex.Message });
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al obtener lugar por ID");
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener el lugar");
+            return ManejarExcepcion(ex, "Error al obtener el lugar");
         }
     }
 }
