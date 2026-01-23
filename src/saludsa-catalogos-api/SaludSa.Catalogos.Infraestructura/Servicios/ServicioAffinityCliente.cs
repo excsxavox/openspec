@@ -106,7 +106,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                         { "StatusCode", respuesta.StatusCode.ToString() },
                         { "Url", url },
                         { "Respuesta", contenidoRespuesta },
-                        { "Username", _credenciales.Username ?? string.Empty }
+                        { ConstanteUsername, _credenciales.Username ?? string.Empty }
                     });
                 throw new InvalidOperationException(
                     $"Error al autenticar en Affinity. Status: {respuesta.StatusCode}, Respuesta: {contenidoRespuesta}");
