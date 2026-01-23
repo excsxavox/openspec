@@ -55,4 +55,60 @@ public record ProductoClienteDto
     /// Rol del cliente en esta venta (Titular, Contratante)
     /// </summary>
     public string Rol { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Lista de dependientes asociados al producto
+    /// </summary>
+    public List<DependienteDto> Dependientes { get; init; } = new();
+}
+
+/// <summary>
+/// DTO que representa un dependiente asociado a un producto
+/// </summary>
+public record DependienteDto
+{
+    /// <summary>
+    /// Nombres del dependiente
+    /// </summary>
+    public string Nombres { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Apellidos del dependiente
+    /// </summary>
+    public string Apellidos { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Parentesco con el titular (Hijo/a, Cónyuge, etc.)
+    /// </summary>
+    public string Parentesco { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Género del dependiente
+    /// </summary>
+    public string Genero { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Tipo de documento de identificación
+    /// </summary>
+    public string TipoDocumento { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Número de identificación
+    /// </summary>
+    public string Identificacion { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Edad del dependiente
+    /// </summary>
+    public int Edad { get; init; }
+
+    /// <summary>
+    /// Fecha de nacimiento (formateada como "dd-MM-yyyy")
+    /// </summary>
+    public string FechaNacimiento { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Fecha de inclusión en el plan (formateada como "dd-MM-yyyy")
+    /// </summary>
+    public string FechaInclusion { get; init; } = string.Empty;
 }

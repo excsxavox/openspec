@@ -512,7 +512,46 @@ public class FichaClienteControlador : ControllerBase
                         Tarifa = "$150.00",
                         FechaCoberturaHasta = "31-12-2026",
                         Activo = true,
-                        Rol = "Titular"
+                        Rol = "Titular",
+                        Dependientes = new List<DependienteDto>
+                        {
+                            new DependienteDto
+                            {
+                                Nombres = "Marlon",
+                                Apellidos = "Suarez",
+                                Parentesco = "Hijo/a",
+                                Genero = "Masculino",
+                                TipoDocumento = "Cédula",
+                                Identificacion = "1965188340",
+                                Edad = 18,
+                                FechaNacimiento = "15-08-2008",
+                                FechaInclusion = "15-08-2024"
+                            },
+                            new DependienteDto
+                            {
+                                Nombres = "Sofia",
+                                Apellidos = "Suarez",
+                                Parentesco = "Hijo/a",
+                                Genero = "Femenino",
+                                TipoDocumento = "Cédula",
+                                Identificacion = "1965188340",
+                                Edad = 16,
+                                FechaNacimiento = "15-08-2010",
+                                FechaInclusion = "15-08-2024"
+                            },
+                            new DependienteDto
+                            {
+                                Nombres = "Alfredo",
+                                Apellidos = "Suarez",
+                                Parentesco = "Cónyuge",
+                                Genero = "Masculino",
+                                TipoDocumento = "Cédula",
+                                Identificacion = "1965188340",
+                                Edad = 36,
+                                FechaNacimiento = "15-08-1989",
+                                FechaInclusion = "15-08-2024"
+                            }
+                        }
                     },
                     new ProductoClienteDto
                     {
