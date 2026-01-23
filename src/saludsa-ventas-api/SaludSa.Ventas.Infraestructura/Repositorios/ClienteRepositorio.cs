@@ -34,10 +34,17 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         try
         {
-            // Construir query base
+            // Construir query base con Include de Interviniente (siempre necesario para filtros LIKE o respuesta completa)
+            var necesitaJoinInterviniente = NecesitaJoinInterviniente(filtros);
             var query = _contexto.Clientes
                 .AsNoTracking()
                 .Where(c => c.Activo);
+
+            // Siempre incluir Interviniente cuando se necesitan filtros LIKE o cuando se requiere en la respuesta
+            if (necesitaJoinInterviniente)
+            {
+                query = query.Include(c => c.Interviniente);
+            }
 
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
@@ -75,10 +82,17 @@ public class ClienteRepositorio : IClienteRepositorio
     {
         try
         {
-            // Construir query base
+            // Construir query base con Include de Interviniente (siempre necesario para filtros LIKE o respuesta completa)
+            var necesitaJoinInterviniente = NecesitaJoinInterviniente(filtros);
             var query = _contexto.Clientes
                 .AsNoTracking()
                 .Where(c => c.Activo);
+
+            // Siempre incluir Interviniente cuando se necesitan filtros LIKE o cuando se requiere en la respuesta
+            if (necesitaJoinInterviniente)
+            {
+                query = query.Include(c => c.Interviniente);
+            }
 
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
@@ -223,15 +237,53 @@ public class ClienteRepositorio : IClienteRepositorio
     }
 
     /// <summary>
+    /// Determina si se necesita hacer JOIN con Interviniente para aplicar filtros LIKE
+    /// Siempre retorna true cuando hay filtros de búsqueda LIKE o IdCompania,
+    /// ya que estos requieren acceso al Interviniente
+    /// </summary>
+    private static bool NecesitaJoinInterviniente(ConsultarClientesFiltros filtros)
+    {
+        return !string.IsNullOrWhiteSpace(filtros.NombresApellidos) ||
+               !string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion) ||
+               filtros.IdCompania.HasValue;
+    }
+
+    /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de clientes
     /// </summary>
     private static IQueryable<Entidades.Cliente> AplicarFiltros(
         IQueryable<Entidades.Cliente> query,
         ConsultarClientesFiltros filtros)
     {
+        // Filtro por compañía (obligatorio para búsquedas LIKE)
+        if (filtros.IdCompania.HasValue)
+        {
+            query = query.Where(c => c.Interviniente.IdCompania == filtros.IdCompania.Value &&
+                                     c.Interviniente.Activo);
+        }
+
         if (filtros.IdInterviniente.HasValue)
         {
             query = query.Where(c => c.IdIntervinientes == filtros.IdInterviniente.Value);
+        }
+
+        // Filtro LIKE en nombres + apellidos del Interviniente
+        if (!string.IsNullOrWhiteSpace(filtros.NombresApellidos))
+        {
+            var textoBusqueda = filtros.NombresApellidos!.Trim();
+            query = query.Where(c => 
+                (c.Interviniente.Nombres != null && c.Interviniente.Nombres.Contains(textoBusqueda)) ||
+                (c.Interviniente.Apellidos != null && c.Interviniente.Apellidos.Contains(textoBusqueda)) ||
+                (c.Interviniente.Nombres != null && c.Interviniente.Apellidos != null && 
+                 (c.Interviniente.Nombres + " " + c.Interviniente.Apellidos).Contains(textoBusqueda)));
+        }
+
+        // Filtro LIKE en número de identificación del Interviniente
+        if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
+        {
+            var numeroBusqueda = filtros.NumeroIdentificacion!.Trim();
+            query = query.Where(c => c.Interviniente.NumeroIdentificacion != null &&
+                                     c.Interviniente.NumeroIdentificacion.Contains(numeroBusqueda));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatGenero))

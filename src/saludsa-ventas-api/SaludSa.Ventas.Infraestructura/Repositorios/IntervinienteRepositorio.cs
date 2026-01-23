@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Logging.Abstractions;
+using SaludSa.Ventas.Core.Certificado.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
 using SaludSa.Ventas.Infraestructura.DbContext;
@@ -111,10 +112,22 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
     /// <summary>
     /// Aplica los filtros de búsqueda a la consulta de intervinientes
     /// </summary>
-    private static IQueryable<Interviniente> AplicarFiltros(
+    private IQueryable<Interviniente> AplicarFiltros(
         IQueryable<Interviniente> query,
         ConsultarIntervinientesFiltros filtros)
     {
+        // Validar que el cliente esté en la tabla de ventas (si se requiere)
+        if (filtros.SoloConClienteEnVentas)
+        {
+            // JOIN con Cliente y luego con Venta para validar que el cliente esté en ventas como IdClienteTipoTitular
+            // Usar Distinct() para evitar duplicados cuando un cliente tiene múltiples ventas
+            query = (from interviniente in query
+                    join cliente in _contexto.Clientes on interviniente.IdIntervinientes equals cliente.IdIntervinientes
+                    join venta in _contexto.Ventas on cliente.IdClientes equals venta.IdClienteTipoTitular
+                    where cliente.Activo
+                    select interviniente).Distinct();
+        }
+
         if (filtros.IdCompania.HasValue)
         {
             var idCompania = filtros.IdCompania.Value;
@@ -144,6 +157,26 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         {
             var apellidos = filtros.Apellidos!;
             query = query.Where(p => p.Apellidos != null && p.Apellidos.Contains(apellidos));
+        }
+
+        // Filtro LIKE en nombres + apellidos combinados
+        if (!string.IsNullOrWhiteSpace(filtros.NombresApellidos))
+        {
+            const string SeparadorNombresApellidos = " ";
+            var textoBusqueda = filtros.NombresApellidos!.Trim();
+            query = query.Where(p => 
+                (p.Nombres != null && p.Nombres.Contains(textoBusqueda)) ||
+                (p.Apellidos != null && p.Apellidos.Contains(textoBusqueda)) ||
+                (p.Nombres != null && p.Apellidos != null && 
+                 (p.Nombres + SeparadorNombresApellidos + p.Apellidos).Contains(textoBusqueda)));
+        }
+
+        // Filtro LIKE en número de identificación
+        if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacionLike))
+        {
+            var numeroBusqueda = filtros.NumeroIdentificacionLike!.Trim();
+            query = query.Where(p => p.NumeroIdentificacion != null &&
+                                     p.NumeroIdentificacion.Contains(numeroBusqueda));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoIdentificacion))

@@ -30,6 +30,12 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     private const string EstadoPendiente = "Pendiente";
     private const string EstadoPagadoParcialmente = "Pagado Parcialmente";
     private const string EstadoPorNotificar = "Por Notificar";
+    private const string MensajeErrorConsultarSiniestros = "Error al consultar siniestros";
+    private const string MensajeErrorConsultarSiniestrosExportar = "Error al consultar siniestros para exportar";
+    private const string MensajeErrorFechaDesdeInvalida = "El campo 'FechaDesde' no pudo ser convertido a fecha válida.";
+    private const string MensajeErrorFechaHastaInvalida = "El campo 'FechaHasta' no pudo ser convertido a fecha válida.";
+    private const string PatronLikeComodin = "%";
+    private const int DiasAgregarParaFechaExclusiva = 1;
 
     private readonly IFabricDbContextFactory<ReportesDbContext> _dbContextFactory;
     private readonly ILoggerPort _loggerEventGrid;
@@ -91,7 +97,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         }
         catch (Exception ex)
         {
-            LogErrorYRelanzar("Error al consultar siniestros", ex);
+            LogErrorYRelanzar(MensajeErrorConsultarSiniestros, ex);
             throw;
         }
     }
@@ -118,7 +124,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         }
         catch (Exception ex)
         {
-            LogErrorYRelanzar("Error al consultar siniestros para exportar", ex);
+            LogErrorYRelanzar(MensajeErrorConsultarSiniestrosExportar, ex);
             throw;
         }
     }
@@ -214,11 +220,11 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         if (!string.IsNullOrWhiteSpace(filtros.FechaDesdeStr))
         {
             fechaDesde = Formato.StringToDateTime(filtros.FechaDesdeStr) 
-                ?? throw new ArgumentException("El campo 'FechaDesde' no pudo ser convertido a fecha válida.");
+                ?? throw new ArgumentException(MensajeErrorFechaDesdeInvalida);
         }
 
         var fechaHasta = Formato.StringToDateTime(filtros.FechaHastaStr) 
-            ?? throw new ArgumentException("El campo 'FechaHasta' no pudo ser convertido a fecha válida.");
+            ?? throw new ArgumentException(MensajeErrorFechaHastaInvalida);
 
         var query = context.DetalleSiniestros.AsNoTracking().AsQueryable();
         query = AplicarFiltroFechaSiniestros(query, fechaDesde, fechaHasta);
@@ -239,7 +245,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         DateTime? fechaDesde,
         DateTime fechaHasta)
     {
-        var fechaHastaExclusiva = fechaHasta.AddDays(1);
+        var fechaHastaExclusiva = fechaHasta.AddDays(DiasAgregarParaFechaExclusiva);
         
         // Filtrar por FechaSiniestro o FechaNotificacionSiniestro
         if (fechaDesde.HasValue)
@@ -325,7 +331,8 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             return query;
         
         // Búsqueda LIKE (case-insensitive)
-        return query.Where(ds => ds.NombreTitular != null && EF.Functions.Like(ds.NombreTitular, $"%{nombreTitular}%"));
+        var patronBusqueda = $"{PatronLikeComodin}{nombreTitular}{PatronLikeComodin}";
+        return query.Where(ds => ds.NombreTitular != null && EF.Functions.Like(ds.NombreTitular, patronBusqueda));
     }
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroEstadoSiniestros(

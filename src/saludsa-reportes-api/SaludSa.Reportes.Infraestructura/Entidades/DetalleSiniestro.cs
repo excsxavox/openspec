@@ -3,9 +3,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace Reportes.Infraestructura.Entidades;
 
 /// <summary>
-/// Entidad que representa la tabla sl_rp_detalle_siniestros
+/// Entidad que representa la tabla sl_rp_siniestros
 /// </summary>
-[Table("sl_rp_detalle_siniestros")]
+[Table("sl_rp_siniestros")]
 public class DetalleSiniestro
 {
     [Column("NUMERO_SINIESTRO")]

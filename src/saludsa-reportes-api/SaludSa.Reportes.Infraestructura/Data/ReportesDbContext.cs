@@ -51,6 +51,9 @@ public class ReportesDbContext : DbContext
     private const string TipoInt = "int";
     private const string TipoDatetime2 = "datetime2";
     private const string TipoDate = "date";
+    
+    // Nombre de la tabla de siniestros
+    private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros";
 
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
@@ -308,7 +311,7 @@ public class ReportesDbContext : DbContext
         // Configurar la entidad DetalleSiniestro (Reporte de Siniestros)
         modelBuilder.Entity<DetalleSiniestro>(entity =>
         {
-            entity.ToTable("sl_rp_detalle_siniestros");
+            entity.ToTable(NombreTablaDetalleSiniestros);
             entity.HasNoKey(); // La tabla no tiene clave primaria definida
 
             // Configuración del campo JSON dinámico (códigos para filtrado)
