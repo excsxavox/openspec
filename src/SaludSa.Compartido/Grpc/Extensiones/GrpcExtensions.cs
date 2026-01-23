@@ -246,12 +246,12 @@ public static class GrpcExtensions
     /// Registra el cliente gRPC de Usuarios en el contenedor de DI
     /// </summary>
     /// <param name="services">Colección de servicios</param>
-    /// <param name="grpcUrl">URL del servicio gRPC de Usuarios (ej: http://localhost:5012)</param>
+    /// <param name="grpcUrl">URL del servicio gRPC de Usuarios (ej: http://localhost:5007)</param>
     /// <returns>IServiceCollection para encadenamiento</returns>
     /// <example>
     /// <code>
     /// // En Program.cs
-    /// builder.Services.AgregarClienteGrpcUsuarios("http://localhost:5012");
+    /// builder.Services.AgregarClienteGrpcUsuarios("http://localhost:5007");
     /// 
     /// // O desde configuración
     /// builder.Services.AgregarClienteGrpcUsuarios(builder.Configuration);
@@ -271,7 +271,6 @@ public static class GrpcExtensions
         var isHttps = grpcUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 
         // Habilitar HTTP/2 sin TLS para desarrollo local (localhost)
-        // Esto es necesario porque gRPC requiere HTTP/2, pero por defecto HTTP/2 requiere TLS
         if (!isHttps)
         {
             AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
@@ -319,7 +318,7 @@ public static class GrpcExtensions
     /// // En appsettings.json
     /// {
     ///   "gRPC": {
-    ///     "UsuariosUrl": "http://localhost:5012"
+    ///     "UsuariosUrl": "http://localhost:5007"
     ///   }
     /// }
     /// 
@@ -338,7 +337,7 @@ public static class GrpcExtensions
         {
             throw new InvalidOperationException(
                 $"La configuración '{configKey}' no está definida en appsettings.json. " +
-                $"Agrega la sección: {{ \"gRPC\": {{ \"UsuariosUrl\": \"http://localhost:5012\" }} }}");
+                $"Agrega la sección: {{ \"gRPC\": {{ \"UsuariosUrl\": \"http://localhost:5007\" }} }}");
         }
 
         return services.AgregarClienteGrpcUsuarios(grpcUrl);

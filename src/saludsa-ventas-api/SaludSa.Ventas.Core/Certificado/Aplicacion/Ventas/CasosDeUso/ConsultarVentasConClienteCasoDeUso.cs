@@ -252,7 +252,7 @@ public class ConsultarVentasConClienteCasoDeUso
     /// <summary>
     /// Mapea una venta individual agregando información de clientes, catálogos, zonas y lugares
     /// </summary>
-    private VentaConClienteDto MapearVentaIndividual(
+    private static VentaConClienteDto MapearVentaIndividual(
         EntidadesVenta.Venta venta,
         Dictionary<Guid, EntidadesCliente.Cliente> clientesDict,
         Dictionary<int, string> productosDict,

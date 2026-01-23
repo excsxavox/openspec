@@ -5,7 +5,6 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
-using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Api.PuntosFinales;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Zona.v1;
@@ -25,9 +24,8 @@ public class ZonaControlador : JerarquiaControladorBase<ZonaControlador>
     public ZonaControlador(
         ObtenerJerarquiaZonasCasoDeUso obtenerJerarquiaZonasCasoDeUso,
         ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
-        ILogger<ZonaControlador> logger,
         ILoggerPort loggerEventGrid)
-        : base(logger, loggerEventGrid)
+        : base(loggerEventGrid)
     {
         _obtenerJerarquiaZonasCasoDeUso = obtenerJerarquiaZonasCasoDeUso;
         _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;

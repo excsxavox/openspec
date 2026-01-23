@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
@@ -29,7 +30,7 @@ public static class InyeccionDependencias
 
         // Asegurar que la URL termine con '/'
         var normalizedUrl = baseUrl.TrimEnd();
-        if (!normalizedUrl.EndsWith("/", StringComparison.Ordinal))
+        if (!normalizedUrl.EndsWith('/'))
         {
             normalizedUrl += '/';
         }
@@ -52,16 +53,9 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:SeguridadUrl
         services.AgregarClienteGrpcSeguridad(configuration);
 
-        // Cliente gRPC para consumir el microservicio de Usuarios
+        // Cliente gRPC para consumir el microservicio de Usuarios (obtener IdAffinity desde CompaniaNegocio)
         // Usa la configuración compartida: gRPC:UsuariosUrl
-        try
-        {
-            services.AgregarClienteGrpcUsuarios(configuration);
-        }
-        catch (InvalidOperationException)
-        {
-            // Si no está configurado, continuar sin gRPC (usará HTTP)
-        }
+        services.AgregarClienteGrpcUsuarios(configuration);
 
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
@@ -119,6 +113,17 @@ public static class InyeccionDependencias
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
         
+        // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
+        services.AddScoped<EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta>(sp =>
+            new EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta(
+                sp.GetRequiredService<IVentaRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<IDocumentoRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
+        
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, EnriquecerCertificadoRequestDesdeVentaServicio>();
+        
         // Servicio para ventas en Affinity (registro de personas y propiedades)
         services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
 
@@ -162,6 +167,9 @@ public static class InyeccionDependencias
         services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
         services.AddScoped<CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
+        
+        // Caso de uso orquestado con interfaz (Puerto)
+        services.AddScoped<IConsultarVentasCompletasCasoDeUso, CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
 
         return services;
     }

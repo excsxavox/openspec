@@ -3,7 +3,6 @@ using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
-using Microsoft.Extensions.Logging;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales;
 
@@ -11,18 +10,15 @@ namespace SaludSa.Usuarios.Api.PuntosFinales;
 /// Clase base para controladores de entidades jerárquicas (Zonas, Lugares, etc.)
 /// Elimina la duplicación de código entre controladores similares
 /// </summary>
-/// <typeparam name="TController">Tipo del controlador derivado (para logging tipado)</typeparam>
+/// <typeparam name="TController">Tipo del controlador derivado</typeparam>
 public abstract class JerarquiaControladorBase<TController> : ControllerBase
     where TController : ControllerBase
 {
-    protected readonly ILogger<TController> _logger;
     protected readonly ILoggerPort _loggerEventGrid;
 
     protected JerarquiaControladorBase(
-        ILogger<TController> logger,
         ILoggerPort loggerEventGrid)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -64,7 +60,12 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
     /// </summary>
     protected void LogWarningValidacion(Exception ex, string accion)
     {
-        _logger.LogWarning(ex, "Error de validación al {Accion}", accion);
+        _loggerEventGrid.Warning("Error de validación al {Accion}", new Dictionary<string, string>
+        {
+            { "Accion", accion },
+            { "ExceptionType", ex.GetType().Name },
+            { "ExceptionMessage", ex.Message }
+        });
     }
 
     /// <summary>
@@ -72,7 +73,12 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
     /// </summary>
     protected void LogWarningNoEncontrado(Exception ex, string entidad)
     {
-        _logger.LogWarning(ex, "{Entidad} no encontrada", entidad);
+        _loggerEventGrid.Warning("{Entidad} no encontrada", new Dictionary<string, string>
+        {
+            { "Entidad", entidad },
+            { "ExceptionType", ex.GetType().Name },
+            { "ExceptionMessage", ex.Message }
+        });
     }
 
     /// <summary>
@@ -80,6 +86,11 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
     /// </summary>
     protected void LogError(Exception ex, string accion)
     {
-        _logger.LogError(ex, "Error al {Accion}", accion);
+        _loggerEventGrid.Error("Error al {Accion}", ex, new Dictionary<string, string>
+        {
+            { "Accion", accion },
+            { "ExceptionType", ex.GetType().Name },
+            { "ExceptionMessage", ex.Message }
+        });
     }
 }

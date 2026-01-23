@@ -14,6 +14,7 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 {
     private readonly ObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly ObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
     private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
     private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
@@ -21,19 +22,21 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
     public UsuariosServicioGrpc(
         ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        ObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
         ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
         ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
         ILogger<UsuariosServicioGrpc> logger)
     {
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
+        _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
         _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;
         _logger = logger;
     }
 
     public override async Task<UsuariosGrpc.UsuarioRespuestaGrpc> ObtenerPorCorreo(
-        UsuariosGrpc.ObtenerPorCorreoSolicitud request,
+        UsuariosGrpc.ObtenerPorCorreoSolicitud request, asdssadsaadasdasd
         ServerCallContext context)
     {
         try
@@ -77,6 +80,38 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
                 _logger.LogError(ex, "Error al obtener usuario por ID: {Mensaje}", mensaje);
             }
             throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+        }
+    }
+
+    public override async Task<UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta> ObtenerIdAffinityPorCompania(
+        UsuariosGrpc.ObtenerIdAffinityPorCompaniaSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdCompania, out var idCompania))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de compañía inválido"));
+            }
+
+            var (idAffinity, encontrado) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
+                idCompania,
+                context.CancellationToken);
+
+            return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
+            {
+                IdAffinity = idAffinity ?? 0, // gRPC no acepta null en int32
+                Encontrado = encontrado
+            };
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener IdAffinity por compañía: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
         }
     }
 

@@ -5,7 +5,6 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
 using SaludSa.Compartido.Logging.Abstractions;
-using Microsoft.Extensions.Logging;
 using SaludSa.Usuarios.Api.PuntosFinales;
 
 namespace SaludSa.Usuarios.Api.PuntosFinales.Lugar.v1;
@@ -25,9 +24,8 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     public LugarControlador(
         ObtenerJerarquiaLugaresCasoDeUso obtenerJerarquiaLugaresCasoDeUso,
         ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
-        ILogger<LugarControlador> logger,
         ILoggerPort loggerEventGrid)
-        : base(logger, loggerEventGrid)
+        : base(loggerEventGrid)
     {
         _obtenerJerarquiaLugaresCasoDeUso = obtenerJerarquiaLugaresCasoDeUso;
         _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;

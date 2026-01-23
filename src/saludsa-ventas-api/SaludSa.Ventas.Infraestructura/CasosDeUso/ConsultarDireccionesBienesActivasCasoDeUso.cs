@@ -87,7 +87,7 @@ public class ConsultarDireccionesBienesActivasCasoDeUso
                            v.IdCompania == request.IdCompania &&
                            (v.IdClienteTipoContratante == cliente.IdClientes ||
                             v.IdClienteTipoTitular == cliente.IdClientes) &&
-                           (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+                           (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
                 .Select(v => v.IdVentas)
                 .ToListAsync(cancellationToken);
 

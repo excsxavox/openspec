@@ -90,6 +90,7 @@ public class CrearDocumentoCasoDeUso
                 IdGeneradoPorUsuario = request.IdGeneradoPorUsuario,
                 FechaGeneracion = request.FechaGeneracion,
                 ReferenciaExterna = request.ReferenciaExterna,
+                IdContratoAffinity = request.IdContratoAffinity,
                 Activo = true,
                 FechaCreacion = DateTime.UtcNow,
                 UsuarioCreacion = usuarioAuditoria
@@ -134,6 +135,7 @@ public class CrearDocumentoCasoDeUso
                 IdGeneradoPorUsuario: documentoGuardado.IdGeneradoPorUsuario,
                 FechaGeneracion: documentoGuardado.FechaGeneracion,
                 ReferenciaExterna: documentoGuardado.ReferenciaExterna,
+                IdContratoAffinity: documentoGuardado.IdContratoAffinity,
                 Activo: documentoGuardado.Activo,
                 FechaCreacion: documentoGuardado.FechaCreacion,
                 FechaModificacion: documentoGuardado.FechaModificacion,

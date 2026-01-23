@@ -1,9 +1,7 @@
 using Grpc.Core;
-using Microsoft.Extensions.Options;
 using SaludSa.Compartido.Grpc.Contratos;
 using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
-using System.Text.Json;
 
 namespace SaludSa.Compartido.Grpc.Clientes;
 
@@ -97,6 +95,52 @@ public class UsuariosGrpcClient : IUsuariosGrpcClient
                 {
                     { "IdZona", idZona.ToString() },
                     { "Status", ex.StatusCode.ToString() }
+                });
+            throw;
+        }
+    }
+
+    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var solicitud = new ObtenerIdAffinityPorCompaniaSolicitud
+            {
+                IdCompania = idCompania.ToString()
+            };
+
+            var respuesta = await _cliente.ObtenerIdAffinityPorCompaniaAsync(
+                solicitud,
+                cancellationToken: cancellationToken);
+
+            // Convertir 0 a null (gRPC no acepta null en int32)
+            int? idAffinity = respuesta.IdAffinity == 0 ? null : respuesta.IdAffinity;
+
+            return (idAffinity, respuesta.Encontrado);
+        }
+        catch (RpcException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error gRPC al obtener IdAffinity por compañía",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania.ToString() },
+                    { "StatusCode", ex.StatusCode.ToString() },
+                    { "StatusDetail", ex.Status.Detail ?? string.Empty }
+                });
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error inesperado al obtener IdAffinity por compañía",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "IdCompania", idCompania.ToString() }
                 });
             throw;
         }

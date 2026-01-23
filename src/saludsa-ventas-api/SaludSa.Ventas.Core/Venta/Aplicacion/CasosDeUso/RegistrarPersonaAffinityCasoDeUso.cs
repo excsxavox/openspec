@@ -113,7 +113,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
     {
         var affinityRequest = new AffinityPersonaRequest
         {
-            IdentificationType = TipoIdentificacionMapper.ObtenerCodigo(request.TipoIdentificacionId),
+            IdentificationType = request.CodigoIdentificacion,
             Identification = request.Identificacion,
             Firstname = request.Nombre,
             Lastname = request.Apellido,
@@ -131,7 +131,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
             HasDigitalAcceptance = request.AceptacionDigital,
             Phones = new List<PhoneAffinityRequest>
             {
-                new PhoneAffinityRequest("CEL", request.Telefono)
+                new PhoneAffinityRequest(request.TipoTelefonoAcronimo, request.Telefono)
             }
         };
 
@@ -140,7 +140,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
         {
             affinityRequest.Holder = new HolderAffinityRequest
             {
-                IdentificationType = TipoIdentificacionMapper.ObtenerCodigo(request.Titular.TipoIdentificacionId),
+                IdentificationType = request.Titular.CodigoIdentificacion,
                 Identification = request.Titular.Identificacion,
                 Firstname = request.Titular.Nombre,
                 Lastname = request.Titular.Apellido,
@@ -152,7 +152,7 @@ public class RegistrarPersonaAffinityCasoDeUso : IRegistrarPersonaAffinityCasoDe
                 Email = request.Titular.Email,
                 Phones = new List<PhoneAffinityRequest>
                 {
-                    new PhoneAffinityRequest("CEL", request.Titular.Telefono)
+                    new PhoneAffinityRequest(request.Titular.TipoTelefonoAcronimo, request.Titular.Telefono)
                 }
             };
         }

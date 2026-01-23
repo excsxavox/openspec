@@ -206,6 +206,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
                 if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
                 {
                     dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+                    dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(r.DescripcionJson, null);
                 }
 
                 return dto;
@@ -372,6 +373,7 @@ public class VentasDesempenoRepositorio : IVentasDesempenoRepositorio
         if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
         {
             dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+            dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(r.DescripcionJson, null);
         }
 
         return dto;

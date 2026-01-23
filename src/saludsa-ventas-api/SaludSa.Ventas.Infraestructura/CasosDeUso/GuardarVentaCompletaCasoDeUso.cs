@@ -453,6 +453,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario,
             FechaGeneracion = documentoRequest.FechaGeneracion,
             ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
+            IdContratoAffinity = documentoRequest.IdContratoAffinity,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -492,6 +493,7 @@ public class GuardarVentaCompletaCasoDeUso
         documento.IdGeneradoPorUsuario = documentoRequest.IdGeneradoPorUsuario;
         documento.FechaGeneracion = documentoRequest.FechaGeneracion;
         documento.ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty;
+        documento.IdContratoAffinity = documentoRequest.IdContratoAffinity;
         documento.FechaModificacion = DateTime.UtcNow;
         documento.UsuarioModificacion = usuarioAuditoria;
 
@@ -538,6 +540,7 @@ public class GuardarVentaCompletaCasoDeUso
             IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
             FechaGeneracion: documento.FechaGeneracion,
             ReferenciaExterna: documento.ReferenciaExterna,
+            IdContratoAffinity: documento.IdContratoAffinity,
             Activo: documento.Activo,
             FechaCreacion: documento.FechaCreacion,
             FechaModificacion: documento.FechaModificacion,
@@ -1263,7 +1266,7 @@ public class GuardarVentaCompletaCasoDeUso
                        v.IdGrupoProducto == request.IdGrupoProducto &&
                        (v.IdClienteTipoContratante == request.IdClienteTipoContratante ||
                         v.IdClienteTipoTitular == request.IdClienteTipoContratante) &&
-                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+                       (v.IdCatEstado == "ACTIVA" || v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
             .ToListAsync(cancellationToken);
 
         if (ventasActivasBienes.Count == 0)

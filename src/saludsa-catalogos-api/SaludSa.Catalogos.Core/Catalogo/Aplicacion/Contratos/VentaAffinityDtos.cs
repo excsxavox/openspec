@@ -9,7 +9,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 /// Request que recibe del frontend para registrar una persona
 /// </summary>
 public record RegistrarPersonaRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     [Required] string Identificacion,
     [Required] string Nombre,
     [Required] string Apellido,
@@ -21,6 +21,7 @@ public record RegistrarPersonaRequest(
     int CiudadId,
     string Direccion,
     string Telefono,
+    [Required] string TipoTelefonoAcronimo,
     string Email,
     int DetallePlanId,
     int TipoCuentaId,
@@ -34,7 +35,7 @@ public record RegistrarPersonaRequest(
 /// Datos del titular de la cuenta (frontend)
 /// </summary>
 public record TitularRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     string Identificacion,
     string Nombre,
     string Apellido,
@@ -44,6 +45,7 @@ public record TitularRequest(
     int CiudadId,
     string Direccion,
     string Telefono,
+    [Required] string TipoTelefonoAcronimo,
     string Email
 );
 
@@ -195,7 +197,7 @@ public record RegistrarPersonaResultado(
 /// Request que recibe del frontend para registrar una propiedad
 /// </summary>
 public record RegistrarPropiedadRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     [Required] string Identificacion,
     [Required] string Nombre,
     [Required] string Apellido,
@@ -215,7 +217,7 @@ public record RegistrarPropiedadRequest(
     string? AnoConstruccion,
     int? NumeroPisos,
     string Telefono,
-    int? TipoTelefonoId,
+    [Required] int TipoTelefonoId,
     string? CallesPrincipales,
     string? Numeracion,
     // Datos de facturación
@@ -228,7 +230,7 @@ public record RegistrarPropiedadRequest(
 /// Datos de facturación para propiedad (frontend)
 /// </summary>
 public record FacturacionRequest(
-    int TipoIdentificacionId,
+    [Required] string CodigoIdentificacion,
     string Identificacion,
     string Nombre,
     string Apellido,

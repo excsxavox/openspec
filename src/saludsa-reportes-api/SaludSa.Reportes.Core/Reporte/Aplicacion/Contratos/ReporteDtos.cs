@@ -467,6 +467,7 @@ public record ReporteVentasDesempenoConsultaRequest(
 /// </summary>
 public class ReporteVentasDesempenoItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? IdentificacionVendedor { get; set; }     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
     public string? NombreVendedor { get; set; }             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
     public string? CargoVendedor { get; set; }               // CARGO VENDEDOR (actual: cargo Ejecutivo)
@@ -572,6 +573,7 @@ public record ReporteCuotasCobradasConsultaRequest(
 /// </summary>
 public class ReporteCuotasCobradasItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? FechaVenta { get; set; }
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }
@@ -747,6 +749,7 @@ public record ReporteAlertasReventasConsultaRequest(
 /// </summary>
 public class ReporteAlertasReventasItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
     public string? Plan { get; set; }
@@ -816,6 +819,7 @@ public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesCuota01ItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
     public string? Plan { get; set; }
@@ -884,11 +888,13 @@ public record ReporteAlertasCancelacionesVendedorConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesVendedorItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
     public string? Plan { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+    public string? Sucursal { get; set; }
     public int NumVentas { get; set; }
     public int CancelacionesCuota02 { get; set; }
     public decimal PorcentajeCancelacionesCuota02 { get; set; }
@@ -950,6 +956,7 @@ public record ReporteAlertasDevolucionesConsultaRequest(
 /// </summary>
 public class ReporteAlertasDevolucionesItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }
     public decimal ValoresDevueltos { get; set; }
