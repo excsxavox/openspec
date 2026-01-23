@@ -3,8 +3,6 @@ extends:
   parameters:
     serviceName: 'Requerimientos API'
     ciPipeline: 'requerimientos-ci'
-    branches:
-      - develop
     enableTest: false
     azureSubscriptionDev: 'Nexsa dev'
     appNameDev: 'app-requerimientos-dev'

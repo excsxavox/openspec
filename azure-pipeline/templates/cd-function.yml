@@ -3,11 +3,6 @@ parameters:
     type: string
   - name: ciPipeline
     type: string
-  - name: branches
-    type: object
-    default:
-      - develop
-      - test
   - name: azureSubscriptionDev
     type: string
   - name: azureSubscriptionTest
@@ -27,16 +22,15 @@ parameters:
     type: boolean
     default: true
 
-trigger: none
-pr: none
-
 resources:
   pipelines:
     - pipeline: ci
       source: ${{ parameters.ciPipeline }}
       trigger:
         branches:
-          include: ${{ parameters.branches }}
+          include:
+            - develop
+            - test
 
 stages:
   - stage: Deploy_Dev
