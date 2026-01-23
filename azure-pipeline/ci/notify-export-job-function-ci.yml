@@ -1,0 +1,27 @@
+trigger: none
+
+pr:
+  branches:
+    include:
+      - develop
+      - test
+  paths:
+    include:
+      - tools/SaludSaNotifyExportJobFunction/**
+      - azure-pipeline/ci/notify-export-job-function-ci.yml
+      - azure-pipeline/templates/**
+
+extends:
+  template: ../templates/ci-dotnet.yml
+  parameters:
+    serviceName: 'Notify Export Job Function'
+    projectPath: 'tools/SaludSaNotifyExportJobFunction'
+    projectPattern: '*.Function.csproj'
+    artifactName: 'notify-export-job-function'
+    restoreArguments: '--force'
+    preBuildSteps:
+      - script: |
+          set -euo pipefail
+          echo "Cleaning NuGet cache..."
+          dotnet nuget locals all --clear
+        displayName: 'Clean NuGet cache'
