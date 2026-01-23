@@ -7,13 +7,6 @@ parameters:
     type: string
   - name: artifactName
     type: string
-  - name: triggerPaths
-    type: object
-  - name: branches
-    type: object
-    default:
-      - develop
-      - test
   - name: sdkVersion
     type: string
     default: '10.x'
@@ -29,14 +22,6 @@ parameters:
   - name: postPublishSteps
     type: stepList
     default: []
-
-trigger:
-  branches:
-    include: ${{ parameters.branches }}
-  paths:
-    include: ${{ parameters.triggerPaths }}
-
-pr: none
 
 pool:
   vmImage: ubuntu-latest

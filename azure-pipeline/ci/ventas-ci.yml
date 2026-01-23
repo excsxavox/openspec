@@ -1,3 +1,17 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - test
+  paths:
+    include:
+      - src/saludsa-ventas-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/ventas-ci.yml
+      - azure-pipeline/templates/**
+
+pr: none
+
 extends:
   template: ../templates/ci-dotnet.yml
   parameters:
@@ -5,11 +19,6 @@ extends:
     projectPath: 'src/saludsa-ventas-api'
     projectPattern: '*.Api.csproj'
     artifactName: 'ventas'
-    triggerPaths:
-      - src/saludsa-ventas-api/**
-      - src/SaludSa.Compartido/**
-      - azure-pipeline/ci/ventas-ci.yml
-      - azure-pipeline/templates/**
     postPublishSteps:
       - script: |
           set -euo pipefail

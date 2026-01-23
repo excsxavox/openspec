@@ -1,3 +1,16 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - test
+  paths:
+    include:
+      - tools/SaludSaNotifyExportJobFunction/**
+      - azure-pipeline/ci/notify-export-job-function-ci.yml
+      - azure-pipeline/templates/**
+
+pr: none
+
 extends:
   template: ../templates/ci-dotnet.yml
   parameters:
@@ -6,10 +19,6 @@ extends:
     projectPattern: '*.Function.csproj'
     artifactName: 'notify-export-job-function'
     restoreArguments: '--force'
-    triggerPaths:
-      - tools/SaludSaNotifyExportJobFunction/**
-      - azure-pipeline/ci/notify-export-job-function-ci.yml
-      - azure-pipeline/templates/**
     preBuildSteps:
       - script: |
           set -euo pipefail

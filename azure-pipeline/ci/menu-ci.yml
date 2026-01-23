@@ -1,3 +1,17 @@
+trigger:
+  branches:
+    include:
+      - develop
+      - test
+  paths:
+    include:
+      - src/saludsa-menu-api/**
+      - src/SaludSa.Compartido/**
+      - azure-pipeline/ci/menu-ci.yml
+      - azure-pipeline/templates/**
+
+pr: none
+
 extends:
   template: ../templates/ci-dotnet.yml
   parameters:
@@ -5,8 +19,3 @@ extends:
     projectPath: 'src/saludsa-menu-api'
     projectPattern: '*.Api.csproj'
     artifactName: 'menu'
-    triggerPaths:
-      - src/saludsa-menu-api/**
-      - src/SaludSa.Compartido/**
-      - azure-pipeline/ci/menu-ci.yml
-      - azure-pipeline/templates/**
