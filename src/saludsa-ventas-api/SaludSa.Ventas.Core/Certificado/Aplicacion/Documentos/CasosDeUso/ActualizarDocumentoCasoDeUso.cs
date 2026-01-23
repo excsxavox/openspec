@@ -76,6 +76,7 @@ public class ActualizarDocumentoCasoDeUso
             documentoParaActualizar.IdGeneradoPorUsuario = request.IdGeneradoPorUsuario;
             documentoParaActualizar.FechaGeneracion = request.FechaGeneracion;
             documentoParaActualizar.ReferenciaExterna = request.ReferenciaExterna;
+            documentoParaActualizar.IdContratoAffinity = request.IdContratoAffinity;
             documentoParaActualizar.FechaModificacion = DateTime.UtcNow;
             documentoParaActualizar.UsuarioModificacion = usuarioAuditoria;
 
@@ -118,6 +119,7 @@ public class ActualizarDocumentoCasoDeUso
                 IdGeneradoPorUsuario: documentoActualizado.IdGeneradoPorUsuario,
                 FechaGeneracion: documentoActualizado.FechaGeneracion,
                 ReferenciaExterna: documentoActualizado.ReferenciaExterna,
+                IdContratoAffinity: documentoActualizado.IdContratoAffinity,
                 Activo: documentoActualizado.Activo,
                 FechaCreacion: documentoActualizado.FechaCreacion,
                 FechaModificacion: documentoActualizado.FechaModificacion,

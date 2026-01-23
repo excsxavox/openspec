@@ -14,4 +14,5 @@ public record CrearDocumentoRequest(
     string IdCatEstadoDocumento,
     Guid IdGeneradoPorUsuario,
     DateTime? FechaGeneracion,
-    string? ReferenciaExterna);
+    string? ReferenciaExterna,
+    int? IdContratoAffinity = null);

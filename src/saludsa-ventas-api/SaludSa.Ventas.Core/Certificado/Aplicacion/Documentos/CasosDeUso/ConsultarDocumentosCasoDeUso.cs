@@ -105,6 +105,7 @@ public class ConsultarDocumentosCasoDeUso
             IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
             FechaGeneracion: documento.FechaGeneracion,
             ReferenciaExterna: documento.ReferenciaExterna,
+            IdContratoAffinity: documento.IdContratoAffinity,
             Activo: documento.Activo,
             FechaCreacion: documento.FechaCreacion,
             FechaModificacion: documento.FechaModificacion,
