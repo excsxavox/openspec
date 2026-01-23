@@ -57,7 +57,7 @@ steps:
     displayName: 'Detect project'
 
   - ${{ each step in parameters.preBuildSteps }}:
-      ${{ step }}
+    - ${{ step }}
 
   - script: |
       set -euo pipefail
@@ -78,7 +78,7 @@ steps:
     displayName: 'Publish'
 
   - ${{ each step in parameters.postPublishSteps }}:
-      ${{ step }}
+    - ${{ step }}
 
   - task: ArchiveFiles@2
     displayName: 'Zip artifact'
