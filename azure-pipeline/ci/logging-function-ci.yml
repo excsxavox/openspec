@@ -1,4 +1,6 @@
-trigger:
+trigger: none
+
+pr:
   branches:
     include:
       - develop
@@ -8,8 +10,6 @@ trigger:
       - tools/SaludSaLoggingFunction/**
       - azure-pipeline/ci/logging-function-ci.yml
       - azure-pipeline/templates/**
-
-pr: none
 
 extends:
   template: ../templates/ci-dotnet.yml

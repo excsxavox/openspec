@@ -1,4 +1,6 @@
-trigger:
+trigger: none
+
+pr:
   branches:
     include:
       - develop
@@ -8,8 +10,6 @@ trigger:
       - src/SaludSa.Compartido/**
       - azure-pipeline/ci/requerimientos-ci.yml
       - azure-pipeline/templates/**
-
-pr: none
 
 extends:
   template: ../templates/ci-dotnet.yml
