@@ -9,7 +9,8 @@ public record PerfilItemDto(
     string NombrePerfil,
     string? DescripcionPerfil,
     bool Activo,
-    Guid IdCompania // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+    Guid IdCompania, // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
+    int? IdAffinity
 );
 
 /// <summary>
