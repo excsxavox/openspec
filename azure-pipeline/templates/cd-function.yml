@@ -1,8 +1,6 @@
 parameters:
   - name: serviceName
     type: string
-  - name: ciPipeline
-    type: string
   - name: azureSubscriptionDev
     type: string
   - name: azureSubscriptionTest
@@ -21,16 +19,6 @@ parameters:
   - name: enableTest
     type: boolean
     default: true
-
-resources:
-  pipelines:
-    - pipeline: ci
-      source: ${{ parameters.ciPipeline }}
-      trigger:
-        branches:
-          include:
-            - develop
-            - test
 
 stages:
   - stage: Deploy_Dev

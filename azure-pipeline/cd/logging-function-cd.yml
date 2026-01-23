@@ -1,8 +1,17 @@
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'logging-function-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
 extends:
   template: ../templates/cd-function.yml
   parameters:
     serviceName: 'Logging Function'
-    ciPipeline: 'logging-function-ci'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
     functionAppDev: 'fn-auditoria-dev'

@@ -1,8 +1,17 @@
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'ventas-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Ventas API'
-    ciPipeline: 'ventas-ci'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
     appNameDev: 'app-ventas-dev'

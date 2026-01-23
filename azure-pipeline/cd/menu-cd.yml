@@ -1,8 +1,17 @@
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'menu-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
 extends:
   template: ../templates/cd-webapp.yml
   parameters:
     serviceName: 'Menu API'
-    ciPipeline: 'menu-ci'
     azureSubscriptionDev: 'Nexsa dev'
     azureSubscriptionTest: 'Nexsa test'
     appNameDev: 'app-menu-dev'
