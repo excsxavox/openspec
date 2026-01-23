@@ -43,15 +43,30 @@ public class ConsultarDocumentosCasoDeUso
             FechaGeneracionDesde: request.FechaGeneracionDesde,
             FechaGeneracionHasta: request.FechaGeneracionHasta);
 
+        var configuracionConsulta = new ConsultarConPaginacionHelper.ConfiguracionConsulta<ConsultarDocumentosFiltros>
+        {
+            Filtros = filtros,
+            Pagina = pagina,
+            TamanoPagina = tamanoPagina
+        };
+
+        var funcionesConsulta = new ConsultarConPaginacionHelper.FuncionesConsulta<Documento, DocumentoDto, ConsultarDocumentosFiltros>
+        {
+            ConsultarPaginado = (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
+            ConsultarTodos = (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
+            MapearADto = MapearADto
+        };
+
+        var loggingContext = new ConsultarConPaginacionHelper.LoggingContext
+        {
+            Logger = _loggerEventGrid,
+            NombreEntidad = "documentos"
+        };
+
         return await ConsultarConPaginacionHelper.EjecutarConsultaAsync(
-            filtros: filtros,
-            pagina: pagina,
-            tamanoPagina: tamanoPagina,
-            consultarPaginado: (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
-            consultarTodos: (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
-            mapearADto: MapearADto,
-            logger: _loggerEventGrid,
-            nombreEntidad: "documentos",
+            configuracionConsulta: configuracionConsulta,
+            funcionesConsulta: funcionesConsulta,
+            loggingContext: loggingContext,
             cancellationToken: cancellationToken);
     }
 

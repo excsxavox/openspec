@@ -49,39 +49,18 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerJerarquiaLugares(
+    public Task<IActionResult> ObtenerJerarquiaLugares(
         [FromRoute] Guid? idCompania = null,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var idCompaniaFinal = ObtenerIdCompania(idCompania);
-
-            _loggerEventGrid.Info("Solicitud de jerarquía de lugares", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerJerarquiaLugares" },
-                { "IdCompania", idCompaniaFinal.ToString() }
-            });
-
-            var resultado = await _obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(idCompaniaFinal, cancellationToken);
-
-            _loggerEventGrid.Info("Jerarquía de lugares obtenida exitosamente", new Dictionary<string, string>
-            {
-                { "IdCompania", idCompaniaFinal.ToString() },
-                { "TotalRaices", resultado.Lugares.Count.ToString() }
-            });
-
-            return this.Ok(resultado, "Jerarquía de lugares obtenida exitosamente");
-        }
-        catch (ArgumentException ex)
-        {
-            LogWarningValidacion(ex, "obtener jerarquía de lugares");
-            return this.BadRequest("IdCompania requerido", ex.Message);
-        }
-        catch (Exception ex)
-        {
-            return ManejarExcepcion(ex, "Error al obtener la jerarquía de lugares");
-        }
+        return ObtenerJerarquiaAsync(
+            idCompania: idCompania,
+            accion: "ObtenerJerarquiaLugares",
+            mensajeSolicitud: "Solicitud de jerarquía de lugares",
+            mensajeExito: "Jerarquía de lugares obtenida",
+            obtenerTotalRaices: respuesta => respuesta.Lugares.Count,
+            ejecutarCasoDeUso: (id, ct) => _obtenerJerarquiaLugaresCasoDeUso.EjecutarAsync(id, ct),
+            cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -96,32 +75,16 @@ public class LugarControlador : JerarquiaControladorBase<LugarControlador>
     [ProducesResponseType(typeof(RespuestaApi<LugarDetalleDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerLugarPorId(
+    public Task<IActionResult> ObtenerLugarPorId(
         [FromRoute] Guid idLugar,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            _loggerEventGrid.Info("Solicitud de lugar por ID", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerLugarPorId" },
-                { "IdLugar", idLugar.ToString() }
-            });
-
-            var resultado = await _obtenerLugarPorIdCasoDeUso.EjecutarAsync(idLugar, cancellationToken);
-
-            _loggerEventGrid.Info("Lugar obtenido exitosamente", new Dictionary<string, string>
-            {
-                { "IdLugar", idLugar.ToString() },
-                { "NombreLugar", resultado.NombreLugar }
-            });
-
-            return this.Ok(resultado, "Lugar obtenido exitosamente");
-        }
-        catch (Exception ex)
-        {
-            return ManejarExcepcion(ex, "Error al obtener el lugar");
-        }
+        return ObtenerPorIdAsync(
+            idEntidad: idLugar,
+            accion: "ObtenerLugarPorId",
+            nombreEntidad: "Lugar",
+            obtenerNombreEntidad: respuesta => respuesta.NombreLugar,
+            ejecutarCasoDeUso: (id, ct) => _obtenerLugarPorIdCasoDeUso.EjecutarAsync(id, ct),
+            cancellationToken: cancellationToken);
     }
 }
-

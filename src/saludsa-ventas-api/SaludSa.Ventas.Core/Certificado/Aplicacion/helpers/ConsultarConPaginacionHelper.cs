@@ -10,59 +10,80 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
 public static class ConsultarConPaginacionHelper
 {
     /// <summary>
+    /// Configuración de la consulta con filtros y paginación
+    /// </summary>
+    public sealed class ConfiguracionConsulta<TFiltros>
+    {
+        public TFiltros Filtros { get; set; } = default!;
+        public int? Pagina { get; set; }
+        public int? TamanoPagina { get; set; }
+    }
+
+    /// <summary>
+    /// Funciones de consulta y mapeo
+    /// </summary>
+    public sealed class FuncionesConsulta<TEntity, TDto, TFiltros>
+    {
+        public Func<TFiltros, int, int, CancellationToken, Task<(List<TEntity> Datos, int TotalRegistros)>> ConsultarPaginado { get; set; } = null!;
+        public Func<TFiltros, CancellationToken, Task<List<TEntity>>> ConsultarTodos { get; set; } = null!;
+        public Func<TEntity, TDto> MapearADto { get; set; } = null!;
+    }
+
+    /// <summary>
+    /// Contexto de logging para errores
+    /// </summary>
+    public sealed class LoggingContext
+    {
+        public ILoggerPort Logger { get; set; } = null!;
+        public string NombreEntidad { get; set; } = string.Empty;
+    }
+
+    /// <summary>
     /// Ejecuta una consulta con paginación opcional
     /// </summary>
     /// <typeparam name="TEntity">Tipo de entidad del dominio</typeparam>
     /// <typeparam name="TDto">Tipo de DTO de respuesta</typeparam>
     /// <typeparam name="TFiltros">Tipo de filtros del repositorio</typeparam>
-    /// <param name="filtros">Filtros para la consulta</param>
-    /// <param name="pagina">Número de página (opcional)</param>
-    /// <param name="tamanoPagina">Tamaño de página (opcional)</param>
-    /// <param name="consultarPaginado">Función para consulta paginada</param>
-    /// <param name="consultarTodos">Función para consulta sin paginación</param>
-    /// <param name="mapearADto">Función para mapear entidad a DTO</param>
-    /// <param name="logger">Logger para errores</param>
-    /// <param name="nombreEntidad">Nombre de la entidad para mensajes de error</param>
+    /// <param name="configuracionConsulta">Configuración de filtros y paginación</param>
+    /// <param name="funcionesConsulta">Funciones para consultar y mapear datos</param>
+    /// <param name="loggingContext">Contexto de logging para errores</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta con datos paginados o sin paginación</returns>
     public static async Task<RespuestaConsultaRepositorio<TDto>> EjecutarConsultaAsync<TEntity, TDto, TFiltros>(
-        TFiltros filtros,
-        int? pagina,
-        int? tamanoPagina,
-        Func<TFiltros, int, int, CancellationToken, Task<(List<TEntity> Datos, int TotalRegistros)>> consultarPaginado,
-        Func<TFiltros, CancellationToken, Task<List<TEntity>>> consultarTodos,
-        Func<TEntity, TDto> mapearADto,
-        ILoggerPort logger,
-        string nombreEntidad,
+        ConfiguracionConsulta<TFiltros> configuracionConsulta,
+        FuncionesConsulta<TEntity, TDto, TFiltros> funcionesConsulta,
+        LoggingContext loggingContext,
         CancellationToken cancellationToken = default)
     {
         try
         {
             RespuestaConsultaRepositorio<TDto> respuestaRepositorio;
 
-            if (pagina.HasValue && tamanoPagina.HasValue)
+            if (configuracionConsulta.Pagina.HasValue && configuracionConsulta.TamanoPagina.HasValue)
             {
                 // Consulta paginada
-                var (entidades, totalRegistros) = await consultarPaginado(
-                    filtros,
-                    pagina.Value,
-                    tamanoPagina.Value,
+                var (entidades, totalRegistros) = await funcionesConsulta.ConsultarPaginado(
+                    configuracionConsulta.Filtros,
+                    configuracionConsulta.Pagina.Value,
+                    configuracionConsulta.TamanoPagina.Value,
                     cancellationToken);
 
-                var dtos = entidades.Select(mapearADto).ToList();
+                var dtos = entidades.Select(funcionesConsulta.MapearADto).ToList();
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<TDto>.ConPaginacion(
                     datos: dtos,
                     totalRegistros: totalRegistros,
-                    pagina: pagina.Value,
-                    tamanoPagina: tamanoPagina.Value);
+                    pagina: configuracionConsulta.Pagina.Value,
+                    tamanoPagina: configuracionConsulta.TamanoPagina.Value);
             }
             else
             {
                 // Consulta sin paginación (todos los registros)
-                var entidades = await consultarTodos(filtros, cancellationToken);
+                var entidades = await funcionesConsulta.ConsultarTodos(
+                    configuracionConsulta.Filtros,
+                    cancellationToken);
 
-                var dtos = entidades.Select(mapearADto).ToList();
+                var dtos = entidades.Select(funcionesConsulta.MapearADto).ToList();
 
                 respuestaRepositorio = RespuestaConsultaRepositorio<TDto>.SinPaginacion(dtos);
             }
@@ -71,8 +92,8 @@ public static class ConsultarConPaginacionHelper
         }
         catch (Exception ex)
         {
-            logger.Error(
-                $"Error al consultar {nombreEntidad}",
+            loggingContext.Logger.Error(
+                $"Error al consultar {loggingContext.NombreEntidad}",
                 ex,
                 new Dictionary<string, string>
                 {

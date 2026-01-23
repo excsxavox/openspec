@@ -96,4 +96,101 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
             { "ExceptionMessage", ex.Message }
         });
     }
+
+    /// <summary>
+    /// Helper genérico para obtener jerarquía de entidades
+    /// Elimina duplicación entre controladores similares
+    /// </summary>
+    /// <typeparam name="TRespuesta">Tipo de respuesta de la jerarquía</typeparam>
+    /// <param name="idCompania">ID de la compañía (opcional)</param>
+    /// <param name="accion">Nombre de la acción para logging</param>
+    /// <param name="mensajeSolicitud">Mensaje de log para la solicitud</param>
+    /// <param name="mensajeExito">Mensaje de éxito</param>
+    /// <param name="obtenerTotalRaices">Función para obtener el total de raíces de la respuesta</param>
+    /// <param name="ejecutarCasoDeUso">Función que ejecuta el caso de uso</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta HTTP con la jerarquía</returns>
+    protected async Task<IActionResult> ObtenerJerarquiaAsync<TRespuesta>(
+        Guid? idCompania,
+        string accion,
+        string mensajeSolicitud,
+        string mensajeExito,
+        Func<TRespuesta, int> obtenerTotalRaices,
+        Func<Guid, CancellationToken, Task<TRespuesta>> ejecutarCasoDeUso,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var idCompaniaFinal = ObtenerIdCompania(idCompania);
+
+            _loggerEventGrid.Info(mensajeSolicitud, new Dictionary<string, string>
+            {
+                { "Accion", accion },
+                { "IdCompania", idCompaniaFinal.ToString() }
+            });
+
+            var resultado = await ejecutarCasoDeUso(idCompaniaFinal, cancellationToken);
+
+            _loggerEventGrid.Info($"{mensajeExito} exitosamente", new Dictionary<string, string>
+            {
+                { "IdCompania", idCompaniaFinal.ToString() },
+                { "TotalRaices", obtenerTotalRaices(resultado).ToString() }
+            });
+
+            return this.Ok(resultado, $"{mensajeExito} exitosamente");
+        }
+        catch (ArgumentException ex)
+        {
+            LogWarningValidacion(ex, accion);
+            return this.BadRequest("IdCompania requerido", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            return ManejarExcepcion(ex, $"Error al {mensajeExito}");
+        }
+    }
+
+    /// <summary>
+    /// Helper genérico para obtener una entidad por su ID
+    /// Elimina duplicación entre controladores similares
+    /// </summary>
+    /// <typeparam name="TRespuesta">Tipo de respuesta de la entidad</typeparam>
+    /// <param name="idEntidad">ID de la entidad</param>
+    /// <param name="accion">Nombre de la acción para logging</param>
+    /// <param name="nombreEntidad">Nombre de la entidad para mensajes</param>
+    /// <param name="obtenerNombreEntidad">Función para obtener el nombre de la entidad desde la respuesta</param>
+    /// <param name="ejecutarCasoDeUso">Función que ejecuta el caso de uso</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Respuesta HTTP con la entidad</returns>
+    protected async Task<IActionResult> ObtenerPorIdAsync<TRespuesta>(
+        Guid idEntidad,
+        string accion,
+        string nombreEntidad,
+        Func<TRespuesta, string> obtenerNombreEntidad,
+        Func<Guid, CancellationToken, Task<TRespuesta>> ejecutarCasoDeUso,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info($"Solicitud de {nombreEntidad} por ID", new Dictionary<string, string>
+            {
+                { "Accion", accion },
+                { $"Id{nombreEntidad}", idEntidad.ToString() }
+            });
+
+            var resultado = await ejecutarCasoDeUso(idEntidad, cancellationToken);
+
+            _loggerEventGrid.Info($"{nombreEntidad} obtenido exitosamente", new Dictionary<string, string>
+            {
+                { $"Id{nombreEntidad}", idEntidad.ToString() },
+                { $"Nombre{nombreEntidad}", obtenerNombreEntidad(resultado) }
+            });
+
+            return this.Ok(resultado, $"{nombreEntidad} obtenido exitosamente");
+        }
+        catch (Exception ex)
+        {
+            return ManejarExcepcion(ex, $"Error al obtener el {nombreEntidad}");
+        }
+    }
 }

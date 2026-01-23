@@ -42,15 +42,30 @@ public class ConsultarInmueblesCasoDeUso
             Sector: request.Sector,
             CumpleValidaciones: request.CumpleValidaciones);
 
+        var configuracionConsulta = new ConsultarConPaginacionHelper.ConfiguracionConsulta<ConsultarInmueblesFiltros>
+        {
+            Filtros = filtros,
+            Pagina = pagina,
+            TamanoPagina = tamanoPagina
+        };
+
+        var funcionesConsulta = new ConsultarConPaginacionHelper.FuncionesConsulta<Inmueble, InmuebleDto, ConsultarInmueblesFiltros>
+        {
+            ConsultarPaginado = (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
+            ConsultarTodos = (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
+            MapearADto = MapearADto
+        };
+
+        var loggingContext = new ConsultarConPaginacionHelper.LoggingContext
+        {
+            Logger = _loggerEventGrid,
+            NombreEntidad = "inmuebles"
+        };
+
         return await ConsultarConPaginacionHelper.EjecutarConsultaAsync(
-            filtros: filtros,
-            pagina: pagina,
-            tamanoPagina: tamanoPagina,
-            consultarPaginado: (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
-            consultarTodos: (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
-            mapearADto: MapearADto,
-            logger: _loggerEventGrid,
-            nombreEntidad: "inmuebles",
+            configuracionConsulta: configuracionConsulta,
+            funcionesConsulta: funcionesConsulta,
+            loggingContext: loggingContext,
             cancellationToken: cancellationToken);
     }
 

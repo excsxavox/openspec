@@ -49,39 +49,18 @@ public class ZonaControlador : JerarquiaControladorBase<ZonaControlador>
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerJerarquiaZonas(
+    public Task<IActionResult> ObtenerJerarquiaZonas(
         [FromRoute] Guid? idCompania = null,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var idCompaniaFinal = ObtenerIdCompania(idCompania);
-
-            _loggerEventGrid.Info("Solicitud de jerarquía de zonas", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerJerarquiaZonas" },
-                { "IdCompania", idCompaniaFinal.ToString() }
-            });
-
-            var resultado = await _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(idCompaniaFinal, cancellationToken);
-
-            _loggerEventGrid.Info("Jerarquía de zonas obtenida exitosamente", new Dictionary<string, string>
-            {
-                { "IdCompania", idCompaniaFinal.ToString() },
-                { "TotalRaices", resultado.Zonas.Count.ToString() }
-            });
-
-            return this.Ok(resultado, "Jerarquía de zonas obtenida exitosamente");
-        }
-        catch (ArgumentException ex)
-        {
-            LogWarningValidacion(ex, "obtener jerarquía de zonas");
-            return this.BadRequest("IdCompania requerido", ex.Message);
-        }
-        catch (Exception ex)
-        {
-            return ManejarExcepcion(ex, "Error al obtener la jerarquía de zonas");
-        }
+        return ObtenerJerarquiaAsync(
+            idCompania: idCompania,
+            accion: "ObtenerJerarquiaZonas",
+            mensajeSolicitud: "Solicitud de jerarquía de zonas",
+            mensajeExito: "Jerarquía de zonas obtenida",
+            obtenerTotalRaices: respuesta => respuesta.Zonas.Count,
+            ejecutarCasoDeUso: (id, ct) => _obtenerJerarquiaZonasCasoDeUso.EjecutarAsync(id, ct),
+            cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -96,32 +75,16 @@ public class ZonaControlador : JerarquiaControladorBase<ZonaControlador>
     [ProducesResponseType(typeof(RespuestaApi<ZonaDetalleDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerZonaPorId(
+    public Task<IActionResult> ObtenerZonaPorId(
         [FromRoute] Guid idZona,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            _loggerEventGrid.Info("Solicitud de zona por ID", new Dictionary<string, string>
-            {
-                { "Accion", "ObtenerZonaPorId" },
-                { "IdZona", idZona.ToString() }
-            });
-
-            var resultado = await _obtenerZonaPorIdCasoDeUso.EjecutarAsync(idZona, cancellationToken);
-
-            _loggerEventGrid.Info("Zona obtenida exitosamente", new Dictionary<string, string>
-            {
-                { "IdZona", idZona.ToString() },
-                { "NombreZona", resultado.NombreZona }
-            });
-
-            return this.Ok(resultado, "Zona obtenida exitosamente");
-        }
-        catch (Exception ex)
-        {
-            return ManejarExcepcion(ex, "Error al obtener la zona");
-        }
+        return ObtenerPorIdAsync(
+            idEntidad: idZona,
+            accion: "ObtenerZonaPorId",
+            nombreEntidad: "Zona",
+            obtenerNombreEntidad: respuesta => respuesta.NombreZona,
+            ejecutarCasoDeUso: (id, ct) => _obtenerZonaPorIdCasoDeUso.EjecutarAsync(id, ct),
+            cancellationToken: cancellationToken);
     }
 }
-
