@@ -8,15 +8,16 @@ namespace SaludSa.Ventas.Core.Cliente.Aplicacion.Intervinientes;
 /// <summary>
 /// Request para guardar un interviniente completo (crear o actualizar) con todas sus relaciones
 /// (Renombrado de Persona para mejor entendimiento de negocio)
+/// TODOS LOS CAMPOS SON OPCIONALES
 /// </summary>
 public record GuardarIntervinienteCompletaRequest(
-    Guid IdCompania,
-    string IdCatTipoIdentificacion,
-    string IdCatProvincia,
-    string IdCatCiudad,
-    string Direccion,
-    string? Telefono = null,  // Opcional
-    string? CorreoElectronico = null,  // Opcional
+    Guid? IdCompania = null,
+    string? IdCatTipoIdentificacion = null,
+    string? IdCatProvincia = null,
+    string? IdCatCiudad = null,
+    string? Direccion = null,
+    string? Telefono = null,
+    string? CorreoElectronico = null,
     Guid? IdIntervinientes = null,  // null o Guid.Empty = Creación, valor = Actualización
     string? NumeroIdentificacion = null,  // Nullable para permitir empresas
     string? Nombres = null,  // Nullable para permitir empresas
@@ -31,17 +32,18 @@ public record GuardarIntervinienteCompletaRequest(
 
 /// <summary>
 /// Request para cliente completo (sin IdIntervinientes porque viene del padre)
+/// TODOS LOS CAMPOS SON OPCIONALES
 /// </summary>
 public record ClienteCompletoRequest(
-    Guid? IdClientes,  // null = nuevo, valor = actualizar existente
-    string IdCatGenero,
-    string IdCatEstadoCivil,
-    string IdCatNacionalidad,
-    string IdCatProvinciaNacimiento,
-    DateTime? FechaNacimiento,
-    string IdCatProvinciaResidencia,
-    string IdCatCiudadResidencia,
-    string IdCatOcupacion,
+    Guid? IdClientes = null,  // null = nuevo, valor = actualizar existente
+    string? IdCatGenero = null,
+    string? IdCatEstadoCivil = null,
+    string? IdCatNacionalidad = null,
+    string? IdCatProvinciaNacimiento = null,
+    DateTime? FechaNacimiento = null,
+    string? IdCatProvinciaResidencia = null,
+    string? IdCatCiudadResidencia = null,
+    string? IdCatOcupacion = null,
     string? NombreEmpresaTrabajo = null,
     string? IdCatProvinciaTrabajo = null,
     string? IdCatCiudadTrabajo = null,

@@ -26,6 +26,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     private readonly JsonSerializerOptions _opcionesJson;
     private string? _token;
     private const string NombreApiExterna = "Affinity";
+    private const string KeyUsername = "Username";
 
     public ServicioAffinityCliente(
         HttpClient httpClient,
@@ -106,7 +107,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                         { "StatusCode", respuesta.StatusCode.ToString() },
                         { "Url", url },
                         { "Respuesta", contenidoRespuesta },
-                        { "Username", _credenciales.Username ?? string.Empty }
+                        { KeyUsername, _credenciales.Username ?? string.Empty }
                     });
                 throw new InvalidOperationException(
                     $"Error al autenticar en Affinity. Status: {respuesta.StatusCode}, Respuesta: {contenidoRespuesta}");
@@ -132,7 +133,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 {
                     { "Url", url },
                     { "Respuesta", contenidoRespuesta },
-                    { "Username", _credenciales.Username ?? string.Empty }
+                    { KeyUsername, _credenciales.Username ?? string.Empty }
                 });
             throw new InvalidOperationException(
                 $"No se pudo obtener el token de autenticación. Respuesta recibida: {contenidoRespuesta}");
@@ -144,7 +145,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Username", _credenciales.Username ?? string.Empty },
+                    { KeyUsername, _credenciales.Username ?? string.Empty },
                     { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" }
                 });
             throw;
@@ -156,7 +157,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Username", _credenciales.Username ?? string.Empty }
+                    { KeyUsername, _credenciales.Username ?? string.Empty }
                 });
             throw new InvalidOperationException("Error al procesar la respuesta de autenticación de Affinity", ex);
         }
@@ -167,7 +168,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Username", _credenciales.Username ?? string.Empty }
+                    { KeyUsername, _credenciales.Username ?? string.Empty }
                 });
             throw;
         }

@@ -33,26 +33,24 @@ public static class InyeccionDependencias
 
         services.AddDbContext<UsuarioContextoDb>((sp, options) =>
         {
-            string cadenaConexion;
-            
-            // En desarrollo, usar configuración local; en producción, usar Key Vault
-            var entorno = sp.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
-            var esDesarrollo = entorno.EnvironmentName == "Development";
-            
-            // Intentar primero obtener desde configuración local (desarrollo)
-            var cadenaLocal = configuration.GetConnectionString("UsuariosDatabase");
-            if (!string.IsNullOrEmpty(cadenaLocal) && esDesarrollo)
+            // Obtener nombre del secreto desde configuración
+            var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"];
+            if (string.IsNullOrEmpty(nombreSecreto))
             {
-                cadenaConexion = cadenaLocal;
+                throw new InvalidOperationException(
+                    "No se encontró la configuración de KeyVault:UsuariosConnectionSecret en appsettings.json");
             }
-            else
+
+            // Obtener cadena de conexión desde Key Vault
+            var keyVault = sp.GetRequiredService<IServicioKeyVault>();
+            var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
+                .GetAwaiter()
+                .GetResult();
+
+            if (string.IsNullOrEmpty(cadenaConexion))
             {
-                // En producción o si no hay configuración local, usar Key Vault
-                var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-                var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"] ?? "UsuariosDatabase";
-                cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
-                    .GetAwaiter()
-                    .GetResult();
+                throw new InvalidOperationException(
+                    $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
             }
 
             options.UseSqlServer(cadenaConexion, sqlOptions =>

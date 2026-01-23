@@ -63,6 +63,7 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
         _loggerEventGrid.Warning("Error de validación al {Accion}", new Dictionary<string, string>
         {
             { "Accion", accion },
+            { "Controller", typeof(TController).Name },
             { "ExceptionType", ex.GetType().Name },
             { "ExceptionMessage", ex.Message }
         });
@@ -76,6 +77,7 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
         _loggerEventGrid.Warning("{Entidad} no encontrada", new Dictionary<string, string>
         {
             { "Entidad", entidad },
+            { "Controller", typeof(TController).Name },
             { "ExceptionType", ex.GetType().Name },
             { "ExceptionMessage", ex.Message }
         });
@@ -89,6 +91,7 @@ public abstract class JerarquiaControladorBase<TController> : ControllerBase
         _loggerEventGrid.Error("Error al {Accion}", ex, new Dictionary<string, string>
         {
             { "Accion", accion },
+            { "Controller", typeof(TController).Name },
             { "ExceptionType", ex.GetType().Name },
             { "ExceptionMessage", ex.Message }
         });

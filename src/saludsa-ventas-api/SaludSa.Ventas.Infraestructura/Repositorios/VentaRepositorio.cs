@@ -309,6 +309,8 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        // Filtrar por IdCompania si viene del token (IdTenant de CompaniaNegocio)
+        // Esto asegura que solo se consulten las ventas de la compañía del usuario autenticado
         if (filtros.IdCompania.HasValue)
             query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
 

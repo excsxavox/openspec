@@ -32,7 +32,7 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
                .IsRequired();
 
         builder.Property(c => c.FechaNacimiento)
-               .IsRequired();
+               .IsRequired(false);
 
         builder.Property(c => c.IdCatProvinciaResidencia)
                .HasMaxLength(100)

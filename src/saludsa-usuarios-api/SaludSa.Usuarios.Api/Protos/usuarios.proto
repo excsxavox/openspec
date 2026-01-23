@@ -12,7 +12,8 @@ service UsuariosGrpc {
   // Obtiene un usuario por su ID
   rpc ObtenerPorId (ObtenerPorIdSolicitud) returns (UsuarioRespuestaGrpc);
   
-  // Obtiene el IdAffinity de CompaniaNegocio por IdCompania
+  // Obtiene el IdAffinity de CompaniaNegocio por IdTenant
+  // NOTA: El id_compania en la solicitud es en realidad IdTenant de CompaniaNegocio (viene del token JWT)
   rpc ObtenerIdAffinityPorCompania (ObtenerIdAffinityPorCompaniaSolicitud) returns (ObtenerIdAffinityPorCompaniaRespuesta);
   // Obtiene un lugar por su ID
   rpc ObtenerLugarPorId (ObtenerLugarPorIdSolicitud) returns (LugarRespuestaGrpc);
@@ -45,9 +46,9 @@ message UsuarioRespuestaGrpc {
   int32 id_affinity = 10; // IdAffinity del usuario (opcional, puede ser 0 si no tiene)
 }
 
-// Solicitud para obtener IdAffinity por IdCompania
+// Solicitud para obtener IdAffinity por IdTenant
 message ObtenerIdAffinityPorCompaniaSolicitud {
-  string id_compania = 1; // IdCompania de la venta
+  string id_compania = 1; // NOTA: Este campo contiene IdTenant de CompaniaNegocio, no IdCompania directo de la tabla Companias
 }
 
 // Respuesta con IdAffinity de CompaniaNegocio
