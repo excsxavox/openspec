@@ -49,10 +49,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/usuarios/v1?page=1&pageSize=10&perfil=&estado=&identificacion=&correo=",
+              "raw": "{{base_url}}/api/usuarios/v1?idCompania={{id_compania}}&page=1&pageSize=10&idPerfiles={{id_perfil}}&estado=&identificacion=&correo=&busqueda=",
               "host": ["{{base_url}}"],
               "path": ["api", "usuarios", "v1"],
               "query": [
+                {
+                  "key": "idCompania",
+                  "value": "{{id_compania}}",
+                  "description": "ID de la compañía (OBLIGATORIO). Filtra usuarios en Usuario API y perfiles en Perfil API (tablas Perfil y PerfilUsuario)",
+                  "disabled": false
+                },
                 {
                   "key": "page",
                   "value": "1",
@@ -64,9 +70,9 @@
                   "description": "Tamaño de página (entre 1 y 100)"
                 },
                 {
-                  "key": "perfil",
-                  "value": "",
-                  "description": "Filtro por nombre de perfil (opcional)",
+                  "key": "idPerfiles",
+                  "value": "{{id_perfil}}",
+                  "description": "Filtro por IDs de perfiles (opcional). Puede ser múltiple. Ejemplo: ?idPerfiles=guid1&idPerfiles=guid2. Solo retorna usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.",
                   "disabled": true
                 },
                 {
@@ -78,18 +84,24 @@
                 {
                   "key": "identificacion",
                   "value": "",
-                  "description": "Filtro por identificación (opcional)",
+                  "description": "Filtro por identificación - búsqueda parcial (opcional)",
                   "disabled": true
                 },
                 {
                   "key": "correo",
                   "value": "",
-                  "description": "Filtro por correo electrónico (opcional)",
+                  "description": "Filtro por correo electrónico - búsqueda parcial (opcional)",
+                  "disabled": true
+                },
+                {
+                  "key": "busqueda",
+                  "value": "",
+                  "description": "Búsqueda general que filtra por nombres, apellidos, identificación y correo - búsqueda parcial (opcional)",
                   "disabled": true
                 }
               ]
             },
-            "description": "Lista usuarios con paginación y filtros opcionales. Requiere autenticación JWT. Los filtros pueden combinarse para búsquedas más específicas. El campo 'Perfil' retornará null si el usuario no tiene un perfil asignado."
+            "description": "Lista usuarios con paginación y filtros opcionales. Requiere autenticación JWT.\n\n**Parámetros obligatorios:**\n- `idCompania`: ID de la compañía (OBLIGATORIO). Se usa para filtrar usuarios en Usuario API y perfiles en Perfil API (tablas Perfil y PerfilUsuario).\n\n**Parámetros opcionales:**\n- `idPerfiles`: Lista de IDs de perfiles para filtrar. Puede ser múltiple. Ejemplo: `?idPerfiles=guid1&idPerfiles=guid2`. Solo retorna usuarios que tengan AL MENOS UNO de los perfiles especificados en la compañía indicada.\n- `page`: Número de página (mínimo 1, por defecto 1)\n- `pageSize`: Tamaño de página (entre 1 y 100, por defecto 10)\n- `estado`: Filtro por estado: ACTIVO o INACTIVO\n- `identificacion`: Filtro por identificación (búsqueda parcial)\n- `correo`: Filtro por correo electrónico (búsqueda parcial)\n- `busqueda`: Búsqueda general que filtra por nombres, apellidos, identificación y correo (búsqueda parcial)\n\n**Ejemplos de uso:**\n- Listar todos: `GET /api/usuarios/v1?idCompania={guid}&page=1&pageSize=10`\n- Filtrar por perfil: `GET /api/usuarios/v1?idCompania={guid}&idPerfiles={guid}&page=1&pageSize=10`\n- Múltiples perfiles: `GET /api/usuarios/v1?idCompania={guid}&idPerfiles={guid1}&idPerfiles={guid2}&page=1&pageSize=10`\n- Todos los filtros: `GET /api/usuarios/v1?idCompania={guid}&idPerfiles={guid}&estado=ACTIVO&identificacion=123&page=1&pageSize=10`\n- Búsqueda general: `GET /api/usuarios/v1?idCompania={guid}&busqueda=Juan&page=1&pageSize=10`\n\n**Respuesta:**\nRetorna `UsuariosPaginadosRespuesta` con lista de usuarios (incluyendo información del perfil si está asignado) y metadatos de paginación. El campo 'Perfil' retornará null si el usuario no tiene un perfil asignado."
           },
           "response": []
         },
