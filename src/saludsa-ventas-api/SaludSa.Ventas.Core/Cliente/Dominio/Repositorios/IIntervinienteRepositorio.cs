@@ -69,6 +69,9 @@ public record ConsultarIntervinientesFiltros(
     string? NumeroIdentificacion = null,
     string? Nombres = null,
     string? Apellidos = null,
+    string? NombresApellidos = null,  // Búsqueda LIKE en Nombres + Apellidos combinados
+    string? NumeroIdentificacionLike = null,  // Búsqueda LIKE en NumeroIdentificacion
     string? IdCatTipoIdentificacion = null,
     string? IdCatProvincia = null,
-    string? IdCatCiudad = null);
+    string? IdCatCiudad = null,
+    bool SoloConClienteEnVentas = false);  // Si es true, solo devuelve intervinientes que tienen un Cliente asociado y que ese Cliente está en la tabla de Ventas como IdClienteTipoTitular
