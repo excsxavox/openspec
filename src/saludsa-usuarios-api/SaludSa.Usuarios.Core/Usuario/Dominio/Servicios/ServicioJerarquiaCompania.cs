@@ -23,19 +23,25 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
 
     public async Task<ICompaniaComponente> ConstruirJerarquiaAsync(Guid idCompaniaRaiz, CancellationToken cancellationToken = default)
     {
-        // Obtener la compañía raíz
-        var companiaRaiz = await _companiaRepositorio.ObtenerPorIdAsync(idCompaniaRaiz, cancellationToken);
-        if (companiaRaiz == null)
+        // NOTA: El parámetro idCompaniaRaiz es realmente un IdTenant
+        // Cargar toda la jerarquía de una vez para evitar el problema N+1
+        var jerarquiaCompleta = await _companiaNegocioRepositorio.ObtenerJerarquiaCompletaAsync(idCompaniaRaiz, cancellationToken);
+        
+        if (!jerarquiaCompleta.TryGetValue(idCompaniaRaiz, out var raizData))
         {
-            throw new InvalidOperationException($"No se encontró la compañía con ID: {idCompaniaRaiz}");
+            throw new InvalidOperationException($"No se encontró la relación de negocio (tenant) con ID: {idCompaniaRaiz}");
         }
 
-        // Obtener los negocios de la compañía raíz
-        var negociosRaiz = await _companiaNegocioRepositorio.ObtenerPorCompaniaAsync(idCompaniaRaiz, cancellationToken);
-        
-        if (negociosRaiz.Count == 0)
+        var (negocioRaiz, companiaRaiz) = raizData;
+
+        // Obtener los hijos directos del tenant raíz
+        var hijosDirectos = jerarquiaCompleta.Values
+            .Where(kvp => kvp.Negocio.IdCompaniaRelacionada == idCompaniaRaiz)
+            .ToList();
+
+        if (hijosDirectos.Count == 0)
         {
-            // Si no tiene negocios, es una hoja
+            // Si no tiene negocios relacionados, es una hoja
             return new CompaniaHoja(companiaRaiz.IdCompania, companiaRaiz.CodigoCompania, companiaRaiz.RazonSocial);
         }
 
@@ -45,63 +51,48 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
             companiaRaiz.CodigoCompania,
             companiaRaiz.RazonSocial);
 
-        // Construir la jerarquía recursivamente desde las relaciones de negocio
-        // NOTA: IdCompaniaRelacionada ahora contiene IdTenant, necesitamos obtener el IdCompania desde el CompaniaNegocio relacionado
-        var companiasProcesadas = new HashSet<Guid> { idCompaniaRaiz };
+        // Construir la jerarquía en memoria usando los datos ya cargados
+        var tenantsProcesados = new HashSet<Guid> { idCompaniaRaiz };
         
-        var tenantsRelacionados = negociosRaiz
-            .Where(cn => cn.Activo && cn.IdCompaniaRelacionada.HasValue)
-            .Select(cn => cn.IdCompaniaRelacionada!.Value)
-            .ToList();
-        
-        // Obtener todos los IDs de compañía relacionados en paralelo
-        var idsCompaniasRelacionadas = await Task.WhenAll(
-            tenantsRelacionados.Select(idTenant => ObtenerIdCompaniaDesdeTenantAsync(idTenant, cancellationToken))
-        );
-        
-        // Procesar solo los IDs válidos (no nulos) - debe ser secuencial por el HashSet compartido
-        foreach (var idCompaniaRelacionada in idsCompaniasRelacionadas.Where(id => id.HasValue))
+        foreach (var hijoData in hijosDirectos)
         {
-            await ConstruirJerarquiaDesdeCompaniaAsync(
-                idCompaniaRelacionada!.Value,
+            ConstruirJerarquiaDesdeTenantEnMemoria(
+                hijoData.Negocio.IdTenant,
                 raizComposite,
-                companiasProcesadas,
-                cancellationToken);
+                jerarquiaCompleta,
+                tenantsProcesados);
         }
 
         return raizComposite;
     }
 
-    private async Task ConstruirJerarquiaDesdeCompaniaAsync(
-        Guid idCompania,
+    private void ConstruirJerarquiaDesdeTenantEnMemoria(
+        Guid idTenant,
         CompaniaComposite padreComposite,
-        HashSet<Guid> companiasProcesadas,
-        CancellationToken cancellationToken)
+        Dictionary<Guid, (CompaniaNegocio Negocio, Compania Compania)> jerarquiaCompleta,
+        HashSet<Guid> tenantsProcesados)
     {
         // Evitar ciclos infinitos
-        if (companiasProcesadas.Contains(idCompania))
+        if (tenantsProcesados.Contains(idTenant))
         {
             return;
         }
 
-        companiasProcesadas.Add(idCompania);
+        tenantsProcesados.Add(idTenant);
 
-        // Obtener la compañía
-        var compania = await _companiaRepositorio.ObtenerPorIdAsync(idCompania, cancellationToken);
-        if (compania == null || !compania.Activo)
+        if (!jerarquiaCompleta.TryGetValue(idTenant, out var datos))
         {
             return;
         }
 
-        // Obtener los negocios de esta compañía
-        var negocios = await _companiaNegocioRepositorio.ObtenerPorCompaniaAsync(idCompania, cancellationToken);
-        var negociosActivos = negocios.Where(cn => cn.Activo).ToList();
+        var (negocio, compania) = datos;
 
-        // Verificar si tiene compañías relacionadas (hijos)
-        // NOTA: IdCompaniaRelacionada ahora contiene IdTenant, necesitamos obtener el IdCompania desde el CompaniaNegocio relacionado
-        var tieneHijos = negociosActivos.Any(cn => cn.IdCompaniaRelacionada.HasValue);
+        // Buscar los hijos directos de este tenant en los datos ya cargados
+        var hijosDirectos = jerarquiaCompleta.Values
+            .Where(kvp => kvp.Negocio.IdCompaniaRelacionada == idTenant)
+            .ToList();
 
-        if (tieneHijos)
+        if (hijosDirectos.Count > 0)
         {
             // Crear un composite para la compañía
             var hijoComposite = new CompaniaComposite(
@@ -111,25 +102,14 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
 
             padreComposite.AgregarHijo(hijoComposite);
 
-            // Construir recursivamente desde las compañías relacionadas
-            var tenantsHijos = negociosActivos
-                .Where(cn => cn.IdCompaniaRelacionada.HasValue)
-                .Select(cn => cn.IdCompaniaRelacionada!.Value)
-                .ToList();
-            
-            // Obtener todos los IDs de compañía relacionados en paralelo
-            var idsCompaniasHijos = await Task.WhenAll(
-                tenantsHijos.Select(idTenant => ObtenerIdCompaniaDesdeTenantAsync(idTenant, cancellationToken))
-            );
-            
-            // Procesar solo los IDs válidos (no nulos) - debe ser secuencial por el HashSet compartido
-            foreach (var idCompaniaHijo in idsCompaniasHijos.Where(id => id.HasValue))
+            // Construir recursivamente desde los tenants relacionados (en memoria)
+            foreach (var hijoData in hijosDirectos)
             {
-                await ConstruirJerarquiaDesdeCompaniaAsync(
-                    idCompaniaHijo!.Value,
+                ConstruirJerarquiaDesdeTenantEnMemoria(
+                    hijoData.Negocio.IdTenant,
                     hijoComposite,
-                    companiasProcesadas,
-                    cancellationToken);
+                    jerarquiaCompleta,
+                    tenantsProcesados);
             }
         }
         else
@@ -141,23 +121,6 @@ public class ServicioJerarquiaCompania : IServicioJerarquiaCompania
                 compania.RazonSocial);
             padreComposite.AgregarHijo(hoja);
         }
-    }
-
-    /// <summary>
-    /// Obtiene el IdCompania desde un IdTenant de CompaniaNegocio relacionado
-    /// Retorna null si el negocio no existe o no está activo
-    /// </summary>
-    private async Task<Guid?> ObtenerIdCompaniaDesdeTenantAsync(
-        Guid idTenant,
-        CancellationToken cancellationToken)
-    {
-        var negocioRelacionado = await _companiaNegocioRepositorio.ObtenerPorIdAsync(idTenant, cancellationToken);
-        if (negocioRelacionado == null || !negocioRelacionado.Activo)
-        {
-            return null;
-        }
-
-        return negocioRelacionado.IdCompania;
     }
 }
 

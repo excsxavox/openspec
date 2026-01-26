@@ -13,7 +13,8 @@ public interface ICompaniaNegocioRepositorio
     Task<CompaniaNegocio?> ObtenerPorIdAsync(Guid idTenant, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtiene todas las relaciones de negocio de una compañía principal
+    /// Obtiene todas las relaciones de negocio de un tenant
+    /// NOTA: El parámetro idCompania es realmente un IdTenant
     /// </summary>
     Task<List<CompaniaNegocio>> ObtenerPorCompaniaAsync(Guid idCompania, CancellationToken cancellationToken = default);
 
@@ -84,9 +85,21 @@ public interface ICompaniaNegocioRepositorio
 
     /// <summary>
     /// Verifica si existe una relación de negocio
+    /// NOTA: El parámetro idCompania es realmente un IdTenant
     /// NOTA: idCompaniaRelacionada ahora representa IdTenant de otra CompaniaNegocio
     /// </summary>
     Task<bool> ExisteAsync(Guid idCompania, Guid idCodigoRol, Guid? idCompaniaRelacionada = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene toda la jerarquía de CompaniaNegocio y Compania desde un tenant raíz
+    /// Carga todos los datos necesarios de una vez para evitar el problema N+1
+    /// </summary>
+    /// <param name="idTenantRaiz">IdTenant raíz desde donde comenzar la carga</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Diccionario con todos los CompaniaNegocio y Compania necesarios para construir la jerarquía</returns>
+    Task<Dictionary<Guid, (CompaniaNegocio Negocio, Compania Compania)>> ObtenerJerarquiaCompletaAsync(
+        Guid idTenantRaiz,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Guarda los cambios pendientes

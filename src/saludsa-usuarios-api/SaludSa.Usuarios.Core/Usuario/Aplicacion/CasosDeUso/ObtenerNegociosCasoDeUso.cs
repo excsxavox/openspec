@@ -3,6 +3,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso.Helpers;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
+using SaludSa.Compartido.Dominio.Excepciones;
 
 namespace SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 
@@ -40,14 +41,14 @@ public class ObtenerNegociosCasoDeUso : IObtenerNegociosCasoDeUso
         int? idAffinity = null,
         CancellationToken cancellationToken = default)
     {
-        // Obtener el IdCompania real desde el IdTenant
-        var idCompaniaReal = await CompaniaNegocioValidador.ObtenerIdCompaniaDesdeTenantAsync(
+        // Validar que el tenant existe y está activo
+        await CompaniaNegocioValidador.ObtenerIdTenantValidadoAsync(
             _companiaNegocioRepositorio,
             idTenant,
             cancellationToken);
 
-        // Obtener todas las compañías de la jerarquía
-        var companiasJerarquia = await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idCompaniaReal, cancellationToken);
+        // Pasar directamente el IdTenant (el parámetro idCompaniaRaiz será tratado como IdTenant)
+        var companiasJerarquia = await _obtenerCompaniasJerarquicasCasoDeUso.EjecutarAsync(idTenant, cancellationToken);
         var idsCompaniasJerarquia = companiasJerarquia.Select(c => c.IdCompania).ToHashSet();
 
         // Obtener negocios con filtros opcionales
