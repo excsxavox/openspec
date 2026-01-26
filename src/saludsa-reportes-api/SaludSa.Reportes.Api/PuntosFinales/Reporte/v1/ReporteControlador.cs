@@ -1749,44 +1749,16 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error($"Error al consultar {nombreReporte}", ex);
-            _logger.LogError(ex, "Error al consultar {NombreReporte}: {Mensaje}", nombreReporte, ex.Message);
             return this.ErrorDesdeExcepcion(ex, $"Error al consultar el {nombreReporte}");
         }
     }
 
-    /// <summary>
-    /// Valida el request de exportación y retorna BadRequest si hay errores
-    /// </summary>
-    private IActionResult? ValidarRequestExportacion(ExportarReporteRequest request)
-    {
-        if (request.TipoExportacion != ExportType.Excel)
-        {
-            _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
-            {
-                { ClaveTipoExportacion, request.TipoExportacion.ToString() }
-            });
-            return this.BadRequest(MensajeTipoExportacionNoSoportado);
-        }
-
-        if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-        {
-            return this.BadRequest(MensajeNombreArchivoRequerido);
-        }
-
-        if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
-        {
-            return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
-        }
-
-        return null;
-    }
-
+    
     /// <summary>
     /// Maneja la exportación de un reporte con manejo de errores estándar
     /// </summary>
@@ -1821,7 +1793,7 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveReporte, nombreReporte },
                 { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
+                { ClaveTamanoBytes, archivoBytes.Length.ToString() }
             });
 
             return File(
@@ -1835,13 +1807,11 @@ public class ReporteControlador : ControllerBase
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error($"Error al exportar {nombreReporte}", ex);
-            _logger.LogError(ex, "Error al exportar {NombreReporte}: {Mensaje}", nombreReporte, ex.Message);
             return this.ErrorDesdeExcepcion(ex, $"Error al exportar el {nombreReporte}");
         }
     }
