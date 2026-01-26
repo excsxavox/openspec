@@ -17,6 +17,7 @@ namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
 public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
 {
     private const string ClaveCatalogo = "Catalogo";
+    private const string ClaveRedis = "ClaveRedis";
     
     private readonly IServicioAffinityCliente _affinityCliente;
     private readonly IServicioCache _cache;
@@ -177,7 +178,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 new Dictionary<string, string>
                 {
                     { ClaveCatalogo, nombreCatalogo },
-                    { "ClaveRedis", claveCatalogo },
+                    { ClaveRedis, claveCatalogo },
                     { "JsonLength", jsonDatos.Length.ToString() },
                     { "ExpiracionHoras", expiracion.TotalHours.ToString("F2") }
                 });
@@ -203,7 +204,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                 new Dictionary<string, string>
                 {
                     { ClaveCatalogo, nombreCatalogo },
-                    { "ClaveRedis", claveCatalogo },
+                    { ClaveRedis, claveCatalogo },
                     { "Existe", existe.ToString() }
                 });
 
@@ -215,7 +216,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                     new Dictionary<string, string>
                     {
                         { ClaveCatalogo, nombreCatalogo },
-                        { "ClaveRedis", claveCatalogo },
+                        { ClaveRedis, claveCatalogo },
                         { "JsonLength", jsonDatos.Length.ToString() }
                     });
                 
@@ -226,7 +227,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                     new Dictionary<string, string>
                     {
                         { ClaveCatalogo, nombreCatalogo },
-                        { "ClaveRedis", claveCatalogo },
+                        { ClaveRedis, claveCatalogo },
                         { "ValorRawEsNull", (valorRaw == null).ToString() },
                         { "ValorRawLength", valorRaw?.Length.ToString() ?? "0" }
                     });
@@ -255,7 +256,7 @@ public class PrecargarCatalogosCasoDeUso : IPrecargarCatalogosCasoDeUso
                         new Dictionary<string, string>
                         {
                             { ClaveCatalogo, nombreCatalogo },
-                            { "ClaveRedis", claveCatalogo },
+                            { ClaveRedis, claveCatalogo },
                             { "ValorLength", valorRaw.Length.ToString() },
                             { "CoincideConOriginal", coincide.ToString() }
                         });

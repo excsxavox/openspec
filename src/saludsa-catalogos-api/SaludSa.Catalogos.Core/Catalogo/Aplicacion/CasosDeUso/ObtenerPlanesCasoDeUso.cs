@@ -4,6 +4,7 @@ using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Contratos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Utilities;
+using System.Linq;
 using System.Text.Json;
 
 namespace SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.CasosDeUso;
@@ -186,21 +187,63 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     private Dictionary<long, PlanDto> ProcesarPlanes(JsonElement planesArray, long sponsorId, List<long> idProductos)
     {
         var planesDict = new Dictionary<long, PlanDto>();
+        var planesRechazados = new List<(long? planId, long? productId, string razon)>();
 
         foreach (var plan in planesArray.EnumerateArray())
         {
             try
             {
-                var planDto = ProcesarPlanParaFiltrado(plan, sponsorId, idProductos);
+                var planDto = ProcesarPlanParaFiltrado(plan, sponsorId, idProductos, out var razonRechazo);
                 if (planDto != null && !planesDict.TryGetValue(planDto.Id, out _))
                 {
                     planesDict[planDto.Id] = planDto;
+                }
+                else if (razonRechazo != null)
+                {
+                    long? planId = null;
+                    long? productId = null;
+                    if (plan.TryGetProperty("plan_id", out var planIdProp))
+                    {
+                        planId = ObtenerValorLong(planIdProp);
+                    }
+                    if (plan.TryGetProperty("product_id", out var productIdProp))
+                    {
+                        productId = ObtenerValorLong(productIdProp);
+                    }
+                    
+                    // Agregar información adicional sobre is_available_for_form si el rechazo es por inactividad
+                    var razonCompleta = razonRechazo;
+                    if (razonRechazo.Contains("no está activo"))
+                    {
+                        var valorIsAvailable = ObtenerValorIsAvailableForForm(plan);
+                        razonCompleta = $"{razonRechazo} (is_available_for_form={valorIsAvailable})";
+                    }
+                    
+                    planesRechazados.Add((planId, productId, razonCompleta));
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Error al procesar un plan individual");
             }
+        }
+
+        // Log de diagnóstico si no se encontraron planes
+        if (planesDict.Count == 0 && planesRechazados.Count > 0)
+        {
+            var productosBuscados = string.Join(", ", idProductos);
+            var primerosRechazos = planesRechazados.Take(10).Select(r => 
+                $"plan_id={r.planId}, product_id={r.productId}, razón={r.razon}").ToList();
+            
+            _logger.LogWarning(
+                "No se encontraron planes después del filtrado. " +
+                "Productos buscados: [{Productos}]. " +
+                "Total planes procesados: {Total}, Planes rechazados: {Rechazados}. " +
+                "Primeros rechazos: {PrimerosRechazos}",
+                productosBuscados,
+                planesRechazados.Count,
+                planesRechazados.Count,
+                string.Join("; ", primerosRechazos));
         }
 
         return planesDict;
@@ -229,43 +272,90 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
             return availableStr != null && availableStr.Equals("true", StringComparison.OrdinalIgnoreCase);
         }
 
+        // Si no tiene el campo, asumir que no está disponible
         return false;
+    }
+
+    private static string ObtenerValorIsAvailableForForm(JsonElement plan)
+    {
+        if (plan.TryGetProperty("is_available_for_form", out var isAvailable))
+        {
+            if (isAvailable.ValueKind == JsonValueKind.True)
+                return "true";
+            if (isAvailable.ValueKind == JsonValueKind.False)
+                return "false";
+            
+            var availableStr = isAvailable.GetString();
+            return availableStr ?? "null";
+        }
+
+        return "no existe";
     }
 
     /// <summary>
     /// Obtiene un valor long de un JsonElement que puede ser int o double
     /// </summary>
-    private PlanDto? ProcesarPlanParaFiltrado(JsonElement plan, long sponsorId, List<long> idProductos)
+    private PlanDto? ProcesarPlanParaFiltrado(JsonElement plan, long sponsorId, List<long> idProductos, out string? razonRechazo)
     {
+        razonRechazo = null;
+
         // Los planes ya están filtrados por sponsor en Redis, pero verificamos por seguridad
         if (plan.TryGetProperty("id", out var companyIdProp))
         {
             var companyId = ObtenerValorLong(companyIdProp);
             if (companyId.HasValue && companyId.Value != sponsorId)
+            {
+                razonRechazo = $"company_id ({companyId.Value}) != sponsorId ({sponsorId})";
                 return null;
+            }
         }
 
         // Filtrar por product_id (no plan_id)
         if (!plan.TryGetProperty("product_id", out var productIdProp))
+        {
+            razonRechazo = "No tiene product_id";
             return null;
+        }
 
         var productId = ObtenerValorLong(productIdProp);
-        if (!productId.HasValue || !idProductos.Contains(productId.Value))
+        if (!productId.HasValue)
+        {
+            razonRechazo = "product_id es null o inválido";
             return null;
+        }
+
+        if (!idProductos.Contains(productId.Value))
+        {
+            razonRechazo = $"product_id ({productId.Value}) no está en idProductos [{string.Join(", ", idProductos)}]";
+            return null;
+        }
 
         if (!plan.TryGetProperty("plan_id", out var planIdProp))
+        {
+            razonRechazo = "No tiene plan_id";
             return null;
+        }
 
         var planId = ObtenerValorLong(planIdProp);
-        if (!planId.HasValue || planId.Value <= 0 || !EsPlanActivo(plan))
+        if (!planId.HasValue || planId.Value <= 0)
+        {
+            razonRechazo = $"plan_id es inválido ({planId})";
             return null;
+        }
+
+        if (!EsPlanActivo(plan))
+        {
+            razonRechazo = "Plan no está activo (is_available_for_form != true)";
+            return null;
+        }
 
         try
         {
             return _mapper.Map<PlanDto>(plan);
         }
-        catch (AutoMapper.AutoMapperMappingException)
+        catch (AutoMapper.AutoMapperMappingException ex)
         {
+            razonRechazo = $"Error en mapeo: {ex.Message}";
             return null;
         }
     }

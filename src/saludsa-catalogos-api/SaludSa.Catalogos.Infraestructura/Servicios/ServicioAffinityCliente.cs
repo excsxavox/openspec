@@ -20,7 +20,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 {
     private readonly HttpClient _httpClient;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly ILogger<ServicioAffinityCliente>? _logger;
     private readonly IAuditoriaPort? _auditoria;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly Dictionary<string, CatalogoConfig> _catalogosConfig;
@@ -37,12 +36,10 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
         IOptions<AffinityCredencialesOptions> credencialesOptions,
         IOptions<JsonSerializerOptions>? opcionesJson = null,
         IAuditoriaPort? auditoria = null,
-        IHttpContextAccessor? httpContextAccessor = null,
-        ILogger<ServicioAffinityCliente>? logger = null)
+        IHttpContextAccessor? httpContextAccessor = null)
     {
         _httpClient = httpClient;
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _logger = logger;
         _auditoria = auditoria;
         _httpContextAccessor = httpContextAccessor;
         _catalogosConfig = catalogosOptions.Value.Catalogos;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json;
 using SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -11,6 +12,8 @@ namespace SaludSa.Catalogos.Infraestructura.Servicios;
 public class ServicioCacheRedis : IServicioCache
 {
     private const string ClaveLogRedis = "Clave";
+    private const string JsonLength = "JsonLength";
+    private const string Patron = "Patron";
     
     private readonly IDatabase _database;
     private readonly ILoggerPort _loggerEventGrid;
@@ -84,7 +87,7 @@ public class ServicioCacheRedis : IServicioCache
                     new Dictionary<string, string>
                     {
                         { ClaveLogRedis, clave },
-                        { "JsonLength", json?.Length.ToString() ?? "null" }
+                        { JsonLength, json?.Length.ToString() ?? "null" }
                     });
             }
             else
@@ -96,7 +99,7 @@ public class ServicioCacheRedis : IServicioCache
                     new Dictionary<string, string>
                     {
                         { ClaveLogRedis, clave },
-                        { "JsonLength", json?.Length.ToString() ?? "null" },
+                        { JsonLength, json?.Length.ToString() ?? "null" },
                         { "TipoOriginal", typeof(T).Name }
                     });
             }
@@ -110,7 +113,7 @@ public class ServicioCacheRedis : IServicioCache
                     {
                         { ClaveLogRedis, clave },
                         { "TipoValor", typeof(T).Name },
-                        { "ValorEsNull", (valor == null).ToString() }
+                        { "ValorEsNull", EqualityComparer<T>.Default.Equals(valor, default).ToString() }
                     });
                 return; // No guardar valores vacíos
             }
@@ -120,7 +123,7 @@ public class ServicioCacheRedis : IServicioCache
                 new Dictionary<string, string>
                 {
                     { ClaveLogRedis, clave },
-                    { "JsonLength", json.Length.ToString() },
+                    { JsonLength, json.Length.ToString() },
                     { "Primeros100Chars", json.Length > 100 ? json.Substring(0, 100) : json }
                 });
             
@@ -143,7 +146,7 @@ public class ServicioCacheRedis : IServicioCache
                     new Dictionary<string, string>
                     {
                         { ClaveLogRedis, clave },
-                        { "JsonLength", json.Length.ToString() },
+                        { JsonLength, json.Length.ToString() },
                         { "Expiracion", expiracion?.ToString() ?? "null" }
                     });
                 return;
@@ -163,7 +166,7 @@ public class ServicioCacheRedis : IServicioCache
                     new Dictionary<string, string>
                     {
                         { ClaveLogRedis, clave },
-                        { "JsonLength", json.Length.ToString() },
+                        { JsonLength, json.Length.ToString() },
                         { "StringSetResultado", guardado.ToString() },
                         { "KeyExistsResultado", verificado.ToString() }
                     });
@@ -356,7 +359,12 @@ public class ServicioCacheRedis : IServicioCache
     {
         try
         {
-            var server = _database.Multiplexer.GetServer(_database.Multiplexer.GetEndPoints().First());
+            var endpoints = _database.Multiplexer.GetEndPoints();
+            if (endpoints.Length == 0)
+            {
+                throw new InvalidOperationException("No hay endpoints disponibles en Redis");
+            }
+            var server = _database.Multiplexer.GetServer(endpoints[0]);
             var clavesEliminadas = 0L;
             const int batchSize = 100; // Tamaño de lote más pequeño para Azure Redis Cache
 
@@ -394,7 +402,7 @@ public class ServicioCacheRedis : IServicioCache
                 "Claves eliminadas de Redis",
                 new Dictionary<string, string>
                 {
-                    { "Patron", patron },
+                    { Patron, patron },
                     { "TotalEliminadas", clavesEliminadas.ToString() }
                 });
 
@@ -419,13 +427,13 @@ public class ServicioCacheRedis : IServicioCache
                     "Comando KEYS no disponible en Azure Redis Cache, usando método alternativo",
                     new Dictionary<string, string>
                     {
-                        { "Patron", patron },
+                        { Patron, patron },
                         { "Error", ex.Message }
                     });
                 
                 // Método alternativo: eliminar claves conocidas directamente
                 // Esto requiere conocer las claves específicas, pero es más seguro para Azure Redis Cache
-                return await LimpiarClavesConocidasAsync(patron, cancellationToken);
+                return await LimpiarClavesConocidasAsync(patron);
             }
 
             _loggerEventGrid.Error(
@@ -443,7 +451,7 @@ public class ServicioCacheRedis : IServicioCache
     /// Método alternativo para limpiar claves cuando KEYS no está disponible (Azure Redis Cache)
     /// Elimina las claves conocidas de catálogos directamente
     /// </summary>
-    private async Task<long> LimpiarClavesConocidasAsync(string patron, CancellationToken cancellationToken)
+    private async Task<long> LimpiarClavesConocidasAsync(string patron)
     {
         // Si el patrón es para catálogos de Affinity, eliminar las claves conocidas
         if (patron.StartsWith("affinity:catalogos"))
@@ -487,7 +495,7 @@ public class ServicioCacheRedis : IServicioCache
                 "Claves conocidas eliminadas de Redis (método alternativo)",
                 new Dictionary<string, string>
                 {
-                    { "Patron", patron },
+                    { Patron, patron },
                     { "TotalEliminadas", clavesEliminadas.ToString() },
                     { "Metodo", "ClavesConocidas" }
                 });
