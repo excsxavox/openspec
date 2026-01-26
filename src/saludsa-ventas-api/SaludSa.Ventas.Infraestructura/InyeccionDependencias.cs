@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Servicios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
@@ -160,6 +161,9 @@ public static class InyeccionDependencias
 
         // Servicio para actualizar número de certificado en tablas de reportes
         services.AddScoped<IActualizarNumeroCertificadoReportesServicio, ActualizarNumeroCertificadoReportesServicio>();
+
+        // Servicio para exportar ventas a Excel
+        services.AddScoped<IExportarVentasExcelServicio, ExportarVentasExcelServicio>();
 
         // Casos de uso orquestados (requieren DbContext directamente)
         services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();

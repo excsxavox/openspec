@@ -20,7 +20,7 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public int IdPlan { get; set; }
         public string IdCatPeriodicidadPago { get; set; } = string.Empty; // Catálogo: PeriodicidadPago
         public decimal Monto { get; set; }
-        public string IdCatFormaPago { get; set; } = string.Empty; // Catálogo: FormaPago
+        public string? IdMetodosPago { get; set; } // JSON array de IDs de métodos de pago guardados en MetodosPago (Clientes.MetodosPago)
         public string IdCatEtapa { get; set; } = string.Empty; // Catálogo: Etapa (PREVENTA, CIERRE VENTA, POSTVENTA)
         public string IdCatEstado { get; set; } = string.Empty; // Catálogo: Estado (dentro de la Etapa)
         public string IdCatTipoVenta { get; set; } = string.Empty; // Catálogo: TipoVenta
