@@ -119,56 +119,77 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
         // Validar que el cliente esté en la tabla de ventas (si se requiere)
         if (filtros.SoloConClienteEnVentas)
         {
-            // JOIN con Cliente y luego con Venta para validar que el cliente esté en ventas como IdClienteTipoTitular
-            // Usar Distinct() para evitar duplicados cuando un cliente tiene múltiples ventas
-            query = (from interviniente in query
-                    join cliente in _contexto.Clientes on interviniente.IdIntervinientes equals cliente.IdIntervinientes
-                    join venta in _contexto.Ventas on cliente.IdClientes equals venta.IdClienteTipoTitular
-                    where cliente.Activo
-                    select interviniente).Distinct();
+            query = AplicarFiltroClienteEnVentas(query);
         }
 
+        query = AplicarFiltrosBasicos(query, filtros);
+        query = AplicarFiltrosTexto(query, filtros);
+        query = AplicarFiltrosCatalogo(query, filtros);
+
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica el filtro de validación de cliente en ventas mediante JOIN
+    /// </summary>
+    private IQueryable<Interviniente> AplicarFiltroClienteEnVentas(IQueryable<Interviniente> query)
+    {
+        // JOIN con Cliente y luego con Venta para validar que el cliente esté en ventas como IdClienteTipoTitular
+        // Usar Distinct() para evitar duplicados cuando un cliente tiene múltiples ventas
+        return (from interviniente in query
+                join cliente in _contexto.Clientes on interviniente.IdIntervinientes equals cliente.IdIntervinientes
+                join venta in _contexto.Ventas on cliente.IdClientes equals venta.IdClienteTipoTitular
+                where cliente.Activo
+                select interviniente).Distinct();
+    }
+
+    /// <summary>
+    /// Aplica filtros básicos (IDs y campos simples)
+    /// </summary>
+    private static IQueryable<Interviniente> AplicarFiltrosBasicos(
+        IQueryable<Interviniente> query,
+        ConsultarIntervinientesFiltros filtros)
+    {
         if (filtros.IdCompania.HasValue)
         {
-            var idCompania = filtros.IdCompania.Value;
-            query = query.Where(p => p.IdCompania == idCompania);
+            query = query.Where(p => p.IdCompania == filtros.IdCompania.Value);
         }
 
         if (filtros.IdIntervinientes.HasValue)
         {
-            var idInterviniente = filtros.IdIntervinientes.Value;
-            query = query.Where(p => p.IdIntervinientes == idInterviniente);
+            query = query.Where(p => p.IdIntervinientes == filtros.IdIntervinientes.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.NumeroIdentificacion))
         {
-            var numeroIdentificacion = filtros.NumeroIdentificacion!;
             // Comparación exacta para búsqueda por cédula (no Contains para evitar falsos positivos)
-            query = query.Where(p => p.NumeroIdentificacion == numeroIdentificacion);
+            query = query.Where(p => p.NumeroIdentificacion == filtros.NumeroIdentificacion);
         }
 
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica filtros de texto (nombres, apellidos, búsquedas LIKE)
+    /// </summary>
+    private static IQueryable<Interviniente> AplicarFiltrosTexto(
+        IQueryable<Interviniente> query,
+        ConsultarIntervinientesFiltros filtros)
+    {
         if (!string.IsNullOrWhiteSpace(filtros.Nombres))
         {
-            var nombres = filtros.Nombres!;
-            query = query.Where(p => p.Nombres != null && p.Nombres.Contains(nombres));
+            query = query.Where(p => p.Nombres != null && p.Nombres.Contains(filtros.Nombres));
         }
 
         if (!string.IsNullOrWhiteSpace(filtros.Apellidos))
         {
-            var apellidos = filtros.Apellidos!;
-            query = query.Where(p => p.Apellidos != null && p.Apellidos.Contains(apellidos));
+            query = query.Where(p => p.Apellidos != null && p.Apellidos.Contains(filtros.Apellidos));
         }
 
         // Filtro LIKE en nombres + apellidos combinados
         if (!string.IsNullOrWhiteSpace(filtros.NombresApellidos))
         {
-            const string SeparadorNombresApellidos = " ";
-            var textoBusqueda = filtros.NombresApellidos!.Trim();
-            query = query.Where(p => 
-                (p.Nombres != null && p.Nombres.Contains(textoBusqueda)) ||
-                (p.Apellidos != null && p.Apellidos.Contains(textoBusqueda)) ||
-                (p.Nombres != null && p.Apellidos != null && 
-                 (p.Nombres + SeparadorNombresApellidos + p.Apellidos).Contains(textoBusqueda)));
+            query = AplicarFiltroNombresApellidos(query, filtros.NombresApellidos);
         }
 
         // Filtro LIKE en número de identificación
@@ -179,6 +200,32 @@ public class IntervinienteRepositorio : IIntervinienteRepositorio
                                      p.NumeroIdentificacion.Contains(numeroBusqueda));
         }
 
+        return query;
+    }
+
+    /// <summary>
+    /// Aplica filtro de búsqueda en nombres y apellidos combinados
+    /// </summary>
+    private static IQueryable<Interviniente> AplicarFiltroNombresApellidos(
+        IQueryable<Interviniente> query,
+        string nombresApellidos)
+    {
+        const string SeparadorNombresApellidos = " ";
+        var textoBusqueda = nombresApellidos.Trim();
+        return query.Where(p => 
+            (p.Nombres != null && p.Nombres.Contains(textoBusqueda)) ||
+            (p.Apellidos != null && p.Apellidos.Contains(textoBusqueda)) ||
+            (p.Nombres != null && p.Apellidos != null && 
+             (p.Nombres + SeparadorNombresApellidos + p.Apellidos).Contains(textoBusqueda)));
+    }
+
+    /// <summary>
+    /// Aplica filtros de catálogo (tipo identificación, provincia, ciudad)
+    /// </summary>
+    private static IQueryable<Interviniente> AplicarFiltrosCatalogo(
+        IQueryable<Interviniente> query,
+        ConsultarIntervinientesFiltros filtros)
+    {
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoIdentificacion))
         {
             query = query.Where(p => p.IdCatTipoIdentificacion == filtros.IdCatTipoIdentificacion);
