@@ -20,7 +20,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
 Content-Type: application/json
 
 {
-  "tipoIdentificacionId": 3,
+  "codigoIdentificacion": "RUC",
   "identificacion": "1792345678001",
   "nombre": "Comercial El Éxito",
   "apellido": "Cía. Ltda.",
@@ -44,7 +44,7 @@ Content-Type: application/json
   "callesPrincipales": "Av. Amazonas",
   "numeracion": "N24-03",
   "facturacion": {
-    "tipoIdentificacionId": 3,
+    "codigoIdentificacion": "RUC",
     "identificacion": "1792345678001",
     "nombre": "Comercial El Éxito",
     "apellido": "Cía. Ltda.",
@@ -78,7 +78,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
 Content-Type: application/json
 
 {
-  "tipoIdentificacionId": 3,
+  "codigoIdentificacion": "RUC",
   "identificacion": "0992345678001",
   "nombre": "Restaurante Mar y Tierra",
   "apellido": "S.A.",
@@ -102,7 +102,7 @@ Content-Type: application/json
   "callesPrincipales": "Malecón Simón Bolívar",
   "numeracion": "100",
   "facturacion": {
-    "tipoIdentificacionId": 3,
+    "codigoIdentificacion": "RUC",
     "identificacion": "0992345678001",
     "nombre": "Restaurante Mar y Tierra",
     "apellido": "S.A.",
@@ -148,7 +148,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-propiedad
 Content-Type: application/json
 
 {
-  "tipoIdentificacionId": 3,
+  "codigoIdentificacion": "RUC",
   "identificacion": "0192345678001",
   "nombre": "Panadería Don Pan",
   "apellido": "Cía. Ltda.",
@@ -172,7 +172,7 @@ Content-Type: application/json
   "callesPrincipales": "Calle Bolívar",
   "numeracion": "8-45",
   "facturacion": {
-    "tipoIdentificacionId": 3,
+    "codigoIdentificacion": "RUC",
     "identificacion": "0192345678001",
     "nombre": "Panadería Don Pan",
     "apellido": "Cía. Ltda.",

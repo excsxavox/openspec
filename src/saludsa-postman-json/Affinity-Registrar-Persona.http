@@ -20,7 +20,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-persona
 Content-Type: application/json
 
 {
-  "tipoIdentificacionId": 1,
+  "codigoIdentificacion": "CED",
   "identificacion": "1712345678",
   "nombre": "Carlos Andrés",
   "apellido": "Martínez Rodríguez",
@@ -32,6 +32,7 @@ Content-Type: application/json
   "ciudadId": 1,
   "direccion": "Av. 6 de Diciembre N34-120 y Whymper",
   "telefono": "0998765432",
+  "tipoTelefonoAcronimo": "CEL",
   "email": "carlos.martinez@gmail.com",
   "detallePlanId": 26,
   "tipoCuentaId": 1,
@@ -48,7 +49,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-persona
 Content-Type: application/json
 
 {
-  "tipoIdentificacionId": 1,
+  "codigoIdentificacion": "CED",
   "identificacion": "0912345678",
   "nombre": "Andrea Paola",
   "apellido": "García Vásquez",
@@ -59,14 +60,15 @@ Content-Type: application/json
   "zonificacionId": 2,
   "ciudadId": 2,
   "direccion": "Av. 9 de Octubre y Malecón",
-  "telefono": "0987654321",
-  "email": "andrea.garcia@hotmail.com",
+    "telefono": "0987654321",
+    "tipoTelefonoAcronimo": "CEL",
+    "email": "andrea.garcia@hotmail.com",
   "detallePlanId": 26,
   "tipoCuentaId": 2,
   "numeroCuenta": "3300654321",
   "aceptacionDigital": true,
   "titular": {
-    "tipoIdentificacionId": 1,
+    "codigoIdentificacion": "CED",
     "identificacion": "0912345679",
     "nombre": "Roberto Carlos",
     "apellido": "García Medina",
@@ -76,6 +78,7 @@ Content-Type: application/json
     "ciudadId": 2,
     "direccion": "Av. 9 de Octubre y Malecón",
     "telefono": "0998765433",
+    "tipoTelefonoAcronimo": "CEL",
     "email": "roberto.garcia@gmail.com"
   }
 }
@@ -88,7 +91,7 @@ POST {{baseUrl}}/api/catalogos/v1/registrar-persona
 Content-Type: application/json
 
 {
-  "tipoIdentificacionId": 1,
+  "codigoIdentificacion": "CED",
   "identificacion": "0102345678",
   "nombre": "María Fernanda",
   "apellido": "López Castro",
@@ -100,6 +103,7 @@ Content-Type: application/json
   "ciudadId": 3,
   "direccion": "Calle Larga 5-42 y Mariano Cueva",
   "telefono": "0991234567",
+  "tipoTelefonoAcronimo": "CEL",
   "email": "maria.lopez@yahoo.com",
   "detallePlanId": 26,
   "tipoCuentaId": 2,

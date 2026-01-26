@@ -38,7 +38,8 @@ public class AgregarMetodoPagoCasoDeUso : IAgregarMetodoPagoCasoDeUso
         // Serializar información específica a JSON usando helper compartido
         string informacionMetodoPagoJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
-            request.TransferenciaBancaria);
+            request.TransferenciaBancaria,
+            request.IdCatTipoMetodoPago);
 
         // Crear entidad MetodoPago
         var metodoPago = new Core.Certificado.Entidades.MetodoPago

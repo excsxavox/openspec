@@ -12,8 +12,6 @@ public record ContactoDto(
     string Apellidos,
     string Correo,
     string Telefonos,  // Mantener por compatibilidad
-    string? Telefono2,
-    string? Telefono3,
     bool Activo,
     DateTime FechaCreacion,
     DateTime? FechaModificacion,

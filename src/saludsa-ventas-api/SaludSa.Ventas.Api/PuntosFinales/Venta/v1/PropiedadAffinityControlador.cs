@@ -36,7 +36,7 @@ public class PropiedadAffinityControlador : ControllerBase
     /// 
     ///     POST /api/ventas/v1/registrar-propiedad
     ///     {
-    ///         "tipoIdentificacionId": 3,
+    ///         "codigoIdentificacion": "RUC",
     ///         "identificacion": "1792345678001",
     ///         "nombre": "Comercial El Éxito",
     ///         "apellido": "Cía. Ltda.",
@@ -63,6 +63,7 @@ public class PropiedadAffinityControlador : ControllerBase
     ///         "sucursales": []
     ///     }
     /// 
+    /// Códigos de identificación válidos: "CED" (Cédula), "PAS" (Pasaporte), "RUC" (RUC)
     /// </remarks>
     /// <param name="request">Datos de la propiedad a registrar</param>
     /// <param name="cancellationToken">Token de cancelación</param>

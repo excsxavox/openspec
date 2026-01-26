@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "ventas-api-collection",
 		"name": "SaludSa Ventas API",
-		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **POST /api/ventas/v1/ventas-con-cliente** - Crea contratante, titular, facturación y opcionalmente una venta\n- **GET /api/ventas/v1/cliente-por-cedula** - Obtiene toda la información del cliente por número de identificación\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/{idVenta}/metodos-pago** - Agrega un nuevo método de pago a una venta existente\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Métodos de Pago por Cliente\n- **POST /api/ventas/v1/clientes/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/metodos-pago/{idMetodosPago}** - Actualiza método de pago de cliente\n- **GET /api/ventas/v1/clientes/metodos-pago** - Consulta métodos de pago con filtros opcionales\n- **GET /api/ventas/v1/clientes/metodos-pago/por-cedula** - Obtiene métodos de pago por número de identificación\n\n### 5. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 6. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n### 7. Certificados\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado en formato HTML o PDF\n\n### 8. Zonificación de Venta\n- **POST /api/ventas/v1/zonificaciones-venta/consultar** - Consulta zonificaciones con filtros\n- **GET /api/ventas/v1/zonificaciones-venta/{id}** - Obtiene zonificación por ID\n- **GET /api/ventas/v1/zonificaciones-venta/usuario/{idUsuario}** - Obtiene zonificaciones por usuario\n- **POST /api/ventas/v1/zonificaciones-venta** - Crea nueva zonificación\n- **PUT /api/ventas/v1/zonificaciones-venta/{id}** - Actualiza zonificación\n- **DELETE /api/ventas/v1/zonificaciones-venta/{id}** - Elimina zonificación (lógico)\n\n### 9. Proxy\n- **GET /proxy** - Obtiene contenido desde una URL externa\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
+		"description": "Colección completa de endpoints para el microservicio de Ventas de SaludSa. Este microservicio se enfoca en la gestión de ventas y clientes según el esquema NEXSA DBDD.\n\n## Módulos Disponibles:\n\n### 1. Health Check\n- **GET /api/salud/v1** - Verifica que el servicio esté funcionando\n\n### 2. Ventas Controlador\n- **PUT /api/ventas/v1/{ventaId}/estado** - Cambia el estado de una venta\n- **GET /api/ventas/v1/pendientes** - Consulta ventas pendientes de un usuario\n- **PUT /api/ventas/v1/{ventaId}/reabrir** - Reabre una venta pendiente\n- **GET /api/ventas/v1/realizadas** - Consulta ventas realizadas de un usuario\n- **POST /api/ventas/v1/ventas** - Crea venta completa con métodos de pago, documentos e inmuebles\n- **POST /api/ventas/v1/ventas-con-cliente** - Crea contratante, titular, facturación y opcionalmente una venta\n- **GET /api/ventas/v1/cliente-por-cedula** - Obtiene toda la información del cliente por número de identificación\n- **PUT /api/ventas/v1/ventas/{idVenta}** - Actualiza venta completa (parcial)\n- **POST /api/ventas/v1/ventas/renovar** - Renueva una venta (crea copia con IdVentasPadre)\n- **POST /api/ventas/v1/ventas/{idVenta}/metodos-pago** - Agrega un nuevo método de pago a una venta existente\n- **POST /api/ventas/v1/ventas/consultar** - Consulta ventas completas con filtros y paginación\n\n### 3. Intervinientes Orquestados\n- **POST /api/ventas/v1/intervinientes** - Crea interviniente completo con cliente y contactos\n- **PUT /api/ventas/v1/intervinientes/{idInterviniente}** - Actualiza interviniente completo (parcial)\n- **POST /api/ventas/v1/intervinientes/consultar** - Consulta intervinientes completos con filtros y paginación\n\n### 4. Clientes\n- **POST /api/ventas/v1/clientes/buscar** - Busca clientes por nombres/apellidos y número de identificación (búsqueda LIKE)\n\n### 5. Métodos de Pago por Cliente\n- **POST /api/ventas/v1/clientes/metodos-pago** - Crea método de pago para un cliente\n- **PUT /api/ventas/v1/clientes/metodos-pago/{idMetodosPago}** - Actualiza método de pago de cliente\n- **GET /api/ventas/v1/clientes/metodos-pago** - Consulta métodos de pago con filtros opcionales\n- **GET /api/ventas/v1/clientes/metodos-pago/por-cedula** - Obtiene métodos de pago por número de identificación\n\n### 6. Ventas Affinity (Registro directo en Affinity)\n- **POST /api/ventas/v1/registrar-persona** - Registra persona/venta en Affinity (POST /api/sales/person)\n- **POST /api/ventas/v1/registrar-propiedad** - Registra propiedad/venta en Affinity (POST /api/sales/property)\n\n### 7. Catálogos y Configuración\n- **CatalogosVentasControlador** - Endpoints para consumir catálogos del microservicio de Catálogos vía gRPC\n- **ConfiguracionControlador** - Endpoints para obtener configuraciones del sistema\n\n### 8. Certificados\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado en formato HTML o PDF\n\n### 9. Zonificación de Venta\n- **POST /api/ventas/v1/zonificaciones-venta/consultar** - Consulta zonificaciones con filtros\n- **GET /api/ventas/v1/zonificaciones-venta/{id}** - Obtiene zonificación por ID\n- **GET /api/ventas/v1/zonificaciones-venta/usuario/{idUsuario}** - Obtiene zonificaciones por usuario\n- **POST /api/ventas/v1/zonificaciones-venta** - Crea nueva zonificación\n- **PUT /api/ventas/v1/zonificaciones-venta/{id}** - Actualiza zonificación\n- **DELETE /api/ventas/v1/zonificaciones-venta/{id}** - Elimina zonificación (lógico)\n\n### 10. Proxy\n- **GET /proxy** - Obtiene contenido desde una URL externa\n\n**Autenticación:**\nLos endpoints orquestados requieren autenticación JWT con el header `Authorization: Bearer {token}`.\n\n**Formato de Respuesta:**\nTodas las respuestas utilizan el formato estándar `RespuestaApi<T>`.\n\n**Paginación:**\nLos endpoints de consulta soportan paginación opcional mediante query parameters `pagina` y `tamanoPagina`.\n\n**Transacciones Atómicas:**\nLos endpoints orquestados garantizan atomicidad: si falla cualquier parte, se revierte toda la transacción.\n\nPuerto HTTP: 7008",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
@@ -210,7 +210,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentasPadre\": null,\n  \"idClienteTipoContratante\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClienteTipoTitular\": \"00000000-0000-0000-0000-000000000002\",\n  \"idIntervinienteTipoFacturacion\": \"00000000-0000-0000-0000-000000000003\",\n  \"idGrupoProducto\": 1,\n  \"idProducto\": 1,\n  \"idPlan\": 1,\n  \"idCatPeriodicidadPago\": \"MENSUAL\",\n  \"monto\": 150.50,\n  \"idCatFormaPago\": \"CONTADO\",\n  \"idCatEtapa\": \"PREVENTA\",\n  \"idCatEstado\": \"PENDIENTE\",\n  \"idCatTipoVenta\": \"NUEVA\",\n  \"idVendedor\": \"00000000-0000-0000-0000-000000000009\",\n  \"idJerarquiaZona\": \"00000000-0000-0000-0000-000000000010\",\n  \"idLugar\": \"00000000-0000-0000-0000-000000000011\",\n  \"metodosPago\": [\n    {\n      \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n      \"tarjetaCredito\": {\n        \"numeroTarjeta\": \"4111111111111111\",\n        \"titularTarjeta\": \"Juan Pérez\",\n        \"fechaExpiracion\": \"12/25\",\n        \"tipoTarjeta\": \"VISA\"\n      },\n      \"observaciones\": \"Pago inicial\"\n    },\n    {\n      \"idCatTipoMetodoPago\": \"TRANSFERENCIA\",\n      \"transferenciaBancaria\": {\n        \"nombreBanco\": \"Banco del Pacífico\",\n        \"numeroCuenta\": \"1234567890\",\n        \"tipoCuenta\": \"AHORROS\"\n      },\n      \"observaciones\": \"Pago complementario\"\n    }\n  ],\n  \"documentos\": [\n    {\n      \"idCatTipoDocumento\": \"CERTIFICADO\",\n      \"numeroCertificado\": \"CERT-001\",\n      \"repositorio\": \"/documentos/ventas\",\n      \"nombreArchivo\": \"certificado.pdf\",\n      \"extension\": \"pdf\",\n      \"tamanio\": 1024,\n      \"idCatEstadoDocumento\": \"GENERADO\",\n      \"idGeneradoPorUsuario\": \"00000000-0000-0000-0000-000000000016\",\n      \"fechaGeneracion\": \"2024-01-15T10:30:00Z\",\n      \"referenciaExterna\": \"REF-001\"\n    }\n  ],\n  \"inmuebles\": [\n    {\n      \"idCatTipoBien\": \"MIX_MAD\",\n      \"idCatProvincia\": \"PICH\",\n      \"idCatCiudad\": \"UIO\",\n      \"callePrincipal\": \"Av. Principal 123\",\n      \"calleSecundaria\": \"Calle Secundaria\",\n      \"sector\": \"Centro\",\n      \"nombreConjunto\": \"Conjunto Residencial Los Pinos\",\n      \"numeroManzana\": \"M-5\",\n      \"numeroCasa\": \"123\",\n      \"anioConstruccion\": 2020,\n      \"numeroPisos\": 2,\n      \"distanciaMarMetros\": 500.5,\n      \"esRegionInsular\": false,\n      \"esZonaUrbana\": true,\n      \"cumpleValidaciones\": true,\n      \"observaciones\": \"Inmueble en excelente estado\"\n    }\n  ]\n}"
+							"raw": "{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"idVentasPadre\": null,\n  \"idClienteTipoContratante\": \"00000000-0000-0000-0000-000000000001\",\n  \"idClienteTipoTitular\": \"00000000-0000-0000-0000-000000000002\",\n  \"idIntervinienteTipoFacturacion\": \"00000000-0000-0000-0000-000000000003\",\n  \"idGrupoProducto\": 1,\n  \"idProducto\": 1,\n  \"idPlan\": 1,\n  \"idCatPeriodicidadPago\": \"MENSUAL\",\n  \"monto\": 150.50,\n  \"idCatFormaPago\": \"CONTADO\",\n  \"idCatEtapa\": \"PREVENTA\",\n  \"idCatEstado\": \"PENDIENTE\",\n  \"idCatTipoVenta\": \"NUEVA\",\n  \"idVendedor\": \"00000000-0000-0000-0000-000000000009\",\n  \"idJerarquiaZona\": \"00000000-0000-0000-0000-000000000010\",\n  \"idLugar\": \"00000000-0000-0000-0000-000000000011\",\n  \"metodosPago\": [\n    {\n      \"idCatTipoMetodoPago\": \"TARJETA_CREDITO\",\n      \"tarjetaCredito\": {\n        \"numeroTarjeta\": \"4111111111111111\",\n        \"titularTarjeta\": \"Juan Pérez\",\n        \"fechaExpiracion\": \"12/25\",\n        \"tipoTarjeta\": \"VISA\"\n      },\n      \"observaciones\": \"Pago inicial\"\n    },\n    {\n      \"idCatTipoMetodoPago\": \"TRANSFERENCIA\",\n      \"transferenciaBancaria\": {\n        \"nombreBanco\": \"Banco del Pacífico\",\n        \"numeroCuenta\": \"1234567890\",\n        \"tipoCuenta\": \"AHORROS\"\n      },\n      \"observaciones\": \"Pago complementario\"\n    }\n  ],\n  \"documentos\": [\n    {\n      \"idCatTipoDocumento\": \"CERTIFICADO\",\n      \"numeroCertificado\": \"CERT-001\",\n      \"repositorio\": \"/documentos/ventas\",\n      \"nombreArchivo\": \"certificado.pdf\",\n      \"extension\": \"pdf\",\n      \"tamanio\": 1024,\n      \"idCatEstadoDocumento\": \"GENERADO\",\n      \"idGeneradoPorUsuario\": \"00000000-0000-0000-0000-000000000016\",\n      \"fechaGeneracion\": \"2024-01-15T10:30:00Z\",\n      \"referenciaExterna\": \"REF-001\",\n      \"idContratoAffinity\": null\n    }\n  ],\n  \"inmuebles\": [\n    {\n      \"idCatTipoBien\": \"MIX_MAD\",\n      \"idCatProvincia\": \"PICH\",\n      \"idCatCiudad\": \"UIO\",\n      \"callePrincipal\": \"Av. Principal 123\",\n      \"calleSecundaria\": \"Calle Secundaria\",\n      \"sector\": \"Centro\",\n      \"nombreConjunto\": \"Conjunto Residencial Los Pinos\",\n      \"numeroManzana\": \"M-5\",\n      \"numeroCasa\": \"123\",\n      \"anioConstruccion\": 2020,\n      \"numeroPisos\": 2,\n      \"distanciaMarMetros\": 500.5,\n      \"esRegionInsular\": false,\n      \"esZonaUrbana\": true,\n      \"cumpleValidaciones\": true,\n      \"observaciones\": \"Inmueble en excelente estado\"\n    }\n  ]\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/ventas",
@@ -1226,6 +1226,169 @@
 			"description": "Endpoints orquestados para gestión de intervinientes completos con todas sus relaciones (cliente, contactos y métodos de pago) en transacciones atómicas"
 		},
 		{
+			"name": "Clientes",
+			"item": [
+				{
+					"name": "Buscar Clientes - Con Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"{{id_compania}}\",\n  \"nombresApellidos\": \"Juan\",\n  \"numeroIdentificacion\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/buscar?pagina=1&tamanoPagina=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"buscar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1",
+									"description": "Número de página (requerido para paginación)"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "10",
+									"description": "Tamaño de página (requerido para paginación)"
+								}
+							]
+						},
+						"description": "Busca clientes por nombres/apellidos y número de identificación usando búsqueda LIKE (parcial). Los filtros se envían en el body (JSON) y la paginación en query parameters.\n\n**Filtros obligatorios:**\n- `idCompania`: ID de la compañía (obligatorio)\n\n**Filtros opcionales:**\n- `nombresApellidos`: Búsqueda LIKE en Nombres + Apellidos del Interviniente relacionado (búsqueda parcial)\n- `numeroIdentificacion`: Búsqueda LIKE en NumeroIdentificacion del Interviniente relacionado (búsqueda parcial)\n\n**Respuesta:**\nRetorna solo la información del `IntervinienteDto` relacionado a los clientes encontrados.\n\n**Estructura de respuesta:**\n```json\n{\n  \"idIntervinientes\": \"948c8a48-9afd-4a74-8072-92c043b66629\",\n  \"idCompania\": \"6a5d024c-d82a-4286-97bf-09d1ee0ee1d8\",\n  \"idCatTipoIdentificacion\": \"CEDULA\",\n  \"numeroIdentificacion\": \"1726568460\",\n  \"nombres\": \"edison\",\n  \"apellidos\": \"cuichan\",\n  \"idCatProvincia\": \"NO_APLICA\",\n  \"idCatCiudad\": \"NO_APLICA\",\n  \"direccion\": \"\",\n  \"telefono\": \"099999999\",\n  \"correoElectronico\": \"\",\n  \"activo\": true,\n  \"fechaCreacion\": \"2026-01-23T17:07:27.4220313\",\n  \"fechaModificacion\": \"2026-01-23T17:07:27.4220313\",\n  \"usuarioCreacion\": \"d9073887-06d5-4ac8-aec4-d071b31c12ae\",\n  \"usuarioModificacion\": \"d9073887-06d5-4ac8-aec4-d071b31c12ae\"\n}\n```\n\n**Características:**\n- Solo retorna clientes activos (`Activo = true`)\n- Solo retorna intervinientes activos (`Interviniente.Activo = true`)\n- La búsqueda en `nombresApellidos` busca en los campos `Nombres`, `Apellidos` o la concatenación `Nombres + \" \" + Apellidos`\n- La búsqueda en `numeroIdentificacion` busca cualquier parte del número de identificación\n- Los filtros se combinan con AND (todos deben cumplirse)\n- Retorna datos paginados con metadatos (totalRegistros, pagina, tamanoPagina, totalPaginas)\n\n**Ejemplo de búsqueda por nombres:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombresApellidos\": \"Juan\"\n}\n```\n\n**Ejemplo de búsqueda por número de identificación:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": \"091234\"\n}\n```\n\n**Ejemplo con ambos filtros:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"nombresApellidos\": \"Juan\",\n  \"numeroIdentificacion\": \"091234\"\n}\n```\n\nEl `IdCompania` se puede obtener del token JWT si no viene en el request. Requiere autenticación JWT con claim IdCompania."
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Clientes - Sin Paginación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"{{id_compania}}\",\n  \"nombresApellidos\": \"Juan Pérez\",\n  \"numeroIdentificacion\": null\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/buscar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"buscar"
+							]
+						},
+						"description": "Busca clientes sin paginación (retorna todos los registros que coincidan con los filtros). Los filtros se envían en el body (JSON). Cuando no se envían los query parameters `pagina` y `tamanoPagina`, el sistema retorna todos los registros que cumplan los filtros aplicados.\n\n**Respuesta:**\nRetorna lista de `IntervinienteDto` con la información del Interviniente relacionado a cada cliente encontrado.\n\n**Uso:**\nÚtil para obtener todos los resultados de una búsqueda sin límites de paginación. Para exportaciones o análisis completos.\n\n**Nota:**\nPara búsquedas con muchos resultados, es recomendable usar paginación para mejorar el rendimiento."
+					},
+					"response": []
+				},
+				{
+					"name": "Buscar Clientes - Solo por Número de Identificación",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"description": "Token JWT de acceso con claim IdCompania"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"idCompania\": \"{{id_compania}}\",\n  \"nombresApellidos\": null,\n  \"numeroIdentificacion\": \"091234\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/clientes/buscar?pagina=1&tamanoPagina=25",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"clientes",
+								"buscar"
+							],
+							"query": [
+								{
+									"key": "pagina",
+									"value": "1"
+								},
+								{
+									"key": "tamanoPagina",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Ejemplo de búsqueda solo por número de identificación usando búsqueda LIKE (parcial). Útil para encontrar clientes cuando solo se conoce una parte del número de identificación.\n\n**Respuesta:**\nRetorna lista de `IntervinienteDto` con la información del Interviniente relacionado a cada cliente encontrado.\n\n**Ejemplo mínimo:**\n```json\n{\n  \"idCompania\": \"00000000-0000-0000-0000-000000000001\",\n  \"numeroIdentificacion\": \"091234\"\n}\n```\n\nRetorna todos los intervinientes cuyo número de identificación contenga \"091234\" (ej: 0912345678, 0912341234, etc.)."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints para búsqueda de clientes usando filtros LIKE en nombres/apellidos y número de identificación del Interviniente relacionado"
+		},
+		{
 			"name": "Métodos de Pago por Cliente",
 			"item": [
 				{
@@ -1984,7 +2147,7 @@
 		},
 		{
 			"name": "Ventas Affinity",
-			"description": "Endpoints para registrar ventas en Affinity.\n\nEstos endpoints usan {{base_url}} que apunta al API de Ventas.\nLocal: http://localhost:7008\nDesarrollo: https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007\n\n## Catálogos de Affinity - Endpoints para obtener IDs:\n\n| Campo | Endpoint | Campo en respuesta |\n|-------|----------|--------------------|\n| tipoIdentificacionId | GET `/catalogo/tiposIdentificacion` | id |\n| generoId | GET `/catalogo/generos` | id |\n| provinciaId | GET `/catalogo/provincias` | id |\n| ciudadId | GET `/catalogo/ciudades?idProvincia={id}` | id |\n| tipoCuentaId | GET `/catalogo/tiposCuenta` | account_type_id |\n| zonificacionId | GET `/catalogo/zonificacion?idSponsor={id}` | id |\n| **detallePlanId** | GET `/catalogo/planes?idSponsor={id}` | **detail_plan_id** |\n| estructuraId | GET `/catalogo/estructurasPyme` | id |\n| materialesEstructura | GET `/catalogo/materialesPyme` | id (array) |\n\n## Cómo obtener detallePlanId:\n```http\nGET /api/catalogos/v1/catalogo/planes?idSponsor=9\n```\nRespuesta contiene `detail_plan_id` → Usar ese valor como `detallePlanId`\n\n## Sponsor 9 (Banco Internacional) - Combinaciones válidas:\n\n**Para PERSONA (tipoCliente=NATURAL):**\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 (Familia Protegida)\n- detallePlanId: 2 (ejemplo de `detail_plan_id` del catálogo)\n- Usar endpoint: `registrar-persona`\n\n**Para PROPIEDAD (tipoCliente=JURIDICO):**\n- grupoId: 13 (Empresa Protegida)\n- productoId: 25 (Empresa Protegida 1)\n- detallePlanId: Usar `detail_plan_id` del plan seleccionado\n- Usar endpoint: `registrar-propiedad`",
+			"description": "Endpoints para registrar ventas en Affinity.\n\nEstos endpoints usan {{base_url}} que apunta al API de Ventas.\nLocal: http://localhost:7008\nDesarrollo: https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007\n\n## Catálogos de Affinity - Endpoints para obtener IDs:\n\n| Campo | Endpoint | Campo en respuesta |\n|-------|----------|--------------------|\n| codigoIdentificacion | GET `/catalogo/tiposIdentificacion` | code |\n| generoId | GET `/catalogo/generos` | id |\n| provinciaId | GET `/catalogo/provincias` | id |\n| ciudadId | GET `/catalogo/ciudades?idProvincia={id}` | id |\n| tipoCuentaId | GET `/catalogo/tiposCuenta` | account_type_id |\n| zonificacionId | GET `/catalogo/zonificacion?idSponsor={id}` | id |\n| **detallePlanId** | GET `/catalogo/planes?idSponsor={id}` | **detail_plan_id** |\n| estructuraId | GET `/catalogo/estructurasPyme` | id |\n| materialesEstructura | GET `/catalogo/materialesPyme` | id (array) |\n\n## Cómo obtener detallePlanId:\n```http\nGET /api/catalogos/v1/catalogo/planes?idSponsor=9\n```\nRespuesta contiene `detail_plan_id` → Usar ese valor como `detallePlanId`\n\n## Sponsor 9 (Banco Internacional) - Combinaciones válidas:\n\n**Para PERSONA (tipoCliente=NATURAL):**\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 (Familia Protegida)\n- detallePlanId: 2 (ejemplo de `detail_plan_id` del catálogo)\n- Usar endpoint: `registrar-persona`\n\n**Para PROPIEDAD (tipoCliente=JURIDICO):**\n- grupoId: 13 (Empresa Protegida)\n- productoId: 25 (Empresa Protegida 1)\n- detallePlanId: Usar `detail_plan_id` del plan seleccionado\n- Usar endpoint: `registrar-propiedad`",
 			"item": [
 				{
 					"name": "Registrar Persona en Affinity (con titular/holder)",
@@ -2002,7 +2165,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"1712345678\",\n  \"nombre\": \"Juan Carlos\",\n  \"apellido\": \"Pérez López\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"provinciaId\": 17,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. República del Salvador N34-120 y Suiza\",\n  \"telefono\": \"0991234567\",\n  \"email\": \"juan.perez@email.com\",\n  \"detallePlanId\": 2,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200456789\",\n  \"aceptacionDigital\": true,\n  \"titular\": {\n    \"tipoIdentificacionId\": 1,\n    \"identificacion\": \"1798765432\",\n    \"nombre\": \"María Elena\",\n    \"apellido\": \"González Vega\",\n    \"generoId\": 2,\n    \"fechaNacimiento\": \"1985-08-20T00:00:00Z\",\n    \"provinciaId\": 17,\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. 12 de Octubre N26-48 y Lincoln\",\n    \"telefono\": \"0991234568\",\n    \"email\": \"maria.gonzalez@email.com\"\n  }\n}"
+							"raw": "{\n  \"codigoIdentificacion\": \"CED\",\n  \"identificacion\": \"1712345678\",\n  \"nombre\": \"Juan Carlos\",\n  \"apellido\": \"Pérez López\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-05-15T00:00:00Z\",\n  \"provinciaId\": 17,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. República del Salvador N34-120 y Suiza\",\n  \"telefono\": \"0991234567\",\n  \"tipoTelefonoAcronimo\": \"CEL\",\n  \"email\": \"juan.perez@email.com\",\n  \"detallePlanId\": 2,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200456789\",\n  \"aceptacionDigital\": true,\n  \"titular\": {\n    \"codigoIdentificacion\": \"CED\",\n    \"identificacion\": \"1798765432\",\n    \"nombre\": \"María Elena\",\n    \"apellido\": \"González Vega\",\n    \"generoId\": 2,\n    \"fechaNacimiento\": \"1985-08-20T00:00:00Z\",\n    \"provinciaId\": 17,\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. 12 de Octubre N26-48 y Lincoln\",\n    \"telefono\": \"0991234568\",\n    \"tipoTelefonoAcronimo\": \"CEL\",\n    \"email\": \"maria.gonzalez@email.com\"\n  }\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/registrar-persona",
@@ -2016,7 +2179,7 @@
 								"registrar-persona"
 							]
 						},
-						"description": "Registra una persona/venta en Affinity (POST /api/sales/person).\n\n## IDs REALES para este request:\n\n### Campos obligatorios:\n- **tipoIdentificacionId**: Obtener de `/catalogo/tiposIdentificacion` → 1 (CEDULA), 2 (PASAPORTE)\n- **identificacion**: Cédula ecuatoriana válida (10 dígitos)\n- **generoId**: Obtener de `/catalogo/generos` → 1 (MASCULINO), 2 (FEMENINO)\n- **provinciaId**: Obtener de `/catalogo/provincias` → 17 (PICHINCHA), 9 (GUAYAS)\n- **ciudadId**: Obtener de `/catalogo/ciudades?idProvincia={provinciaId}` → 1 (QUITO), 89 (GUAYAQUIL)\n- **detallePlanId**: Obtener de `GET /catalogo/planes?idSponsor={id}` → Campo `detail_plan_id` del plan\n- **vendedorId**: 1 (vendedor por defecto)\n- **zonificacionId**: Obtener de `/catalogo/zonificacion?idSponsor={sponsorId}` → Usar el ID de zonificación correspondiente\n- **tipoCuentaId**: Obtener de `/catalogo/tiposCuenta` → 1 (AHORROS), 2 (CORRIENTE), 13 (MASTERCARD), 14 (VISA)\n\n### Campos opcionales:\n- **titular**: Datos del titular si es diferente al contratante\n- **aceptacionDigital**: true/false\n\n### Cómo obtener detallePlanId:\n```http\nGET /api/catalogos/v1/catalogo/planes?idSponsor=9\n```\nRespuesta contiene `detail_plan_id` en cada plan → Usar ese valor como `detallePlanId`\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 3 (Familia Protegida)\n- Producto: 16 (Familia Protegida Plus)\n- detallePlanId: Usar campo `detail_plan_id` del plan seleccionado\n- tipoCliente: NATURAL\n- tipoProducto: PERSONA\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"person_id\": 67890,\n    \"contract_number\": \"INT-2026-001234\",\n    \"certificate_number\": \"CERT-2026-001234\"\n  }\n}\n```"
+						"description": "Registra una persona/venta en Affinity (POST /api/sales/person).\n\n## Campos REALES para este request:\n\n### Campos obligatorios:\n- **codigoIdentificacion**: Código directo desde catálogo → \"CED\" (Cédula), \"PAS\" (Pasaporte), \"RUC\" (RUC)\n- **identificacion**: Cédula ecuatoriana válida (10 dígitos)\n- **generoId**: Obtener de `/catalogo/generos` → 1 (MASCULINO), 2 (FEMENINO)\n- **provinciaId**: Obtener de `/catalogo/provincias` → 17 (PICHINCHA), 9 (GUAYAS)\n- **ciudadId**: Obtener de `/catalogo/ciudades?idProvincia={provinciaId}` → 1 (QUITO), 89 (GUAYAQUIL)\n- **detallePlanId**: Obtener de `GET /catalogo/planes?idSponsor={id}` → Campo `detail_plan_id` del plan\n- **vendedorId**: 1 (vendedor por defecto)\n- **zonificacionId**: Obtener de `/catalogo/zonificacion?idSponsor={sponsorId}` → Usar el ID de zonificación correspondiente\n- **tipoCuentaId**: Obtener de `/catalogo/tiposCuenta` → 1 (AHORROS), 2 (CORRIENTE), 13 (MASTERCARD), 14 (VISA)\n\n### Campos opcionales:\n- **titular**: Datos del titular si es diferente al contratante\n- **aceptacionDigital**: true/false\n\n### Cómo obtener código de identificación:\n```http\nGET /api/catalogos/v1/catalogo/tiposIdentificacion\n```\nRespuesta contiene campo `code` → Usar ese valor directamente como `codigoIdentificacion` (ej: \"CED\", \"PAS\", \"RUC\")\n\n### Cómo obtener detallePlanId:\n```http\nGET /api/catalogos/v1/catalogo/planes?idSponsor=9\n```\nRespuesta contiene `detail_plan_id` en cada plan → Usar ese valor como `detallePlanId`\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 3 (Familia Protegida)\n- Producto: 16 (Familia Protegida Plus)\n- detallePlanId: Usar campo `detail_plan_id` del plan seleccionado\n- tipoCliente: NATURAL\n- tipoProducto: PERSONA\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"person_id\": 67890,\n    \"contract_number\": \"INT-2026-001234\",\n    \"certificate_number\": \"CERT-2026-001234\"\n  }\n}\n```"
 					},
 					"response": []
 				},
@@ -2036,7 +2199,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"1714567890\",\n  \"nombre\": \"Carlos Andrés\",\n  \"apellido\": \"Martínez Rodríguez\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-03-15T00:00:00Z\",\n  \"provinciaId\": 17,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. 6 de Diciembre N34-120 y Whymper, Edificio Multicentro\",\n  \"telefono\": \"0998765432\",\n  \"email\": \"carlos.martinez@gmail.com\",\n  \"detallePlanId\": 2,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200123456\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
+							"raw": "{\n  \"codigoIdentificacion\": \"CED\",\n  \"identificacion\": \"1714567890\",\n  \"nombre\": \"Carlos Andrés\",\n  \"apellido\": \"Martínez Rodríguez\",\n  \"generoId\": 1,\n  \"fechaNacimiento\": \"1990-03-15T00:00:00Z\",\n  \"provinciaId\": 17,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 1,\n  \"direccion\": \"Av. 6 de Diciembre N34-120 y Whymper, Edificio Multicentro\",\n  \"telefono\": \"0998765432\",\n  \"tipoTelefonoAcronimo\": \"CEL\",\n  \"email\": \"carlos.martinez@gmail.com\",\n  \"detallePlanId\": 2,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"2200123456\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/registrar-persona",
@@ -2050,7 +2213,7 @@
 								"registrar-persona"
 							]
 						},
-						"description": "Ejemplo con datos reales de Quito, Pichincha.\n\n## IDs obtenidos de catálogos Affinity:\n- **provinciaId: 17** → De `/catalogo/provincias` (PICHINCHA)\n- **ciudadId: 1** → De `/catalogo/ciudades?idProvincia=17` (QUITO)\n- **generoId: 1** → De `/catalogo/generos` (MASCULINO)\n- **tipoIdentificacionId: 1** → De `/catalogo/tiposIdentificacion` (CEDULA)\n- **tipoCuentaId: 1** → De `/catalogo/tiposCuenta` (AHORROS)\n- **detallePlanId: 2** → Campo `detail_plan_id` de `GET /catalogo/planes?idSponsor=9`\n- **zonificacionId: 1** → De `/catalogo/zonificacion?idSponsor=9`\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 (Familia Protegida)\n- detallePlanId: 2 (detail_plan_id del catálogo)\n- tipoCliente: NATURAL"
+						"description": "Ejemplo con datos reales de Quito, Pichincha.\n\n## Valores obtenidos de catálogos Affinity:\n- **provinciaId: 17** → De `/catalogo/provincias` (PICHINCHA)\n- **ciudadId: 1** → De `/catalogo/ciudades?idProvincia=17` (QUITO)\n- **generoId: 1** → De `/catalogo/generos` (MASCULINO)\n- **codigoIdentificacion: \"CED\"** → Campo `code` de `/catalogo/tiposIdentificacion` (CEDULA)\n- **tipoCuentaId: 1** → De `/catalogo/tiposCuenta` (AHORROS)\n- **detallePlanId: 2** → Campo `detail_plan_id` de `GET /catalogo/planes?idSponsor=9`\n- **zonificacionId: 1** → De `/catalogo/zonificacion?idSponsor=9`\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 (Familia Protegida)\n- detallePlanId: 2 (detail_plan_id del catálogo)\n- tipoCliente: NATURAL"
 					},
 					"response": []
 				},
@@ -2070,7 +2233,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"1721884474\",\n  \"nombre\": \"Comercial El Exito\",\n  \"apellido\": \"pRUEBAS\",\n  \"fechaNacimiento\": \"2010-03-20T00:00:00Z\",\n  \"vendedorId\": 1,\n  \"detallePlanId\": 3,\n  \"provinciaId\": 11,\n  \"ciudadId\": 1,\n  \"tipoCuentaId\": 1,\n  \"tieneCoberturaContenido\": true,\n  \"tieneCoberturaEstructura\": true,\n  \"estructuraId\": 1,\n  \"nombreNegocio\": \"Comercial El Éxito Cía. Ltda.\",\n  \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n  \"email\": \"ventas@elexito.com.ec\",\n  \"cuentaOnlineId\": 1,\n  \"anoConstruccion\": \"2015\",\n  \"numeroPisos\": 3,\n  \"telefono\": \"022234567\",\n  \"tipoTelefonoId\": 1,\n  \"callesPrincipales\": \"Av. Amazonas\",\n  \"numeracion\": \"N24-03\",\n  \"facturacion\": {\n    \"tipoIdentificacionId\": 3,\n    \"identificacion\": \"1792345678001\",\n    \"nombre\": \"Comercial El Éxito\",\n    \"apellido\": \"Cía. Ltda.\",\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n    \"email\": \"facturacion@elexito.com.ec\",\n    \"provinciaTelefonoId\": 2,\n    \"telefono\": \"022234567\"\n  },\n  \"sucursales\": [\n    {\n      \"ciudadId\": 1,\n      \"direccion\": \"Av. 6 de Diciembre N33-150\",\n      \"porcentajeContenido\": 60.0,\n      \"porcentajeEstructura\": 60.0,\n      \"callePrincipal\": \"Av. 6 de Diciembre\",\n      \"numeracion\": \"N33-150\",\n      \"calleSecundaria\": \"Av. República\",\n      \"sector\": \"Norte\",\n      \"informacionAdicional\": \"Local comercial - Planta baja\",\n      \"materialesEstructura\": [1, 2]\n    }\n  ]\n}"
+							"raw": "{\n  \"codigoIdentificacion\": \"RUC\",\n  \"identificacion\": \"1721884474001\",\n  \"nombre\": \"Comercial El Exito\",\n  \"apellido\": \"pRUEBAS\",\n  \"fechaNacimiento\": \"2010-03-20T00:00:00Z\",\n  \"vendedorId\": 1,\n  \"detallePlanId\": 3,\n  \"provinciaId\": 11,\n  \"ciudadId\": 1,\n  \"tipoCuentaId\": 1,\n  \"tieneCoberturaContenido\": true,\n  \"tieneCoberturaEstructura\": true,\n  \"estructuraId\": 1,\n  \"nombreNegocio\": \"Comercial El Éxito Cía. Ltda.\",\n  \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n  \"email\": \"ventas@elexito.com.ec\",\n  \"cuentaOnlineId\": 1,\n  \"anoConstruccion\": \"2015\",\n  \"numeroPisos\": 3,\n  \"telefono\": \"022234567\",\n  \"tipoTelefonoId\": 1,\n  \"callesPrincipales\": \"Av. Amazonas\",\n  \"numeracion\": \"N24-03\",\n  \"facturacion\": {\n    \"codigoIdentificacion\": \"RUC\",\n    \"identificacion\": \"1792345678001\",\n    \"nombre\": \"Comercial El Éxito\",\n    \"apellido\": \"Cía. Ltda.\",\n    \"ciudadId\": 1,\n    \"direccion\": \"Av. Amazonas N24-03 y Colón\",\n    \"email\": \"facturacion@elexito.com.ec\",\n    \"provinciaTelefonoId\": 2,\n    \"telefono\": \"022234567\"\n  },\n  \"sucursales\": [\n    {\n      \"ciudadId\": 1,\n      \"direccion\": \"Av. 6 de Diciembre N33-150\",\n      \"porcentajeContenido\": 60.0,\n      \"porcentajeEstructura\": 60.0,\n      \"callePrincipal\": \"Av. 6 de Diciembre\",\n      \"numeracion\": \"N33-150\",\n      \"calleSecundaria\": \"Av. República\",\n      \"sector\": \"Norte\",\n      \"informacionAdicional\": \"Local comercial - Planta baja\",\n      \"materialesEstructura\": [1, 2]\n    }\n  ]\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/registrar-propiedad",
@@ -2084,7 +2247,7 @@
 								"registrar-propiedad"
 							]
 						},
-						"description": "Registra una propiedad/empresa en Affinity vía API de Catálogos (POST /api/sales/property).\n\n**IMPORTANTE:** Usa la variable {{base_url_catalogos}} que apunta al API de Catálogos (puerto 7006/7007).\nEj: https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007\n\n## IDs REALES para este request (todos de catálogos Affinity):\n\n### Campos obligatorios:\n- **tipoIdentificacionId**: Obtener de `/catalogo/tiposIdentificacion` → 3 (RUC) para empresas\n- **identificacion**: RUC ecuatoriano válido (13 dígitos: 10 + 001)\n- **provinciaId**: Obtener de `/catalogo/provincias` → 17 (PICHINCHA), 9 (GUAYAS)\n- **ciudadId**: Obtener de `/catalogo/ciudades?idProvincia={provinciaId}` → Usar el ID de la ciudad correspondiente\n- **detallePlanId**: Obtener de `GET /catalogo/planes?idSponsor={id}` → Campo `detail_plan_id` del plan\n- **vendedorId**: 1 (vendedor por defecto)\n- **tipoCuentaId**: Obtener de `/catalogo/tiposCuenta` → 1 (AHORROS), 2 (CORRIENTE)\n- **estructuraId**: Obtener de `/catalogo/estructurasPyme` → Usar el ID correspondiente\n- **tieneCoberturaContenido**: true/false\n- **tieneCoberturaEstructura**: true/false\n\n### Catálogos PyME (todos de Affinity):\n- **estructuraId**: Obtener de `/catalogo/estructurasPyme`\n- **materialesEstructura[]**: Obtener IDs de `/catalogo/materialesPyme`\n- **partesPyme**: Obtener de `/catalogo/partesPyme`\n- **aceptacionesPyme**: Obtener de `/catalogo/aceptacionesPyme`\n\n### Cómo obtener detallePlanId para PROPIEDAD:\n```http\nGET /api/catalogos/v1/catalogo/planes?idSponsor=9\n```\nFiltrar por `product_group_id: 13` (Empresa Protegida) y usar el campo `detail_plan_id` del plan seleccionado\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 13 (Empresa Protegida)\n- Producto: 25 (Empresa Protegida 1)\n- detallePlanId: Usar campo `detail_plan_id` del plan seleccionado\n- tipoCliente: JURIDICO\n- tipoProducto: PROPIEDAD\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"contract_id\": 67890,\n    \"contract_number\": \"EMP-2026-001234\"\n  }\n}\n```"
+						"description": "Registra una propiedad/empresa en Affinity vía API de Catálogos (POST /api/sales/property).\n\n**IMPORTANTE:** Usa la variable {{base_url_catalogos}} que apunta al API de Catálogos (puerto 7006/7007).\nEj: https://servialamodesarrollo.southcentralus.cloudapp.azure.com:7007\n\n## Campos REALES para este request (todos de catálogos Affinity):\n\n### Campos obligatorios:\n- **codigoIdentificacion**: Código directo desde catálogo → \"RUC\" para empresas (obtener campo `code` de `/catalogo/tiposIdentificacion`)\n- **identificacion**: RUC ecuatoriano válido (13 dígitos: 10 + 001)\n- **provinciaId**: Obtener de `/catalogo/provincias` → 17 (PICHINCHA), 9 (GUAYAS)\n- **ciudadId**: Obtener de `/catalogo/ciudades?idProvincia={provinciaId}` → Usar el ID de la ciudad correspondiente\n- **detallePlanId**: Obtener de `GET /catalogo/planes?idSponsor={id}` → Campo `detail_plan_id` del plan\n- **vendedorId**: 1 (vendedor por defecto)\n- **tipoCuentaId**: Obtener de `/catalogo/tiposCuenta` → 1 (AHORROS), 2 (CORRIENTE)\n- **estructuraId**: Obtener de `/catalogo/estructurasPyme` → Usar el ID correspondiente\n- **tieneCoberturaContenido**: true/false\n- **tieneCoberturaEstructura**: true/false\n\n### Catálogos PyME (todos de Affinity):\n- **estructuraId**: Obtener de `/catalogo/estructurasPyme`\n- **materialesEstructura[]**: Obtener IDs de `/catalogo/materialesPyme`\n- **partesPyme**: Obtener de `/catalogo/partesPyme`\n- **aceptacionesPyme**: Obtener de `/catalogo/aceptacionesPyme`\n\n### Cómo obtener código de identificación:\n```http\nGET /api/catalogos/v1/catalogo/tiposIdentificacion\n```\nRespuesta contiene campo `code` → Usar ese valor directamente como `codigoIdentificacion` (ej: \"CED\", \"PAS\", \"RUC\")\n\n### Cómo obtener detallePlanId para PROPIEDAD:\n```http\nGET /api/catalogos/v1/catalogo/planes?idSponsor=9\n```\nFiltrar por `product_group_id: 13` (Empresa Protegida) y usar el campo `detail_plan_id` del plan seleccionado\n\n**COMBINACIÓN VÁLIDA - SPONSOR 9 (Banco Internacional):**\n- Grupo: 13 (Empresa Protegida)\n- Producto: 25 (Empresa Protegida 1)\n- detallePlanId: Usar campo `detail_plan_id` del plan seleccionado\n- tipoCliente: JURIDICO\n- tipoProducto: PROPIEDAD\n\n**Respuesta exitosa de Affinity:**\n```json\n{\n  \"status\": true,\n  \"data\": {\n    \"sale_id\": 12345,\n    \"contract_id\": 67890,\n    \"contract_number\": \"EMP-2026-001234\"\n  }\n}\n```"
 					},
 					"response": []
 				},
@@ -2104,7 +2267,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"tipoIdentificacionId\": 1,\n  \"identificacion\": \"0923456789\",\n  \"nombre\": \"Andrea Patricia\",\n  \"apellido\": \"Zambrano Cedeño\",\n  \"generoId\": 2,\n  \"fechaNacimiento\": \"1988-07-22T00:00:00Z\",\n  \"provinciaId\": 9,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 89,\n  \"direccion\": \"Av. Francisco de Orellana y Av. Juan Tanca Marengo, Edificio World Trade Center\",\n  \"telefono\": \"0984567890\",\n  \"email\": \"andrea.zambrano@gmail.com\",\n  \"detallePlanId\": 2,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"3001234567\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
+							"raw": "{\n  \"codigoIdentificacion\": \"CED\",\n  \"identificacion\": \"0923456789\",\n  \"nombre\": \"Andrea Patricia\",\n  \"apellido\": \"Zambrano Cedeño\",\n  \"generoId\": 2,\n  \"fechaNacimiento\": \"1988-07-22T00:00:00Z\",\n  \"provinciaId\": 9,\n  \"vendedorId\": 1,\n  \"zonificacionId\": 1,\n  \"ciudadId\": 89,\n  \"direccion\": \"Av. Francisco de Orellana y Av. Juan Tanca Marengo, Edificio World Trade Center\",\n  \"telefono\": \"0984567890\",\n  \"tipoTelefonoAcronimo\": \"CEL\",\n  \"email\": \"andrea.zambrano@gmail.com\",\n  \"detallePlanId\": 2,\n  \"tipoCuentaId\": 1,\n  \"numeroCuenta\": \"3001234567\",\n  \"aceptacionDigital\": true,\n  \"titular\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/api/ventas/v1/registrar-persona",
@@ -2118,7 +2281,7 @@
 								"registrar-persona"
 							]
 						},
-						"description": "Ejemplo con datos reales de Guayaquil, Guayas.\n\n## IDs obtenidos de catálogos Affinity:\n- **provinciaId: 9** → De `/catalogo/provincias` (GUAYAS)\n- **ciudadId: 89** → De `/catalogo/ciudades?idProvincia=9` (GUAYAQUIL)\n- **generoId: 2** → De `/catalogo/generos` (FEMENINO)\n- **tipoIdentificacionId: 1** → De `/catalogo/tiposIdentificacion` (CEDULA)\n- **tipoCuentaId: 1** → De `/catalogo/tiposCuenta` (AHORROS)\n- **detallePlanId: 2** → Campo `detail_plan_id` de `GET /catalogo/planes?idSponsor=9`\n- **zonificacionId: 1** → De `/catalogo/zonificacion?idSponsor=9`\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 (Familia Protegida)\n- detallePlanId: 2 (detail_plan_id del catálogo)\n- tipoCliente: NATURAL"
+						"description": "Ejemplo con datos reales de Guayaquil, Guayas.\n\n## Valores obtenidos de catálogos Affinity:\n- **provinciaId: 9** → De `/catalogo/provincias` (GUAYAS)\n- **ciudadId: 89** → De `/catalogo/ciudades?idProvincia=9` (GUAYAQUIL)\n- **generoId: 2** → De `/catalogo/generos` (FEMENINO)\n- **codigoIdentificacion: \"CED\"** → Campo `code` de `/catalogo/tiposIdentificacion` (CEDULA)\n- **tipoCuentaId: 1** → De `/catalogo/tiposCuenta` (AHORROS)\n- **detallePlanId: 2** → Campo `detail_plan_id` de `GET /catalogo/planes?idSponsor=9`\n- **zonificacionId: 1** → De `/catalogo/zonificacion?idSponsor=9`\n\n**COMBINACIÓN REAL - SPONSOR 9:**\n- sponsorId: 9 (Banco Internacional)\n- grupoId: 3 (Familia Protegida)\n- productoId: 3 (Familia Protegida)\n- detallePlanId: 2 (detail_plan_id del catálogo)\n- tipoCliente: NATURAL"
 					},
 					"response": []
 				}
@@ -2126,7 +2289,7 @@
 		},
 		{
 			"name": "Certificados",
-			"description": "Endpoints para generación de certificados PDF/HTML.\n\n## Requisitos:\n1. API de Catálogos corriendo (puerto 5006 gRPC)\n2. Catálogo CERTIFICADOS en BD (ejecutar `scripts/seed-certificados.sql`)\n3. Acceso a Affinity para plantillas HTML\n\n## Configuración:\nEn `appsettings.json`:\n```json\n\"Certificado\": { \"FormatoSalidaPorDefecto\": \"PDF\" }\n\"Pdf\": { \"Escala\": 1.0, \"ViewportAncho\": 794 }\n```\n\n## Variables del catálogo CERTIFICADOS:\n\n**Datos del Cliente:**\n- `[@prmNombres]` - Nombres completos\n- `[@prmSoloNombres]` - Solo nombres\n- `[@prmSoloApellidos]` - Solo apellidos\n- `[@prmIdentificacion]` - Cédula/RUC\n- `[@prmTipoIdentificacion]` - CEDULA, RUC, PASAPORTE\n- `[@prmFechaNacimiento]` - Fecha nacimiento\n\n**Plan y Póliza:**\n- `[@prmPlan]` - Nombre del plan\n- `[@prmNPoliza]` - Número de póliza\n- `[@prmPrecio]` - Prima mensual\n- `[@prmCoberturas]` - Tabla HTML coberturas\n\n**Cuenta:**\n- `[@prmTipoCuenta]` - AHORROS, CORRIENTE\n- `[@prmNCuenta]` - Número cuenta\n\n**Recursos:**\n- `[@directorio]` - URL base CDN",
+			"description": "Endpoints para generación de certificados PDF/HTML.\n\n## Endpoints disponibles:\n- **POST /api/ventas/v1/certificado/generar** - Genera certificado con datos proporcionados manualmente\n- **POST /api/ventas/v1/certificado/generar-desde-venta** - Genera certificado desde una venta existente (simplificado, solo requiere IdVentas). El IdAffinity se obtiene automáticamente desde CompaniaNegocio mediante gRPC.\n\n## Requisitos:\n1. API de Catálogos corriendo (puerto 5006 gRPC)\n2. API de Usuarios corriendo (puerto 5007 gRPC) - Para obtener IdAffinity desde CompaniaNegocio\n3. Catálogo CERTIFICADOS en BD (ejecutar `scripts/seed-certificados.sql`)\n4. Acceso a Affinity para plantillas HTML\n\n## Configuración:\nEn `appsettings.json`:\n```json\n\"Certificado\": { \"FormatoSalidaPorDefecto\": \"PDF\" }\n\"Pdf\": { \"Escala\": 1.0, \"ViewportAncho\": 794 }\n\"gRPC\": {\n  \"CatalogosUrl\": \"http://localhost:5006\",\n  \"UsuariosUrl\": \"http://localhost:5007\"\n}\n```\n\n## Variables del catálogo CERTIFICADOS:\n\n**Datos del Cliente:**\n- `[@prmNombres]` - Nombres completos\n- `[@prmSoloNombres]` - Solo nombres\n- `[@prmSoloApellidos]` - Solo apellidos\n- `[@prmIdentificacion]` - Cédula/RUC\n- `[@prmTipoIdentificacion]` - CEDULA, RUC, PASAPORTE\n- `[@prmFechaNacimiento]` - Fecha nacimiento\n\n**Plan y Póliza:**\n- `[@prmPlan]` - Nombre del plan\n- `[@prmNPoliza]` - Número de póliza\n- `[@prmPrecio]` - Prima mensual\n- `[@prmCoberturas]` - Tabla HTML coberturas\n\n**Cuenta:**\n- `[@prmTipoCuenta]` - AHORROS, CORRIENTE\n- `[@prmNCuenta]` - Número cuenta\n\n**Recursos:**\n- `[@directorio]` - URL base CDN",
 			"item": [
 				{
 					"name": "Generar Certificado (PDF/HTML)",
@@ -2205,6 +2368,46 @@
 							]
 						},
 						"description": "Genera certificado con solo los campos requeridos. Las variables del cliente que no se proporcionen quedarán vacías o se obtendrán de otras fuentes.\n\n**IDs REALES - Sponsor 9 (Banco Internacional):**\n- idEmpresa: 9\n- idTipoCliente: 1 (NATURAL) o 2 (JURIDICO)\n- idPlan: 26 (Familia Protegida Plus) o 42 (Empresa Protegida)\n- idTipoPago: 1 (MENSUAL) o 2 (ANUAL)"
+					},
+					"response": []
+				},
+				{
+					"name": "Generar Certificado desde Venta",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"IdVentas\": \"00000000-0000-0000-0000-000000000001\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/ventas/v1/certificado/generar-desde-venta",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"ventas",
+								"v1",
+								"certificado",
+								"generar-desde-venta"
+							]
+						},
+						"description": "Genera un certificado desde una venta existente. Solo requiere el ID de la venta. Todos los demás datos se obtienen automáticamente desde la base de datos.\n\n**Endpoint:** `POST /api/ventas/v1/certificado/generar-desde-venta`\n\n## Ventajas:\n- **Simplificado**: Solo requiere `IdVentas`\n- **Automático**: Todos los datos se obtienen desde la base de datos (venta, cliente, interviniente, documentos, métodos de pago)\n- **Consistente**: Garantiza que los datos del certificado coincidan con los de la venta\n\n## Campos requeridos:\n- **IdVentas**: ID de la venta (GUID) asociada al certificado\n\n## Flujo interno:\n1. Obtiene la venta por `IdVentas`\n2. Obtiene `IdAffinity` desde `CompaniaNegocio` usando `Venta.IdCompania` mediante gRPC al microservicio de Usuarios\n3. Obtiene datos del cliente titular desde `IdClienteTipoTitular`\n4. Obtiene datos del interviniente de facturación desde `IdIntervinienteTipoFacturacion`\n5. Busca documento certificado activo asociado a la venta\n6. Obtiene métodos de pago del cliente contratante (o titular si no hay del contratante)\n7. Extrae `idTipoPago` del JSON `InformacionMetodoPago`\n8. Calcula `idTipoCliente`: 1 si contratante == titular, 2 si son diferentes\n9. Construye `NumeroPoliza` como `POL-{NumeroCertificado}` si existe certificado\n10. Obtiene `NombrePlan` desde el servicio de catálogos externo usando `idPlan` e `IdAffinity`\n11. Construye el `GenerarCertificadoRequest` completo con todos los datos\n12. Ejecuta el flujo normal de generación de certificado\n\n## Datos obtenidos automáticamente:\n- **idEmpresa (IdAffinity)**: Obtenido desde `CompaniaNegocio.IdAffinity` usando `Venta.IdCompania` mediante gRPC\n- **idTipoCliente**: Calculado comparando `IdClienteTipoContratante` y `IdClienteTipoTitular`\n- **idPlan**: Desde `Venta.IdPlan`\n- **idTipoPago**: Extraído del JSON `InformacionMetodoPago` del método de pago activo\n- **NombresCompletos, SoloNombres, SoloApellidos**: Desde `Interviniente` del cliente titular\n- **NumeroIdentificacion**: Desde `Interviniente.NumeroIdentificacion` del titular\n- **TipoIdentificacion, TipoIdentificacion2**: Desde `Interviniente.IdCatTipoIdentificacion`\n- **NumeroIdentificacion2**: Desde `Interviniente.NumeroIdentificacion` de facturación\n- **FechaNacimiento**: Desde `Cliente.FechaNacimiento` del titular\n- **NombrePlan**: Obtenido desde servicio de catálogos usando `idPlan` e `IdAffinity`\n- **NumeroPoliza**: Construido como `POL-{NumeroCertificado}` si existe documento certificado\n- **PrecioMensual**: Desde `Venta.Monto`\n- **TipoCuenta, NumeroCuenta**: Extraídos del JSON `InformacionMetodoPago` si es transferencia bancaria\n- **EstadoVentaCodigo**: Desde `Venta.IdCatEstado`\n- **NumeroCertificado**: Desde `Documento.NumeroCertificado` si existe certificado activo\n- **IdGeneradoPorUsuario**: Desde `Documento.IdGeneradoPorUsuario` si existe certificado\n\n## Respuesta:\n- Si el formato configurado es PDF: Retorna archivo binario `application/pdf`\n- Si el formato configurado es HTML: Retorna JSON con el certificado generado\n\n## Ejemplo:\n```json\n{\n  \"IdVentas\": \"00000000-0000-0000-0000-000000000001\"\n}\n```"
 					},
 					"response": []
 				}

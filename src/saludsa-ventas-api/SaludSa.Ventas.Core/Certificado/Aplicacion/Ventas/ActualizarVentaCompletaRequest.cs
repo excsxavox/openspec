@@ -83,6 +83,7 @@ public class ActualizarDocumentoRequest
     public Guid? IdGeneradoPorUsuario { get; set; }
     public DateTime? FechaGeneracion { get; set; }
     public string? ReferenciaExterna { get; set; }
+    public int? IdContratoAffinity { get; set; }
 }
 
 /// <summary>

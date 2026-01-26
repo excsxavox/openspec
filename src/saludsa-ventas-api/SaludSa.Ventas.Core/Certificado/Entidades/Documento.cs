@@ -20,6 +20,8 @@ namespace SaludSa.Ventas.Core.Certificado.Entidades
         public Guid IdGeneradoPorUsuario { get; set; }
         public DateTime? FechaGeneracion { get; set; }
         public string? ReferenciaExterna { get; set; }
+        public int? IdContratoAffinity { get; set; }
+        public string? CodigoDigitalizacion { get; set; } // Código de digitalización
         public bool Activo { get; set; }
         public DateTime FechaCreacion { get; set; }
         public DateTime? FechaModificacion { get; set; }

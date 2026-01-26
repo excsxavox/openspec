@@ -52,6 +52,14 @@ public class DocumentoConfiguration : IEntityTypeConfiguration<Documento>
         builder.Property(d => d.ReferenciaExterna)
                .HasMaxLength(200);
 
+        builder.Property(d => d.IdContratoAffinity)
+               .IsRequired(false);
+
+        builder.Property(d => d.CodigoDigitalizacion)
+               .HasColumnName("CodigoDigitalizacion")
+               .HasMaxLength(200)
+               .IsRequired(false);
+
         builder.Property(d => d.Activo)
                .IsRequired()
                .HasDefaultValue(true);

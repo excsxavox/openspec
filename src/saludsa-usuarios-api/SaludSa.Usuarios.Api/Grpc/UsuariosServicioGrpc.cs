@@ -1,31 +1,42 @@
 using Grpc.Core;
+using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.CasosDeUso;
 using Contratos = SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using Microsoft.Extensions.Logging;
+using UsuariosGrpc = SaludSa.Compartido.Grpc.Usuarios;
 
 namespace SaludSa.Usuarios.Api.Grpc;
 
 /// <summary>
 /// Implementación del servicio gRPC de Usuarios
 /// </summary>
-public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
+public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpc.UsuariosGrpcBase
 {
     private readonly ObtenerPorCorreoCasoDeUso _obtenerPorCorreoCasoDeUso;
     private readonly ObtenerUsuarioCasoDeUso _obtenerUsuarioCasoDeUso;
+    private readonly ObtenerIdAffinityPorCompaniaCasoDeUso _obtenerIdAffinityPorCompaniaCasoDeUso;
+    private readonly ObtenerLugarPorIdCasoDeUso _obtenerLugarPorIdCasoDeUso;
+    private readonly ObtenerZonaPorIdCasoDeUso _obtenerZonaPorIdCasoDeUso;
     private readonly ILogger<UsuariosServicioGrpc> _logger;
 
     public UsuariosServicioGrpc(
         ObtenerPorCorreoCasoDeUso obtenerPorCorreoCasoDeUso,
         ObtenerUsuarioCasoDeUso obtenerUsuarioCasoDeUso,
+        ObtenerIdAffinityPorCompaniaCasoDeUso obtenerIdAffinityPorCompaniaCasoDeUso,
+        ObtenerLugarPorIdCasoDeUso obtenerLugarPorIdCasoDeUso,
+        ObtenerZonaPorIdCasoDeUso obtenerZonaPorIdCasoDeUso,
         ILogger<UsuariosServicioGrpc> logger)
     {
         _obtenerPorCorreoCasoDeUso = obtenerPorCorreoCasoDeUso;
         _obtenerUsuarioCasoDeUso = obtenerUsuarioCasoDeUso;
+        _obtenerIdAffinityPorCompaniaCasoDeUso = obtenerIdAffinityPorCompaniaCasoDeUso;
+        _obtenerLugarPorIdCasoDeUso = obtenerLugarPorIdCasoDeUso;
+        _obtenerZonaPorIdCasoDeUso = obtenerZonaPorIdCasoDeUso;
         _logger = logger;
     }
 
-    public override async Task<UsuarioRespuestaGrpc> ObtenerPorCorreo(
-        ObtenerPorCorreoSolicitud request,
+    public override async Task<UsuariosGrpc.UsuarioRespuestaGrpc> ObtenerPorCorreo(
+        UsuariosGrpc.ObtenerPorCorreoSolicitud request,
         ServerCallContext context)
     {
         try
@@ -46,8 +57,8 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         }
     }
 
-    public override async Task<UsuarioRespuestaGrpc> ObtenerPorId(
-        ObtenerPorIdSolicitud request,
+    public override async Task<UsuariosGrpc.UsuarioRespuestaGrpc> ObtenerPorId(
+        UsuariosGrpc.ObtenerPorIdSolicitud request,
         ServerCallContext context)
     {
         try
@@ -72,13 +83,67 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
         }
     }
 
+    public override async Task<UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta> ObtenerIdAffinityPorCompania(
+        UsuariosGrpc.ObtenerIdAffinityPorCompaniaSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdCompania, out var idCompania))
+            {
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("ID de compañía inválido recibido: {IdCompania}", request.IdCompania);
+                }
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de compañía inválido"));
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Consultando IdAffinity para IdCompania: {IdCompania}", idCompania);
+            }
+
+            var (idAffinity, encontrado) = await _obtenerIdAffinityPorCompaniaCasoDeUso.EjecutarAsync(
+                idCompania,
+                context.CancellationToken);
+
+            var idAffinityRespuesta = idAffinity ?? 0; // gRPC no acepta null en int32
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                var idAffinityString = idAffinity?.ToString() ?? "null";
+                _logger.LogInformation(
+                    "Resultado de consulta IdAffinity - IdCompania: {IdCompania}, IdAffinity: {IdAffinity}, Encontrado: {Encontrado}, IdAffinityRespuesta: {IdAffinityRespuesta}",
+                    idCompania,
+                    idAffinityString,
+                    encontrado,
+                    idAffinityRespuesta);
+            }
+
+            return new UsuariosGrpc.ObtenerIdAffinityPorCompaniaRespuesta
+            {
+                IdAffinity = idAffinityRespuesta,
+                Encontrado = encontrado
+            };
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener IdAffinity por compañía: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+        }
+    }
+
     /// <summary>
     /// Mapea UsuarioRespuesta a UsuarioRespuestaGrpc
     /// NOTA: usuario.IdCompania contiene IdTenant de CompaniaNegocio
     /// </summary>
-    private static UsuarioRespuestaGrpc MapearAGrpc(Contratos.UsuarioRespuesta usuario)
+    private static UsuariosGrpc.UsuarioRespuestaGrpc MapearAGrpc(Contratos.UsuarioRespuesta usuario)
     {
-        return new UsuarioRespuestaGrpc
+        return new UsuariosGrpc.UsuarioRespuestaGrpc
         {
             IdUsuario = usuario.IdUsuario.ToString(),
             Correo = usuario.Correo,
@@ -90,6 +155,112 @@ public class UsuariosServicioGrpc : UsuariosGrpc.UsuariosGrpcBase
             FechaCreacion = usuario.FechaCreacion.ToString("o"),
             FechaModificacion = usuario.FechaModificacion.ToString("o"),
             IdAffinity = usuario.IdAffinity ?? 0 // Si es null, se envía 0 (gRPC no acepta null en int32)
+        };
+    }
+
+    public override async Task<UsuariosGrpc.LugarRespuestaGrpc> ObtenerLugarPorId(
+        UsuariosGrpc.ObtenerLugarPorIdSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdLugar, out var idLugar))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de lugar inválido"));
+            }
+
+            var lugar = await _obtenerLugarPorIdCasoDeUso.EjecutarAsync(idLugar, context.CancellationToken);
+
+            return MapearLugarAGrpc(lugar);
+        }
+        catch (EntidadNoEncontradaExcepcion ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Lugar no encontrado: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener lugar por ID: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+        }
+    }
+
+    public override async Task<UsuariosGrpc.ZonaRespuestaGrpc> ObtenerZonaPorId(
+        UsuariosGrpc.ObtenerZonaPorIdSolicitud request,
+        ServerCallContext context)
+    {
+        try
+        {
+            if (!Guid.TryParse(request.IdZona, out var idZona))
+            {
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "ID de zona inválido"));
+            }
+
+            var zona = await _obtenerZonaPorIdCasoDeUso.EjecutarAsync(idZona, context.CancellationToken);
+
+            return MapearZonaAGrpc(zona);
+        }
+        catch (EntidadNoEncontradaExcepcion ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(ex, "Zona no encontrada: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.NotFound, mensaje));
+        }
+        catch (Exception ex)
+        {
+            var mensaje = ex.Message;
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error al obtener zona por ID: {Mensaje}", mensaje);
+            }
+            throw new RpcException(new Status(StatusCode.Internal, mensaje));
+        }
+    }
+
+    /// <summary>
+    /// Mapea LugarDetalleDto a LugarRespuestaGrpc
+    /// </summary>
+    private static UsuariosGrpc.LugarRespuestaGrpc MapearLugarAGrpc(Contratos.LugarDetalleDto lugar)
+    {
+        return new UsuariosGrpc.LugarRespuestaGrpc
+        {
+            IdLugar = lugar.IdLugar.ToString(),
+            IdCompania = lugar.IdCompania.ToString(),
+            IdZona = lugar.IdZona.ToString(),
+            IdLugarPadre = lugar.IdLugarPadre?.ToString() ?? string.Empty,
+            CodigoLugar = lugar.CodigoLugar,
+            NombreLugar = lugar.NombreLugar,
+            Activo = lugar.Activo,
+            IdAffinity = lugar.IdAffinity ?? 0 // Si es null, se envía 0 (gRPC no acepta null en int32)
+        };
+    }
+
+    /// <summary>
+    /// Mapea ZonaDetalleDto a ZonaRespuestaGrpc
+    /// </summary>
+    private static UsuariosGrpc.ZonaRespuestaGrpc MapearZonaAGrpc(Contratos.ZonaDetalleDto zona)
+    {
+        return new UsuariosGrpc.ZonaRespuestaGrpc
+        {
+            IdZona = zona.IdZona.ToString(),
+            IdCompania = zona.IdCompania.ToString(),
+            IdZonaPadre = zona.IdZonaPadre?.ToString() ?? string.Empty,
+            TipoZona = zona.TipoZona,
+            NombreZona = zona.NombreZona,
+            RutaZona = zona.RutaZona,
+            Nivel = zona.Nivel,
+            Activo = zona.Activo
         };
     }
 }

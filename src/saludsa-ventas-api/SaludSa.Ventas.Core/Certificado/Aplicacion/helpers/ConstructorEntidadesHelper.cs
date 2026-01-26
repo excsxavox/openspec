@@ -26,16 +26,16 @@ public static class ConstructorEntidadesHelper
             return intervinienteExistente;
         }
 
-        // Creación nueva
+        // Creación nueva - TODOS LOS CAMPOS SON OPCIONALES, usar valores por defecto si son null
         var datosInterviniente = new DatosInterviniente(
             IdCompania: idCompania,
-            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion,
+            IdCatTipoIdentificacion: request.IdCatTipoIdentificacion ?? string.Empty,
             NumeroIdentificacion: request.NumeroIdentificacion,
             Nombres: request.Nombres,
             Apellidos: request.Apellidos,
-            IdCatProvincia: request.IdCatProvincia,
-            IdCatCiudad: request.IdCatCiudad,
-            Direccion: request.Direccion,
+            IdCatProvincia: request.IdCatProvincia ?? string.Empty,
+            IdCatCiudad: request.IdCatCiudad ?? string.Empty,
+            Direccion: request.Direccion ?? string.Empty,
             RazonSocial: request.RazonSocial,
             NombreComercial: request.NombreComercial,
             GiroNegocio: request.GiroNegocio,
@@ -74,31 +74,21 @@ public static class ConstructorEntidadesHelper
         // Determinar si es cliente jurídico (empresa)
         bool esClienteJuridico = EsClienteJuridico(request);
 
-        // Creación nueva
+        // Creación nueva - TODOS LOS CAMPOS SON OPCIONALES
+        // Usar fecha por defecto si FechaNacimiento es null (la BD requiere un valor)
+        var fechaNacimientoPorDefecto = new DateTime(1900, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        
         var configuracion = new ClienteEntity.ClienteConfiguracion
         {
-            // Para clientes jurídicos, estos campos no aplican y se dejan vacíos (string.Empty)
-            // Para personas naturales, usar los valores del request
-            IdCatGenero = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatGenero)
-                ? string.Empty // Vacío para clientes jurídicos (no aplica)
-                : clienteRequest.IdCatGenero ?? string.Empty,
-            IdCatEstadoCivil = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatEstadoCivil)
-                ? string.Empty // Vacío para clientes jurídicos (no aplica)
-                : clienteRequest.IdCatEstadoCivil ?? string.Empty,
-            IdCatNacionalidad = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatNacionalidad)
-                ? string.Empty // Vacío para clientes jurídicos (no aplica)
-                : clienteRequest.IdCatNacionalidad ?? string.Empty,
-            IdCatProvinciaNacimiento = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatProvinciaNacimiento)
-                ? clienteRequest.IdCatProvinciaResidencia ?? string.Empty // Usar provincia de residencia si está disponible
-                : clienteRequest.IdCatProvinciaNacimiento ?? string.Empty,
-            FechaNacimiento = esClienteJuridico && clienteRequest.FechaNacimiento == default
-                ? null // Null para clientes jurídicos (no aplica)
-                : clienteRequest.FechaNacimiento,
+            // Todos los campos son opcionales, usar valores por defecto si son null o vacíos
+            IdCatGenero = clienteRequest.IdCatGenero ?? string.Empty,
+            IdCatEstadoCivil = clienteRequest.IdCatEstadoCivil ?? string.Empty,
+            IdCatNacionalidad = clienteRequest.IdCatNacionalidad ?? string.Empty,
+            IdCatProvinciaNacimiento = clienteRequest.IdCatProvinciaNacimiento ?? string.Empty,
+            FechaNacimiento = clienteRequest.FechaNacimiento ?? fechaNacimientoPorDefecto,
             IdCatProvinciaResidencia = clienteRequest.IdCatProvinciaResidencia ?? string.Empty,
             IdCatCiudadResidencia = clienteRequest.IdCatCiudadResidencia ?? string.Empty,
-            IdCatOcupacion = esClienteJuridico && string.IsNullOrWhiteSpace(clienteRequest.IdCatOcupacion)
-                ? string.Empty // Vacío para clientes jurídicos (no aplica)
-                : clienteRequest.IdCatOcupacion ?? string.Empty,
+            IdCatOcupacion = clienteRequest.IdCatOcupacion ?? string.Empty,
             NombreEmpresaTrabajo = clienteRequest.NombreEmpresaTrabajo,
             IdCatProvinciaTrabajo = clienteRequest.IdCatProvinciaTrabajo,
             IdCatCiudadTrabajo = clienteRequest.IdCatCiudadTrabajo,

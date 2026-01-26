@@ -1,0 +1,23 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'notify-export-job-function-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
+extends:
+  template: ../templates/cd-function.yml
+  parameters:
+    serviceName: 'Notify Export Job Function'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    functionAppDev: 'notificaciones'
+    functionAppTest: 'fn-notifyexport-nexsa-test'
+    environmentDev: 'notificaciones'
+    environmentTest: 'fn-notifyexport-nexsa-test'

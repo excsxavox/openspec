@@ -1,0 +1,108 @@
+parameters:
+  - name: serviceName
+    type: string
+  - name: azureSubscriptionDev
+    type: string
+  - name: azureSubscriptionTest
+    type: string
+    default: ''
+  - name: appNameDev
+    type: string
+  - name: appNameTest
+    type: string
+    default: ''
+  - name: environmentDev
+    type: string
+  - name: environmentTest
+    type: string
+    default: ''
+  - name: appType
+    type: string
+    default: 'webAppLinux'
+  - name: startUpCommand
+    type: string
+    default: ''
+  - name: enableTest
+    type: boolean
+    default: true
+  - name: requireDevApproval
+    type: boolean
+    default: false
+
+stages:
+  - stage: Deploy_Dev
+    displayName: 'Deploy to Dev'
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    jobs:
+      - ${{ if eq(parameters.requireDevApproval, true) }}:
+          - job: WaitForApproval_Dev
+            displayName: 'Esperar aprobacion Dev'
+            pool: server
+            steps:
+              - task: ManualValidation@0
+                displayName: 'Aprobar despliegue a Dev'
+                inputs:
+                  instructions: |
+                    Aprobar despliegue a Dev para ${{ parameters.serviceName }}.
+                    Branch: $(resources.pipeline.ci.sourceBranch)
+                    Build: $(resources.pipeline.ci.runName)
+                timeoutInMinutes: 4320
+
+      - job: Deploy_Dev
+        displayName: 'Deploy Dev'
+        ${{ if eq(parameters.requireDevApproval, true) }}:
+          dependsOn: WaitForApproval_Dev
+        steps:
+          - download: ci
+            artifact: drop
+            patterns: '**/*.zip'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy web app (Dev)'
+            inputs:
+              azureSubscription: ${{ parameters.azureSubscriptionDev }}
+              appType: ${{ parameters.appType }}
+              appName: ${{ parameters.appNameDev }}
+              package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+              ${{ if ne(parameters.startUpCommand, '') }}:
+                startUpCommand: '${{ parameters.startUpCommand }}'
+
+  - ${{ if eq(parameters.enableTest, true) }}:
+      - stage: Deploy_Test
+        displayName: 'Deploy to Test'
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/test'))
+        jobs:
+          - job: WaitForApproval_Test
+            displayName: 'Esperar aprobacion Test'
+            pool: server
+            steps:
+              - task: ManualValidation@0
+                displayName: 'Aprobar despliegue a Test'
+                inputs:
+                  instructions: |
+                    Aprobar despliegue a Test para ${{ parameters.serviceName }}.
+                    Branch: $(resources.pipeline.ci.sourceBranch)
+                    Build: $(resources.pipeline.ci.runName)
+                timeoutInMinutes: 4320
+
+          - deployment: Deploy_Test
+            displayName: 'Deploy Test'
+            dependsOn: WaitForApproval_Test
+            environment: ${{ parameters.environmentTest }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - download: ci
+                      artifact: drop
+                      patterns: '**/*.zip'
+
+                    - task: AzureWebApp@1
+                      displayName: 'Deploy web app (Test)'
+                      inputs:
+                        azureSubscription: ${{ parameters.azureSubscriptionTest }}
+                        appType: ${{ parameters.appType }}
+                        appName: ${{ parameters.appNameTest }}
+                        package: '$(Pipeline.Workspace)/ci/drop/**/*.zip'
+                        ${{ if ne(parameters.startUpCommand, '') }}:
+                          startUpCommand: '${{ parameters.startUpCommand }}'

@@ -467,6 +467,7 @@ public record ReporteVentasDesempenoConsultaRequest(
 /// </summary>
 public class ReporteVentasDesempenoItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? IdentificacionVendedor { get; set; }     // IDENTIFICACIÓN VENDEDOR (actual: cédula)
     public string? NombreVendedor { get; set; }             // NOMBRE VENDEDOR (actual: ejecutivo Sponsor)
     public string? CargoVendedor { get; set; }               // CARGO VENDEDOR (actual: cargo Ejecutivo)
@@ -572,6 +573,7 @@ public record ReporteCuotasCobradasConsultaRequest(
 /// </summary>
 public class ReporteCuotasCobradasItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? FechaVenta { get; set; }
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }
@@ -747,6 +749,7 @@ public record ReporteAlertasReventasConsultaRequest(
 /// </summary>
 public class ReporteAlertasReventasItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
     public string? Plan { get; set; }
@@ -816,6 +819,7 @@ public record ReporteAlertasCancelacionesCuota01ConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesCuota01ItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
     public string? Plan { get; set; }
@@ -884,11 +888,13 @@ public record ReporteAlertasCancelacionesVendedorConsultaRequest(
 /// </summary>
 public class ReporteAlertasCancelacionesVendedorItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? GrupoProducto { get; set; }
     public string? Producto { get; set; }
     public string? Plan { get; set; }
     public string? IdentificacionVendedor { get; set; }
     public string? NombreVendedor { get; set; }
+    public string? Sucursal { get; set; }
     public int NumVentas { get; set; }
     public int CancelacionesCuota02 { get; set; }
     public decimal PorcentajeCancelacionesCuota02 { get; set; }
@@ -950,6 +956,7 @@ public record ReporteAlertasDevolucionesConsultaRequest(
 /// </summary>
 public class ReporteAlertasDevolucionesItemDto
 {
+    public string? ZonificacionSponsor { get; set; }        // ZONIFICACIÓN SEGÚN SPONSOR (concatenado desde DESCRIPCION_JSON)
     public string? IdentificacionTitular { get; set; }
     public string? NombreTitular { get; set; }
     public decimal ValoresDevueltos { get; set; }
@@ -1042,6 +1049,95 @@ public record ReporteMovimientoAgenciasExportarRequest(
 {
     /// <summary>
     /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos - Zonificación)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+#endregion
+
+#region Reporte de Siniestros - DTOs
+
+/// <summary>
+/// Request para consultar Reporte de Siniestros (solo filtros, sin paginación)
+/// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
+/// </summary>
+public record ReporteSiniestrosConsultaRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GruposProducto = null, // Filtro opcional: lista de grupos de producto
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres)
+    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE)
+    string? GrupoEstado = null,           // Filtro opcional: grupo de estado ("Todos", "Cerrados", "Pendientes", "Por notificar")
+    string? Transaccion = null,          // Filtro opcional: transacción (depende de GrupoEstado)
+    string? EstadoTransaccion = null     // Filtro opcional: estado de transacción (depende de Transaccion)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+}
+
+/// <summary>
+/// Item individual de resultado de Reporte de Siniestros
+/// Contiene solo los campos necesarios para el reporte en el orden especificado
+/// Las fechas se devuelven formateadas como string: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+/// </summary>
+public record ReporteSiniestrosItemDto(
+    string? NumeroSiniestro,           // 1. NÚMERO DE SINIESTRO
+    string? Sponsor,                   // 2. SPONSOR
+    string? Poliza,                    // 3. PÓLIZA
+    string? GrupoProducto,            // 4. GRUPO DE PRODUCTO
+    string? Producto,                 // 5. PRODUCTO
+    string? Plan,                      // 6. PLAN
+    string? ProvinciaSiniestro,        // 7. PROVINCIA SINIESTRO
+    string? CiudadSiniestro,           // 8. CIUDAD SINIESTRO
+    string? NumeroCertificado,         // 9. NUM. CERTIFICADO
+    string? IdentificacionTitular,     // 10. IDENTIFICACIÓN TITULAR
+    string? NombreTitular,             // 11. NOMBRE TITULAR
+    string? FechaNotificacionSiniestro, // 12. FECHA DE NOTIFICACIÓN SINIESTRO (Formato: dd/MM/yyyy)
+    string? FechaSiniestro,           // 13. FECHA SINIESTRO (Formato: dd/MM/yyyy)
+    string? TipoCobertura,            // 14. TIPO COBERTURA
+    string? Cobertura,                // 15. COBERTURA
+    string? Diagnostico,              // 16. DIAGNÓSTICO
+    string? NumeroLiquidacion,        // 17. NUM. LIQUIDACIÓN
+    string? FechaEntregaDocumentos,   // 18. FECHA ENTREGA DOCUMENTOS (Formato: dd/MM/yyyy)
+    decimal? ValorSiniestro,           // 19. VALOR SINIESTRO
+    decimal? ValorDeducible,           // 20. VALOR DEDUCIBLE
+    decimal? ValorAPagar,              // 21. VALOR A PAGAR
+    decimal? ValorPagado,              // 22. VALOR PAGADO
+    decimal? ValorPendientePago,       // 23. VALOR PENDIENTE DE PAGO
+    string? EstadoSiniestro,          // 24. ESTADO SINIESTRO
+    string? FechaUltimoPago,          // 25. FECHA ÚLTIMO PAGO (Formato: dd/MM/yyyy)
+    int? NumDiasAseguradora,          // 26. NUM. DÍAS ASEGURADORA
+    string? IdentificacionContratante, // 27. IDENTIFICACIÓN CONTRATANTE
+    string? NombreContratante         // 28. NOMBRE CONTRATANTE
+);
+
+/// <summary>
+/// Request para exportar Reporte de Siniestros
+/// </summary>
+public record ReporteSiniestrosExportarRequest(
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
+    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
+    List<string>? GruposProducto = null, // Filtro opcional: lista de grupos de producto
+    List<string>? Productos = null,      // Filtro opcional: lista de productos
+    List<string>? Planes = null,         // Filtro opcional: lista de planes
+    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres)
+    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE)
+    string? GrupoEstado = null,           // Filtro opcional: grupo de estado ("Todos", "Cerrados", "Pendientes", "Por notificar")
+    string? Transaccion = null,          // Filtro opcional: transacción (depende de GrupoEstado)
+    string? EstadoTransaccion = null     // Filtro opcional: estado de transacción (depende de Transaccion)
+)
+{
+    /// <summary>
+    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
