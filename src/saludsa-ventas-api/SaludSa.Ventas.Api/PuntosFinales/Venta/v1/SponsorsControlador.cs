@@ -37,7 +37,6 @@ public class SponsorsControlador : ControllerBase
             {
                 { "Accion", "ObtenerSponsors" }
             });
-
             // TODO: Aquí deberías obtener los sponsors desde tu repositorio o servicio
             // Por ahora, ejemplo con datos mock
             var sponsors = new List<SponsorDto>
@@ -49,7 +48,6 @@ public class SponsorsControlador : ControllerBase
                 new SponsorDto("hunter", "Hunter", "HUN", true),
                 new SponsorDto("gea", "GEA", "GEA", true)
             };
-
             return this.Ok(sponsors, "Sponsors obtenidos exitosamente");
         }
         catch (Exception ex)
@@ -61,7 +59,6 @@ public class SponsorsControlador : ControllerBase
                 {
                     { "Mensaje", ex.Message }
                 });
-
             return this.ErrorDesdeExcepcion(ex, "Error al obtener sponsors");
         }
     }
