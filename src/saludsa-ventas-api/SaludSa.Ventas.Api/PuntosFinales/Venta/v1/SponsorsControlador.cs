@@ -37,7 +37,7 @@ public class SponsorsControlador : ControllerBase
             {
                 { "Accion", "ObtenerSponsors" }
             });
-            // TODO: Aquí deberías obtener los sponsors desde tu repositorio o servicio
+            // Aquí deberías obtener los sponsors desde tu repositorio o servicio
             // Por ahora, ejemplo con datos mock
             var sponsors = new List<SponsorDto>
             {

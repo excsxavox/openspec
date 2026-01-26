@@ -17,7 +17,6 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 public class FichaClienteControlador : ControllerBase
 {
     private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    private const string ClaveLogAccion = "Accion";
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarActividadRecienteCasoDeUso _consultarActividadRecienteCasoDeUso;
@@ -62,7 +61,7 @@ public class FichaClienteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de actividad reciente", new Dictionary<string, string>
             {
-                { ClaveLogAccion, "ObtenerActividadReciente" },
+                { "Accion", "ObtenerActividadReciente" },
                 { "IdCliente", idCliente.ToString() },
                 { "Limite", limite.ToString() }
             });
@@ -119,7 +118,7 @@ public class FichaClienteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de datos de cliente por sponsor", new Dictionary<string, string>
             {
-                { ClaveLogAccion, "ObtenerDatosClientePorSponsor" },
+                { "Accion", "ObtenerDatosClientePorSponsor" },
                 { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
                 { "IdSponsor", idSponsor?.ToString() ?? "null" }
             });
@@ -189,7 +188,7 @@ public class FichaClienteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de productos del cliente", new Dictionary<string, string>
             {
-                { ClaveLogAccion, "ObtenerProductosCliente" },
+                { "Accion", "ObtenerProductosCliente" },
                 { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
                 { "IdCliente", idCliente?.ToString() ?? "null" },
                 { "SoloActivos", soloActivos.ToString() }
@@ -225,6 +224,7 @@ public class FichaClienteControlador : ControllerBase
                     { "IdCliente", idCliente?.ToString() ?? "null" },
                     { "Mensaje", ex.Message }
                 });
+
             return this.ErrorDesdeExcepcion(ex, "Error al obtener productos del cliente");
         }
     }
@@ -251,31 +251,40 @@ public class FichaClienteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de información completa del cliente", new Dictionary<string, string>
             {
-                { ClaveLogAccion, "ObtenerInfoCliente" },
+                { "Accion", "ObtenerInfoCliente" },
                 { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
                 { "IdCliente", idCliente?.ToString() ?? "null" },
                 { "IncluirOpcionesSelects", incluirOpcionesSelects.ToString() }
             });
+
             // Validar que al menos uno de los parámetros esté presente
             if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idCliente.HasValue)
             {
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
+
+            // ============================================
+            // CÓDIGO NUEVO: Usa caso de uso normal
+            // ============================================
             var request = new ConsultarInfoClienteRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
                 IncluirOpcionesSelects = incluirOpcionesSelects
             };
+
             // Obtener información básica del cliente
             var respuesta = await _consultarInfoClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+
             // Construir Sponsors desde los productos del cliente
             var sponsors = await ConstruirSponsorsDesdeProductosAsync(numeroIdentificacion, idCliente, cancellationToken);
+
             // Combinar respuesta con sponsors
             respuesta = respuesta with
             {
                 Sponsors = sponsors
             };
+
             return this.Ok(respuesta, "Información del cliente obtenida exitosamente");
         }
         catch (Exception ex)
@@ -309,15 +318,20 @@ public class FichaClienteControlador : ControllerBase
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdCliente = idCliente,
-                SoloActivos = false // Obtener todos los productos para construir sponsors 
+                SoloActivos = false // Obtener todos los productos para construir sponsors completos
+            };
+
             var productosResponse = await _consultarProductosClienteCasoDeUso.EjecutarAsync(productosRequest, cancellationToken);
+
             // Obtener datos por sponsor para obtener los nombres de los sponsors
             var datosPorSponsorRequest = new ConsultarDatosClientePorSponsorRequest
             {
                 NumeroIdentificacion = numeroIdentificacion,
                 IdSponsor = null
             };
+
             var datosPorSponsorResponse = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(datosPorSponsorRequest, cancellationToken);
+
             // Construir diccionario de sponsors por ID
             var sponsorsDict = datosPorSponsorResponse.ClientesPorSponsor
                 .GroupBy(s => s.Id)
@@ -343,6 +357,7 @@ public class FichaClienteControlador : ControllerBase
             if (sponsorsDict.Count > 0 && productosResponse.Productos.Count > 0)
             {
                 var primerSponsor = sponsorsDict.Values.First();
+                
                 var planes = productosResponse.Productos.Select(p => new PlanSponsorDto
                 {
                     NombrePlan = p.Nombre,
@@ -366,9 +381,11 @@ public class FichaClienteControlador : ControllerBase
                     },
                     DependientesAsociados = p.Dependientes.Count
                 }).ToList();
+
                 // Contar roles
                 var titulares = productosResponse.Productos.Count(p => p.Rol.Equals("Titular", StringComparison.OrdinalIgnoreCase));
                 var contratantes = productosResponse.Productos.Count(p => p.Rol.Equals("Contratante", StringComparison.OrdinalIgnoreCase));
+
                 primerSponsor = primerSponsor with
                 {
                     Resumen = new ResumenSponsorDto
@@ -379,8 +396,10 @@ public class FichaClienteControlador : ControllerBase
                     },
                     Planes = planes
                 };
+
                 sponsorsDict[sponsorsDict.Keys.First()] = primerSponsor;
             }
+
             return sponsorsDict.Values.ToList();
         }
         catch (Exception ex)
@@ -405,14 +424,17 @@ public class FichaClienteControlador : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(tarifa))
             return 0m;
+
         // Remover símbolos de moneda y espacios
         var numeroLimpio = tarifa
             .Replace("$", "")
             .Replace("USD", "")
             .Replace(" ", "")
             .Trim();
+
         if (decimal.TryParse(numeroLimpio, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var resultado))
             return resultado;
+
         return 0m;
     }
 
@@ -440,12 +462,13 @@ public class FichaClienteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de clientes", new Dictionary<string, string>
             {
-                { ClaveLogAccion, "ObtenerClientes" },
+                { "Accion", "ObtenerClientes" },
                 { "Pagina", pagina?.ToString() ?? "null" },
                 { "TamanoPagina", tamanoPagina?.ToString() ?? "null" },
                 { "IdSponsor", idSponsor?.ToString() ?? "null" },
                 { "Busqueda", busqueda ?? "null" }
             });
+
             // ============================================
             // CÓDIGO NUEVO: Usa caso de uso normal
             // ============================================
@@ -456,7 +479,9 @@ public class FichaClienteControlador : ControllerBase
                 IdSponsor = idSponsor,
                 Busqueda = busqueda
             };
+
             var respuesta = await _consultarClientesListadoCasoDeUso.EjecutarAsync(request, cancellationToken);
+
             // Retornar usando el helper de paginación
             var paginaActual = respuesta.Pagina ?? 1;
             var registrosPorPagina = respuesta.TamanoPagina ?? respuesta.Clientes.Count;
@@ -469,6 +494,128 @@ public class FichaClienteControlador : ControllerBase
                 "Clientes obtenidos exitosamente"
             );
 
+            // ============================================
+            // CÓDIGO ANTERIOR (COMENTADO): Datos hardcoded de prueba
+            // ============================================
+            /*
+            // GUIDs de prueba para los IDs
+            var guid1 = Guid.Parse("11111111-1111-1111-1111-111111111111");
+            var guid2 = Guid.Parse("22222222-2222-2222-2222-222222222222");
+            var guid3 = Guid.Parse("33333333-3333-3333-3333-333333333333");
+            var guid4 = Guid.Parse("44444444-4444-4444-4444-444444444444");
+            var guid5 = Guid.Parse("55555555-5555-5555-5555-555555555555");
+            var guid6 = Guid.Parse("66666666-6666-6666-6666-666666666666");
+            var guid7 = Guid.Parse("77777777-7777-7777-7777-777777777777");
+
+            // GUIDs para sponsors
+            var guidBancoInternacional = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+            var guidProdubanco = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+            var guidBancoPichincha = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+            var guidHunter = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+            var guidGEA = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+
+            // Datos de prueba basados en el mock proporcionado
+            var clientes = new List<ClienteListadoDto>
+            {
+                new ClienteListadoDto(
+                    guid1.ToString(),
+                    "María Fernanda González",
+                    "1798765432",
+                    "CI",
+                    "Guayaquil",
+                    "Titular",
+                    "MFG",
+                    guidBancoInternacional.ToString(),
+                    "Banco Internacional",
+                    true
+                ),
+                new ClienteListadoDto(
+                    guid2.ToString(),
+                    "ACME S.A.",
+                    "0993370116001",
+                    "RUC",
+                    "Quito",
+                    "Titular",
+                    "AC",
+                    guidProdubanco.ToString(),
+                    "Produbanco",
+                    true
+                ),
+                new ClienteListadoDto(
+                    guid3.ToString(),
+                    "Roberto Martínez",
+                    "1712345678",
+                    "CI",
+                    "Cuenca",
+                    "Titular",
+                    "RM",
+                    guidBancoPichincha.ToString(),
+                    "Banco Pichincha",
+                    true
+                ),
+                new ClienteListadoDto(
+                    guid4.ToString(),
+                    "Julio César González",
+                    "1754321098",
+                    "CI",
+                    "Quito",
+                    "Titular",
+                    "JCG",
+                    guidHunter.ToString(),
+                    "Hunter",
+                    true
+                ),
+                new ClienteListadoDto(
+                    guid5.ToString(),
+                    "Carlos González",
+                    "1711111111",
+                    "CI",
+                    "Guayaquil",
+                    "Contratante",
+                    "CG",
+                    guidGEA.ToString(),
+                    "GEA",
+                    true
+                ),
+                new ClienteListadoDto(
+                    guid6.ToString(),
+                    "Ana Lucía Pérez",
+                    "1723456789",
+                    "CI",
+                    "Quito",
+                    "Titular",
+                    "ALP",
+                    guidBancoInternacional.ToString(),
+                    "Banco Internacional",
+                    true
+                ),
+                new ClienteListadoDto(
+                    guid7.ToString(),
+                    "Tech Solutions Cía. Ltda.",
+                    "0991234567001",
+                    "RUC",
+                    "Guayaquil",
+                    "Contratante",
+                    "TS",
+                    guidProdubanco.ToString(),
+                    "Produbanco",
+                    true
+                )
+            };
+
+            var totalRegistros = clientes.Count;
+            var paginaActual = 1;
+            var registrosPorPagina = 50;
+
+            // Retornar usando el helper de paginación
+            return this.OkPaginado(
+                clientes,
+                totalRegistros,
+                paginaActual,
+                registrosPorPagina,
+                "Clientes obtenidos exitosamente"
+            );
+            */
         }
         catch (Exception ex)
         {

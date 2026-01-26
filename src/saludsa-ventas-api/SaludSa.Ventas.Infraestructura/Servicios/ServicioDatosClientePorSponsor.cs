@@ -42,61 +42,13 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
     {
         try
         {
-            var resultados = new List<DatosClientePorSponsor>();
-
-            // Si se proporciona número de identificación, buscar por ese
             if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
             {
-                var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
-                    numeroIdentificacion.Trim(), cancellationToken);
-
-                if (interviniente == null || !interviniente.Activo)
-                {
-                    return Enumerable.Empty<DatosClientePorSponsor>();
-                }
-
-                // Aplicar filtro por sponsor si se proporciona
-                if (idSponsor.HasValue && interviniente.IdCompania != idSponsor.Value)
-                {
-                    return Enumerable.Empty<DatosClientePorSponsor>();
-                }
-
-                var datos = await ConstruirDatosClientePorSponsorAsync(
-                    interviniente, cancellationToken);
-
-                if (datos != null)
-                {
-                    resultados.Add(datos);
-                }
-            }
-            else
-            {
-                // Si no se proporciona número de identificación, buscar todos los intervinientes
-                // que cumplan con el filtro de sponsor (si se proporciona)
-                var query = _context.Intervinientes
-                    .AsNoTracking()
-                    .Where(i => i.Activo);
-
-                if (idSponsor.HasValue)
-                {
-                    query = query.Where(i => i.IdCompania == idSponsor.Value);
-                }
-
-                var intervinientes = await query.ToListAsync(cancellationToken);
-
-                foreach (var interviniente in intervinientes)
-                {
-                    var datos = await ConstruirDatosClientePorSponsorAsync(
-                        interviniente, cancellationToken);
-
-                    if (datos != null)
-                    {
-                        resultados.Add(datos);
-                    }
-                }
+                return await ObtenerDatosPorNumeroIdentificacionAsync(
+                    numeroIdentificacion, idSponsor, cancellationToken);
             }
 
-            return resultados;
+            return await ObtenerDatosTodosIntervinientesAsync(idSponsor, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -113,6 +65,67 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
         }
     }
 
+    /// <summary>
+    /// Obtiene datos de cliente por número de identificación
+    /// </summary>
+    private async Task<IEnumerable<DatosClientePorSponsor>> ObtenerDatosPorNumeroIdentificacionAsync(
+        string numeroIdentificacion,
+        Guid? idSponsor,
+        CancellationToken cancellationToken)
+    {
+        var interviniente = await _intervinienteRepositorio.ObtenerPorNumeroIdentificacionAsync(
+            numeroIdentificacion.Trim(), cancellationToken);
+
+        if (interviniente == null || !interviniente.Activo)
+        {
+            return Enumerable.Empty<DatosClientePorSponsor>();
+        }
+
+        // Aplicar filtro por sponsor si se proporciona
+        if (idSponsor.HasValue && interviniente.IdCompania != idSponsor.Value)
+        {
+            return Enumerable.Empty<DatosClientePorSponsor>();
+        }
+
+        var datos = await ConstruirDatosClientePorSponsorAsync(interviniente, cancellationToken);
+
+        return datos != null
+            ? new List<DatosClientePorSponsor> { datos }
+            : Enumerable.Empty<DatosClientePorSponsor>();
+    }
+
+    /// <summary>
+    /// Obtiene datos de todos los intervinientes que cumplan con los filtros
+    /// </summary>
+    private async Task<IEnumerable<DatosClientePorSponsor>> ObtenerDatosTodosIntervinientesAsync(
+        Guid? idSponsor,
+        CancellationToken cancellationToken)
+    {
+        var query = _context.Intervinientes
+            .AsNoTracking()
+            .Where(i => i.Activo);
+
+        if (idSponsor.HasValue)
+        {
+            query = query.Where(i => i.IdCompania == idSponsor.Value);
+        }
+
+        var intervinientes = await query.ToListAsync(cancellationToken);
+        var resultados = new List<DatosClientePorSponsor>();
+
+        foreach (var interviniente in intervinientes)
+        {
+            var datos = await ConstruirDatosClientePorSponsorAsync(interviniente, cancellationToken);
+
+            if (datos != null)
+            {
+                resultados.Add(datos);
+            }
+        }
+
+        return resultados;
+    }
+
     private async Task<DatosClientePorSponsor?> ConstruirDatosClientePorSponsorAsync(
         Interviniente interviniente,
         CancellationToken cancellationToken)
@@ -120,12 +133,10 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
         // Obtener cliente asociado al interviniente
         var cliente = await _clienteRepositorio.ObtenerPorIdIntervinienteAsync(
             interviniente.IdIntervinientes, cancellationToken);
-
         if (cliente == null || !cliente.Activo)
         {
             return null;
         }
-
         // Obtener contactos del cliente
         var contactos = await _contactoRepositorio.ConsultarTodosAsync(
             cliente.IdClientes,
@@ -133,17 +144,13 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
             cancellationToken);
 
         var contactosActivos = contactos.Where(c => c.Activo).ToList();
-
         // Construir ubicación desde provincia y ciudad
         var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
-
         // Obtener nombre del sponsor (por ahora usar el ID, se puede mejorar consultando catálogo)
-        var nombreSponsor = await ObtenerNombreSponsorAsync(interviniente.IdCompania, cancellationToken);
-
+        var nombreSponsor = ObtenerNombreSponsorAsync(interviniente.IdCompania);
         // Construir lista de contactos del dominio
         // Cada contacto puede tener múltiples teléfonos, pero los agrupamos por tipo de contacto
         var contactosDominio = contactosActivos.SelectMany(c => ExpandirContactosPorTelefono(c)).ToList();
-
         return new DatosClientePorSponsor
         {
             IdSponsor = interviniente.IdCompania,
@@ -161,11 +168,10 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
         // En el futuro se puede consultar el catálogo para obtener nombres reales
         var provincia = !string.IsNullOrWhiteSpace(idCatProvincia) ? idCatProvincia : "N/A";
         var ciudad = !string.IsNullOrWhiteSpace(idCatCiudad) ? idCatCiudad : "N/A";
-
         return $"{ciudad}, {provincia} - Ecuador";
     }
 
-    private async Task<string> ObtenerNombreSponsorAsync(Guid idCompania, CancellationToken cancellationToken)
+    private static string ObtenerNombreSponsorAsync(Guid idCompania)
     {
         // Por ahora retornar un nombre genérico basado en el ID
         // En el futuro se puede consultar el catálogo de empresas vía gRPC
@@ -176,13 +182,11 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
     /// <summary>
     /// Expande un contacto en múltiples contactos si tiene varios teléfonos
     /// </summary>
-    private IEnumerable<ContactoClienteDominio> ExpandirContactosPorTelefono(Contacto contacto)
+    private List<ContactoClienteDominio> ExpandirContactosPorTelefono(Contacto contacto)
     {
         var contactos = new List<ContactoClienteDominio>();
-
         // Parsear el JSON de teléfonos
         var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(contacto.Telefonos, _loggerEventGrid);
-
         // Crear un contacto por cada teléfono disponible
         if (!string.IsNullOrWhiteSpace(telefono1))
         {

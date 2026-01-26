@@ -92,7 +92,7 @@ public class ConsultarInfoClienteCasoDeUso
     /// <summary>
     /// Mapea datos generales del dominio a DTO
     /// </summary>
-    private DatosGeneralesDto MapearDatosGenerales(InfoClienteDominio info)
+    private static DatosGeneralesDto MapearDatosGenerales(InfoClienteDominio info)
     {
         return new DatosGeneralesDto
         {
@@ -114,7 +114,7 @@ public class ConsultarInfoClienteCasoDeUso
     /// <summary>
     /// Mapea datos de contacto del dominio a DTO
     /// </summary>
-    private DatosContactoDto MapearDatosContacto(InfoClienteDominio info)
+    private static DatosContactoDto MapearDatosContacto(InfoClienteDominio info)
     {
         var contactos = new List<ContactoInfoDto>();
 
@@ -325,19 +325,15 @@ public class ConsultarInfoClienteCasoDeUso
         {
             return "titular";
         }
-
         var tipoUpper = idCatTipoContacto.ToUpperInvariant();
-
         if (tipoUpper.Contains("TITULAR"))
         {
             return "titular";
         }
-
         if (tipoUpper.Contains("CONYUGE") || tipoUpper.Contains("CÓNYUGE") || tipoUpper.Contains("CONYUGUE"))
         {
             return "conyuge";
         }
-
         return "otro";
     }
 
@@ -350,7 +346,6 @@ public class ConsultarInfoClienteCasoDeUso
         {
             return "01-celular";
         }
-
         var numeroLimpio = telefono.Replace(" ", "")
             .Replace("-", "")
             .Replace("(", "")
@@ -362,29 +357,24 @@ public class ConsultarInfoClienteCasoDeUso
         {
             numeroLimpio = numeroLimpio.Substring(3);
         }
-
         // Celular: 9 dígitos que empiezan con 09 o 9
-        if (numeroLimpio.Length == 9 && (numeroLimpio.StartsWith("09") || numeroLimpio.StartsWith("9")))
+        if (numeroLimpio.Length == 9 && (numeroLimpio.StartsWith("09") || numeroLimpio.StartsWith('9')))
         {
             return "01-celular";
         }
-
         // Fijo: determinar por código de área
         if (numeroLimpio.StartsWith("02"))
         {
             return "02-pichincha";
         }
-
         if (numeroLimpio.StartsWith("03"))
         {
             return "03-azuay";
         }
-
         if (numeroLimpio.StartsWith("04"))
         {
             return "04-guayas";
         }
-
         return "05-otros";
     }
 
@@ -397,22 +387,18 @@ public class ConsultarInfoClienteCasoDeUso
         {
             return string.Empty;
         }
-
         // Mantener el formato original si ya tiene espacios o guiones
-        if (telefono.Contains(" ") || telefono.Contains("-"))
+        if (telefono.Contains(' ') || telefono.Contains('-'))
         {
             return telefono.Trim();
         }
-
         // Formatear números sin formato
         var numeroLimpio = telefono.Replace("+", "").Replace("593", "").Trim();
-
         // Si es celular (9 dígitos), formatear como XXX XXX XXXX
         if (numeroLimpio.Length == 9)
         {
             return $"{numeroLimpio.Substring(0, 3)} {numeroLimpio.Substring(3, 3)} {numeroLimpio.Substring(6)}";
         }
-
         // Si es fijo, mantener formato original
         return telefono;
     }

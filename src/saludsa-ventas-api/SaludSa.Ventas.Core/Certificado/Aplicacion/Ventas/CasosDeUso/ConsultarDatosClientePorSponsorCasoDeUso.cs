@@ -34,7 +34,6 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
                 request.NumeroIdentificacion,
                 request.IdSponsor,
                 cancellationToken);
-
             // Transformar cada dato del dominio a un DTO (cada cliente tiene su propio sponsor)
             var clientesPorSponsor = datosDominio
                 .Select(d => new ClientePorSponsorDto
@@ -49,7 +48,6 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
                         .ToList()
                 })
                 .ToList();
-
             return new ConsultarDatosClientePorSponsorResponse
             {
                 ClientesPorSponsor = clientesPorSponsor
@@ -77,10 +75,8 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
     {
         // Mapear tipo de contacto desde catálogo a texto legible
         var tipo = MapearTipoContacto(contacto.TipoContacto);
-
         // Determinar tipo de teléfono y número
         var (tipoTelefono, numero) = DeterminarTipoTelefonoYNumero(contacto);
-
         return new ContactoClienteDto
         {
             Tipo = tipo,
@@ -98,25 +94,20 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         {
             return "Otro";
         }
-
         var tipoUpper = idCatTipoContacto.ToUpperInvariant();
-
         // Mapear códigos comunes de catálogo
-        if (tipoUpper.Contains("TITULAR") || tipoUpper.Contains("TITULAR"))
+        if (tipoUpper.Contains("TITULAR"))
         {
             return "Titular";
         }
-
         if (tipoUpper.Contains("CONYUGE") || tipoUpper.Contains("CÓNYUGE") || tipoUpper.Contains("CONYUGUE"))
         {
             return "Cónyuge";
         }
-
         if (tipoUpper.Contains("DEPENDIENTE") || tipoUpper.Contains("HIJO"))
         {
             return "Dependiente";
         }
-
         // Por defecto
         return "Otro";
     }
@@ -181,32 +172,27 @@ public class ConsultarDatosClientePorSponsorCasoDeUso
         {
             return false;
         }
-
         // Remover espacios, guiones y paréntesis
         var numeroLimpio = telefono.Replace(" ", "")
             .Replace("-", "")
             .Replace("(", "")
             .Replace(")", "")
             .Replace("+", "");
-
         // Si tiene código de país (593), removerlo
         if (numeroLimpio.StartsWith("593"))
         {
             numeroLimpio = numeroLimpio.Substring(3);
         }
-
         // En Ecuador, los celulares tienen 9 dígitos y empiezan con 09
         if (numeroLimpio.Length == 9 && numeroLimpio.StartsWith("09"))
         {
             return true;
         }
-
         // También puede empezar con 9 directamente (sin el 0)
-        if (numeroLimpio.Length == 9 && numeroLimpio.StartsWith("9"))
+        if (numeroLimpio.Length == 9 && numeroLimpio.StartsWith('9'))
         {
             return true;
         }
-
         return false;
     }
 }

@@ -42,30 +42,7 @@ public class ConsultarClientesListadoCasoDeUso
         try
         {
             // Obtener clientes con filtros básicos
-            var filtrosCliente = new ConsultarClientesFiltros();
-            List<Cliente.Dominio.Entidades.Cliente> clientes;
-            int totalRegistros;
-
-            if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
-            {
-                // Consulta paginada
-                var (clientesPaginados, total) = await _clienteRepositorio.ConsultarAsync(
-                    filtrosCliente,
-                    request.Pagina.Value,
-                    request.TamanoPagina.Value,
-                    cancellationToken);
-                clientes = clientesPaginados;
-                totalRegistros = total;
-            }
-            else
-            {
-                // Consulta sin paginación
-                clientes = await _clienteRepositorio.ConsultarTodosAsync(
-                    filtrosCliente,
-                    cancellationToken);
-                totalRegistros = clientes.Count;
-            }
-
+            var (clientes, totalRegistros) = await ObtenerClientesAsync(request, cancellationToken);
             if (clientes.Count == 0)
             {
                 return new ConsultarClientesListadoResponse
@@ -76,91 +53,26 @@ public class ConsultarClientesListadoCasoDeUso
                     TamanoPagina = request.TamanoPagina
                 };
             }
-
             // Obtener intervinientes para todos los clientes
             var idsIntervinientes = clientes.Select(c => c.IdIntervinientes).ToList();
             var intervinientesDict = await ObtenerIntervinientesAsync(idsIntervinientes, cancellationToken);
-
             // Obtener ventas para determinar roles y sponsors
             var idsClientes = clientes.Select(c => c.IdClientes).ToList();
             var ventasPorCliente = await ObtenerVentasPorClientesAsync(idsClientes, cancellationToken);
-
             // Obtener sponsors únicos y sus nombres
             var idsCompaniasUnicos = ventasPorCliente
                 .Values
                 .SelectMany(ventas => ventas.Select(venta => venta.IdCompania))
                 .Distinct()
                 .ToList();
-
-            var nombresSponsorsDict = await ObtenerNombresSponsorsAsync(idsCompaniasUnicos, cancellationToken);
-
+            var nombresSponsorsDict = ObtenerNombresSponsorsAsync(idsCompaniasUnicos);
             // Construir lista de clientes listado
-            var clientesListado = new List<ClienteListadoDto>();
-
-            foreach (var cliente in clientes)
-            {
-                var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
-                if (interviniente == null)
-                {
-                    continue; // Saltar si no hay interviniente asociado
-                }
-
-                // Obtener ventas del cliente
-                var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<Venta>());
-
-                // Determinar rol (prioridad: Titular > Contratante)
-                var rol = DeterminarRol(ventasCliente, cliente.IdClientes);
-
-                // Obtener sponsor (del interviniente o de la primera venta)
-                var idSponsor = interviniente.IdCompania;
-                var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
-
-                // Construir nombre completo
-                var nombreCompleto = ConstruirNombreCompleto(interviniente);
-
-                // Construir ubicación
-                var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
-
-                // Obtener tipo de identificador
-                var tipoIdentificador = ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion);
-
-                // Calcular iniciales
-                var iniciales = CalcularIniciales(interviniente);
-
-                // Aplicar filtros si se proporcionan
-                if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(request.Busqueda))
-                {
-                    var busquedaLower = request.Busqueda.ToLowerInvariant();
-                    var coincide = nombreCompleto.ToLowerInvariant().Contains(busquedaLower) ||
-                                   (interviniente.NumeroIdentificacion?.ToLowerInvariant().Contains(busquedaLower) ?? false) ||
-                                   ubicacion.ToLowerInvariant().Contains(busquedaLower);
-                    if (!coincide)
-                    {
-                        continue;
-                    }
-                }
-
-                var clienteListado = new ClienteListadoDto(
-                    Id: cliente.IdClientes.ToString(),
-                    Nombre: nombreCompleto,
-                    Identificador: interviniente.NumeroIdentificacion ?? string.Empty,
-                    TipoIdentificador: tipoIdentificador,
-                    Ubicacion: ubicacion,
-                    Rol: rol,
-                    Iniciales: iniciales,
-                    IdSponsor: idSponsor.ToString(),
-                    NombreSponsor: nombreSponsor,
-                    Activo: cliente.Activo
-                );
-
-                clientesListado.Add(clienteListado);
-            }
-
+            var clientesListado = ConstruirClientesListado(
+                clientes,
+                intervinientesDict,
+                ventasPorCliente,
+                nombresSponsorsDict,
+                request);
             return new ConsultarClientesListadoResponse
             {
                 Clientes = clientesListado,
@@ -187,6 +99,118 @@ public class ConsultarClientesListadoCasoDeUso
     }
 
     /// <summary>
+    /// Obtiene clientes con paginación o sin paginación según el request
+    /// </summary>
+    private async Task<(List<Cliente.Dominio.Entidades.Cliente> Clientes, int TotalRegistros)> ObtenerClientesAsync(
+        ConsultarClientesListadoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var filtrosCliente = new ConsultarClientesFiltros();
+        if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
+        {
+            // Consulta paginada
+            var (clientesPaginados, total) = await _clienteRepositorio.ConsultarAsync(
+                filtrosCliente,
+                request.Pagina.Value,
+                request.TamanoPagina.Value,
+                cancellationToken);
+            return (clientesPaginados, total);
+        }
+        // Consulta sin paginación
+        var clientes = await _clienteRepositorio.ConsultarTodosAsync(
+            filtrosCliente,
+            cancellationToken);
+        return (clientes, clientes.Count);
+    }
+
+    /// <summary>
+    /// Construye la lista de clientes listado aplicando filtros
+    /// </summary>
+    private List<ClienteListadoDto> ConstruirClientesListado(
+        List<Cliente.Dominio.Entidades.Cliente> clientes,
+        Dictionary<Guid, Interviniente> intervinientesDict,
+        Dictionary<Guid, List<Venta>> ventasPorCliente,
+        Dictionary<Guid, string> nombresSponsorsDict,
+        ConsultarClientesListadoRequest request)
+    {
+        var clientesListado = new List<ClienteListadoDto>();
+        foreach (var cliente in clientes)
+        {
+            var clienteListado = ConstruirClienteListadoDto(
+                cliente,
+                intervinientesDict,
+                ventasPorCliente,
+                nombresSponsorsDict,
+                request);
+            if (clienteListado != null)
+            {
+                clientesListado.Add(clienteListado);
+            }
+        }
+        return clientesListado;
+    }
+
+    /// <summary>
+    /// Construye un DTO de cliente listado aplicando filtros
+    /// </summary>
+    private ClienteListadoDto? ConstruirClienteListadoDto(
+        Cliente.Dominio.Entidades.Cliente cliente,
+        Dictionary<Guid, Interviniente> intervinientesDict,
+        Dictionary<Guid, List<Venta>> ventasPorCliente,
+        Dictionary<Guid, string> nombresSponsorsDict,
+        ConsultarClientesListadoRequest request)
+    {
+        var interviniente = intervinientesDict.GetValueOrDefault(cliente.IdIntervinientes);
+        if (interviniente == null)
+        {
+            return null; // Saltar si no hay interviniente asociado
+        }
+        // Obtener ventas del cliente
+        var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<Venta>());
+        // Determinar rol (prioridad: Titular > Contratante)
+        var rol = DeterminarRol(ventasCliente, cliente.IdClientes);
+        // Obtener sponsor (del interviniente o de la primera venta)
+        var idSponsor = interviniente.IdCompania;
+        var nombreSponsor = nombresSponsorsDict.GetValueOrDefault(idSponsor) ?? $"Sponsor {idSponsor.ToString().Substring(0, 8)}";
+        // Aplicar filtros si se proporcionan
+        if (request.IdSponsor.HasValue && idSponsor != request.IdSponsor.Value)
+        {
+            return null;
+        }
+        // Construir nombre completo
+        var nombreCompleto = ConstruirNombreCompleto(interviniente);
+        // Construir ubicación
+        var ubicacion = ConstruirUbicacion(interviniente.IdCatProvincia, interviniente.IdCatCiudad);
+        // Aplicar filtro de búsqueda
+        if (!string.IsNullOrWhiteSpace(request.Busqueda))
+        {
+            var coincide = nombreCompleto.Contains(request.Busqueda, StringComparison.OrdinalIgnoreCase) ||
+                           (interviniente.NumeroIdentificacion?.Contains(request.Busqueda, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                           ubicacion.Contains(request.Busqueda, StringComparison.OrdinalIgnoreCase);
+            if (!coincide)
+            {
+                return null;
+            }
+        }
+        // Obtener tipo de identificador
+        var tipoIdentificador = ObtenerTipoIdentificador(interviniente.IdCatTipoIdentificacion);
+        // Calcular iniciales
+        var iniciales = CalcularIniciales(interviniente);
+        return new ClienteListadoDto(
+            Id: cliente.IdClientes.ToString(),
+            Nombre: nombreCompleto,
+            Identificador: interviniente.NumeroIdentificacion ?? string.Empty,
+            TipoIdentificador: tipoIdentificador,
+            Ubicacion: ubicacion,
+            Rol: rol,
+            Iniciales: iniciales,
+            IdSponsor: idSponsor.ToString(),
+            NombreSponsor: nombreSponsor,
+            Activo: cliente.Activo
+        );
+    }
+
+    /// <summary>
     /// Obtiene intervinientes por sus IDs
     /// </summary>
     private async Task<Dictionary<Guid, Interviniente>> ObtenerIntervinientesAsync(
@@ -203,7 +227,6 @@ public class ConsultarClientesListadoCasoDeUso
                 intervinientesDict[idInterviniente] = interviniente;
             }
         }
-
         return intervinientesDict;
     }
 
@@ -215,53 +238,48 @@ public class ConsultarClientesListadoCasoDeUso
         CancellationToken cancellationToken)
     {
         var ventasPorCliente = new Dictionary<Guid, List<Venta>>();
-
         // Obtener ventas donde el cliente es contratante o titular
         var filtrosVentas = new ConsultarVentasFiltros(IdsClientes: idsClientes);
         var ventas = await _ventaRepositorio.ConsultarTodosAsync(filtrosVentas, cancellationToken);
-
         foreach (var venta in ventas)
         {
             // Agregar a contratante
             if (venta.IdClienteTipoContratante != Guid.Empty)
             {
-                if (!ventasPorCliente.ContainsKey(venta.IdClienteTipoContratante))
+                if (!ventasPorCliente.TryGetValue(venta.IdClienteTipoContratante, out var listaVentasContratante))
                 {
-                    ventasPorCliente[venta.IdClienteTipoContratante] = new List<Venta>();
+                    listaVentasContratante = new List<Venta>();
+                    ventasPorCliente[venta.IdClienteTipoContratante] = listaVentasContratante;
                 }
-                ventasPorCliente[venta.IdClienteTipoContratante].Add(venta);
+                listaVentasContratante.Add(venta);
             }
-
             // Agregar a titular
             if (venta.IdClienteTipoTitular != Guid.Empty && venta.IdClienteTipoTitular != venta.IdClienteTipoContratante)
             {
-                if (!ventasPorCliente.ContainsKey(venta.IdClienteTipoTitular))
+                if (!ventasPorCliente.TryGetValue(venta.IdClienteTipoTitular, out var listaVentasTitular))
                 {
-                    ventasPorCliente[venta.IdClienteTipoTitular] = new List<Venta>();
+                    listaVentasTitular = new List<Venta>();
+                    ventasPorCliente[venta.IdClienteTipoTitular] = listaVentasTitular;
                 }
-                ventasPorCliente[venta.IdClienteTipoTitular].Add(venta);
+                listaVentasTitular.Add(venta);
             }
         }
-
         return ventasPorCliente;
     }
 
     /// <summary>
     /// Obtiene nombres de sponsors por sus IDs de compañía
     /// </summary>
-    private async Task<Dictionary<Guid, string>> ObtenerNombresSponsorsAsync(
-        List<Guid> idsCompanias,
-        CancellationToken cancellationToken)
+    private static Dictionary<Guid, string> ObtenerNombresSponsorsAsync(
+        List<Guid> idsCompanias)
     {
         var nombresSponsorsDict = new Dictionary<Guid, string>();
-
         // Por ahora usar un nombre genérico basado en el ID
         // En el futuro se puede consultar el catálogo de empresas vía gRPC
         foreach (var idCompania in idsCompanias)
         {
             nombresSponsorsDict[idCompania] = $"Sponsor {idCompania.ToString().Substring(0, 8)}";
         }
-
         return nombresSponsorsDict;
     }
 
@@ -276,21 +294,17 @@ public class ConsultarClientesListadoCasoDeUso
         {
             return "Sin rol";
         }
-
         // Prioridad: Titular > Contratante
         var esTitular = ventas.Any(v => v.IdClienteTipoTitular == idCliente);
         var esContratante = ventas.Any(v => v.IdClienteTipoContratante == idCliente);
-
         if (esTitular)
         {
             return "Titular";
         }
-
         if (esContratante)
         {
             return "Contratante";
         }
-
         return "Sin rol";
     }
 
@@ -303,7 +317,6 @@ public class ConsultarClientesListadoCasoDeUso
         {
             return interviniente.RazonSocial;
         }
-
         var partes = new List<string>();
         if (!string.IsNullOrWhiteSpace(interviniente.Nombres))
         {
@@ -313,7 +326,6 @@ public class ConsultarClientesListadoCasoDeUso
         {
             partes.Add(interviniente.Apellidos);
         }
-
         return partes.Count > 0 ? string.Join(" ", partes) : "Sin nombre";
     }
 
@@ -336,7 +348,6 @@ public class ConsultarClientesListadoCasoDeUso
         {
             return "N/A";
         }
-
         var tipoUpper = idCatTipoIdentificacion.ToUpperInvariant();
         if (tipoUpper.Contains("CEDULA") || tipoUpper.Contains("CI"))
         {
@@ -350,7 +361,6 @@ public class ConsultarClientesListadoCasoDeUso
         {
             return "PAS";
         }
-
         return idCatTipoIdentificacion;
     }
 
@@ -371,7 +381,6 @@ public class ConsultarClientesListadoCasoDeUso
 
             return palabras.Count > 0 ? string.Join("", palabras) : "??";
         }
-
         // Para personas, usar primera letra de nombres y apellidos
         var iniciales = new StringBuilder();
         if (!string.IsNullOrWhiteSpace(interviniente.Nombres))
@@ -382,7 +391,6 @@ public class ConsultarClientesListadoCasoDeUso
         {
             iniciales.Append(interviniente.Apellidos.Trim()[0].ToString().ToUpperInvariant());
         }
-
         return iniciales.Length > 0 ? iniciales.ToString() : "??";
     }
 }

@@ -27,6 +27,10 @@ public class ConsultarProductosClienteCasoDeUso
     private const string PrefijoCacheNombrePlan = "nombre_plan_";
     private const string PrefijoCacheLock = "lock_productos_";
 
+    // Claves para logging
+    private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogClaveCache = "ClaveCache";
+
     // Semáforos para evitar cache stampede (múltiples consultas simultáneas cuando expira el cache)
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
@@ -62,7 +66,7 @@ public class ConsultarProductosClienteCasoDeUso
                     "Productos obtenidos desde cache",
                     new Dictionary<string, string>
                     {
-                        { "ClaveCache", claveCache },
+                        { ClaveLogClaveCache, claveCache },
                         { "TotalProductos", respuestaCache.TotalRegistros.ToString() }
                     });
                 // Retornar una copia para evitar problemas de referencias compartidas
@@ -85,7 +89,7 @@ public class ConsultarProductosClienteCasoDeUso
                         "Productos obtenidos desde cache (después de lock)",
                         new Dictionary<string, string>
                         {
-                            { "ClaveCache", claveCache },
+                            { ClaveLogClaveCache, claveCache },
                             { "TotalProductos", respuestaCache.TotalRegistros.ToString() }
                         });
                     // Retornar una copia para evitar problemas de referencias compartidas
@@ -153,7 +157,7 @@ public class ConsultarProductosClienteCasoDeUso
                     "Productos guardados en cache",
                     new Dictionary<string, string>
                     {
-                        { "ClaveCache", claveCache },
+                        { ClaveLogClaveCache, claveCache },
                         { "TotalProductos", respuesta.TotalRegistros.ToString() },
                         { "TiempoExpiracion", TiempoExpiracionProductos.ToString() }
                     });
@@ -175,7 +179,7 @@ public class ConsultarProductosClienteCasoDeUso
                 {
                     { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
                     { "IdCliente", request.IdCliente?.ToString() ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             throw;
         }
@@ -231,7 +235,7 @@ public class ConsultarProductosClienteCasoDeUso
                 {
                     { "IdPlan", idPlan.ToString() },
                     { "IdCompania", idCompania.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
             return $"Plan {idPlan}";
         }
@@ -271,7 +275,7 @@ public class ConsultarProductosClienteCasoDeUso
                     "Cache de productos invalidado",
                     new Dictionary<string, string>
                     {
-                        { "ClaveCache", clave },
+                        { ClaveLogClaveCache, clave },
                         { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
                         { "IdCliente", idCliente?.ToString() ?? "null" }
                     });
@@ -285,7 +289,7 @@ public class ConsultarProductosClienteCasoDeUso
                 {
                     { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
                     { "IdCliente", idCliente?.ToString() ?? "null" },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
         }
     }
@@ -307,7 +311,7 @@ public class ConsultarProductosClienteCasoDeUso
                 "Cache de nombre de plan invalidado",
                 new Dictionary<string, string>
                 {
-                    { "ClaveCache", claveCache },
+                    { ClaveLogClaveCache, claveCache },
                     { "IdPlan", idPlan.ToString() },
                     { "IdCompania", idCompania.ToString() }
                 });
@@ -320,13 +324,13 @@ public class ConsultarProductosClienteCasoDeUso
                 {
                     { "IdPlan", idPlan.ToString() },
                     { "IdCompania", idCompania.ToString() },
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
         }
     }
 
     /// <summary>
-    /// Invalida todo el cache de productos (útil para mantenimiento o actualizaciones masivas)
+    /// Invalida el cache de productos (útil para mantenimiento o actualizaciones masivas)
     /// </summary>
     public void InvalidarTodoCacheProductos()
     {
@@ -348,7 +352,7 @@ public class ConsultarProductosClienteCasoDeUso
                 "Error al invalidar todo el cache de productos",
                 new Dictionary<string, string>
                 {
-                    { "Mensaje", ex.Message }
+                    { ClaveLogMensaje, ex.Message }
                 });
         }
     }
