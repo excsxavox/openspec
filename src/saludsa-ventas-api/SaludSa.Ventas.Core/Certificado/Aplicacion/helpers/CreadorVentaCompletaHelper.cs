@@ -129,7 +129,7 @@ public class CreadorVentaCompletaHelper
             IdPlan = request.IdPlan,
             IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
             Monto = request.Monto,
-            IdCatFormaPago = request.IdCatFormaPago,
+            // IdCatFormaPago ya no se usa: los métodos de pago se manejan a través del array MetodosPago
             IdCatEtapa = request.IdCatEtapa,
             IdCatEstado = estadoVenta,
             IdCatTipoVenta = request.IdCatTipoVenta,
@@ -334,7 +334,7 @@ public class CreadorVentaCompletaHelper
             IdPlan: venta.IdPlan,
             IdCatPeriodicidadPago: venta.IdCatPeriodicidadPago,
             Monto: venta.Monto,
-            IdCatFormaPago: venta.IdCatFormaPago,
+            IdMetodosPago: venta.IdMetodosPago,
             IdCatEtapa: venta.IdCatEtapa,
             IdCatEstado: venta.IdCatEstado,
             IdCatTipoVenta: venta.IdCatTipoVenta,

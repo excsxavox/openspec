@@ -42,11 +42,11 @@ public class IntervinienteConfiguration : IEntityTypeConfiguration<Interviniente
 
         builder.Property(p => p.IdCatProvincia)
                .HasMaxLength(100)
-               .IsRequired();
+               .IsRequired(false);  // Nullable
 
         builder.Property(p => p.IdCatCiudad)
                .HasMaxLength(100)
-               .IsRequired();
+               .IsRequired(false);  // Nullable
 
         builder.Property(p => p.Direccion)
                .HasMaxLength(500)

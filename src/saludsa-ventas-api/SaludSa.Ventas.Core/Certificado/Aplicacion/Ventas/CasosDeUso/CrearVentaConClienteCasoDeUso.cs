@@ -899,7 +899,7 @@ public class CrearVentaConClienteCasoDeUso
             IdPlan: ventaRequest.IdPlan,
             IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
             Monto: ventaRequest.Monto,
-            IdCatFormaPago: ventaRequest.IdCatFormaPago,
+            IdMetodosPago: null, // Se llenará después de guardar los métodos de pago
             IdCatEtapa: ventaRequest.IdCatEtapa,
             IdCatEstado: ventaRequest.IdCatEstado,
             IdCatTipoVenta: ventaRequest.IdCatTipoVenta,
