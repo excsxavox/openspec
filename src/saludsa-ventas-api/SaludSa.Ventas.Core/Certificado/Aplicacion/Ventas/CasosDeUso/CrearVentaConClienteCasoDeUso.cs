@@ -190,8 +190,9 @@ public class CrearVentaConClienteCasoDeUso
                 contratanteInfo, intervinienteCargado, TipoCliente.Titular));
         }
 
+        var titular = request.Titular ?? throw new ArgumentNullException(nameof(request));
         return await ProcesarTitularAsync(
-            request.Titular ?? throw new ArgumentNullException(nameof(request.Titular)), contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+            titular, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
     }
 
     /// <summary>
@@ -212,8 +213,9 @@ public class CrearVentaConClienteCasoDeUso
                 contratanteInfo, intervinienteCargado, TipoCliente.Facturacion));
         }
 
+        var facturacion = request.Facturacion ?? throw new ArgumentNullException(nameof(request));
         return await ProcesarFacturacionAsync(
-            request.Facturacion ?? throw new ArgumentNullException(nameof(request.Facturacion)), contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
+            facturacion, contratanteInfo!, idCompania, usuarioAuditoria, cancellationToken);
     }
 
     /// <summary>
@@ -899,7 +901,7 @@ public class CrearVentaConClienteCasoDeUso
             IdPlan: ventaRequest.IdPlan,
             IdCatPeriodicidadPago: ventaRequest.IdCatPeriodicidadPago,
             Monto: ventaRequest.Monto,
-            IdCatFormaPago: ventaRequest.IdCatFormaPago,
+            IdMetodosPago: ventaRequest.IdMetodosPago,
             IdCatEtapa: ventaRequest.IdCatEtapa,
             IdCatEstado: ventaRequest.IdCatEstado,
             IdCatTipoVenta: ventaRequest.IdCatTipoVenta,
@@ -1295,7 +1297,7 @@ public class CrearVentaConClienteCasoDeUso
     {
         foreach (var contactoRequest in contactos)
         {
-            var validacionContacto = ValidarContacto(contactoRequest);
+            var validacionContacto = ValidarContacto();
             if (validacionContacto != null)
             {
                 return Resultado<ClienteInfo>.Fallo(validacionContacto);
@@ -1503,10 +1505,9 @@ public class CrearVentaConClienteCasoDeUso
     }
 
     // Validación de campos obligatorios de contacto eliminada - solo se validan existencias
-    private static string? ValidarContacto(ContactoCompletoRequest _)
+    private static string? ValidarContacto()
     {
         // No se validan campos obligatorios - solo se verifica existencia si viene ID
-        // El parámetro se marca con _ para indicar que intencionalmente no se usa
         return null;
     }
 

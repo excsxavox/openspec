@@ -47,7 +47,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private const string IdEmpresa = "IdEmpresa";
     private const string EsPersona = "EsPersona";
     private const string NombrePlan = "NombrePlan";
-    private const string IdCatFormaPago = "IdCatFormaPago";
     private const string IdMetodosPago = "IdMetodosPago";
     private const string IdClientes = "IdClientes";
     private const string IdClienteTipoContratante = "IdClienteTipoContratante";
@@ -78,7 +77,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         public const string Id = "id";
         public const string PlanIdAlt = "plan_id";
         public const string NombrePlan = "nombrePlan";
-        public const string Nombre = "nombre";
+        public const string ClaveNombre = "nombre";
         public const string Metadata = "metadata";
         public const string TipoProducto = "tipoProducto";
         public const string TipoCliente = "tipoCliente";
@@ -87,12 +86,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         public const string Datos = "datos";
         public const string Productos = "productos";
         public const string Planes = "planes";
-        public const string Contenido = "contenido";
-        public const string Estructura = "estructura";
         public const string Mensual = "mensual";
         public const string Anual = "anual";
-        public const string Code = "code";
-        public const string Name = "name";
         public const string IdTipoPago = "idTipoPago";
         public const string NumeroTarjeta = "NumeroTarjeta";
         public const string TipoTarjeta = "TipoTarjeta";
@@ -132,8 +127,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     {
         public const string Masculino = "MASCULINO";
         public const string Femenino = "FEMENINO";
-        public const string M = "M";
-        public const string F = "F";
     }
     
     /// <summary>
@@ -141,7 +134,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private static class ValoresAdicionales
     {
-        public const string Quito = "QUITO";
         public const string Cedula = "CEDULA";
         public const string Cel = "CEL";
         public const string Tel = "TEL";
@@ -149,7 +141,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         public const string EmailFallback = "cliente@ejemplo.com";
         public const string NumeroCuentaFallback = "0000000000";
         public const int VendedorIdAffinityFallback = 227;
-        public const int TipoCuentaIdAffinityFallback = 1;
+        public const int TipoCuentaIdAffinityFallbackValor = 1;
     }
     
     /// <summary>
@@ -175,7 +167,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         public const string CodigoGenero = "CodigoGenero";
         public const string CodigoTipoCuenta = "CodigoTipoCuenta";
         public const string ProvinciasDisponibles = "ProvinciasDisponibles";
-        public const string CiudadesDisponibles = "CiudadesDisponibles";
         public const string HttpError = "HttpError";
     }
     
@@ -185,7 +176,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private static class MensajesLogging
     {
         public const string ServicioCatalogosNoDisponibleGrpc = "El servicio de catálogos no está disponible (gRPC Unavailable)";
-        public const string ErrorDeserializarJsonProvincias = "Error al deserializar respuesta JSON del catálogo de provincias";
         public const string ErrorDeserializarJsonCiudades = "Error al deserializar respuesta JSON del catálogo de ciudades";
         public const string ErrorDeserializarJsonTiposIdentificacion = "Error al deserializar respuesta JSON del catálogo de tipos de identificación";
         public const string ErrorConvertirCodigoProvincia = "Error al convertir código de provincia a ID de Affinity";
@@ -325,7 +315,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
 
         // 8. Extraer datos del método de pago (JSON)
-        var (idTipoPago, tipoCuenta, numeroCuenta) = ExtraerDatosMetodoPago(metodoPagoActivo);
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = ExtraerDatosMetodoPago(metodoPagoActivo);
 
         // 9. Construir NumeroPoliza desde IdContratoAffinity (contract_id de Affinity)
         var numeroPoliza = documentoCertificado?.IdContratoAffinity.HasValue == true
@@ -414,20 +404,19 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
     /// <summary>
-    /// Obtiene el método de pago desde la tabla MetodosPago usando IdCatFormaPago de Ventas
-    /// Si IdCatFormaPago está presente, busca específicamente ese método de pago
+    /// Obtiene el método de pago desde la tabla MetodosPago usando IdMetodosPago de Ventas
+    /// Si IdMetodosPago está presente, busca específicamente ese método de pago
     /// Si no está presente o no se encuentra, busca métodos de pago del cliente contratante (o titular)
     /// </summary>
     private async Task<List<MetodoPagoCliente>> ObtenerMetodosPagoAsync(
         Venta venta,
         CancellationToken cancellationToken)
     {
-        // Si IdCatFormaPago está presente, buscar específicamente ese método de pago
-        if (!string.IsNullOrWhiteSpace(venta.IdCatFormaPago) && 
-            Guid.TryParse(venta.IdCatFormaPago, out var idMetodosPago))
+        // Si IdMetodosPago está presente, buscar específicamente ese método de pago
+        if (venta.IdMetodosPago.HasValue)
         {
             var metodoPago = await _repositorios.MetodoPagoClienteRepositorio.ObtenerPorIdAsync(
-                idMetodosPago, cancellationToken);
+                venta.IdMetodosPago.Value, cancellationToken);
             
             if (metodoPago != null)
             {
@@ -436,11 +425,11 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     metodoPago.IdClientes == venta.IdClienteTipoTitular)
                 {
                     _loggerEventGrid.Info(
-                        "Método de pago encontrado usando IdCatFormaPago de Ventas",
+                        "Método de pago encontrado usando IdMetodosPago de Ventas",
                         new Dictionary<string, string>
                         {
-                            { IdCatFormaPago, venta.IdCatFormaPago },
-                            { IdMetodosPago, metodoPago.IdMetodosPago.ToString() },
+                            { IdMetodosPago, venta.IdMetodosPago.Value.ToString() },
+                            { "MetodoPagoIdMetodosPago", metodoPago.IdMetodosPago.ToString() },
                             { IdClientes, metodoPago.IdClientes.ToString() }
                         });
                     return new List<MetodoPagoCliente> { metodoPago };
@@ -451,8 +440,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                         "El método de pago encontrado no pertenece al cliente de la venta",
                         new Dictionary<string, string>
                         {
-                            { IdCatFormaPago, venta.IdCatFormaPago },
-                            { IdMetodosPago, metodoPago.IdMetodosPago.ToString() },
+                            { IdMetodosPago, venta.IdMetodosPago.Value.ToString() },
+                            { "MetodoPagoIdMetodosPago", metodoPago.IdMetodosPago.ToString() },
                             { IdClientesMetodoPago, metodoPago.IdClientes.ToString() },
                             { IdClienteTipoContratante, venta.IdClienteTipoContratante.ToString() },
                             { IdClienteTipoTitular, venta.IdClienteTipoTitular.ToString() }
@@ -462,10 +451,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             else
             {
                 _loggerEventGrid.Warning(
-                    "No se encontró el método de pago con IdCatFormaPago de Ventas",
+                    "No se encontró el método de pago con IdMetodosPago de Ventas",
                     new Dictionary<string, string>
                     {
-                        { IdCatFormaPago, venta.IdCatFormaPago }
+                        { IdMetodosPago, venta.IdMetodosPago.Value.ToString() }
                     });
             }
         }
@@ -492,17 +481,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
     /// <summary>
-    /// Extrae idTipoPago, TipoCuenta y NumeroCuenta del JSON de InformacionMetodoPago
+    /// Extrae idTipoPago, TipoCuenta, NumeroCuenta e IdAffinity del JSON de InformacionMetodoPago
     /// Soporta dos formatos:
-    /// 1. Tarjeta de crédito: {"NumeroTarjeta":"...","TitularTarjeta":"...","FechaExpiracion":"...","TipoTarjeta":"...","Ultimos4Digitos":"..."}
-    /// 2. Cuenta bancaria: {"NombreBanco":"...","NumeroCuenta":"...","TipoCuenta":"...","Ultimos4Digitos":"..."}
+    /// 1. Tarjeta de crédito: {"NumeroTarjeta":"...","TitularTarjeta":"...","FechaExpiracion":"...","TipoTarjeta":"...","Ultimos4Digitos":"...","IdAffinity":"2"}
+    /// 2. Cuenta bancaria: {"NombreBanco":"...","NumeroCuenta":"...","TipoCuenta":"...","Ultimos4Digitos":"...","IdAffinity":"2"}
     /// </summary>
-    private static (long idTipoPago, string? tipoCuenta, string? numeroCuenta) ExtraerDatosMetodoPago(
+    private static (long idTipoPago, string? tipoCuenta, string? numeroCuenta, int? idAffinity) ExtraerDatosMetodoPago(
         MetodoPagoCliente? metodoPago)
     {
         if (metodoPago == null || string.IsNullOrWhiteSpace(metodoPago.InformacionMetodoPago))
         {
-            return (1, null, null); // Valor por defecto para idTipoPago
+            return (1, null, null, null); // Valor por defecto para idTipoPago
         }
 
         try
@@ -512,15 +501,40 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
             var idTipoPago = ExtraerIdTipoPago(root);
             var (tipoCuenta, numeroCuenta) = ExtraerDatosCuenta(root);
+            var idAffinity = ExtraerIdAffinity(root);
 
-            return (idTipoPago, tipoCuenta, numeroCuenta);
+            return (idTipoPago, tipoCuenta, numeroCuenta, idAffinity);
         }
         catch (JsonException)
         {
             // Log del error pero continuar con valores por defecto
             // Si hay error al deserializar, usar valores por defecto
-            return (1, null, null);
+            return (1, null, null, null);
         }
+    }
+
+    /// <summary>
+    /// Extrae el IdAffinity del elemento JSON raíz
+    /// </summary>
+    private static int? ExtraerIdAffinity(JsonElement root)
+    {
+        if (root.TryGetProperty("IdAffinity", out var idAffinityElement))
+        {
+            // Puede venir como string o como número
+            if (idAffinityElement.ValueKind == JsonValueKind.String)
+            {
+                var idAffinityStr = idAffinityElement.GetString();
+                if (int.TryParse(idAffinityStr, out var idAffinity))
+                {
+                    return idAffinity;
+                }
+            }
+            else if (idAffinityElement.ValueKind == JsonValueKind.Number)
+            {
+                return idAffinityElement.GetInt32();
+            }
+        }
+        return null;
     }
 
     /// <summary>
@@ -633,21 +647,15 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var venta = await ObtenerVentaAsync(request.IdVentas, cancellationToken);
 
         // 2. Obtener idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
-        var idEmpresaNullable = await ObtenerIdEmpresaDesdeCompaniaAsync(request.IdVentas, venta.IdCompania, cancellationToken);
-        
-        if (!idEmpresaNullable.HasValue)
-        {
-            throw new InvalidOperationException(
-                $"No se pudo obtener el IdEmpresa (IdAffinity) desde CompaniaNegocio para la venta {request.IdVentas}.");
-        }
-
-        int idEmpresa = idEmpresaNullable.Value;
+        // Si no se puede obtener, se usa 9 por defecto para pruebas
+        int idEmpresa = await ObtenerIdEmpresaDesdeCompaniaAsync(request.IdVentas, venta.IdCompania, cancellationToken);
 
         // 3. Consultar catálogo de planes-con-precios para determinar si es bien o persona y obtener nombre del plan
         (bool esPersona, string? nombrePlanDesdeCatalogo) = await ObtenerTipoPlanYNombreDesdeCatalogoAsync(
             (long)idEmpresa, 
             venta.IdGrupoProducto, 
-            venta.IdPlan, 
+            venta.IdPlan,
+            venta.IdVentas,
             cancellationToken);
         
         LogTipoPlanDeterminado(venta, idEmpresa, esPersona, nombrePlanDesdeCatalogo);
@@ -663,9 +671,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         var nombrePlan = nombrePlanDesdeCatalogo ?? await ObtenerNombrePlanAsync(venta.IdPlan, (int?)idEmpresa, cancellationToken);
 
         // 12. Construir el request enriquecido
-        return ConstruirRequestEnriquecidoConRegistro(
+        var datosRequest = new DatosRequestEnriquecidoConRegistro(
             request, venta, idEmpresa, datosRegistro, numeroCertificado, 
             idContratoAffinity, nombrePlan, idUsuario);
+        return ConstruirRequestEnriquecidoConRegistro(datosRequest);
     }
 
     /// <summary>
@@ -675,6 +684,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         long idSponsor,
         int idGrupoProducto,
         int idPlan,
+        Guid idVentas,
         CancellationToken cancellationToken)
     {
         try
@@ -684,13 +694,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             
             if (response == null)
             {
-                return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, cancellationToken, null);
+                return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, idVentas, null, cancellationToken);
             }
 
             var planesResponse = DeserializarRespuestaPlanesConPrecios(response, idSponsor, idGrupoProducto, idPlan);
             if (planesResponse == null)
             {
-                return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, cancellationToken, null);
+                return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, idVentas, null, cancellationToken);
             }
 
             return await ProcesarRespuestaPlanesConPreciosAsync(planesResponse!.Value, idSponsor, idGrupoProducto, idPlan, cancellationToken);
@@ -707,7 +717,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     { IdPlan, idPlan.ToString() }
                 });
             
-            return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, cancellationToken, null);
+            return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, idVentas, null, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -721,7 +731,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     { IdPlan, idPlan.ToString() }
                 });
             
-            return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, cancellationToken, null);
+            return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, idVentas, null, cancellationToken);
         }
     }
 
@@ -839,10 +849,27 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         }
         else if (resultado.encontrado && !resultado.esPersona.HasValue)
         {
-            return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, cancellationToken, resultado.nombrePlan);
+            _loggerEventGrid.Warning(
+                "Plan encontrado en planes-con-precios pero no se pudo determinar el tipo (esPersona es null), usando fallback",
+                new Dictionary<string, string>
+                {
+                    { IdSponsor, idSponsor.ToString() },
+                    { IdGrupoProducto, idGrupoProducto.ToString() },
+                    { IdPlan, idPlan.ToString() },
+                    { NombrePlan, resultado.nombrePlan ?? ValoresAdicionales.Null }
+                });
+            return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, Guid.Empty, resultado.nombrePlan, cancellationToken);
         }
 
         // Si no encontramos el plan, usar fallback
+        _loggerEventGrid.Warning(
+            "Plan NO encontrado en planes-con-precios, usando fallback para determinar tipo",
+            new Dictionary<string, string>
+            {
+                { IdSponsor, idSponsor.ToString() },
+                { IdGrupoProducto, idGrupoProducto.ToString() },
+                { IdPlan, idPlan.ToString() }
+            });
         _loggerEventGrid.Warning(
             "Plan no encontrado en planes-con-precios, usando fallback",
             new Dictionary<string, string>
@@ -852,7 +879,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 { IdPlan, idPlan.ToString() }
             });
         
-        return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, cancellationToken, null);
+        return await ManejarFallbackTipoPlanAsync(idSponsor, idPlan, Guid.Empty, null, cancellationToken);
     }
 
     /// <summary>
@@ -861,22 +888,46 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     private async Task<(bool esPersona, string? nombrePlan)> ManejarFallbackTipoPlanAsync(
         long idSponsor,
         int idPlan,
-        CancellationToken cancellationToken,
-        string? nombrePlanDesdeCatalogo)
+        Guid idVentas,
+        string? nombrePlanDesdeCatalogo,
+        CancellationToken cancellationToken)
     {
         if (nombrePlanDesdeCatalogo != null)
         {
             _loggerEventGrid.Warning(
-                "Plan encontrado en planes-con-precios pero no se pudo determinar el tipo, usando fallback",
+                "Plan encontrado en planes-con-precios pero no se pudo determinar el tipo, usando fallback (DeterminarTipoPlanAsync)",
                 new Dictionary<string, string>
                 {
                     { IdSponsor, idSponsor.ToString() },
                     { IdPlan, idPlan.ToString() },
-                    { NombrePlan, nombrePlanDesdeCatalogo }
+                    { NombrePlan, nombrePlanDesdeCatalogo },
+                    { "MetodoFallback", "DeterminarTipoPlanAsync" }
+                });
+        }
+        else
+        {
+            _loggerEventGrid.Warning(
+                "Plan NO encontrado en planes-con-precios, usando fallback (DeterminarTipoPlanAsync)",
+                new Dictionary<string, string>
+                {
+                    { IdSponsor, idSponsor.ToString() },
+                    { IdPlan, idPlan.ToString() },
+                    { "MetodoFallback", "DeterminarTipoPlanAsync" }
                 });
         }
 
         var esPersona = await DeterminarTipoPlanAsync(idSponsor, 0, idPlan, cancellationToken);
+        
+        _loggerEventGrid.Info(
+            $"Resultado del fallback DeterminarTipoPlanAsync: esPersona = {esPersona}",
+            new Dictionary<string, string>
+            {
+                { IdSponsor, idSponsor.ToString() },
+                { IdPlan, idPlan.ToString() },
+                { EsPersona, esPersona.ToString() },
+                { NombrePlan, nombrePlanDesdeCatalogo ?? ValoresAdicionales.Null }
+            });
+        
         return (esPersona, nombrePlanDesdeCatalogo);
     }
 
@@ -895,8 +946,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Obtiene el idEmpresa (IdAffinity) desde CompaniaNegocio usando gRPC
+    /// Si no se puede obtener, retorna 9 por defecto para pruebas
     /// </summary>
-    private async Task<int?> ObtenerIdEmpresaDesdeCompaniaAsync(Guid idVentas, Guid idCompania, CancellationToken cancellationToken)
+    private async Task<int> ObtenerIdEmpresaDesdeCompaniaAsync(Guid idVentas, Guid idCompania, CancellationToken cancellationToken)
     {
         try
         {
@@ -911,7 +963,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         catch (RpcException ex) when (ex.StatusCode == Grpc.Core.StatusCode.NotFound || ex.StatusCode == Grpc.Core.StatusCode.Unavailable)
         {
             _loggerEventGrid.Warning(
-                "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC",
+                "No se pudo obtener IdAffinity desde CompaniaNegocio mediante gRPC, usando valor por defecto 9",
                 new Dictionary<string, string>
                 {
                     { IdVentas, idVentas.ToString() },
@@ -919,15 +971,26 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                     { StatusCode, ex.StatusCode.ToString() }
                 });
         }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al obtener IdAffinity desde CompaniaNegocio mediante gRPC, usando valor por defecto 9",
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { IdCompania, idCompania.ToString() },
+                    { "Error", ex.Message }
+                });
+        }
 
         _loggerEventGrid.Warning(
-            "No se encontró IdAffinity del Sponsor",
+            "No se encontró IdAffinity del Sponsor, usando valor por defecto 9",
             new Dictionary<string, string>
             {
                 { IdVentas, idVentas.ToString() },
                 { "IdCompania", idCompania.ToString() }
             });
-        return null;
+        return 9; // Valor por defecto para pruebas
     }
 
     /// <summary>
@@ -958,7 +1021,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             venta.IdIntervinienteTipoFacturacion, cancellationToken);
         var metodosPago = await ObtenerMetodosPagoAsync(venta, cancellationToken);
         var metodoPagoActivo = metodosPago.FirstOrDefault(mp => mp.Activo);
-        var (idTipoPago, tipoCuenta, numeroCuenta) = ExtraerDatosMetodoPago(metodoPagoActivo);
+        var (idTipoPago, tipoCuenta, numeroCuenta, _) = ExtraerDatosMetodoPago(metodoPagoActivo);
         var idTipoCliente = CalcularIdTipoCliente(venta);
         var clienteTitular = await _repositorios.ClienteRepositorio.ObtenerPorIdAsync(
             venta.IdClienteTipoTitular, cancellationToken);
@@ -985,6 +1048,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         DatosRegistroAffinity datosRegistro,
         CancellationToken cancellationToken)
     {
+        _loggerEventGrid.Info(
+            $"Registrando en Affinity: Tipo de plan determinado = {(esPersona ? "PERSONA" : "BIENES")}",
+            new Dictionary<string, string>
+            {
+                { IdVentas, venta.IdVentas.ToString() },
+                { IdPlan, venta.IdPlan.ToString() },
+                { IdGrupoProducto, venta.IdGrupoProducto.ToString() },
+                { EsPersona, esPersona.ToString() },
+                { "TipoRegistro", esPersona ? "RegistrarPersona" : "RegistrarBienes" }
+            });
+
         if (esPersona)
         {
             var resultadoPersona = await RegistrarPersonaEnAffinityAsync(
@@ -1012,46 +1086,52 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     }
 
     /// <summary>
+    /// Datos para construir request enriquecido con registro
+    /// </summary>
+    private sealed record DatosRequestEnriquecidoConRegistro(
+        GenerarCertificadoDesdeVentaRequest Request,
+        Venta Venta,
+        int IdEmpresa,
+        DatosRegistroAffinity DatosRegistro,
+        string? NumeroCertificado,
+        long? IdContratoAffinity,
+        string? NombrePlan,
+        Guid? IdUsuario);
+
+    /// <summary>
     /// Construye el GenerarCertificadoRequest enriquecido con todos los datos
     /// </summary>
-    private GenerarCertificadoRequest ConstruirRequestEnriquecidoConRegistro(
-        GenerarCertificadoDesdeVentaRequest request,
-        Venta venta,
-        int idEmpresa,
-        DatosRegistroAffinity datosRegistro,
-        string? numeroCertificado,
-        long? idContratoAffinity,
-        string? nombrePlan,
-        Guid? idUsuario)
+    private static GenerarCertificadoRequest ConstruirRequestEnriquecidoConRegistro(
+        DatosRequestEnriquecidoConRegistro datos)
     {
-        var numeroPoliza = idContratoAffinity?.ToString();
+        var numeroPoliza = datos.IdContratoAffinity?.ToString();
 
         return new GenerarCertificadoRequest(
-            idEmpresa: idEmpresa,
-            idTipoCliente: datosRegistro.IdTipoCliente,
-            idPlan: venta.IdPlan,
-            idTipoPago: datosRegistro.IdTipoPago,
-            NombresCompletos: datosRegistro.DatosTitular.NombresCompletos,
-            SoloNombres: datosRegistro.DatosTitular.Nombres,
-            SoloApellidos: datosRegistro.DatosTitular.Apellidos,
-            NumeroIdentificacion: datosRegistro.DatosTitular.NumeroIdentificacion,
-            TipoIdentificacion: datosRegistro.DatosTitular.TipoIdentificacion,
-            TipoIdentificacion2: datosRegistro.DatosTitular.TipoIdentificacion2,
-            NumeroIdentificacion2: datosRegistro.IntervinienteFacturacion?.NumeroIdentificacion,
-            FechaNacimiento: datosRegistro.DatosTitular.FechaNacimiento,
-            NombrePlan: nombrePlan,
+            idEmpresa: datos.IdEmpresa,
+            idTipoCliente: datos.DatosRegistro.IdTipoCliente,
+            idPlan: datos.Venta.IdPlan,
+            idTipoPago: datos.DatosRegistro.IdTipoPago,
+            NombresCompletos: datos.DatosRegistro.DatosTitular.NombresCompletos,
+            SoloNombres: datos.DatosRegistro.DatosTitular.Nombres,
+            SoloApellidos: datos.DatosRegistro.DatosTitular.Apellidos,
+            NumeroIdentificacion: datos.DatosRegistro.DatosTitular.NumeroIdentificacion,
+            TipoIdentificacion: datos.DatosRegistro.DatosTitular.TipoIdentificacion,
+            TipoIdentificacion2: datos.DatosRegistro.DatosTitular.TipoIdentificacion2,
+            NumeroIdentificacion2: datos.DatosRegistro.IntervinienteFacturacion?.NumeroIdentificacion,
+            FechaNacimiento: datos.DatosRegistro.DatosTitular.FechaNacimiento,
+            NombrePlan: datos.NombrePlan,
             NumeroPoliza: numeroPoliza,
-            PrecioMensual: venta.Monto,
-            HtmlCoberturas: null, // Se obtiene automáticamente en GenerarCertificadoCasoDeUso
-            TipoCuenta: datosRegistro.TipoCuenta,
-            NumeroCuenta: datosRegistro.NumeroCuenta,
-            DirectorioBase: null, // Se obtiene automáticamente del servicio de imágenes
-            EstadoVentaCodigo: venta.IdCatEstado,
-            NumeroCertificado: numeroCertificado,
-            IdVentas: request.IdVentas,
-            IdGeneradoPorUsuario: idUsuario, // Se obtiene del token del usuario
-            IdContratoAffinity: idContratoAffinity.HasValue && idContratoAffinity.Value <= int.MaxValue && idContratoAffinity.Value >= int.MinValue 
-                ? (int?)idContratoAffinity.Value 
+            PrecioMensual: datos.Venta.Monto,
+            HtmlCoberturas: null,
+            TipoCuenta: datos.DatosRegistro.TipoCuenta,
+            NumeroCuenta: datos.DatosRegistro.NumeroCuenta,
+            DirectorioBase: null,
+            EstadoVentaCodigo: datos.Venta.IdCatEstado,
+            NumeroCertificado: datos.NumeroCertificado,
+            IdVentas: datos.Request.IdVentas,
+            IdGeneradoPorUsuario: datos.IdUsuario,
+            IdContratoAffinity: datos.IdContratoAffinity.HasValue && datos.IdContratoAffinity.Value <= int.MaxValue && datos.IdContratoAffinity.Value >= int.MinValue 
+                ? (int?)datos.IdContratoAffinity.Value 
                 : null
         );
     }
@@ -1059,7 +1139,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Clase auxiliar para agrupar datos necesarios para el registro en Affinity
     /// </summary>
-    private class DatosRegistroAffinity
+    private sealed class DatosRegistroAffinity
     {
         public DatosCliente DatosTitular { get; set; } = null!;
         public Interviniente? IntervinienteFacturacion { get; set; }
@@ -1125,24 +1205,33 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         if (!planesResponse.TryGetProperty(ClavesJson.Data, out var dataElement))
             return null;
 
-        // Buscar data.productos (estructura de planes-con-precios)
-        if (dataElement.TryGetProperty(ClavesJson.Productos, out var productosElement) && 
-            productosElement.ValueKind == JsonValueKind.Array)
-        {
-            return productosElement;
-        }
-        // Buscar data.planes (estructura alternativa)
-        if (dataElement.TryGetProperty(ClavesJson.Planes, out var planesElement) && 
-            planesElement.ValueKind == JsonValueKind.Array)
-        {
-            return planesElement;
-        }
+        var resultado = BuscarArrayEnPropiedad(dataElement, ClavesJson.Productos);
+        if (resultado.HasValue)
+            return resultado.Value;
+
+        resultado = BuscarArrayEnPropiedad(dataElement, ClavesJson.Planes);
+        if (resultado.HasValue)
+            return resultado.Value;
+
         // Intentar estructura GET (data es array directamente)
         if (dataElement.ValueKind == JsonValueKind.Array)
         {
             return dataElement;
         }
 
+        return null;
+    }
+
+    /// <summary>
+    /// Busca un array en una propiedad del JsonElement
+    /// </summary>
+    private static JsonElement? BuscarArrayEnPropiedad(JsonElement elemento, string nombrePropiedad)
+    {
+        if (elemento.TryGetProperty(nombrePropiedad, out var propiedadElement) && 
+            propiedadElement.ValueKind == JsonValueKind.Array)
+        {
+            return propiedadElement;
+        }
         return null;
     }
 
@@ -1154,18 +1243,14 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         if (!planesResponse.TryGetProperty(ClavesJson.Datos, out var datosElement))
             return null;
 
-        // Buscar datos.productos
-        if (datosElement.TryGetProperty(ClavesJson.Productos, out var productosElementDatos) && 
-            productosElementDatos.ValueKind == JsonValueKind.Array)
-        {
-            return productosElementDatos;
-        }
-        // Buscar datos.planes
-        if (datosElement.TryGetProperty(ClavesJson.Planes, out var planesElementDatos) && 
-            planesElementDatos.ValueKind == JsonValueKind.Array)
-        {
-            return planesElementDatos;
-        }
+        var resultado = BuscarArrayEnPropiedad(datosElement, ClavesJson.Productos);
+        if (resultado.HasValue)
+            return resultado.Value;
+
+        resultado = BuscarArrayEnPropiedad(datosElement, ClavesJson.Planes);
+        if (resultado.HasValue)
+            return resultado.Value;
+
         // Intentar estructura GET (datos es array directamente)
         if (datosElement.ValueKind == JsonValueKind.Array)
         {
@@ -1178,7 +1263,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un plan en un array de planes con precios y determina si es de tipo persona
     /// </summary>
-    private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPlanesConPrecios(JsonElement? planesArray, int idPlan)
+    private (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnPlanesConPrecios(JsonElement? planesArray, int idPlan)
     {
         if (!planesArray.HasValue || planesArray.Value.ValueKind != JsonValueKind.Array)
         {
@@ -1205,13 +1290,13 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 {
                     nombrePlan = nombrePlanElement.GetString();
                 }
-                else if (plan.TryGetProperty(ClavesJson.Nombre, out var nombreElement))
+                else if (plan.TryGetProperty(ClavesJson.ClaveNombre, out var nombreElement))
                 {
                     nombrePlan = nombreElement.GetString();
                 }
 
                 // Buscar el tipo de plan en diferentes ubicaciones del JSON
-                var tipoPlanResultado = BuscarTipoPlanEnPlan(plan);
+                var tipoPlanResultado = BuscarTipoPlanEnPlan(plan, idPlan);
                 if (tipoPlanResultado.HasValue)
                 {
                     return (true, tipoPlanResultado.Value, nombrePlan);
@@ -1219,6 +1304,14 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
                 // Si encontramos el plan pero no podemos determinar el tipo, retornar encontrado pero sin tipo
                 // Esto permitirá que el fallback intente determinar el tipo
+                _loggerEventGrid.Warning(
+                    "Plan encontrado en planes-con-precios pero NO se pudo determinar el tipo (esPersona es null). Se intentará usar fallback.",
+                    new Dictionary<string, string>
+                    {
+                        { IdPlan, idPlan.ToString() },
+                        { NombrePlan, nombrePlan ?? ValoresAdicionales.Null },
+                        { "PlanIdEncontrado", planId.Value.ToString() }
+                    });
                 return (true, null, nombrePlan);
             }
         }
@@ -1228,25 +1321,59 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca el tipo de plan (persona/bienes) en diferentes ubicaciones del elemento plan JSON
     /// </summary>
-    private static bool? BuscarTipoPlanEnPlan(JsonElement plan)
+    private bool? BuscarTipoPlanEnPlan(JsonElement plan, int idPlan)
     {
-        // Buscar plan_product_type_name en metadata
-        var resultadoMetadata = BuscarTipoPlanEnMetadata(plan);
-        if (resultadoMetadata.HasValue)
-            return resultadoMetadata.Value;
+        var resultado = BuscarTipoPlanEnMetadata(plan);
+        if (resultado.HasValue)
+        {
+            LogTipoPlanEncontrado(idPlan, resultado.Value, "metadata.tipoProducto");
+            return resultado.Value;
+        }
 
-        // Buscar plan_product_type_name directamente en el plan
-        var resultadoPlanProductType = BuscarTipoPlanPorPlanProductTypeName(plan);
-        if (resultadoPlanProductType.HasValue)
-            return resultadoPlanProductType.Value;
+        resultado = BuscarTipoPlanPorPlanProductTypeName(plan);
+        if (resultado.HasValue)
+        {
+            LogTipoPlanEncontrado(idPlan, resultado.Value, "plan_product_type_name");
+            return resultado.Value;
+        }
 
-        // Buscar tipoCliente directamente en el plan
-        var resultadoTipoCliente = BuscarTipoPlanPorTipoCliente(plan);
-        if (resultadoTipoCliente.HasValue)
-            return resultadoTipoCliente.Value;
+        resultado = BuscarTipoPlanPorTipoCliente(plan);
+        if (resultado.HasValue)
+        {
+            LogTipoPlanEncontrado(idPlan, resultado.Value, "tipoCliente");
+            return resultado.Value;
+        }
 
-        // Buscar tipoProducto directamente en el plan
-        return BuscarTipoPlanPorTipoProducto(plan);
+        resultado = BuscarTipoPlanPorTipoProducto(plan);
+        if (resultado.HasValue)
+        {
+            LogTipoPlanEncontrado(idPlan, resultado.Value, "tipoProducto");
+            return resultado.Value;
+        }
+
+        _loggerEventGrid.Warning(
+            "No se encontró ningún campo que indique el tipo de plan en el JSON del plan",
+            new Dictionary<string, string>
+            {
+                { IdPlan, idPlan.ToString() },
+                { "CamposBuscados", "metadata.tipoProducto, plan_product_type_name, tipoCliente, tipoProducto" }
+            });
+        return null;
+    }
+
+    /// <summary>
+    /// Registra en el log cuando se encuentra el tipo de plan
+    /// </summary>
+    private void LogTipoPlanEncontrado(int idPlan, bool esPersona, string fuente)
+    {
+        _loggerEventGrid.Info(
+            $"Tipo de plan determinado desde {fuente}: esPersona = {esPersona}",
+            new Dictionary<string, string>
+            {
+                { IdPlan, idPlan.ToString() },
+                { EsPersona, esPersona.ToString() },
+                { "Fuente", fuente }
+            });
     }
 
     /// <summary>
@@ -1334,14 +1461,14 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Busca un plan en un array y determina si es de tipo persona
     /// </summary>
-    private static bool? BuscarTipoPlanEnArray(JsonElement planesArray, int idPlan)
+    private bool? BuscarTipoPlanEnArray(JsonElement planesArray, int idPlan)
     {
         foreach (var plan in planesArray.EnumerateArray())
         {
             var planId = ObtenerPlanIdDelElemento(plan);
             if (planId.HasValue && planId.Value == (long)idPlan)
             {
-                return BuscarTipoPlanEnPlan(plan);
+                return BuscarTipoPlanEnPlan(plan, idPlan);
             }
         }
         return null;
@@ -1363,39 +1490,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         return null;
     }
 
-
-    /// <summary>
-    /// Busca el plan en las variantes mensual y anual de un elemento contenido/estructura
-    /// </summary>
-    private static (bool encontrado, bool? esPersona, string? nombrePlan) BuscarPlanEnVariantesContenido(
-        JsonElement contenidoElement, 
-        int idPlan, 
-        string? tipoProductoSuperior, 
-        string? nombrePlanSuperior)
-    {
-        if (contenidoElement.TryGetProperty(ClavesJson.Mensual, out var mensualElement))
-        {
-            if (BuscarPlanEnVariante(mensualElement, idPlan))
-            {
-                var nombrePlan = mensualElement.TryGetProperty(ClavesJson.NombrePlan, out var nombreVariante) 
-                    ? nombreVariante.GetString() 
-                    : nombrePlanSuperior;
-                return (true, tipoProductoSuperior?.Equals(ValoresTipoPlan.Persona, StringComparison.OrdinalIgnoreCase) == true, nombrePlan);
-            }
-        }
-        else if (contenidoElement.TryGetProperty(ClavesJson.Anual, out var anualElement))
-        {
-            if (BuscarPlanEnVariante(anualElement, idPlan))
-            {
-                var nombrePlan = anualElement.TryGetProperty(ClavesJson.NombrePlan, out var nombreVariante) 
-                    ? nombreVariante.GetString() 
-                    : nombrePlanSuperior;
-                return (true, tipoProductoSuperior?.Equals(ValoresTipoPlan.Persona, StringComparison.OrdinalIgnoreCase) == true, nombrePlan);
-            }
-        }
-        
-        return (false, null, null);
-    }
 
     /// <summary>
     /// Convierte un IdAffinity de long a int, validando el rango
@@ -1678,13 +1772,17 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             }
 
             // Por defecto, asumir que es persona si no se puede determinar
+            // ADVERTENCIA: Este es un fallback que puede causar que planes de bienes se registren como persona
             _loggerEventGrid.Warning(
-                "No se pudo determinar el tipo de plan, se asume PERSONA por defecto",
+                "⚠️ ADVERTENCIA: No se pudo determinar el tipo de plan después de todos los intentos, se asume PERSONA por defecto. " +
+                "Esto puede causar que planes de BIENES se registren incorrectamente como PERSONA.",
                 new Dictionary<string, string>
                 {
-                            { IdSponsor, idSponsor.ToString() },
+                    { IdSponsor, idSponsor.ToString() },
                     { IdProducto, idProducto.ToString() },
-                    { IdPlan, idPlan.ToString() }
+                    { IdPlan, idPlan.ToString() },
+                    { "TipoAsumido", "PERSONA (por defecto)" },
+                    { "Advertencia", "Verificar manualmente si este plan debería ser BIENES" }
                 });
             return true;
         }
@@ -1989,7 +2087,6 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             }
 
             var codigoNormalizado = codigoProvincia.Trim().ToUpperInvariant();
-            var provinciasEncontradas = new List<string>();
 
             _loggerEventGrid.Info(
                 $"Iniciando búsqueda de provincia en catálogo: código recibido = '{codigoProvincia}', normalizado = '{codigoNormalizado}', total provincias = {respuesta.Datos.Count}",
@@ -2701,76 +2798,10 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             // El campo que debe usarse para Affinity es account_type_category_id (no account_type_id)
             foreach (var tipoCuenta in respuesta.Datos)
             {
-                var accountTypeCode = tipoCuenta.AccountTypeCode;
-                var accountTypeName = tipoCuenta.AccountTypeName;
-                var accountTypeCategoryIdLong = tipoCuenta.AccountTypeCategoryId; // Este es el ID que debe usarse para Affinity
-                var accountTypeIdLong = tipoCuenta.AccountTypeId; // Este NO se usa, solo para referencia
-
-                // Convertir long a int (los IDs de Affinity normalmente caben en int)
-                if (accountTypeCategoryIdLong > int.MaxValue || accountTypeCategoryIdLong < int.MinValue)
+                var resultado = BuscarTipoCuentaEnCatalogo(tipoCuenta, codigoTipoCuenta, codigoNormalizado);
+                if (resultado.HasValue)
                 {
-                    _loggerEventGrid.Warning(
-                        $"AccountTypeCategoryId fuera del rango de int: {accountTypeCategoryIdLong}",
-                        new Dictionary<string, string>
-                        {
-                            { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta },
-                            { "AccountTypeCategoryIdLong", accountTypeCategoryIdLong.ToString() }
-                        });
-                    continue;
-                }
-
-                var accountTypeCategoryId = (int)accountTypeCategoryIdLong;
-
-                // Buscar por código (account_type_code) - comparación directa
-                if (!string.IsNullOrWhiteSpace(accountTypeCode))
-                {
-                    var codeNormalizadoEncontrado = accountTypeCode.Trim().ToUpperInvariant();
-                    if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _loggerEventGrid.Info(
-                            $"Tipo de cuenta encontrado por código: '{codigoTipoCuenta}' -> AccountTypeCategoryId: {accountTypeCategoryId}",
-                            new Dictionary<string, string>
-                            {
-                                { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta },
-                                { "AccountTypeCategoryId", accountTypeCategoryId.ToString() },
-                                { "AccountTypeCode", accountTypeCode },
-                                { "AccountTypeId", accountTypeIdLong.ToString() }
-                            });
-                        return accountTypeCategoryId; // Retornar account_type_category_id
-                    }
-                }
-
-                // Buscar por nombre (account_type_name) si no se encontró por código
-                if (!string.IsNullOrWhiteSpace(accountTypeName))
-                {
-                    var nameNormalizado = accountTypeName.Trim().ToUpperInvariant();
-                    if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _loggerEventGrid.Info(
-                            $"Tipo de cuenta encontrado por nombre: '{codigoTipoCuenta}' -> AccountTypeCategoryId: {accountTypeCategoryId}",
-                            new Dictionary<string, string>
-                            {
-                                { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta },
-                                { "AccountTypeCategoryId", accountTypeCategoryId.ToString() },
-                                { "AccountTypeName", accountTypeName },
-                                { "AccountTypeId", accountTypeIdLong.ToString() }
-                            });
-                        return accountTypeCategoryId; // Retornar account_type_category_id
-                    }
-                }
-
-                // También buscar por account_type_id como string (por si viene como "13")
-                if (codigoNormalizado == accountTypeIdLong.ToString())
-                {
-                    _loggerEventGrid.Info(
-                        $"Tipo de cuenta encontrado por account_type_id: '{codigoTipoCuenta}' -> AccountTypeCategoryId: {accountTypeCategoryId}",
-                        new Dictionary<string, string>
-                        {
-                            { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta },
-                            { "AccountTypeCategoryId", accountTypeCategoryId.ToString() },
-                            { "AccountTypeId", accountTypeIdLong.ToString() }
-                        });
-                    return accountTypeCategoryId; // Retornar account_type_category_id
+                    return resultado.Value;
                 }
             }
 
@@ -2793,6 +2824,137 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 new Dictionary<string, string> { { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta ?? string.Empty } });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Busca un tipo de cuenta en el catálogo por código, nombre o ID
+    /// </summary>
+    private int? BuscarTipoCuentaEnCatalogo(
+        AffinityDtos.TipoCuentaDto tipoCuenta,
+        string codigoTipoCuenta,
+        string codigoNormalizado)
+    {
+        var accountTypeCode = tipoCuenta.AccountTypeCode;
+        var accountTypeName = tipoCuenta.AccountTypeName;
+        var accountTypeCategoryIdLong = tipoCuenta.AccountTypeCategoryId;
+        var accountTypeIdLong = tipoCuenta.AccountTypeId;
+
+        // Convertir long a int (los IDs de Affinity normalmente caben en int)
+        if (accountTypeCategoryIdLong > int.MaxValue || accountTypeCategoryIdLong < int.MinValue)
+        {
+            _loggerEventGrid.Warning(
+                $"AccountTypeCategoryId fuera del rango de int: {accountTypeCategoryIdLong}",
+                new Dictionary<string, string>
+                {
+                    { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta },
+                    { "AccountTypeCategoryIdLong", accountTypeCategoryIdLong.ToString() }
+                });
+            return null;
+        }
+
+        var accountTypeCategoryId = (int)accountTypeCategoryIdLong;
+
+        // Buscar por código (account_type_code)
+        var resultadoPorCodigo = BuscarTipoCuentaPorCodigo(
+            accountTypeCode, codigoTipoCuenta, codigoNormalizado, accountTypeCategoryId, accountTypeIdLong);
+        if (resultadoPorCodigo.HasValue)
+        {
+            return resultadoPorCodigo.Value;
+        }
+
+        // Buscar por nombre (account_type_name)
+        var resultadoPorNombre = BuscarTipoCuentaPorNombre(
+            accountTypeName, codigoTipoCuenta, codigoNormalizado, accountTypeCategoryId, accountTypeIdLong);
+        if (resultadoPorNombre.HasValue)
+        {
+            return resultadoPorNombre.Value;
+        }
+
+        // Buscar por account_type_id como string
+        if (codigoNormalizado == accountTypeIdLong.ToString())
+        {
+            LogTipoCuentaEncontrado(codigoTipoCuenta, accountTypeCategoryId, "account_type_id", accountTypeIdLong);
+            return accountTypeCategoryId;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Busca tipo de cuenta por código
+    /// </summary>
+    private int? BuscarTipoCuentaPorCodigo(
+        string? accountTypeCode,
+        string codigoTipoCuenta,
+        string codigoNormalizado,
+        int accountTypeCategoryId,
+        long accountTypeIdLong)
+    {
+        if (string.IsNullOrWhiteSpace(accountTypeCode))
+        {
+            return null;
+        }
+
+        var codeNormalizadoEncontrado = accountTypeCode.Trim().ToUpperInvariant();
+        if (codeNormalizadoEncontrado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
+        {
+            LogTipoCuentaEncontrado(codigoTipoCuenta, accountTypeCategoryId, "código", accountTypeIdLong, accountTypeCode);
+            return accountTypeCategoryId;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Busca tipo de cuenta por nombre
+    /// </summary>
+    private int? BuscarTipoCuentaPorNombre(
+        string? accountTypeName,
+        string codigoTipoCuenta,
+        string codigoNormalizado,
+        int accountTypeCategoryId,
+        long accountTypeIdLong)
+    {
+        if (string.IsNullOrWhiteSpace(accountTypeName))
+        {
+            return null;
+        }
+
+        var nameNormalizado = accountTypeName.Trim().ToUpperInvariant();
+        if (nameNormalizado.Equals(codigoNormalizado, StringComparison.OrdinalIgnoreCase))
+        {
+            LogTipoCuentaEncontrado(codigoTipoCuenta, accountTypeCategoryId, "nombre", accountTypeIdLong, accountTypeName);
+            return accountTypeCategoryId;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Registra en el log cuando se encuentra un tipo de cuenta
+    /// </summary>
+    private void LogTipoCuentaEncontrado(
+        string codigoTipoCuenta,
+        int accountTypeCategoryId,
+        string tipoBusqueda,
+        long accountTypeIdLong,
+        string? valorEncontrado = null)
+    {
+        var mensaje = $"Tipo de cuenta encontrado por {tipoBusqueda}: '{codigoTipoCuenta}' -> AccountTypeCategoryId: {accountTypeCategoryId}";
+        var diccionario = new Dictionary<string, string>
+        {
+            { ClavesLogging.CodigoTipoCuenta, codigoTipoCuenta },
+            { "AccountTypeCategoryId", accountTypeCategoryId.ToString() },
+            { "AccountTypeId", accountTypeIdLong.ToString() }
+        };
+
+        if (valorEncontrado != null)
+        {
+            var clave = tipoBusqueda == "código" ? "AccountTypeCode" : "AccountTypeName";
+            diccionario[clave] = valorEncontrado;
+        }
+
+        _loggerEventGrid.Info(mensaje, diccionario);
     }
 
     /// <summary>
@@ -2916,7 +3078,19 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             var (tipoCuenta, numeroCuenta, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoAsync(
                 metodoPagoActivo, cancellationToken);
             
-            ValidarDatosRequeridosPersona(intervinienteTitular, datosTitular, numeroCuenta);
+            ValidarDatosRequeridosPersona(intervinienteTitular, datosTitular);
+            
+            // Loguear si la dirección está vacía
+            if (string.IsNullOrWhiteSpace(intervinienteTitular.Direccion))
+            {
+                _loggerEventGrid.Warning(
+                    "La dirección del interviniente titular está vacía, se enviará vacío",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, venta.IdVentas.ToString() },
+                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() }
+                    });
+            }
             
             var datosUbicacion = new DatosUbicacionAffinity(provinciaIdAffinity, ciudadIdAffinity);
             var datosContacto = new DatosContactoAffinity(telefono, tipoTelefonoAcronimo, email);
@@ -3158,25 +3332,46 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
 
     /// <summary>
     /// Prepara los datos del método de pago y convierte tipo de cuenta a ID de Affinity
+    /// Si IdAffinity viene en el JSON, lo usa directamente; de lo contrario, convierte el código de tipo de cuenta
     /// </summary>
     private async Task<(string? tipoCuenta, string numeroCuenta, int tipoCuentaId)> PrepararDatosMetodoPagoAsync(
         MetodoPagoCliente? metodoPagoActivo,
         CancellationToken cancellationToken)
     {
-        var (_, tipoCuenta, numeroCuenta) = ExtraerDatosMetodoPago(metodoPagoActivo);
+        var (_, tipoCuenta, numeroCuenta, idAffinityDelJson) = ExtraerDatosMetodoPago(metodoPagoActivo);
         
         if (string.IsNullOrWhiteSpace(numeroCuenta))
         {
             throw new InvalidOperationException("No se puede registrar: el número de cuenta es requerido");
         }
 
-        var tipoCuentaId = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
-        if (!tipoCuentaId.HasValue)
+        int tipoCuentaId;
+        
+        // Si IdAffinity viene en el JSON, usarlo directamente
+        if (idAffinityDelJson.HasValue)
         {
-            throw new InvalidOperationException($"No se pudo convertir el código de tipo de cuenta '{tipoCuenta}' a ID de Affinity");
+            tipoCuentaId = idAffinityDelJson.Value;
+            _loggerEventGrid.Info(
+                "IdAffinity obtenido desde JSON del método de pago",
+                new Dictionary<string, string>
+                {
+                    { "IdAffinity", tipoCuentaId.ToString() },
+                    { "TipoCuenta", tipoCuenta ?? ValoresAdicionales.Null },
+                    { "NumeroCuenta", numeroCuenta }
+                });
+        }
+        else
+        {
+            // Fallback: convertir código de tipo de cuenta a ID de Affinity
+            var tipoCuentaIdNullable = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
+            if (!tipoCuentaIdNullable.HasValue)
+            {
+                throw new InvalidOperationException($"No se pudo convertir el código de tipo de cuenta '{tipoCuenta}' a ID de Affinity");
+            }
+            tipoCuentaId = tipoCuentaIdNullable.Value;
         }
         
-        return (tipoCuenta, numeroCuenta, tipoCuentaId.Value);
+        return (tipoCuenta, numeroCuenta, tipoCuentaId);
     }
 
     /// <summary>
@@ -3184,13 +3379,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// </summary>
     private static void ValidarDatosRequeridosPersona(
         Interviniente intervinienteTitular,
-        DatosCliente datosTitular,
-        string numeroCuenta)
+        DatosCliente datosTitular)
     {
-        if (string.IsNullOrWhiteSpace(intervinienteTitular.Direccion))
-        {
-            throw new InvalidOperationException("No se puede registrar persona: la dirección es requerida");
-        }
+        // La dirección se maneja en ConstruirRequestRegistrarPersona con valor por defecto si está vacía
         
         if (!datosTitular.FechaNacimiento.HasValue)
         {
@@ -3201,12 +3392,12 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Datos de ubicación para Affinity
     /// </summary>
-    private record DatosUbicacionAffinity(int ProvinciaId, int CiudadId);
+    private sealed record DatosUbicacionAffinity(int ProvinciaId, int CiudadId);
 
     /// <summary>
     /// Datos de contacto para Affinity
     /// </summary>
-    private record DatosContactoAffinity(string Telefono, string TipoTelefonoAcronimo, string Email);
+    private sealed record DatosContactoAffinity(string Telefono, string TipoTelefonoAcronimo, string Email);
 
     /// <summary>
     /// Datos de método de pago para Affinity
@@ -3216,7 +3407,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     /// <summary>
     /// Datos de vendedor y zona para Affinity
     /// </summary>
-    private record DatosVendedorZonaAffinity(int VendedorId, int? ZonificacionId);
+    private sealed record DatosVendedorZonaAffinity(int VendedorId, int? ZonificacionId);
 
     /// <summary>
     /// Construye el request para registrar persona en Affinity
@@ -3231,6 +3422,9 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
         int idPlan,
         DatosMetodoPagoAffinity datosMetodoPago)
     {
+        // Obtener dirección del interviniente, usar string vacío si está vacía
+        var direccion = intervinienteTitular.Direccion ?? string.Empty;
+
         return new
         {
             codigoIdentificacion = datosTitular.TipoIdentificacion ?? "CED",
@@ -3243,7 +3437,7 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
             vendedorId = datosVendedorZona.VendedorId,
             zonificacionId = datosVendedorZona.ZonificacionId,
             ciudadId = datosUbicacion.CiudadId,
-            direccion = intervinienteTitular.Direccion,
+            direccion = direccion,
             telefono = datosContacto.Telefono,
             tipoTelefonoAcronimo = datosContacto.TipoTelefonoAcronimo,
             email = datosContacto.Email,
@@ -3307,369 +3501,41 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
     {
         try
         {
-            var catalogosBaseUrl = _configuration[CatalogosApiBaseUrl];
-            if (string.IsNullOrWhiteSpace(catalogosBaseUrl))
-            {
-                throw new InvalidOperationException("La configuración 'CatalogosApi:BaseUrl' no está definida");
-            }
-
-            // Obtener valores dinámicos
-            var intervinienteTitular = intervinienteFacturacion ?? 
-                (clienteTitular != null ? await _repositorios.IntervinienteRepositorio.ObtenerPorIdAsync(
-                    clienteTitular.IdIntervinientes, cancellationToken) : null);
-
-            // Validar que tenemos los datos necesarios
-            if (intervinienteTitular == null)
-            {
-                throw new InvalidOperationException("No se puede registrar propiedad: el interviniente titular es requerido");
-            }
-
-            // Obtener inmuebles de la venta (los datos de dirección vienen de aquí)
-            var inmuebles = await _repositorios.InmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
-                venta.IdVentas, cancellationToken);
+            ValidarConfiguracionCatalogos();
+            var intervinienteTitular = await ObtenerIntervinienteTitularAsync(
+                intervinienteFacturacion, clienteTitular, cancellationToken);
+            var inmueble = await ObtenerInmuebleDeVentaAsync(venta.IdVentas, cancellationToken);
             
-            if (inmuebles == null || inmuebles.Count == 0)
-            {
-                throw new InvalidOperationException(
-                    $"No se puede registrar propiedad: no se encontraron inmuebles para la venta {venta.IdVentas}. " +
-                    $"Los datos de dirección del bien deben venir de la tabla Ventas.Inmuebles.");
-            }
-
-            // Usar el primer inmueble activo (generalmente hay uno por venta)
-            var inmueble = inmuebles.FirstOrDefault(i => i.Activo) ?? inmuebles[0];
-            
-            _loggerEventGrid.Info(
-                "Inmueble encontrado para registrar propiedad",
-                new Dictionary<string, string>
-                {
-                    { IdVentas, venta.IdVentas.ToString() },
-                    { "IdInmuebles", inmueble.IdInmuebles.ToString() },
-                    { "IdCatProvincia", inmueble.IdCatProvincia },
-                    { "IdCatCiudad", inmueble.IdCatCiudad },
-                    { CallePrincipal, inmueble.CallePrincipal },
-                    { Sector, inmueble.Sector }
-                });
-
-            // Normalizar código de provincia desde el inmueble (no del interviniente)
-            // La BD puede tener: "NO_APLICA", valores vacíos, códigos como "PICH", o GUIDs
-            var codigoProvinciaOriginal = inmueble.IdCatProvincia;
-            var codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
-            
-            // Registrar warning si se usó valor por defecto
-            if (string.IsNullOrWhiteSpace(codigoProvinciaOriginal) || 
-                codigoProvinciaOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase))
-            {
-                _loggerEventGrid.Warning(
-                    $"Provincia del interviniente normalizada: '{codigoProvinciaOriginal}' -> '{codigoProvincia}'",
-                    new Dictionary<string, string>
-                    {
-                        { IdVentas, venta.IdVentas.ToString() },
-                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
-                        { IdCatProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
-                        { CodigoProvinciaNormalizado, codigoProvincia }
-                    });
-            }
-
-            // Normalizar código de ciudad si la provincia es Pichincha (PIC)
-            var codigoCiudadOriginal = intervinienteTitular.IdCatCiudad;
-            var codigoCiudad = codigoCiudadOriginal;
-            
-            // Si la provincia es Pichincha (PIC) y la ciudad está vacía o es "NO_APLICA", usar QUITO por defecto
-            if (codigoProvincia == CodigosProvincia.Pic && 
-                (string.IsNullOrWhiteSpace(codigoCiudadOriginal) || 
-                codigoCiudadOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase)))
-            {
-                codigoCiudad = "QUITO"; // Valor por defecto cuando provincia es Pichincha
-                _loggerEventGrid.Warning(
-                    $"Ciudad del interviniente normalizada: '{codigoCiudadOriginal}' -> '{codigoCiudad}' (provincia: {codigoProvincia})",
-                    new Dictionary<string, string>
-                    {
-                        { IdVentas, venta.IdVentas.ToString() },
-                        { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
-                        { IdCatCiudadOriginal, codigoCiudadOriginal ?? ValoresAdicionales.Null },
-                        { CodigoCiudadNormalizado, codigoCiudad }
-                    });
-            }
-            
-            if (string.IsNullOrWhiteSpace(codigoCiudad))
-            {
-                throw new InvalidOperationException("No se puede registrar propiedad: la ciudad del interviniente es requerida");
-            }
-
-            // Convertir códigos de catálogo a IDs de Affinity
-            _loggerEventGrid.Warning(
-                $"Buscando provincia en catálogo de Affinity: código normalizado = '{codigoProvincia}'",
-                new Dictionary<string, string>
-                {
-                    { IdVentas, venta.IdVentas.ToString() },
-                    { CodigoProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
-                    { CodigoProvinciaNormalizado, codigoProvincia }
-                });
-            
-            var provinciaIdAffinityNullable = await ConvertirCodigoProvinciaAIdAffinityAsync(
-                codigoProvincia, cancellationToken);
-            
-            if (!provinciaIdAffinityNullable.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"No se pudo convertir el código de provincia '{codigoProvincia}' a ID de Affinity. " +
-                    $"El servicio de catálogos puede no estar disponible o el código no existe en el catálogo. " +
-                    $"Verifique que el servicio 'saludsa-catalogos-api' esté ejecutándose y accesible.");
-            }
-
-            int provinciaIdAffinity = provinciaIdAffinityNullable.Value;
-
-            var ciudadIdAffinityNullable = await ConvertirCodigoCiudadAIdAffinityAsync(
-                codigoCiudad, provinciaIdAffinity, cancellationToken);
-            
-            if (!ciudadIdAffinityNullable.HasValue)
-            {
-                throw new InvalidOperationException(
-                    $"No se pudo convertir el código de ciudad '{codigoCiudad}' a ID de Affinity. " +
-                    $"El servicio de catálogos puede no estar disponible o el código no existe en el catálogo.");
-            }
-
-            int ciudadIdAffinity = ciudadIdAffinityNullable.Value;
-
-            var vendedorIdAffinityNullable = await ObtenerIdAffinityVendedorAsync(venta.IdVendedor, cancellationToken);
-            int vendedorIdAffinity;
-            if (!vendedorIdAffinityNullable.HasValue)
-            {
-                _loggerEventGrid.Warning(
-                    "No se pudo obtener el IdAffinity del vendedor, usando valor hardcodeado como fallback",
-                    new Dictionary<string, string>
-                    {
-                        { IdVendedor, venta.IdVendedor.ToString() },
-                        { VendedorIdAffinityFallback, ValoresAdicionales.VendedorIdAffinityFallback.ToString() }
-                    });
-                vendedorIdAffinity = ValoresAdicionales.VendedorIdAffinityFallback;
-            }
-            else
-            {
-                vendedorIdAffinity = vendedorIdAffinityNullable.Value;
-            }
-
-            // Obtener datos de teléfono
-            var (telefono, _, tipoTelefonoId) = ObtenerDatosTelefono(intervinienteTitular);
-
-            // Obtener email: primero desde intervinientes, luego desde Contactos, y finalmente usar hardcode
-            var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
-            
-            if (string.IsNullOrWhiteSpace(email))
-            {
-                // Intentar obtener desde Clientes.Contactos usando IdClienteTipoTitular
-                email = await ObtenerEmailDesdeContactosAsync(venta.IdClienteTipoTitular, cancellationToken);
-            }
-
-            if (string.IsNullOrWhiteSpace(email))
-            {
-                _loggerEventGrid.Warning(
-                    "No se pudo obtener el email del cliente, usando valor hardcodeado como fallback",
-                    new Dictionary<string, string>
-                    {
-                        { IdVentas, venta.IdVentas.ToString() },
-                        { IdClienteTipoTitular, venta.IdClienteTipoTitular.ToString() },
-                        { "EmailFallback", ValoresAdicionales.EmailFallback }
-                    });
-                email = ValoresAdicionales.EmailFallback; // Valor hardcodeado por defecto para probar el flujo
-            }
-
-            // Construir dirección desde los campos del inmueble
+            LogInmuebleEncontrado(venta.IdVentas, inmueble);
+            var (codigoProvincia, codigoCiudad) = await NormalizarCodigosUbicacionAsync(
+                inmueble, intervinienteTitular, venta.IdVentas, cancellationToken);
+            var (provinciaIdAffinity, ciudadIdAffinity) = await ConvertirCodigosUbicacionAIdsAsync(
+                codigoProvincia, codigoCiudad, venta.IdVentas, cancellationToken);
+            var vendedorIdAffinity = await ObtenerVendedorIdAffinityConFallbackAsync(venta.IdVendedor, cancellationToken);
+            var (telefono, tipoTelefonoId) = ObtenerDatosTelefonoParaBienes(intervinienteTitular);
+            var email = await ObtenerEmailConFallbackAsync(
+                intervinienteTitular, intervinienteFacturacion, venta.IdClienteTipoTitular, venta.IdVentas, cancellationToken);
             var direccion = ConstruirDireccionDesdeInmueble(inmueble);
-            
-            _loggerEventGrid.Info(
-                "Dirección construida desde inmueble",
-                new Dictionary<string, string>
-                {
-                    { IdVentas, venta.IdVentas.ToString() },
-                    { "IdInmuebles", inmueble.IdInmuebles.ToString() },
-                    { "Direccion", direccion },
-                    { CallePrincipal, inmueble.CallePrincipal ?? ValoresAdicionales.Null },
-                    { Sector, inmueble.Sector ?? ValoresAdicionales.Null },
-                    { NumeroCasa, inmueble.NumeroCasa ?? ValoresAdicionales.Null }
-                });
+            LogDireccionConstruida(venta.IdVentas, inmueble, direccion);
+            var (tipoCuenta, numeroCuenta, tipoCuentaIdAffinity) = await PrepararDatosMetodoPagoParaBienesAsync(
+                metodoPagoActivo, venta.IdVentas, cancellationToken);
+            var codigoIdentificacion = await ObtenerCodigoIdentificacionConFallbackAsync(
+                datosTitular.TipoIdentificacion, venta.IdVentas, cancellationToken);
+            var (tieneCoberturaEstructura, estructuraId, nombreNegocio) = DeterminarCoberturasYBienes(inmueble, intervinienteTitular);
+            var tieneCoberturaContenido = true; // Por defecto, los bienes tienen cobertura de contenido
 
-            // Extraer datos del método de pago
-            var (_, tipoCuenta, numeroCuenta) = ExtraerDatosMetodoPago(metodoPagoActivo);
-            
-            _loggerEventGrid.Info(
-                "Datos del método de pago extraídos",
-                new Dictionary<string, string>
-                {
-                    { IdVentas, venta.IdVentas.ToString() },
-                    { ClavesJson.TipoCuenta, tipoCuenta ?? ValoresAdicionales.Null },
-                    { ClavesJson.NumeroCuenta, numeroCuenta ?? ValoresAdicionales.Null },
-                    { "MetodoPagoActivo", metodoPagoActivo != null ? "true" : "false" }
-                });
-            
-            if (string.IsNullOrWhiteSpace(numeroCuenta))
-            {
-                // Hardcodeado: usar número de cuenta por defecto si no hay método de pago
-                numeroCuenta = ValoresAdicionales.NumeroCuentaFallback;
-                _loggerEventGrid.Warning(
-                    "No se encontró número de cuenta en método de pago, usando valor hardcodeado",
-                    new Dictionary<string, string>
-                    {
-                        { IdVentas, venta.IdVentas.ToString() },
-                        { "NumeroCuentaFallback", ValoresAdicionales.NumeroCuentaFallback }
-                    });
-            }
+            LogConstruccionRequestBienes(venta.IdVentas, inmueble, tieneCoberturaContenido, tieneCoberturaEstructura, estructuraId, nombreNegocio);
 
-            var tipoCuentaIdAffinityNullable = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
-            int tipoCuentaIdAffinity;
-            if (!tipoCuentaIdAffinityNullable.HasValue)
-            {
-                // Hardcodeado: usar tipo de cuenta por defecto si no se puede convertir
-                tipoCuentaIdAffinity = ValoresAdicionales.TipoCuentaIdAffinityFallback;
-                _loggerEventGrid.Warning(
-                    $"No se pudo convertir el código de tipo de cuenta '{tipoCuenta}' a ID de Affinity, usando valor hardcodeado",
-                    new Dictionary<string, string>
-                    {
-                        { IdVentas, venta.IdVentas.ToString() },
-                        { ClavesJson.TipoCuenta, tipoCuenta ?? ValoresAdicionales.Null },
-                        { "TipoCuentaIdAffinityFallback", ValoresAdicionales.TipoCuentaIdAffinityFallback.ToString() }
-                    });
-            }
-            else
-            {
-                tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable.Value;
-            }
+            var catalogosBaseUrl = _configuration[CatalogosApiBaseUrl]!;
+            var datosRequest = new DatosRequestRegistrarPropiedad(
+                datosTitular, venta, provinciaIdAffinity, ciudadIdAffinity, vendedorIdAffinity,
+                tipoCuentaIdAffinity, tieneCoberturaContenido, tieneCoberturaEstructura,
+                estructuraId, nombreNegocio, direccion, email, telefono, tipoTelefonoId,
+                inmueble, codigoIdentificacion);
+            var registrarPropiedadRequest = ConstruirRequestRegistrarPropiedad(datosRequest);
 
-            // Obtener código de identificación desde catálogo de Affinity
-            var codigoIdentificacion = ValoresAdicionales.Cedula; // Hardcodeado: código por defecto
-            
-            if (!string.IsNullOrWhiteSpace(datosTitular.TipoIdentificacion))
-            {
-                var codigoIdentificacionObtenido = await ObtenerCodigoIdentificacionDesdeCatalogoAsync(
-                    datosTitular.TipoIdentificacion, cancellationToken);
-                
-                if (!string.IsNullOrWhiteSpace(codigoIdentificacionObtenido))
-                {
-                    codigoIdentificacion = codigoIdentificacionObtenido;
-                }
-                else
-                {
-                    _loggerEventGrid.Warning(
-                        $"No se pudo obtener el código de identificación de Affinity para el tipo '{datosTitular.TipoIdentificacion}', usando valor hardcodeado",
-                        new Dictionary<string, string>
-                        {
-                            { IdVentas, venta.IdVentas.ToString() },
-                            { "TipoIdentificacion", datosTitular.TipoIdentificacion },
-                            { "CodigoIdentificacionFallback", codigoIdentificacion }
-                        });
-                }
-            }
-            else
-            {
-                _loggerEventGrid.Warning(
-                    "No se proporcionó tipo de identificación, usando código hardcodeado",
-                    new Dictionary<string, string>
-                    {
-                        { IdVentas, venta.IdVentas.ToString() },
-                        { "CodigoIdentificacionFallback", codigoIdentificacion }
-                    });
-            }
-
-            // Determinar coberturas basándose en el tipo de bien del inmueble
-            // Si tiene DetalleEstructura, probablemente tiene cobertura de estructura
-            var tieneCoberturaEstructura = !string.IsNullOrWhiteSpace(inmueble.DetalleEstructura) || 
-                                          inmueble.IdCatTipoBien?.Contains("ESTRUCTURA", StringComparison.OrdinalIgnoreCase) == true ||
-                                          inmueble.IdCatTipoBien?.Contains("EDIFICACION", StringComparison.OrdinalIgnoreCase) == true;
-            
-            // Por defecto, los bienes tienen cobertura de contenido
-            var tieneCoberturaContenido = true;
-            
-            // EstructuraId: usar 1 por defecto si tiene cobertura de estructura, null si no
-            var estructuraId = tieneCoberturaEstructura ? (int?)1 : null;
-            
-            // NombreNegocio: usar RazónSocial del interviniente si es jurídico, null si es natural
-            var nombreNegocio = !string.IsNullOrWhiteSpace(intervinienteTitular.RazonSocial) 
-                ? intervinienteTitular.RazonSocial 
-                : null;
-
-            _loggerEventGrid.Info(
-                "Construyendo request para registrar propiedad en Affinity",
-                new Dictionary<string, string>
-                {
-                    { IdVentas, venta.IdVentas.ToString() },
-                    { "IdInmuebles", inmueble.IdInmuebles.ToString() },
-                    { "IdCatTipoBien", inmueble.IdCatTipoBien ?? string.Empty },
-                    { "TieneCoberturaContenido", tieneCoberturaContenido.ToString() },
-                    { "TieneCoberturaEstructura", tieneCoberturaEstructura.ToString() },
-                    { EstructuraId, estructuraId?.ToString() ?? ValoresAdicionales.Null },
-                    { NombreNegocio, nombreNegocio ?? ValoresAdicionales.Null }
-                });
-
-            // Construir el request para registrar propiedad/bienes
-            var registrarPropiedadRequest = new
-            {
-                codigoIdentificacion = codigoIdentificacion,
-                identificacion = datosTitular.NumeroIdentificacion ?? string.Empty,
-                nombre = datosTitular.Nombres ?? string.Empty,
-                apellido = datosTitular.Apellidos ?? string.Empty,
-                fechaNacimiento = datosTitular.FechaNacimiento?.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                vendedorId = vendedorIdAffinity,
-                detallePlanId = venta.IdPlan,
-                provinciaId = provinciaIdAffinity,
-                ciudadId = ciudadIdAffinity,
-                tipoCuentaId = tipoCuentaIdAffinity,
-                tieneCoberturaContenido = tieneCoberturaContenido,
-                tieneCoberturaEstructura = tieneCoberturaEstructura,
-                estructuraId = estructuraId,
-                nombreNegocio = nombreNegocio,
-                direccion = direccion,
-                email = email,
-                cuentaOnlineId = (int?)null, // Hardcodeado: no disponible en el sistema actual
-                anoConstruccion = inmueble.AnioConstruccion?.ToString(),
-                numeroPisos = inmueble.NumeroPisos,
-                telefono = telefono,
-                tipoTelefonoId = tipoTelefonoId,
-                callesPrincipales = !string.IsNullOrWhiteSpace(inmueble.CallePrincipal) ? inmueble.CallePrincipal : null,
-                numeracion = !string.IsNullOrWhiteSpace(inmueble.NumeroCasa) ? inmueble.NumeroCasa : null,
-                facturacion = (object?)null, // Hardcodeado: no se envía facturación por defecto
-                sucursales = (object?)null // Hardcodeado: no se envían sucursales por defecto
-            };
-
-            var jsonBody = JsonSerializer.Serialize(registrarPropiedadRequest);
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.BaseAddress = new Uri(catalogosBaseUrl);
-            httpClient.Timeout = TimeSpan.FromSeconds(30);
-
-            var content = new StringContent(jsonBody, Encoding.UTF8, ApplicationJson);
-            var response = await httpClient.PostAsync("/api/catalogos/v1/registrar-propiedad", content, cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                throw new InvalidOperationException(
-                    $"Error al registrar propiedad en Affinity: HTTP {(int)response.StatusCode} - {errorContent}");
-            }
-
-            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-            var respuesta = JsonSerializer.Deserialize<JsonElement>(responseContent);
-
-            string? numeroCertificado = null;
-            long? contratoId = null;
-
-            if (respuesta.TryGetProperty("datos", out var datosElement))
-            {
-                // Buscar numeroCertificado (puede venir como numeroCertificado o numero_certificado)
-                if (datosElement.TryGetProperty("numeroCertificado", out var certElement) ||
-                    datosElement.TryGetProperty("numero_certificado", out certElement))
-                {
-                    numeroCertificado = certElement.GetString();
-                }
-                
-                // Buscar contratoId (puede venir como contratoId, contrato_id, o ContratoId)
-                if (datosElement.TryGetProperty("contratoId", out var contratoIdElement) ||
-                    datosElement.TryGetProperty("contrato_id", out contratoIdElement) ||
-                    datosElement.TryGetProperty("ContratoId", out contratoIdElement))
-                {
-                    contratoId = contratoIdElement.GetInt64();
-                }
-            }
-
-            return (numeroCertificado, contratoId);
+            return await EnviarRegistroPropiedadAsync(
+                registrarPropiedadRequest, catalogosBaseUrl, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -3683,6 +3549,496 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 });
             throw;
         }
+    }
+
+    /// <summary>
+    /// Valida que la configuración de catálogos esté disponible
+    /// </summary>
+    private void ValidarConfiguracionCatalogos()
+    {
+        var catalogosBaseUrl = _configuration[CatalogosApiBaseUrl];
+        if (string.IsNullOrWhiteSpace(catalogosBaseUrl))
+        {
+            throw new InvalidOperationException("La configuración 'CatalogosApi:BaseUrl' no está definida");
+        }
+    }
+
+    /// <summary>
+    /// Obtiene el inmueble de la venta
+    /// </summary>
+    private async Task<Inmueble> ObtenerInmuebleDeVentaAsync(
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        var inmuebles = await _repositorios.InmuebleRepositorio.ObtenerTodosPorIdVentasAsync(
+            idVentas, cancellationToken);
+        
+        if (inmuebles == null || inmuebles.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"No se puede registrar propiedad: no se encontraron inmuebles para la venta {idVentas}. " +
+                $"Los datos de dirección del bien deben venir de la tabla Ventas.Inmuebles.");
+        }
+
+        return inmuebles.FirstOrDefault(i => i.Activo) ?? inmuebles[0];
+    }
+
+    /// <summary>
+    /// Registra en el log cuando se encuentra un inmueble
+    /// </summary>
+    private void LogInmuebleEncontrado(Guid idVentas, Inmueble inmueble)
+    {
+        _loggerEventGrid.Info(
+            "Inmueble encontrado para registrar propiedad",
+            new Dictionary<string, string>
+            {
+                { IdVentas, idVentas.ToString() },
+                { "IdInmuebles", inmueble.IdInmuebles.ToString() },
+                { "IdCatProvincia", inmueble.IdCatProvincia },
+                { "IdCatCiudad", inmueble.IdCatCiudad },
+                { CallePrincipal, inmueble.CallePrincipal },
+                { Sector, inmueble.Sector }
+            });
+    }
+
+    /// <summary>
+    /// Normaliza los códigos de provincia y ciudad
+    /// </summary>
+    private async Task<(string codigoProvincia, string codigoCiudad)> NormalizarCodigosUbicacionAsync(
+        Inmueble inmueble,
+        Interviniente intervinienteTitular,
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        var codigoProvinciaOriginal = inmueble.IdCatProvincia;
+        var codigoProvincia = NormalizarCodigoProvincia(codigoProvinciaOriginal);
+        
+        if (string.IsNullOrWhiteSpace(codigoProvinciaOriginal) || 
+            codigoProvinciaOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase))
+        {
+            _loggerEventGrid.Warning(
+                $"Provincia del interviniente normalizada: '{codigoProvinciaOriginal}' -> '{codigoProvincia}'",
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                    { IdCatProvinciaOriginal, codigoProvinciaOriginal ?? ValoresAdicionales.Null },
+                    { CodigoProvinciaNormalizado, codigoProvincia }
+                });
+        }
+
+        var codigoCiudadOriginal = intervinienteTitular.IdCatCiudad;
+        var codigoCiudad = NormalizarCodigoCiudad(codigoCiudadOriginal, codigoProvincia, intervinienteTitular, idVentas);
+        
+        if (string.IsNullOrWhiteSpace(codigoCiudad))
+        {
+            throw new InvalidOperationException("No se puede registrar propiedad: la ciudad del interviniente es requerida");
+        }
+
+        return (codigoProvincia, codigoCiudad);
+    }
+
+    /// <summary>
+    /// Normaliza el código de ciudad
+    /// </summary>
+    private string NormalizarCodigoCiudad(
+        string? codigoCiudadOriginal,
+        string codigoProvincia,
+        Interviniente intervinienteTitular,
+        Guid idVentas)
+    {
+        var codigoCiudad = codigoCiudadOriginal;
+        
+        if (codigoProvincia == CodigosProvincia.Pic && 
+            (string.IsNullOrWhiteSpace(codigoCiudadOriginal) || 
+            codigoCiudadOriginal.Equals(NoAplica, StringComparison.OrdinalIgnoreCase)))
+        {
+            codigoCiudad = "QUITO";
+            _loggerEventGrid.Warning(
+                $"Ciudad del interviniente normalizada: '{codigoCiudadOriginal}' -> '{codigoCiudad}' (provincia: {codigoProvincia})",
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { IdIntervinienteTitular, intervinienteTitular.IdIntervinientes.ToString() },
+                    { IdCatCiudadOriginal, codigoCiudadOriginal ?? ValoresAdicionales.Null },
+                    { CodigoCiudadNormalizado, codigoCiudad }
+                });
+        }
+
+        return codigoCiudad ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Convierte códigos de ubicación a IDs de Affinity
+    /// </summary>
+    private async Task<(int provinciaIdAffinity, int ciudadIdAffinity)> ConvertirCodigosUbicacionAIdsAsync(
+        string codigoProvincia,
+        string codigoCiudad,
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        _loggerEventGrid.Warning(
+            $"Buscando provincia en catálogo de Affinity: código normalizado = '{codigoProvincia}'",
+            new Dictionary<string, string>
+            {
+                { IdVentas, idVentas.ToString() },
+                { CodigoProvinciaNormalizado, codigoProvincia }
+            });
+        
+        var provinciaIdAffinityNullable = await ConvertirCodigoProvinciaAIdAffinityAsync(
+            codigoProvincia, cancellationToken);
+        
+        if (!provinciaIdAffinityNullable.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"No se pudo convertir el código de provincia '{codigoProvincia}' a ID de Affinity. " +
+                $"El servicio de catálogos puede no estar disponible o el código no existe en el catálogo. " +
+                $"Verifique que el servicio 'saludsa-catalogos-api' esté ejecutándose y accesible.");
+        }
+
+        var provinciaIdAffinity = provinciaIdAffinityNullable.Value;
+
+        var ciudadIdAffinityNullable = await ConvertirCodigoCiudadAIdAffinityAsync(
+            codigoCiudad, provinciaIdAffinity, cancellationToken);
+        
+        if (!ciudadIdAffinityNullable.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"No se pudo convertir el código de ciudad '{codigoCiudad}' a ID de Affinity. " +
+                $"El servicio de catálogos puede no estar disponible o el código no existe en el catálogo.");
+        }
+
+        return (provinciaIdAffinity, ciudadIdAffinityNullable.Value);
+    }
+
+    /// <summary>
+    /// Obtiene el ID de vendedor de Affinity con fallback
+    /// </summary>
+    private async Task<int> ObtenerVendedorIdAffinityConFallbackAsync(Guid idVendedor, CancellationToken cancellationToken)
+    {
+        var vendedorIdAffinityNullable = await ObtenerIdAffinityVendedorAsync(idVendedor, cancellationToken);
+        
+        if (!vendedorIdAffinityNullable.HasValue)
+        {
+            _loggerEventGrid.Warning(
+                "No se pudo obtener el IdAffinity del vendedor, usando valor hardcodeado como fallback",
+                new Dictionary<string, string>
+                {
+                    { IdVendedor, idVendedor.ToString() },
+                    { VendedorIdAffinityFallback, ValoresAdicionales.VendedorIdAffinityFallback.ToString() }
+                });
+            return ValoresAdicionales.VendedorIdAffinityFallback;
+        }
+
+        return vendedorIdAffinityNullable.Value;
+    }
+
+    /// <summary>
+    /// Obtiene datos de teléfono para bienes
+    /// </summary>
+    private (string telefono, int tipoTelefonoId) ObtenerDatosTelefonoParaBienes(Interviniente intervinienteTitular)
+    {
+        var (telefono, _, tipoTelefonoId) = ObtenerDatosTelefono(intervinienteTitular);
+        return (telefono, tipoTelefonoId);
+    }
+
+    /// <summary>
+    /// Obtiene email con fallback
+    /// </summary>
+    private async Task<string> ObtenerEmailConFallbackAsync(
+        Interviniente intervinienteTitular,
+        Interviniente? intervinienteFacturacion,
+        Guid idClienteTipoTitular,
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        var email = intervinienteTitular.CorreoElectronico ?? intervinienteFacturacion?.CorreoElectronico;
+        
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            email = await ObtenerEmailDesdeContactosAsync(idClienteTipoTitular, cancellationToken);
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            _loggerEventGrid.Warning(
+                "No se pudo obtener el email del cliente, usando valor hardcodeado como fallback",
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { IdClienteTipoTitular, idClienteTipoTitular.ToString() },
+                    { "EmailFallback", ValoresAdicionales.EmailFallback }
+                });
+            email = ValoresAdicionales.EmailFallback;
+        }
+
+        return email;
+    }
+
+    /// <summary>
+    /// Registra en el log cuando se construye la dirección
+    /// </summary>
+    private void LogDireccionConstruida(Guid idVentas, Inmueble inmueble, string direccion)
+    {
+        _loggerEventGrid.Info(
+            "Dirección construida desde inmueble",
+            new Dictionary<string, string>
+            {
+                { IdVentas, idVentas.ToString() },
+                { "IdInmuebles", inmueble.IdInmuebles.ToString() },
+                { "Direccion", direccion },
+                { CallePrincipal, inmueble.CallePrincipal ?? ValoresAdicionales.Null },
+                { Sector, inmueble.Sector ?? ValoresAdicionales.Null },
+                { NumeroCasa, inmueble.NumeroCasa ?? ValoresAdicionales.Null }
+            });
+    }
+
+    /// <summary>
+    /// Prepara datos de método de pago para bienes
+    /// </summary>
+    private async Task<(string? tipoCuenta, string numeroCuenta, int tipoCuentaIdAffinity)> PrepararDatosMetodoPagoParaBienesAsync(
+        MetodoPagoCliente? metodoPagoActivo,
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        var (_, tipoCuenta, numeroCuenta, _) = ExtraerDatosMetodoPago(metodoPagoActivo);
+        
+        _loggerEventGrid.Info(
+            "Datos del método de pago extraídos",
+            new Dictionary<string, string>
+            {
+                { IdVentas, idVentas.ToString() },
+                { ClavesJson.TipoCuenta, tipoCuenta ?? ValoresAdicionales.Null },
+                { ClavesJson.NumeroCuenta, numeroCuenta ?? ValoresAdicionales.Null },
+                { "MetodoPagoActivo", metodoPagoActivo != null ? "true" : "false" }
+            });
+        
+        if (string.IsNullOrWhiteSpace(numeroCuenta))
+        {
+            numeroCuenta = ValoresAdicionales.NumeroCuentaFallback;
+            _loggerEventGrid.Warning(
+                "No se encontró número de cuenta en método de pago, usando valor hardcodeado",
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { "NumeroCuentaFallback", ValoresAdicionales.NumeroCuentaFallback }
+                });
+        }
+
+        var tipoCuentaIdAffinityNullable = await ConvertirCodigoTipoCuentaAIdAffinityAsync(tipoCuenta, cancellationToken);
+        int tipoCuentaIdAffinity;
+        
+        if (!tipoCuentaIdAffinityNullable.HasValue)
+        {
+            tipoCuentaIdAffinity = ValoresAdicionales.TipoCuentaIdAffinityFallbackValor;
+            _loggerEventGrid.Warning(
+                $"No se pudo convertir el código de tipo de cuenta '{tipoCuenta}' a ID de Affinity, usando valor hardcodeado",
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { ClavesJson.TipoCuenta, tipoCuenta ?? ValoresAdicionales.Null },
+                    { "TipoCuentaIdAffinityFallback", ValoresAdicionales.TipoCuentaIdAffinityFallbackValor.ToString() }
+                });
+        }
+        else
+        {
+            tipoCuentaIdAffinity = tipoCuentaIdAffinityNullable.Value;
+        }
+
+        return (tipoCuenta, numeroCuenta, tipoCuentaIdAffinity);
+    }
+
+    /// <summary>
+    /// Obtiene código de identificación con fallback
+    /// </summary>
+    private async Task<string> ObtenerCodigoIdentificacionConFallbackAsync(
+        string? tipoIdentificacion,
+        Guid idVentas,
+        CancellationToken cancellationToken)
+    {
+        var codigoIdentificacion = ValoresAdicionales.Cedula;
+        
+        if (!string.IsNullOrWhiteSpace(tipoIdentificacion))
+        {
+            var codigoIdentificacionObtenido = await ObtenerCodigoIdentificacionDesdeCatalogoAsync(
+                tipoIdentificacion, cancellationToken);
+            
+            if (!string.IsNullOrWhiteSpace(codigoIdentificacionObtenido))
+            {
+                codigoIdentificacion = codigoIdentificacionObtenido;
+            }
+            else
+            {
+                _loggerEventGrid.Warning(
+                    $"No se pudo obtener el código de identificación de Affinity para el tipo '{tipoIdentificacion}', usando valor hardcodeado",
+                    new Dictionary<string, string>
+                    {
+                        { IdVentas, idVentas.ToString() },
+                        { "TipoIdentificacion", tipoIdentificacion },
+                        { "CodigoIdentificacionFallback", codigoIdentificacion }
+                    });
+            }
+        }
+        else
+        {
+            _loggerEventGrid.Warning(
+                "No se proporcionó tipo de identificación, usando código hardcodeado",
+                new Dictionary<string, string>
+                {
+                    { IdVentas, idVentas.ToString() },
+                    { "CodigoIdentificacionFallback", codigoIdentificacion }
+                });
+        }
+
+        return codigoIdentificacion;
+    }
+
+    /// <summary>
+    /// Determina las coberturas y datos de bienes
+    /// </summary>
+    private (bool tieneCoberturaEstructura, int? estructuraId, string? nombreNegocio) DeterminarCoberturasYBienes(
+        Inmueble inmueble,
+        Interviniente intervinienteTitular)
+    {
+        var tieneCoberturaEstructura = !string.IsNullOrWhiteSpace(inmueble.DetalleEstructura) || 
+                                      inmueble.IdCatTipoBien?.Contains("ESTRUCTURA", StringComparison.OrdinalIgnoreCase) == true ||
+                                      inmueble.IdCatTipoBien?.Contains("EDIFICACION", StringComparison.OrdinalIgnoreCase) == true;
+        
+        var estructuraId = tieneCoberturaEstructura ? (int?)1 : null;
+        var nombreNegocio = !string.IsNullOrWhiteSpace(intervinienteTitular.RazonSocial) 
+            ? intervinienteTitular.RazonSocial 
+            : null;
+
+        return (tieneCoberturaEstructura, estructuraId, nombreNegocio);
+    }
+
+    /// <summary>
+    /// Registra en el log cuando se construye el request para bienes
+    /// </summary>
+    private void LogConstruccionRequestBienes(
+        Guid idVentas,
+        Inmueble inmueble,
+        bool tieneCoberturaContenido,
+        bool tieneCoberturaEstructura,
+        int? estructuraId,
+        string? nombreNegocio)
+    {
+        _loggerEventGrid.Info(
+            "Construyendo request para registrar propiedad en Affinity",
+            new Dictionary<string, string>
+            {
+                { IdVentas, idVentas.ToString() },
+                { "IdInmuebles", inmueble.IdInmuebles.ToString() },
+                { "IdCatTipoBien", inmueble.IdCatTipoBien ?? string.Empty },
+                { "TieneCoberturaContenido", tieneCoberturaContenido.ToString() },
+                { "TieneCoberturaEstructura", tieneCoberturaEstructura.ToString() },
+                { EstructuraId, estructuraId?.ToString() ?? ValoresAdicionales.Null },
+                { NombreNegocio, nombreNegocio ?? ValoresAdicionales.Null }
+            });
+    }
+
+    /// <summary>
+    /// Datos para construir request de registrar propiedad
+    /// </summary>
+    private sealed record DatosRequestRegistrarPropiedad(
+        DatosCliente DatosTitular,
+        Venta Venta,
+        int ProvinciaIdAffinity,
+        int CiudadIdAffinity,
+        int VendedorIdAffinity,
+        int TipoCuentaIdAffinity,
+        bool TieneCoberturaContenido,
+        bool TieneCoberturaEstructura,
+        int? EstructuraId,
+        string? NombreNegocio,
+        string Direccion,
+        string Email,
+        string Telefono,
+        int TipoTelefonoId,
+        Inmueble Inmueble,
+        string CodigoIdentificacion);
+
+    /// <summary>
+    /// Construye el request para registrar propiedad
+    /// </summary>
+    private static object ConstruirRequestRegistrarPropiedad(DatosRequestRegistrarPropiedad datos)
+    {
+        return new
+        {
+            codigoIdentificacion = datos.CodigoIdentificacion,
+            identificacion = datos.DatosTitular.NumeroIdentificacion ?? string.Empty,
+            nombre = datos.DatosTitular.Nombres ?? string.Empty,
+            apellido = datos.DatosTitular.Apellidos ?? string.Empty,
+            fechaNacimiento = datos.DatosTitular.FechaNacimiento?.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            vendedorId = datos.VendedorIdAffinity,
+            detallePlanId = datos.Venta.IdPlan,
+            provinciaId = datos.ProvinciaIdAffinity,
+            ciudadId = datos.CiudadIdAffinity,
+            tipoCuentaId = datos.TipoCuentaIdAffinity,
+            tieneCoberturaContenido = datos.TieneCoberturaContenido,
+            tieneCoberturaEstructura = datos.TieneCoberturaEstructura,
+            estructuraId = datos.EstructuraId,
+            nombreNegocio = datos.NombreNegocio,
+            direccion = datos.Direccion,
+            email = datos.Email,
+            cuentaOnlineId = (int?)null,
+            anoConstruccion = datos.Inmueble.AnioConstruccion?.ToString(),
+            numeroPisos = datos.Inmueble.NumeroPisos,
+            telefono = datos.Telefono,
+            tipoTelefonoId = datos.TipoTelefonoId,
+            callesPrincipales = !string.IsNullOrWhiteSpace(datos.Inmueble.CallePrincipal) ? datos.Inmueble.CallePrincipal : null,
+            numeracion = !string.IsNullOrWhiteSpace(datos.Inmueble.NumeroCasa) ? datos.Inmueble.NumeroCasa : null,
+            facturacion = (object?)null,
+            sucursales = (object?)null
+        };
+    }
+
+    /// <summary>
+    /// Envía el request para registrar propiedad y procesa la respuesta
+    /// </summary>
+    private async Task<(string? numeroCertificado, long? contratoId)> EnviarRegistroPropiedadAsync(
+        object registrarPropiedadRequest,
+        string catalogosBaseUrl,
+        CancellationToken cancellationToken)
+    {
+        var jsonBody = JsonSerializer.Serialize(registrarPropiedadRequest);
+        var httpClient = _httpClientFactory.CreateClient();
+        httpClient.BaseAddress = new Uri(catalogosBaseUrl);
+        httpClient.Timeout = TimeSpan.FromSeconds(30);
+
+        var content = new StringContent(jsonBody, Encoding.UTF8, ApplicationJson);
+        var response = await httpClient.PostAsync("/api/catalogos/v1/registrar-propiedad", content, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            throw new InvalidOperationException(
+                $"Error al registrar propiedad en Affinity: HTTP {(int)response.StatusCode} - {errorContent}");
+        }
+
+        var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+        var respuesta = JsonSerializer.Deserialize<JsonElement>(responseContent);
+
+        string? numeroCertificado = null;
+        long? contratoId = null;
+
+        if (respuesta.TryGetProperty("datos", out var datosElement))
+        {
+            if (datosElement.TryGetProperty("numeroCertificado", out var certElement) ||
+                datosElement.TryGetProperty("numero_certificado", out certElement))
+            {
+                numeroCertificado = certElement.GetString();
+            }
+            
+            if (datosElement.TryGetProperty("contratoId", out var contratoIdElement) ||
+                datosElement.TryGetProperty("contrato_id", out contratoIdElement) ||
+                datosElement.TryGetProperty("ContratoId", out contratoIdElement))
+            {
+                contratoId = contratoIdElement.GetInt64();
+            }
+        }
+
+        return (numeroCertificado, contratoId);
     }
 
     /// <summary>

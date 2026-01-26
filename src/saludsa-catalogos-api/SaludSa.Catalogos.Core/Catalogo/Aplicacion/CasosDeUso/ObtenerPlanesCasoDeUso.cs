@@ -244,7 +244,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     /// <summary>
     /// Extrae el plan_id del elemento JSON
     /// </summary>
-    private long? ExtraerPlanId(JsonElement plan)
+    private static long? ExtraerPlanId(JsonElement plan)
     {
         if (plan.TryGetProperty("plan_id", out var planIdProp))
         {
@@ -256,7 +256,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     /// <summary>
     /// Extrae el product_id del elemento JSON
     /// </summary>
-    private long? ExtraerProductId(JsonElement plan)
+    private static long? ExtraerProductId(JsonElement plan)
     {
         if (plan.TryGetProperty("product_id", out var productIdProp))
         {
@@ -268,7 +268,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
     /// <summary>
     /// Enriquece la razón de rechazo con información adicional si es necesario
     /// </summary>
-    private string EnriquecerRazonRechazo(JsonElement plan, string razonRechazo)
+    private static string EnriquecerRazonRechazo(JsonElement plan, string razonRechazo)
     {
         if (razonRechazo.Contains("no está activo"))
         {

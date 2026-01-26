@@ -16,7 +16,7 @@ public record VentaDto(
     int IdPlan,
     string IdCatPeriodicidadPago,
     decimal Monto,
-    string IdCatFormaPago,
+    Guid? IdMetodosPago,
     string IdCatEtapa,
     string IdCatEstado,
     string IdCatTipoVenta,
