@@ -34,10 +34,12 @@ public class LongOrDoubleConverter : JsonConverter<long>
                     return 0;
             }
         }
-        catch
+        catch (Exception)
         {
             // Ignorar excepciones de deserialización y retornar valor por defecto
             // Esto permite que el converter maneje valores inválidos de forma segura
+            // No se loguea aquí porque este converter se usa durante la deserialización
+            // y registrar errores aquí podría causar loops infinitos de logging
         }
 
         return 0;

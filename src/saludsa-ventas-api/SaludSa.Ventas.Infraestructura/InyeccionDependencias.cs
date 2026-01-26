@@ -121,7 +121,8 @@ public static class InyeccionDependencias
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
                 sp.GetRequiredService<IDocumentoRepositorio>(),
                 sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>(),
-                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio>()));
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IContactoRepositorio>(),
+                sp.GetRequiredService<IInmuebleRepositorio>()));
         
         services.AddScoped<EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasGrpcClientes>(sp =>
             new EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasGrpcClientes(

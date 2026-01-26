@@ -414,7 +414,7 @@ public class ServicioCacheRedis : IServicioCache
                 "Operación de limpieza cancelada",
                 new Dictionary<string, string>
                 {
-                    { "Patron", patron }
+                    { Patron, patron }
                 });
             throw;
         }
@@ -441,7 +441,7 @@ public class ServicioCacheRedis : IServicioCache
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Patron", patron }
+                    { Patron, patron }
                 });
             throw;
         }

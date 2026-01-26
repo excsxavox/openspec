@@ -57,4 +57,28 @@ public static class AffinityDtos
         [JsonPropertyName("code")]
         public string? Code { get; set; }
     }
+
+    /// <summary>
+    /// DTO para deserializar la respuesta de tipos de cuenta del catálogo de Affinity
+    /// El campo que debe usarse para Affinity es account_type_category_id (no account_type_id)
+    /// </summary>
+    public sealed class TipoCuentaDto
+    {
+        [JsonPropertyName("account_type_category_id")]
+        [JsonConverter(typeof(LongOrDoubleConverter))]
+        public long AccountTypeCategoryId { get; set; }
+
+        [JsonPropertyName("account_type_category_name")]
+        public string? AccountTypeCategoryName { get; set; }
+
+        [JsonPropertyName("account_type_id")]
+        [JsonConverter(typeof(LongOrDoubleConverter))]
+        public long AccountTypeId { get; set; }
+
+        [JsonPropertyName("account_type_name")]
+        public string? AccountTypeName { get; set; }
+
+        [JsonPropertyName("account_type_code")]
+        public string? AccountTypeCode { get; set; }
+    }
 }

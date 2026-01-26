@@ -200,26 +200,7 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
                 }
                 else if (razonRechazo != null)
                 {
-                    long? planId = null;
-                    long? productId = null;
-                    if (plan.TryGetProperty("plan_id", out var planIdProp))
-                    {
-                        planId = ObtenerValorLong(planIdProp);
-                    }
-                    if (plan.TryGetProperty("product_id", out var productIdProp))
-                    {
-                        productId = ObtenerValorLong(productIdProp);
-                    }
-                    
-                    // Agregar información adicional sobre is_available_for_form si el rechazo es por inactividad
-                    var razonCompleta = razonRechazo;
-                    if (razonRechazo.Contains("no está activo"))
-                    {
-                        var valorIsAvailable = ObtenerValorIsAvailableForForm(plan);
-                        razonCompleta = $"{razonRechazo} (is_available_for_form={valorIsAvailable})";
-                    }
-                    
-                    planesRechazados.Add((planId, productId, razonCompleta));
+                    AgregarPlanRechazado(plan, razonRechazo, planesRechazados);
                 }
             }
             catch (Exception ex)
@@ -247,6 +228,54 @@ public class ObtenerPlanesCasoDeUso : IObtenerPlanesCasoDeUso
         }
 
         return planesDict;
+    }
+
+    /// <summary>
+    /// Agrega un plan rechazado a la lista con información detallada
+    /// </summary>
+    private void AgregarPlanRechazado(JsonElement plan, string razonRechazo, List<(long? planId, long? productId, string razon)> planesRechazados)
+    {
+        var planId = ExtraerPlanId(plan);
+        var productId = ExtraerProductId(plan);
+        var razonCompleta = EnriquecerRazonRechazo(plan, razonRechazo);
+        planesRechazados.Add((planId, productId, razonCompleta));
+    }
+
+    /// <summary>
+    /// Extrae el plan_id del elemento JSON
+    /// </summary>
+    private long? ExtraerPlanId(JsonElement plan)
+    {
+        if (plan.TryGetProperty("plan_id", out var planIdProp))
+        {
+            return ObtenerValorLong(planIdProp);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Extrae el product_id del elemento JSON
+    /// </summary>
+    private long? ExtraerProductId(JsonElement plan)
+    {
+        if (plan.TryGetProperty("product_id", out var productIdProp))
+        {
+            return ObtenerValorLong(productIdProp);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Enriquece la razón de rechazo con información adicional si es necesario
+    /// </summary>
+    private string EnriquecerRazonRechazo(JsonElement plan, string razonRechazo)
+    {
+        if (razonRechazo.Contains("no está activo"))
+        {
+            var valorIsAvailable = ObtenerValorIsAvailableForForm(plan);
+            return $"{razonRechazo} (is_available_for_form={valorIsAvailable})";
+        }
+        return razonRechazo;
     }
 
     private static List<PlanDto> OrdenarPlanes(Dictionary<long, PlanDto> planesDict)
