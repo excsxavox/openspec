@@ -172,6 +172,37 @@ public class ClienteRepositorio : IClienteRepositorio
         }
     }
 
+    public async Task<List<Entidades.Cliente>> ObtenerPorIdsConIntervinienteAsync(
+        IEnumerable<Guid> idsClientes,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var idsList = idsClientes.ToList();
+            if (idsList.Count == 0)
+            {
+                return new List<Entidades.Cliente>();
+            }
+
+            return await _contexto.Clientes
+                .AsNoTracking()
+                .Where(c => idsList.Contains(c.IdClientes) && c.Activo)
+                .Include(c => c.Interviniente)
+                .ToListAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al obtener clientes por IDs con interviniente",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { "CantidadIds", idsClientes.Count().ToString() }
+                });
+            throw new InvalidOperationException("Error al obtener clientes por IDs con interviniente", ex);
+        }
+    }
+
 
     public async Task<Entidades.Cliente> CrearAsync(
         Entidades.Cliente cliente,

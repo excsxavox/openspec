@@ -58,7 +58,9 @@ public record DocumentoCompletoRequest(
     string IdCatEstadoDocumento,
     Guid IdGeneradoPorUsuario,
     DateTime? FechaGeneracion = null,
-    string? ReferenciaExterna = null);
+    string? ReferenciaExterna = null,
+    int? IdContratoAffinity = null,
+    string? CodigoDigitalizacion = null);
 
 /// <summary>
 /// Request para inmueble completo (sin IdVentas porque viene del padre)

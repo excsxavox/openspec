@@ -58,109 +58,156 @@ public class ConsultarVentasCompletasCasoDeUso
         try
         {
             // 1. Resolver IdInterviniente y TODOS los IdsClientes asociados
-            var (idInterviniente, idsClientes) = await ResolverIntervinienteYClientesAsync(
-                request,
-                cancellationToken);
+            var (idInterviniente, idsClientes) = await ResolverIntervinienteYClientesAsync(request, cancellationToken);
 
-            // Si no se encontró interviniente y se buscaba por número, retornar vacío
-            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && !idInterviniente.HasValue)
-            {
-                _loggerEventGrid.Info("No se encontró interviniente para el número de identificación", 
-                    new Dictionary<string, string> { { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion } });
-                return CrearRespuestaVacia(pagina, tamanoPagina);
-            }
+            // Validar si se debe retornar respuesta vacía
+            var respuestaVacia = ValidarYRetornarRespuestaVaciaSiAplica(request, idInterviniente, idsClientes, pagina, tamanoPagina);
+            if (respuestaVacia != null)
+                return respuestaVacia;
 
-            // Si no hay clientes asociados al interviniente, retornar vacío
-            // Esto puede pasar cuando el interviniente existe pero no tiene cliente asociado todavía
-            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && 
-                (idsClientes == null || idsClientes.Count == 0))
-            {
-                _loggerEventGrid.Info("No se encontraron clientes asociados al interviniente", 
-                    new Dictionary<string, string> 
-                    { 
-                        { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion },
-                        { "IdInterviniente", idInterviniente?.ToString() ?? "null" }
-                    });
-                return CrearRespuestaVacia(pagina, tamanoPagina);
-            }
+            // Agregar clientes del request si no hay idsClientes
+            idsClientes = AgregarClientesDelRequest(idsClientes, request);
 
-            // NOTA: Cuando se busca por NumeroIdentificacion, NO filtrar por IdInterviniente
-            // porque el filtro por IdsClientes (contratante/titular) ya es suficiente.
-            // IdIntervinienteTipoFacturacion es un campo diferente que podría no coincidir.
-            var usarFiltroInterviniente = request.IdInterviniente.HasValue && 
-                                          string.IsNullOrWhiteSpace(request.NumeroIdentificacion);
+            // Construir y ejecutar consulta de ventas
+            var (consultarVentasRequest, idCompaniaFiltro) = ConstruirConsultarVentasRequest(request, idInterviniente, idsClientes);
             
-            // NOTA: Cuando se busca por NumeroIdentificacion, NO filtrar por IdCompania
-            // porque el cliente/interviniente puede estar registrado con diferente compañía
-            var usarFiltroCompania = string.IsNullOrWhiteSpace(request.NumeroIdentificacion);
-            var idCompaniaFiltro = usarFiltroCompania ? request.IdCompania : (Guid?)null;
-
-            // 2. Reutilizar ConsultarVentasCasoDeUso para obtener ventas base
-            // Cuando hay múltiples clientes, usar IdsClientes; de lo contrario usar IdCliente individual
-            var consultarVentasRequest = new ConsultarVentasRequest(
-                IdCompania: idCompaniaFiltro,
-                IdVentas: request.IdVentas,
-                IdCliente: null, // No usar filtro individual
-                IdsClientes: idsClientes, // Usar lista de clientes
-                IdInterviniente: usarFiltroInterviniente ? idInterviniente : null,
-                IdCatEtapa: request.IdCatEtapa,
-                IdCatEstado: request.IdCatEstado,
-                IdCatTipoVenta: request.IdCatTipoVenta,
-                IdVendedor: request.IdVendedor,
-                IdGrupoProducto: request.IdGrupoProducto,
-                IdProducto: request.IdProducto,
-                IdPlan: request.IdPlan,
-                MontoMinimo: request.MontoMinimo,
-                MontoMaximo: request.MontoMaximo,
-                FechaCreacionDesde: request.FechaCreacionDesde,
-                FechaCreacionHasta: request.FechaCreacionHasta);
-
             var respuestaVentas = await _consultarVentasCasoDeUso.EjecutarAsync(
-                consultarVentasRequest,
-                idCompaniaFiltro,
-                pagina,
-                tamanoPagina,
-                cancellationToken);
+                consultarVentasRequest, idCompaniaFiltro, pagina, tamanoPagina, cancellationToken);
 
-            // 3. Aplicar filtros adicionales que no están en el repositorio
-            List<VentaDto> ventasFiltradas = respuestaVentas.Datos;
+            // Construir ventas completas con sus relaciones
+            var ventasCompletas = await ConstruirVentasCompletasAsync(respuestaVentas.Datos, request, cancellationToken);
 
-            // 3. Para cada venta, cargar relaciones
-            var ventasCompletas = new List<VentaCompletaDto>();
-            foreach (var ventaDto in ventasFiltradas)
-            {
-                var ventaCompleta = await ConstruirVentaCompletaAsync(ventaDto, request, cancellationToken);
-                if (ventaCompleta != null)
-                {
-                    ventasCompletas.Add(ventaCompleta);
-                }
-            }
-
-            // 5. Retornar respuesta con la misma estructura de paginación
-            if (pagina.HasValue && tamanoPagina.HasValue)
-            {
-                return RespuestaConsultaRepositorio<VentaCompletaDto>.ConPaginacion(
-                    datos: ventasCompletas,
-                    totalRegistros: respuestaVentas.TotalRegistros ?? ventasCompletas.Count,
-                    pagina: pagina.Value,
-                    tamanoPagina: tamanoPagina.Value);
-            }
-            else
-            {
-                return RespuestaConsultaRepositorio<VentaCompletaDto>.SinPaginacion(ventasCompletas);
-            }
+            // Retornar respuesta con la estructura de paginación apropiada
+            return ConstruirRespuestaFinal(ventasCompletas, respuestaVentas.TotalRegistros, pagina, tamanoPagina);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
-                "Error al consultar ventas completas",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
+            _loggerEventGrid.Error("Error al consultar ventas completas", ex,
+                new Dictionary<string, string> { { "Mensaje", ex.Message } });
             throw;
         }
+    }
+
+    /// <summary>
+    /// Valida si se debe retornar respuesta vacía basado en interviniente/clientes
+    /// </summary>
+    private RespuestaConsultaRepositorio<VentaCompletaDto>? ValidarYRetornarRespuestaVaciaSiAplica(
+        ConsultarVentasCompletasRequest request,
+        Guid? idInterviniente,
+        List<Guid>? idsClientes,
+        int? pagina,
+        int? tamanoPagina)
+    {
+        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            return null;
+
+        if (!idInterviniente.HasValue)
+        {
+            _loggerEventGrid.Info("No se encontró interviniente para el número de identificación", 
+                new Dictionary<string, string> { { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion } });
+            return CrearRespuestaVacia(pagina, tamanoPagina);
+        }
+
+        if (idsClientes == null || idsClientes.Count == 0)
+        {
+            _loggerEventGrid.Info("No se encontraron clientes asociados al interviniente", 
+                new Dictionary<string, string> 
+                { 
+                    { CLAVE_LOG_NUMERO_IDENTIFICACION, request.NumeroIdentificacion },
+                    { "IdInterviniente", idInterviniente.Value.ToString() }
+                });
+            return CrearRespuestaVacia(pagina, tamanoPagina);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Agrega clientes del request a la lista si no hay idsClientes
+    /// </summary>
+    private static List<Guid>? AgregarClientesDelRequest(List<Guid>? idsClientes, ConsultarVentasCompletasRequest request)
+    {
+        if (idsClientes != null || (!request.IdClienteTipoContratante.HasValue && !request.IdClienteTipoTitular.HasValue))
+            return idsClientes;
+
+        var resultado = new List<Guid>();
+        if (request.IdClienteTipoContratante.HasValue)
+            resultado.Add(request.IdClienteTipoContratante.Value);
+        if (request.IdClienteTipoTitular.HasValue && request.IdClienteTipoTitular != request.IdClienteTipoContratante)
+            resultado.Add(request.IdClienteTipoTitular.Value);
+        
+        return resultado;
+    }
+
+    /// <summary>
+    /// Construye el request para consultar ventas
+    /// </summary>
+    private static (ConsultarVentasRequest request, Guid? idCompaniaFiltro) ConstruirConsultarVentasRequest(
+        ConsultarVentasCompletasRequest request,
+        Guid? idInterviniente,
+        List<Guid>? idsClientes)
+    {
+        var buscaPorNumeroIdentificacion = !string.IsNullOrWhiteSpace(request.NumeroIdentificacion);
+        var usarFiltroInterviniente = request.IdInterviniente.HasValue && !buscaPorNumeroIdentificacion;
+        Guid? idCompaniaFiltro = buscaPorNumeroIdentificacion ? null : request.IdCompania;
+
+        var consultarVentasRequest = new ConsultarVentasRequest(
+            IdCompania: idCompaniaFiltro,
+            IdVentas: request.IdVentas,
+            IdCliente: null,
+            IdsClientes: idsClientes,
+            IdInterviniente: usarFiltroInterviniente ? idInterviniente : null,
+            IdCatEtapa: request.IdCatEtapa,
+            IdCatEstado: request.IdCatEstado,
+            IdCatTipoVenta: request.IdCatTipoVenta,
+            IdVendedor: request.IdVendedor,
+            IdGrupoProducto: request.IdGrupoProducto,
+            IdProducto: request.IdProducto,
+            IdPlan: request.IdPlan,
+            MontoMinimo: request.MontoMinimo,
+            MontoMaximo: request.MontoMaximo,
+            FechaCreacionDesde: request.FechaCreacionDesde,
+            FechaCreacionHasta: request.FechaCreacionHasta);
+
+        return (consultarVentasRequest, idCompaniaFiltro);
+    }
+
+    /// <summary>
+    /// Construye la lista de ventas completas con sus relaciones
+    /// </summary>
+    private async Task<List<VentaCompletaDto>> ConstruirVentasCompletasAsync(
+        List<VentaDto> ventas,
+        ConsultarVentasCompletasRequest request,
+        CancellationToken cancellationToken)
+    {
+        var ventasCompletas = new List<VentaCompletaDto>();
+        foreach (var ventaDto in ventas)
+        {
+            var ventaCompleta = await ConstruirVentaCompletaAsync(ventaDto, request, cancellationToken);
+            if (ventaCompleta != null)
+                ventasCompletas.Add(ventaCompleta);
+        }
+        return ventasCompletas;
+    }
+
+    /// <summary>
+    /// Construye la respuesta final con o sin paginación
+    /// </summary>
+    private static RespuestaConsultaRepositorio<VentaCompletaDto> ConstruirRespuestaFinal(
+        List<VentaCompletaDto> ventasCompletas,
+        int? totalRegistrosOriginal,
+        int? pagina,
+        int? tamanoPagina)
+    {
+        if (pagina.HasValue && tamanoPagina.HasValue)
+        {
+            return RespuestaConsultaRepositorio<VentaCompletaDto>.ConPaginacion(
+                datos: ventasCompletas,
+                totalRegistros: totalRegistrosOriginal ?? ventasCompletas.Count,
+                pagina: pagina.Value,
+                tamanoPagina: tamanoPagina.Value);
+        }
+        return RespuestaConsultaRepositorio<VentaCompletaDto>.SinPaginacion(ventasCompletas);
     }
 
     /// <summary>

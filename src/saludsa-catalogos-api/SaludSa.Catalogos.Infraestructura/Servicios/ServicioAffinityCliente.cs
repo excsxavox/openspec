@@ -26,6 +26,7 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
     private readonly JsonSerializerOptions _opcionesJson;
     private string? _token;
     private const string NombreApiExterna = "Affinity";
+    private const string KeyUsername = "Username";
 
     public ServicioAffinityCliente(
         HttpClient httpClient,
@@ -91,10 +92,26 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
 
             // Endpoint de autenticación
             var authenticateEndpoint = Constantes.Affinity.AuthenticateEndpoint;
-            var respuesta = await _httpClient.PostAsync($"{_httpClient.BaseAddress}{authenticateEndpoint}", content, cancellationToken);
-            respuesta.EnsureSuccessStatusCode();
-
+            var url = $"{_httpClient.BaseAddress}{authenticateEndpoint}";
+            var respuesta = await _httpClient.PostAsync(url, content, cancellationToken);
+            
             var contenidoRespuesta = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                _loggerEventGrid.Error(
+                    "Error HTTP al autenticar en Affinity",
+                    new InvalidOperationException($"Status: {respuesta.StatusCode}, Respuesta: {contenidoRespuesta}"),
+                    new Dictionary<string, string>
+                    {
+                        { "StatusCode", respuesta.StatusCode.ToString() },
+                        { "Url", url },
+                        { "Respuesta", contenidoRespuesta },
+                        { KeyUsername, _credenciales.Username ?? string.Empty }
+                    });
+                throw new InvalidOperationException(
+                    $"Error al autenticar en Affinity. Status: {respuesta.StatusCode}, Respuesta: {contenidoRespuesta}");
+            }
 
             // Affinity devuelve directamente: {"token":"...", "expiration":3600}
             var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(contenidoRespuesta, _opcionesJson);
@@ -108,16 +125,50 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
                 return _token;
             }
 
-            throw new InvalidOperationException("No se pudo obtener el token de autenticación");
+            // Si llegamos aquí, la respuesta fue exitosa pero no contiene token
+            _loggerEventGrid.Error(
+                "No se pudo obtener el token de autenticación",
+                new InvalidOperationException($"Respuesta vacía o sin token. Contenido: {contenidoRespuesta}"),
+                new Dictionary<string, string>
+                {
+                    { "Url", url },
+                    { "Respuesta", contenidoRespuesta },
+                    { KeyUsername, _credenciales.Username ?? string.Empty }
+                });
+            throw new InvalidOperationException(
+                $"No se pudo obtener el token de autenticación. Respuesta recibida: {contenidoRespuesta}");
+        }
+        catch (HttpRequestException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error de conexión al autenticar en Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { KeyUsername, _credenciales.Username ?? string.Empty },
+                    { "BaseAddress", _httpClient.BaseAddress?.ToString() ?? "N/A" }
+                });
+            throw;
+        }
+        catch (JsonException ex)
+        {
+            _loggerEventGrid.Error(
+                "Error al deserializar respuesta de autenticación de Affinity",
+                ex,
+                new Dictionary<string, string>
+                {
+                    { KeyUsername, _credenciales.Username ?? string.Empty }
+                });
+            throw new InvalidOperationException("Error al procesar la respuesta de autenticación de Affinity", ex);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al autenticar en Affinity",
+                "Error inesperado al autenticar en Affinity",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "Username", _credenciales.Username ?? string.Empty }
+                    { KeyUsername, _credenciales.Username ?? string.Empty }
                 });
             throw;
         }
@@ -414,6 +465,6 @@ public class ServicioAffinityCliente : IServicioAffinityCliente
             "Major Code Smell",
             "S1144:Unused private types or members should be removed",
             Justification = "Propiedad usada por JsonSerializer.Deserialize al deserializar la respuesta de Affinity.")]
-        public string? Token { get; private set; }
+        public string? Token { get; set; }
     }
 }

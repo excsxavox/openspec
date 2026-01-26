@@ -1,5 +1,5 @@
 using SaludSa.Autenticacion.Core.Autenticacion.Dominio.Servicios;
-using SaludSa.Usuarios.Api.Grpc;
+using SaludSa.Compartido.Grpc.Usuarios;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Compartido.Dominio.Excepciones;
 

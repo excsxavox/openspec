@@ -1,6 +1,7 @@
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Documentos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.helpers;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Entidades;
 
@@ -32,62 +33,39 @@ public class ConsultarDocumentosCasoDeUso
         int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
-        try
+        // Convertir request a filtros del repositorio
+        var filtros = new ConsultarDocumentosFiltros(
+            IdVentas: request.IdVentas,
+            IdCatTipoDocumento: request.IdCatTipoDocumento,
+            IdCatEstadoDocumento: request.IdCatEstadoDocumento,
+            NumeroCertificado: request.NumeroCertificado,
+            IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
+            FechaGeneracionDesde: request.FechaGeneracionDesde,
+            FechaGeneracionHasta: request.FechaGeneracionHasta);
+
+        var configuracionConsulta = new ConsultarConPaginacionHelper.ConfiguracionConsulta<ConsultarDocumentosFiltros>
         {
-            // Convertir request a filtros del repositorio
-            var filtros = new ConsultarDocumentosFiltros(
-                IdVentas: request.IdVentas,
-                IdCatTipoDocumento: request.IdCatTipoDocumento,
-                IdCatEstadoDocumento: request.IdCatEstadoDocumento,
-                NumeroCertificado: request.NumeroCertificado,
-                IdGeneradoPorUsuario: request.IdGeneradoPorUsuario,
-                FechaGeneracionDesde: request.FechaGeneracionDesde,
-                FechaGeneracionHasta: request.FechaGeneracionHasta);
+            Filtros = filtros,
+            Pagina = pagina,
+            TamanoPagina = tamanoPagina
+        };
 
-            RespuestaConsultaRepositorio<DocumentoDto> respuestaRepositorio;
+        var funcionesConsulta = ConsultarConPaginacionHelper.FuncionesConsultaFactory.Crear<Documento, DocumentoDto, ConsultarDocumentosFiltros>(
+            consultarPaginado: (f, p, t, ct) => _repositorio.ConsultarAsync(f, p, t, ct),
+            consultarTodos: (f, ct) => _repositorio.ConsultarTodosAsync(f, ct),
+            mapearADto: MapearADto);
 
-            if (pagina.HasValue && tamanoPagina.HasValue)
-            {
-                // Consulta paginada
-                var (documentos, totalRegistros) = await _repositorio.ConsultarAsync(
-                    filtros,
-                    pagina.Value,
-                    tamanoPagina.Value,
-                    cancellationToken);
-
-                var documentosDto = documentos.Select(d => MapearADto(d)).ToList();
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<DocumentoDto>.ConPaginacion(
-                    datos: documentosDto,
-                    totalRegistros: totalRegistros,
-                    pagina: pagina.Value,
-                    tamanoPagina: tamanoPagina.Value);
-            }
-            else
-            {
-                // Consulta sin paginación (todos los registros)
-                var documentos = await _repositorio.ConsultarTodosAsync(
-                    filtros,
-                    cancellationToken);
-
-                var documentosDto = documentos.Select(d => MapearADto(d)).ToList();
-
-                respuestaRepositorio = RespuestaConsultaRepositorio<DocumentoDto>.SinPaginacion(documentosDto);
-            }
-
-            return respuestaRepositorio;
-        }
-        catch (Exception ex)
+        var loggingContext = new ConsultarConPaginacionHelper.LoggingContext
         {
-            _loggerEventGrid.Error(
-                "Error al consultar documentos",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
-            throw;
-        }
+            Logger = _loggerEventGrid,
+            NombreEntidad = "documentos"
+        };
+
+        return await ConsultarConPaginacionHelper.EjecutarConsultaAsync<Documento, DocumentoDto, ConsultarDocumentosFiltros>(
+            configuracionConsulta: configuracionConsulta,
+            funcionesConsulta: funcionesConsulta,
+            loggingContext: loggingContext,
+            cancellationToken: cancellationToken);
     }
 
     private static DocumentoDto MapearADto(Documento documento)
@@ -105,6 +83,8 @@ public class ConsultarDocumentosCasoDeUso
             IdGeneradoPorUsuario: documento.IdGeneradoPorUsuario,
             FechaGeneracion: documento.FechaGeneracion,
             ReferenciaExterna: documento.ReferenciaExterna,
+            IdContratoAffinity: documento.IdContratoAffinity,
+            CodigoDigitalizacion: documento.CodigoDigitalizacion,
             Activo: documento.Activo,
             FechaCreacion: documento.FechaCreacion,
             FechaModificacion: documento.FechaModificacion,
