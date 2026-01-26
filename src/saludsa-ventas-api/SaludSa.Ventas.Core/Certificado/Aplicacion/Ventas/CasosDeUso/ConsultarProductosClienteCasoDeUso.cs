@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Globalization;
+using Microsoft.Extensions.Caching.Memory;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
@@ -7,25 +9,41 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
 /// <summary>
 /// Caso de uso para consultar productos (planes/pólizas) de un cliente
+/// Incluye cache local para evitar saturación de consultas a BD y servicios externos
 /// </summary>
 public class ConsultarProductosClienteCasoDeUso
 {
     private readonly IServicioProductosCliente _servicio;
     private readonly IServicioCatalogos _servicioCatalogos;
     private readonly ILoggerPort _loggerEventGrid;
+    private readonly IMemoryCache _cache;
+
+    // Tiempos de expiración del cache
+    private static readonly TimeSpan TiempoExpiracionProductos = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan TiempoExpiracionNombresPlanes = TimeSpan.FromMinutes(30);
+
+    // Prefijos para las claves de cache
+    private const string PrefijoCacheProductos = "productos_cliente_";
+    private const string PrefijoCacheNombrePlan = "nombre_plan_";
+    private const string PrefijoCacheLock = "lock_productos_";
+
+    // Semáforos para evitar cache stampede (múltiples consultas simultáneas cuando expira el cache)
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
     public ConsultarProductosClienteCasoDeUso(
         IServicioProductosCliente servicio,
         IServicioCatalogos servicioCatalogos,
-        ILoggerPort loggerEventGrid)
+        ILoggerPort loggerEventGrid,
+        IMemoryCache cache)
     {
         _servicio = servicio ?? throw new ArgumentNullException(nameof(servicio));
         _servicioCatalogos = servicioCatalogos ?? throw new ArgumentNullException(nameof(servicioCatalogos));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _cache = cache ?? throw new ArgumentNullException(nameof(cache));
     }
 
     /// <summary>
-    /// Ejecuta la consulta de productos del cliente
+    /// Ejecuta la consulta de productos del cliente con cache para evitar saturación
     /// </summary>
     public async Task<ConsultarProductosClienteResponse> EjecutarAsync(
         ConsultarProductosClienteRequest request,
@@ -33,52 +51,120 @@ public class ConsultarProductosClienteCasoDeUso
     {
         try
         {
-            // Obtener productos desde el servicio del dominio
-            var productosDominio = await _servicio.ObtenerProductosAsync(
-                request.NumeroIdentificacion,
-                request.IdCliente,
-                request.SoloActivos,
-                cancellationToken);
+            // Generar clave de cache para los productos
+            var claveCache = GenerarClaveCacheProductos(request);
+            var claveLock = $"{PrefijoCacheLock}{claveCache}";
 
-            // Transformar a DTOs de aplicación
-            var productosDto = new List<ProductoClienteDto>();
-
-            foreach (var producto in productosDominio)
+            // Intentar obtener desde cache (primer intento rápido)
+            if (_cache.TryGetValue(claveCache, out ConsultarProductosClienteResponse? respuestaCache) && respuestaCache != null)
             {
-                // Obtener nombre del plan desde el catálogo
-                var nombrePlan = await ObtenerNombrePlanAsync(
-                    producto.IdPlan,
-                    producto.IdCompania,
-                    cancellationToken);
-
-                // Determinar rol del cliente
-                var rol = DeterminarRol(producto);
-
-                // Calcular fecha de cobertura hasta
-                var fechaCoberturaHasta = CalcularFechaCoberturaHasta(
-                    producto.FechaCreacion,
-                    producto.IdCatPeriodicidadPago);
-
-                var productoDto = new ProductoClienteDto
-                {
-                    Id = producto.IdVenta.ToString(),
-                    Nombre = nombrePlan,
-                    IdPoliza = GenerarIdPoliza(producto.IdVenta),
-                    Certificado = producto.NumeroCertificado ?? string.Empty,
-                    Tarifa = FormatearTarifa(producto.Monto),
-                    FechaCoberturaHasta = fechaCoberturaHasta,
-                    Activo = producto.Activo,
-                    Rol = rol
-                };
-
-                productosDto.Add(productoDto);
+                _loggerEventGrid.Info(
+                    "Productos obtenidos desde cache",
+                    new Dictionary<string, string>
+                    {
+                        { "ClaveCache", claveCache },
+                        { "TotalProductos", respuestaCache.TotalRegistros.ToString() }
+                    });
+                // Retornar una copia para evitar problemas de referencias compartidas
+                // Aunque los records son inmutables, las listas internas podrían causar problemas
+                return CrearCopiaRespuesta(respuestaCache);
             }
 
-            return new ConsultarProductosClienteResponse
+            // Obtener o crear semáforo para esta clave (evita cache stampede)
+            var semaforo = _locks.GetOrAdd(claveLock, _ => new SemaphoreSlim(1, 1));
+
+            // Esperar para evitar múltiples consultas simultáneas
+            await semaforo.WaitAsync(cancellationToken);
+
+            try
             {
-                Productos = productosDto,
-                TotalRegistros = productosDto.Count
-            };
+                // Verificar nuevamente después de adquirir el lock (double-check pattern)
+                if (_cache.TryGetValue(claveCache, out respuestaCache) && respuestaCache != null)
+                {
+                    _loggerEventGrid.Info(
+                        "Productos obtenidos desde cache (después de lock)",
+                        new Dictionary<string, string>
+                        {
+                            { "ClaveCache", claveCache },
+                            { "TotalProductos", respuestaCache.TotalRegistros.ToString() }
+                        });
+                    // Retornar una copia para evitar problemas de referencias compartidas
+                    return CrearCopiaRespuesta(respuestaCache);
+                }
+
+                // Obtener productos desde el servicio del dominio
+                var productosDominio = await _servicio.ObtenerProductosAsync(
+                    request.NumeroIdentificacion,
+                    request.IdCliente,
+                    request.SoloActivos,
+                    cancellationToken);
+
+                // Transformar a DTOs de aplicación
+                var productosDto = new List<ProductoClienteDto>();
+
+                foreach (var producto in productosDominio)
+                {
+                    // Obtener nombre del plan desde el catálogo (con cache)
+                    var nombrePlan = await ObtenerNombrePlanAsync(
+                        producto.IdPlan,
+                        producto.IdCompania,
+                        cancellationToken);
+
+                    // Determinar rol del cliente
+                    var rol = DeterminarRol(producto);
+
+                    // Calcular fecha de cobertura hasta
+                    var fechaCoberturaHasta = CalcularFechaCoberturaHasta(
+                        producto.FechaCreacion,
+                        producto.IdCatPeriodicidadPago);
+
+                    var productoDto = new ProductoClienteDto
+                    {
+                        Id = producto.IdVenta.ToString(),
+                        Nombre = nombrePlan,
+                        IdPoliza = GenerarIdPoliza(producto.IdVenta),
+                        Certificado = producto.NumeroCertificado ?? string.Empty,
+                        Tarifa = FormatearTarifa(producto.Monto),
+                        FechaCoberturaHasta = fechaCoberturaHasta,
+                        Activo = producto.Activo,
+                        Rol = rol
+                    };
+
+                    productosDto.Add(productoDto);
+                }
+
+                var respuesta = new ConsultarProductosClienteResponse
+                {
+                    Productos = productosDto,
+                    TotalRegistros = productosDto.Count
+                };
+
+                // Guardar en cache con tiempo de expiración
+                var opcionesCache = new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TiempoExpiracionProductos,
+                    SlidingExpiration = TimeSpan.FromMinutes(2), // Renovar si se accede dentro de 2 minutos
+                    Priority = CacheItemPriority.Normal
+                };
+
+                _cache.Set(claveCache, respuesta, opcionesCache);
+
+                _loggerEventGrid.Info(
+                    "Productos guardados en cache",
+                    new Dictionary<string, string>
+                    {
+                        { "ClaveCache", claveCache },
+                        { "TotalProductos", respuesta.TotalRegistros.ToString() },
+                        { "TiempoExpiracion", TiempoExpiracionProductos.ToString() }
+                    });
+
+                return respuesta;
+            }
+            finally
+            {
+                // Liberar el semáforo
+                semaforo.Release();
+            }
         }
         catch (Exception ex)
         {
@@ -96,7 +182,7 @@ public class ConsultarProductosClienteCasoDeUso
     }
 
     /// <summary>
-    /// Obtiene el nombre del plan desde el catálogo
+    /// Obtiene el nombre del plan desde el catálogo (con cache)
     /// </summary>
     private async Task<string> ObtenerNombrePlanAsync(
         int idPlan,
@@ -105,6 +191,15 @@ public class ConsultarProductosClienteCasoDeUso
     {
         try
         {
+            // Generar clave de cache para el nombre del plan
+            var claveCache = GenerarClaveCacheNombrePlan(idPlan, idCompania);
+
+            // Intentar obtener desde cache
+            if (_cache.TryGetValue(claveCache, out string? nombrePlanCache) && !string.IsNullOrWhiteSpace(nombrePlanCache))
+            {
+                return nombrePlanCache;
+            }
+
             // Convertir Guid a long para el servicio de catálogos
             // Nota: Esto es una aproximación, puede necesitar ajuste según cómo se almacene el ID de compañía
             var empresaId = ConvertirGuidALong(idCompania);
@@ -114,7 +209,19 @@ public class ConsultarProductosClienteCasoDeUso
                 empresaId,
                 cancellationToken);
 
-            return planDetalle?.Nombre ?? $"Plan {idPlan}";
+            var nombrePlan = planDetalle?.Nombre ?? $"Plan {idPlan}";
+
+            // Guardar en cache con tiempo de expiración más largo (los nombres de planes cambian menos)
+            var opcionesCache = new MemoryCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TiempoExpiracionNombresPlanes,
+                SlidingExpiration = TimeSpan.FromMinutes(10), // Renovar si se accede dentro de 10 minutos
+                Priority = CacheItemPriority.Normal
+            };
+
+            _cache.Set(claveCache, nombrePlan, opcionesCache);
+
+            return nombrePlan;
         }
         catch (Exception ex)
         {
@@ -128,6 +235,182 @@ public class ConsultarProductosClienteCasoDeUso
                 });
             return $"Plan {idPlan}";
         }
+    }
+
+    /// <summary>
+    /// Invalida el cache de productos para un cliente específico
+    /// Útil cuando se actualiza una venta o se crea una nueva
+    /// </summary>
+    /// <param name="numeroIdentificacion">Número de identificación del cliente (opcional)</param>
+    /// <param name="idCliente">ID del cliente (opcional, alternativa a numeroIdentificacion)</param>
+    public void InvalidarCacheProductos(string? numeroIdentificacion = null, Guid? idCliente = null)
+    {
+        try
+        {
+            // Invalidar ambas variantes (activos y todos)
+            var clavesParaInvalidar = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(numeroIdentificacion))
+            {
+                var numNormalizado = numeroIdentificacion.Trim().ToLowerInvariant();
+                clavesParaInvalidar.Add($"{PrefijoCacheProductos}num_{numNormalizado}_activos");
+                clavesParaInvalidar.Add($"{PrefijoCacheProductos}num_{numNormalizado}_todos");
+            }
+
+            if (idCliente.HasValue)
+            {
+                var idNormalizado = idCliente.Value.ToString().ToLowerInvariant();
+                clavesParaInvalidar.Add($"{PrefijoCacheProductos}id_{idNormalizado}_activos");
+                clavesParaInvalidar.Add($"{PrefijoCacheProductos}id_{idNormalizado}_todos");
+            }
+
+            foreach (var clave in clavesParaInvalidar)
+            {
+                _cache.Remove(clave);
+                _loggerEventGrid.Info(
+                    "Cache de productos invalidado",
+                    new Dictionary<string, string>
+                    {
+                        { "ClaveCache", clave },
+                        { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
+                        { "IdCliente", idCliente?.ToString() ?? "null" }
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al invalidar cache de productos",
+                new Dictionary<string, string>
+                {
+                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
+                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+        }
+    }
+
+    /// <summary>
+    /// Invalida el cache del nombre de un plan específico
+    /// Útil cuando se actualiza información del plan en el catálogo
+    /// </summary>
+    /// <param name="idPlan">ID del plan</param>
+    /// <param name="idCompania">ID de la compañía</param>
+    public void InvalidarCacheNombrePlan(int idPlan, Guid idCompania)
+    {
+        try
+        {
+            var claveCache = GenerarClaveCacheNombrePlan(idPlan, idCompania);
+            _cache.Remove(claveCache);
+
+            _loggerEventGrid.Info(
+                "Cache de nombre de plan invalidado",
+                new Dictionary<string, string>
+                {
+                    { "ClaveCache", claveCache },
+                    { "IdPlan", idPlan.ToString() },
+                    { "IdCompania", idCompania.ToString() }
+                });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al invalidar cache de nombre de plan",
+                new Dictionary<string, string>
+                {
+                    { "IdPlan", idPlan.ToString() },
+                    { "IdCompania", idCompania.ToString() },
+                    { "Mensaje", ex.Message }
+                });
+        }
+    }
+
+    /// <summary>
+    /// Invalida todo el cache de productos (útil para mantenimiento o actualizaciones masivas)
+    /// </summary>
+    public void InvalidarTodoCacheProductos()
+    {
+        try
+        {
+            // Nota: IMemoryCache no tiene un método para limpiar por prefijo
+            // En producción, considera usar un servicio de cache distribuido (Redis) para esto
+            // Por ahora, este método es principalmente para logging/documentación
+            _loggerEventGrid.Info(
+                "Solicitud de invalidación completa de cache de productos",
+                new Dictionary<string, string>
+                {
+                    { "Nota", "IMemoryCache no soporta limpieza por prefijo. Considera usar Redis para cache distribuido." }
+                });
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al invalidar todo el cache de productos",
+                new Dictionary<string, string>
+                {
+                    { "Mensaje", ex.Message }
+                });
+        }
+    }
+
+    /// <summary>
+    /// Crea una copia de la respuesta para evitar problemas de referencias compartidas desde el cache
+    /// Esto asegura que cada request reciba su propia instancia y no pueda afectar a otros
+    /// </summary>
+    private static ConsultarProductosClienteResponse CrearCopiaRespuesta(ConsultarProductosClienteResponse original)
+    {
+        // Crear nuevas listas para cada producto y sus dependientes
+        var productosCopiados = original.Productos.Select(p => new ProductoClienteDto
+        {
+            Id = p.Id,
+            Nombre = p.Nombre,
+            IdPoliza = p.IdPoliza,
+            Certificado = p.Certificado,
+            Tarifa = p.Tarifa,
+            FechaCoberturaHasta = p.FechaCoberturaHasta,
+            Activo = p.Activo,
+            Rol = p.Rol,
+            Dependientes = p.Dependientes.Select(d => new DependienteDto
+            {
+                Nombres = d.Nombres,
+                Apellidos = d.Apellidos,
+                Parentesco = d.Parentesco,
+                Genero = d.Genero,
+                TipoDocumento = d.TipoDocumento,
+                Identificacion = d.Identificacion,
+                Edad = d.Edad,
+                FechaNacimiento = d.FechaNacimiento,
+                FechaInclusion = d.FechaInclusion
+            }).ToList()
+        }).ToList();
+
+        return new ConsultarProductosClienteResponse
+        {
+            Productos = productosCopiados,
+            TotalRegistros = original.TotalRegistros
+        };
+    }
+
+    /// <summary>
+    /// Genera una clave única de cache para los productos del cliente
+    /// </summary>
+    private static string GenerarClaveCacheProductos(ConsultarProductosClienteRequest request)
+    {
+        var identificador = request.NumeroIdentificacion != null
+            ? $"num_{request.NumeroIdentificacion.Trim().ToLowerInvariant()}"
+            : $"id_{request.IdCliente?.ToString().ToLowerInvariant()}";
+
+        var soloActivos = request.SoloActivos ? "_activos" : "_todos";
+
+        return $"{PrefijoCacheProductos}{identificador}{soloActivos}";
+    }
+
+    /// <summary>
+    /// Genera una clave única de cache para el nombre de un plan
+    /// </summary>
+    private static string GenerarClaveCacheNombrePlan(int idPlan, Guid idCompania)
+    {
+        return $"{PrefijoCacheNombrePlan}{idPlan}_{idCompania.ToString().ToLowerInvariant()}";
     }
 
     /// <summary>

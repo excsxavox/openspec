@@ -23,19 +23,22 @@ public class FichaClienteControlador : ControllerBase
     private readonly ConsultarDatosClientePorSponsorCasoDeUso _consultarDatosClientePorSponsorCasoDeUso;
     private readonly ConsultarProductosClienteCasoDeUso _consultarProductosClienteCasoDeUso;
     private readonly ConsultarInfoClienteCasoDeUso _consultarInfoClienteCasoDeUso;
+    private readonly ConsultarClientesListadoCasoDeUso _consultarClientesListadoCasoDeUso;
 
     public FichaClienteControlador(
         ILoggerPort loggerEventGrid,
         ConsultarActividadRecienteCasoDeUso consultarActividadRecienteCasoDeUso,
         ConsultarDatosClientePorSponsorCasoDeUso consultarDatosClientePorSponsorCasoDeUso,
         ConsultarProductosClienteCasoDeUso consultarProductosClienteCasoDeUso,
-        ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso)
+        ConsultarInfoClienteCasoDeUso consultarInfoClienteCasoDeUso,
+        ConsultarClientesListadoCasoDeUso consultarClientesListadoCasoDeUso)
     {
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
         _consultarActividadRecienteCasoDeUso = consultarActividadRecienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarActividadRecienteCasoDeUso));
         _consultarDatosClientePorSponsorCasoDeUso = consultarDatosClientePorSponsorCasoDeUso ?? throw new ArgumentNullException(nameof(consultarDatosClientePorSponsorCasoDeUso));
         _consultarProductosClienteCasoDeUso = consultarProductosClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarProductosClienteCasoDeUso));
         _consultarInfoClienteCasoDeUso = consultarInfoClienteCasoDeUso ?? throw new ArgumentNullException(nameof(consultarInfoClienteCasoDeUso));
+        _consultarClientesListadoCasoDeUso = consultarClientesListadoCasoDeUso ?? throw new ArgumentNullException(nameof(consultarClientesListadoCasoDeUso));
     }
 
     /// <summary>
@@ -75,251 +78,64 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("El límite debe estar entre 1 y 100");
             }
 
+            // ============================================
+            // CÓDIGO NUEVO: Usa caso de uso normal
+            // ============================================
+            var request = new ConsultarActividadRecienteRequest
+            {
+                IdCliente = idCliente,
+                Limite = limite
+            };
+
+            var respuesta = await _consultarActividadRecienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+            // ============================================
+            // CÓDIGO ANTERIOR (COMENTADO): Datos hardcoded de prueba
+            // ============================================
             // GUIDs de prueba para los IDs de clientes
-            var guid1 = Guid.Parse("11111111-1111-1111-1111-111111111111");
-            var guid2 = Guid.Parse("22222222-2222-2222-2222-222222222222");
-            var guid3 = Guid.Parse("33333333-3333-3333-3333-333333333333");
-            var guid4 = Guid.Parse("44444444-4444-4444-4444-444444444444");
-            var guid5 = Guid.Parse("55555555-5555-5555-5555-555555555555");
-            var guid6 = Guid.Parse("66666666-6666-6666-6666-666666666666");
-            var guid7 = Guid.Parse("77777777-7777-7777-7777-777777777777");
+            // var guid1 = Guid.Parse("11111111-1111-1111-1111-111111111111");
+            // var guid2 = Guid.Parse("22222222-2222-2222-2222-222222222222");
+            // var guid3 = Guid.Parse("33333333-3333-3333-3333-333333333333");
+            // var guid4 = Guid.Parse("44444444-4444-4444-4444-444444444444");
+            // var guid5 = Guid.Parse("55555555-5555-5555-5555-555555555555");
+            // var guid6 = Guid.Parse("66666666-6666-6666-6666-666666666666");
+            // var guid7 = Guid.Parse("77777777-7777-7777-7777-777777777777");
 
             // Actividades agrupadas por ID de cliente
-            var actividadesPorCliente = new Dictionary<Guid, List<ActividadRecienteDto>>
-            {
-                [guid1] = new List<ActividadRecienteDto>
-                {
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 15, 2026",
-                        Hora = "10:30 AM",
-                        Titulo = "Pago mensual - Plan Oro Plus",
-                        Sponsor = "Banco Internacional",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 12, 2026",
-                        Hora = "03:45 PM",
-                        Titulo = "Actualización de datos personales",
-                        Sponsor = "Banco Internacional",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 10, 2026",
-                        Hora = "11:20 AM",
-                        Titulo = "Consulta de certificado",
-                        Sponsor = "Banco Internacional",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 8, 2026",
-                        Hora = "09:15 AM",
-                        Titulo = "Renovación de póliza",
-                        Sponsor = "Banco Internacional",
-                        Estado = "Pendiente"
-                    }
-                },
-                [guid2] = new List<ActividadRecienteDto>
-                {
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 14, 2026",
-                        Hora = "02:15 PM",
-                        Titulo = "Pago trimestral - Plan Empresarial",
-                        Sponsor = "Produbanco",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 11, 2026",
-                        Hora = "04:30 PM",
-                        Titulo = "Modificación de beneficiarios",
-                        Sponsor = "Produbanco",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 9, 2026",
-                        Hora = "10:00 AM",
-                        Titulo = "Solicitud de aumento de cobertura",
-                        Sponsor = "Produbanco",
-                        Estado = "En proceso"
-                    }
-                },
-                [guid3] = new List<ActividadRecienteDto>
-                {
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 13, 2026",
-                        Hora = "09:00 AM",
-                        Titulo = "Pago mensual - Plan Familiar",
-                        Sponsor = "Banco Pichincha",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 7, 2026",
-                        Hora = "01:30 PM",
-                        Titulo = "Cambio de dirección",
-                        Sponsor = "Banco Pichincha",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 5, 2026",
-                        Hora = "08:45 AM",
-                        Titulo = "Actualización de método de pago",
-                        Sponsor = "Banco Pichincha",
-                        Estado = "Completado"
-                    }
-                },
-                [guid4] = new List<ActividadRecienteDto>
-                {
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 16, 2026",
-                        Hora = "11:00 AM",
-                        Titulo = "Pago mensual - Plan Premium",
-                        Sponsor = "Hunter",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 13, 2026",
-                        Hora = "02:00 PM",
-                        Titulo = "Solicitud de reembolso",
-                        Sponsor = "Hunter",
-                        Estado = "En proceso"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 11, 2026",
-                        Hora = "10:30 AM",
-                        Titulo = "Consulta de cobertura",
-                        Sponsor = "Hunter",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 6, 2026",
-                        Hora = "03:20 PM",
-                        Titulo = "Actualización de contacto de emergencia",
-                        Sponsor = "Hunter",
-                        Estado = "Completado"
-                    }
-                },
-                [guid5] = new List<ActividadRecienteDto>
-                {
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 15, 2026",
-                        Hora = "09:30 AM",
-                        Titulo = "Pago mensual - Plan Básico",
-                        Sponsor = "GEA",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 10, 2026",
-                        Hora = "04:15 PM",
-                        Titulo = "Cambio de plan",
-                        Sponsor = "GEA",
-                        Estado = "Completado"
-                    }
-                },
-                [guid6] = new List<ActividadRecienteDto>
-                {
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 14, 2026",
-                        Hora = "01:00 PM",
-                        Titulo = "Pago mensual - Plan Oro",
-                        Sponsor = "Banco Internacional",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 12, 2026",
-                        Hora = "10:45 AM",
-                        Titulo = "Actualización de información médica",
-                        Sponsor = "Banco Internacional",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 9, 2026",
-                        Hora = "02:30 PM",
-                        Titulo = "Solicitud de autorización",
-                        Sponsor = "Banco Internacional",
-                        Estado = "Pendiente"
-                    }
-                },
-                [guid7] = new List<ActividadRecienteDto>
-                {
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 15, 2026",
-                        Hora = "08:00 AM",
-                        Titulo = "Pago mensual - Plan Corporativo",
-                        Sponsor = "Produbanco",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 13, 2026",
-                        Hora = "03:00 PM",
-                        Titulo = "Actualización de empleados cubiertos",
-                        Sponsor = "Produbanco",
-                        Estado = "Completado"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 8, 2026",
-                        Hora = "11:15 AM",
-                        Titulo = "Renovación de contrato",
-                        Sponsor = "Produbanco",
-                        Estado = "En proceso"
-                    },
-                    new ActividadRecienteDto
-                    {
-                        Fecha = "Enero 4, 2026",
-                        Hora = "09:45 AM",
-                        Titulo = "Consulta de facturación",
-                        Sponsor = "Produbanco",
-                        Estado = "Completado"
-                    }
-                }
-            };
-
-            // Obtener actividades del cliente solicitado
-            if (!actividadesPorCliente.TryGetValue(idCliente, out var actividades))
-            {
-                // Si no se encuentra el cliente, retornar lista vacía
-                actividades = new List<ActividadRecienteDto>();
-            }
-
-            // Aplicar límite y ordenar por fecha más reciente
-            var actividadesFiltradas = actividades
-                .OrderByDescending(a => a.Fecha)
-                .ThenByDescending(a => a.Hora)
-                .Take(limite)
-                .ToList();
-
-            // var request = new ConsultarActividadRecienteRequest
+            // var actividadesPorCliente = new Dictionary<Guid, List<ActividadRecienteDto>>
             // {
-            //     IdCliente = idCliente,
-            //     Limite = limite
+            //     [guid1] = new List<ActividadRecienteDto>
+            //     {
+            //         new ActividadRecienteDto
+            //         {
+            //             Fecha = "Enero 15, 2026",
+            //             Hora = "10:30 AM",
+            //             Titulo = "Pago mensual - Plan Oro Plus",
+            //             Sponsor = "Banco Internacional",
+            //             Estado = "Completado"
+            //         },
+            //         // ... más actividades hardcoded
+            //     },
+            //     // ... más clientes con actividades hardcoded
             // };
 
-            // var respuesta = await _consultarActividadRecienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+            // Obtener actividades del cliente solicitado
+            // if (!actividadesPorCliente.TryGetValue(idCliente, out var actividades))
+            // {
+            //     actividades = new List<ActividadRecienteDto>();
+            // }
 
-            var respuesta = new ConsultarActividadRecienteResponse
-            {
-                Actividades = actividadesFiltradas
-            };
+            // Aplicar límite y ordenar por fecha más reciente
+            // var actividadesFiltradas = actividades
+            //     .OrderByDescending(a => a.Fecha)
+            //     .ThenByDescending(a => a.Hora)
+            //     .Take(limite)
+            //     .ToList();
+
+            // var respuesta = new ConsultarActividadRecienteResponse
+            // {
+            //     Actividades = actividadesFiltradas
+            // };
 
             return this.Ok(respuesta, "Actividad reciente obtenida exitosamente");
         }
@@ -381,61 +197,66 @@ public class FichaClienteControlador : ControllerBase
                 }
             }
 
-            // var request = new ConsultarDatosClientePorSponsorRequest
-            // {
-            //     NumeroIdentificacion = numeroIdentificacion,
-            //     IdSponsor = idSponsor
-            // };
-
-            // var respuesta = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(request, cancellationToken);
-
-            // Datos de prueba
-            var respuesta = new ConsultarDatosClientePorSponsorResponse
+            // ============================================
+            // CÓDIGO NUEVO: Usa caso de uso normal
+            // ============================================
+            var request = new ConsultarDatosClientePorSponsorRequest
             {
-                ClientesPorSponsor = new List<ClientePorSponsorDto>
-                {
-                    new ClientePorSponsorDto
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        Nombre = "Empresa ABC S.A.",
-                        Identificacion = "1234567890",
-                        Ubicacion = "Guayaquil, Guayas - Ecuador",
-                        Email = "cliente@ejemplo.com",
-                        Contactos = new List<ContactoClienteDto>
-                        {
-                            new ContactoClienteDto
-                            {
-                                Tipo = "Titular",
-                                TipoTelefono = "Celular",
-                                Numero = "0991234567"
-                            },
-                            new ContactoClienteDto
-                            {
-                                Tipo = "Titular",
-                                TipoTelefono = "Fijo",
-                                Numero = "042345678"
-                            }
-                        }
-                    },
-                    new ClientePorSponsorDto
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        Nombre = "Empresa XYZ Ltda.",
-                        Identificacion = "0987654321",
-                        Ubicacion = "Quito, Pichincha - Ecuador",
-                        Email = "cliente2@ejemplo.com",
-                        Contactos = new List<ContactoClienteDto>
-                        {
-                            new ContactoClienteDto
-                            {
-                                Tipo = "Titular",
-                                TipoTelefono = "Celular",
-                                Numero = "0987654321"
-                            }
-                        }
-                    }
-                }
+                NumeroIdentificacion = numeroIdentificacion,
+                IdSponsor = idSponsor
             };
+
+            var respuesta = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+            // ============================================
+            // CÓDIGO ANTERIOR (COMENTADO): Datos hardcoded de prueba
+            // ============================================
+            // var respuesta = new ConsultarDatosClientePorSponsorResponse
+            // {
+            //     ClientesPorSponsor = new List<ClientePorSponsorDto>
+            //     {
+            //         new ClientePorSponsorDto
+            //         {
+            //             Id = Guid.NewGuid().ToString(),
+            //             Nombre = "Empresa ABC S.A.",
+            //             Identificacion = "1234567890",
+            //             Ubicacion = "Guayaquil, Guayas - Ecuador",
+            //             Email = "cliente@ejemplo.com",
+            //             Contactos = new List<ContactoClienteDto>
+            //             {
+            //                 new ContactoClienteDto
+            //                 {
+            //                     Tipo = "Titular",
+            //                     TipoTelefono = "Celular",
+            //                     Numero = "0991234567"
+            //                 },
+            //                 new ContactoClienteDto
+            //                 {
+            //                     Tipo = "Titular",
+            //                     TipoTelefono = "Fijo",
+            //                     Numero = "042345678"
+            //                 }
+            //             }
+            //         },
+            //         new ClientePorSponsorDto
+            //         {
+            //             Id = Guid.NewGuid().ToString(),
+            //             Nombre = "Empresa XYZ Ltda.",
+            //             Identificacion = "0987654321",
+            //             Ubicacion = "Quito, Pichincha - Ecuador",
+            //             Email = "cliente2@ejemplo.com",
+            //             Contactos = new List<ContactoClienteDto>
+            //             {
+            //                 new ContactoClienteDto
+            //                 {
+            //                     Tipo = "Titular",
+            //                     TipoTelefono = "Celular",
+            //                     Numero = "0987654321"
+            //                 }
+            //             }
+            //         }
+            //     }
+            // };
 
             return this.Ok(respuesta, "Datos del cliente por sponsor obtenidos exitosamente");
         }
@@ -489,95 +310,44 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
 
-            // var request = new ConsultarProductosClienteRequest
-            // {
-            //     NumeroIdentificacion = numeroIdentificacion,
-            //     IdCliente = idCliente,
-            //     SoloActivos = soloActivos
-            // };
-
-            // var respuesta = await _consultarProductosClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
-
-            // Datos de prueba
-            var respuesta = new ConsultarProductosClienteResponse
+            // ============================================
+            // CÓDIGO NUEVO: Usa caso de uso con cache automático
+            // ============================================
+            // Crear request para consultar productos (con cache automático)
+            var request = new ConsultarProductosClienteRequest
             {
-                Productos = new List<ProductoClienteDto>
-                {
-                    new ProductoClienteDto
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        Nombre = "Plan Oro Plus",
-                        IdPoliza = "POL-2026-001",
-                        Certificado = "CERT-2026-001",
-                        Tarifa = "$150.00",
-                        FechaCoberturaHasta = "31-12-2026",
-                        Activo = true,
-                        Rol = "Titular",
-                        Dependientes = new List<DependienteDto>
-                        {
-                            new DependienteDto
-                            {
-                                Nombres = "Marlon",
-                                Apellidos = "Suarez",
-                                Parentesco = "Hijo/a",
-                                Genero = "Masculino",
-                                TipoDocumento = "Cédula",
-                                Identificacion = "1965188340",
-                                Edad = 18,
-                                FechaNacimiento = "15-08-2008",
-                                FechaInclusion = "15-08-2024"
-                            },
-                            new DependienteDto
-                            {
-                                Nombres = "Sofia",
-                                Apellidos = "Suarez",
-                                Parentesco = "Hijo/a",
-                                Genero = "Femenino",
-                                TipoDocumento = "Cédula",
-                                Identificacion = "1965188340",
-                                Edad = 16,
-                                FechaNacimiento = "15-08-2010",
-                                FechaInclusion = "15-08-2024"
-                            },
-                            new DependienteDto
-                            {
-                                Nombres = "Alfredo",
-                                Apellidos = "Suarez",
-                                Parentesco = "Cónyuge",
-                                Genero = "Masculino",
-                                TipoDocumento = "Cédula",
-                                Identificacion = "1965188340",
-                                Edad = 36,
-                                FechaNacimiento = "15-08-1989",
-                                FechaInclusion = "15-08-2024"
-                            }
-                        }
-                    },
-                    new ProductoClienteDto
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        Nombre = "Plan Plata Básico",
-                        IdPoliza = "POL-2025-045",
-                        Certificado = "CERT-2025-045",
-                        Tarifa = "$75.00",
-                        FechaCoberturaHasta = "30-06-2026",
-                        Activo = true,
-                        Rol = "Contratante"
-                    },
-                    new ProductoClienteDto
-                    {
-                        Id = Guid.NewGuid().ToString(),
-                        Nombre = "Plan Bronce",
-                        IdPoliza = "POL-2024-120",
-                        Certificado = "CERT-2024-120",
-                        Tarifa = "$50.00",
-                        FechaCoberturaHasta = "15-03-2025",
-                        Activo = false,
-                        Rol = "Titular"
-                    }
-                },
-                TotalRegistros = 3
+                NumeroIdentificacion = numeroIdentificacion,
+                IdCliente = idCliente,
+                SoloActivos = soloActivos
             };
+
+            // Ejecutar consulta con cache (el cache se maneja automáticamente en el caso de uso)
+            // El cache evita saturación de consultas a BD y servicios externos
+            var respuesta = await _consultarProductosClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+            // ============================================
+            // CÓDIGO ANTERIOR (COMENTADO): Datos hardcoded de prueba
+            // ============================================
+            // var respuesta = new ConsultarProductosClienteResponse
+            // {
+            //     Productos = new List<ProductoClienteDto>
+            //     {
+            //         new ProductoClienteDto
+            //         {
+            //             Id = Guid.NewGuid().ToString(),
+            //             Nombre = "Plan Oro Plus",
+            //             IdPoliza = "POL-2026-001",
+            //             Certificado = "CERT-2026-001",
+            //             Tarifa = "$150.00",
+            //             FechaCoberturaHasta = "31-12-2026",
+            //             Activo = true,
+            //             Rol = "Titular",
+            //             Dependientes = new List<DependienteDto> { ... }
+            //         },
+            //         // ... más productos de prueba
+            //     },
+            //     TotalRegistros = 3
+            // };
 
             return this.Ok(respuesta, "Productos del cliente obtenidos exitosamente");
         }
@@ -631,16 +401,32 @@ public class FichaClienteControlador : ControllerBase
                 return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
 
-            // var request = new ConsultarInfoClienteRequest
-            // {
-            //     NumeroIdentificacion = numeroIdentificacion,
-            //     IdCliente = idCliente,
-            //     IncluirOpcionesSelects = incluirOpcionesSelects
-            // };
+            // ============================================
+            // CÓDIGO NUEVO: Usa caso de uso normal
+            // ============================================
+            var request = new ConsultarInfoClienteRequest
+            {
+                NumeroIdentificacion = numeroIdentificacion,
+                IdCliente = idCliente,
+                IncluirOpcionesSelects = incluirOpcionesSelects
+            };
 
-            // var respuesta = await _consultarInfoClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
+            // Obtener información básica del cliente
+            var respuesta = await _consultarInfoClienteCasoDeUso.EjecutarAsync(request, cancellationToken);
 
-            // Datos de prueba
+            // Construir Sponsors desde los productos del cliente
+            var sponsors = await ConstruirSponsorsDesdeProductosAsync(numeroIdentificacion, idCliente, cancellationToken);
+
+            // Combinar respuesta con sponsors
+            respuesta = respuesta with
+            {
+                Sponsors = sponsors
+            };
+
+            // ============================================
+            // CÓDIGO ANTERIOR (COMENTADO): Datos hardcoded de prueba
+            // ============================================
+            /*
             var respuesta = new ConsultarInfoClienteResponse
             {
                 DatosGenerales = new DatosGeneralesDto
@@ -867,6 +653,7 @@ public class FichaClienteControlador : ControllerBase
                     }
                 } : null
             };
+            */
 
             return this.Ok(respuesta, "Información del cliente obtenida exitosamente");
         }
@@ -887,22 +674,200 @@ public class FichaClienteControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene la lista de clientes con datos de prueba (mock)
+    /// Construye la lista de sponsors con planes desde los productos del cliente
     /// </summary>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Lista paginada de clientes con datos de prueba</returns>
-    [HttpGet("clientes")]
-    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ClienteListadoDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public IActionResult ObtenerClientesMock(CancellationToken cancellationToken = default)
+    private async Task<List<SponsorConPlanesDto>> ConstruirSponsorsDesdeProductosAsync(
+        string? numeroIdentificacion,
+        Guid? idCliente,
+        CancellationToken cancellationToken)
     {
         try
         {
-            _loggerEventGrid.Info("Consulta de clientes (mock)", new Dictionary<string, string>
+            // Obtener productos del cliente
+            var productosRequest = new ConsultarProductosClienteRequest
             {
-                { "Accion", "ObtenerClientesMock" }
+                NumeroIdentificacion = numeroIdentificacion,
+                IdCliente = idCliente,
+                SoloActivos = false // Obtener todos los productos para construir sponsors completos
+            };
+
+            var productosResponse = await _consultarProductosClienteCasoDeUso.EjecutarAsync(productosRequest, cancellationToken);
+
+            // Obtener datos por sponsor para obtener los nombres de los sponsors
+            var datosPorSponsorRequest = new ConsultarDatosClientePorSponsorRequest
+            {
+                NumeroIdentificacion = numeroIdentificacion,
+                IdSponsor = null
+            };
+
+            var datosPorSponsorResponse = await _consultarDatosClientePorSponsorCasoDeUso.EjecutarAsync(datosPorSponsorRequest, cancellationToken);
+
+            // Construir diccionario de sponsors por ID
+            var sponsorsDict = datosPorSponsorResponse.ClientesPorSponsor
+                .GroupBy(s => s.Id)
+                .ToDictionary(
+                    g => g.Key,
+                    g => new SponsorConPlanesDto
+                    {
+                        Nombre = g.First().Nombre,
+                        Resumen = new ResumenSponsorDto
+                        {
+                            Titulares = 0,
+                            Contratantes = 0,
+                            Total = 0
+                        },
+                        Planes = new List<PlanSponsorDto>()
+                    }
+                );
+
+            // Agrupar productos por sponsor (usando el nombre del sponsor como clave temporal)
+            // Nota: Como ProductoClienteDto no tiene información directa del sponsor,
+            // agrupamos todos los productos bajo un sponsor único o distribuimos según lógica de negocio
+            // Por ahora, agrupamos todos los productos bajo el primer sponsor encontrado
+            if (sponsorsDict.Count > 0 && productosResponse.Productos.Count > 0)
+            {
+                var primerSponsor = sponsorsDict.Values.First();
+                
+                var planes = productosResponse.Productos.Select(p => new PlanSponsorDto
+                {
+                    NombrePlan = p.Nombre,
+                    CodigoPoliza = p.IdPoliza,
+                    Estado = p.Activo ? "Activo" : "Inactivo",
+                    Rol = p.Rol,
+                    Venta = new VentaPlanDto
+                    {
+                        FechaVenta = string.Empty, // No disponible en ProductoClienteDto
+                        Certificado = p.Certificado
+                    },
+                    Cobertura = new CoberturaPlanDto
+                    {
+                        Desde = string.Empty, // No disponible en ProductoClienteDto
+                        Hasta = p.FechaCoberturaHasta
+                    },
+                    Costos = new CostosPlanDto
+                    {
+                        Tarifa = ExtraerTarifaDecimal(p.Tarifa),
+                        Moneda = "USD" // Asumir USD por defecto
+                    },
+                    DependientesAsociados = p.Dependientes.Count
+                }).ToList();
+
+                // Contar roles
+                var titulares = productosResponse.Productos.Count(p => p.Rol.Equals("Titular", StringComparison.OrdinalIgnoreCase));
+                var contratantes = productosResponse.Productos.Count(p => p.Rol.Equals("Contratante", StringComparison.OrdinalIgnoreCase));
+
+                primerSponsor = primerSponsor with
+                {
+                    Resumen = new ResumenSponsorDto
+                    {
+                        Titulares = titulares,
+                        Contratantes = contratantes,
+                        Total = productosResponse.Productos.Count
+                    },
+                    Planes = planes
+                };
+
+                sponsorsDict[sponsorsDict.Keys.First()] = primerSponsor;
+            }
+
+            return sponsorsDict.Values.ToList();
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Warning(
+                "Error al construir sponsors desde productos",
+                new Dictionary<string, string>
+                {
+                    { "NumeroIdentificacion", numeroIdentificacion ?? "null" },
+                    { "IdCliente", idCliente?.ToString() ?? "null" },
+                    { "Mensaje", ex.Message }
+                });
+            // Retornar lista vacía en caso de error
+            return new List<SponsorConPlanesDto>();
+        }
+    }
+
+    /// <summary>
+    /// Extrae el valor decimal de una tarifa formateada (ej: "$20.00" -> 20.00)
+    /// </summary>
+    private static decimal ExtraerTarifaDecimal(string tarifa)
+    {
+        if (string.IsNullOrWhiteSpace(tarifa))
+            return 0m;
+
+        // Remover símbolos de moneda y espacios
+        var numeroLimpio = tarifa
+            .Replace("$", "")
+            .Replace("USD", "")
+            .Replace(" ", "")
+            .Trim();
+
+        if (decimal.TryParse(numeroLimpio, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var resultado))
+            return resultado;
+
+        return 0m;
+    }
+
+    /// <summary>
+    /// Obtiene la lista de clientes con información resumida
+    /// </summary>
+    /// <param name="pagina">Número de página (opcional, inicia en 1)</param>
+    /// <param name="tamanoPagina">Tamaño de página (opcional)</param>
+    /// <param name="idSponsor">ID del sponsor para filtrar (opcional)</param>
+    /// <param name="busqueda">Texto de búsqueda (opcional, busca en nombre, identificación, ubicación)</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Lista paginada de clientes</returns>
+    [HttpGet("clientes")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<ClienteListadoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ObtenerClientes(
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
+        [FromQuery] Guid? idSponsor = null,
+        [FromQuery] string? busqueda = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _loggerEventGrid.Info("Consulta de clientes", new Dictionary<string, string>
+            {
+                { "Accion", "ObtenerClientes" },
+                { "Pagina", pagina?.ToString() ?? "null" },
+                { "TamanoPagina", tamanoPagina?.ToString() ?? "null" },
+                { "IdSponsor", idSponsor?.ToString() ?? "null" },
+                { "Busqueda", busqueda ?? "null" }
             });
 
+            // ============================================
+            // CÓDIGO NUEVO: Usa caso de uso normal
+            // ============================================
+            var request = new ConsultarClientesListadoRequest
+            {
+                Pagina = pagina,
+                TamanoPagina = tamanoPagina,
+                IdSponsor = idSponsor,
+                Busqueda = busqueda
+            };
+
+            var respuesta = await _consultarClientesListadoCasoDeUso.EjecutarAsync(request, cancellationToken);
+
+            // Retornar usando el helper de paginación
+            var paginaActual = respuesta.Pagina ?? 1;
+            var registrosPorPagina = respuesta.TamanoPagina ?? respuesta.Clientes.Count;
+
+            return this.OkPaginado(
+                respuesta.Clientes,
+                respuesta.TotalRegistros,
+                paginaActual,
+                registrosPorPagina,
+                "Clientes obtenidos exitosamente"
+            );
+
+            // ============================================
+            // CÓDIGO ANTERIOR (COMENTADO): Datos hardcoded de prueba
+            // ============================================
+            /*
             // GUIDs de prueba para los IDs
             var guid1 = Guid.Parse("11111111-1111-1111-1111-111111111111");
             var guid2 = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -1020,14 +985,19 @@ public class FichaClienteControlador : ControllerBase
                 registrosPorPagina,
                 "Clientes obtenidos exitosamente"
             );
+            */
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error(
-                "Error al obtener clientes (mock)",
+                "Error al obtener clientes",
                 ex,
                 new Dictionary<string, string>
                 {
+                    { "Pagina", pagina?.ToString() ?? "null" },
+                    { "TamanoPagina", tamanoPagina?.ToString() ?? "null" },
+                    { "IdSponsor", idSponsor?.ToString() ?? "null" },
+                    { "Busqueda", busqueda ?? "null" },
                     { "Mensaje", ex.Message }
                 });
 

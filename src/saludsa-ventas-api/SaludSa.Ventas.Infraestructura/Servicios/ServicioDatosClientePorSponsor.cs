@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
@@ -180,6 +181,18 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
 
         if (!string.IsNullOrWhiteSpace(contacto.Telefonos))
         {
+            var primerTelefono = contacto.Telefonos.Split(';').FirstOrDefault()?.Trim() ?? contacto.Telefonos;
+            contactos.Add(new ContactoClienteDominio
+            {
+                TipoContacto = contacto.IdCatTipoContacto,
+                Telefono = primerTelefono,
+                Telefono2 = null,
+                Telefono3 = null
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(contacto.Telefonos))
+        {
             contactos.Add(new ContactoClienteDominio
             {
                 TipoContacto = contacto.IdCatTipoContacto,
@@ -189,23 +202,12 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
             });
         }
 
-        if (!string.IsNullOrWhiteSpace(contacto.Telefono2))
+        if (!string.IsNullOrWhiteSpace(contacto.Telefonos))
         {
             contactos.Add(new ContactoClienteDominio
             {
                 TipoContacto = contacto.IdCatTipoContacto,
-                Telefono = contacto.Telefono2,
-                Telefono2 = null,
-                Telefono3 = null
-            });
-        }
-
-        if (!string.IsNullOrWhiteSpace(contacto.Telefono3))
-        {
-            contactos.Add(new ContactoClienteDominio
-            {
-                TipoContacto = contacto.IdCatTipoContacto,
-                Telefono = contacto.Telefono3,
+                Telefono = contacto.Telefonos,
                 Telefono2 = null,
                 Telefono3 = null
             });
