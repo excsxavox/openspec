@@ -1063,25 +1063,16 @@ public record ReporteMovimientoAgenciasExportarRequest(
 /// La paginación se maneja mediante query parameters en la URL (?pagina=1&tamanoPagina=25)
 /// </summary>
 public record ReporteSiniestrosConsultaRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
-    List<string>? GruposProducto = null, // Filtro opcional: lista de grupos de producto
-    List<string>? Productos = null,      // Filtro opcional: lista de productos
-    List<string>? Planes = null,         // Filtro opcional: lista de planes
-    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres)
-    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE)
-    string? GrupoEstado = null,           // Filtro opcional: grupo de estado ("Todos", "Cerrados", "Pendientes", "Por notificar")
-    string? Transaccion = null,          // Filtro opcional: transacción (depende de GrupoEstado)
-    string? EstadoTransaccion = null     // Filtro opcional: estado de transacción (depende de Transaccion)
-)
-{
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+    List<string>? GruposProducto = null, // Filtro opcional: lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)
+    List<string>? Productos = null,      // Filtro opcional: lista de nombres de productos (filtra por PRODUCTO)
+    List<string>? Planes = null,         // Filtro opcional: lista de nombres de planes (filtra por PLAN)
+    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
+    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
+    string? EstadoSiniestro = null      // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
+);
 
 /// <summary>
 /// Item individual de resultado de Reporte de Siniestros
@@ -1123,25 +1114,16 @@ public record ReporteSiniestrosItemDto(
 /// Request para exportar Reporte de Siniestros
 /// </summary>
 public record ReporteSiniestrosExportarRequest(
-    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss
-    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde
-    List<string>? Sponsors = null,       // Filtro opcional: lista de sponsors
-    List<string>? GruposProducto = null, // Filtro opcional: lista de grupos de producto
-    List<string>? Productos = null,      // Filtro opcional: lista de productos
-    List<string>? Planes = null,         // Filtro opcional: lista de planes
-    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres)
-    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE)
-    string? GrupoEstado = null,           // Filtro opcional: grupo de estado ("Todos", "Cerrados", "Pendientes", "Por notificar")
-    string? Transaccion = null,          // Filtro opcional: transacción (depende de GrupoEstado)
-    string? EstadoTransaccion = null     // Filtro opcional: estado de transacción (depende de Transaccion)
-)
-{
-    /// <summary>
-    /// Atrapa cualquier campo adicional enviado en el JSON del request (Filtros Dinámicos)
-    /// </summary>
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
-}
+    string FechaHasta,  // Obligatorio - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Filtra por FECHA_SINIESTRO
+    string? FechaDesde = null,  // Opcional - Formato: dd/MM/yyyy o dd/MM/yyyy HH:mm:ss. Si no se envía o es null, no se aplica filtro de fecha desde. Filtra por FECHA_SINIESTRO
+    List<string>? Sponsors = null,       // Filtro opcional: lista de IDs de sponsors (filtra por ID_SPONSOR)
+    List<string>? GruposProducto = null, // Filtro opcional: lista de IDs de grupos de producto (filtra por ID_GRUPO_PRODUCTO)
+    List<string>? Productos = null,      // Filtro opcional: lista de nombres de productos (filtra por PRODUCTO)
+    List<string>? Planes = null,         // Filtro opcional: lista de nombres de planes (filtra por PLAN)
+    string? IdentificacionTitular = null, // Filtro opcional: identificación del titular (numérico, 10 caracteres) - búsqueda exacta
+    string? NombreTitular = null,        // Filtro opcional: nombre del titular (búsqueda LIKE en NOMBRE_TITULAR)
+    string? EstadoSiniestro = null      // Filtro opcional: estado del siniestro (filtra por ESTADO_SINIESTRO) - búsqueda directa
+);
 
 #endregion
 

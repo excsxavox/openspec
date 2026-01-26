@@ -1,11 +1,9 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
 using Reportes.Aplicacion.DTOs;
 using Reportes.Dominio.Repositorios;
 using Reportes.Infraestructura.Data;
 using Reportes.Infraestructura.Entidades;
-using Reportes.Infraestructura.Helpers;
 using SaludSa.Compartido.Aplicacion.Helpers;
 using SaludSa.Compartido.Infraestructura.Conexiones.Fabric;
 using SaludSa.Compartido.Logging.Abstractions;
@@ -19,17 +17,6 @@ namespace Reportes.Infraestructura.Repositorios;
 public class SiniestrosRepositorio : ISiniestrosRepositorio
 {
     private const string ClaveMensaje = "Mensaje";
-    private const string GrupoEstadoTodos = "TODOS";
-    private const string GrupoEstadoCerrados = "CERRADOS";
-    private const string GrupoEstadoPendientes = "PENDIENTES";
-    private const string GrupoEstadoPorNotificar = "POR NOTIFICAR";
-    private const string GrupoEstadoPorNotificarAlternativo = "POR_NOTIFICAR";
-    private const string EstadoCerrado = "Cerrado";
-    private const string EstadoNegadoCerrado = "Negado Cerrado";
-    private const string EstadoPagadoCerrado = "Pagado Cerrado";
-    private const string EstadoPendiente = "Pendiente";
-    private const string EstadoPagadoParcialmente = "Pagado Parcialmente";
-    private const string EstadoPorNotificar = "Por Notificar";
     private const string MensajeErrorConsultarSiniestros = "Error al consultar siniestros";
     private const string MensajeErrorConsultarSiniestrosExportar = "Error al consultar siniestros para exportar";
     private const string MensajeErrorFechaDesdeInvalida = "El campo 'FechaDesde' no pudo ser convertido a fecha válida.";
@@ -144,10 +131,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             Planes = request.Planes,
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
-            GrupoEstado = request.GrupoEstado,
-            Transaccion = request.Transaccion,
-            EstadoTransaccion = request.EstadoTransaccion,
-            FiltrosDinamicos = request.FiltrosDinamicos
+            EstadoSiniestro = request.EstadoSiniestro
         };
     }
 
@@ -166,10 +150,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
             Planes = request.Planes,
             IdentificacionTitular = request.IdentificacionTitular,
             NombreTitular = request.NombreTitular,
-            GrupoEstado = request.GrupoEstado,
-            Transaccion = request.Transaccion,
-            EstadoTransaccion = request.EstadoTransaccion,
-            FiltrosDinamicos = request.FiltrosDinamicos
+            EstadoSiniestro = request.EstadoSiniestro
         };
     }
 
@@ -200,10 +181,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         public List<string>? Planes { get; set; }
         public string? IdentificacionTitular { get; set; }
         public string? NombreTitular { get; set; }
-        public string? GrupoEstado { get; set; }
-        public string? Transaccion { get; set; }
-        public string? EstadoTransaccion { get; set; }
-        public Dictionary<string, JsonElement>? FiltrosDinamicos { get; set; }
+        public string? EstadoSiniestro { get; set; }
     }
 
     /// <summary>
@@ -234,8 +212,7 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
         query = AplicarFiltroPlanesSiniestros(query, filtros.Planes);
         query = AplicarFiltroIdentificacionTitularSiniestros(query, filtros.IdentificacionTitular);
         query = AplicarFiltroNombreTitularSiniestros(query, filtros.NombreTitular);
-        query = AplicarFiltroEstadoSiniestros(query, filtros.GrupoEstado, filtros.Transaccion, filtros.EstadoTransaccion);
-        query = AplicarFiltrosDinamicosSiniestros(query, filtros.FiltrosDinamicos);
+        query = AplicarFiltroEstadoSiniestros(query, filtros.EstadoSiniestro);
 
         return query;
     }
@@ -247,18 +224,19 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
     {
         var fechaHastaExclusiva = fechaHasta.AddDays(DiasAgregarParaFechaExclusiva);
         
-        // Filtrar por FechaSiniestro o FechaNotificacionSiniestro
+        // Filtrar solo por FECHA_SINIESTRO (no por FechaNotificacionSiniestro)
         if (fechaDesde.HasValue)
         {
             return query.Where(ds => 
-                (ds.FechaSiniestro.HasValue && ds.FechaSiniestro >= fechaDesde.Value && ds.FechaSiniestro < fechaHastaExclusiva) ||
-                (ds.FechaNotificacionSiniestro.HasValue && ds.FechaNotificacionSiniestro >= fechaDesde.Value && ds.FechaNotificacionSiniestro < fechaHastaExclusiva));
+                ds.FechaSiniestro.HasValue && 
+                ds.FechaSiniestro >= fechaDesde.Value && 
+                ds.FechaSiniestro < fechaHastaExclusiva);
         }
         else
         {
             return query.Where(ds => 
-                (ds.FechaSiniestro.HasValue && ds.FechaSiniestro < fechaHastaExclusiva) ||
-                (ds.FechaNotificacionSiniestro.HasValue && ds.FechaNotificacionSiniestro < fechaHastaExclusiva));
+                ds.FechaSiniestro.HasValue && 
+                ds.FechaSiniestro < fechaHastaExclusiva);
         }
     }
 
@@ -337,104 +315,15 @@ public class SiniestrosRepositorio : ISiniestrosRepositorio
 
     private static IQueryable<DetalleSiniestro> AplicarFiltroEstadoSiniestros(
         IQueryable<DetalleSiniestro> query,
-        string? grupoEstado,
-        string? transaccion,
-        string? estadoTransaccion)
+        string? estadoSiniestro)
     {
-        // Si no hay filtros de estado, no aplicar nada
-        if (string.IsNullOrWhiteSpace(grupoEstado) && string.IsNullOrWhiteSpace(transaccion) && string.IsNullOrWhiteSpace(estadoTransaccion))
+        // Si no hay filtro de estado, no aplicar nada
+        if (string.IsNullOrWhiteSpace(estadoSiniestro))
             return query;
 
-        // El filtro se aplica sobre el campo ESTADO_SINIESTRO
-        // La lógica de dependencias se valida en el caso de uso
-        // Aquí solo aplicamos el filtro final si se proporciona estadoTransaccion
-        if (!string.IsNullOrWhiteSpace(estadoTransaccion))
-        {
-            return query.Where(ds => ds.EstadoSiniestro != null && ds.EstadoSiniestro.Contains(estadoTransaccion));
-        }
-        
-        // Si solo hay transaccion, filtrar por transacción
-        if (!string.IsNullOrWhiteSpace(transaccion))
-        {
-            return query.Where(ds => ds.EstadoSiniestro != null && ds.EstadoSiniestro.Contains(transaccion));
-        }
-        
-        // Si solo hay grupoEstado, aplicar filtro según el grupo
-        if (!string.IsNullOrWhiteSpace(grupoEstado))
-        {
-            return AplicarFiltroPorGrupoEstado(query, grupoEstado);
-        }
-
-        return query;
-    }
-
-    private static IQueryable<DetalleSiniestro> AplicarFiltroPorGrupoEstado(
-        IQueryable<DetalleSiniestro> query,
-        string grupoEstado)
-    {
-        var grupoEstadoUpper = grupoEstado.ToUpperInvariant();
-        
-        if (grupoEstadoUpper == GrupoEstadoTodos)
-        {
-            return query; // No filtrar
-        }
-
-        if (grupoEstadoUpper == GrupoEstadoCerrados)
-        {
-            return FiltrarPorEstadosCerrados(query);
-        }
-
-        if (grupoEstadoUpper == GrupoEstadoPendientes)
-        {
-            return FiltrarPorEstadosPendientes(query);
-        }
-
-        if (grupoEstadoUpper == GrupoEstadoPorNotificar || grupoEstadoUpper == GrupoEstadoPorNotificarAlternativo)
-        {
-            return FiltrarPorEstadoPorNotificar(query);
-        }
-
-        return query;
-    }
-
-    private static IQueryable<DetalleSiniestro> FiltrarPorEstadosCerrados(IQueryable<DetalleSiniestro> query)
-    {
-        return query.Where(ds => ds.EstadoSiniestro != null && 
-            (ds.EstadoSiniestro.Contains(EstadoCerrado) || 
-             ds.EstadoSiniestro.Contains(EstadoNegadoCerrado) || 
-             ds.EstadoSiniestro.Contains(EstadoPagadoCerrado)));
-    }
-
-    private static IQueryable<DetalleSiniestro> FiltrarPorEstadosPendientes(IQueryable<DetalleSiniestro> query)
-    {
-        return query.Where(ds => ds.EstadoSiniestro != null && 
-            (ds.EstadoSiniestro.Contains(EstadoPendiente) || 
-             ds.EstadoSiniestro.Contains(EstadoPagadoParcialmente)));
-    }
-
-    private static IQueryable<DetalleSiniestro> FiltrarPorEstadoPorNotificar(IQueryable<DetalleSiniestro> query)
-    {
-        return query.Where(ds => ds.EstadoSiniestro != null && 
-            ds.EstadoSiniestro.Contains(EstadoPorNotificar));
-    }
-
-    private static IQueryable<DetalleSiniestro> AplicarFiltrosDinamicosSiniestros(
-        IQueryable<DetalleSiniestro> query,
-        Dictionary<string, JsonElement>? filtrosDinamicos)
-    {
-        if (filtrosDinamicos == null || filtrosDinamicos.Count == 0)
-            return query;
-
-        foreach (var filtro in filtrosDinamicos)
-        {
-            var pattern = FiltrosDinamicosHelper.ProcesarFiltro(filtro, null);
-            if (pattern != null)
-            {
-                query = query.Where(ds => ds.IdJson != null && EF.Functions.Like(ds.IdJson, pattern));
-            }
-        }
-
-        return query;
+        // Filtro directo por ESTADO_SINIESTRO (búsqueda LIKE para permitir coincidencias parciales)
+        var estadoBusqueda = estadoSiniestro!.Trim();
+        return query.Where(ds => ds.EstadoSiniestro != null && ds.EstadoSiniestro.Contains(estadoBusqueda));
     }
 
     private static List<short> ParsearIdsShort(List<string>? valores)
