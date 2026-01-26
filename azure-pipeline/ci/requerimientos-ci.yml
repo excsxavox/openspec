@@ -1,9 +1,14 @@
-trigger: none
+trigger:
+  branches:
+    include:
+      - develop
+      - test
 
 pr:
   branches:
     include:
       - develop
+      - test
   paths:
     include:
       - src/saludsa-requerimientos-api/**

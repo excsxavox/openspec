@@ -71,8 +71,11 @@ public interface IClienteRepositorio
 /// Filtros para consultar clientes
 /// </summary>
 public record ConsultarClientesFiltros(
+    Guid? IdCompania = null,  // Filtro por compañía (obligatorio para búsquedas LIKE)
     Guid? IdInterviniente = null,  // Renombrado de IdPersona para mejor entendimiento de negocio
     string? IdCatGenero = null,
     string? IdCatEstadoCivil = null,
     string? IdCatProvinciaResidencia = null,
-    string? IdCatCiudadResidencia = null);
+    string? IdCatCiudadResidencia = null,
+    string? NombresApellidos = null,  // Búsqueda LIKE en Nombres + Apellidos del Interviniente relacionado
+    string? NumeroIdentificacion = null);  // Búsqueda LIKE en NumeroIdentificacion del Interviniente relacionado

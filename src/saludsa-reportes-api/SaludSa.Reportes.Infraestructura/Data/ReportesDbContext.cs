@@ -45,6 +45,9 @@ public class ReportesDbContext : DbContext
     // Entidades para Reporte de Alertas - Devoluciones
     public DbSet<AlertaDevolucion> AlertasDevoluciones { get; set; }
 
+    // Entidades para Reporte de Siniestros
+    public DbSet<DetalleSiniestro> DetalleSiniestros { get; set; }
+
     private const string ColumnaIdJson = "ID_JSON";
     private const string ColumnaDescripcionJson = "DESCRIPCION_JSON";
     private const string ColumnaCuotasCobradas = "CUOTAS_COBRADAS";
@@ -62,6 +65,9 @@ public class ReportesDbContext : DbContext
     private const string TipoDate = "date";
     private const string ColumnaFechaCarga = "FECHA_CARGA";
     private const string ColumnaIdPlan = "ID_PLAN";
+    
+    // Nombre de la tabla de siniestros
+    private const string NombreTablaDetalleSiniestros = "sl_rp_siniestros";
 
     public ReportesDbContext(DbContextOptions<ReportesDbContext> options)
         : base(options)
@@ -552,6 +558,60 @@ public class ReportesDbContext : DbContext
             entity.Property(e => e.FechaCarga)
                 .HasColumnName(ColumnaFechaCarga)
                 .HasColumnType(TipoDatetime2);
+        });
+
+        // Configurar la entidad DetalleSiniestro (Reporte de Siniestros)
+        modelBuilder.Entity<DetalleSiniestro>(entity =>
+        {
+            entity.ToTable(NombreTablaDetalleSiniestros);
+            entity.HasNoKey(); // La tabla no tiene clave primaria definida
+
+            // Configuración del campo JSON dinámico (códigos para filtrado)
+            entity.Property(e => e.IdJson)
+                .HasColumnName(ColumnaIdJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración del campo JSON de descripciones (para visualización)
+            entity.Property(e => e.DescripcionJson)
+                .HasColumnName(ColumnaDescripcionJson)
+                .HasColumnType(TipoNvarcharMax);
+
+            // Configuración explícita del tipo de columna ID_SPONSOR como smallint
+            entity.Property(e => e.IdSponsor)
+                .HasColumnName("ID_SPONSOR")
+                .HasColumnType(TipoSmallint);
+
+            // Configuración explícita del tipo de columna ID_GRUPO_PRODUCTO como smallint
+            entity.Property(e => e.IdGrupoProducto)
+                .HasColumnName("ID_GRUPO_PRODUCTO")
+                .HasColumnType(TipoSmallint);
+
+            // Configuración explícita del tipo de columna POLIZA como int
+            entity.Property(e => e.Poliza)
+                .HasColumnName("POLIZA")
+                .HasColumnType(TipoInt);
+
+            // Configuración explícita de campos datetime2
+            entity.Property(e => e.FechaNotificacionSiniestro)
+                .HasColumnName("FECHA_NOTIFICACION_SINIESTRO")
+                .HasColumnType(TipoDatetime2);
+
+            entity.Property(e => e.FechaEntregaDocumentos)
+                .HasColumnName("FECHA_ENTREGA_DOCUMENTOS")
+                .HasColumnType(TipoDatetime2);
+
+            entity.Property(e => e.FechaCarga)
+                .HasColumnName("FECHA_CARGA")
+                .HasColumnType(TipoDatetime2);
+
+            // Configuración explícita de campos date
+            entity.Property(e => e.FechaSiniestro)
+                .HasColumnName("FECHA_SINIESTRO")
+                .HasColumnType(TipoDate);
+
+            entity.Property(e => e.FechaUltimoPago)
+                .HasColumnName("FECHA_ULTIMO_PAGO")
+                .HasColumnType(TipoDate);
         });
     }
 }

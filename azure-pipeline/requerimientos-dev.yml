@@ -1,6 +1,0 @@
-## Deprecated
-#
-# Esta definicion fue reemplazada por:
-# - CI: azure-pipeline/ci/requerimientos-ci.yml
-# - CD: azure-pipeline/cd/requerimientos-cd.yml
-# Dejalo sin uso o elimina el archivo del repositorio.
