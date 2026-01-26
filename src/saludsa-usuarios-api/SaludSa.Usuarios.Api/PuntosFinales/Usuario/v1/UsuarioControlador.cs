@@ -78,67 +78,27 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
     {
         try
         {
-            // Si se proporciona el parámetro 'perfil' (alias) y no hay idPerfiles, mapearlo
-            if (perfil.HasValue && perfil.Value != Guid.Empty)
+            solicitud = MapearPerfilAIdPerfiles(solicitud, perfil);
+
+            var errorValidacion = ValidarParametrosPaginacion(solicitud);
+            if (errorValidacion != null)
             {
-                if (solicitud.IdPerfiles == null || solicitud.IdPerfiles.Count == 0)
-                {
-                    // Crear nueva solicitud con el perfil mapeado a IdPerfiles
-                    solicitud = solicitud with { IdPerfiles = new List<Guid> { perfil.Value } };
-                }
-                else
-                {
-                    // Si ya hay idPerfiles, agregar el perfil si no está duplicado
-                    if (!solicitud.IdPerfiles.Contains(perfil.Value))
-                    {
-                        var perfilesActualizados = new List<Guid>(solicitud.IdPerfiles) { perfil.Value };
-                        solicitud = solicitud with { IdPerfiles = perfilesActualizados };
-                    }
-                }
+                return errorValidacion;
             }
 
-            if (solicitud.Page < 1)
+            errorValidacion = ValidarIdCompania(solicitud);
+            if (errorValidacion != null)
             {
-                return this.BadRequest("El número de página debe ser mayor a 0", "Parámetro 'page' inválido");
+                return errorValidacion;
             }
 
-            if (solicitud.PageSize < 1 || solicitud.PageSize > 100)
+            errorValidacion = ValidarIdPerfiles(solicitud);
+            if (errorValidacion != null)
             {
-                return this.BadRequest("El tamaño de página debe estar entre 1 y 100", "Parámetro 'pageSize' inválido");
+                return errorValidacion;
             }
 
-            // Validate idCompania (mandatory)
-            if (solicitud.IdCompania == Guid.Empty)
-            {
-                return this.BadRequest(
-                    "El IdCompania es requerido y debe ser un GUID válido", 
-                    "Parámetro 'idCompania' inválido");
-            }
-
-            // Validate idPerfiles (optional but if provided must be valid GUIDs)
-            if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
-            {
-                if (solicitud.IdPerfiles.Any(id => id == Guid.Empty))
-                {
-                    return this.BadRequest("Los IDs de perfiles deben ser GUIDs válidos", "Parámetro 'idPerfiles' inválido");
-                }
-                
-                _loggerEventGrid.Info("Listando usuarios con filtro de perfiles", new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionListarUsuarios },
-                    { ClaveIdCompania, solicitud.IdCompania.ToString() },
-                    { "CantidadPerfiles", solicitud.IdPerfiles.Count.ToString() },
-                    { "Perfiles", string.Join(", ", solicitud.IdPerfiles) }
-                });
-            }
-            else
-            {
-                _loggerEventGrid.Info("Listando usuarios por compañía", new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionListarUsuarios },
-                    { ClaveIdCompania, solicitud.IdCompania.ToString() }
-                });
-            }
+            RegistrarLogListado(solicitud);
 
             var resultado = await _listarUsuariosCasoDeUso.EjecutarAsync(solicitud, cancellationToken);
 
@@ -151,6 +111,91 @@ public class UsuarioConsultaControlador : UsuarioControladorBase
                 { ClaveAccion, AccionListarUsuarios }
             });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener la lista de usuarios");
+        }
+    }
+
+    private ListarUsuariosSolicitud MapearPerfilAIdPerfiles(ListarUsuariosSolicitud solicitud, Guid? perfil)
+    {
+        if (!perfil.HasValue || perfil.Value == Guid.Empty)
+        {
+            return solicitud;
+        }
+
+        if (solicitud.IdPerfiles == null || solicitud.IdPerfiles.Count == 0)
+        {
+            return solicitud with { IdPerfiles = new List<Guid> { perfil.Value } };
+        }
+
+        if (!solicitud.IdPerfiles.Contains(perfil.Value))
+        {
+            var perfilesActualizados = new List<Guid>(solicitud.IdPerfiles) { perfil.Value };
+            return solicitud with { IdPerfiles = perfilesActualizados };
+        }
+
+        return solicitud;
+    }
+
+    private IActionResult? ValidarParametrosPaginacion(ListarUsuariosSolicitud solicitud)
+    {
+        if (solicitud.Page < 1)
+        {
+            return this.BadRequest("El número de página debe ser mayor a 0", "Parámetro 'page' inválido");
+        }
+
+        if (solicitud.PageSize < 1 || solicitud.PageSize > 100)
+        {
+            return this.BadRequest("El tamaño de página debe estar entre 1 y 100", "Parámetro 'pageSize' inválido");
+        }
+
+        return null;
+    }
+
+    private IActionResult? ValidarIdCompania(ListarUsuariosSolicitud solicitud)
+    {
+        if (solicitud.IdCompania == Guid.Empty)
+        {
+            return this.BadRequest(
+                "El IdCompania es requerido y debe ser un GUID válido",
+                "Parámetro 'idCompania' inválido");
+        }
+
+        return null;
+    }
+
+    private IActionResult? ValidarIdPerfiles(ListarUsuariosSolicitud solicitud)
+    {
+        if (solicitud.IdPerfiles == null || solicitud.IdPerfiles.Count == 0)
+        {
+            return null;
+        }
+
+        if (solicitud.IdPerfiles.Any(id => id == Guid.Empty))
+        {
+            return this.BadRequest("Los IDs de perfiles deben ser GUIDs válidos", "Parámetro 'idPerfiles' inválido");
+        }
+
+        return null;
+    }
+
+    private void RegistrarLogListado(ListarUsuariosSolicitud solicitud)
+    {
+        if (solicitud.IdPerfiles != null && solicitud.IdPerfiles.Count > 0)
+        {
+            _loggerEventGrid.Info("Listando usuarios con filtro de perfiles", new Dictionary<string, string>
+            {
+                { ClaveAccion, AccionListarUsuarios },
+                { ClaveIdCompania, solicitud.IdCompania.ToString() },
+                { "CantidadPerfiles", solicitud.IdPerfiles.Count.ToString() },
+                { "Perfiles", string.Join(", ", solicitud.IdPerfiles) }
+            });
+        }
+        else
+        {
+            _loggerEventGrid.Info("Listando usuarios por compañía", new Dictionary<string, string>
+            {
+                { ClaveAccion, AccionListarUsuarios },
+                { ClaveIdCompania, solicitud.IdCompania.ToString() }
+            });
         }
     }
 
