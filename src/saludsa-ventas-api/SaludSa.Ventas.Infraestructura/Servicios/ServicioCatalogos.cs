@@ -17,6 +17,7 @@ public class ServicioCatalogos : IServicioCatalogos
     private const string ClaveLogCodigo = "Codigo";
     private const string ClaveCodigo = "Codigo";
     private const string ClaveLogMensaje = "Mensaje";
+    private const string ClaveLogSponsorId = "SponsorId";
     
     private readonly ICatalogosGrpcClient _catalogosGrpcClient;
     private readonly ILoggerPort _loggerEventGrid;
@@ -358,7 +359,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "SponsorId", sponsorId.ToString() },
+                    { ClaveLogSponsorId, sponsorId.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             return new Dictionary<int, PlanCompletoInfo>();
@@ -386,7 +387,7 @@ public class ServicioCatalogos : IServicioCatalogos
             {
                 _loggerEventGrid.Warning("No se pudo obtener zonificación del catálogo", new Dictionary<string, string>
                 {
-                    { "SponsorId", sponsorId.ToString() },
+                    { ClaveLogSponsorId, sponsorId.ToString() },
                     { ClaveLogMensaje, respuesta.Mensaje ?? "Sin datos" }
                 });
                 return (nombresZonas, nombresLugares);
@@ -399,7 +400,7 @@ public class ServicioCatalogos : IServicioCatalogos
             {
                 _loggerEventGrid.Warning("Zonificación vacía del catálogo", new Dictionary<string, string>
                 {
-                    { "SponsorId", sponsorId.ToString() }
+                    { ClaveLogSponsorId, sponsorId.ToString() }
                 });
                 return (nombresZonas, nombresLugares);
             }
@@ -409,7 +410,7 @@ public class ServicioCatalogos : IServicioCatalogos
             // Log para debugging
             _loggerEventGrid.Info("Zonificación obtenida del catálogo", new Dictionary<string, string>
             {
-                { "SponsorId", sponsorId.ToString() },
+                { ClaveLogSponsorId, sponsorId.ToString() },
                 { "TotalZonificaciones", zonificaciones.Count.ToString() },
                 { "IdsZonasSolicitadas", string.Join(", ", idsZonas.Take(5)) },
                 { "IdsLugaresSolicitados", string.Join(", ", idsLugares.Take(5)) }
@@ -429,7 +430,7 @@ public class ServicioCatalogos : IServicioCatalogos
                 ex,
                 new Dictionary<string, string>
                 {
-                    { "SponsorId", sponsorId.ToString() },
+                    { ClaveLogSponsorId, sponsorId.ToString() },
                     { ClaveLogMensaje, ex.Message }
                 });
             return (nombresZonas, nombresLugares);

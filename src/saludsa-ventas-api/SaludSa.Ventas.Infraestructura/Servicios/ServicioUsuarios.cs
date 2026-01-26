@@ -14,8 +14,6 @@ namespace SaludSa.Ventas.Infraestructura.Servicios;
 public class ServicioUsuarios : IServicioUsuarios
 {
     private const string ClaveLogMensaje = "Mensaje";
-    private const string ClaveLogIdZona = "IdZona";
-    private const string ClaveLogIdLugar = "IdLugar";
     private const string ClaveLogIdCompania = "IdCompania";
     
     private readonly HttpClient? _httpClient;
@@ -264,7 +262,7 @@ public class ServicioUsuarios : IServicioUsuarios
 
         // Usar la URL HTTP REST, no la URL gRPC para fallback HTTP
         // gRPC usa puerto 5012, HTTP REST usa puerto 5109
-        var usuariosApiUrl = _configuration["Usuarios:BaseUrl"] ?? "http://localhost:5109";
+        var usuariosApiUrl = _configuration["Usuarios:BaseUrl"];
         
         if (string.IsNullOrEmpty(usuariosApiUrl))
         {
@@ -329,7 +327,7 @@ public class ServicioUsuarios : IServicioUsuarios
 
         // Usar la URL HTTP REST, no la URL gRPC para fallback HTTP
         // gRPC usa puerto 5012, HTTP REST usa puerto 5109
-        var usuariosApiUrl = _configuration["Usuarios:BaseUrl"] ?? "http://localhost:5109";
+        var usuariosApiUrl = _configuration["Usuarios:BaseUrl"];
         
         if (string.IsNullOrEmpty(usuariosApiUrl))
         {
@@ -438,7 +436,7 @@ public class ServicioUsuarios : IServicioUsuarios
     {
         if (_httpContextAccessor?.HttpContext?.Request?.Headers != null)
         {
-            var authorizationHeader = _httpContextAccessor.HttpContext.Request.Headers["Authorization"].FirstOrDefault();
+            var authorizationHeader = _httpContextAccessor.HttpContext.Request.Headers.Authorization.FirstOrDefault();
             if (!string.IsNullOrEmpty(authorizationHeader))
             {
                 request.Headers.Add("Authorization", authorizationHeader);
@@ -514,14 +512,45 @@ public class ServicioUsuarios : IServicioUsuarios
         return nombresDict;
     }
 
+    /// <inheritdoc />
+    public async Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default)
+    {
+        // Intentar usar gRPC primero si está disponible
+        if (_usuariosGrpcClient != null)
+        {
+            try
+            {
+                return await _usuariosGrpcClient.ObtenerIdAffinityPorCompaniaAsync(idCompania, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _loggerEventGrid.Error(
+                    "Error al obtener IdAffinity por compañía mediante gRPC",
+                    ex,
+                    new Dictionary<string, string>
+                    {
+                        { ClaveLogIdCompania, idCompania.ToString() },
+                        { ClaveLogMensaje, ex.Message }
+                    });
+                throw;
+            }
+        }
+
+        // Si gRPC no está disponible, lanzar excepción ya que no hay fallback HTTP para este método
+        throw new InvalidOperationException(
+            "El cliente gRPC no está configurado. No se puede obtener IdAffinity por compañía sin gRPC.");
+    }
+
     // DTOs para deserializar las respuestas de la API de usuarios
-    private record RespuestaApi<T>(T? Datos, bool Exito, string? Mensaje, List<string>? Errores);
+    private sealed record RespuestaApi<T>(T? Datos, bool Exito, string? Mensaje, List<string>? Errores);
     
-    private record JerarquiaZonasRespuesta(
+    private sealed record JerarquiaZonasRespuesta(
         Guid IdCompania,
         List<JerarquiaZonaDto> Zonas);
     
-    private record JerarquiaZonaDto(
+    private sealed record JerarquiaZonaDto(
         Guid IdZona,
         Guid IdCompania,
         Guid? IdZonaPadre,
@@ -532,12 +561,12 @@ public class ServicioUsuarios : IServicioUsuarios
         bool Activo,
         List<JerarquiaZonaDto>? Hijos);
     
-    private record JerarquiaLugaresRespuesta(
+    private sealed record JerarquiaLugaresRespuesta(
         Guid IdCompania,
         int? IdAffinity,
         List<JerarquiaLugarDto> Lugares);
     
-    private record JerarquiaLugarDto(
+    private sealed record JerarquiaLugarDto(
         Guid IdLugar,
         Guid IdCompania,
         Guid IdZona,

@@ -18,10 +18,7 @@ namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
 public class VentasControlador : ControllerBase
 {
     private const string ClaveLogMensaje = "Mensaje";
-    private const string ClaveLogAccion = "Accion";
-    private const string UsuarioSistema = "sistema";
     private const string MensajeErrorAutorizacion = "Error de autorización";
-    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     private readonly ILoggerPort _loggerEventGrid;
     private readonly ConsultarVentasConClienteCasoDeUso _consultarVentasConClienteCasoDeUso;
@@ -54,24 +51,18 @@ public class VentasControlador : ControllerBase
     {
         try
         {
+            // Obtener idCompania del token (IdTenant de CompaniaNegocio)
+            // Si viene en el token, se filtrará por este idCompania en la consulta de ventas
             var idCompania = User.ObtenerIdCompania();
-            
-            _loggerEventGrid.Info("Consulta de ventas con cliente", new Dictionary<string, string>
-            {
-                { ClaveLogAccion, "ConsultarVentas" },
-                { "IdCatEstado", idCatEstado ?? "Todos" },
-                { "IdCompania", idCompania?.ToString() ?? "null (sin filtro)" },
-                { "Pagina", pagina?.ToString() ?? "Sin paginación" },
-                { "TamanoPagina", tamanoPagina?.ToString() ?? "Sin paginación" }
-            });
 
             var request = new ConsultarVentasRequest(
                 IdCatEstado: idCatEstado);
 
-            // Solo pasar IdCompania si viene en el token, de lo contrario null para no filtrar
+            // Pasar IdCompania del token para filtrar las ventas por compañía
+            // Si viene en el token, se aplicará el filtro; si es null, no se filtrará por compañía
             var resultado = await _consultarVentasConClienteCasoDeUso.EjecutarAsync(
                 request,
-                idCompania, // Puede ser null si no viene en el token
+                idCompania, // IdTenant de CompaniaNegocio del token (puede ser null)
                 pagina,
                 tamanoPagina,
                 cancellationToken);

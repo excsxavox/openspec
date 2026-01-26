@@ -454,6 +454,7 @@ public class GuardarVentaCompletaCasoDeUso
             FechaGeneracion = documentoRequest.FechaGeneracion,
             ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty,
             IdContratoAffinity = documentoRequest.IdContratoAffinity,
+            CodigoDigitalizacion = documentoRequest.CodigoDigitalizacion,
             Activo = true,
             FechaCreacion = DateTime.UtcNow,
             UsuarioCreacion = usuarioAuditoria
@@ -494,6 +495,7 @@ public class GuardarVentaCompletaCasoDeUso
         documento.FechaGeneracion = documentoRequest.FechaGeneracion;
         documento.ReferenciaExterna = documentoRequest.ReferenciaExterna ?? string.Empty;
         documento.IdContratoAffinity = documentoRequest.IdContratoAffinity;
+        documento.CodigoDigitalizacion = documentoRequest.CodigoDigitalizacion;
         documento.FechaModificacion = DateTime.UtcNow;
         documento.UsuarioModificacion = usuarioAuditoria;
 
@@ -541,6 +543,7 @@ public class GuardarVentaCompletaCasoDeUso
             FechaGeneracion: documento.FechaGeneracion,
             ReferenciaExterna: documento.ReferenciaExterna,
             IdContratoAffinity: documento.IdContratoAffinity,
+            CodigoDigitalizacion: documento.CodigoDigitalizacion,
             Activo: documento.Activo,
             FechaCreacion: documento.FechaCreacion,
             FechaModificacion: documento.FechaModificacion,

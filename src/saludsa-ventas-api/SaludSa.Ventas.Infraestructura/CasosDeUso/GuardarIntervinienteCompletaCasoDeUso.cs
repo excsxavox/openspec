@@ -386,9 +386,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 Nombres = request.Nombres ?? string.Empty,
                 Apellidos = request.Apellidos ?? string.Empty,
                 Correo = request.Correo ?? string.Empty,
-                Telefonos = request.Telefonos ?? string.Empty,
-                Telefono2 = request.Telefono2,
-                Telefono3 = request.Telefono3
+                Telefonos = request.Telefonos ?? string.Empty
             };
             
             var contacto = new Contacto(cliente.IdClientes, configuracion, usuarioAuditoria);
@@ -418,9 +416,7 @@ public class GuardarIntervinienteCompletaCasoDeUso
                 Nombres = request.Nombres,
                 Apellidos = request.Apellidos,
                 Correo = request.Correo,
-                Telefonos = request.Telefonos,
-                Telefono2 = request.Telefono2,
-                Telefono3 = request.Telefono3
+                Telefonos = request.Telefonos
             };
 
             contacto.Actualizar(configuracionContacto, usuarioAuditoria);
@@ -601,8 +597,6 @@ public class GuardarIntervinienteCompletaCasoDeUso
             Apellidos: contacto.Apellidos,
             Correo: contacto.Correo,
             Telefonos: contacto.Telefonos,
-            Telefono2: contacto.Telefono2,
-            Telefono3: contacto.Telefono3,
             Activo: contacto.Activo,
             FechaCreacion: contacto.FechaCreacion,
             FechaModificacion: contacto.FechaModificacion,

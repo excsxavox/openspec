@@ -9,9 +9,6 @@ using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Core;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Infraestructura.CasosDeUso;
-using static SaludSa.Ventas.Api.PuntosFinales.Venta.v1.VentasCompletasControlador;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -148,13 +145,6 @@ ConfigurarDbContext(builder);
 builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoVentas();
 builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
-
-// Record de dependencias agrupadas para el controlador de ventas completas
-builder.Services.AddScoped<DependenciasCasosDeUsoVentas>(sp => new DependenciasCasosDeUsoVentas(
-    sp.GetRequiredService<GuardarVentaCompletaCasoDeUso>(),
-    sp.GetRequiredService<ActualizarVentaCompletaCasoDeUso>(),
-    sp.GetRequiredService<ConsultarVentasCompletasCasoDeUso>(),
-    sp.GetRequiredService<ConsultarDireccionesBienesActivasCasoDeUso>()));
 
 // Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";

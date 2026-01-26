@@ -10,6 +10,16 @@ namespace SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 public static class MetodoPagoJsonHelper
 {
     /// <summary>
+    /// Opciones de serialización JSON reutilizables para métodos de pago
+    /// Cacheadas para evitar crear nuevas instancias en cada serialización
+    /// </summary>
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = null, // Mantener PascalCase para propiedades específicas
+        WriteIndented = false
+    };
+
+    /// <summary>
     /// Serializa la información específica del método de pago a JSON con formato estructurado
     /// </summary>
     /// <param name="tarjetaCredito">Datos de tarjeta de crédito (opcional)</param>
@@ -56,13 +66,7 @@ public static class MetodoPagoJsonHelper
                 }
             };
             
-            var options = new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = null, // Mantener PascalCase para propiedades específicas
-                WriteIndented = false
-            };
-            
-            return JsonSerializer.Serialize(estructura, options);
+            return JsonSerializer.Serialize(estructura, JsonOptions);
         }
         
         if (transferenciaBancaria != null)
@@ -96,13 +100,7 @@ public static class MetodoPagoJsonHelper
                 }
             };
             
-            var options = new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = null, // Mantener PascalCase para propiedades específicas
-                WriteIndented = false
-            };
-            
-            return JsonSerializer.Serialize(estructura, options);
+            return JsonSerializer.Serialize(estructura, JsonOptions);
         }
 
         return string.Empty;

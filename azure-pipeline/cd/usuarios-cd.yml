@@ -1,0 +1,20 @@
+resources:
+  pipelines:
+    - pipeline: ci
+      source: 'usuarios-ci'
+      trigger:
+        branches:
+          include:
+            - develop
+            - test
+
+extends:
+  template: ../templates/cd-webapp.yml
+  parameters:
+    serviceName: 'Usuarios API'
+    azureSubscriptionDev: 'Nexsa dev'
+    azureSubscriptionTest: 'Nexsa test'
+    appNameDev: 'app-usuarios-dev'
+    appNameTest: 'app-usuarios-nexsa-test'
+    environmentDev: 'app-usuarios-dev'
+    environmentTest: 'app-usuarios-nexsa-test'

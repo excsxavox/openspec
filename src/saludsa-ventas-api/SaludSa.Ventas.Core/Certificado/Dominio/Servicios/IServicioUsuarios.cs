@@ -36,4 +36,11 @@ public interface IServicioUsuarios
         IEnumerable<Guid> idsLugares,
         Guid? idCompania,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el IdAffinity (idSponsor) de CompaniaNegocio por IdCompania mediante gRPC
+    /// </summary>
+    Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
 }

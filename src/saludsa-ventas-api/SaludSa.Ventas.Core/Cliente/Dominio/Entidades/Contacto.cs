@@ -15,8 +15,6 @@ public class Contacto : EntidadAuditable
     public string Apellidos { get; private set; } = string.Empty;
     public string Correo { get; private set; } = string.Empty;
     public string Telefonos { get; private set; } = string.Empty; // Mantener por compatibilidad
-    public string? Telefono2 { get; private set; }
-    public string? Telefono3 { get; private set; }
 
     // Navegación
     public Cliente Cliente { get; private set; } = null!;
@@ -46,8 +44,6 @@ public class Contacto : EntidadAuditable
         Apellidos = configuracion.Apellidos.Trim();
         Correo = configuracion.Correo.Trim();
         Telefonos = configuracion.Telefonos.Trim();
-        Telefono2 = configuracion.Telefono2?.Trim();
-        Telefono3 = configuracion.Telefono3?.Trim();
 
         MarcarCreacion(usuarioAuditoria);
     }
@@ -83,8 +79,6 @@ public class Contacto : EntidadAuditable
         Apellidos = configuracion.Apellidos.Trim();
         Correo = configuracion.Correo.Trim();
         Telefonos = configuracion.Telefonos.Trim();
-        Telefono2 = configuracion.Telefono2?.Trim();
-        Telefono3 = configuracion.Telefono3?.Trim();
 
         MarcarModificacion(usuarioAuditoria);
     }
@@ -110,8 +104,6 @@ public class Contacto : EntidadAuditable
         public string Apellidos { get; set; } = string.Empty;
         public string Correo { get; set; } = string.Empty;
         public string Telefonos { get; set; } = string.Empty;
-        public string? Telefono2 { get; set; }
-        public string? Telefono3 { get; set; }
     }
 
     /// <summary>
@@ -125,7 +117,5 @@ public class Contacto : EntidadAuditable
         public string Apellidos { get; set; } = string.Empty;
         public string Correo { get; set; } = string.Empty;
         public string Telefonos { get; set; } = string.Empty;
-        public string? Telefono2 { get; set; }
-        public string? Telefono3 { get; set; }
     }
 }

@@ -16,4 +16,5 @@ public record ActualizarDocumentoRequest(
     Guid IdGeneradoPorUsuario,
     DateTime? FechaGeneracion,
     string? ReferenciaExterna,
-    int? IdContratoAffinity = null);
+    int? IdContratoAffinity = null,
+    string? CodigoDigitalizacion = null);
