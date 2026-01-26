@@ -41,7 +41,7 @@ public class CatalogoMappingProfile : Profile
         
         // Frontend Request → Affinity Request (Persona)
         CreateMap<RegistrarPersonaRequest, AffinityPersonaRequest>()
-            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => src.CodigoIdentificacion))
             .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
             .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
             .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
@@ -52,7 +52,7 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.ZoningId, opt => opt.MapFrom(src => src.ZonificacionId))
             .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
             .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
-            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src => CrearListaTelefonos(src.Telefono)))
+            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src => CrearListaTelefonos(src.Telefono, src.TipoTelefonoAcronimo)))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email))
             .ForMember(dest => dest.DetailPlanId, opt => opt.MapFrom(src => src.DetallePlanId))
             .ForMember(dest => dest.AccountTypeId, opt => opt.MapFrom(src => src.TipoCuentaId))
@@ -62,7 +62,7 @@ public class CatalogoMappingProfile : Profile
 
         // Titular frontend → Holder Affinity
         CreateMap<TitularRequest, HolderRequest>()
-            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => src.CodigoIdentificacion))
             .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
             .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
             .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
@@ -71,12 +71,12 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.ProvinceId, opt => opt.MapFrom(src => src.ProvinciaId))
             .ForMember(dest => dest.CityId, opt => opt.MapFrom(src => src.CiudadId))
             .ForMember(dest => dest.Address, opt => opt.MapFrom(src => src.Direccion))
-            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src => CrearListaTelefonos(src.Telefono)))
+            .ForMember(dest => dest.Phones, opt => opt.MapFrom(src => CrearListaTelefonos(src.Telefono, src.TipoTelefonoAcronimo)))
             .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.Email));
 
         // Frontend Request → Affinity Request (Propiedad)
         CreateMap<RegistrarPropiedadRequest, AffinityPropiedadRequest>()
-            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => src.CodigoIdentificacion))
             .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
             .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
             .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
@@ -103,7 +103,7 @@ public class CatalogoMappingProfile : Profile
 
         // Facturación frontend → Affinity
         CreateMap<FacturacionRequest, AffinityBillingRequest>()
-            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => MapearTipoIdentificacion(src.TipoIdentificacionId)))
+            .ForMember(dest => dest.IdentificationType, opt => opt.MapFrom(src => src.CodigoIdentificacion))
             .ForMember(dest => dest.Identification, opt => opt.MapFrom(src => src.Identificacion))
             .ForMember(dest => dest.Firstname, opt => opt.MapFrom(src => src.Nombre))
             .ForMember(dest => dest.Lastname, opt => opt.MapFrom(src => src.Apellido))
@@ -127,36 +127,25 @@ public class CatalogoMappingProfile : Profile
             .ForMember(dest => dest.StructurePartMaterial, opt => opt.MapFrom(src => src.MaterialesEstructura));
     }
 
-    private static string MapearTipoIdentificacion(int tipoId)
-    {
-        return tipoId switch
-        {
-            1 => "CI",    // Cédula
-            2 => "PAS",   // Pasaporte
-            3 => "RUC",   // RUC
-            _ => "CI"     // Default
-        };
-    }
-
-    private static List<PhoneRequest> CrearListaTelefonos(string telefono)
+    private static List<PhoneRequest> CrearListaTelefonos(string telefono, string tipoTelefonoAcronimo)
     {
         if (string.IsNullOrWhiteSpace(telefono))
             return new List<PhoneRequest>();
 
         return new List<PhoneRequest>
         {
-            new PhoneRequest("CEL", telefono)
+            new PhoneRequest(tipoTelefonoAcronimo, telefono)
         };
     }
 
-    private static List<AffinityTelephoneRequest> CrearListaTelefonosProperty(string telefono, int? tipoTelefonoId)
+    private static List<AffinityTelephoneRequest> CrearListaTelefonosProperty(string telefono, int tipoTelefonoId)
     {
         if (string.IsNullOrWhiteSpace(telefono))
             return new List<AffinityTelephoneRequest>();
 
         return new List<AffinityTelephoneRequest>
         {
-            new AffinityTelephoneRequest(tipoTelefonoId ?? 1, telefono)
+            new AffinityTelephoneRequest(tipoTelefonoId, telefono)
         };
     }
 }

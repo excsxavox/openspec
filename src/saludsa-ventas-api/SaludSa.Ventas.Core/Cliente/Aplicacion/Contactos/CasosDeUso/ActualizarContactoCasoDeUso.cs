@@ -105,9 +105,7 @@ public class ActualizarContactoCasoDeUso
                 Nombres = request.Nombres,
                 Apellidos = request.Apellidos,
                 Correo = request.Correo,
-                Telefonos = request.Telefonos,
-                Telefono2 = null,
-                Telefono3 = null
+                Telefonos = request.Telefonos
             };
 
             contactoParaActualizar.Actualizar(configuracionContacto, usuarioAuditoria);

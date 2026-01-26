@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Servicios;
@@ -15,6 +16,29 @@ namespace SaludSa.Ventas.Infraestructura;
 
 public static class InyeccionDependencias
 {
+    private const string HeaderAccept = "Accept";
+    private const string ContentTypeApplicationJson = "application/json";
+
+    /// <summary>
+    /// Normaliza una URL base asegurando que termine con '/' para que las rutas relativas funcionen correctamente
+    /// </summary>
+    private static Uri NormalizarBaseUri(string baseUrl)
+    {
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            throw new ArgumentException("La URL base no puede ser nula o vacía", nameof(baseUrl));
+        }
+
+        // Asegurar que la URL termine con '/'
+        var normalizedUrl = baseUrl.TrimEnd();
+        if (!normalizedUrl.EndsWith('/'))
+        {
+            normalizedUrl += '/';
+        }
+
+        return new Uri(normalizedUrl, UriKind.Absolute);
+    }
+
     /// <summary>
     /// Registra servicios de la capa de Infraestructura
     /// </summary>
@@ -30,6 +54,10 @@ public static class InyeccionDependencias
         // Usa la configuración compartida: gRPC:SeguridadUrl
         services.AgregarClienteGrpcSeguridad(configuration);
 
+        // Cliente gRPC para consumir el microservicio de Usuarios (obtener IdAffinity desde CompaniaNegocio)
+        // Usa la configuración compartida: gRPC:UsuariosUrl
+        services.AgregarClienteGrpcUsuarios(configuration);
+
         // Cliente HTTP para consumir DIRECTAMENTE la API de Affinity
         // Usa las credenciales de Key Vault: Affinity:Username, Affinity:Password, Affinity:BaseUrl
         var affinityBaseUrl = configuration["Affinity:BaseUrl"];
@@ -38,11 +66,9 @@ public static class InyeccionDependencias
         {
             services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
             {
-                // IMPORTANTE: BaseAddress DEBE terminar con '/' para que las rutas relativas funcionen correctamente
-                var baseUri = affinityBaseUrl.EndsWith('/') ? affinityBaseUrl : affinityBaseUrl + "/";
-                client.BaseAddress = new Uri(baseUri);
+                client.BaseAddress = NormalizarBaseUri(affinityBaseUrl);
                 client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
         else
@@ -52,16 +78,52 @@ public static class InyeccionDependencias
             services.AddHttpClient<IAffinityApiCliente, AffinityApiCliente>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(60);
-                client.DefaultRequestHeaders.Add("Accept", "application/json");
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+
+        // Cliente HTTP para consumir el microservicio de Usuarios
+        // Usa la configuración: Usuarios:BaseUrl (puerto 5109 para HTTP REST)
+        // NO usar gRPC:UsuariosUrl aquí porque es para gRPC (puerto 5012)
+        var usuariosBaseUrl = configuration["Usuarios:BaseUrl"];
+        
+        if (!string.IsNullOrEmpty(usuariosBaseUrl))
+        {
+            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
+            {
+                client.BaseAddress = NormalizarBaseUri(usuariosBaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
+            });
+        }
+        else
+        {
+            // En desarrollo, si Usuarios no está configurado, registrar sin BaseAddress
+            services.AddHttpClient<IServicioUsuarios, ServicioUsuarios>(client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(30);
+                client.DefaultRequestHeaders.Add(HeaderAccept, ContentTypeApplicationJson);
             });
         }
 
         // Registrar servicios (Servicios -> Implementaciones)
         services.AddScoped<IServicioAffinityApi, ServicioAffinityApi>();
         services.AddScoped<IServicioCatalogos, ServicioCatalogos>();
+        services.AddScoped<IServicioUsuarios, ServicioUsuarios>();
         services.AddScoped<IServicioImagenes, ServicioImagenes>();
         services.AddScoped<IServicioBlobStorage, ServicioBlobStorage>();
         services.AddScoped<IConfiguracionNuevaVentaServicio, ConfiguracionNuevaVentaServicio>();
+        
+        // Registrar dependencias agrupadas para EnriquecerCertificadoRequestDesdeVentaServicio
+        services.AddScoped<EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta>(sp =>
+            new EnriquecerCertificadoRequestDesdeVentaServicio.DependenciasRepositoriosVenta(
+                sp.GetRequiredService<IVentaRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IClienteRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IIntervinienteRepositorio>(),
+                sp.GetRequiredService<IDocumentoRepositorio>(),
+                sp.GetRequiredService<SaludSa.Ventas.Core.Cliente.Dominio.Repositorios.IMetodoPagoClienteRepositorio>()));
+        
+        services.AddScoped<SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios.IEnriquecerCertificadoRequestDesdeVentaServicio, EnriquecerCertificadoRequestDesdeVentaServicio>();
         
         // Servicio para ventas en Affinity (registro de personas y propiedades)
         services.AddScoped<IServicioVentaAffinity, ServicioVentaAffinity>();
@@ -94,7 +156,6 @@ public static class InyeccionDependencias
         services.AddScoped<IVentasApiCliente, VentasApiCliente>();
         services.AddScoped<IVentasPendientesApiCliente, VentasPendientesApiCliente>();
         services.AddScoped<IVentaRealizadaApiCliente, VentaRealizadaApiCliente>();
-        services.AddScoped<ICatalogosApiCliente, CatalogosApiCliente>();
 
         // Registrar servicios de Digitalización
         services.AddScoped<SaludSa.Ventas.Core.Digitalizacion.Dominio.Servicios.IServicioValidacionDigitalizacion, ServicioValidacionDigitalizacion>();
@@ -107,14 +168,13 @@ public static class InyeccionDependencias
 
         // Casos de uso orquestados (requieren DbContext directamente)
         services.AddScoped<CasosDeUso.GuardarVentaCompletaCasoDeUso>();
-        services.AddScoped<CasosDeUso.ActualizarVentaCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.GuardarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.ActualizarIntervinienteCompletaCasoDeUso>();
         services.AddScoped<CasosDeUso.RenovarVentaCasoDeUso>();
         services.AddScoped<CasosDeUso.ConsultarDireccionesBienesActivasCasoDeUso>();
-
-        // Servicio de exportación a Excel
-        services.AddScoped<ExcelExportVentasService>();
+        
+        // Caso de uso orquestado con interfaz (Puerto)
+        services.AddScoped<IConsultarVentasCompletasCasoDeUso, CasosDeUso.ConsultarVentasCompletasOrquestadoCasoDeUso>();
 
         return services;
     }

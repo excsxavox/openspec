@@ -315,6 +315,7 @@ public class CuotasCobradasRepositorio : ICuotasCobradasRepositorio
         if (!string.IsNullOrWhiteSpace(r.DescripcionJson))
         {
             dto.CamposDinamicos = DescripcionJsonHelper.ParsearCamposDinamicos(r.DescripcionJson, null);
+            dto.ZonificacionSponsor = DescripcionJsonHelper.ConcatenarZonificacion(r.DescripcionJson, null);
         }
 
         return dto;

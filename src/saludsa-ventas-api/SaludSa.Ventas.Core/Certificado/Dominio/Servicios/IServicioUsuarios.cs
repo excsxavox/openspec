@@ -1,0 +1,46 @@
+namespace SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
+
+/// <summary>
+/// Servicio para obtener información de zonas y lugares del microservicio de Usuarios
+/// </summary>
+public interface IServicioUsuarios
+{
+    /// <summary>
+    /// Obtiene el nombre de una zona jerárquica por su ID
+    /// </summary>
+    Task<string?> ObtenerNombreZonaAsync(
+        Guid idZona,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el nombre de un lugar por su ID
+    /// </summary>
+    Task<string?> ObtenerNombreLugarAsync(
+        Guid idLugar,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los nombres de múltiples zonas por sus IDs (optimizado)
+    /// </summary>
+    Task<Dictionary<Guid, string>> ObtenerNombresZonasAsync(
+        IEnumerable<Guid> idsZonas,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene los nombres de múltiples lugares por sus IDs (optimizado)
+    /// </summary>
+    Task<Dictionary<Guid, string>> ObtenerNombresLugaresAsync(
+        IEnumerable<Guid> idsLugares,
+        Guid? idCompania,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Obtiene el IdAffinity (idSponsor) de CompaniaNegocio por IdCompania mediante gRPC
+    /// </summary>
+    Task<(int? IdAffinity, bool Encontrado)> ObtenerIdAffinityPorCompaniaAsync(
+        Guid idCompania,
+        CancellationToken cancellationToken = default);
+}

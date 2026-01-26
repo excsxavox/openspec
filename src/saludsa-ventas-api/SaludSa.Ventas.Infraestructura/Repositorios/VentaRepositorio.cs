@@ -16,6 +16,7 @@ namespace SaludSa.Ventas.Infraestructura.Repositorios;
 public class VentaRepositorio : IVentaRepositorio
 {
     private const string ClaveLogMensaje = "Mensaje";
+    private const string LogKeyIdCompania = "IdCompania";
     
     private readonly VentasDbContext _context;
     private readonly ILoggerPort _loggerEventGrid;
@@ -131,11 +132,81 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
+            // Contar ventas activas antes de aplicar filtros
+            var totalActivas = await query.CountAsync(cancellationToken);
+            
+            // Logging de filtros aplicados
+            _loggerEventGrid.Info("ConsultarAsync - Filtros aplicados", new Dictionary<string, string>
+            {
+                { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
+                { "IdCatEstado", filtros.IdCatEstado ?? "null" },
+                { "TotalVentasActivas", totalActivas.ToString() },
+                { "Pagina", pagina.ToString() },
+                { "TamanoPagina", tamanoPagina.ToString() }
+            });
+
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
 
+            // DIAGNÓSTICO: Consultar valores reales en la BD antes de aplicar filtros
+            if (filtros.IdCompania.HasValue && !string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+            {
+                try
+                {
+                    // Primero verificar qué IdCompanias existen en la BD
+                    var idCompaniasEnBD = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo)
+                        .Select(v => v.IdCompania)
+                        .Distinct()
+                        .Take(10)
+                        .ToListAsync(cancellationToken);
+
+                    // Variables de diagnóstico - se usan para logging interno
+                    _ = idCompaniasEnBD.Contains(filtros.IdCompania.Value);
+
+                    var valoresReales = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value)
+                        .Select(v => new { v.IdCatEstado })
+                        .Distinct()
+                        .ToListAsync(cancellationToken);
+
+                    var valoresEncontrados = string.Join(", ", valoresReales.Select(v => $"'{v.IdCatEstado}'"));
+                    _loggerEventGrid.Info("DIAGNÓSTICO: Valores de IdCatEstado que existen en la BD", new Dictionary<string, string>
+                    {
+                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
+                        { "IdCatEstadoBuscado", filtros.IdCatEstado },
+                        { "ValoresEncontrados", valoresEncontrados },
+                        { "CantidadValoresDistintos", valoresReales.Count.ToString() }
+                    });
+
+                    // Contar cuántas ventas hay con el estado buscado
+                    var countConEstado = await _context.Ventas
+                        .AsNoTracking()
+                        .Where(v => v.Activo && v.IdCompania == filtros.IdCompania.Value && v.IdCatEstado == filtros.IdCatEstado)
+                        .CountAsync(cancellationToken);
+
+                    _loggerEventGrid.Info("DIAGNÓSTICO: Conteo directo con filtros", new Dictionary<string, string>
+                    {
+                        { "CountConEstado", countConEstado.ToString() },
+                        { LogKeyIdCompania, filtros.IdCompania.Value.ToString() },
+                        { "IdCatEstado", filtros.IdCatEstado }
+                    });
+                }
+                catch (Exception ex)
+                {
+                    _loggerEventGrid.Error("Error en consulta de diagnóstico", ex, new Dictionary<string, string>());
+                }
+            }
+
             // Contar total (optimizado)
             var totalRegistros = await query.CountOptimizadoAsync(cancellationToken);
+            
+            _loggerEventGrid.Info("ConsultarAsync - Después de filtros", new Dictionary<string, string>
+            {
+                { "TotalRegistros", totalRegistros.ToString() }
+            });
 
             // Aplicar ordenamiento y paginación
             var resultados = await query
@@ -143,6 +214,11 @@ public class VentaRepositorio : IVentaRepositorio
                 .Skip((pagina - 1) * tamanoPagina)
                 .Take(tamanoPagina)
                 .ToListAsync(cancellationToken);
+
+            _loggerEventGrid.Info("ConsultarAsync - Resultados finales", new Dictionary<string, string>
+            {
+                { "TotalResultados", resultados.Count.ToString() }
+            });
 
             return (resultados, totalRegistros);
         }
@@ -169,13 +245,37 @@ public class VentaRepositorio : IVentaRepositorio
                 .AsNoTracking()
                 .Where(v => v.Activo);
 
+            // Contar ventas activas antes de aplicar filtros
+            var totalActivas = await query.CountAsync(cancellationToken);
+            
+            // Logging de filtros aplicados
+            _loggerEventGrid.Info("ConsultarTodosAsync - Filtros aplicados", new Dictionary<string, string>
+            {
+                { LogKeyIdCompania, filtros.IdCompania?.ToString() ?? "null" },
+                { "IdCatEstado", filtros.IdCatEstado ?? "null" },
+                { "TotalVentasActivas", totalActivas.ToString() }
+            });
+
             // Aplicar filtros
             query = AplicarFiltros(query, filtros);
+
+            // Contar después de aplicar filtros
+            var totalDespuesFiltros = await query.CountAsync(cancellationToken);
+            
+            _loggerEventGrid.Info("ConsultarTodosAsync - Después de filtros", new Dictionary<string, string>
+            {
+                { "TotalDespuesFiltros", totalDespuesFiltros.ToString() }
+            });
 
             // Aplicar ordenamiento
             var resultados = await query
                 .OrderByDescending(v => v.FechaCreacion)
                 .ToListAsync(cancellationToken);
+
+            _loggerEventGrid.Info("ConsultarTodosAsync - Resultados finales", new Dictionary<string, string>
+            {
+                { "TotalResultados", resultados.Count.ToString() }
+            });
 
             return resultados;
         }
@@ -210,6 +310,8 @@ public class VentaRepositorio : IVentaRepositorio
         IQueryable<Venta> query,
         ConsultarVentasFiltros filtros)
     {
+        // Filtrar por IdCompania si viene del token (IdTenant de CompaniaNegocio)
+        // Esto asegura que solo se consulten las ventas de la compañía del usuario autenticado
         if (filtros.IdCompania.HasValue)
             query = query.Where(v => v.IdCompania == filtros.IdCompania.Value);
 
@@ -254,13 +356,19 @@ public class VentaRepositorio : IVentaRepositorio
         ConsultarVentasFiltros filtros)
     {
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEtapa))
+        {
             query = query.Where(v => v.IdCatEtapa == filtros.IdCatEtapa);
+        }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatEstado))
+        {
             query = query.Where(v => v.IdCatEstado == filtros.IdCatEstado);
+        }
 
         if (!string.IsNullOrWhiteSpace(filtros.IdCatTipoVenta))
+        {
             query = query.Where(v => v.IdCatTipoVenta == filtros.IdCatTipoVenta);
+        }
 
         return query;
     }
@@ -389,14 +497,14 @@ public class VentaRepositorio : IVentaRepositorio
     {
         try
         {
-            // Estado "COMPLETADA" o similar para ventas finalizadas
+            // Estado "COMPLETADO" (con 'O') o similar para ventas finalizadas
             return await _context.Ventas
                 .AsNoTracking()
                 .Where(v => v.Activo &&
                             v.IdVendedor == idVendedor &&
                             v.FechaCreacion >= fechaDesde &&
                             v.FechaCreacion <= fechaHasta &&
-                            (v.IdCatEstado == "COMPLETADA" || v.IdCatEstado == "APROBADA"))
+                            (v.IdCatEstado == "COMPLETADO" || v.IdCatEstado == "APROBADO"))
                 .CountAsync(cancellationToken);
         }
         catch (Exception ex)

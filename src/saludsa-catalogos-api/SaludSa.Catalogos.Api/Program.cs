@@ -68,10 +68,10 @@ if (precargaOptions.HabilitarPrecargaAutomatica!.Value)
     using var scope = app.Services.CreateScope();
     var cache = scope.ServiceProvider.GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Dominio.Servicios.IServicioCache>();
     var precargaEstado = app.Services.GetRequiredService<IServicioEstadoPrecarga>();
-    
+
     // Verificar si Redis ya tiene datos (clave de referencia)
     var tieneData = await cache.ExisteAsync("affinity:catalogos:provincias", CancellationToken.None);
-    
+
     if (!tieneData)
     {
         await EjecutarPrecargaConLockAsync(scope, cache, precargaEstado, logger);
@@ -107,14 +107,14 @@ static async Task EjecutarPrecargaConLockAsync(
     ILogger logger)
 {
     logger.LogInformation("========================================\nRedis vacio. Ejecutando precarga inicial con lock distribuido...\n========================================");
-    
+
     // Intentar obtener lock distribuido (solo un pod precargará)
     var lockKey = "affinity:precarga:lock";
     var lockValue = Guid.NewGuid().ToString();
     var lockExpiracion = TimeSpan.FromMinutes(5); // Lock expira en 5 min (por si el pod falla)
-    
+
     var obtuveLock = await cache.IntentarObtenerLockAsync(lockKey, lockValue, lockExpiracion, CancellationToken.None);
-    
+
     if (obtuveLock)
     {
         await EjecutarPrecargaConLockObtenidoAsync(scope, cache, precargaEstado, lockKey, lockValue);
@@ -137,10 +137,10 @@ static async Task EjecutarPrecargaConLockObtenidoAsync(
         // Este pod ganó el lock, él hace la precarga
         var precargaCasoDeUso = scope.ServiceProvider
             .GetRequiredService<SaludSa.Catalogos.Nucleo.Catalogo.Aplicacion.Puertos.IPrecargarCatalogosCasoDeUso>();
-        
+
         var solicitudPrecarga = new object();
         await precargaCasoDeUso.EjecutarAsync(solicitudPrecarga, CancellationToken.None);
-        
+
         precargaEstado.MarcarCompletada();
     }
     finally
@@ -157,17 +157,17 @@ static async Task EsperarPrecargaDeOtroPodAsync(
     // Otro pod está precargando, esperamos a que termine
     var intentos = 0;
     var maxIntentos = 40; // 40 intentos * 5s = 200 segundos (3.3 minutos)
-    
+
     while (intentos < maxIntentos)
     {
         await Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None);
-        
+
         if (await cache.ExisteAsync("affinity:catalogos:provincias", CancellationToken.None))
         {
             precargaEstado.MarcarCompletada();
             break;
         }
-        
+
         intentos++;
     }
 }
@@ -234,7 +234,7 @@ static void ConfigurarKeyVault(WebApplicationBuilder builder)
     builder.Services.AddMemoryCache();
     builder.Services.Configure<OpcionesKeyVault>(
         builder.Configuration.GetSection("KeyVault"));
-        
+
     // PostConfigure para mapear VaultUri a UrlKeyVault si es necesario (compatibilidad con shared-settings.json)
     builder.Services.PostConfigure<OpcionesKeyVault>(options =>
     {
@@ -338,7 +338,7 @@ static void ConfigurarCors(WebApplicationBuilder builder)
     builder.Services.AddCors(options =>
     {
         var corsOptions = builder.Configuration.GetSection(CorsConfigOptions.SectionName).Get<CorsConfigOptions>();
-        
+
         options.AddPolicy("PermitirTodo", policy =>
         {
             if (TieneConfiguracionCorsValida(corsOptions))
@@ -359,7 +359,7 @@ static void ConfigurarCors(WebApplicationBuilder builder)
 
 static bool TieneConfiguracionCorsValida(CorsConfigOptions? corsOptions)
 {
-    return corsOptions != null && 
+    return corsOptions != null &&
            corsOptions.AllowedOrigins != null && corsOptions.AllowedOrigins.Length > 0 &&
            corsOptions.AllowedMethods != null && corsOptions.AllowedMethods.Length > 0 &&
            corsOptions.AllowedHeaders != null && corsOptions.AllowedHeaders.Length > 0;
@@ -368,7 +368,7 @@ static bool TieneConfiguracionCorsValida(CorsConfigOptions? corsOptions)
 static void ConfigurarCorsConOpciones(CorsPolicyBuilder policy, CorsConfigOptions corsOptions)
 {
     ArgumentNullException.ThrowIfNull(corsOptions);
-    
+
     policy.WithOrigins(corsOptions.AllowedOrigins)
           .WithMethods(corsOptions.AllowedMethods)
           .WithHeaders(corsOptions.AllowedHeaders);
@@ -389,7 +389,7 @@ static void ConfigurarCorsDesarrollo(CorsPolicyBuilder policy, CorsConfigOptions
         .AllowAnyMethod()
         .AllowAnyHeader()
         .AllowCredentials();
-    
+
     if (corsOptions?.ExposedHeaders != null && corsOptions.ExposedHeaders.Length > 0)
     {
         policy.WithExposedHeaders(corsOptions.ExposedHeaders);

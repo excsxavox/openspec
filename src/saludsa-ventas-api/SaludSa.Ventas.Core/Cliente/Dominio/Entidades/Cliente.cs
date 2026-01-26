@@ -64,16 +64,8 @@ public class Cliente : EntidadAuditable
 
     private static void ValidarConfiguracionCliente(ClienteConfiguracion configuracion)
     {
-        // Los siguientes campos son opcionales para clientes jurídicos (empresas)
-        // Se permiten valores vacíos o "NO_APLICA" para estos campos
-        // IdCatGenero, IdCatEstadoCivil, IdCatNacionalidad, IdCatProvinciaNacimiento, IdCatOcupacion
-        // pueden estar vacíos o ser "NO_APLICA" sin lanzar excepción
-        
-        // IdCatProvinciaResidencia e IdCatCiudadResidencia son siempre requeridos (para todos los clientes)
-        if (string.IsNullOrWhiteSpace(configuracion.IdCatProvinciaResidencia))
-            throw new ArgumentException("El IdCatProvinciaResidencia no puede ser vacío", nameof(configuracion));
-        if (string.IsNullOrWhiteSpace(configuracion.IdCatCiudadResidencia))
-            throw new ArgumentException("El IdCatCiudadResidencia no puede ser vacío", nameof(configuracion));
+        // TODOS LOS CAMPOS SON OPCIONALES - NO SE VALIDAN
+        // Se permiten valores vacíos o "NO_APLICA" para todos los campos
     }
 
     /// <summary>

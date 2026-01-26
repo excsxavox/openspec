@@ -45,6 +45,12 @@ public interface IClienteRepositorio
         Guid idInterviniente,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Obtiene múltiples clientes por sus IDs con sus intervinientes cargados
+    /// </summary>
+    Task<List<Entidades.Cliente>> ObtenerPorIdsConIntervinienteAsync(
+        IEnumerable<Guid> idsClientes,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Crea un nuevo cliente
