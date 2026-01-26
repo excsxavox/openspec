@@ -5,8 +5,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
-using Entidades = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
-using EntidadesVenta = SaludSa.Ventas.Core.Certificado.Entidades;
+using Venta = SaludSa.Ventas.Core.Certificado.Entidades.Venta;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 
@@ -46,7 +45,7 @@ public class ConsultarClientesListadoCasoDeUso
         {
             // Obtener clientes con filtros básicos
             var filtrosCliente = new ConsultarClientesFiltros();
-            List<Entidades.Cliente> clientes;
+            List<Cliente.Dominio.Entidades.Cliente> clientes;
             int totalRegistros;
 
             if (request.Pagina.HasValue && request.TamanoPagina.HasValue)
@@ -90,7 +89,8 @@ public class ConsultarClientesListadoCasoDeUso
 
             // Obtener sponsors únicos y sus nombres
             var idsCompaniasUnicos = ventasPorCliente
-                .SelectMany(v => v.Select(venta => venta.IdCompania))
+                .Values
+                .SelectMany(ventas => ventas.Select(venta => venta.IdCompania))
                 .Distinct()
                 .ToList();
 
@@ -108,7 +108,7 @@ public class ConsultarClientesListadoCasoDeUso
                 }
 
                 // Obtener ventas del cliente
-                var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<EntidadesVenta.Venta>());
+                var ventasCliente = ventasPorCliente.GetValueOrDefault(cliente.IdClientes, new List<Venta>());
 
                 // Determinar rol (prioridad: Titular > Contratante)
                 var rol = DeterminarRol(ventasCliente, cliente.IdClientes);
@@ -212,11 +212,11 @@ public class ConsultarClientesListadoCasoDeUso
     /// <summary>
     /// Obtiene ventas agrupadas por cliente
     /// </summary>
-    private async Task<Dictionary<Guid, List<EntidadesVenta.Venta>>> ObtenerVentasPorClientesAsync(
+    private async Task<Dictionary<Guid, List<Venta>>> ObtenerVentasPorClientesAsync(
         List<Guid> idsClientes,
         CancellationToken cancellationToken)
     {
-        var ventasPorCliente = new Dictionary<Guid, List<EntidadesVenta.Venta>>();
+        var ventasPorCliente = new Dictionary<Guid, List<Venta>>();
 
         // Obtener ventas donde el cliente es contratante o titular
         var filtrosVentas = new ConsultarVentasFiltros(IdsClientes: idsClientes);
@@ -229,7 +229,7 @@ public class ConsultarClientesListadoCasoDeUso
             {
                 if (!ventasPorCliente.ContainsKey(venta.IdClienteTipoContratante))
                 {
-                    ventasPorCliente[venta.IdClienteTipoContratante] = new List<EntidadesVenta.Venta>();
+                    ventasPorCliente[venta.IdClienteTipoContratante] = new List<Venta>();
                 }
                 ventasPorCliente[venta.IdClienteTipoContratante].Add(venta);
             }
@@ -239,7 +239,7 @@ public class ConsultarClientesListadoCasoDeUso
             {
                 if (!ventasPorCliente.ContainsKey(venta.IdClienteTipoTitular))
                 {
-                    ventasPorCliente[venta.IdClienteTipoTitular] = new List<EntidadesVenta.Venta>();
+                    ventasPorCliente[venta.IdClienteTipoTitular] = new List<Venta>();
                 }
                 ventasPorCliente[venta.IdClienteTipoTitular].Add(venta);
             }
@@ -271,7 +271,7 @@ public class ConsultarClientesListadoCasoDeUso
     /// Determina el rol del cliente basado en sus ventas
     /// </summary>
     private static string DeterminarRol(
-        List<EntidadesVenta.Venta> ventas,
+        List<Venta> ventas,
         Guid idCliente)
     {
         if (ventas.Count == 0)

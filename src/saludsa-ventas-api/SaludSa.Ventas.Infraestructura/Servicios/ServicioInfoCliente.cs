@@ -3,6 +3,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using Cliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Cliente;
 using Interviniente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades.Interviniente;
@@ -115,13 +116,17 @@ public class ServicioInfoCliente : IServicioInfoCliente
                 IdCatCiudadResidencia = cliente.IdCatCiudadResidencia,
                 IdCatProvinciaTrabajo = cliente.IdCatProvinciaTrabajo,
                 IdCatCiudadTrabajo = cliente.IdCatCiudadTrabajo,
-                Contactos = contactosActivos.Select(c => new ContactoInfoDominio
+                Contactos = contactosActivos.Select(c =>
                 {
-                    IdContacto = c.IdContactos,
-                    IdCatTipoContacto = c.IdCatTipoContacto,
-                    Telefono = c.Telefonos ?? string.Empty,
-                    Telefono2 = c.Telefono2,
-                    Telefono3 = c.Telefono3
+                    var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(c.Telefonos, _loggerEventGrid);
+                    return new ContactoInfoDominio
+                    {
+                        IdContacto = c.IdContactos,
+                        IdCatTipoContacto = c.IdCatTipoContacto,
+                        Telefono = telefono1 ?? string.Empty,
+                        Telefono2 = telefono2,
+                        Telefono3 = telefono3
+                    };
                 }).ToList(),
                 DireccionDomicilio = direccionDomicilio != null ? new DireccionDominio
                 {

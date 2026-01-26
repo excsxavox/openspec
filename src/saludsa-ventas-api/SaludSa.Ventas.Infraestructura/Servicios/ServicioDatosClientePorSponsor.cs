@@ -5,6 +5,7 @@ using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Shared.Aplicacion.Helpers;
 using SaludSa.Ventas.Infraestructura.DbContext;
 
 namespace SaludSa.Ventas.Infraestructura.Servicios;
@@ -175,39 +176,42 @@ public class ServicioDatosClientePorSponsor : IServicioDatosClientePorSponsor
     /// <summary>
     /// Expande un contacto en múltiples contactos si tiene varios teléfonos
     /// </summary>
-    private static IEnumerable<ContactoClienteDominio> ExpandirContactosPorTelefono(Contacto contacto)
+    private IEnumerable<ContactoClienteDominio> ExpandirContactosPorTelefono(Contacto contacto)
     {
         var contactos = new List<ContactoClienteDominio>();
 
-        if (!string.IsNullOrWhiteSpace(contacto.Telefonos))
+        // Parsear el JSON de teléfonos
+        var (telefono1, telefono2, telefono3) = TelefonosJsonHelper.ParsearTelefonos(contacto.Telefonos, _loggerEventGrid);
+
+        // Crear un contacto por cada teléfono disponible
+        if (!string.IsNullOrWhiteSpace(telefono1))
         {
-            var primerTelefono = contacto.Telefonos.Split(';').FirstOrDefault()?.Trim() ?? contacto.Telefonos;
             contactos.Add(new ContactoClienteDominio
             {
                 TipoContacto = contacto.IdCatTipoContacto,
-                Telefono = primerTelefono,
-                Telefono2 = null,
+                Telefono = telefono1,
+                Telefono2 = telefono2,
+                Telefono3 = telefono3
+            });
+        }
+        else if (!string.IsNullOrWhiteSpace(telefono2))
+        {
+            // Si no hay telefono1 pero hay telefono2, usar telefono2 como principal
+            contactos.Add(new ContactoClienteDominio
+            {
+                TipoContacto = contacto.IdCatTipoContacto,
+                Telefono = telefono2,
+                Telefono2 = telefono3,
                 Telefono3 = null
             });
         }
-
-        if (!string.IsNullOrWhiteSpace(contacto.Telefonos))
+        else if (!string.IsNullOrWhiteSpace(telefono3))
         {
+            // Si solo hay telefono3, usarlo como principal
             contactos.Add(new ContactoClienteDominio
             {
                 TipoContacto = contacto.IdCatTipoContacto,
-                Telefono = contacto.Telefonos,
-                Telefono2 = null,
-                Telefono3 = null
-            });
-        }
-
-        if (!string.IsNullOrWhiteSpace(contacto.Telefonos))
-        {
-            contactos.Add(new ContactoClienteDominio
-            {
-                TipoContacto = contacto.IdCatTipoContacto,
-                Telefono = contacto.Telefonos,
+                Telefono = telefono3,
                 Telefono2 = null,
                 Telefono3 = null
             });
