@@ -2,13 +2,11 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using SaludSa.Compartido.Infraestructura;
+using SaludSa.Compartido.Infraestructura.Autenticacion;
 using SaludSa.Compartido.Logging.KeyVault;
 using SaludSa.Ventas.Infraestructura;
 using SaludSa.Ventas.Infraestructura.DbContext;
 using SaludSa.Ventas.Core;
-using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Infraestructura.CasosDeUso;
-using static SaludSa.Ventas.Api.PuntosFinales.Venta.v1.VentasCompletasControlador;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -146,16 +144,12 @@ builder.Services.AgregarInfraestructuraCompartida(builder.Configuration);
 builder.Services.AgregarNucleoVentas();
 builder.Services.AgregarInfraestructuraVentas(builder.Configuration);
 
-// Record de dependencias agrupadas para el controlador de ventas completas
-builder.Services.AddScoped<DependenciasCasosDeUsoVentas>(sp => new DependenciasCasosDeUsoVentas(
-    sp.GetRequiredService<GuardarVentaCompletaCasoDeUso>(),
-    sp.GetRequiredService<ActualizarVentaCompletaCasoDeUso>(),
-    sp.GetRequiredService<ConsultarVentasCompletasCasoDeUso>(),
-    sp.GetRequiredService<ConsultarDireccionesBienesActivasCasoDeUso>()));
-
 // Logging y Auditoría con Event Grid
 var servicioOrigen = builder.Configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Ventas.Api";
 builder.Services.AgregarLoggingEventGrid(builder.Configuration, servicioOrigen);
+
+// Autenticación JWT
+builder.Services.AgregarAutenticacionJwt(builder.Configuration);
 
 // CORS (configurado desde appsettings)
 ConfigurarCors(builder);
@@ -185,6 +179,12 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+
+// Middleware de autenticación JWT (valida token en cada petición)
+app.UseAutenticacionJwt();
+
+// Middleware de autenticación de ASP.NET Core (requerido para [Authorize])
+app.UseAuthentication();
 
 app.UseAuthorization();
 app.MapControllers();

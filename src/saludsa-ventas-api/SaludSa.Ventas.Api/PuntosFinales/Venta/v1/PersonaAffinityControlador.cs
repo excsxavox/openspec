@@ -32,7 +32,7 @@ public class PersonaAffinityControlador : ControllerBase
     /// 
     ///     POST /api/ventas/v1/registrar-persona
     ///     {
-    ///         "tipoIdentificacionId": 1,
+    ///         "codigoIdentificacion": "CED",
     ///         "identificacion": "0912345678",
     ///         "nombre": "Juan Carlos",
     ///         "apellido": "Pérez López",
@@ -44,6 +44,7 @@ public class PersonaAffinityControlador : ControllerBase
     ///         "ciudadId": 1,
     ///         "direccion": "Av. Principal 123",
     ///         "telefono": "0991234567",
+    ///         "tipoTelefonoAcronimo": "CEL",
     ///         "email": "juan.perez@email.com",
     ///         "detallePlanId": 26,
     ///         "tipoCuentaId": 1,
@@ -52,6 +53,7 @@ public class PersonaAffinityControlador : ControllerBase
     ///         "titular": null
     ///     }
     /// 
+    /// Códigos de identificación válidos: "CED" (Cédula), "PAS" (Pasaporte), "RUC" (RUC)
     /// </remarks>
     /// <param name="request">Datos de la persona a registrar</param>
     /// <param name="cancellationToken">Token de cancelación</param>

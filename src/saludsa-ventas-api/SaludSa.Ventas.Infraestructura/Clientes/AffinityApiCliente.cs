@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -134,55 +135,20 @@ public class AffinityApiCliente : IAffinityApiCliente
     {
         try
         {
-            if (_token == null)
-            {
-                var token = await AutenticarAsync(cancellationToken);
-                if (token == null)
-                {
-                    return null;
-                }
-            }
-
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
-
-            var queryParams = new Dictionary<string, string>
-            {
-                { "client_type_id", clientTypeId.ToString() },
-                { "plan_id", planId.ToString() },
-                { "payment_type_id", paymentTypeId.ToString() }
-            };
-            
-            var queryString = string.Join("&", 
-                queryParams.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
-            var url = $"sales/certificate?{queryString}";
-
-            var response = await _httpClient.GetAsync(url, cancellationToken);
-
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            {
-                var token = await AutenticarAsync(cancellationToken);
-                if (token == null)
-                {
-                    return null;
-                }
-                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
-                response = await _httpClient.GetAsync(url, cancellationToken);
-            }
-
-            if (!response.IsSuccessStatusCode)
+            if (!await AsegurarAutenticacionAsync(cancellationToken))
             {
                 return null;
             }
 
-            var contenido = await response.Content.ReadAsStringAsync(cancellationToken);
-            var affinityResponse = JsonSerializer.Deserialize<AffinityResponse>(contenido, _jsonOptions);
+            var url = ConstruirUrlPlantillasCertificado(clientTypeId, planId, paymentTypeId);
+            var response = await EjecutarRequestConReintentoAutenticacionAsync(url, cancellationToken);
 
-            if (affinityResponse?.Status != true || affinityResponse.Data?.HtmlContent == null || affinityResponse.Data.HtmlContent.Count == 0)
+            if (response == null || !response.IsSuccessStatusCode)
             {
                 return null;
             }
 
-            return affinityResponse.Data.HtmlContent;
+            return await ValidarYExtraerPlantillasAsync(response, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -196,6 +162,90 @@ public class AffinityApiCliente : IAffinityApiCliente
             });
             return null;
         }
+    }
+
+    /// <summary>
+    /// Asegura que existe un token de autenticación válido
+    /// </summary>
+    private async Task<bool> AsegurarAutenticacionAsync(CancellationToken cancellationToken)
+    {
+        if (_token != null)
+        {
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
+            return true;
+        }
+
+        var token = await AutenticarAsync(cancellationToken);
+        if (token == null)
+        {
+            return false;
+        }
+
+        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
+        return true;
+    }
+
+    /// <summary>
+    /// Construye la URL para obtener plantillas de certificado
+    /// </summary>
+    private static string ConstruirUrlPlantillasCertificado(long clientTypeId, long planId, long paymentTypeId)
+    {
+        var queryParams = new Dictionary<string, string>
+        {
+            { "client_type_id", clientTypeId.ToString() },
+            { "plan_id", planId.ToString() },
+            { "payment_type_id", paymentTypeId.ToString() }
+        };
+        
+        var queryString = string.Join("&", 
+            queryParams.Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value)}"));
+        
+        return $"sales/certificate?{queryString}";
+    }
+
+    /// <summary>
+    /// Ejecuta el request HTTP con reintento automático de autenticación si es necesario
+    /// </summary>
+    private async Task<HttpResponseMessage?> EjecutarRequestConReintentoAutenticacionAsync(
+        string url,
+        CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.GetAsync(url, cancellationToken);
+
+        if (response.StatusCode != System.Net.HttpStatusCode.Unauthorized)
+        {
+            return response;
+        }
+
+        // Reintentar autenticación y volver a ejecutar el request
+        var token = await AutenticarAsync(cancellationToken);
+        if (token == null)
+        {
+            return null;
+        }
+
+        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(EsquemaAutenticacionBearer, _token);
+        return await _httpClient.GetAsync(url, cancellationToken);
+    }
+
+    /// <summary>
+    /// Valida la respuesta de Affinity y extrae las plantillas HTML
+    /// </summary>
+    private async Task<List<string>?> ValidarYExtraerPlantillasAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        var contenido = await response.Content.ReadAsStringAsync(cancellationToken);
+        var affinityResponse = JsonSerializer.Deserialize<AffinityResponse>(contenido, _jsonOptions);
+
+        if (affinityResponse?.Status != true || 
+            affinityResponse.Data?.HtmlContent == null || 
+            affinityResponse.Data.HtmlContent.Count == 0)
+        {
+            return null;
+        }
+
+        return affinityResponse.Data.HtmlContent;
     }
 
     /// <summary>
@@ -307,8 +357,11 @@ public class AffinityApiCliente : IAffinityApiCliente
 
             if (!response.IsSuccessStatusCode)
             {
+                // Intentar extraer el mensaje de error de Affinity del responseContent
+                var errorHttpMessage = ExtraerMensajeErrorAffinity(responseContent) 
+                    ?? $"Error HTTP {(int)response.StatusCode}: {response.StatusCode}";
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(urlRequest, "POST", jsonBody, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
-                return (false, responseContent, $"Error HTTP {(int)response.StatusCode}: {response.StatusCode}");
+                return (false, responseContent, errorHttpMessage);
             }
 
             // Deserializar para verificar status de Affinity
@@ -323,7 +376,8 @@ public class AffinityApiCliente : IAffinityApiCliente
                     { "RespuestaCompleta", responseContent.Length > 2000 ? responseContent.Substring(0, 2000) : responseContent }
                 });
                 
-                var errorMessage = resultado?.Message ?? $"Error desconocido de Affinity. Respuesta: {responseContent}";
+                // Devolver el mensaje exacto de Affinity (message o error)
+                var errorMessage = ExtraerMensajeErrorDeRespuesta(resultado, responseContent);
                 RegistrarAuditoriaApiExterna(new AuditoriaApiExternaParametros(urlRequest, "POST", jsonBody, responseContent, (int)statusCode, fechaHoraRequest, fechaHoraResponse, false));
                 return (false, responseContent, errorMessage);
             }
@@ -421,6 +475,75 @@ public class AffinityApiCliente : IAffinityApiCliente
         // Limitar tamaño del payload para evitar problemas con Table Storage (máx 1MB por entidad)
         const int maxLength = 50000; // ~50KB para dejar espacio para otros campos
         return payload.Length > maxLength ? string.Concat(payload.AsSpan(0, maxLength), "... [TRUNCADO]") : payload;
+    }
+
+    /// <summary>
+    /// Extrae el mensaje de error de una respuesta JSON de Affinity (para errores HTTP)
+    /// Prioriza error.message (mensaje detallado) sobre message (mensaje genérico)
+    /// </summary>
+    private static string? ExtraerMensajeErrorAffinity(string? responseContent)
+    {
+        if (string.IsNullOrEmpty(responseContent))
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(responseContent);
+            var root = doc.RootElement;
+
+            // Primero: intentar obtener error.message (mensaje detallado)
+            if (root.TryGetProperty("error", out var errorElement) &&
+                errorElement.ValueKind == JsonValueKind.Object &&
+                errorElement.TryGetProperty("message", out var errorMessage) &&
+                errorMessage.ValueKind == JsonValueKind.String &&
+                errorMessage.GetString() is { } mensaje &&
+                !string.IsNullOrEmpty(mensaje))
+            {
+                return mensaje;
+            }
+
+            // Segundo: intentar obtener el campo "message" del nivel raíz
+            if (root.TryGetProperty("message", out var messageElement) && 
+                messageElement.ValueKind == JsonValueKind.String &&
+                messageElement.GetString() is { } message &&
+                !string.IsNullOrEmpty(message))
+            {
+                return message;
+            }
+
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Extrae el mensaje de error de la respuesta deserializada de Affinity
+    /// Prioriza error.message (mensaje detallado) sobre message (mensaje genérico)
+    /// </summary>
+    private static string ExtraerMensajeErrorDeRespuesta(AffinityPostResponse? resultado, string responseContent)
+    {
+        // Primero intentar obtener el mensaje detallado de error.message
+        if (resultado?.Error.HasValue == true && 
+            resultado.Error.Value.ValueKind == JsonValueKind.Object &&
+            resultado.Error.Value.TryGetProperty("message", out var errorMessage) &&
+            errorMessage.ValueKind == JsonValueKind.String &&
+            errorMessage.GetString() is { } mensaje &&
+            !string.IsNullOrEmpty(mensaje))
+        {
+            return mensaje;
+        }
+
+        // Fallback: usar el campo message del nivel raíz
+        if (!string.IsNullOrEmpty(resultado?.Message))
+        {
+            return resultado.Message;
+        }
+
+        // Último fallback: intentar extraer de responseContent
+        return ExtraerMensajeErrorAffinity(responseContent) ?? "Error en Affinity";
     }
 
     private sealed class AffinityPostResponse

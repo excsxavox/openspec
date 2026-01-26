@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Contratos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Servicios;
 
 namespace SaludSa.Ventas.Core.Certificado.Aplicacion.CasosDeUso;
 
@@ -14,17 +15,20 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
     private readonly IGenerarCertificadoCasoDeUso _generarCertificadoCasoDeUso;
     private readonly IObtenerCertificadoExistenteCasoDeUso _obtenerCertificadoExistenteCasoDeUso;
     private readonly IProcesarSalidaPdfCasoDeUso _procesarSalidaPdfCasoDeUso;
+    private readonly IEnriquecerCertificadoRequestDesdeVentaServicio _enriquecerRequestServicio;
     private readonly IConfiguration _configuration;
 
     public OrquestarGeneracionCertificadoCasoDeUso(
         IGenerarCertificadoCasoDeUso generarCertificadoCasoDeUso,
         IObtenerCertificadoExistenteCasoDeUso obtenerCertificadoExistenteCasoDeUso,
         IProcesarSalidaPdfCasoDeUso procesarSalidaPdfCasoDeUso,
+        IEnriquecerCertificadoRequestDesdeVentaServicio enriquecerRequestServicio,
         IConfiguration configuration)
     {
         _generarCertificadoCasoDeUso = generarCertificadoCasoDeUso;
         _obtenerCertificadoExistenteCasoDeUso = obtenerCertificadoExistenteCasoDeUso;
         _procesarSalidaPdfCasoDeUso = procesarSalidaPdfCasoDeUso;
+        _enriquecerRequestServicio = enriquecerRequestServicio ?? throw new ArgumentNullException(nameof(enriquecerRequestServicio));
         _configuration = configuration;
     }
 
@@ -206,4 +210,29 @@ public class OrquestarGeneracionCertificadoCasoDeUso : IOrquestarGeneracionCerti
             CertificadoGenerado: null,
             Formato: null,
             Mensaje: mensaje);
+
+    /// <summary>
+    /// Orquesta el ciclo completo desde una venta existente.
+    /// El IdAffinity se obtiene automáticamente desde CompaniaNegocio usando el IdCompania de la venta mediante gRPC.
+    /// </summary>
+    public async Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaAsync(
+        GenerarCertificadoDesdeVentaRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // 1. Enriquecer el request desde la venta (incluye obtener IdAffinity mediante gRPC)
+            var requestEnriquecido = await _enriquecerRequestServicio.EnriquecerDesdeVentaAsync(
+                request,
+                cancellationToken);
+
+            // 2. Ejecutar el flujo normal con el request enriquecido
+            // No se necesita idAffinityDelToken porque ya está en el request enriquecido
+            return await EjecutarAsync(requestEnriquecido, null, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return RetornarError($"Error al generar certificado desde venta: {ex.Message}");
+        }
+    }
 }

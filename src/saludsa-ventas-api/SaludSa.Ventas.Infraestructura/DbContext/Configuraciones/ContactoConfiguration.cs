@@ -39,14 +39,6 @@ public class ContactoConfiguration : IEntityTypeConfiguration<Contacto>
                .HasMaxLength(200)
                .IsRequired();
 
-        builder.Property(c => c.Telefono2)
-               .HasMaxLength(20)
-               .IsRequired(false);
-
-        builder.Property(c => c.Telefono3)
-               .HasMaxLength(20)
-               .IsRequired(false);
-
         builder.Property(c => c.Activo)
                .IsRequired()
                .HasDefaultValue(true);

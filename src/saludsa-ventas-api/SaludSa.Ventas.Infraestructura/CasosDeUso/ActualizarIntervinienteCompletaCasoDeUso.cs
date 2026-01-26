@@ -281,8 +281,6 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Apellidos: c.Apellidos,
             Correo: c.Correo,
             Telefonos: c.Telefonos,
-            Telefono2: c.Telefono2,
-            Telefono3: c.Telefono3,
             Activo: c.Activo,
             FechaCreacion: c.FechaCreacion,
             FechaModificacion: c.FechaModificacion,
@@ -646,9 +644,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Nombres = valoresActualizados.Nombres,
             Apellidos = valoresActualizados.Apellidos,
             Correo = valoresActualizados.Correo,
-            Telefonos = valoresActualizados.Telefonos,
-            Telefono2 = valoresActualizados.Telefono2,
-            Telefono3 = valoresActualizados.Telefono3
+            Telefonos = valoresActualizados.Telefonos
         };
 
         contacto.Actualizar(configuracionContacto, usuarioAuditoria);
@@ -675,9 +671,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Nombres = request.Nombres ?? string.Empty,
             Apellidos = request.Apellidos ?? string.Empty,
             Correo = request.Correo ?? string.Empty,
-            Telefonos = request.Telefonos ?? string.Empty,
-            Telefono2 = request.Telefono2,
-            Telefono3 = request.Telefono3
+            Telefonos = request.Telefonos ?? string.Empty
         };
         
         var contacto = new Contacto(idClientes, configuracion, usuarioAuditoria);
@@ -687,7 +681,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
     }
 
     private static (string IdCatTipoContacto, string Identificacion, string Nombres, string Apellidos,
-        string Correo, string Telefonos, string? Telefono2, string? Telefono3)
+        string Correo, string Telefonos)
         CombinarValoresContacto(ActualizarContactoRequest request, Contacto contacto)
     {
         return (
@@ -696,9 +690,7 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Nombres: request.Nombres ?? contacto.Nombres,
             Apellidos: request.Apellidos ?? contacto.Apellidos,
             Correo: request.Correo ?? contacto.Correo,
-            Telefonos: request.Telefonos ?? contacto.Telefonos,
-            Telefono2: request.Telefono2 ?? contacto.Telefono2,
-            Telefono3: request.Telefono3 ?? contacto.Telefono3
+            Telefonos: request.Telefonos ?? contacto.Telefonos
         );
     }
 
@@ -736,8 +728,6 @@ public class ActualizarIntervinienteCompletaCasoDeUso
             Apellidos: contacto.Apellidos,
             Correo: contacto.Correo,
             Telefonos: contacto.Telefonos,
-            Telefono2: contacto.Telefono2,
-            Telefono3: contacto.Telefono3,
             Activo: contacto.Activo,
             FechaCreacion: contacto.FechaCreacion,
             FechaModificacion: contacto.FechaModificacion,
@@ -813,7 +803,8 @@ public class ActualizarIntervinienteCompletaCasoDeUso
 
         var informacionJson = MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
             request.TarjetaCredito,
-            request.TransferenciaBancaria);
+            request.TransferenciaBancaria,
+            request.IdCatTipoMetodoPago);
 
         var metodoPago = new MetodoPagoCliente
         {
@@ -847,9 +838,12 @@ public class ActualizarIntervinienteCompletaCasoDeUso
     {
         if (request.TarjetaCredito != null || request.TransferenciaBancaria != null)
         {
+            // Usar el IdCatTipoMetodoPago del request si viene, sino del método de pago existente
+            var idCatTipoMetodoPago = request.IdCatTipoMetodoPago ?? metodoPago.IdCatTipoMetodoPago;
             return MetodoPagoJsonHelper.SerializarInformacionMetodoPago(
                 request.TarjetaCredito,
-                request.TransferenciaBancaria);
+                request.TransferenciaBancaria,
+                idCatTipoMetodoPago);
         }
 
         return metodoPago.InformacionMetodoPago;

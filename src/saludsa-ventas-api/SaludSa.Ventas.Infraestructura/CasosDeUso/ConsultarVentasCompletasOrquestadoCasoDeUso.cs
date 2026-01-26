@@ -1,179 +1,51 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using SaludSa.Compartido.Aplicacion.Contratos;
-using SaludSa.Compartido.Aplicacion.Extensiones;
-using SaludSa.Compartido.Aplicacion.Filtros;
+using SaludSa.Compartido.Dominio.Resultados;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Inmuebles;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Puertos;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas;
 using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
-using SaludSa.Ventas.Infraestructura.CasosDeUso;
-using SaludSa.Ventas.Infraestructura.Servicios;
 
-namespace SaludSa.Ventas.Api.PuntosFinales.Venta.v1;
+namespace SaludSa.Ventas.Infraestructura.CasosDeUso;
 
 /// <summary>
-/// Controlador para operaciones CRUD de ventas completas
+/// Caso de uso orquestado para consultar ventas completas con validaciones y paginación
+/// Encapsula toda la lógica de negocio que antes estaba en el controlador
 /// </summary>
-[ApiController]
-[ValidarPaginacion]
-[Route("api/ventas/v1")]
-public class VentasCompletasControlador : ControllerBase
+public class ConsultarVentasCompletasOrquestadoCasoDeUso : IConsultarVentasCompletasCasoDeUso
 {
     private const string ClaveLogMensaje = "Mensaje";
     private const string ClaveLogAccion = "Accion";
     private const string ClaveLogIdPlan = "IdPlan";
     private const string ClaveLogIdProducto = "IdProducto";
-    private const string UsuarioSistema = "sistema";
-    private const string MensajeErrorAutorizacion = "Error de autorización";
 
-    // URL de fallback solo para desarrollo local - debe configurarse en appsettings para otros entornos
-    [System.Diagnostics.CodeAnalysis.SuppressMessage(
-        "SonarLint", "S1075:URIs should not be hardcoded",
-        Justification = "URL de desarrollo local como fallback, se configura en appsettings para otros entornos")]
-    private const string UrlBaseLocalCatalogos = "http://localhost:7006";
-    private static readonly Guid GuidDefaultDesarrollo = Guid.Parse("00000000-0000-0000-0000-000000000001");
-
+    private readonly ConsultarVentasCompletasCasoDeUso _consultarVentasCompletasCasoDeUso;
+    private readonly ConsultarDireccionesBienesActivasCasoDeUso _consultarDireccionesBienesActivasCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
-    private readonly DependenciasCasosDeUsoVentas _casosDeUso;
-    private readonly ExcelExportVentasService _excelExportService;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
 
-    /// <summary>
-    /// Record para agrupar las dependencias de casos de uso del controlador
-    /// </summary>
-    public sealed record DependenciasCasosDeUsoVentas(
-        GuardarVentaCompletaCasoDeUso GuardarVentaCompleta,
-        ActualizarVentaCompletaCasoDeUso ActualizarVentaCompleta,
-        ConsultarVentasCompletasCasoDeUso ConsultarVentasCompletas,
-        ConsultarDireccionesBienesActivasCasoDeUso ConsultarDireccionesBienesActivas);
-
-    public VentasCompletasControlador(
+    public ConsultarVentasCompletasOrquestadoCasoDeUso(
+        ConsultarVentasCompletasCasoDeUso consultarVentasCompletasCasoDeUso,
+        ConsultarDireccionesBienesActivasCasoDeUso consultarDireccionesBienesActivasCasoDeUso,
         ILoggerPort loggerEventGrid,
-        DependenciasCasosDeUsoVentas casosDeUso,
-        ExcelExportVentasService excelExportService,
         IHttpClientFactory httpClientFactory,
         IConfiguration configuration)
     {
+        _consultarVentasCompletasCasoDeUso = consultarVentasCompletasCasoDeUso 
+            ?? throw new ArgumentNullException(nameof(consultarVentasCompletasCasoDeUso));
+        _consultarDireccionesBienesActivasCasoDeUso = consultarDireccionesBienesActivasCasoDeUso 
+            ?? throw new ArgumentNullException(nameof(consultarDireccionesBienesActivasCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
-        _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
-        _excelExportService = excelExportService ?? throw new ArgumentNullException(nameof(excelExportService));
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
-    /// <summary>
-    /// Crea una venta completa con todas sus relaciones
-    /// </summary>
-    [HttpPost("ventas")]
-    [Produces("application/json")]
-    [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> CrearVentaCompleta(
-        [FromBody] GuardarVentaCompletaRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _loggerEventGrid.Info("Creación de venta completa", new Dictionary<string, string>
-            {
-                { ClaveLogAccion, "CrearVentaCompleta" }
-            });
-
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
-
-            var resultado = await _casosDeUso.GuardarVentaCompleta.EjecutarAsync(
-                request, idCompania, usuarioAuditoria, cancellationToken);
-
-            if (resultado.EsFallido)
-            {
-                return this.BadRequest("Error al guardar venta completa", resultado.Errores);
-            }
-
-            return this.Created(resultado.Valor, "Venta completa creada exitosamente");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al guardar venta completa", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al guardar venta completa", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al guardar venta completa");
-        }
-    }
-
-    /// <summary>
-    /// Actualiza una venta completa con actualización parcial
-    /// </summary>
-    [HttpPut("ventas/{idVenta}")]
-    [Produces("application/json")]
-    [ProducesResponseType(typeof(RespuestaApi<GuardarVentaCompletaResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ActualizarVentaCompleta(
-        Guid idVenta,
-        [FromBody] ActualizarVentaCompletaRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _loggerEventGrid.Info("Actualización parcial de venta completa", new Dictionary<string, string>
-            {
-                { ClaveLogAccion, "ActualizarVentaCompleta" },
-                { "IdVentas", idVenta.ToString() }
-            });
-
-            request.IdVentas = idVenta;
-
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-            var usuarioAuditoria = User.Identity?.Name ?? UsuarioSistema;
-
-            var resultado = await _casosDeUso.ActualizarVentaCompleta.EjecutarAsync(
-                request, idCompania, usuarioAuditoria, cancellationToken);
-
-            if (resultado.EsFallido)
-            {
-                return this.BadRequest("Error al actualizar venta completa", resultado.Errores);
-            }
-
-            return this.Ok(resultado.Valor, "Venta completa actualizada exitosamente");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al actualizar venta completa", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error("Error al actualizar venta completa", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al actualizar venta completa");
-        }
-    }
-
-    /// <summary>
-    /// Consulta ventas completas con todas sus relaciones y validaciones para mostrar modales
-    /// </summary>
-    [HttpPost("ventas/consultar")]
-    [Produces("application/json")]
-    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<VentaCompletaDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi<List<VentaCompletaDto>>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ConsultarVentas(
-        [FromBody] ConsultarVentasCompletasRequest? request,
-        [FromQuery] int? pagina = null,
-        [FromQuery] int? tamanoPagina = null,
+    public async Task<Resultado<ConsultarVentasCompletasResponseDto>> EjecutarAsync(
+        ConsultarVentasCompletasOrquestadoRequest request,
         CancellationToken cancellationToken = default)
     {
         try
@@ -181,24 +53,29 @@ public class VentasCompletasControlador : ControllerBase
             _loggerEventGrid.Info("Consulta de ventas completas", new Dictionary<string, string>
             {
                 { ClaveLogAccion, "ConsultarVentas" },
-                { "Paginada", (pagina.HasValue && tamanoPagina.HasValue).ToString() },
-                { "NumeroIdentificacion", request?.NumeroIdentificacion ?? "null" },
-                { "Pagina", pagina?.ToString() ?? "null" },
-                { "TamanoPagina", tamanoPagina?.ToString() ?? "null" }
+                { "Paginada", (request.Pagina.HasValue && request.TamanoPagina.HasValue).ToString() },
+                { "NumeroIdentificacion", request.Filtros?.NumeroIdentificacion ?? "null" },
+                { "Pagina", request.Pagina?.ToString() ?? "null" },
+                { "TamanoPagina", request.TamanoPagina?.ToString() ?? "null" }
             });
 
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-
-            request = NormalizarRequest(request, idCompania);
+            // Normalizar request con IdCompania del usuario
+            var filtrosNormalizados = NormalizarRequest(request.Filtros, request.IdCompaniaUsuario);
 
             _loggerEventGrid.Info("Request normalizado", new Dictionary<string, string>
             {
-                { "NumeroIdentificacion", request.NumeroIdentificacion ?? "null" },
-                { "IdCompania", request.IdCompania.ToString() }
+                { "NumeroIdentificacion", filtrosNormalizados.NumeroIdentificacion ?? "null" },
+                { "IdCompania", filtrosNormalizados.IdCompania.ToString() },
+                { "IdCatEstado", filtrosNormalizados.IdCatEstado ?? "null" },
+                { "IdCatEtapa", filtrosNormalizados.IdCatEtapa ?? "null" },
+                { "IdVentas", filtrosNormalizados.IdVentas?.ToString() ?? "null" },
+                { "IdClienteTipoContratante", filtrosNormalizados.IdClienteTipoContratante?.ToString() ?? "null" },
+                { "IdClienteTipoTitular", filtrosNormalizados.IdClienteTipoTitular?.ToString() ?? "null" }
             });
 
-            var respuestaRepositorio = await _casosDeUso.ConsultarVentasCompletas.EjecutarAsync(
-                request, pagina, tamanoPagina, cancellationToken);
+            // Consultar ventas completas
+            var respuestaRepositorio = await _consultarVentasCompletasCasoDeUso.EjecutarAsync(
+                filtrosNormalizados, request.Pagina, request.TamanoPagina, cancellationToken);
 
             _loggerEventGrid.Info("Respuesta del caso de uso obtenida", new Dictionary<string, string>
             {
@@ -209,12 +86,12 @@ public class VentasCompletasControlador : ControllerBase
 
             // Calcular validaciones solo si se consultó por número de identificación
             ValidacionesVentasCliente validaciones = new();
-            if (!string.IsNullOrWhiteSpace(request.NumeroIdentificacion))
+            if (!string.IsNullOrWhiteSpace(filtrosNormalizados.NumeroIdentificacion))
             {
                 validaciones = await CalcularValidacionesAsync(
-                    request.NumeroIdentificacion,
-                    request.IdCompania,
-                    request.IdSponsor,
+                    filtrosNormalizados.NumeroIdentificacion,
+                    filtrosNormalizados.IdCompania,
+                    filtrosNormalizados.IdSponsor,
                     respuestaRepositorio.Datos ?? new List<VentaCompletaDto>(),
                     cancellationToken);
             }
@@ -223,9 +100,9 @@ public class VentasCompletasControlador : ControllerBase
             var informacionPaginacion = respuestaRepositorio.EsPaginada
                 ? new InformacionPaginacion(
                     respuestaRepositorio.TotalRegistros ?? 0,
-                    pagina ?? 1,
-                    tamanoPagina ?? respuestaRepositorio.Datos?.Count ?? 0,
-                    (int)Math.Ceiling((double)(respuestaRepositorio.TotalRegistros ?? 0) / (tamanoPagina ?? 1)))
+                    request.Pagina ?? 1,
+                    request.TamanoPagina ?? respuestaRepositorio.Datos?.Count ?? 0,
+                    (int)Math.Ceiling((double)(respuestaRepositorio.TotalRegistros ?? 0) / (request.TamanoPagina ?? 1)))
                 : new InformacionPaginacion();
 
             // Asegurar que las validaciones siempre estén presentes (incluso si están vacías)
@@ -245,19 +122,14 @@ public class VentasCompletasControlador : ControllerBase
                 { "TieneVentasActivasPersonaJuridica", respuestaConValidaciones.Validaciones.TieneVentasActivasPersonaJuridica.ToString() }
             });
 
-            return this.Ok(respuestaConValidaciones, "Consulta completada exitosamente");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error($"{MensajeErrorAutorizacion} al consultar ventas completas", ex,
-                new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
+            return Resultado<ConsultarVentasCompletasResponseDto>.Exito(respuestaConValidaciones);
         }
         catch (Exception ex)
         {
             _loggerEventGrid.Error("Error al consultar ventas completas", ex,
                 new Dictionary<string, string> { { ClaveLogMensaje, ex.Message } });
-            return this.ErrorDesdeExcepcion(ex, "Error al consultar ventas completas");
+            return Resultado<ConsultarVentasCompletasResponseDto>.Fallo(
+                $"Error al consultar ventas completas: {ex.Message}");
         }
     }
 
@@ -347,7 +219,7 @@ public class VentasCompletasControlador : ControllerBase
             IdCompania = idCompania
         };
 
-        var resultadoDirecciones = await _casosDeUso.ConsultarDireccionesBienesActivas.EjecutarAsync(
+        var resultadoDirecciones = await _consultarDireccionesBienesActivasCasoDeUso.EjecutarAsync(
             requestDirecciones, cancellationToken);
 
         if (!resultadoDirecciones.EsExitoso || resultadoDirecciones.Valor?.Direcciones == null)
@@ -424,6 +296,9 @@ public class VentasCompletasControlador : ControllerBase
         return direccion;
     }
 
+    /// <summary>
+    /// Normaliza el request aplicando trim a los campos de texto y estableciendo IdCompania si está vacío
+    /// </summary>
     private static ConsultarVentasCompletasRequest NormalizarRequest(
         ConsultarVentasCompletasRequest? request,
         Guid idCompania)
@@ -438,6 +313,17 @@ public class VentasCompletasControlador : ControllerBase
             ? null 
             : request.NumeroIdentificacion.Trim();
 
+        // Normalizar valores de catálogo: trim para evitar problemas con espacios
+        var idCatEstadoNormalizado = string.IsNullOrWhiteSpace(request.IdCatEstado) 
+            ? null 
+            : request.IdCatEstado.Trim();
+        var idCatEtapaNormalizado = string.IsNullOrWhiteSpace(request.IdCatEtapa) 
+            ? null 
+            : request.IdCatEtapa.Trim();
+        var idCatTipoVentaNormalizado = string.IsNullOrWhiteSpace(request.IdCatTipoVenta) 
+            ? null 
+            : request.IdCatTipoVenta.Trim();
+
         if (request.IdCompania == Guid.Empty)
         {
             return new ConsultarVentasCompletasRequest(
@@ -447,9 +333,9 @@ public class VentasCompletasControlador : ControllerBase
                 NumeroIdentificacion: numeroIdentificacionNormalizado,
                 IdClienteTipoContratante: request.IdClienteTipoContratante,
                 IdClienteTipoTitular: request.IdClienteTipoTitular,
-                IdCatEtapa: request.IdCatEtapa,
-                IdCatEstado: request.IdCatEstado,
-                IdCatTipoVenta: request.IdCatTipoVenta,
+                IdCatEtapa: idCatEtapaNormalizado,
+                IdCatEstado: idCatEstadoNormalizado,
+                IdCatTipoVenta: idCatTipoVentaNormalizado,
                 IdVendedor: request.IdVendedor,
                 IdGrupoProducto: request.IdGrupoProducto,
                 IdProducto: request.IdProducto,
@@ -473,99 +359,22 @@ public class VentasCompletasControlador : ControllerBase
                 IdSponsor: request.IdSponsor);
         }
 
-        // Si el número de identificación cambió, actualizar el request con la normalización
-        if (numeroIdentificacionNormalizado != request.NumeroIdentificacion)
+        // Si algún valor cambió por la normalización, actualizar el request
+        if (numeroIdentificacionNormalizado != request.NumeroIdentificacion ||
+            idCatEstadoNormalizado != request.IdCatEstado ||
+            idCatEtapaNormalizado != request.IdCatEtapa ||
+            idCatTipoVentaNormalizado != request.IdCatTipoVenta)
         {
-            return request with { NumeroIdentificacion = numeroIdentificacionNormalizado };
+            return request with 
+            { 
+                NumeroIdentificacion = numeroIdentificacionNormalizado,
+                IdCatEstado = idCatEstadoNormalizado,
+                IdCatEtapa = idCatEtapaNormalizado,
+                IdCatTipoVenta = idCatTipoVentaNormalizado
+            };
         }
 
         return request;
-    }
-
-    /// <summary>
-    /// Exporta ventas a Excel con filtros aplicados
-    /// </summary>
-    /// <param name="request">Filtros de búsqueda (mismos que ConsultarVentas)</param>
-    /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Archivo Excel con las ventas filtradas</returns>
-    [HttpPost("ventas/exportar")]
-    [Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
-    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ExportarVentas(
-        [FromBody] ConsultarVentasCompletasRequest? request,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _loggerEventGrid.Info("Exportación de ventas a Excel", new Dictionary<string, string>
-            {
-                { ClaveLogAccion, "ExportarVentas" }
-            });
-
-            var idCompania = User.ObtenerIdCompania() ?? GuidDefaultDesarrollo;
-
-            request = NormalizarRequest(request, idCompania);
-
-            // Consultar todas las ventas sin paginación para exportar
-            var respuestaRepositorio = await _casosDeUso.ConsultarVentasCompletas.EjecutarAsync(
-                request,
-                pagina: null,
-                tamanoPagina: null,
-                cancellationToken);
-
-            var ventas = respuestaRepositorio.Datos ?? new List<VentaCompletaDto>();
-
-            if (ventas.Count == 0)
-            {
-                _loggerEventGrid.Info("No se encontraron ventas para exportar", new Dictionary<string, string>
-                {
-                    { ClaveLogAccion, "ExportarVentas" },
-                    { "Error", "No hay datos" }
-                });
-                return this.BadRequest("No se encontraron ventas para exportar", "No hay datos");
-            }
-
-            // Generar archivo Excel
-            var excelBytes = _excelExportService.ExportarVentas(ventas);
-
-            // Generar nombre de archivo con fecha y hora
-            var nombreArchivo = $"Ventas_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-
-            _loggerEventGrid.Info("Exportación completada", new Dictionary<string, string>
-            {
-                { ClaveLogAccion, "ExportarVentas" },
-                { "CantidadVentas", ventas.Count.ToString() }
-            });
-
-            return new FileContentResult(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-            {
-                FileDownloadName = nombreArchivo
-            };
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            _loggerEventGrid.Error(
-                $"{MensajeErrorAutorizacion} al exportar ventas",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return this.BadRequest(MensajeErrorAutorizacion, ex.Message);
-        }
-        catch (Exception ex)
-        {
-            _loggerEventGrid.Error(
-                "Error al exportar ventas a Excel",
-                ex,
-                new Dictionary<string, string>
-                {
-                    { ClaveLogMensaje, ex.Message }
-                });
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar ventas a Excel");
-        }
     }
 
     /// <summary>
@@ -579,7 +388,14 @@ public class VentasCompletasControlador : ControllerBase
     {
         try
         {
-            var catalogosBaseUrl = _configuration["CatalogosApi:BaseUrl"] ?? UrlBaseLocalCatalogos;
+            var catalogosBaseUrl = _configuration["CatalogosApi:BaseUrl"];
+            if (string.IsNullOrWhiteSpace(catalogosBaseUrl))
+            {
+                throw new InvalidOperationException(
+                    "La configuración 'CatalogosApi:BaseUrl' no está definida. " +
+                    "Debe configurarse en appsettings.json o en las variables de entorno.");
+            }
+
             var idSponsor = idSponsorRequest ?? _configuration.GetValue<long>("CatalogosApi:DefaultSponsorId", 9L);
             
             RegistrarLogInicioCatalogos(idPlan, idProducto, idSponsorRequest, idSponsor, catalogosBaseUrl);

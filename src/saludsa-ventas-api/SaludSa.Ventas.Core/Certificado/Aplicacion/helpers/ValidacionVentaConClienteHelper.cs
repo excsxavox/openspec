@@ -8,12 +8,8 @@ public static class ValidacionVentaConClienteHelper
 {
     public static List<string> ValidarCamposObligatoriosCliente(GuardarIntervinienteCompletaRequest request)
     {
-        var camposFaltantes = new List<string>();
-
-        ValidarIntervinienteBasico(request, camposFaltantes);
-        ValidarDatosCliente(request, camposFaltantes);
-
-        return camposFaltantes;
+        // TODOS LOS CAMPOS SON OPCIONALES - NO SE VALIDAN
+        return new List<string>();
     }
 
     private static void ValidarIntervinienteBasico(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
@@ -59,6 +55,9 @@ public static class ValidacionVentaConClienteHelper
 
     private static void ValidarCamposPersonaNatural(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
     {
+        if (request.Cliente == null)
+            return;
+
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatGenero))
             camposFaltantes.Add("Cliente.IdCatGenero");
 
@@ -80,6 +79,9 @@ public static class ValidacionVentaConClienteHelper
 
     private static void ValidarCamposComunes(GuardarIntervinienteCompletaRequest request, List<string> camposFaltantes)
     {
+        if (request.Cliente == null)
+            return;
+
         if (string.IsNullOrWhiteSpace(request.Cliente.IdCatProvinciaResidencia))
             camposFaltantes.Add("Cliente.IdCatProvinciaResidencia");
 
@@ -111,49 +113,14 @@ public static class ValidacionVentaConClienteHelper
 
     public static List<string> ValidarCamposObligatoriosInterviniente(GuardarIntervinienteCompletaRequest request)
     {
-        var camposFaltantes = new List<string>();
-
-        // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
-        if (string.IsNullOrWhiteSpace(request.NumeroIdentificacion) && string.IsNullOrWhiteSpace(request.RazonSocial))
-            camposFaltantes.Add("NumeroIdentificacion o RazonSocial (al menos uno es requerido)");
-
-        if (string.IsNullOrWhiteSpace(request.IdCatTipoIdentificacion))
-            camposFaltantes.Add("IdCatTipoIdentificacion");
-
-        // Si es persona natural (sin RazonSocial), debe tener nombres y apellidos
-        if (string.IsNullOrWhiteSpace(request.RazonSocial))
-        {
-            if (string.IsNullOrWhiteSpace(request.Nombres))
-                camposFaltantes.Add("Nombres (requerido para personas naturales)");
-            if (string.IsNullOrWhiteSpace(request.Apellidos))
-                camposFaltantes.Add("Apellidos (requerido para personas naturales)");
-        }
-        if (string.IsNullOrWhiteSpace(request.IdCatProvincia))
-            camposFaltantes.Add("IdCatProvincia");
-        if (string.IsNullOrWhiteSpace(request.IdCatCiudad))
-            camposFaltantes.Add("IdCatCiudad");
-        if (string.IsNullOrWhiteSpace(request.Direccion))
-            camposFaltantes.Add("Direccion");
-        // Telefono y CorreoElectronico son opcionales - no se validan como obligatorios
-
-        return camposFaltantes;
+        // TODOS LOS CAMPOS SON OPCIONALES - NO SE VALIDAN
+        return new List<string>();
     }
 
     public static List<string> ValidarCamposObligatoriosVenta(GuardarVentaCompletaRequest request)
     {
-        var camposFaltantes = new List<string>();
-
-        // NO validar IdClienteTipoContratante, IdClienteTipoTitular, IdIntervinienteTipoFacturacion
-        // porque se asignan automáticamente después de procesar los clientes
-
-        ValidarProductosYPlan(request, camposFaltantes);
-        ValidarPagoYMontos(request, camposFaltantes);
-        ValidarCatalogosVenta(request, camposFaltantes);
-        ValidarReferencias(request, camposFaltantes);
-        ValidarMetodosPago(request, camposFaltantes);
-        // Documentos e Inmuebles son opcionales - no se validan como obligatorios
-
-        return camposFaltantes;
+        // TODOS LOS CAMPOS SON OPCIONALES - NO SE VALIDAN
+        return new List<string>();
     }
 
     private static void ValidarProductosYPlan(GuardarVentaCompletaRequest request, List<string> camposFaltantes)

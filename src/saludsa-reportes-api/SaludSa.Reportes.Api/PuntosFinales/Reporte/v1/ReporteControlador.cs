@@ -1,5 +1,8 @@
+using System.Reflection;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Reportes.Aplicacion.CasosDeUso;
 using Reportes.Aplicacion.CasosUso;
 using Reportes.Aplicacion.Contratos;
@@ -28,7 +31,7 @@ public class ReporteControlador : ControllerBase
     private const string ClaveFormato = "Formato";
     private const string ClaveNombreArchivo = "NombreArchivo";
     private const string ClaveTipoExportacion = "TipoExportacion";
-    private const string ClaveTamañoBytes = "TamañoBytes";
+    private const string ClaveTamanoBytes = "TamanoBytes";
     private const string MensajeErrorValidacionConsulta = "Error de validación en consulta: {Mensaje}";
     private const string MensajeErrorValidacion = "Error de validación";
     private const string MensajeErrorValidacionExportacion = "Error de validación en exportación: {Mensaje}";
@@ -41,6 +44,24 @@ public class ReporteControlador : ControllerBase
     private const string AccionExportar = "Exportar";
     private const string ContentTypeExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     
+    // Constantes de nombres de reportes para evitar literales duplicados
+    private const string ReporteVentas = "Ventas";
+    private const string ReporteTotales = "Totales";
+    private const string ReporteCancelaciones = "Cancelaciones";
+    private const string ReporteVentasDesempeno = "VentasDesempeno";
+    private const string ReporteCuotasCobradas = "CuotasCobradas";
+    private const string ReporteAlertas = "Alertas";
+    private const string ReporteMovimientoAgencias = "MovimientoAgencias";
+    private const string ClaveTipoReporte = "TipoReporte";
+    
+    // Constantes de resultados de operación
+    private const string ResultadoExitoso = "Exitoso";
+    private const string ResultadoError = "Error";
+    private const string ResultadoValidacionFallida = "ValidacionFallida";
+    
+    // Constantes para logs de acciones
+    private const string AccionObtenerFiltros = "ObtenerFiltros";
+    
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
         Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
@@ -48,24 +69,27 @@ public class ReporteControlador : ControllerBase
         ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip
     };
     
-    private readonly ILogger<ReporteControlador> _logger;
     private readonly ILoggerPort _loggerEventGrid;
     private readonly IAuditoriaPort _auditoria;
     private readonly ReporteCasosDeUsoAgrupados _casosDeUso;
     private readonly ExportService _exportService;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+    private readonly string _servicioOrigen;
 
     public ReporteControlador(
-        ILogger<ReporteControlador> logger,
         ILoggerPort loggerEventGrid,
         IAuditoriaPort auditoria,
         ReporteCasosDeUsoAgrupados casosDeUso,
-        ExportService exportService)
+        ExportService exportService,
+        IConfiguration configuration,
+        IHttpContextAccessor? httpContextAccessor = null)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _loggerEventGrid = loggerEventGrid;
-        _auditoria = auditoria;
+        _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
+        _auditoria = auditoria ?? throw new ArgumentNullException(nameof(auditoria));
         _casosDeUso = casosDeUso ?? throw new ArgumentNullException(nameof(casosDeUso));
         _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
+        _httpContextAccessor = httpContextAccessor;
+        _servicioOrigen = configuration["Auditoria:ServicioOrigen"] ?? "SaludSa.Reportes.Api";
     }
 
     #region Endpoints - Reporte de Ventas
@@ -93,21 +117,33 @@ public class ReporteControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            var resultado = this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            
+            // Registrar auditoría exitosa
+            if (resultado is OkObjectResult)
+            {
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                RegistrarAuditoriaConsulta(ReporteVentas, null, request, totalRegistros, ResultadoExitoso);
+            }
+
+            return resultado;
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Validación fallida en consulta de ventas", new Dictionary<string, string>
+            RegistrarAuditoriaConsulta(ReporteVentas, null, request, null, ResultadoValidacionFallida, ex.Message);
+            _loggerEventGrid.Warning("Validacion fallida en consulta de ventas", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar ventas", ex);
-            _logger.LogError(ex, "Error al consultar ventas: {Mensaje}", ex.Message);
+            RegistrarAuditoriaConsulta(ReporteVentas, null, request, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al consultar ventas", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas");
         }
     }
@@ -126,67 +162,28 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Exportación de reporte de ventas iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "Ventas" },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(ReporteVentas, request);
 
-            // Validar que el tipo de exportación sea Excel (por ahora)
-            if (request.TipoExportacion != ExportType.Excel)
-            {
-                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
-                {
-                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
-                });
-                return this.BadRequest(MensajeTipoExportacionNoSoportado);
-            }
-
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            {
-                return this.BadRequest(MensajeNombreArchivoRequerido);
-            }
-
-            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
-            {
-                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
-            }
-
-            var tipoReporte = TipoReporte.Ventas;
+            var errorValidacion = ValidarRequestExportacion(request);
+            if (errorValidacion != null) return errorValidacion;
 
             var archivoBytes = await _exportService.ExportAsync<ReporteVentasExportarRequest, ReporteVentasItemDto>(
-                tipoReporte,
+                TipoReporte.Ventas,
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Exportación de reporte de ventas completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "Ventas" },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(ReporteVentas, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(ReporteVentas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
-            return File(
-                archivoBytes,
-                ContentTypeExcel,
-                request.NombreArchivo);
+            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return ManejarExcepcionValidacionExportacion(ex, ReporteVentas, request);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar reporte de ventas", ex);
-            _logger.LogError(ex, "Error al exportar reporte de ventas: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Ventas");
+            return ManejarExcepcionExportacion(ex, ReporteVentas, ReporteVentas, request);
         }
     }
 
@@ -216,53 +213,46 @@ public class ReporteControlador : ControllerBase
                 return this.BadRequest("Si se proporciona paginación, ambos parámetros 'pagina' y 'tamanoPagina' son requeridos");
             }
 
-            if (pagina.HasValue && tamanoPagina.HasValue)
+            var respuesta = await _casosDeUso.Ventas.ConsultarTotales.EjecutarAsync(
+                request,
+                pagina ?? 1,
+                tamanoPagina ?? int.MaxValue,
+                cancellationToken);
+
+            // Convertir ReporteTotalConsultaResponse a RespuestaConsultaRepositorio
+            var respuestaRepositorio = new RespuestaConsultaRepositorio<ReporteTotalItemDto>(
+                datos: respuesta.Datos,
+                totalRegistros: respuesta.Paginado.TotalRegistros,
+                pagina: pagina,
+                tamanoPagina: tamanoPagina);
+
+            var resultado = this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            
+            // Registrar auditoría exitosa
+            if (resultado is OkObjectResult)
             {
-                var respuesta = await _casosDeUso.Ventas.ConsultarTotales.EjecutarAsync(
-                    request,
-                    pagina.Value,
-                    tamanoPagina.Value,
-                    cancellationToken);
-
-                var respuestaApi = RespuestaPaginadaHelper.CrearRespuestaExito(
-                    datos: respuesta.Datos,
-                    totalRegistros: respuesta.Paginado.TotalRegistros,
-                    paginaActual: respuesta.Paginado.PaginaActual,
-                    tamanoPagina: respuesta.Paginado.TamanoPagina,
-                    mensaje: "Consulta completada exitosamente"
-                );
-
-                return this.Respuesta(respuestaApi);
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                RegistrarAuditoriaConsulta(ReporteTotales, null, request, totalRegistros, ResultadoExitoso);
             }
-            else
-            {
-                var datos = await _casosDeUso.Ventas.ConsultarTotales.EjecutarAsync(
-                    request,
-                    1,
-                    int.MaxValue,
-                    cancellationToken);
 
-                var respuestaApi = RespuestaPaginadaHelper.CrearRespuestaSinPaginacion(
-                    datos: datos.Datos,
-                    mensaje: "Consulta completada exitosamente"
-                );
-
-                return this.Respuesta(respuestaApi);
-            }
+            return resultado;
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Validación fallida en consulta de totales", new Dictionary<string, string>
+            RegistrarAuditoriaConsulta(ReporteTotales, null, request, null, ResultadoValidacionFallida, ex.Message);
+            _loggerEventGrid.Warning("Validacion fallida en consulta de totales", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar totales", ex);
-            _logger.LogError(ex, "Error al consultar totales: {Mensaje}", ex.Message);
+            RegistrarAuditoriaConsulta(ReporteTotales, null, request, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al consultar totales", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte Total");
         }
     }
@@ -281,67 +271,28 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Exportación de reporte total iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "Total" },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(ReporteTotales, request);
 
-            // Validar que el tipo de exportación sea Excel (por ahora)
-            if (request.TipoExportacion != ExportType.Excel)
-            {
-                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
-                {
-                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
-                });
-                return this.BadRequest(MensajeTipoExportacionNoSoportado);
-            }
-
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            {
-                return this.BadRequest(MensajeNombreArchivoRequerido);
-            }
-
-            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
-            {
-                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
-            }
-
-            var tipoReporte = TipoReporte.Totales;
+            var errorValidacion = ValidarRequestExportacion(request);
+            if (errorValidacion != null) return errorValidacion;
 
             var archivoBytes = await _exportService.ExportAsync<ReporteTotalExportarRequest, ReporteTotalItemDto>(
-                tipoReporte,
+                TipoReporte.Totales,
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Exportación de reporte total completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "Total" },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(ReporteTotales, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(ReporteTotales, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
-            return File(
-                archivoBytes,
-                ContentTypeExcel,
-                request.NombreArchivo);
+            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return ManejarExcepcionValidacionExportacion(ex, ReporteTotales, request);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar reporte total", ex);
-            _logger.LogError(ex, "Error al exportar reporte total: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte Total");
+            return ManejarExcepcionExportacion(ex, ReporteTotales, ReporteTotales, request);
         }
     }
 
@@ -372,21 +323,33 @@ public class ReporteControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            var resultado = this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            
+            // Registrar auditoría exitosa
+            if (resultado is OkObjectResult)
+            {
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                RegistrarAuditoriaConsulta(ReporteCancelaciones, null, request, totalRegistros, ResultadoExitoso);
+            }
+
+            return resultado;
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Validación fallida en consulta de cancelaciones", new Dictionary<string, string>
+            RegistrarAuditoriaConsulta(ReporteCancelaciones, null, request, null, ResultadoValidacionFallida, ex.Message);
+            _loggerEventGrid.Warning("Validacion fallida en consulta de cancelaciones", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar cancelaciones", ex);
-            _logger.LogError(ex, "Error al consultar cancelaciones: {Mensaje}", ex.Message);
+            RegistrarAuditoriaConsulta(ReporteCancelaciones, null, request, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al consultar cancelaciones", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cancelaciones");
         }
     }
@@ -405,67 +368,28 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Exportación de reporte de cancelaciones iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "Cancelaciones" },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(ReporteCancelaciones, request);
 
-            // Validar que el tipo de exportación sea Excel (por ahora)
-            if (request.TipoExportacion != ExportType.Excel)
-            {
-                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
-                {
-                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
-                });
-                return this.BadRequest(MensajeTipoExportacionNoSoportado);
-            }
-
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            {
-                return this.BadRequest(MensajeNombreArchivoRequerido);
-            }
-
-            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
-            {
-                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
-            }
-
-            var tipoReporte = TipoReporte.Cancelaciones;
+            var errorValidacion = ValidarRequestExportacion(request);
+            if (errorValidacion != null) return errorValidacion;
 
             var archivoBytes = await _exportService.ExportAsync<ReporteCancelacionesExportarRequest, ReporteCancelacionesItemDto>(
-                tipoReporte,
+                TipoReporte.Cancelaciones,
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Exportación de reporte de cancelaciones completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "Cancelaciones" },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(ReporteCancelaciones, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(ReporteCancelaciones, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
-            return File(
-                archivoBytes,
-                ContentTypeExcel,
-                request.NombreArchivo);
+            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return ManejarExcepcionValidacionExportacion(ex, ReporteCancelaciones, request);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar reporte de cancelaciones", ex);
-            _logger.LogError(ex, "Error al exportar reporte de cancelaciones: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Cancelaciones");
+            return ManejarExcepcionExportacion(ex, ReporteCancelaciones, ReporteCancelaciones, request);
         }
     }
 
@@ -485,8 +409,8 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de filtros de ventas y desempeño", new Dictionary<string, string>
             {
-                { ClaveReporte, "VentasDesempeno" },
-                { ClaveAccion, "ObtenerFiltros" }
+                { ClaveReporte, ReporteVentasDesempeno },
+                { ClaveAccion, AccionObtenerFiltros }
             });
 
             var filtros = await _casosDeUso.Desempeno.ObtenerFiltros.EjecutarAsync(cancellationToken);
@@ -495,8 +419,10 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener filtros de ventas y desempeño", ex);
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error("Error al obtener filtros de ventas y desempeno", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Ventas y Desempeño");
         }
     }
@@ -525,21 +451,33 @@ public class ReporteControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            var resultado = this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            
+            // Registrar auditoría exitosa
+            if (resultado is OkObjectResult)
+            {
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                RegistrarAuditoriaConsulta(ReporteVentasDesempeno, null, request, totalRegistros, ResultadoExitoso);
+            }
+
+            return resultado;
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Validación fallida en consulta de ventas y desempeño", new Dictionary<string, string>
+            RegistrarAuditoriaConsulta(ReporteVentasDesempeno, null, request, null, ResultadoValidacionFallida, ex.Message);
+            _loggerEventGrid.Warning("Validacion fallida en consulta de ventas y desempeno", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar ventas y desempeño", ex);
-            _logger.LogError(ex, "Error al consultar ventas y desempeño: {Mensaje}", ex.Message);
+            RegistrarAuditoriaConsulta(ReporteVentasDesempeno, null, request, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al consultar ventas y desempeno", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Ventas y Desempeño");
         }
     }
@@ -557,67 +495,28 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Exportación de reporte de ventas y desempeño iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "VentasDesempeno" },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(ReporteVentasDesempeno, request);
 
-            // Validar que el tipo de exportación sea Excel (por ahora)
-            if (request.TipoExportacion != ExportType.Excel)
-            {
-                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
-                {
-                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
-                });
-                return this.BadRequest(MensajeTipoExportacionNoSoportado);
-            }
-
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            {
-                return this.BadRequest(MensajeNombreArchivoRequerido);
-            }
-
-            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
-            {
-                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
-            }
-
-            var tipoReporte = TipoReporte.VentasDesempeno;
+            var errorValidacion = ValidarRequestExportacion(request);
+            if (errorValidacion != null) return errorValidacion;
 
             var archivoBytes = await _exportService.ExportAsync<ReporteVentasDesempenoExportarRequest, ReporteVentasDesempenoItemDto>(
-                tipoReporte,
+                TipoReporte.VentasDesempeno,
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Exportación de reporte de ventas y desempeño completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "VentasDesempeno" },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(ReporteVentasDesempeno, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(ReporteVentasDesempeno, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
-            return File(
-                archivoBytes,
-                ContentTypeExcel,
-                request.NombreArchivo);
+            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return ManejarExcepcionValidacionExportacion(ex, ReporteVentasDesempeno, request);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar reporte de ventas y desempeño", ex);
-            _logger.LogError(ex, "Error al exportar reporte de ventas y desempeño: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Ventas y Desempeño");
+            return ManejarExcepcionExportacion(ex, ReporteVentasDesempeno, "Ventas y Desempeño", request);
         }
     }
 
@@ -638,8 +537,8 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de filtros de cuotas cobradas", new Dictionary<string, string>
             {
-                { ClaveReporte, "CuotasCobradas" },
-                { ClaveAccion, "ObtenerFiltros" }
+                { ClaveReporte, ReporteCuotasCobradas },
+                { ClaveAccion, AccionObtenerFiltros }
             });
 
             var filtros = await _casosDeUso.CuotasCobradas.ObtenerFiltros.EjecutarAsync(cancellationToken);
@@ -648,8 +547,10 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener filtros de cuotas cobradas", ex);
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error("Error al obtener filtros de cuotas cobradas", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Cuotas Cobradas");
         }
     }
@@ -678,21 +579,33 @@ public class ReporteControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            var resultado = this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            
+            // Registrar auditoría exitosa
+            if (resultado is OkObjectResult)
+            {
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                RegistrarAuditoriaConsulta(ReporteCuotasCobradas, null, request, totalRegistros, ResultadoExitoso);
+            }
+
+            return resultado;
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Validación fallida en consulta de cuotas cobradas", new Dictionary<string, string>
+            RegistrarAuditoriaConsulta(ReporteCuotasCobradas, null, request, null, ResultadoValidacionFallida, ex.Message);
+            _loggerEventGrid.Warning("Validacion fallida en consulta de cuotas cobradas", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar cuotas cobradas", ex);
-            _logger.LogError(ex, "Error al consultar cuotas cobradas: {Mensaje}", ex.Message);
+            RegistrarAuditoriaConsulta(ReporteCuotasCobradas, null, request, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al consultar cuotas cobradas", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Cuotas Cobradas");
         }
     }
@@ -708,73 +621,42 @@ public class ReporteControlador : ControllerBase
         [FromBody] JsonElement body,
         CancellationToken cancellationToken = default)
     {
+        ExportarReporteRequest? request = null;
         try
         {
-            // Construir el ExportarReporteRequest desde el body
-            // Si los filtros vienen directamente en el body (no dentro de un objeto "filtros"),
-            // los extraemos y los colocamos dentro de un objeto "filtros"
-            var request = ConstruirExportarReporteRequest(body);
+            request = ConstruirExportarReporteRequest(body);
 
-            _loggerEventGrid.Info("Exportación de reporte de cuotas cobradas iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "CuotasCobradas" },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(ReporteCuotasCobradas, request);
 
-            // Validar que el tipo de exportación sea Excel (por ahora)
-            if (request.TipoExportacion != ExportType.Excel)
-            {
-                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
-                {
-                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
-                });
-                return this.BadRequest(MensajeTipoExportacionNoSoportado);
-            }
-
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            {
-                return this.BadRequest(MensajeNombreArchivoRequerido);
-            }
-
-            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
-            {
-                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
-            }
-
-            var tipoReporte = TipoReporte.CuotasCobradas;
+            var errorValidacion = ValidarRequestExportacion(request);
+            if (errorValidacion != null) return errorValidacion;
 
             var archivoBytes = await _exportService.ExportAsync<ReporteCuotasCobradasExportarRequest, ReporteCuotasCobradasItemDto>(
-                tipoReporte,
+                TipoReporte.CuotasCobradas,
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Exportación de reporte de cuotas cobradas completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "CuotasCobradas" },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(ReporteCuotasCobradas, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
-            return File(
-                archivoBytes,
-                ContentTypeExcel,
-                request.NombreArchivo);
+            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
+            RegistrarAuditoriaExportacion(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request?.NombreArchivo ?? string.Empty, null, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar reporte de cuotas cobradas", ex);
-            _logger.LogError(ex, "Error al exportar reporte de cuotas cobradas: {Mensaje}", ex.Message);
+            RegistrarAuditoriaExportacion(ReporteCuotasCobradas, null, ExtraerFiltrosParaAuditoria(request), request?.NombreArchivo ?? string.Empty, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al exportar reporte de cuotas cobradas", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Cuotas Cobradas");
         }
     }
@@ -888,8 +770,8 @@ public class ReporteControlador : ControllerBase
         {
             _loggerEventGrid.Info("Consulta de filtros de alertas", new Dictionary<string, string>
             {
-                { ClaveReporte, "Alertas" },
-                { ClaveAccion, "ObtenerFiltros" }
+                { ClaveReporte, ReporteAlertas },
+                { ClaveAccion, AccionObtenerFiltros }
             });
 
             var filtros = await _casosDeUso.Alertas.ObtenerFiltros.EjecutarAsync(cancellationToken);
@@ -898,8 +780,10 @@ public class ReporteControlador : ControllerBase
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al obtener filtros de alertas", ex);
-            _logger.LogError(ex, "Error al obtener filtros: {Mensaje}", ex.Message);
+            _loggerEventGrid.Error("Error al obtener filtros de alertas", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al obtener filtros para el Reporte de Alertas");
         }
     }
@@ -941,37 +825,58 @@ public class ReporteControlador : ControllerBase
         {
             if (request == null)
             {
+                RegistrarAuditoriaConsulta(ReporteAlertas, null, null, null, ResultadoValidacionFallida, "El request es requerido");
                 return this.BadRequest(MensajeErrorValidacion, "El request es requerido");
             }
 
             if (!ModelState.IsValid)
             {
+                RegistrarAuditoriaConsulta(ReporteAlertas, request.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, "ModelState inválido");
                 return this.BadRequest(ModelState);
             }
 
-            return request.TipoReporte switch
+            var resultado = request.TipoReporte switch
             {
                 TipoReporteAlertas.Reventas => await ConsultarReventasUnificado(request, pagina, tamanoPagina, cancellationToken),
                 TipoReporteAlertas.CancelacionesCuota01 => await ConsultarCancelacionesCuota01Unificado(request, pagina, tamanoPagina, cancellationToken),
                 TipoReporteAlertas.CancelacionesVendedor => await ConsultarCancelacionesVendedorUnificado(request, pagina, tamanoPagina, cancellationToken),
                 TipoReporteAlertas.Devoluciones => await ConsultarDevolucionesUnificado(request, pagina, tamanoPagina, cancellationToken),
-                _ => this.BadRequest(MensajeErrorValidacion, $"Tipo de reporte '{request.TipoReporte}' no es válido")
+                _ => null as IActionResult
             };
+
+            if (resultado == null)
+            {
+                RegistrarAuditoriaConsulta(ReporteAlertas, request.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, $"Tipo de reporte '{request.TipoReporte}' no es válido");
+                return this.BadRequest(MensajeErrorValidacion, $"Tipo de reporte '{request.TipoReporte}' no es válido");
+            }
+
+            // Registrar auditoría exitosa si el resultado es OK
+            if (resultado is OkObjectResult)
+            {
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                RegistrarAuditoriaConsulta(ReporteAlertas, request.TipoReporte.ToString(), request, totalRegistros, ResultadoExitoso);
+            }
+
+            return resultado;
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Validación fallida en consulta unificada de alertas", new Dictionary<string, string>
+            RegistrarAuditoriaConsulta(ReporteAlertas, request?.TipoReporte.ToString(), request, null, ResultadoValidacionFallida, ex.Message);
+            _loggerEventGrid.Warning("Validacion fallida en consulta unificada de alertas", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message },
-                { "TipoReporte", request?.TipoReporte.ToString() ?? "null" }
+                { ClaveTipoReporte, request?.TipoReporte.ToString() ?? "null" }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar reporte de alertas unificado", ex);
-            _logger.LogError(ex, "Error al consultar reporte de alertas: {Mensaje}", ex.Message);
+            RegistrarAuditoriaConsulta(ReporteAlertas, request?.TipoReporte.ToString(), request, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al consultar reporte de alertas unificado", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message },
+                { ClaveTipoReporte, request?.TipoReporte.ToString() ?? "null" }
+            });
             return this.ErrorDesdeExcepcion(ex, $"Error al consultar el Reporte de Alertas - {request?.TipoReporte.ToString() ?? "desconocido"}");
         }
     }
@@ -1003,42 +908,61 @@ public class ReporteControlador : ControllerBase
 
             if (request.TipoExportacion != ExportType.Excel)
             {
+                RegistrarAuditoriaExportacion(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, ResultadoValidacionFallida, "Tipo de exportación no soportado");
                 return this.BadRequest(MensajeTipoExportacionNoSoportado);
             }
 
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
+                RegistrarAuditoriaExportacion(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, null, null, ResultadoValidacionFallida, "Nombre de archivo requerido");
                 return this.BadRequest(MensajeNombreArchivoRequerido);
             }
 
             if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
             {
+                RegistrarAuditoriaExportacion(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, ResultadoValidacionFallida, "Extensión de archivo inválida");
                 return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
             }
 
-            return request.TipoReporte switch
+            var resultado = await (request.TipoReporte switch
             {
-                TipoReporteAlertas.Reventas => await ExportarReventasUnificado(request, cancellationToken),
-                TipoReporteAlertas.CancelacionesCuota01 => await ExportarCancelacionesCuota01Unificado(request, cancellationToken),
-                TipoReporteAlertas.CancelacionesVendedor => await ExportarCancelacionesVendedorUnificado(request, cancellationToken),
-                TipoReporteAlertas.Devoluciones => await ExportarDevolucionesUnificado(request, cancellationToken),
-                _ => this.BadRequest(MensajeErrorValidacion, $"Tipo de reporte '{request.TipoReporte}' no es válido")
-            };
+                TipoReporteAlertas.Reventas => ExportarReventasUnificado(request, cancellationToken),
+                TipoReporteAlertas.CancelacionesCuota01 => ExportarCancelacionesCuota01Unificado(request, cancellationToken),
+                TipoReporteAlertas.CancelacionesVendedor => ExportarCancelacionesVendedorUnificado(request, cancellationToken),
+                TipoReporteAlertas.Devoluciones => ExportarDevolucionesUnificado(request, cancellationToken),
+                _ => Task.FromResult<IActionResult>(this.BadRequest(MensajeErrorValidacion, $"Tipo de reporte '{request.TipoReporte}' no es válido"))
+            });
+
+            // Registrar auditoría exitosa si el resultado es FileResult
+            if (resultado is FileContentResult fileResult)
+            {
+                RegistrarAuditoriaExportacion(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, fileResult.FileContents.Length, ResultadoExitoso);
+            }
+            else if (resultado is BadRequestObjectResult)
+            {
+                RegistrarAuditoriaExportacion(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, ResultadoValidacionFallida, "Tipo de reporte no válido");
+            }
+
+            return resultado;
         }
         catch (ArgumentException ex)
         {
+            RegistrarAuditoriaExportacion(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, ResultadoValidacionFallida, ex.Message);
             _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
             {
                 { ClaveError, ex.Message },
-                { "TipoReporte", request.TipoReporte.ToString() }
+                { ClaveTipoReporte, request.TipoReporte.ToString() }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar reporte de alertas unificado", ex);
-            _logger.LogError(ex, "Error al exportar reporte de alertas: {Mensaje}", ex.Message);
+            RegistrarAuditoriaExportacion(ReporteAlertas, request.TipoReporte.ToString(), request.Filtros, request.NombreArchivo, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al exportar reporte de alertas unificado", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message },
+                { ClaveTipoReporte, request.TipoReporte.ToString() }
+            });
             return this.ErrorDesdeExcepcion(ex, $"Error al exportar el Reporte de Alertas - {request.TipoReporte}");
         }
     }
@@ -1327,6 +1251,334 @@ public class ReporteControlador : ControllerBase
 
     #endregion
 
+    #region Métodos helper para exportación
+
+    /// <summary>
+    /// Extrae los filtros del request de exportación para auditoría
+    /// </summary>
+    private static object? ExtraerFiltrosParaAuditoria(ExportarReporteRequest? request)
+    {
+        if (request == null)
+            return null;
+            
+        return request.Filtros.ValueKind != JsonValueKind.Null && 
+               request.Filtros.ValueKind != JsonValueKind.Undefined 
+            ? JsonSerializer.Deserialize<object>(request.Filtros.GetRawText()) 
+            : null;
+    }
+
+    /// <summary>
+    /// Valida las condiciones comunes de un request de exportación
+    /// </summary>
+    /// <returns>BadRequestObjectResult con el error si la validación falla, null si es válido</returns>
+    private BadRequestObjectResult? ValidarRequestExportacion(ExportarReporteRequest request)
+    {
+        if (request.TipoExportacion != ExportType.Excel)
+        {
+            _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
+            {
+                { ClaveTipoExportacion, request.TipoExportacion.ToString() }
+            });
+            return this.BadRequest(MensajeTipoExportacionNoSoportado);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.NombreArchivo))
+        {
+            return this.BadRequest(MensajeNombreArchivoRequerido);
+        }
+
+        if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
+        {
+            return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Registra el inicio de una exportación en el log
+    /// </summary>
+    private void LogInicioExportacion(string nombreReporte, ExportarReporteRequest request)
+    {
+        _loggerEventGrid.Info($"Exportación de reporte de {nombreReporte} iniciada", new Dictionary<string, string>
+        {
+            { ClaveReporte, nombreReporte },
+            { ClaveAccion, AccionExportar },
+            { ClaveFormato, request.TipoExportacion.ToString() },
+            { ClaveNombreArchivo, request.NombreArchivo }
+        });
+    }
+
+    /// <summary>
+    /// Registra la finalización de una exportación en el log
+    /// </summary>
+    private void LogFinExportacion(string nombreReporte, string nombreArchivo, int tamanoBytes)
+    {
+        _loggerEventGrid.Info($"Exportación de reporte de {nombreReporte} completada", new Dictionary<string, string>
+        {
+            { ClaveReporte, nombreReporte },
+            { ClaveNombreArchivo, nombreArchivo },
+            { ClaveTamanoBytes, tamanoBytes.ToString() }
+        });
+    }
+
+    /// <summary>
+    /// Maneja una excepción de validación (ArgumentException) en exportación
+    /// </summary>
+    private IActionResult ManejarExcepcionValidacionExportacion(
+        ArgumentException ex, 
+        string tipoReporte, 
+        ExportarReporteRequest request)
+    {
+        RegistrarAuditoriaExportacion(
+            tipoReporte, 
+            null, 
+            ExtraerFiltrosParaAuditoria(request), 
+            request.NombreArchivo, 
+            null, 
+            ResultadoValidacionFallida, 
+            ex.Message);
+            
+        _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
+        {
+            { ClaveError, ex.Message }
+        });
+        return this.BadRequest(MensajeErrorValidacion, ex.Message);
+    }
+
+    /// <summary>
+    /// Maneja una excepción general en exportación
+    /// </summary>
+    private IActionResult ManejarExcepcionExportacion(
+        Exception ex, 
+        string tipoReporte, 
+        string nombreReporteDescriptivo,
+        ExportarReporteRequest request)
+    {
+        RegistrarAuditoriaExportacion(
+            tipoReporte, 
+            null, 
+            ExtraerFiltrosParaAuditoria(request), 
+            request.NombreArchivo, 
+            null, 
+            ResultadoError, 
+            ex.Message);
+            
+        _loggerEventGrid.Error($"Error al exportar reporte de {nombreReporteDescriptivo}", ex, new Dictionary<string, string>
+        {
+            { ClaveError, ex.Message }
+        });
+        return this.ErrorDesdeExcepcion(ex, $"Error al exportar el Reporte de {nombreReporteDescriptivo}");
+    }
+
+    #endregion
+
+    #region Métodos helper para auditoría
+
+    /// <summary>
+    /// Extrae el total de registros de una respuesta API de manera dinámica usando reflexión
+    /// </summary>
+    private static int? ExtraerTotalRegistros(IActionResult resultado)
+    {
+        if (resultado is not OkObjectResult okResult || okResult.Value == null)
+            return null;
+
+        var valor = okResult.Value;
+        var tipoValor = valor.GetType();
+
+        // Verificar si es RespuestaApi<T>
+        if (!tipoValor.IsGenericType || tipoValor.GetGenericTypeDefinition() != typeof(RespuestaApi<>))
+            return null;
+
+        var propiedadData = tipoValor.GetProperty("Data");
+        if (propiedadData == null)
+            return null;
+
+        var data = propiedadData.GetValue(valor);
+        if (data == null)
+            return null;
+
+        var tipoData = data.GetType();
+
+        // Si es DatosPaginados<T>, extraer TotalRegistros desde Paginado
+        if (tipoData.IsGenericType && tipoData.GetGenericTypeDefinition() == typeof(DatosPaginados<>))
+        {
+            return ExtraerTotalRegistrosDesdeDatosPaginados(data);
+        }
+
+        // Si es List<T>, retornar Count
+        if (tipoData.IsGenericType && tipoData.GetGenericTypeDefinition() == typeof(List<>))
+        {
+            return ExtraerCountDesdeLista(data);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Extrae el total de registros desde DatosPaginados usando reflexión
+    /// </summary>
+    private static int? ExtraerTotalRegistrosDesdeDatosPaginados(object datosPaginados)
+    {
+        var propiedadPaginado = datosPaginados.GetType().GetProperty("Paginado");
+        if (propiedadPaginado == null)
+            return null;
+
+        var paginado = propiedadPaginado.GetValue(datosPaginados);
+        if (paginado == null)
+            return null;
+
+        var propiedadTotalRegistros = paginado.GetType().GetProperty("TotalRegistros");
+        if (propiedadTotalRegistros == null)
+            return null;
+
+        var totalRegistros = propiedadTotalRegistros.GetValue(paginado);
+        return totalRegistros is int total ? total : null;
+    }
+
+    /// <summary>
+    /// Extrae el count desde una List usando reflexión
+    /// </summary>
+    private static int? ExtraerCountDesdeLista(object lista)
+    {
+        var propiedadCount = lista.GetType().GetProperty("Count");
+        if (propiedadCount == null)
+            return null;
+
+        var count = propiedadCount.GetValue(lista);
+        return count is int total ? total : null;
+    }
+
+    /// <summary>
+    /// Registra un evento de auditoría para consulta de reporte
+    /// </summary>
+    private void RegistrarAuditoriaConsulta(
+        string tipoReporte,
+        string? subreporte,
+        object? filtros,
+        int? cantidadRegistros,
+        string resultadoOperacion,
+        string? mensajeDetalle = null)
+    {
+        if (_auditoria == null)
+            return;
+
+        try
+        {
+            var evento = new ReporteEvento
+            {
+                TipoReporte = tipoReporte,
+                Subreporte = subreporte,
+                Accion = "Consultar",
+                FiltrosAplicados = filtros != null ? JsonSerializer.Serialize(filtros, JsonSerializerOptions) : null,
+                CantidadRegistros = cantidadRegistros,
+                ResultadoOperacion = resultadoOperacion,
+                MensajeDetalle = mensajeDetalle,
+                ServicioOrigen = _servicioOrigen,
+                FechaEvento = DateTime.UtcNow
+            };
+
+            // Obtener usuario e IP desde HttpContext
+            if (_httpContextAccessor?.HttpContext != null)
+            {
+                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name 
+                    ?? _httpContextAccessor.HttpContext.User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+                evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
+            }
+            else
+            {
+                evento.CorrelacionId = Guid.NewGuid().ToString();
+            }
+
+            _ = _auditoria.RegistrarEventoAsync(evento).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                {
+                    _loggerEventGrid.Error("Error al registrar auditoría de consulta de reporte", t.Exception, new Dictionary<string, string>
+                    {
+                        { ClaveTipoReporte, tipoReporte },
+                        { "Subreporte", subreporte ?? "N/A" }
+                    });
+                }
+            }, TaskContinuationOptions.OnlyOnFaulted);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al crear evento de auditoría de consulta de reporte", ex, new Dictionary<string, string>
+            {
+                { ClaveTipoReporte, tipoReporte }
+            });
+        }
+    }
+
+    /// <summary>
+    /// Registra un evento de auditoría para exportación de reporte
+    /// </summary>
+    private void RegistrarAuditoriaExportacion(
+        string tipoReporte,
+        string? subreporte,
+        object? filtros,
+        string? nombreArchivo,
+        long? tamanoArchivoBytes,
+        string resultadoOperacion,
+        string? mensajeDetalle = null)
+    {
+        if (_auditoria == null)
+            return;
+
+        try
+        {
+            var evento = new ReporteEvento
+            {
+                TipoReporte = tipoReporte,
+                Subreporte = subreporte,
+                Accion = "Exportar",
+                FiltrosAplicados = filtros != null ? JsonSerializer.Serialize(filtros, JsonSerializerOptions) : null,
+                NombreArchivo = nombreArchivo,
+                TamanoArchivoBytes = tamanoArchivoBytes,
+                ResultadoOperacion = resultadoOperacion,
+                MensajeDetalle = mensajeDetalle,
+                ServicioOrigen = _servicioOrigen,
+                FechaEvento = DateTime.UtcNow
+            };
+
+            // Obtener usuario e IP desde HttpContext
+            if (_httpContextAccessor?.HttpContext != null)
+            {
+                evento.Usuario = _httpContextAccessor.HttpContext.User?.Identity?.Name 
+                    ?? _httpContextAccessor.HttpContext.User?.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+                evento.IpCliente = _httpContextAccessor.HttpContext.Connection?.RemoteIpAddress?.ToString();
+                evento.CorrelacionId = _httpContextAccessor.HttpContext.TraceIdentifier;
+            }
+            else
+            {
+                evento.CorrelacionId = Guid.NewGuid().ToString();
+            }
+
+            _ = _auditoria.RegistrarEventoAsync(evento).ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                {
+                    _loggerEventGrid.Error("Error al registrar auditoría de exportación de reporte", t.Exception, new Dictionary<string, string>
+                    {
+                        { ClaveTipoReporte, tipoReporte },
+                        { "Subreporte", subreporte ?? "N/A" }
+                    });
+                }
+            }, TaskContinuationOptions.OnlyOnFaulted);
+        }
+        catch (Exception ex)
+        {
+            _loggerEventGrid.Error("Error al crear evento de auditoría de exportación de reporte", ex, new Dictionary<string, string>
+            {
+                { ClaveTipoReporte, tipoReporte }
+            });
+        }
+    }
+
+    #endregion
+
     #endregion
 
     #region Endpoints - Reporte de Movimiento de Agencias
@@ -1354,21 +1606,33 @@ public class ReporteControlador : ControllerBase
                 tamanoPagina,
                 cancellationToken);
 
-            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            var resultado = this.RespuestaDesdeRepositorio(respuestaRepositorio);
+            
+            // Registrar auditoría exitosa
+            if (resultado is OkObjectResult)
+            {
+                var totalRegistros = ExtraerTotalRegistros(resultado);
+                RegistrarAuditoriaConsulta(ReporteMovimientoAgencias, null, request, totalRegistros, ResultadoExitoso);
+            }
+
+            return resultado;
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning("Validación fallida en consulta de movimiento de agencias", new Dictionary<string, string>
+            RegistrarAuditoriaConsulta(ReporteMovimientoAgencias, null, request, null, ResultadoValidacionFallida, ex.Message);
+            _loggerEventGrid.Warning("Validacion fallida en consulta de movimiento de agencias", new Dictionary<string, string>
             {
                 { ClaveError, ex.Message }
             });
-            _logger.LogWarning(ex, MensajeErrorValidacionConsulta, ex.Message);
             return this.BadRequest(MensajeErrorValidacion, ex.Message);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al consultar movimiento de agencias", ex);
-            _logger.LogError(ex, "Error al consultar movimiento de agencias: {Mensaje}", ex.Message);
+            RegistrarAuditoriaConsulta(ReporteMovimientoAgencias, null, request, null, ResultadoError, ex.Message);
+            _loggerEventGrid.Error("Error al consultar movimiento de agencias", ex, new Dictionary<string, string>
+            {
+                { ClaveError, ex.Message }
+            });
             return this.ErrorDesdeExcepcion(ex, "Error al consultar el Reporte de Movimiento de Agencias");
         }
     }
@@ -1387,67 +1651,28 @@ public class ReporteControlador : ControllerBase
     {
         try
         {
-            _loggerEventGrid.Info("Exportación de reporte de movimiento de agencias iniciada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "MovimientoAgencias" },
-                { ClaveAccion, AccionExportar },
-                { ClaveFormato, request.TipoExportacion.ToString() },
-                { ClaveNombreArchivo, request.NombreArchivo }
-            });
+            LogInicioExportacion(ReporteMovimientoAgencias, request);
 
-            // Validar que el tipo de exportación sea Excel (por ahora)
-            if (request.TipoExportacion != ExportType.Excel)
-            {
-                _loggerEventGrid.Warning(MensajeTipoExportacionNoSoportadoLog, new Dictionary<string, string>
-                {
-                    { ClaveTipoExportacion, request.TipoExportacion.ToString() }
-                });
-                return this.BadRequest(MensajeTipoExportacionNoSoportado);
-            }
-
-            if (string.IsNullOrWhiteSpace(request.NombreArchivo))
-            {
-                return this.BadRequest(MensajeNombreArchivoRequerido);
-            }
-
-            if (!request.NombreArchivo.EndsWith(ExtensionXlsx, StringComparison.OrdinalIgnoreCase))
-            {
-                return this.BadRequest(MensajeNombreArchivoDebeTenerExtension);
-            }
-
-            var tipoReporte = TipoReporte.MovimientoAgencias;
+            var errorValidacion = ValidarRequestExportacion(request);
+            if (errorValidacion != null) return errorValidacion;
 
             var archivoBytes = await _exportService.ExportAsync<ReporteMovimientoAgenciasExportarRequest, ReporteMovimientoAgenciasItemDto>(
-                tipoReporte,
+                TipoReporte.MovimientoAgencias,
                 request,
                 cancellationToken);
 
-            _loggerEventGrid.Info("Exportación de reporte de movimiento de agencias completada", new Dictionary<string, string>
-            {
-                { ClaveReporte, "MovimientoAgencias" },
-                { ClaveNombreArchivo, request.NombreArchivo },
-                { ClaveTamañoBytes, archivoBytes.Length.ToString() }
-            });
+            LogFinExportacion(ReporteMovimientoAgencias, request.NombreArchivo, archivoBytes.Length);
+            RegistrarAuditoriaExportacion(ReporteMovimientoAgencias, null, ExtraerFiltrosParaAuditoria(request), request.NombreArchivo, archivoBytes.Length, ResultadoExitoso);
 
-            return File(
-                archivoBytes,
-                ContentTypeExcel,
-                request.NombreArchivo);
+            return File(archivoBytes, ContentTypeExcel, request.NombreArchivo);
         }
         catch (ArgumentException ex)
         {
-            _loggerEventGrid.Warning(MensajeErrorValidacionExportacionTexto, new Dictionary<string, string>
-            {
-                { ClaveError, ex.Message }
-            });
-            _logger.LogWarning(ex, MensajeErrorValidacionExportacion, ex.Message);
-            return this.BadRequest(MensajeErrorValidacion, ex.Message);
+            return ManejarExcepcionValidacionExportacion(ex, ReporteMovimientoAgencias, request);
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error("Error al exportar reporte de movimiento de agencias", ex);
-            _logger.LogError(ex, "Error al exportar reporte de movimiento de agencias: {Mensaje}", ex.Message);
-            return this.ErrorDesdeExcepcion(ex, "Error al exportar el Reporte de Movimiento de Agencias");
+            return ManejarExcepcionExportacion(ex, ReporteMovimientoAgencias, "Movimiento de Agencias", request);
         }
     }
 

@@ -102,29 +102,10 @@ public class Interviniente : EntidadAuditable
 
     private static void ValidarDatos(DatosInterviniente datos)
     {
+        // TODOS LOS CAMPOS SON OPCIONALES - NO SE VALIDAN
+        // Solo se valida IdCompania porque es necesario para la entidad
         if (datos.IdCompania == Guid.Empty)
             throw new ArgumentException("El IdCompania no puede ser vacío", nameof(datos));
-        if (string.IsNullOrWhiteSpace(datos.IdCatTipoIdentificacion))
-            throw new ArgumentException("El IdCatTipoIdentificacion no puede ser vacío", nameof(datos));
-        
-        // Validación: Debe tener al menos NumeroIdentificacion O RazonSocial (para empresas)
-        if (string.IsNullOrWhiteSpace(datos.NumeroIdentificacion) && string.IsNullOrWhiteSpace(datos.RazonSocial))
-            throw new ArgumentException("Debe proporcionar al menos el número de identificación o la razón social", nameof(datos));
-        
-        // Validación: Si es persona natural, debe tener nombres y apellidos
-        // Si es empresa, debe tener razón social
-        if (string.IsNullOrWhiteSpace(datos.RazonSocial))
-        {
-            if (string.IsNullOrWhiteSpace(datos.Nombres))
-                throw new ArgumentException("Los nombres son requeridos para personas naturales", nameof(datos));
-            if (string.IsNullOrWhiteSpace(datos.Apellidos))
-                throw new ArgumentException("Los apellidos son requeridos para personas naturales", nameof(datos));
-        }
-        if (string.IsNullOrWhiteSpace(datos.IdCatProvincia))
-            throw new ArgumentException("El IdCatProvincia no puede ser vacío", nameof(datos));
-        if (string.IsNullOrWhiteSpace(datos.IdCatCiudad))
-            throw new ArgumentException("El IdCatCiudad no puede ser vacío", nameof(datos));
-        // Telefono y CorreoElectronico son opcionales - no se validan como obligatorios
     }
 
     /// <summary>

@@ -16,6 +16,8 @@ public record DocumentoDto(
     Guid IdGeneradoPorUsuario,
     DateTime? FechaGeneracion,
     string? ReferenciaExterna,
+    int? IdContratoAffinity,
+    string? CodigoDigitalizacion,
     bool Activo,
     DateTime FechaCreacion,
     DateTime? FechaModificacion,

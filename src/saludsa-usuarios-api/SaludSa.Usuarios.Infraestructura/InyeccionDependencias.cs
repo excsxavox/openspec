@@ -33,11 +33,25 @@ public static class InyeccionDependencias
 
         services.AddDbContext<UsuarioContextoDb>((sp, options) =>
         {
+            // Obtener nombre del secreto desde configuración
+            var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"];
+            if (string.IsNullOrEmpty(nombreSecreto))
+            {
+                throw new InvalidOperationException(
+                    "No se encontró la configuración de KeyVault:UsuariosConnectionSecret en appsettings.json");
+            }
+
+            // Obtener cadena de conexión desde Key Vault
             var keyVault = sp.GetRequiredService<IServicioKeyVault>();
-            var nombreSecreto = configuration["KeyVault:UsuariosConnectionSecret"] ?? "UsuariosDatabase";
             var cadenaConexion = keyVault.ObtenerSecretoAsync(nombreSecreto)
                 .GetAwaiter()
                 .GetResult();
+
+            if (string.IsNullOrEmpty(cadenaConexion))
+            {
+                throw new InvalidOperationException(
+                    $"No se encontró el secreto '{nombreSecreto}' en Key Vault o está vacío");
+            }
 
             options.UseSqlServer(cadenaConexion, sqlOptions =>
             {
