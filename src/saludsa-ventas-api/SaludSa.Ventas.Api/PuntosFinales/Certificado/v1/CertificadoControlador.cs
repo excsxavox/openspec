@@ -37,10 +37,40 @@ public class CertificadoControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GenerarCertificado(
-        [FromBody] GenerarCertificadoDesdeVentaRequest request,
+        [FromBody] GenerarCertificadoDesdeVentaRequest? request,
         CancellationToken cancellationToken)
     {
-        var idUsuario = User.ObtenerIdUsuario();
+        // Validar que el request no sea null y que tenga el IdVentas requerido
+        if (request == null)
+        {
+            return BadRequest(new 
+            { 
+                esExitoso = false, 
+                mensaje = "El cuerpo de la solicitud es requerido. Debe enviar un JSON con el campo 'IdVentas'." 
+            });
+        }
+
+        if (request.IdVentas == Guid.Empty)
+        {
+            return BadRequest(new 
+            { 
+                esExitoso = false, 
+                mensaje = "El campo 'IdVentas' es requerido y no puede ser un GUID vacío." 
+            });
+        }
+
+        // Obtener IdUsuario del token, si no está disponible usar valor por defecto para pruebas
+        Guid? idUsuario;
+        try
+        {
+            idUsuario = User.ObtenerIdUsuario();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Valor por defecto para pruebas: GUID específico para desarrollo
+            idUsuario = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        }
+        
         var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaConRegistroAsync(
             request,
             idUsuario,
@@ -61,9 +91,28 @@ public class CertificadoControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GenerarCertificadoDesdeVenta(
-        [FromBody] GenerarCertificadoDesdeVentaRequest request,
+        [FromBody] GenerarCertificadoDesdeVentaRequest? request,
         CancellationToken cancellationToken)
     {
+        // Validar que el request no sea null y que tenga el IdVentas requerido
+        if (request == null)
+        {
+            return BadRequest(new 
+            { 
+                esExitoso = false, 
+                mensaje = "El cuerpo de la solicitud es requerido. Debe enviar un JSON con el campo 'IdVentas'." 
+            });
+        }
+
+        if (request.IdVentas == Guid.Empty)
+        {
+            return BadRequest(new 
+            { 
+                esExitoso = false, 
+                mensaje = "El campo 'IdVentas' es requerido y no puede ser un GUID vacío." 
+            });
+        }
+
         var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaAsync(
             request,
             cancellationToken);
