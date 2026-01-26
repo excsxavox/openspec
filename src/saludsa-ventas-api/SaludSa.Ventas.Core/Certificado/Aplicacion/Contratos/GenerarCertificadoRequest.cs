@@ -59,5 +59,11 @@ public record GenerarCertificadoRequest(
     /// ID del usuario que genera el certificado.
     /// Se utilizará en el campo IdGeneradoPorUsuario de la tabla Documentos.
     /// </summary>
-    Guid? IdGeneradoPorUsuario = null
+    Guid? IdGeneradoPorUsuario = null,
+    
+    /// <summary>
+    /// ID del contrato en Affinity.
+    /// Se utilizará en el campo IdContratoAffinity de la tabla Documentos.
+    /// </summary>
+    int? IdContratoAffinity = null
 );

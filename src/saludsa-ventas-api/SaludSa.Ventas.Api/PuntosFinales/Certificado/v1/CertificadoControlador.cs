@@ -25,7 +25,11 @@ public class CertificadoControlador : ControllerBase
     }
 
     /// <summary>
-    /// Genera un certificado con datos reales del cliente
+    /// Genera un certificado desde una venta existente.
+    /// Solo requiere el ID de la venta.
+    /// Todos los demás datos se obtienen automáticamente desde la base de datos.
+    /// El IdAffinity se obtiene desde CompaniaNegocio usando el IdCompania de la venta mediante gRPC.
+    /// Se consulta el catálogo de planes para determinar si usar registrar-persona o registrar-bienes.
     /// </summary>
     [HttpPost("generar")]
     [ProducesResponseType(typeof(GenerarCertificadoResponse), StatusCodes.Status200OK)]
@@ -33,13 +37,13 @@ public class CertificadoControlador : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GenerarCertificado(
-        [FromBody] GenerarCertificadoRequest request,
+        [FromBody] GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken)
     {
-        var idAffinityDelToken = User.ObtenerIdAffinity();
-        var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarAsync(
+        var idUsuario = User.ObtenerIdUsuario();
+        var resultado = await _orquestarGeneracionCertificadoCasoDeUso.EjecutarDesdeVentaConRegistroAsync(
             request,
-            idAffinityDelToken,
+            idUsuario,
             cancellationToken);
 
         return ProcesarResultadoCertificado(resultado);
