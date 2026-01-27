@@ -38,7 +38,7 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
         // Validar parámetros de entrada
         if (solicitud.IdCodigoRol == Guid.Empty)
         {
-            throw new ArgumentException("El ID de código de rol es requerido", nameof(solicitud.IdCodigoRol));
+            throw new ArgumentException("El ID de código de rol es requerido", nameof(solicitud));
         }
 
         // Las validaciones de paginación se realizan automáticamente mediante [ValidarPaginacion]

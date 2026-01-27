@@ -240,45 +240,10 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             return new List<JerarquiaCompletaDto>();
         }
 
-        // Paso 2: Cargar CompaniaNegocio activos con JOIN a Compania usando LINQ (1 consulta SQL)
-        // ESTRATEGIA: Si hay filtro por rol, cargar TODOS los negocios activos para poder construir la jerarquía completa
-        // Luego filtraremos por rol solo los resultados finales
-        var negociosConCompania = await (from negocio in _contexto.CompaniaNegocios
-                                        join compania in _contexto.Companias
-                                            on negocio.IdCompania equals compania.IdCompania
-                                        where negocio.Activo
-                                        select new
-                                        {
-                                            Negocio = negocio,
-                                            Compania = compania
-                                        })
-                                        .ToListAsync(cancellationToken);
-
-        // Paso 3: Construir diccionario de relaciones en memoria (padre -> hijos)
-        var relacionesPorPadre = negociosConCompania
-            .Where(x => x.Negocio.IdCompaniaRelacionada.HasValue)
-            .GroupBy(x => x.Negocio.IdCompaniaRelacionada!.Value)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.Negocio.IdTenant).ToList());
-
-        // Paso 4: Expandir jerarquía y calcular niveles en memoria
-        var nivelesPorTenant = new Dictionary<Guid, int> { { idTenantRaiz, 0 } };
-        var tenantsPorProcesar = new Queue<(Guid TenantId, int Nivel)>();
-        tenantsPorProcesar.Enqueue((idTenantRaiz, 0));
-
-        while (tenantsPorProcesar.Count > 0)
-        {
-            var (tenantActual, nivelActual) = tenantsPorProcesar.Dequeue();
-            
-            if (relacionesPorPadre.TryGetValue(tenantActual, out var hijosIds))
-            {
-                var siguienteNivel = nivelActual + 1;
-                foreach (var hijoId in hijosIds.Where(hijoId => !nivelesPorTenant.ContainsKey(hijoId)))
-                {
-                    nivelesPorTenant[hijoId] = siguienteNivel;
-                    tenantsPorProcesar.Enqueue((hijoId, siguienteNivel));
-                }
-            }
-        }
+        // Paso 2-4: Construir jerarquía usando método helper compartido
+        var (negociosConCompania, nivelesPorTenant) = await ConstruirJerarquiaCompletaAsync(
+            idTenantRaiz, 
+            cancellationToken);
 
         // Paso 5: Filtrar solo los negocios de la jerarquía y construir DTOs ordenados por nivel
         // Si hay filtro por rol, aplicar el filtro aquí en los resultados finales
@@ -286,25 +251,7 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             .Where(x => nivelesPorTenant.ContainsKey(x.Negocio.IdTenant))
             // Si hay filtro por rol, aplicar el filtro aquí
             .Where(x => !idCodigoRol.HasValue || x.Negocio.IdCodigoRol == idCodigoRol.Value)
-            .Select(x => new JerarquiaCompletaDto
-            {
-                IdTenant = x.Negocio.IdTenant,
-                IdCompania = x.Negocio.IdCompania,
-                IdCompaniaRelacionada = x.Negocio.IdCompaniaRelacionada,
-                IdCodigoRol = x.Negocio.IdCodigoRol,
-                CodigoRol = x.Negocio.CodigoRol,
-                NombreRol = x.Negocio.NombreRol,
-                IdAffinity = x.Negocio.IdAffinity,
-                Activo = x.Negocio.Activo,
-                FechaCreacion = x.Negocio.FechaCreacion,
-                FechaModificacion = x.Negocio.FechaModificacion,
-                Nivel = nivelesPorTenant[x.Negocio.IdTenant],
-                CompaniaIdCompania = x.Compania.IdCompania,
-                CodigoCompania = x.Compania.CodigoCompania,
-                RazonSocial = x.Compania.RazonSocial,
-                TipoCompania = (int)x.Compania.TipoCompania,
-                CompaniaActivo = x.Compania.Activo
-            })
+            .Select(x => CrearJerarquiaCompletaDto(x, nivelesPorTenant[x.Negocio.IdTenant]))
             .OrderBy(x => x.Nivel)
             .ThenBy(x => x.IdCompaniaRelacionada)
             .ThenBy(x => x.IdTenant)
@@ -326,69 +273,16 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
             return (new List<JerarquiaCompletaDto>(), 0);
         }
 
-        // Paso 2: Cargar CompaniaNegocio activos con JOIN a Compania usando LINQ (1 consulta SQL)
-        // ESTRATEGIA: Cargar TODOS los negocios activos para poder construir la jerarquía completa
-        // Luego filtraremos por rol y aplicaremos paginación
-        var negociosConCompania = await (from negocio in _contexto.CompaniaNegocios
-                                        join compania in _contexto.Companias
-                                            on negocio.IdCompania equals compania.IdCompania
-                                        where negocio.Activo
-                                        select new
-                                        {
-                                            Negocio = negocio,
-                                            Compania = compania
-                                        })
-                                        .ToListAsync(cancellationToken);
-
-        // Paso 3: Construir diccionario de relaciones en memoria (padre -> hijos)
-        var relacionesPorPadre = negociosConCompania
-            .Where(x => x.Negocio.IdCompaniaRelacionada.HasValue)
-            .GroupBy(x => x.Negocio.IdCompaniaRelacionada!.Value)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.Negocio.IdTenant).ToList());
-
-        // Paso 4: Expandir jerarquía y calcular niveles en memoria
-        var nivelesPorTenant = new Dictionary<Guid, int> { { opciones.IdTenantRaiz, 0 } };
-        var tenantsPorProcesar = new Queue<(Guid TenantId, int Nivel)>();
-        tenantsPorProcesar.Enqueue((opciones.IdTenantRaiz, 0));
-
-        while (tenantsPorProcesar.Count > 0)
-        {
-            var (tenantActual, nivelActual) = tenantsPorProcesar.Dequeue();
-            
-            if (relacionesPorPadre.TryGetValue(tenantActual, out var hijosIds))
-            {
-                var siguienteNivel = nivelActual + 1;
-                foreach (var hijoId in hijosIds.Where(hijoId => !nivelesPorTenant.ContainsKey(hijoId)))
-                {
-                    nivelesPorTenant[hijoId] = siguienteNivel;
-                    tenantsPorProcesar.Enqueue((hijoId, siguienteNivel));
-                }
-            }
-        }
+        // Paso 2-4: Construir jerarquía usando método helper compartido
+        var (negociosConCompania, nivelesPorTenant) = await ConstruirJerarquiaCompletaAsync(
+            opciones.IdTenantRaiz, 
+            cancellationToken);
 
         // Paso 5: Construir lista completa con filtros aplicados (jerarquía + rol) y ordenar
         var todosLosNegocios = negociosConCompania
             .Where(x => nivelesPorTenant.ContainsKey(x.Negocio.IdTenant))
             .Where(x => x.Negocio.IdCodigoRol == opciones.IdCodigoRol)
-            .Select(x => new JerarquiaCompletaDto
-            {
-                IdTenant = x.Negocio.IdTenant,
-                IdCompania = x.Negocio.IdCompania,
-                IdCompaniaRelacionada = x.Negocio.IdCompaniaRelacionada,
-                IdCodigoRol = x.Negocio.IdCodigoRol,
-                CodigoRol = x.Negocio.CodigoRol,
-                NombreRol = x.Negocio.NombreRol,
-                IdAffinity = x.Negocio.IdAffinity,
-                Activo = x.Negocio.Activo,
-                FechaCreacion = x.Negocio.FechaCreacion,
-                FechaModificacion = x.Negocio.FechaModificacion,
-                Nivel = nivelesPorTenant[x.Negocio.IdTenant],
-                CompaniaIdCompania = x.Compania.IdCompania,
-                CodigoCompania = x.Compania.CodigoCompania,
-                RazonSocial = x.Compania.RazonSocial,
-                TipoCompania = (int)x.Compania.TipoCompania,
-                CompaniaActivo = x.Compania.Activo
-            })
+            .Select(x => CrearJerarquiaCompletaDto(x, nivelesPorTenant[x.Negocio.IdTenant]))
             .OrderBy(x => x.Nivel)
             .ThenBy(x => x.IdCompaniaRelacionada)
             .ThenBy(x => x.IdTenant)
@@ -410,5 +304,85 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
     public async Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
         return await _contexto.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Método helper privado para construir la jerarquía completa de negocios
+    /// Extrae la lógica común entre ObtenerJerarquiaCompletaRecursivaAsync y ObtenerJerarquiaPorRolConPaginacionAsync
+    /// </summary>
+    /// <param name="idTenantRaiz">IdTenant raíz desde donde comenzar la carga</param>
+    /// <param name="cancellationToken">Token de cancelación</param>
+    /// <returns>Tupla con lista de negocios con compañía y diccionario de niveles por tenant</returns>
+    private async Task<(List<(CompaniaNegocio Negocio, Compania Compania)> NegociosConCompania, Dictionary<Guid, int> NivelesPorTenant)> ConstruirJerarquiaCompletaAsync(
+        Guid idTenantRaiz,
+        CancellationToken cancellationToken)
+    {
+        // Paso 1: Cargar CompaniaNegocio activos con JOIN a Compania usando LINQ (1 consulta SQL)
+        var negociosConCompania = await (from negocio in _contexto.CompaniaNegocios
+                                        join compania in _contexto.Companias
+                                            on negocio.IdCompania equals compania.IdCompania
+                                        where negocio.Activo
+                                        select new { Negocio = negocio, Compania = compania })
+                                        .ToListAsync(cancellationToken);
+
+        // Convertir a tuplas para evitar problemas con tipos anónimos
+        var negociosTupla = negociosConCompania.Select(x => (x.Negocio, x.Compania)).ToList();
+
+        // Paso 2: Construir diccionario de relaciones en memoria (padre -> hijos)
+        var relacionesPorPadre = negociosTupla
+            .Where(x => x.Negocio.IdCompaniaRelacionada.HasValue)
+            .GroupBy(x => x.Negocio.IdCompaniaRelacionada!.Value)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Negocio.IdTenant).ToList());
+
+        // Paso 3: Expandir jerarquía y calcular niveles en memoria
+        var nivelesPorTenant = new Dictionary<Guid, int> { { idTenantRaiz, 0 } };
+        var tenantsPorProcesar = new Queue<(Guid TenantId, int Nivel)>();
+        tenantsPorProcesar.Enqueue((idTenantRaiz, 0));
+
+        while (tenantsPorProcesar.Count > 0)
+        {
+            var (tenantActual, nivelActual) = tenantsPorProcesar.Dequeue();
+            
+            if (relacionesPorPadre.TryGetValue(tenantActual, out var hijosIds))
+            {
+                var siguienteNivel = nivelActual + 1;
+                foreach (var hijoId in hijosIds.Where(hijoId => !nivelesPorTenant.ContainsKey(hijoId)))
+                {
+                    nivelesPorTenant[hijoId] = siguienteNivel;
+                    tenantsPorProcesar.Enqueue((hijoId, siguienteNivel));
+                }
+            }
+        }
+
+        return (negociosTupla, nivelesPorTenant);
+    }
+
+    /// <summary>
+    /// Método helper privado para crear un JerarquiaCompletaDto desde una tupla de negocio y compañía
+    /// </summary>
+    /// <param name="negocioConCompania">Tupla con Negocio y Compania</param>
+    /// <param name="nivel">Nivel jerárquico del negocio</param>
+    /// <returns>DTO de jerarquía completa</returns>
+    private static JerarquiaCompletaDto CrearJerarquiaCompletaDto((CompaniaNegocio Negocio, Compania Compania) negocioConCompania, int nivel)
+    {
+        return new JerarquiaCompletaDto
+        {
+            IdTenant = negocioConCompania.Negocio.IdTenant,
+            IdCompania = negocioConCompania.Negocio.IdCompania,
+            IdCompaniaRelacionada = negocioConCompania.Negocio.IdCompaniaRelacionada,
+            IdCodigoRol = negocioConCompania.Negocio.IdCodigoRol,
+            CodigoRol = negocioConCompania.Negocio.CodigoRol,
+            NombreRol = negocioConCompania.Negocio.NombreRol,
+            IdAffinity = negocioConCompania.Negocio.IdAffinity,
+            Activo = negocioConCompania.Negocio.Activo,
+            FechaCreacion = negocioConCompania.Negocio.FechaCreacion,
+            FechaModificacion = negocioConCompania.Negocio.FechaModificacion,
+            Nivel = nivel,
+            CompaniaIdCompania = negocioConCompania.Compania.IdCompania,
+            CodigoCompania = negocioConCompania.Compania.CodigoCompania,
+            RazonSocial = negocioConCompania.Compania.RazonSocial,
+            TipoCompania = (int)negocioConCompania.Compania.TipoCompania,
+            CompaniaActivo = negocioConCompania.Compania.Activo
+        };
     }
 }
