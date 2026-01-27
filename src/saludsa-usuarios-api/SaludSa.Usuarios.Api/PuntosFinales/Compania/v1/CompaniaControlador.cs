@@ -4,6 +4,7 @@ using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Contratos;
 using SaludSa.Usuarios.Nucleo.Usuario.Aplicacion.Puertos;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 
@@ -142,12 +143,12 @@ public class CompaniaControlador : ControllerBase
     /// El token debe incluirse en el header: Authorization: Bearer {token}
     /// 
     /// Ejemplos de uso:
-    /// - Listar primera página: GET /negocios/por-rol/{idCodigoRol}?page=1&pageSize=10
-    /// - Listar segunda página: GET /negocios/por-rol/{idCodigoRol}?page=2&pageSize=20
+    /// - Listar primera página: GET /negocios/por-rol/{idCodigoRol}?pagina=1&tamanoPagina=10
+    /// - Listar segunda página: GET /negocios/por-rol/{idCodigoRol}?pagina=2&tamanoPagina=20
     /// </remarks>
     /// <param name="idCodigoRol">ID del código de rol para filtrar las relaciones de negocio</param>
-    /// <param name="page">Número de página (mínimo 1)</param>
-    /// <param name="pageSize">Tamaño de página (entre 1 y 100)</param>
+    /// <param name="pagina">Número de página (mínimo 1, opcional, por defecto 1)</param>
+    /// <param name="tamanoPagina">Tamaño de página (entre 1 y 100, opcional, por defecto 10)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
     /// <returns>Respuesta paginada de relaciones de negocio activas para el rol especificado con información de compañía</returns>
     /// <response code="200">Lista paginada de relaciones de negocio obtenida exitosamente</response>
@@ -156,6 +157,7 @@ public class CompaniaControlador : ControllerBase
     /// <response code="404">No se encontró la relación de negocio (tenant) o la compañía del usuario</response>
     /// <response code="500">Error interno del servidor</response>
     [HttpGet("negocios/por-rol/{idCodigoRol:guid}")]
+    [ValidarPaginacion]
     [ProducesResponseType(typeof(RespuestaApi<NegociosPorRolPaginadosRespuesta>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
@@ -163,8 +165,8 @@ public class CompaniaControlador : ControllerBase
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ObtenerNegociosPorRol(
         [FromRoute] Guid idCodigoRol,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -180,27 +182,20 @@ public class CompaniaControlador : ControllerBase
                 return this.BadRequest(MensajesError.TokenInvalido, MensajesError.NoInformacionTenant);
             }
 
-            // Crear solicitud con paginación
+            // Crear solicitud con paginación (valores por defecto si no vienen)
             var solicitud = new ListarNegociosPorRolSolicitud(
                 IdCodigoRol: idCodigoRol,
-                Page: page,
-                PageSize: pageSize
+                Page: pagina ?? 1,
+                PageSize: tamanoPagina ?? 10
             );
-
-            // Validar parámetros de paginación
-            var errorValidacion = ValidarParametrosPaginacion(solicitud);
-            if (errorValidacion != null)
-            {
-                return errorValidacion;
-            }
 
             LogInfo(MensajesLogging.SolicitudRelacionesNegocioPorRol, new Dictionary<string, string>
             {
                 { ClavesLogging.Accion, MensajesLogging.AccionObtenerNegociosPorRol },
                 { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
                 { ClavesLogging.IdTenant, idTenant.Value.ToString() },
-                { "Page", solicitud.Page.ToString() },
-                { "PageSize", solicitud.PageSize.ToString() }
+                { "Pagina", solicitud.Page.ToString() },
+                { "TamanoPagina", solicitud.PageSize.ToString() }
             });
 
             var resultado = await _obtenerNegociosPorRolCasoDeUso.EjecutarAsync(idTenant.Value, solicitud, cancellationToken);
@@ -209,9 +204,9 @@ public class CompaniaControlador : ControllerBase
             {
                 { ClavesLogging.IdCodigoRol, idCodigoRol.ToString() },
                 { ClavesLogging.TotalNegocios, resultado.TotalRegistros.ToString() },
-                { "Page", resultado.NumeroPagina.ToString() },
-                { "PageSize", resultado.TamanoPagina.ToString() },
-                { "TotalPages", resultado.TotalPaginas.ToString() }
+                { "Pagina", resultado.NumeroPagina.ToString() },
+                { "TamanoPagina", resultado.TamanoPagina.ToString() },
+                { "TotalPaginas", resultado.TotalPaginas.ToString() }
             });
 
             return this.Ok(resultado, $"Relaciones de negocio obtenidas exitosamente para el rol {idCodigoRol}");
@@ -324,25 +319,6 @@ public class CompaniaControlador : ControllerBase
         {
             return this.ErrorDesdeExcepcion(ex, MensajesError.ErrorObtenerRelacionesNegocio);
         }
-    }
-
-    private IActionResult? ValidarParametrosPaginacion(ListarNegociosPorRolSolicitud solicitud)
-    {
-        if (solicitud.Page < 1)
-        {
-            return this.BadRequest(
-                "El número de página debe ser mayor a 0",
-                "Parámetro 'page' inválido");
-        }
-
-        if (solicitud.PageSize < 1 || solicitud.PageSize > 100)
-        {
-            return this.BadRequest(
-                "El tamaño de página debe estar entre 1 y 100",
-                "Parámetro 'pageSize' inválido");
-        }
-
-        return null;
     }
 
     private Guid? ObtenerIdTenantDelToken()
