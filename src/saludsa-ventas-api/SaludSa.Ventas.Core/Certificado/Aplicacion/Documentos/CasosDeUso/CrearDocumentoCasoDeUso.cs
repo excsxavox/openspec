@@ -15,17 +15,20 @@ public class CrearDocumentoCasoDeUso
     private readonly IDocumentoRepositorio _repositorio;
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IActualizarNumeroCertificadoReportesServicio _actualizarNumeroCertificadoServicio;
+    private readonly IServicioBlobStorage _servicioBlobStorage;
     private readonly ILogger<CrearDocumentoCasoDeUso> _logger;
 
     public CrearDocumentoCasoDeUso(
         IDocumentoRepositorio repositorio,
         IVentaRepositorio ventaRepositorio,
         IActualizarNumeroCertificadoReportesServicio actualizarNumeroCertificadoServicio,
+        IServicioBlobStorage servicioBlobStorage,
         ILogger<CrearDocumentoCasoDeUso> logger)
     {
         _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
         _ventaRepositorio = ventaRepositorio ?? throw new ArgumentNullException(nameof(ventaRepositorio));
         _actualizarNumeroCertificadoServicio = actualizarNumeroCertificadoServicio ?? throw new ArgumentNullException(nameof(actualizarNumeroCertificadoServicio));
+        _servicioBlobStorage = servicioBlobStorage ?? throw new ArgumentNullException(nameof(servicioBlobStorage));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -40,12 +43,6 @@ public class CrearDocumentoCasoDeUso
         try
         {
             // Validaciones de negocio
-            if (string.IsNullOrWhiteSpace(request.Repositorio))
-            {
-                return Resultado<CrearDocumentoResponse>.Fallo(
-                    "El repositorio es requerido");
-            }
-
             if (string.IsNullOrWhiteSpace(request.NombreArchivo))
             {
                 return Resultado<CrearDocumentoResponse>.Fallo(
@@ -56,6 +53,28 @@ public class CrearDocumentoCasoDeUso
             {
                 return Resultado<CrearDocumentoResponse>.Fallo(
                     "El tamaño del archivo debe ser mayor a cero");
+            }
+
+            // Si no se proporciona el repositorio (URL), significa que debemos subir el archivo primero
+            string urlRepositorio = request.Repositorio ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(urlRepositorio) && request.ContenidoArchivo != null && request.ContenidoArchivo.Length > 0)
+            {
+                // Subir archivo a blob storage usando el servicio
+                urlRepositorio = await _servicioBlobStorage.SubirCertificadoPdfAsync(
+                    request.ContenidoArchivo,
+                    request.NombreArchivo,
+                    cancellationToken);
+
+                if (string.IsNullOrWhiteSpace(urlRepositorio))
+                {
+                    return Resultado<CrearDocumentoResponse>.Fallo(
+                        "No se pudo subir el archivo a blob storage");
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(urlRepositorio))
+            {
+                return Resultado<CrearDocumentoResponse>.Fallo(
+                    "El repositorio (URL) o el contenido del archivo es requerido");
             }
 
             // Validar que la venta exista
@@ -82,7 +101,7 @@ public class CrearDocumentoCasoDeUso
                 IdVentas = request.IdVentas,
                 IdCatTipoDocumento = request.IdCatTipoDocumento,
                 NumeroCertificado = request.NumeroCertificado,
-                Repositorio = request.Repositorio,
+                Repositorio = urlRepositorio, // Usar la URL obtenida de blob storage
                 NombreArchivo = request.NombreArchivo,
                 Extension = request.Extension,
                 Tamanio = request.Tamanio,
