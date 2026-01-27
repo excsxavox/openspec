@@ -10,9 +10,11 @@ namespace Reportes.Aplicacion.CasosDeUso.Providers;
 /// </summary>
 public class ReporteSiniestrosDataProvider : IReporteDataProvider<ReporteSiniestrosExportarRequest, ReporteSiniestrosItemDto>
 {
+    private const string NombreReporteSiniestros = "REPORTE DE SINIESTROS";
+
     private readonly ConsultarSiniestrosCasoDeUso _consultarSiniestrosCasoDeUso;
 
-    public string NombreReporte => "REPORTE DE SINIESTROS";
+    public string NombreReporte => NombreReporteSiniestros;
 
     public ReporteSiniestrosDataProvider(
         ConsultarSiniestrosCasoDeUso consultarSiniestrosCasoDeUso)
@@ -33,13 +35,8 @@ public class ReporteSiniestrosDataProvider : IReporteDataProvider<ReporteSiniest
             Planes: request.Planes,
             IdentificacionTitular: request.IdentificacionTitular,
             NombreTitular: request.NombreTitular,
-            GrupoEstado: request.GrupoEstado,
-            Transaccion: request.Transaccion,
-            EstadoTransaccion: request.EstadoTransaccion
-        )
-        {
-            FiltrosDinamicos = request.FiltrosDinamicos
-        };
+            EstadoSiniestro: request.EstadoSiniestro
+        );
 
         var respuesta = await _consultarSiniestrosCasoDeUso.EjecutarAsync(
             consultaRequest,

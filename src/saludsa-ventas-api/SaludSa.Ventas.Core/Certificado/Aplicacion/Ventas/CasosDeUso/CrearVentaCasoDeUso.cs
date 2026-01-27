@@ -75,7 +75,7 @@ public class CrearVentaCasoDeUso
                 IdPlan = request.IdPlan,
                 IdCatPeriodicidadPago = request.IdCatPeriodicidadPago,
                 Monto = request.Monto,
-                // IdCatFormaPago ya no se usa: los métodos de pago se manejan a través del array MetodosPago
+                IdMetodosPago = request.IdMetodosPago,
                 IdCatEtapa = request.IdCatEtapa,
                 IdCatEstado = estadoVenta,
                 IdCatTipoVenta = request.IdCatTipoVenta,

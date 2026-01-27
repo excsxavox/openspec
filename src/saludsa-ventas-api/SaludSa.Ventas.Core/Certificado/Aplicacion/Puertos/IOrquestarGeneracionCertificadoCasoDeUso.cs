@@ -22,6 +22,16 @@ public interface IOrquestarGeneracionCertificadoCasoDeUso
     Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaAsync(
         GenerarCertificadoDesdeVentaRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Orquesta el ciclo completo desde una venta existente con registro en Affinity.
+    /// Consulta el catálogo de planes para determinar si usar registrar-persona o registrar-bienes.
+    /// Obtiene el número de certificado y el id de contrato desde Affinity.
+    /// </summary>
+    Task<OrquestarGeneracionCertificadoResponse> EjecutarDesdeVentaConRegistroAsync(
+        GenerarCertificadoDesdeVentaRequest request,
+        Guid? idUsuario,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -13,7 +13,7 @@ public record CrearVentaRequest(
     int IdPlan,
     string IdCatPeriodicidadPago,
     decimal Monto,
-    string IdCatFormaPago,
+    Guid? IdMetodosPago,
     string IdCatEtapa,
     string IdCatTipoVenta,
     Guid IdVendedor,

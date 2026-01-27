@@ -71,7 +71,7 @@ public class ActualizarVentaCasoDeUso
             ventaParaActualizar.IdPlan = request.IdPlan;
             ventaParaActualizar.IdCatPeriodicidadPago = request.IdCatPeriodicidadPago;
             ventaParaActualizar.Monto = request.Monto;
-            // IdMetodosPago se actualizará después de procesar los métodos de pago si es necesario
+            ventaParaActualizar.IdMetodosPago = request.IdMetodosPago;
             ventaParaActualizar.IdCatEtapa = request.IdCatEtapa;
             ventaParaActualizar.IdCatEstado = request.IdCatEstado;
             ventaParaActualizar.IdCatTipoVenta = request.IdCatTipoVenta;
