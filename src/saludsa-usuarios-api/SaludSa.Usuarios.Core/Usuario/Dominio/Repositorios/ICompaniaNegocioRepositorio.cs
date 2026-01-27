@@ -3,16 +3,6 @@ using SaludSa.Usuarios.Nucleo.Usuario.Dominio.Entidades;
 namespace SaludSa.Usuarios.Nucleo.Usuario.Dominio.Repositorios;
 
 /// <summary>
-/// Opciones para consulta paginada de negocios por rol
-/// </summary>
-public record ObtenerNegociosPorRolOpciones(
-    Guid IdTenantRaiz,
-    Guid IdCodigoRol,
-    int NumeroPagina,
-    int TamanoPagina
-);
-
-/// <summary>
 /// Repositorio para la entidad CompaniaNegocio
 /// </summary>
 public interface ICompaniaNegocioRepositorio
