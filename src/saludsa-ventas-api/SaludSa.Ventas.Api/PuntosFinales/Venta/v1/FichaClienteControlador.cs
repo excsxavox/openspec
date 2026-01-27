@@ -262,7 +262,7 @@ public class FichaClienteControlador : ControllerBase
             // Validar que al menos uno de los parámetros esté presente
             if (string.IsNullOrWhiteSpace(numeroIdentificacion) && !idCliente.HasValue)
             {
-                return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente"
+                return this.BadRequest("Debe proporcionar numeroIdentificacion o idCliente");
             }
 
             // ============================================
