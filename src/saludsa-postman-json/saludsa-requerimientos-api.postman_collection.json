@@ -84,10 +84,14 @@
           "response": []
         },
         {
-          "name": "Obtener Requerimiento por ID",
+          "name": "Consultar Requerimientos (Reporte) - Con Paginación",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
               {
                 "key": "Accept",
                 "value": "application/json"
@@ -98,19 +102,70 @@
                 "description": "Token JWT de acceso"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idSolicitudes\": null,\n  \"idCatEstadoSolicitud\": \"PROCESO\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/01/2025\",\n  \"idClientes\": null,\n  \"idCatTipoSolicitud\": null,\n  \"idUsuarioAsignado\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "url": {
-              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos?idSolicitud={{solicitud_id}}",
+              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos/consultar?pagina=1&tamanoPagina=25",
               "host": ["{{base_url}}"],
-              "path": ["api", "requerimientos", "v1", "requerimientos"],
+              "path": ["api", "requerimientos", "v1", "requerimientos", "consultar"],
               "query": [
                 {
-                  "key": "idSolicitud",
-                  "value": "{{solicitud_id}}",
-                  "description": "ID de la solicitud a obtener"
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (opcional, inicia en 1). Si se proporciona, también debe enviarse tamanoPagina."
+                },
+                {
+                  "key": "tamanoPagina",
+                  "value": "25",
+                  "description": "Tamaño de página (opcional, máximo 100). Si se proporciona, también debe enviarse pagina."
                 }
               ]
             },
-            "description": "Obtiene un requerimiento por su ID con todos sus datos relacionados. Retorna información completa de la solicitud incluyendo: idSolicitudes, idClientes, idCatTipoSolicitud, idCatTipoSolicitante, nombreSolicitante, relacionConTitular, observacion, idCatEstadoSolicitud, idUsuarioAsignado, idProducto, idProductoAffinity, idPlan, idPlanAffinity, idAffinity, fechaResolucion, observacionResolucion, fechas de auditoría (fechaCreacion, fechaModificacion), usuarios de auditoría (usuarioCreacion, usuarioModificacion), y todos los teléfonos de contacto relacionados con sus datos completos. Requiere autenticación JWT."
+            "description": "Consulta requerimientos con filtros opcionales y paginación. Endpoint de reporte que permite filtrar requerimientos por diferentes criterios.\n\n**Filtros disponibles en el body (todos opcionales):**\n- `idSolicitudes`: ID de la solicitud (Guid)\n- `idCatEstadoSolicitud`: Estado de la solicitud (ej: \"PROCESO\", \"RESUELTO\")\n- `fechaDesde`: Fecha desde (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha hasta (formato: dd/MM/yyyy)\n- `idClientes`: ID del cliente (Guid)\n- `idCatTipoSolicitud`: Tipo de solicitud\n- `idUsuarioAsignado`: ID del usuario asignado (Guid)\n\n**Paginación (query parameters):**\n- Si se proporcionan `pagina` y `tamanoPagina` como query parameters, la respuesta será paginada con estructura `DatosPaginados`.\n- Si NO se proporcionan, se retornan todos los datos sin paginación (lista directa).\n- Ambos parámetros deben enviarse juntos o ninguno.\n- `tamanoPagina` máximo: 100\n\n**Ejemplo con paginación:**\n`POST /api/requerimientos/v1/requerimientos/consultar?pagina=1&tamanoPagina=25`\nBody: { \"idCatEstadoSolicitud\": \"PROCESO\", \"fechaDesde\": \"01/01/2025\", \"fechaHasta\": \"31/01/2025\" }"
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar Requerimientos (Reporte) - Sin Paginación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "description": "Token JWT de acceso"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idSolicitudes\": null,\n  \"idCatEstadoSolicitud\": \"PROCESO\",\n  \"fechaDesde\": \"01/01/2025\",\n  \"fechaHasta\": \"31/01/2025\",\n  \"idClientes\": null,\n  \"idCatTipoSolicitud\": null,\n  \"idUsuarioAsignado\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/requerimientos/v1/requerimientos/consultar",
+              "host": ["{{base_url}}"],
+              "path": ["api", "requerimientos", "v1", "requerimientos", "consultar"]
+            },
+            "description": "Ejemplo de consulta sin paginación. Retorna todos los requerimientos que cumplan con los filtros especificados. Útil para exportaciones o cuando se necesita obtener todos los datos de una vez.\n\n**Filtros disponibles en el body (todos opcionales):**\n- `idSolicitudes`: ID de la solicitud (Guid)\n- `idCatEstadoSolicitud`: Estado de la solicitud\n- `fechaDesde`: Fecha desde (formato: dd/MM/yyyy)\n- `fechaHasta`: Fecha hasta (formato: dd/MM/yyyy)\n- `idClientes`: ID del cliente (Guid)\n- `idCatTipoSolicitud`: Tipo de solicitud\n- `idUsuarioAsignado`: ID del usuario asignado (Guid)\n\n**Nota:** Si no se proporcionan `pagina` y `tamanoPagina` en query parameters, se retornan todos los datos sin paginación."
           },
           "response": []
         }

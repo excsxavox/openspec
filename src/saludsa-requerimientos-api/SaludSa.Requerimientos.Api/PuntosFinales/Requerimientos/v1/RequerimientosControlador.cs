@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaludSa.Compartido.Aplicacion.Contratos;
 using SaludSa.Compartido.Aplicacion.Extensiones;
+using SaludSa.Compartido.Aplicacion.Filtros;
 using SaludSa.Compartido.Dominio.Excepciones;
 using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Requerimientos.Core.Aplicacion.CasosDeUso;
@@ -13,34 +14,33 @@ namespace SaludSa.Requerimientos.Api.PuntosFinales.Requerimientos.v1;
 /// Controlador para operaciones relacionadas con requerimientos de atención al cliente
 /// </summary>
 [ApiController]
+[ValidarPaginacion] // Valida automáticamente los parámetros de paginación en todos los endpoints
 [Route("api/requerimientos/v1")]
 [Produces("application/json")]
 [Authorize]
 public class RequerimientosControlador : ControllerBase
 {
     private readonly CrearSolicitudCasoDeUso _crearSolicitudCasoDeUso;
-    private readonly ObtenerSolicitudPorIdCasoDeUso _obtenerSolicitudPorIdCasoDeUso;
+    private readonly ConsultarRequerimientosCasoDeUso _consultarRequerimientosCasoDeUso;
     private readonly ILoggerPort _loggerEventGrid;
 
     private const string ClaveAccion = "Accion";
     private const string ClaveMensaje = "Mensaje";
     private const string ClaveError = "Error";
-    private const string ClaveIdSolicitud = "IdSolicitud";
 
     private const string AccionCrearRequerimiento = "CrearRequerimiento";
-    private const string AccionObtenerRequerimiento = "ObtenerRequerimientoPorId";
+    private const string AccionConsultarRequerimientos = "ConsultarRequerimientos";
     private const string ErrorValidacion = "ErrorValidacion";
     private const string ErrorAutenticacion = "ErrorAutenticacion";
     private const string ErrorGeneral = "ErrorGeneral";
-    private const string ErrorNoEncontrado = "ErrorNoEncontrado";
 
     public RequerimientosControlador(
         CrearSolicitudCasoDeUso crearSolicitudCasoDeUso,
-        ObtenerSolicitudPorIdCasoDeUso obtenerSolicitudPorIdCasoDeUso,
+        ConsultarRequerimientosCasoDeUso consultarRequerimientosCasoDeUso,
         ILoggerPort loggerEventGrid)
     {
         _crearSolicitudCasoDeUso = crearSolicitudCasoDeUso ?? throw new ArgumentNullException(nameof(crearSolicitudCasoDeUso));
-        _obtenerSolicitudPorIdCasoDeUso = obtenerSolicitudPorIdCasoDeUso ?? throw new ArgumentNullException(nameof(obtenerSolicitudPorIdCasoDeUso));
+        _consultarRequerimientosCasoDeUso = consultarRequerimientosCasoDeUso ?? throw new ArgumentNullException(nameof(consultarRequerimientosCasoDeUso));
         _loggerEventGrid = loggerEventGrid ?? throw new ArgumentNullException(nameof(loggerEventGrid));
     }
 
@@ -126,78 +126,82 @@ public class RequerimientosControlador : ControllerBase
     }
 
     /// <summary>
-    /// Obtiene un requerimiento por su ID con todos sus datos relacionados (teléfonos de contacto, etc.)
+    /// Consulta requerimientos con los filtros especificados. Y parámetros de paginación opcionales.
     /// </summary>
     /// <remarks>
     /// Requiere autenticación mediante token JWT en el header: Authorization: Bearer {token}
+    /// 
+    /// Paginación:
+    /// - Si se proporcionan query params ?pagina=1&amp;tamanoPagina=25, la respuesta será paginada.
+    /// - Si NO se proporcionan, se retornan todos los datos sin paginación.
+    /// 
+    /// Ejemplo con paginación:
+    /// POST /api/requerimientos/v1/requerimientos/consultar?pagina=1&amp;tamanoPagina=25
+    /// Body: { "idCatEstadoSolicitud": "PROCESO", "fechaDesde": "01/01/2025", "fechaHasta": "31/01/2025" }
+    /// 
+    /// Ejemplo sin paginación:
+    /// POST /api/requerimientos/v1/requerimientos/consultar
+    /// Body: { "idCatEstadoSolicitud": "PROCESO" }
     /// </remarks>
-    /// <param name="idSolicitud">ID de la solicitud a obtener</param>
+    /// <param name="request">Filtros de la consulta</param>
+    /// <param name="pagina">Página solicitada (opcional, null si no hay paginación)</param>
+    /// <param name="tamanoPagina">Tamaño de página (opcional, null si no hay paginación)</param>
     /// <param name="cancellationToken">Token de cancelación</param>
-    /// <returns>Requerimiento completo con todos sus datos</returns>
-    /// <response code="200">Requerimiento obtenido exitosamente</response>
+    /// <returns>Lista de requerimientos con información de paginación si se solicitó</returns>
+    /// <response code="200">Consulta completada exitosamente (con o sin paginación)</response>
+    /// <response code="400">Error de validación (parámetros de paginación inválidos)</response>
     /// <response code="401">Token inválido o no proporcionado</response>
-    /// <response code="404">Requerimiento no encontrado</response>
     /// <response code="500">Error interno del servidor</response>
-    [HttpGet("requerimientos")]
-    [ProducesResponseType(typeof(RespuestaApi<SolicitudDetalleDto>), StatusCodes.Status200OK)]
+    [HttpPost("requerimientos/consultar")]
+    [Tags("Reporte Requerimientos")]
+    [ProducesResponseType(typeof(RespuestaApi<DatosPaginados<RequerimientoReporteItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi<List<RequerimientoReporteItemDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(RespuestaApi), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ObtenerRequerimientoPorId(
-        [FromQuery] Guid idSolicitud,
+    public async Task<IActionResult> ConsultarRequerimientos(
+        [FromBody] ConsultarRequerimientosRequest request,
+        [FromQuery] int? pagina = null,
+        [FromQuery] int? tamanoPagina = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var resultado = await _obtenerSolicitudPorIdCasoDeUso.EjecutarAsync(
-                idSolicitud,
+            var respuestaRepositorio = await _consultarRequerimientosCasoDeUso.EjecutarAsync(
+                request,
+                pagina,
+                tamanoPagina,
                 cancellationToken);
 
-            return this.Ok(resultado, "Requerimiento obtenido exitosamente");
+            return this.RespuestaDesdeRepositorio(respuestaRepositorio);
         }
         catch (UnauthorizedAccessException ex)
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Info(
-                "Error de autenticación al obtener requerimiento",
+                "Error de autenticación al consultar requerimientos",
                 new Dictionary<string, string>
                 {
-                    { ClaveAccion, AccionObtenerRequerimiento },
+                    { ClaveAccion, AccionConsultarRequerimientos },
                     { ClaveError, ErrorAutenticacion },
-                    { ClaveMensaje, mensaje },
-                    { ClaveIdSolicitud, idSolicitud.ToString() }
+                    { ClaveMensaje, mensaje }
                 });
             var respuesta = RespuestaApi.Error(401, "Token inválido o no proporcionado", new List<string> { mensaje });
             return this.Respuesta(respuesta);
-        }
-        catch (EntidadNoEncontradaExcepcion ex)
-        {
-            var mensaje = ex.Message;
-            _loggerEventGrid.Info(
-                "Requerimiento no encontrado",
-                new Dictionary<string, string>
-                {
-                    { ClaveAccion, AccionObtenerRequerimiento },
-                    { ClaveError, ErrorNoEncontrado },
-                    { ClaveMensaje, mensaje },
-                    { ClaveIdSolicitud, idSolicitud.ToString() }
-                });
-            return this.NotFound("Requerimiento no encontrado", new List<string> { mensaje });
         }
         catch (Exception ex)
         {
             var mensaje = ex.Message;
             _loggerEventGrid.Error(
-                "Error al obtener requerimiento",
+                "Error al consultar requerimientos",
                 ex,
                 new Dictionary<string, string>
                 {
-                    { ClaveAccion, AccionObtenerRequerimiento },
+                    { ClaveAccion, AccionConsultarRequerimientos },
                     { ClaveError, ErrorGeneral },
-                    { ClaveMensaje, mensaje },
-                    { ClaveIdSolicitud, idSolicitud.ToString() }
+                    { ClaveMensaje, mensaje }
                 });
-            return this.ErrorDesdeExcepcion(ex, "Error al obtener el requerimiento");
+            return this.ErrorDesdeExcepcion(ex, "Error al consultar requerimientos");
         }
     }
 
