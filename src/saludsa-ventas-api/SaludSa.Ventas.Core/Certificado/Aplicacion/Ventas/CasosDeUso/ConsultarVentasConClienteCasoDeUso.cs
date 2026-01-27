@@ -14,6 +14,9 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ConsultarVentasConClienteCasoDeUso
 {
     private const string LogKeyIdCompania = "IdCompania";
+    
+    // ID de compañía mockeada desde el frontend para obtener nombres de zonas y lugares
+    private static readonly Guid IdCompaniaMockVentas = Guid.Parse("6A5D024C-D82A-4286-97BF-09D1EE0EE1D8");
 
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
@@ -336,9 +339,10 @@ public class ConsultarVentasConClienteCasoDeUso
         var zonificacionPorSponsor = new Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)>();
         var tareasZonificacion = sponsorIdsUnicos.Select(async sponsorId =>
         {
-            // Usar el primer idCompania correspondiente a este sponsorId para el fallback HTTP
-            var idCompaniaParaFallback = sponsorIdCompaniaDict.GetValueOrDefault(sponsorId);
-            var zonificacion = await ObtenerNombresZonificacionAsync(ventas, idCompaniaParaFallback, sponsorId, cancellationToken);
+            // Usar la compañía mockeada desde el frontend para obtener nombres de zonas y lugares
+            // Esto asegura que se obtengan los datos de la compañía correcta que tiene zonas y lugares registrados
+            var idCompaniaParaZonificacion = IdCompaniaMockVentas;
+            var zonificacion = await ObtenerNombresZonificacionAsync(ventas, idCompaniaParaZonificacion, sponsorId, cancellationToken);
             return (sponsorId, zonificacion);
         });
 
