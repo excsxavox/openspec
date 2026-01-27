@@ -4,6 +4,7 @@ using SaludSa.Compartido.Logging.Abstractions;
 using SaludSa.Ventas.Core.Certificado.Dominio.Repositorios;
 using SaludSa.Ventas.Core.Certificado.Dominio.Servicios;
 using SaludSa.Ventas.Core.Cliente.Dominio.Repositorios;
+using SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.Helpers;
 using EntidadesVenta = SaludSa.Ventas.Core.Certificado.Entidades;
 using EntidadesCliente = SaludSa.Ventas.Core.Cliente.Dominio.Entidades;
 
@@ -15,9 +16,6 @@ namespace SaludSa.Ventas.Core.Certificado.Aplicacion.Ventas.CasosDeUso;
 public class ConsultarVentasConClienteCasoDeUso
 {
     private const string LogKeyIdCompania = "IdCompania";
-    
-    // ID de compañía mockeada desde el frontend para obtener nombres de zonas y lugares
-    private static readonly Guid IdCompaniaMockVentas = Guid.Parse("6A5D024C-D82A-4286-97BF-09D1EE0EE1D8");
 
     private readonly IVentaRepositorio _ventaRepositorio;
     private readonly IClienteRepositorio _clienteRepositorio;
@@ -85,24 +83,11 @@ public class ConsultarVentasConClienteCasoDeUso
                 FechaVentaDesde: request.FechaVentaDesde,
                 FechaVentaHasta: request.FechaVentaHasta);
 
-            // Logging detallado de filtros aplicados
-            _loggerEventGrid.Info("Filtros aplicados para consulta de ventas", new Dictionary<string, string>
-            {
-                { LogKeyIdCompania, idCompania?.ToString() ?? "null" },
-                { "IdCompaniaFiltro", idCompania.HasValue ? "SÍ (filtrará por este idCompania)" : "NO (no filtrará por compañía)" },
-                { "IdCatEstado", idCatEstadoFiltro ?? "null" },
-                { "IdCatEstadoOriginal", request.IdCatEstado ?? "null" },
-                { "FiltroAutomaticoCompletado", consultaPorCliente && string.IsNullOrWhiteSpace(request.IdCatEstado) ? "SÍ (aplicado automáticamente)" : "NO" },
-                { "ConsultaPorCliente", consultaPorCliente ? "SÍ" : "NO" },
-                { "IdVentas", request.IdVentas?.ToString() ?? "null" },
-                { "IdCliente", request.IdCliente?.ToString() ?? "null" },
-                { "IdsClientes", request.IdsClientes != null && request.IdsClientes.Any() ? string.Join(", ", request.IdsClientes.Select(id => id.ToString())) : "null" },
-                { "IdVendedor", request.IdVendedor?.ToString() ?? "null" },
-                { "FechaVentaDesde", request.FechaVentaDesde?.ToString("yyyy-MM-dd") ?? "null" },
-                { "FechaVentaHasta", request.FechaVentaHasta?.ToString("yyyy-MM-dd") ?? "null" },
-                { "Pagina", pagina?.ToString() ?? "null" },
-                { "TamanoPagina", tamanoPagina?.ToString() ?? "null" }
-            });
+            // Logging simplificado de filtros aplicados
+            LoggingHelper.LogInfo(_loggerEventGrid, "Consultando ventas",
+                (LogKeyIdCompania, idCompania?.ToString() ?? "null"),
+                ("IdCatEstado", idCatEstadoFiltro ?? "null"),
+                ("TotalClientes", consultaPorCliente ? (request.IdsClientes?.Count() ?? (request.IdCliente.HasValue ? 1 : 0)).ToString() : "0"));
 
             List<EntidadesVenta.Venta> ventas;
             int totalRegistros = 0;
@@ -127,26 +112,12 @@ public class ConsultarVentasConClienteCasoDeUso
                 totalRegistros = ventas.Count;
             }
 
-            // Logging de resultados obtenidos
-            _loggerEventGrid.Info("Resultados de consulta de ventas", new Dictionary<string, string>
-            {
-                { "TotalVentasObtenidas", ventas.Count.ToString() },
-                { "TotalRegistros", totalRegistros.ToString() },
-                { "IdsVentas", string.Join(", ", ventas.Select(v => v.IdVentas.ToString()).Take(10)) }
-            });
-
             // Obtener información de clientes para todas las ventas (optimizado)
-            _loggerEventGrid.Info("Iniciando mapeo de ventas con información de clientes, vendedores y lugares", new Dictionary<string, string>
-            {
-                { "TotalVentas", ventas.Count.ToString() }
-            });
-            
             var ventasConCliente = await MapearVentasConClienteAsync(ventas, cancellationToken);
             
-            _loggerEventGrid.Info("Mapeo de ventas completado", new Dictionary<string, string>
-            {
-                { "TotalVentasMapeadas", ventasConCliente.Count.ToString() }
-            });
+            LoggingHelper.LogInfo(_loggerEventGrid, "Consulta de ventas completada",
+                ("TotalVentas", ventasConCliente.Count.ToString()),
+                ("TotalRegistros", totalRegistros.ToString()));
 
             if (pagina.HasValue && tamanoPagina.HasValue)
             {
@@ -163,13 +134,10 @@ public class ConsultarVentasConClienteCasoDeUso
         }
         catch (Exception ex)
         {
-            _loggerEventGrid.Error(
+            LoggingHelper.LogError(_loggerEventGrid,
                 "Error al consultar ventas con cliente",
                 ex,
-                new Dictionary<string, string>
-                {
-                    { "Mensaje", ex.Message }
-                });
+                ("Mensaje", ex.Message));
             throw;
         }
     }
@@ -184,11 +152,6 @@ public class ConsultarVentasConClienteCasoDeUso
         List<EntidadesVenta.Venta> ventas,
         CancellationToken cancellationToken)
     {
-        _loggerEventGrid.Info("=== INICIANDO MAPEO DE VENTAS CON CLIENTE ===", new Dictionary<string, string>
-        {
-            { "TotalVentas", ventas.Count.ToString() }
-        });
-        
         if (ventas.Count == 0)
         {
             return new List<VentaConClienteDto>();
@@ -203,15 +166,6 @@ public class ConsultarVentasConClienteCasoDeUso
             .Distinct()
             .ToList();
 
-        _loggerEventGrid.Info("Iniciando obtención de IdAffinity para compañías únicas desde ventas", new Dictionary<string, string>
-        {
-            { "TotalVentas", ventas.Count.ToString() },
-            { "TotalCompaniasUnicas", idsCompaniasUnicos.Count.ToString() },
-            { "IdsCompanias", string.Join(", ", idsCompaniasUnicos.Select(c => c.ToString())) },
-            { "Nota", "Estos idCompania son IdTenant de CompaniaNegocio" },
-            { "SponsorIdDefault", sponsorIdDefault.ToString() }
-        });
-
         // Obtener IdAffinity (idSponsor) para cada idCompania único mediante gRPC
         // El método gRPC busca por IdTenant de CompaniaNegocio (que es el idCompania de las ventas)
         var companiaSponsorDict = new Dictionary<Guid, long>();
@@ -219,12 +173,6 @@ public class ConsultarVentasConClienteCasoDeUso
         {
             try
             {
-                _loggerEventGrid.Info("Consultando IdAffinity por IdTenant (idCompania de venta) mediante gRPC", new Dictionary<string, string>
-                {
-                    { LogKeyIdCompania, idCompaniaVenta.ToString() },
-                    { "Nota", "Este idCompania es IdTenant de CompaniaNegocio" }
-                });
-
                 var (idAffinity, encontrado) = await _servicioUsuarios.ObtenerIdAffinityPorCompaniaAsync(
                     idCompaniaVenta,
                     cancellationToken);
@@ -233,42 +181,23 @@ public class ConsultarVentasConClienteCasoDeUso
                     ? idAffinity.Value 
                     : sponsorIdDefault;
 
-                var logData = new Dictionary<string, string>
+                // Solo loggear si hay problemas
+                if (!encontrado || !idAffinity.HasValue)
                 {
-                    { LogKeyIdCompania, idCompaniaVenta.ToString() },
-                    { "IdAffinityObtenido", idAffinity?.ToString() ?? "null" },
-                    { "Encontrado", encontrado.ToString() },
-                    { "SponsorIdFinal", sponsorId.ToString() },
-                    { "UsandoDefault", (sponsorId == sponsorIdDefault && (!encontrado || !idAffinity.HasValue)).ToString() }
-                };
-
-                if (encontrado && idAffinity.HasValue)
-                {
-                    _loggerEventGrid.Info("IdAffinity obtenido correctamente", logData);
-                }
-                else if (encontrado && !idAffinity.HasValue)
-                {
-                    _loggerEventGrid.Warning("Compañía encontrada pero sin IdAffinity, usando valor por defecto", logData);
-                }
-                else
-                {
-                    _loggerEventGrid.Warning("Compañía no encontrada, usando valor por defecto", logData);
+                    LoggingHelper.LogWarning(_loggerEventGrid, "Compañía sin IdAffinity, usando valor por defecto",
+                        (LogKeyIdCompania, idCompaniaVenta.ToString()),
+                        ("SponsorIdDefault", sponsorIdDefault.ToString()));
                 }
 
                 return (idCompaniaVenta, sponsorId);
             }
             catch (Exception ex)
             {
-                _loggerEventGrid.Error(
+                LoggingHelper.LogError(_loggerEventGrid,
                     "Error al obtener IdAffinity por compañía, usando valor por defecto",
                     ex,
-                    new Dictionary<string, string>
-                    {
-                        { LogKeyIdCompania, idCompaniaVenta.ToString() },
-                        { "SponsorIdDefault", sponsorIdDefault.ToString() },
-                        { "TipoExcepcion", ex.GetType().Name },
-                        { "Mensaje", ex.Message }
-                    });
+                    (LogKeyIdCompania, idCompaniaVenta.ToString()),
+                    ("SponsorIdDefault", sponsorIdDefault.ToString()));
                 return (idCompaniaVenta, sponsorIdDefault);
             }
         });
@@ -282,13 +211,6 @@ public class ConsultarVentasConClienteCasoDeUso
         // Obtener los sponsorId únicos para consultar catálogos
         var sponsorIdsUnicos = companiaSponsorDict.Values.Distinct().ToList();
 
-        _loggerEventGrid.Info("Resumen de mapeo IdCompania -> SponsorId", new Dictionary<string, string>
-        {
-            { "TotalMapeos", companiaSponsorDict.Count.ToString() },
-            { "SponsorIdsUnicos", string.Join(", ", sponsorIdsUnicos.Select(s => s.ToString())) },
-            { "MapeosDetallados", string.Join("; ", companiaSponsorDict.Select(kvp => $"{kvp.Key}={kvp.Value}")) }
-        });
-
         // Cargar datos necesarios en paralelo
         var clientesDict = await ObtenerClientesAsync(ventas, cancellationToken);
         
@@ -301,43 +223,16 @@ public class ConsultarVentasConClienteCasoDeUso
         
         var idCompaniaParaUsuarios = idsCompaniasUnicos.FirstOrDefault();
         
-        _loggerEventGrid.Info("Obteniendo información de vendedores", new Dictionary<string, string>
-        {
-            { "TotalVendedores", idsVendedores.Count.ToString() },
-            { "IdCompaniaParaUsuarios", idCompaniaParaUsuarios.ToString() },
-            { "IdsVendedores", string.Join(", ", idsVendedores.Take(5).Select(v => v.ToString())) }
-        });
-        
         var vendedoresDict = await _servicioUsuarios.ObtenerInformacionUsuariosAsync(
             idsVendedores,
             idCompaniaParaUsuarios,
             cancellationToken);
         
-        _loggerEventGrid.Info("Información de vendedores obtenida", new Dictionary<string, string>
-        {
-            { "TotalVendedoresObtenidos", vendedoresDict.Count.ToString() },
-            { "VendedoresConNombre", vendedoresDict.Count(kvp => !string.IsNullOrWhiteSpace(kvp.Value.Item1)).ToString() }
-        });
-        
         // Consultar catálogos para cada sponsorId único
         var catalogosPorSponsor = new Dictionary<long, (Dictionary<int, string> ProductosDict, Dictionary<int, string> GruposProductoDict, Dictionary<int, PlanCompletoInfo> PlanesCompletosDict)>();
         var tareasCatalogos = sponsorIdsUnicos.Select(async sponsorId =>
         {
-            _loggerEventGrid.Info("Consultando catálogos mediante gRPC usando sponsorId", new Dictionary<string, string>
-            {
-                { "SponsorId", sponsorId.ToString() }
-            });
-
             var catalogos = await ObtenerInformacionCatalogosAsync(sponsorId, cancellationToken);
-
-            _loggerEventGrid.Info("Catálogos obtenidos para sponsorId", new Dictionary<string, string>
-            {
-                { "SponsorId", sponsorId.ToString() },
-                { "TotalPlanes", catalogos.PlanesCompletosDict.Count.ToString() },
-                { "TotalProductos", catalogos.ProductosDict.Count.ToString() },
-                { "TotalGruposProducto", catalogos.GruposProductoDict.Count.ToString() }
-            });
-
             return (sponsorId, catalogos);
         });
 
@@ -356,9 +251,10 @@ public class ConsultarVentasConClienteCasoDeUso
         var zonificacionPorSponsor = new Dictionary<long, (Dictionary<Guid, string> NombresZonasDict, Dictionary<Guid, string> NombresLugaresDict)>();
         var tareasZonificacion = sponsorIdsUnicos.Select(async sponsorId =>
         {
-            // Usar la compañía mockeada desde el frontend para obtener nombres de zonas y lugares
-            // Esto asegura que se obtengan los datos de la compañía correcta que tiene zonas y lugares registrados
-            var idCompaniaParaZonificacion = IdCompaniaMockVentas;
+            // Usar el idCompania correspondiente al sponsorId desde el diccionario inverso
+            var idCompaniaParaZonificacion = sponsorIdCompaniaDict.ContainsKey(sponsorId) 
+                ? sponsorIdCompaniaDict[sponsorId] 
+                : idsCompaniasUnicos.FirstOrDefault();
             var zonificacion = await ObtenerNombresZonificacionAsync(ventas, idCompaniaParaZonificacion, sponsorId, cancellationToken);
             return (sponsorId, zonificacion);
         });
@@ -376,16 +272,6 @@ public class ConsultarVentasConClienteCasoDeUso
             var (productosDict, gruposProductoDict, planesCompletosDict) = catalogosPorSponsor[sponsorIdVenta];
             var (nombresZonasDict, nombresLugaresDict) = zonificacionPorSponsor[sponsorIdVenta];
 
-            _loggerEventGrid.Info("Mapeando venta con sponsorId obtenido", new Dictionary<string, string>
-            {
-                { "IdVentas", venta.IdVentas.ToString() },
-                { LogKeyIdCompania, venta.IdCompania.ToString() },
-                { "SponsorIdUsado", sponsorIdVenta.ToString() },
-                { "IdProducto", venta.IdProducto.ToString() },
-                { "IdGrupoProducto", venta.IdGrupoProducto.ToString() },
-                { "IdPlan", venta.IdPlan.ToString() }
-            });
-
             return MapearVentaIndividual(
                 venta,
                 clientesDict,
@@ -396,12 +282,6 @@ public class ConsultarVentasConClienteCasoDeUso
                 nombresZonasDict,
                 nombresLugaresDict);
         }).ToList();
-
-        _loggerEventGrid.Info("Mapeo de ventas completado", new Dictionary<string, string>
-        {
-            { "TotalVentasMapeadas", ventasMapeadas.Count.ToString() },
-            { "TotalSponsorIdsUsados", sponsorIdsUnicos.Count.ToString() }
-        });
 
         return ventasMapeadas;
     }
@@ -471,33 +351,11 @@ public class ConsultarVentasConClienteCasoDeUso
             .Distinct()
             .ToList();
 
-        _loggerEventGrid.Info("Obteniendo nombres de zonificación", new Dictionary<string, string>
-        {
-            { "SponsorId", sponsorId.ToString() },
-            { "IdCompania", idCompania?.ToString() ?? "null" },
-            { "TotalZonas", idsZonas.Count.ToString() },
-            { "TotalLugares", idsLugares.Count.ToString() }
-        });
-        
-        _loggerEventGrid.Info("Intentando obtener nombres de zonificación desde catálogos", new Dictionary<string, string>
-        {
-            { "SponsorId", sponsorId.ToString() },
-            { "TotalZonas", idsZonas.Count.ToString() },
-            { "TotalLugares", idsLugares.Count.ToString() }
-        });
-        
         var (nombresZonasDictCatalogo, nombresLugaresDictCatalogo) = await _servicioCatalogos.ObtenerNombresZonificacionAsync(
             idsZonas,
             idsLugares,
             sponsorId,
             cancellationToken);
-
-        _loggerEventGrid.Info("Nombres de zonificación desde catálogos", new Dictionary<string, string>
-        {
-            { "TotalZonasCatalogo", nombresZonasDictCatalogo.Count.ToString() },
-            { "TotalLugaresCatalogo", nombresLugaresDictCatalogo.Count.ToString() },
-            { "UsandoFallbackUsuarios", (nombresZonasDictCatalogo.Count == 0 || nombresLugaresDictCatalogo.Count == 0).ToString() }
-        });
 
         // Si el servicio de catálogos no devolvió datos (porque gRPC falló), usar el servicio de usuarios como fallback
         Dictionary<Guid, string> nombresZonasDict;
@@ -506,36 +364,26 @@ public class ConsultarVentasConClienteCasoDeUso
         if (nombresZonasDictCatalogo.Count > 0)
         {
             nombresZonasDict = nombresZonasDictCatalogo;
-            _loggerEventGrid.Info("Usando nombres de zonas desde catálogos", new Dictionary<string, string>
-            {
-                { "TotalZonas", nombresZonasDict.Count.ToString() }
-            });
         }
         else
         {
-            _loggerEventGrid.Info("Catálogos no devolvió zonas, usando servicio de usuarios como fallback", new Dictionary<string, string>());
+            LoggingHelper.LogWarning(_loggerEventGrid, "Catálogos no devolvió zonas, usando servicio de usuarios como fallback",
+                ("SponsorId", sponsorId.ToString()),
+                ("TotalZonas", idsZonas.Count.ToString()));
             nombresZonasDict = await _servicioUsuarios.ObtenerNombresZonasAsync(idsZonas, idCompania, cancellationToken);
         }
 
         if (nombresLugaresDictCatalogo.Count > 0)
         {
             nombresLugaresDict = nombresLugaresDictCatalogo;
-            _loggerEventGrid.Info("Usando nombres de lugares desde catálogos", new Dictionary<string, string>
-            {
-                { "TotalLugares", nombresLugaresDict.Count.ToString() }
-            });
         }
         else
         {
-            _loggerEventGrid.Info("Catálogos no devolvió lugares, usando servicio de usuarios como fallback", new Dictionary<string, string>());
+            LoggingHelper.LogWarning(_loggerEventGrid, "Catálogos no devolvió lugares, usando servicio de usuarios como fallback",
+                ("SponsorId", sponsorId.ToString()),
+                ("TotalLugares", idsLugares.Count.ToString()));
             nombresLugaresDict = await _servicioUsuarios.ObtenerNombresLugaresAsync(idsLugares, idCompania, cancellationToken);
         }
-
-        _loggerEventGrid.Info("Nombres de zonificación finales", new Dictionary<string, string>
-        {
-            { "TotalZonasFinal", nombresZonasDict.Count.ToString() },
-            { "TotalLugaresFinal", nombresLugaresDict.Count.ToString() }
-        });
 
         return (nombresZonasDict, nombresLugaresDict);
     }
@@ -557,11 +405,11 @@ public class ConsultarVentasConClienteCasoDeUso
         var nombreCliente = ObtenerNombreCliente(cliente);
         var numeroIdentificacionCliente = cliente?.Interviniente?.NumeroIdentificacion;
 
-        var nombreProducto = ObtenerNombreProducto(venta.IdProducto, productosDict);
-        var nombreGrupoProducto = ObtenerNombreGrupoProducto(venta.IdGrupoProducto, gruposProductoDict);
-        var nombrePlan = ObtenerNombrePlan(venta.IdPlan, planesCompletosDict);
-        var nombreZona = ObtenerNombreZona(venta.IdJerarquiaZona, nombresZonasDict);
-        var nombreLugar = ObtenerNombreLugar(venta.IdLugar, nombresLugaresDict);
+        var nombreProducto = MappingHelper.ObtenerNombreProducto(venta.IdProducto, productosDict);
+        var nombreGrupoProducto = MappingHelper.ObtenerNombreGrupoProducto(venta.IdGrupoProducto, gruposProductoDict);
+        var nombrePlan = MappingHelper.ObtenerNombrePlan(venta.IdPlan, planesCompletosDict);
+        var nombreZona = MappingHelper.ObtenerNombreZona(venta.IdJerarquiaZona, nombresZonasDict);
+        var nombreLugar = MappingHelper.ObtenerNombreLugar(venta.IdLugar, nombresLugaresDict);
 
         // Obtener información del vendedor desde el diccionario
         var (nombreVendedorCompleto, numeroIdentificacionVendedor) = vendedoresDict.GetValueOrDefault(venta.IdVendedor);
@@ -622,45 +470,6 @@ public class ConsultarVentasConClienteCasoDeUso
             Sucursal: nombreLugar); // Alias de NombreLugar para compatibilidad con el frontend
     }
 
-    /// <summary>
-    /// Obtiene el nombre del producto desde el diccionario
-    /// </summary>
-    private static string? ObtenerNombreProducto(int idProducto, Dictionary<int, string> productosDict)
-    {
-        return idProducto > 0 && productosDict.TryGetValue(idProducto, out var nombre) ? nombre : null;
-    }
-
-    /// <summary>
-    /// Obtiene el nombre del grupo de producto desde el diccionario
-    /// </summary>
-    private static string? ObtenerNombreGrupoProducto(int idGrupoProducto, Dictionary<int, string> gruposProductoDict)
-    {
-        return idGrupoProducto > 0 && gruposProductoDict.TryGetValue(idGrupoProducto, out var nombre) ? nombre : null;
-    }
-
-    /// <summary>
-    /// Obtiene el nombre del plan desde el diccionario
-    /// </summary>
-    private static string? ObtenerNombrePlan(int idPlan, Dictionary<int, PlanCompletoInfo> planesCompletosDict)
-    {
-        return idPlan > 0 && planesCompletosDict.TryGetValue(idPlan, out var planInfo) ? planInfo.PlanNombre : null;
-    }
-
-    /// <summary>
-    /// Obtiene el nombre de la zona desde el diccionario
-    /// </summary>
-    private static string? ObtenerNombreZona(Guid idJerarquiaZona, Dictionary<Guid, string> nombresZonasDict)
-    {
-        return idJerarquiaZona != Guid.Empty && nombresZonasDict.TryGetValue(idJerarquiaZona, out var nombre) ? nombre : null;
-    }
-
-    /// <summary>
-    /// Obtiene el nombre del lugar desde el diccionario
-    /// </summary>
-    private static string? ObtenerNombreLugar(Guid idLugar, Dictionary<Guid, string> nombresLugaresDict)
-    {
-        return idLugar != Guid.Empty && nombresLugaresDict.TryGetValue(idLugar, out var nombre) ? nombre : null;
-    }
 
     /// <summary>
     /// Obtiene el nombre del cliente desde el interviniente
