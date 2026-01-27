@@ -255,7 +255,8 @@ public class EnriquecerCertificadoRequestDesdeVentaServicio : IEnriquecerCertifi
                 
                 if (EsMetodoPagoValido(metodoPago, venta))
                 {
-                    metodosPagoEncontrados.Add(metodoPago);
+                    // EsMetodoPagoValido garantiza que metodoPago no es null cuando retorna true
+                    metodosPagoEncontrados.Add(metodoPago!);
                 }
             }
 
