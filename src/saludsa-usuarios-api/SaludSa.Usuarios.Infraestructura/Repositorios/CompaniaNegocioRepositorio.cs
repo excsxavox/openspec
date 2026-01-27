@@ -313,6 +313,100 @@ public class CompaniaNegocioRepositorio : ICompaniaNegocioRepositorio
         return resultados;
     }
 
+    public async Task<(List<JerarquiaCompletaDto> Negocios, int Total)> ObtenerJerarquiaPorRolConPaginacionAsync(
+        ObtenerNegociosPorRolOpciones opciones,
+        CancellationToken cancellationToken = default)
+    {
+        // Paso 1: Verificar que el tenant raíz existe (sin filtro de rol)
+        var raizNegocio = await _contexto.CompaniaNegocios
+            .FirstOrDefaultAsync(cn => cn.IdTenant == opciones.IdTenantRaiz && cn.Activo, cancellationToken);
+        
+        if (raizNegocio == null)
+        {
+            return (new List<JerarquiaCompletaDto>(), 0);
+        }
+
+        // Paso 2: Cargar CompaniaNegocio activos con JOIN a Compania usando LINQ (1 consulta SQL)
+        // ESTRATEGIA: Cargar TODOS los negocios activos para poder construir la jerarquía completa
+        // Luego filtraremos por rol y aplicaremos paginación
+        var negociosConCompania = await (from negocio in _contexto.CompaniaNegocios
+                                        join compania in _contexto.Companias
+                                            on negocio.IdCompania equals compania.IdCompania
+                                        where negocio.Activo
+                                        select new
+                                        {
+                                            Negocio = negocio,
+                                            Compania = compania
+                                        })
+                                        .ToListAsync(cancellationToken);
+
+        // Paso 3: Construir diccionario de relaciones en memoria (padre -> hijos)
+        var relacionesPorPadre = negociosConCompania
+            .Where(x => x.Negocio.IdCompaniaRelacionada.HasValue)
+            .GroupBy(x => x.Negocio.IdCompaniaRelacionada!.Value)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Negocio.IdTenant).ToList());
+
+        // Paso 4: Expandir jerarquía y calcular niveles en memoria
+        var nivelesPorTenant = new Dictionary<Guid, int> { { opciones.IdTenantRaiz, 0 } };
+        var tenantsPorProcesar = new Queue<(Guid TenantId, int Nivel)>();
+        tenantsPorProcesar.Enqueue((opciones.IdTenantRaiz, 0));
+
+        while (tenantsPorProcesar.Count > 0)
+        {
+            var (tenantActual, nivelActual) = tenantsPorProcesar.Dequeue();
+            
+            if (relacionesPorPadre.TryGetValue(tenantActual, out var hijosIds))
+            {
+                var siguienteNivel = nivelActual + 1;
+                foreach (var hijoId in hijosIds.Where(hijoId => !nivelesPorTenant.ContainsKey(hijoId)))
+                {
+                    nivelesPorTenant[hijoId] = siguienteNivel;
+                    tenantsPorProcesar.Enqueue((hijoId, siguienteNivel));
+                }
+            }
+        }
+
+        // Paso 5: Construir lista completa con filtros aplicados (jerarquía + rol) y ordenar
+        var todosLosNegocios = negociosConCompania
+            .Where(x => nivelesPorTenant.ContainsKey(x.Negocio.IdTenant))
+            .Where(x => x.Negocio.IdCodigoRol == opciones.IdCodigoRol)
+            .Select(x => new JerarquiaCompletaDto
+            {
+                IdTenant = x.Negocio.IdTenant,
+                IdCompania = x.Negocio.IdCompania,
+                IdCompaniaRelacionada = x.Negocio.IdCompaniaRelacionada,
+                IdCodigoRol = x.Negocio.IdCodigoRol,
+                CodigoRol = x.Negocio.CodigoRol,
+                NombreRol = x.Negocio.NombreRol,
+                IdAffinity = x.Negocio.IdAffinity,
+                Activo = x.Negocio.Activo,
+                FechaCreacion = x.Negocio.FechaCreacion,
+                FechaModificacion = x.Negocio.FechaModificacion,
+                Nivel = nivelesPorTenant[x.Negocio.IdTenant],
+                CompaniaIdCompania = x.Compania.IdCompania,
+                CodigoCompania = x.Compania.CodigoCompania,
+                RazonSocial = x.Compania.RazonSocial,
+                TipoCompania = (int)x.Compania.TipoCompania,
+                CompaniaActivo = x.Compania.Activo
+            })
+            .OrderBy(x => x.Nivel)
+            .ThenBy(x => x.IdCompaniaRelacionada)
+            .ThenBy(x => x.IdTenant)
+            .ToList();
+
+        // Paso 6: Obtener total ANTES de aplicar paginación
+        var total = todosLosNegocios.Count;
+
+        // Paso 7: Aplicar paginación con LINQ (Skip/Take) sobre la colección en memoria
+        var skip = (opciones.NumeroPagina - 1) * opciones.TamanoPagina;
+        var negociosPaginados = todosLosNegocios
+            .Skip(skip)
+            .Take(opciones.TamanoPagina)
+            .ToList();
+
+        return (negociosPaginados, total);
+    }
+
     public async Task<int> GuardarCambiosAsync(CancellationToken cancellationToken = default)
     {
         return await _contexto.SaveChangesAsync(cancellationToken);

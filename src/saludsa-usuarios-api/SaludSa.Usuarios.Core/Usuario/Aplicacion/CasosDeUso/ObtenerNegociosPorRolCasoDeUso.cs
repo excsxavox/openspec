@@ -41,15 +41,8 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             throw new ArgumentException("El ID de código de rol es requerido", nameof(solicitud.IdCodigoRol));
         }
 
-        if (solicitud.Page < 1)
-        {
-            throw new ArgumentException("El número de página debe ser mayor a 0", nameof(solicitud.Page));
-        }
-
-        if (solicitud.PageSize < 1 || solicitud.PageSize > 100)
-        {
-            throw new ArgumentException("El tamaño de página debe estar entre 1 y 100", nameof(solicitud.PageSize));
-        }
+        // Las validaciones de paginación se realizan automáticamente mediante [ValidarPaginacion]
+        // en el controlador antes de que este método se ejecute
 
         // Validar que el tenant existe y está activo
         await CompaniaNegocioValidador.ObtenerIdTenantValidadoAsync(
@@ -57,15 +50,20 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             idTenant,
             cancellationToken);
 
-        // OPTIMIZACIÓN: Usar el método recursivo que filtra por rol ANTES de construir la jerarquía
-        // Esto evita cargar todos los negocios y luego filtrarlos
-        var jerarquiaConRol = await _companiaNegocioRepositorio.ObtenerJerarquiaCompletaRecursivaAsync(
-            idTenant, 
-            solicitud.IdCodigoRol, 
-            cancellationToken);
+        // Crear opciones de paginación para el repositorio
+        var opciones = new ObtenerNegociosPorRolOpciones(
+            IdTenantRaiz: idTenant,
+            IdCodigoRol: solicitud.IdCodigoRol,
+            NumeroPagina: solicitud.Page,
+            TamanoPagina: solicitud.PageSize
+        );
 
-        // Convertir el DTO a CompaniaNegocioConCompaniaDto
-        var todosLosNegocios = jerarquiaConRol.Select(dto => new CompaniaNegocioConCompaniaDto(
+        // Obtener datos paginados del repositorio (paginación realizada con LINQ en la base de datos)
+        var (negociosDto, total) = await _companiaNegocioRepositorio
+            .ObtenerJerarquiaPorRolConPaginacionAsync(opciones, cancellationToken);
+
+        // Convertir DTOs del repositorio a DTOs de respuesta
+        var negocios = negociosDto.Select(dto => new CompaniaNegocioConCompaniaDto(
             dto.IdTenant,
             dto.IdCompania,
             dto.IdCompaniaRelacionada,
@@ -80,34 +78,12 @@ public class ObtenerNegociosPorRolCasoDeUso : IObtenerNegociosPorRolCasoDeUso
             dto.TipoCompania))
             .ToList();
 
-        // Calcular total de registros
-        var totalRegistros = todosLosNegocios.Count;
-
-        // Si no hay registros, retornar respuesta vacía
-        if (totalRegistros == 0)
-        {
-            return new NegociosPorRolPaginadosRespuesta(
-                Negocios: new List<CompaniaNegocioConCompaniaDto>(),
-                TotalRegistros: 0,
-                NumeroPagina: solicitud.Page,
-                TamanoPagina: solicitud.PageSize,
-                TotalPaginas: 0
-            );
-        }
-
-        // Aplicar paginación
-        var skip = (solicitud.Page - 1) * solicitud.PageSize;
-        var negociosPaginados = todosLosNegocios
-            .Skip(skip)
-            .Take(solicitud.PageSize)
-            .ToList();
-
         // Calcular total de páginas
-        var totalPaginas = (int)Math.Ceiling(totalRegistros / (double)solicitud.PageSize);
+        var totalPaginas = total > 0 ? (int)Math.Ceiling(total / (double)solicitud.PageSize) : 0;
 
         return new NegociosPorRolPaginadosRespuesta(
-            Negocios: negociosPaginados,
-            TotalRegistros: totalRegistros,
+            Negocios: negocios,
+            TotalRegistros: total,
             NumeroPagina: solicitud.Page,
             TamanoPagina: solicitud.PageSize,
             TotalPaginas: totalPaginas
